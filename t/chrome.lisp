@@ -1049,6 +1049,44 @@ CONTAINERS."
                                      :style (barred-style :title-badge "p "))
                         0))))
 
+;;; Layout glyphs (IMP-217): a bar or tab whose subject is a container, or a
+;;; window alone in its container, ends in the glyph of that container's rule.
+
+(defparameter *glyphs* '(share-h "H" share-v "V" tabbed "T")
+  "A :layout-glyphs plist: one letter per rule, so a glyph names its rule.")
+
+(defun glyphs-of (steps)
+  "The strings of the :glyph steps of STEPS."
+  (loop for step in steps when (eq :glyph (first step)) collect (second step)))
+
+(test a-tab-of-a-container-ends-in-its-rules-glyph
+  ;; a has siblings, so its tab has none; the empty share-v still has a rule
+  (let ((plan (barred-plan '(tabbed () a (share-h () b c) (share-v ()))
+                           :style (barred-style :layout-glyphs *glyphs*))))
+    (is (equal '("H" "V") (glyphs-of (bar-picture plan 0))))))
+
+(test a-lone-window-ends-in-its-containers-glyph
+  (let ((plan (barred-plan '(share-h () a (share-v () b))
+                           :style (barred-style :title-bars t
+                                                :layout-glyphs *glyphs*))))
+    (is (null (glyphs-of (personal-steps-of plan 'a nil))))
+    (is (equal '("V") (glyphs-of (personal-steps-of plan 'b nil))))))
+
+(test a-glyph-takes-a-cell-of-one-font-size-at-the-right-of-its-label
+  ;; the worked example's tab 0, (share-h a b), spans [0 492): its text is
+  ;; inset 5 each side, so the glyph cell is 10 wide at 492 - 5 - 10 = 477 and
+  ;; the label, which stops 5 short of it, is 482 - 10 - 5 = 467 wide
+  (let ((plan (barred-plan *worked-tree*
+                           :style (barred-style :layout-glyphs *glyphs*))))
+    (is (equal '((:fill 0 0 492 20 #xfa0000ff)
+                 (:text "title of a +1" 5 0 467 20 #xfb0000ff "Sans" 10)
+                 (:glyph "H" 477 0 10 20 #xfb0000ff "Sans" 10))
+               (subseq (tab-steps plan :focused 'a) 0 3)))))
+
+(test without-layout-glyphs-no-bar-has-one
+  (let ((plan (barred-plan '(tabbed () (share-h () a b) (share-v () c)))))
+    (is (null (glyphs-of (bar-picture plan 0))))))
+
 ;;; Narrow bars
 
 ;;; Where chrome takes a press (SL-024, CHR-036). River hit tests the frame on

@@ -17,7 +17,8 @@ its drawing steps, painted in order, in item coordinates or, when ORIENTATION is
 :vertical, in those of the item lying down, HEIGHT wide and WIDTH high, which the
 painter turns: (:fill x y width height colour), and (:text string x y width height
 colour family size), STRING on one line from the left of its rect, centred
-vertically and clipped to it. Colours are integers #xRRGGBBAA. PRESS-REGIONS are
+vertically and clipped to it; :glyph is as :text, but its ink is centred
+across its rect too. Colours are integers #xRRGGBBAA. PRESS-REGIONS are
 the parts of it that take a press, PRESS-REGIONs that do not overlap, left to
 right; nil for chrome that takes none."
   (key nil :read-only t)
@@ -801,28 +802,35 @@ among them. Read by tabbed's step and entry handlers (DEC-392) and by a reach
 step from a tab along its bar (DEC-391); nothing else. RULE-AXIS, nil for
 tabbed, stays what placement, beside, move-edge and the wrap read.")
 
-(defun text-steps (label box colour style)
-  "A list of the :text step of LABEL in BOX in COLOUR and STYLE's font; empty
-when BOX has no area, COLOUR is transparent or the font has no family or no
-size."
+(defun text-steps (label box colour style &optional (kind :text))
+  "A list of the KIND step of LABEL in BOX in COLOUR and STYLE's font: :text,
+drawn from the left, or :glyph, centred; empty when BOX has no area, COLOUR is
+transparent or the font has no family or no size."
   (let ((family (style-font-family style))
         (size (style-font-size style)))
     (when (and (plusp (third box)) (plusp (fourth box)) (opaque-p colour)
                family (plusp size))
-      (list (append (list :text label) box (list colour family size))))))
+      (list (append (list kind label) box (list colour family size))))))
 
-(defun tab-face-steps (label box colours style)
+(defun tab-face-steps (label box colours style &optional glyph)
   "The :fill of BOX and the :text of LABEL in it, in COLOURS, a (fill text)
 pair, or nothing when COLOURS is nil. The text is inset by half the font
-size on the left and right."
+size on the left and right. GLYPH, when given and there is room, is a :glyph
+in a cell one font size wide at the right end of the text, and the label
+stops an inset short of it."
   (when colours
     (destructuring-bind (fill text) colours
       (destructuring-bind (x y width height) box
-        (let ((inset (floor (style-font-size style) 2)))
+        (let* ((size (style-font-size style))
+               (inset (floor size 2))
+               (text-width (- width (* 2 inset)))
+               (cell (if (and glyph (<= (+ size inset) text-width)) size 0))
+               (label-width (- text-width (if (plusp cell) (+ cell inset) 0))))
           (append (fill-steps box fill)
-                  (text-steps label
-                              (list (+ x inset) y (- width (* 2 inset)) height)
-                              text style)))))))
+                  (text-steps label (list (+ x inset) y label-width height)
+                              text style)
+                  (text-steps glyph (list (- (+ x width) inset cell) y cell height)
+                              text style :glyph)))))))
 
 (defun tab-colours (child active style focused-p)
   "The (fill text) colours of the tab of CHILD in a shared tab bar, ACTIVE being
@@ -873,7 +881,8 @@ drawn over them."
                                       (list (+ start gap) 0
                                             (- end start gap) height)
                                       (tab-colours child active style focused-p)
-                                      style)))))))
+                                      style
+                                      (bar-glyph (child-item child) plan))))))))
 
 (defun child-bar-state (bar focused-p active-p)
   "The state BAR's face takes: :minimised when its subject is, :inactive for any
@@ -933,7 +942,8 @@ inset as a tab's is, in STATE's pair, or a framed embed's (FRAME-COLOURS)."
                       (list 0 0 width height)
                       (or (frame-colours subject state style)
                           (state-colours state style))
-                      style))))
+                      style
+                      (bar-glyph subject plan)))))
 
 (defun bar-personal-steps (placed plan label-of focused-p)
   "The face steps of PLACED inside its rings: the tabs of a shared tab bar, whose
@@ -1195,6 +1205,24 @@ PLAN's style, if it has one."
         (format nil "~@[~A~]~A~@[ +~D~]" (style-title-badge (plan-style plan))
                 (funcall label-of labelled) (and (plusp others) others))
         "")))
+
+(defun named-layout (item plan)
+  "The container whose layout a bar or tab whose subject is ITEM names, where
+that layout cannot be seen (a fold, a tab, a title that sums a container up)
+or does not yet show (one child): ITEM, a container, or the container of PLAN
+that ITEM, a window, is alone in; nil for a window with siblings (IMP-217)."
+  (if (container-p item)
+      item
+      (let ((parent (second (lineage (plan-holding-tree plan item) item))))
+        (and parent (null (rest (container-children parent))) parent))))
+
+(defun bar-glyph (item plan)
+  "The glyph a bar or tab whose subject is ITEM ends in: the :layout-glyphs
+entry of PLAN's style for the rule of its NAMED-LAYOUT, or nil."
+  (let ((glyphs (style-layout-glyphs (plan-style plan))))
+    (when glyphs
+      (let ((container (named-layout item plan)))
+        (and container (getf glyphs (container-rule container)))))))
 
 (defun tab-label (child plan label-of)
   "The label of the tab of CHILD, a child of a container of PLAN."

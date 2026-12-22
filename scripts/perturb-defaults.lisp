@@ -41,7 +41,8 @@
                  :font-family \"DejaVu Sans\" :font-size 17
                  :float-offset (list 9 -5) :float-margin 11
                  :float-shadow (list (list 2 4) \"#ff000080\")
-                 :strip-centre :always :strip-centre-fitting t)))
+                 :strip-centre :always :strip-centre-fitting t
+                 :layout-glyphs (list 'orrery.model:share-h \"#\" 'orrery.model:tabbed \"%\"))))
         (orrery.wm:default-style))"
   "A form, evaluated in the child, whose value is a style unlike the shipped
 one; it also redefines default-style to answer it.")

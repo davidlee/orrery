@@ -31,9 +31,16 @@
   "The baseline that centres ASCENT and DESCENT vertically in HEIGHT from Y."
   (+ y (/ (- height (+ ascent descent)) 2) ascent))
 
-(defun paint-text (context text x y width height colour family size)
-  "Draw TEXT on one line from the left of the rectangle, centred vertically and
-clipped to it."
+(defun ink-centred-x (context text x width)
+  "The x from which TEXT, in CONTEXT's current font, draws its ink centred
+across WIDTH from X."
+  (multiple-value-bind (left ink-width) (cairo-ink-left-width context text)
+    (- (+ x (/ (- width ink-width) 2)) left)))
+
+(defun paint-text (context text x y width height colour family size
+                   &optional centred-p)
+  "Draw TEXT on one line from the left of the rectangle, or with its ink
+centred across it when CENTRED-P, centred vertically and clipped to it."
   (cairo-save context)
   (cairo-rectangle context x y width height)
   (cairo-clip context)
@@ -41,16 +48,20 @@ clipped to it."
                           +cairo-font-weight-normal+)
   (cairo-set-font-size context size)
   (multiple-value-bind (ascent descent) (cairo-font-ascent-descent context)
-    (cairo-move-to context x (text-baseline y height ascent descent)))
+    (cairo-move-to context
+                   (if centred-p (ink-centred-x context text x width) x)
+                   (text-baseline y height ascent descent)))
   (set-source-colour context colour)
   (cairo-show-text context text)
   (cairo-restore context))
 
 (defun paint-step (context step)
-  "Paint one picture STEP, :fill or :text; signal for any other."
+  "Paint one picture STEP: :fill, :text, or :glyph, text centred; signal for
+any other."
   (case (first step)
     (:fill (apply #'paint-fill context (rest step)))
     (:text (apply #'paint-text context (rest step)))
+    (:glyph (apply #'paint-text context (append (rest step) '(t))))
     (t (error "unknown picture step ~S" step))))
 
 (defun argb32-stride (width)

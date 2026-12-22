@@ -112,6 +112,20 @@ the offending pixels."
         "some pixel inside the rect is drawn")
     (is (null (not-transparent-outside pixel 100 30 (list rect))))))
 
+(test a-glyph-is-centred-in-its-rect
+  ;; "|" is a narrow upright: its ink's columns straddle the rect's middle, 30
+  (let* ((rect '(10 5 40 20))
+         (pixel (painted `((:glyph "|" ,@rect #xFF0000FF ,*test-font* 14)) 60 30))
+         (columns (mapcar #'first (pixels-where pixel 60 30
+                                                (lambda (x y colour)
+                                                  (declare (ignore x y))
+                                                  (/= colour 0))))))
+    (is-true columns "the glyph is drawn")
+    (is (null (not-transparent-outside pixel 60 30 (list rect))))
+    (is (<= (abs (- 30 (/ (+ (reduce #'min columns) (reduce #'max columns) 1) 2)))
+            1)
+        "ink columns ~D..~D" (reduce #'min columns) (reduce #'max columns))))
+
 ;;; The turn. A vertical bar's picture is composed lying down and read from bottom
 ;;; to top: its left end is at the bottom, its top edge on the left.
 

@@ -20,7 +20,7 @@
    #:cairo-set-source-rgba #:cairo-rectangle #:cairo-fill #:cairo-clip
    #:cairo-translate #:cairo-rotate
    #:cairo-select-font-face #:cairo-set-font-size
-   #:cairo-font-ascent-descent
+   #:cairo-font-ascent-descent #:cairo-ink-left-width
    #:cairo-move-to #:cairo-show-text #:cairo-status-to-string
    ;; shared memory
    #:+mfd-cloexec+ #:+prot-read+ #:+prot-write+ #:+map-shared+
@@ -54,7 +54,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting
-   #:style-title-badge #:style-pinned #:pinned-style
+   #:style-title-badge #:style-layout-glyphs #:style-pinned #:pinned-style
    #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
@@ -707,7 +707,7 @@ mailbox and gate locks."))
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting #:style-with
-   #:style-title-badge #:style-pinned #:pinned-style
+   #:style-title-badge #:style-layout-glyphs #:style-pinned #:pinned-style
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement

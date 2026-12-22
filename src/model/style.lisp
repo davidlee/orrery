@@ -27,7 +27,7 @@
                        float-shadow inner-border outer-border
                        container-border embed-border nested-gap
                        strip-centre strip-centre-fitting
-                       title-badge pinned))
+                       title-badge layout-glyphs pinned))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -63,6 +63,7 @@ the style and must not be modified."
   (strip-centre :never :read-only t)
   (strip-centre-fitting nil :read-only t)
   (title-badge nil :read-only t)
+  (layout-glyphs '() :read-only t)
   (pinned '() :read-only t))
 
 ;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
@@ -166,6 +167,14 @@ included, is repeated across its 32-bit channel."
         ((stringp value) (copy-seq value))
         (t (bad-value :title-badge value "nil or a string"))))
 
+(defun checked-layout-glyphs (value)
+  "VALUE, given for :layout-glyphs, as a fresh plist of rule and string."
+  (unless (and (alexandria:proper-list-p value) (evenp (length value))
+               (loop for (rule glyph) on value by #'cddr
+                     always (and rule (symbolp rule) (stringp glyph))))
+    (bad-value :layout-glyphs value "a plist of rule and string"))
+  (copy-list value))
+
 (defun checked-pinned (value)
   "VALUE, given for :pinned, as a fresh plist of style changes. It may not
 change :pinned, nor a setting a context has its own value for."
@@ -245,7 +254,7 @@ window. Signals an error on an invalid value."
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border embed-border nested-gap
                      (strip-centre :never) strip-centre-fitting
-                     title-badge pinned)
+                     title-badge layout-glyphs pinned)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -276,8 +285,9 @@ NESTED-GAP is the inner gap between the children of a nested container, or nil f
 STRIP-CENTRE and STRIP-CENTRE-FITTING are a scrolling strip's :centre and
 :centre-fitting where its root gives none (RUN-CENTRE, RUN-CENTRE-FITTING): :never,
 :always or :on-overflow, and t or nil. TITLE-BADGE is nil or a string put before
-the label of every bar and tab. PINNED is a plist of style changes laid over the
-style of the pinned context (PINNED-STYLE): any setting but PINNED itself and those
+the label of every bar and tab. LAYOUT-GLYPHS is a plist of a rule and the
+string a bar shows at its right end for a container of that rule (BAR-GLYPH).
+PINNED is a plist of style changes laid over the style of the pinned context (PINNED-STYLE): any setting but PINNED itself and those
 a context has its own value for. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
@@ -313,6 +323,7 @@ value."
                    (bad-value :strip-centre strip-centre ":never, :always or :on-overflow"))
                (checked-boolean :strip-centre-fitting strip-centre-fitting)
                (checked-title-badge title-badge)
+               (checked-layout-glyphs layout-glyphs)
                (checked-pinned pinned)))
 
 (defun style-with (style &rest changes)
@@ -351,6 +362,7 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :strip-centre (style-strip-centre style)
                        :strip-centre-fitting (style-strip-centre-fitting style)
                        :title-badge (style-title-badge style)
+                       :layout-glyphs (style-layout-glyphs style)
                        :pinned (style-pinned style)))))
 
 (defun pinned-style (style)

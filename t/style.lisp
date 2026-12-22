@@ -636,6 +636,15 @@ differs from the defaults in the shadow only."
                (style-pinned (style-with (make-style :pinned changes) :inner-gap 7)))
         "an unrelated style-with lost the pinned changes")))
 
+(test layout-glyphs-are-a-plist-of-rule-and-string
+  (is (null (style-layout-glyphs (make-style))))
+  (is (equal '(tabbed "T")
+             (style-layout-glyphs (style-with (make-style)
+                                              :layout-glyphs '(tabbed "T")))))
+  (signals error (make-style :layout-glyphs '(tabbed)))
+  (signals error (make-style :layout-glyphs '(tabbed t)))
+  (signals error (make-style :layout-glyphs '("T" tabbed))))
+
 (test title-badge-is-nil-or-a-string
   (is (null (style-title-badge (make-style))))
   (is (equal "p " (style-title-badge (style-with (make-style) :title-badge "p "))))

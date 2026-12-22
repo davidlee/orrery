@@ -41,6 +41,14 @@
   (max-x-advance :double)
   (max-y-advance :double))
 
+(defcstruct text-extents
+  (x-bearing :double)
+  (y-bearing :double)
+  (width :double)
+  (height :double)
+  (x-advance :double)
+  (y-advance :double))
+
 ;;; Surfaces
 
 (defcfun "cairo_format_stride_for_width" :int
@@ -136,6 +144,19 @@
     (cairo-font-extents context extents)
     (values (foreign-slot-value extents '(:struct font-extents) 'ascent)
             (foreign-slot-value extents '(:struct font-extents) 'descent))))
+
+(defcfun "cairo_text_extents" :void
+  (context :pointer)
+  (text (:string :encoding :utf-8))
+  (extents :pointer))
+
+(defun cairo-ink-left-width (context text)
+  "Where the ink of TEXT, in CONTEXT's current font, starts from the point it is
+drawn at, and how wide it is, in doubles."
+  (with-foreign-object (extents '(:struct text-extents))
+    (cairo-text-extents context text extents)
+    (values (foreign-slot-value extents '(:struct text-extents) 'x-bearing)
+            (foreign-slot-value extents '(:struct text-extents) 'width))))
 
 (defcfun "cairo_move_to" :void
   (context :pointer)
