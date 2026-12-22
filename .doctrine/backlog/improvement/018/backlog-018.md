@@ -1,6 +1,29 @@
 # IMP-018: tree-cycle-weight: step a child's weight through a preset list
 
-## Where it stands (2026-12-23)
+## Done (2026-12-23)
+
+Agreed sketch with the user, then built TDD:
+
+- Presets are **shares**, not raw weights: `*share-presets*` (default
+  `(1/3 1/2 2/3)`), distinct rationals in (0, 1). Command `cycle-share` on the
+  selection (a run as one item, via `edit-selected-item`); pure
+  `tree-cycle-share` in `src/model/resize.lisp`.
+- The new weight is `s·O/(1−s)`, O the weight of the open siblings that divide
+  the space (`weight-sharers-of`, shared with `trade-edge`), so only the item's
+  weight changes.
+- Applies only where weights divide the axis: `shares-by-weight-p` (an axis,
+  not weightless, edges by `default-move-edge`). Strips, tabs, overlay,
+  accordion and master-stack are left alone; strips have `cycle-column-width`.
+- `preset-list-p` (tree.lisp) now backs both preset validators.
+- Docs: `docs/layout.md` § The built-in rules, "Preset shares". No default key.
+
+Follow-up, deliberately not built: a per-container `:shares` param, as `:widths`
+is for strips. No demand yet; params are stored per rule, so it would be lost
+from view on a rule cycle. Adding it later is one `getf` fallback in
+`tree-cycle-share`. Master-stack side columns, whose windows do share by weight,
+are also out of scope.
+
+## Where it stood (2026-12-23, before the work)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
 against slices, commits and code. [read] marks a claim seen in the code;
