@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a29e3b-4a47-7501-9563-6ad4bb23076f"
+recorded_at = "2026-12-22T14:50:15.495674521Z"
+kind = "friction"
+summary = "No CLI verb records a phase-level VH criterion"
+detail = "SL-048 PHASE-05/VH-1: doctrine coverage record --mode VH requires --requirement, but the commitment ledger maps VH-1 to exit criteria only (no REQ). Recorded the operator's attestation in notes.md and the phase sheet instead."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
