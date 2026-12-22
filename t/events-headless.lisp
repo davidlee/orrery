@@ -244,3 +244,83 @@ config_loaded event."
                  (is (not (member "config_loaded" (read-event-names stream)
                                   :test #'equal)))))
           (end-launched-session river socket))))))
+
+;;; Context attributes (SL-048 PHASE-03, VT-4): the writes go through the
+;;; socket's shipped table, and what the stream says of them is read back. The
+;;; stream is ordered, so an event that follows a write is the barrier that
+;;; shows nothing came between: no guessed wait (STD-004).
+
+(defun event-attribute (event key)
+  "The value of KEY in the attributes of the context EVENT tells of."
+  (fact event "context" "attributes" key))
+
+(defun write-attributes (server designator json)
+  "Ask SERVER to set the attributes JSON, text, on DESIGNATOR; the reply."
+  (exchange server (request-line "set-context-attributes" designator json)))
+
+(test context-attribute-changes-reach-the-event-stream
+  ;; rejects: no event for a metadata-only write, one per write that changed
+  ;; nothing or was refused, and the rename and the change out of order
+  (with-session ()
+    (wait-for-seat)
+    (with-control-socket (server)
+      (with-event-stream (stream server)
+        (read-step stream "subscribe" 1)
+        (is (succeeded-p (exchange server (request-line "rename-context" "alpha"))))
+        (let* ((named (read-step stream "name alpha" 2))
+               (alpha-id (fact (second named) "context" "id")))
+          (is (equal '("context_opened" "context_renamed") (mapcar #'event-name named)))
+          ;; a metadata-only write: exactly one context_changed, with the record
+          (is (succeeded-p (write-attributes server "alpha" "{\"a\":\"1\"}")))
+          (let ((changed (read-step stream "set a" 1)))
+            (is (equal '("context_changed") (mapcar #'event-name changed)))
+            (is (equal alpha-id (fact (first changed) "context" "id")))
+            (is (equal "1" (fact (first changed) "context" "attributes" "a"))))
+          ;; an equal write and two refused ones say nothing
+          (is (succeeded-p (write-attributes server "alpha" "{\"a\":\"1\"}")))
+          (is (equal "refused" (err-of (write-attributes server "nosuch" "{\"a\":\"1\"}"))))
+          (is (equal "bad-arguments" (err-of (write-attributes server "alpha" "[1]"))))
+          ;; so the rename that follows is the next event, and still carries the record
+          (is (succeeded-p (exchange server (request-line "rename-context" "beta"))))
+          (let ((renamed (read-step stream "name beta" 1)))
+            (is (equal '("context_renamed") (mapcar #'event-name renamed)))
+            (is (equal "1" (fact (first renamed) "context" "attributes" "a"))))
+          ;; a rename and a write together: the rename is told first
+          (is (succeeded-p (exchange server (request-line "rename-context" "gamma"))))
+          (is (succeeded-p (write-attributes server "gamma" "{\"a\":\"2\"}")))
+          (let ((both (read-step stream "rename and set" 2)))
+            (is (equal '("context_renamed" "context_changed") (mapcar #'event-name both)))
+            (is (equal "gamma" (fact (second both) "context" "name")))
+            (is (equal "2" (event-attribute (second both) "a")))))))))
+
+(test context-attribute-lifecycle-events-through-socket
+  ;; rejects: a blank that gains attributes without a new blank opening, the
+  ;; changed event before the opened one, and a context_changed told for a
+  ;; context that clearing its last key closes
+  (with-session ()
+    (wait-for-seat)
+    (with-control-socket (server)
+      (with-event-stream (stream server)
+        (read-step stream "subscribe" 1)
+        (is (succeeded-p (exchange server (request-line "rename-context" "alpha"))))
+        (let* ((named (read-step stream "name alpha" 2))
+               (blank-id (fact (first named) "context" "id")))
+          (is (equal '("context_opened" "context_renamed") (mapcar #'event-name named)))
+          ;; attributing the trailing blank: a new blank opens, then it changes
+          (is (succeeded-p (write-attributes server "2" "{\"k\":\"v\"}")))
+          (let ((events (read-step stream "attribute the blank" 2)))
+            (is (equal '("context_opened" "context_changed") (mapcar #'event-name events)))
+            (is (not (equal blank-id (fact (first events) "context" "id"))))
+            (is (equal blank-id (fact (second events) "context" "id")))
+            (is (equal "v" (event-attribute (second events) "k"))))
+          ;; clearing the last key of that noncurrent, empty context closes it
+          (is (succeeded-p (write-attributes server "2" "{\"k\":null}")))
+          (let ((closed (read-step stream "clear the blank" 1)))
+            (is (equal '("context_closed") (mapcar #'event-name closed)))
+            (is (equal blank-id (fact (first closed) "context" "id")))
+            (is (hash-table-p (fact (first closed) "context" "attributes"))))
+          ;; and nothing came between: the next event is the barrier's
+          (is (succeeded-p (exchange server (request-line "rename-context" "beta"))))
+          (let ((renamed (read-step stream "name beta" 1)))
+            (is (equal '("context_renamed") (mapcar #'event-name renamed)))
+            (is (hash-table-p (fact (first renamed) "context" "attributes")))))))))

@@ -1198,3 +1198,184 @@ connection would block. Return the sockets; the caller closes them."
                 (is (equal "acme" (and (hash-table-p record)
                                         (gethash "project" record)))
                     "the record of ~A is ~S" window-id record)))))))))
+
+;;; Context attributes through the CLI and the socket (SL-048 PHASE-03, VT-3).
+;;; The table is the shipped entries the test names, over the shipped types, so
+;;; the contexts type's resolver and the attributes parser are the ones that run.
+
+(defun context-attribute-table ()
+  "A table of the shipped entries the context attribute tests ask for."
+  (table-of (shipped-entry "commands")
+            (shipped-entry "contexts")
+            (shipped-entry "set-context-attributes")
+            (shipped-entry "rename-context")
+            (shipped-entry "switch-context")
+            (shipped-entry "swap-context-next")))
+
+(defun context-item-over (server &optional designator)
+  "The item of the contexts query over SERVER for DESIGNATOR, a string, or the
+whole list when NIL."
+  (let ((items (listed-items-of (if designator
+                                    (socket-call server "contexts" designator)
+                                    (socket-call server "contexts")))))
+    (if designator (first items) items)))
+
+(defun listed-items-of (reply)
+  "The items of a query REPLY, a list; NIL for an error reply."
+  (and (succeeded-p reply) (coerce (gethash "ok" reply) 'list)))
+
+(defun item-attributes-text (item)
+  "The attributes of the contexts ITEM as compact JSON, key order fixed by the
+server, to compare two reads."
+  (com.inuoe.jzon:stringify (gethash "attributes" item)))
+
+(defun client-writes-attributes (path context json)
+  "Run the CLI's set-context-attributes on CONTEXT with the JSON text; the exit
+code, standard output and standard error."
+  (run-client (list "set-context-attributes" context json) :socket path))
+
+(test context-attributes-through-cli-and-socket
+  ;; rejects: a write that does not reach the contexts query, a merge that
+  ;; replaces, a null that keeps the key, a designator form that reads another
+  ;; context's record, an overlay that reads as a sequence member, and a write
+  ;; refused for the wrong reason
+  (with-session ()
+    (with-control-socket (server :table (context-attribute-table))
+      (let ((path (control-server-path server)))
+        (labels ((ok (&rest arguments)
+                   (multiple-value-bind (exit out err)
+                       (run-client arguments :socket path)
+                     (is (eql 0 exit) "~S exited ~S: ~A" arguments exit err)
+                     out))
+                 (write-ok (context json)
+                   (multiple-value-bind (exit out err)
+                       (client-writes-attributes path context json)
+                     (is (eql 0 exit) "~A ~A exited ~S: ~A" context json exit err)
+                     (is (equal "" out))))
+                 (attributes (designator)
+                   (let ((item (context-item-over server designator)))
+                     (is (hash-table-p item) "no item for ~A" designator)
+                     (and (hash-table-p item) (gethash "attributes" item)))))
+          (ok "rename-context" "alpha")
+          (ok "switch-context" "beta")
+          (ok "switch-context" "alpha")
+          ;; a fresh context has an empty object, not null
+          (let ((fresh (attributes "alpha")))
+            (is (and (hash-table-p fresh) (zerop (hash-table-count fresh)))
+                "a fresh context reads ~S" fresh))
+          ;; set, merge, overwrite, delete one key
+          (write-ok "alpha" "{\"role\":\"editor\",\"tags\":[\"a\",\"b\"]}")
+          (write-ok "alpha" "{\"zone\":\"north\"}")
+          (write-ok "alpha" "{\"role\":\"viewer\"}")
+          (let ((record (attributes "alpha")))
+            (is (equal "viewer" (gethash "role" record)))
+            (is (equalp #("a" "b") (gethash "tags" record)))
+            (is (equal "north" (gethash "zone" record)))
+            (is (= 3 (hash-table-count record)) "the record is ~S" record))
+          (write-ok "alpha" "{\"zone\":null}")
+          (let ((record (attributes "alpha")))
+            (is (null (nth-value 1 (gethash "zone" record))) "zone survived: ~S" record)
+            (is (= 2 (hash-table-count record)) "the record is ~S" record))
+          ;; the same record by name, position and @id; another context's is its own
+          (let* ((item (context-item-over server "alpha"))
+                 (id (gethash "id" item))
+                 (text (item-attributes-text item)))
+            (is (equal text (item-attributes-text (context-item-over server "1"))))
+            (is (equal text (item-attributes-text (context-item-over server (format nil "@~A" id)))))
+            (is (equal id (gethash "id" (context-item-over server "1"))))
+            (is (zerop (hash-table-count (attributes "beta")))
+                "beta reads alpha's record")
+            ;; the default list carries every context's own record
+            (let ((alpha (find id (context-item-over server) :key (lambda (i) (gethash "id" i))
+                                                              :test #'equal)))
+              (is (equal text (item-attributes-text alpha)))))
+          ;; an overlay: the pinned context, null position and recency, not current
+          (let* ((pinned-id (in-wm (context-id (pinned-context))))
+                 (designator (format nil "@~A" pinned-id)))
+            (write-ok designator "{\"pad\":\"x\"}")
+            (let ((item (context-item-over server designator)))
+              (is (equal pinned-id (gethash "id" item)))
+              (is (eq 'null (gethash "position" item)))
+              (is (eq 'null (gethash "recency" item)))
+              (is (eq nil (gethash "current" item)))
+              (is (equal "x" (gethash "pad" (gethash "attributes" item)))))
+            ;; and it is not in the default list
+            (is (notany (lambda (item) (equal pinned-id (gethash "id" item)))
+                        (context-item-over server))))
+          ;; the picker's text lines are the name, position and @id, tab-separated, and
+          ;; carry no attributes
+          (let* ((out (ok "contexts"))
+                 (lines (uiop:split-string out :separator '(#\Newline)))
+                 (alpha-id (gethash "id" (context-item-over server "alpha"))))
+            (is (equal (format nil "alpha~C1~C@~A" #\Tab #\Tab alpha-id) (first lines))
+                "the picker's first line is not `name position id`: ~S" out)
+            (is (not (search "editor" out)) "attributes in the text lines: ~S" out)
+            (is (not (search "viewer" out)) "attributes in the text lines: ~S" out))
+          ;; refusals name their reason and leave the record alone
+          (flet ((refused-with (reply error-name fragment)
+                   (is (equal error-name (err-of reply)) "answered ~S" reply)
+                   (is (search fragment (or (and (hash-table-p reply) (gethash "message" reply)) ""))
+                       "the message does not say ~S: ~S" fragment reply)))
+            (refused-with (socket-call server "set-context-attributes" "nosuch" "{\"a\":\"1\"}")
+                          "refused" "names no context")
+            (refused-with (socket-call server "set-context-attributes" "@nosuch" "{\"a\":\"1\"}")
+                          "refused" "no context has id")
+            (refused-with (socket-call server "contexts" "nosuch") "refused" "names no context")
+            (refused-with (socket-call server "set-context-attributes" "alpha" "{")
+                          "bad-arguments" "attributes")
+            (refused-with (socket-call server "set-context-attributes" "alpha" "[1]")
+                          "bad-arguments" "attributes")
+            ;; a value over the bound is told as a bad payload ...
+            (refused-with (socket-call server "set-context-attributes" "alpha"
+                                       (attribute-payload-text
+                                        (list (cons "big" (make-string 300 :initial-element #\x)))))
+                          "bad-arguments" "attributes")
+            ;; ... and a merge that overflows the key bound, as a refusal
+            (flet ((keys (prefix count)
+                     (attribute-payload-text
+                      (loop for index below count
+                            collect (cons (format nil "~A~D" prefix index) "v")))))
+              (is (succeeded-p (socket-call server "set-context-attributes" "alpha" (keys "p" 15))))
+              (refused-with (socket-call server "set-context-attributes" "alpha" (keys "q" 17))
+                            "refused" "attributes")))
+          (is (null (gethash "q0" (gethash "attributes" (context-item-over server "alpha"))))
+              "a refused merge was partly written")
+          (is (= (+ 2 15) (hash-table-count (gethash "attributes" (context-item-over server "alpha")))))
+          ;; the record survives a rename, a reorder and a window attach
+          (let ((record (item-attributes-text (context-item-over server "alpha"))))
+            (ok "rename-context" "gamma" "alpha")
+            (is (equal record (item-attributes-text (context-item-over server "gamma"))))
+            (ok "switch-context" "gamma")
+            (ok "swap-context-next")
+            (let ((item (context-item-over server "gamma")))
+              (is (eql 2 (gethash "position" item)) "gamma did not move: ~S" item)
+              (is (equal record (item-attributes-text item))))
+            (spawn-windows 1)
+            (let ((item (context-item-over server "gamma")))
+              (is (plusp (length (gethash "windows" item))) "no window attached")
+              (is (equal record (item-attributes-text item))))))))))
+
+(test public-context-readers-guard-the-wm-thread
+  ;; rejects: a context reader or the setter that answers a thread that does not
+  ;; own the WM state, a setter that writes before it refuses, and a guard that
+  ;; also refuses the WM thread
+  (with-session ()
+    (let ((wm *wm*))
+      (flet ((guarded-p (text) (and text (search "call-in-wm" text) t)))
+        (is-true (guarded-p (error-text #'trailing-context wm)))
+        (is-true (guarded-p (error-text #'sequence-context-p wm (in-wm (current-context)))))
+        (is-true (guarded-p (error-text #'contexts)))
+        (is-true (guarded-p (error-text #'context-attributes 1)))
+        (is-true (guarded-p (error-text #'set-context-attributes 1 '(("a" . "1")))))
+        (is (null (in-wm (context-attributes 1))) "the guarded setter wrote"))
+      ;; the same five, through the WM thread, answer
+      (let ((answers (in-wm (list (trailing-context wm)
+                                  (sequence-context-p wm (current-context))
+                                  (length (contexts))
+                                  (set-context-attributes 1 '(("a" . "1")))
+                                  (context-attributes 1)))))
+        (is (typep (first answers) 'context))
+        (is-true (second answers))
+        (is (eql 1 (third answers)))
+        (is-true (fourth answers))
+        (is (equal '(("a" . "1")) (fifth answers)))))))
