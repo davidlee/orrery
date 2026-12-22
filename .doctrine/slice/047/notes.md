@@ -36,6 +36,16 @@
   250 ms. Each client stays top-anchored; seams between client, border, strip and
   title are clean at 3× zoom.
 
+## Step 4. Looking at it (from 2026-12-22)
+
+- The user, live: wants more easing. 180 ms of cubic in-out is ~11 frames and read
+  as near-linear. Now **220 ms, `:expo-in-out`** by default for an accordion (the
+  strip keeps 180 ms `:cubic-out`). `run-duration` takes a default, as
+  `run-easing` does.
+- Expo ends steeply: a strip-high (15–22 px) move is within half a pixel of rest
+  by ~70% of the duration. Large moves (an open child's height) still ease to the
+  end.
+
 ## Gaps (DEC-223 candidates)
 
 - `*frame-placements*`, a special variable reaching into evaluation. The fold

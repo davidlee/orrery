@@ -66,9 +66,9 @@ frame plan ──► frame-plan (strip offset) ──► window ops + chrome, on
      Different: a new motion **from the edges drawn at this instant**, so a
      focus change mid-fold turns around smoothly. Child count changed, or no
      record: at rest.
-3. **Easing.** `:cubic-in-out` joins `easing-remaining`. The accordion takes
-   `:duration` (180) and `:easing` (`:cubic-in-out`) from its params, as a run
-   does; `accordion-params` gives the defaults.
+3. **Easing.** `:cubic-in-out` and `:expo-in-out` join `easing-remaining`. The
+   accordion takes `:duration` (220) and `:easing` (`:expo-in-out`) from its
+   params, as a run does; `fold-after` gives the defaults.
 4. **Render.** `wm-drawn-folds?` beside `wm-drawn-strips`, keyed by container
    id, advanced in `advance-strips` from one reading of the motion clock.
    `cell-frame-plan` evaluates with the hook bound when a fold moves, then
