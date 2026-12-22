@@ -130,6 +130,7 @@ with IMP-118.
 
 ## Related
 
+- IDE-040: a shared picture library, for a sister app as well.
 - IMP-217: layout glyphs, the string form this replaces.
 - IMP-118: buttons and state chrome; needs this.
 - IMP-212: Pango for text fallback; drawn icons take icons out of its scope.
