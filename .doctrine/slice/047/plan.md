@@ -10,7 +10,7 @@
   `notes.md`; correct `design.md` where the code proves it wrong.
 - A name ending in `?` is proposed.
 
-## Step 1. The tween, pure
+## Step 1. The tween, pure (done 2026-12-22)
 
 - `:cubic-in-out` in `easing-remaining`.
 - `edges-at?`, `fold-placement?`, `fold-after?` in `src/model/animation.lisp`.
@@ -22,7 +22,7 @@ motion ends at the target, exactly, at `duration`; a retarget mid-fold starts
 from the drawn edges; a child crossing the strip height switches form, and no
 open child has zero content height; a count change snaps.
 
-## Step 2. The frame plan
+## Step 2. The frame plan (done 2026-12-22)
 
 - `*frame-placements?*` in `rule-placements`.
 - A pure frame evaluation: inputs, previous fold records, instant → frame plan
@@ -32,7 +32,7 @@ open child has zero content height; a count change snaps.
 window's clip-box rect and its title bar abutting with no gap or overlap, at
 several instants; and at rest the frame plan equals the target plan.
 
-## Step 3. Render drives it
+## Step 3. Render drives it (done 2026-12-22)
 
 - `wm-drawn-folds?`, advanced in `advance-strips`; `cell-frame-plan` composes
   fold then slide; `signal-motion` counts folds.
