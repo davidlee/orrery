@@ -134,7 +134,7 @@ new tree.
 | `model/style.lisp` | `ring`, `style`, colours |
 | `model/chrome.lisp` | the chrome a plan and a style call for (rings, tab bars, the selection outline), and its diff against what's on screen |
 | `model/ids.lisp` | short random ids |
-| `model/attributes.lisp` | a window's attribute record, and its JSON |
+| `model/attributes.lisp` | the attribute record of a window or a context, and its JSON |
 | `model/control.lisp` | the socket's requests, replies, argument parsers and command-table value |
 | `model/restart-state.lisp` | encoding and decoding the saved state |
 | `model/events.lisp` | the event stream: its vocabulary, the events between two snapshots, and an event as a line of JSON |

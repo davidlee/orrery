@@ -32,6 +32,63 @@ Super+Shift+g and Super+Ctrl+b run them. A context keeps its choice when you
 change the style, reload your init file or restart orrery. Contexts you haven't
 toggled follow the style.
 
+## Attributes of a context
+
+A context can carry attributes: keys with a string, or a list of strings, as the
+value. orrery keeps them, saves them with the context and reports them, and gives
+them no meaning, so your config can use them as it likes. The
+[limits](control-socket.md#attributes) are those of the socket. In Lisp a record
+is an alist of key to a string or a list of strings, sorted by key; a patch has
+the same shape, and a `nil` value deletes its key.
+
+| function | does |
+|---|---|
+| `(orrery:set-context-attributes context patch)` | merge `patch` into the record of `context`: a context, its name or its position in the sequence. Returns `t` when it succeeds, also when nothing changes, and `nil` with a warning when refused: a patch outside the limits, a merged record over them, or a context that names nothing |
+| `(orrery:context-attributes context)` | a copy of the record: an alist, `nil` for none. Changing it changes nothing in orrery |
+| `(orrery:contexts)` | a list of plists, one per context of the sequence, with `:id :position :recency :name :current :windows :embeds` and `:attributes`, a copy as above |
+| `(orrery:checked-merge-attributes record patch)` | what `patch` merged into `record` would be, without writing anything |
+
+These run on the WM thread, and from anywhere else they signal an error that
+names `call-in-wm`. Wrap them in it, as in your init file:
+
+```lisp
+(orrery:call-in-wm
+ (lambda ()
+   (orrery:set-context-attributes (orrery:current-context)
+                                  '(("project" . "orrery") ("tools" "emacs" "ghostty")))
+   (orrery:context-attributes (orrery:current-context))))
+;; => (("project" . "orrery") ("tools" "emacs" "ghostty"))
+
+(orrery:call-in-wm                      ; delete the key
+ (lambda ()
+   (orrery:set-context-attributes (orrery:current-context) '(("project" . nil)))))
+```
+
+`checked-merge-attributes` is pure and needs no WM. It returns `(values merged
+nil)` when the merge is allowed and `(values nil problem)`, `problem` being a
+string, when it is not. A deletion that empties the record gives `nil` for
+`merged`, so `nil` and `nil` is success: test the second value. Use it to check a
+whole batch before writing any of it:
+
+```lisp
+(multiple-value-bind (merged problem)
+    (orrery:checked-merge-attributes record '(("project" . "orrery")))
+  (declare (ignore merged))
+  (when problem (error "~A" problem)))
+```
+
+`orrery:trailing-context` and `orrery:sequence-context-p` are exported too:
+`(orrery:trailing-context orrery:*wm*)` is the blank context at the end of the
+sequence, and `(orrery:sequence-context-p orrery:*wm* context)` tells a context
+of the sequence from the pinned context and the pads. They take the WM and run on
+the WM thread only, so use them inside `call-in-wm`.
+
+A window's attributes are written differently. `set-window-attributes`, called
+from Lisp, takes the payload the socket's parser makes, not an alist: pass it
+the result of `orrery.model:parse-attributes` on the JSON text (`nil` when the
+text is no valid payload). Taking an alist, as `set-context-attributes` does, is
+the follow-up IMP-221.
+
 ## What you can set
 
 | slot | meaning |

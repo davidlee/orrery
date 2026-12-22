@@ -131,7 +131,52 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 
 Each item of `orrery contexts` has `recency`, its 1-based rank by recent use, 1
 for the current context, and `embeds`, the ids of the contexts embedded in it;
-both provisional, may change without notice.
+both provisional, may change without notice. It also has `attributes`, an object
+of the context's attributes, each a string or an array of strings; `{}` when it
+has none. The keys are as written, not renamed. The picker line stays `name
+position id`.
+
+`orrery contexts` lists the sequence. Given a context, it lists that one alone,
+whichever its role: a name, a 1-based position, or `@id`. An `@id` reaches any
+context, the pinned context and the pads included, and a pad also answers to its
+name. A number names only a place in the sequence. An overlay has a null `position` and `recency`, and
+`current` is false. A designator that names no context is `refused`.
+
+```
+$ orrery --json contexts work
+[{"id":"sprry58","position":2,"recency":1,"name":"work","current":true,"windows":["c","d"],"embeds":[],"attributes":{"org.acme/Project":["acme","orrery"],"role":"editor"}}]
+```
+
+### Attributes
+
+A window or a context can carry attributes: keys with a string, or an array of
+strings, as the value. orrery keeps them and tells you; it gives them no meaning.
+`set-window-attributes WINDOW JSON` and `set-context-attributes CONTEXT JSON`
+merge a JSON object into the record:
+
+```sh
+orrery set-context-attributes work '{"role":"editor","tags":["a","b"]}'
+orrery set-context-attributes @sprry58 '{"role":null}'
+```
+
+A key in the object sets that key and leaves the others. A `null` value deletes
+its key. There is no call that replaces or clears the whole record. A write that
+changes nothing succeeds and sends no event. The reply to a write is `{"ok":null}`.
+
+| limit | value |
+|---|---|
+| key | 1 to 64 characters from `A-Za-z0-9._-/` |
+| string value | 1 to 256 characters |
+| array value | 1 to 16 strings |
+| payload, and the record after the merge | at most 32 keys and 8192 bytes of compact UTF-8 JSON |
+
+Text that isn't an object of such keys and values, or a payload over a limit,
+is `bad-arguments`, and nothing changes. A merge that would take the record over
+a limit is `refused`, as is a context that names nothing, and nothing changes.
+`set-context-attributes` takes the designators that `contexts` does.
+
+A context with attributes is never blank, so a trailing one that gets some stays
+and a new blank follows it. See [Contexts](contexts.md#attributes-and-the-blank-context).
 
 ### Tree fields
 
@@ -531,9 +576,10 @@ the focused window, moved within the current context."
   "Every context of the WM, in sequence order, with its 1-based position, its
 recency rank by recent use (1 for the current context), its name (null when it
 has none), whether it is current, the ids of the windows in its cell, the
-tree's, then the floats, and the ids of the contexts it embeds."
+tree's, then the floats, the ids of the contexts it embeds, and its attributes."
   (:fields (id :id) (position :integer) (recency :integer) (name :string)
-           (current :boolean) (windows :ids) (embeds :ids))
+           (current :boolean) (windows :ids) (embeds :ids)
+           (attributes :attributes))
   (:line name position id)              ; a picker line, designator last
   (let ((recent (recent-contexts *wm*)))
     (loop for context in (context-sequence *wm*)
@@ -541,6 +587,9 @@ tree's, then the floats, and the ids of the contexts it embeds."
           collect (context-item context position
                                 (1+ (position context recent))))))
 ```
+
+(The shipped `contexts` also takes an optional `context` and can return an
+overlay; this is the shape without that.)
 
 Parameters are typed, because arguments arrive as text and something has to
 turn `"@k3x9abc"` into a window. A required parameter is `(name type)` and an
