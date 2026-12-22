@@ -255,3 +255,25 @@ pointer hits the frame plan and not the target (DEC-332), and the frame plan is 
 
 What remains is motion of single windows: swaps and reorders, displacement growth, focus rings and
 outlines, border colour, and reveals by the clip boxes. None of it is shaped.
+
+## Prototyped by SL-047 (2026-12-22): accordion fold by mask
+
+Accepted by the user and live. A focus change in an accordion folds the old child
+and unfolds the new one by the content clip, 220 ms `:expo-in-out` by default
+(`:duration` / `:easing` in the accordion's params). It is the first reveal by the
+clip boxes, and it confirms the shape above for one more motion: render evaluates
+the cell again with each accordion's child edges eased (`fold-after`,
+`call-with-folds` in `src/model/animation.lisp`), so the clip and the chrome come
+from one plan and stay pixel-synced by construction. A client is never resized in
+mid-fold: `arrange` now proposes from the target tiers, not the frame plans.
+
+Gaps it leaves, for whoever shapes the motion layer properly:
+
+- `*frame-placements*`, a special variable that reaches into `rule-placements`.
+  The fold state belongs in the plan inputs.
+- An accordion's cell is evaluated twice per manage, and once per frame while a
+  fold moves. Unmeasured.
+- An accordion holding a container snaps: its subtree would be squeezed.
+- Invalid settings warn from inside evaluation, not from the WM as a strip's do.
+
+Evidence and the reviewer's brief: `.doctrine/slice/047/notes.md`.

@@ -56,7 +56,8 @@
 ## Deliberate edges
 
 - Window children only; an accordion holding a container snaps.
-- Hit-testing reads the target plan mid-fold.
+- The pointer hits the frame plan mid-fold, as during a slide (DEC-332). Not
+  checked for folds; inferred from `wm-tiers`.
 - Popups escape the clip (river).
 - An invalid `:duration` / `:easing` warns from inside evaluation, not from the
   WM as a strip's does.
@@ -67,3 +68,15 @@ Blast radius: `rule-placements` (a nil check per container when idle),
 `arrange` (target tiers instead of frame tiers: same sizes unless a fold moves),
 `render` (one more evaluation per changed target). Look at `advance-folds` and
 `call-with-folds`.
+
+## Outcome (2026-12-22)
+
+Accepted by the user and live at 220 ms `:expo-in-out`. The code is kept. On main:
+the tween, the evaluation hook, render, the `arrange` correction, the easing.
+
+## Harvest
+
+- IMP-103: prototype outcome and its gaps, appended to the card (one track).
+- Memory: a script run from a jj workspace loads the main checkout's orrery unless
+  it sets `CL_SOURCE_REGISTRY` as the justfile does.
+- Slice left at `started`, as SL-043: closing it needs `/audit` → `/reconcile`.
