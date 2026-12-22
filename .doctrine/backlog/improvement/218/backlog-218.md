@@ -41,7 +41,7 @@ painter: scale grid -> cell, snap to device pixels, stroke/fill with cairo
 
 Chrome is drawn at scale 1 today: no `set_buffer_scale`, no fractional-scale
 protocol (checked 2026-12-22). At output scale 2 all chrome, text included,
-is upscaled and blurry. That gap is chrome-wide, not this item's. Once the
+is upscaled and blurry. That gap is chrome-wide: IMP-219. Once the
 painter is given the scale, shapes need only a cairo scale; at fractional
 scales, snapping strokes to device pixels is the one subtle part.
 
