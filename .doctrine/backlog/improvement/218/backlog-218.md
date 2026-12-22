@@ -45,6 +45,39 @@ is upscaled and blurry. That gap is chrome-wide: IMP-219. Once the
 painter is given the scale, shapes need only a cairo scale; at fractional
 scales, snapping strokes to device pixels is the one subtle part.
 
+## Agreed design (2026-12-23)
+
+The user agreed this sketch; work runs in jj workspace `imp-218`.
+
+```
+icon value (pure data, model layer)
+  (:grid 16 (:rect 1 4 14 11 :frame 1) (:rect 1 1 6 3))
+        |  :layout-icons  rule -> string | icon
+        v
+tab-face-steps: same cell, same colour; emits
+  (:icon <icon> x y w h colour)   ; or :glyph for a string
+        |
+        v
+paint-icon: scale grid -> cell, fill each shape (even-odd), one colour
+```
+
+1. The step carries the icon's shapes, not a name: no registry, the painter
+   stays lookup-free, a config icon is just a list, pictures compare with
+   `equal`.
+2. No `define-icon`: an icon is a value. Built-ins are one constant plist,
+   rule to icon. `:layout-glyphs` is renamed `:layout-icons` and takes a
+   string or an icon per rule; the user's config changes with it.
+3. Fill-only primitives: `:rect`, `:frame` (outline of a width), `:polygon`.
+   No strokes: filled edges on a grid-multiple cell land on whole pixels, so
+   snapping is rounding the scaled corners. Adds cairo `line_to`,
+   `close_path`, even-odd fill rule.
+4. One colour per icon; filled vs outlined parts come from `:rect` vs
+   `:frame`. Per-part colour by state waits for IMP-118.
+5. Scope: data form, `:icon` step, painter, the 7 built-in layout icons.
+   Button icons and the state mark land with IMP-118. Scale stays 1
+   (IMP-219); snapping goes through one function so scale is a later
+   argument.
+
 ## Related
 
 - IMP-217: layout glyphs, the string form this replaces.
