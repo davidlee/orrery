@@ -57,30 +57,41 @@ any implementation work. The execution handover starts with PHASE-01.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · ready · 6af0dc09
+fresh-as-of: 2026-12-23 · started, PHASE-01–05 completed, pre-audit · dbdfa235
+
+Shas after the IMP-218 rebase. Pre-rebase ids in the phase sheets and the
+Autonomy log are stale; map them by commit subject.
 
 ### Produced
 
-- SL-048 — locked design, reviewed plan and execution assent (`3b6cca27`,
-  `dd3618ec`, `6af0dc09`); topic-scoped Doctrine commits.
-- RV-280/281/282 — design and plan review evidence, including all dispositions.
-- IMP-221 — separate window setter parity follow-up.
-- Five phase tracking sheets materialised. Implementation gates and executable
-  witnesses are owed by their respective phases; planning was static.
+- SL-048 design and plan: `4cf2d3f6`, `6205b905`, `a49e3b86` (approval).
+- PHASE-01 `a962ee03`; PHASE-02 `70280cd3` `a5a467bf` `9fc044db` `412fe96a`;
+  PHASE-03 `305c5cbd` `ae65ef82` `19cd10a8` `9f9dbc94`; PHASE-04 `70127db3`.
+  Deployed as `e80e6ac2` (main = stable). PHASE-05 changed only
+  `~/.config/orrery/{projects.lisp,PROJECTS.md}`, outside this repo and not
+  committed (the user's to commit).
+- RV-280/281/282 — design and plan review evidence.
+- ISS-070 (facade lacks context/window parameter types), CHR-051 (stale
+  parameter-type doc), IMP-221 (window setter parity, still open).
+- `## Reconciliation inventory` (below) — EX-5 delta list for /reconcile.
 
 ### Learned
 
-- DEC-417 / RV-280 — supported native attribute validation and ownership
-  boundary, including scalar-string validation and distinct accessor names.
-- DEC-420 / RV-280 — process restart witness observes saved attributes before
-  clean quit and starts a fresh WM on the same river after socket release.
-- RV-281/282 — commitment/proof links, native query export, fixture shape
-  cutovers and raw VT keyword floor captured in the reviewed plan.
+- DEC-417 / RV-280 — native validation and ownership boundary.
+- DEC-420 — restart witness; implemented in `t/session-script.lisp`.
+- `## Autonomy log` — every envelope decision; audit reads it.
+- Friction observations: a worker skipped red (PHASE-02); no CLI verb for a
+  VH check without a requirement (PHASE-05).
 
 ### Open
 
-- No unsettled design questions. Deployment sequencing and operator-directed
-  live config verification are captured by DEC-419/420 and PHASE-05.
+- /audit SL-048. Audit-attention items are in the Autonomy log: missing red
+  runs (PHASE-02–04, negative controls instead), unit suite over its 5 s
+  budget (pre-existing, ~10.6 s), STD-003 placement of single-suite helpers,
+  `context_closed` carries pre-clear attributes, files outside the design's
+  target list, the PHASE-04 launcher retry path not exercised, VH-1 step 9
+  (missing root) not run live.
+- PHASE-05 has no recorded delta range (config is out of repo).
 
 ## Implementation run
 
