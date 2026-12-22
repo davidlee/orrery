@@ -114,3 +114,11 @@ Seat: /super-orchestrator, 2026-12-23. Charters PHASE-01–04 to fresh
 - PHASE-02: docs/contexts.md blank-rule sentence from W4 was wrong (said a cleared trailing blank is collected); corrected to "stays while current or last". Decided.
 - PHASE-02: test-local helpers kept in their suites (`context-records` in t/restore.lisp, `file-context-attributes` in t/restart-headless.lisp, two in t/context.lisp) rather than t/fixtures/; single-suite use. Decided (STD-003 audit note).
 - PHASE-02: "publication held before release" (VT-4) witnessed as `wm-held-p` true after restart and before `release-restore-hold`, the existing tests' observation. Decided.
+- PHASE-03: Claude workers only (user ruling): four serial Sonnet `capsule-worker` spawns (W1 native setter/reader/guards/exports, W2 contexts query, W3 headless CLI/socket/guard/event witnesses, W4 docs). Decided.
+- PHASE-03: `error-text` / `wm-on-another-thread` moved from t/cell.lisp to t/fixtures/wm.lisp (now shared by t/commands.lisp; STD-003); extra unit test `context-operations-off-thread-name-call-in-wm` beside the running-WM witness. Decided.
+- PHASE-03: `contexts` item built by new `ranked-context-item` for both default and targeted forms; `context-item` signature kept (docs example). Decided.
+- PHASE-03: W2's `context-attribute-parameter-errors` and all W3 headless tests had no feature red (behaviour already landed by W1/W2); W3 showed negative controls (inverted event order, wrong guard text) instead. Decided (process note for audit).
+- PHASE-03: W4 docs said `@id` was the only way to reach overlays; corrected (a pad also answers to its name). Decided.
+- PHASE-03: docs/architecture.md attributes row generalised to windows and contexts (one line, outside the design target list). Decided.
+- PHASE-03: `context_closed` for a collected context carries its pre-clear attributes (old facts, per design sec-3); tests assert id and object shape only. Noted for audit, no change. Decided.
+- PHASE-03: docs/control-socket.md still lists the built-in parameter types as context/window/string (pre-existing staleness; attributes and keymap exist). Deferred to CHR-051.
