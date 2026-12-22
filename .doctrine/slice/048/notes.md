@@ -81,3 +81,26 @@ fresh-as-of: 2026-12-23 · ready · 6af0dc09
 
 - No unsettled design questions. Deployment sequencing and operator-directed
   live config verification are captured by DEC-419/420 and PHASE-05.
+
+## Implementation run
+
+Seat: /super-orchestrator, 2026-12-23. Charters PHASE-01–04 to fresh
+`sub-orchestrator` agents, one phase per charter.
+
+- **Workers: Claude subagents only, not pi** (user ruling, this session).
+  Default worker `capsule-worker` with `model: sonnet`; `opus` for real
+  judgement. Each spawn states its reason.
+- **PHASE-05 parked**: EN-1 needs the core deployed (user runs `just promote`;
+  agents never promote) and EX-4/VH-1 need operator live verification.
+- **Host gate**: `nix develop -c just gate` (unit/Luau/lint);
+  `nix develop -c just integration`; final `nix develop -c just perturb`
+  (POL-002). Use a fresh `nix develop`; the inherited direnv env may be stale.
+- **Other writers**: `.doctrine/backlog/idea/039-*` and
+  `.doctrine/backlog/issue/069-*` are someone else's; leave them alone. Commit
+  by explicit path with `jj commit <paths> -m …`; never git stash/checkout.
+- Background tasks are enabled: spawns run in the background and wake the
+  parent by notification.
+- PHASE-02/EN-2: recheck that format 12 is still current before allocating 13.
+
+## Autonomy log
+
