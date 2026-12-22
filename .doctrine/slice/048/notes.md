@@ -57,7 +57,7 @@ any implementation work. The execution handover starts with PHASE-01.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · started, PHASE-01–05 completed, pre-audit · dbdfa235
+fresh-as-of: 2026-12-23 · audited (RV-283 done), → reconcile
 
 Shas after the IMP-218 rebase. Pre-rebase ids in the phase sheets and the
 Autonomy log are stale; map them by commit subject.
@@ -74,6 +74,9 @@ Autonomy log are stale; map them by commit subject.
 - ISS-070 (facade lacks context/window parameter types), CHR-051 (stale
   parameter-type doc), IMP-221 (window setter parity, still open).
 - `## Reconciliation inventory` (below) — EX-5 delta list for /reconcile.
+- RV-283 — audit ledger: 15 findings, all verified, no blocker; its
+  `## Reconciliation Brief` supersedes the inventory as reconcile's input.
+- CHR-052 (property test lacks attribute writes; RV-283 F-3); note on CHR-027.
 
 ### Learned
 
@@ -85,13 +88,11 @@ Autonomy log are stale; map them by commit subject.
 
 ### Open
 
-- /audit SL-048. Audit-attention items are in the Autonomy log: missing red
-  runs (PHASE-02–04, negative controls instead), unit suite over its 5 s
-  budget (pre-existing, ~10.6 s), STD-003 placement of single-suite helpers,
-  `context_closed` carries pre-clear attributes, files outside the design's
-  target list, the PHASE-04 launcher retry path not exercised, VH-1 step 9
-  (missing root) not run live.
-- PHASE-05 has no recorded delta range (config is out of repo).
+- /reconcile SL-048 from RV-283's brief: re-record post-rebase deltas (F-1),
+  fix the selector registry (F-2), REVs for SPEC-001/003/004/005, REQ-039,
+  PRD-003 and the DEC lineage note (F-9..F-15).
+- Standing risks (RV-283 Synthesis): launcher retry branch unexercised (F-7);
+  the personal config migration is uncommitted in the user's checkout.
 
 ## Implementation run
 

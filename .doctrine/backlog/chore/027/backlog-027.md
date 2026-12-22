@@ -30,3 +30,5 @@ subscribers', which wait on real time, so the gain in seconds is not known.
 
 SL-035's design applies the same rule to its own tests (§ Key tests).
 CHR-028 has the companion task: a simulated river for the integration suite.
+
+2026-12-23 (RV-283 F-5): unit suite at 10.4 s after SL-048; SL-048 added about 1 s (context attribute tests).

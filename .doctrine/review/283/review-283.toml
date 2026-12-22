@@ -1,0 +1,581 @@
+id    = 283
+slug  = "sl-048-conformance-audit"
+title = "SL-048 conformance audit"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+SL-048 conformance audit: the src diff 7a20120c..e80e6ac2 read against design sec-1..sec-7;
+path conformance in registry and --against modes; the commitment ledger (55
+commitments, all satisfied_by); verify-vt (15/15); gate and integration re-run at @
+(green; unit 10.4 s over budget, pre-existing); perturb from the PHASE-05 evidence;
+the Autonomy log attention items; and the Reconciliation inventory, re-checked
+against SPEC-001/003/004/005 and REQ-039 text. Out-of-repo config migration taken
+from notes.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-048"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Delta registry should hold SL-048's post-rebase ranges; it holds pre-rebase oids and folds in foreign paths"
+detail = """
+Expected: `doctrine slice conformance 48` (registry mode) reports only SL-048 edits.
+Observed: it lists IMP-128, IMP-151 and ISS-071 backlog files as undeclared. Phase
+sheets' `code_start_oid`s (7904d0bb, 7674b988, 1914ee54, 6c93982e) predate the
+IMP-218 rebase. With `--against 7a20120c..e80e6ac2` those paths vanish and only
+SL-048's own .doctrine records (CHR-051, ISS-070, an observation, notes.md) remain
+besides the source paths in F-2.
+"""
+disposition = "fix-now"
+response = """
+Re-record the phase deltas with post-rebase ranges (`doctrine slice record-delta 48
+PHASE-NN --start --end`): PHASE-01 7a20120c..c10a7677, PHASE-02 c10a7677..bbe4d362,
+PHASE-03 bbe4d362..1f1f9ecf, PHASE-04 1f1f9ecf..e80e6ac2. PHASE-05 has no repo delta.
+Reconciliation brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Re-record the phase deltas with post-rebase ranges (`doctrine slice record-delta 48
+PHASE-NN --start --end`): PHASE-01 7a20120c..c10a7677, PHASE-02 c10a7677..bbe4d362,
+PHASE-03 bbe4d362..1f1f9ecf, PHASE-04 1f1f9ecf..e80e6ac2. PHASE-05 has no repo delta.
+Reconciliation brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Design-target selectors should match the delivered paths; six undeclared, one undelivered"
+detail = """
+Expected: design sec-7 / design-target selectors cover every edited source path.
+Observed (`--against 7a20120c..e80e6ac2`):
+- undeclared: docs/architecture.md (attributes row generalised, 1 line),
+  t/cell.lisp + t/fixtures/wm.lisp (`error-text`, `wm-on-another-thread` moved to
+  fixtures, now shared with t/commands.lisp, STD-003), t/fixtures/queries.lisp
+  (contexts item expectation), t/fixtures/saver.lisp (`file-context-attributes`
+  moved, shared), t/saver.lisp (format 8/9 fixture drops `:attributes`).
+- undelivered: t/fixtures/restore.lisp (no change needed).
+Each touch is justified in the Autonomy log; the design list is what is stale.
+"""
+disposition = "design-wrong"
+response = """
+The touches are justified (shared helpers moved to t/fixtures per STD-003; old-format
+fixture; one doc line). The design list is stale. Reconcile: `doctrine slice selector
+add` for the six paths and `selector rm` for t/fixtures/restore.lisp; mirror in
+design sec-7 table. Reconciliation brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The touches are justified (shared helpers moved to t/fixtures per STD-003; old-format
+fixture; one doc line). The design list is stale. Reconcile: `doctrine slice selector
+add` for the six paths and `selector rm` for t/fixtures/restore.lisp; mirror in
+design sec-7 table. Reconciliation brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "REQ-053's generated-sequence property test should exercise attribute writes; it does not"
+detail = """
+Expected: REQ-053 AC 1 — generated sequences of context operations keep every rule
+after each step (t/properties.lisp). SL-048 adds a context operation (attribute
+write, including last-key deletion) that changes blankness.
+Observed: `grep -ci attribute t/properties.lisp` = 0. The new blank rule is covered
+only by unit tests in t/context.lisp (attributes-make-a-trailing-context-occupied,
+clearing-context-attributes-applies-blank-rules, attributed-contexts-can-be-explicitly-closed).
+"""
+disposition = "follow-up"
+response = """
+CHR-052 (originates_from SL-048, concerns REQ-053). Unit tests witness the rule; the
+generator extension is coverage work outside this slice's plan criteria.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+CHR-052 (originates_from SL-048, concerns REQ-053). Unit tests witness the rule; the
+generator extension is coverage work outside this slice's plan criteria.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Tests should be written red-first; PHASE-02..04 tests followed the code"
+detail = """
+Expected: red/green/refactor per phase.
+Observed (Autonomy log): PHASE-02 W2 wrote format-13 tests after the code with no
+negative control; PHASE-03 W2/W3 and PHASE-04 W1/W2 showed negative controls in place
+of red. Audit re-read t/restart-state.lisp::format-thirteen-context-attributes and
+omitted-context-attributes-default-empty: both assert format 13, the `:attributes`
+key on every context and the round-tripped values, so they fail without the feature.
+"""
+disposition = "tolerated"
+response = """
+Process miss, not a defect: each late test was shown to discriminate (negative
+controls, or by the audit's read of the format-13 tests). Already logged as
+friction in the Autonomy log and an observation. Rewriting tests to stage a red now
+adds nothing.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Process miss, not a defect: each late test was shown to discriminate (negative
+controls, or by the audit's read of the format-13 tests). Already logged as
+friction in the Autonomy log and an observation. Rewriting tests to stage a red now
+adds nothing.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Unit suite should run within its 5 s budget; it runs 10.4 s"
+detail = """
+Expected: unit budget 5 s.
+Observed: `just gate` at @: "unit: 10.4 s, over its 5 s budget". Over before the
+slice; PHASE-03 added about 1 s (notes). CHR-027 already owns the budget.
+"""
+disposition = "follow-up"
+response = """
+Pre-existing; CHR-027 owns the budget. SL-048's ~1 s is noted on CHR-027.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Pre-existing; CHR-027 owns the budget. SL-048's ~1 s is noted on CHR-027.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "context_closed for a collected context: confirm it should carry pre-clear attributes"
+detail = """
+Question: when clearing the last key collects a noncurrent empty context, the
+`context_closed` item carries the attributes it had before the clear.
+Evidence: design sec-3 "collection uses old facts in context_closed ... no
+intermediate changed event"; docs/control-socket.md:340-343 "its context_closed
+item already carries them". Tests assert id and shape only.
+"""
+disposition = "aligned"
+response = """
+Design sec-3 specifies old facts for collection and no intermediate changed event;
+docs/control-socket.md says the closed item carries the attributes. A subscriber sees
+which project a vanished context held, which is the useful reading.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Design sec-3 specifies old facts for collection and no intermediate changed event;
+docs/control-socket.md says the closed item carries the attributes. A subscriber sees
+which project a vanished context held, which is the useful reading.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The fresh-process launcher's retry path should be exercised or its failure mode known; it never ran"
+detail = """
+Expected: t/headless.lisp:141 `launch-managing-session-process` retries a process
+river refuses.
+Observed: the retry branch has not run in practice (PHASE-04 note). It treats a
+socket answering `contexts` as acquisition; a refusal arriving after that answer
+surfaces as a failed restore assertion (a flake), never a false pass. The caller
+waits for the old socket to vanish after `quit`, which makes the release
+observable first. Integration green across PHASE-04, PHASE-05 and this audit.
+"""
+disposition = "tolerated"
+response = """
+Its failure mode is loud (a failed restore assertion, never a false pass), and the
+caller makes the release observable before relaunch. Green across three integration
+runs. If it flakes, the retry branch is where to look.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Its failure mode is loud (a failed restore assertion, never a false pass), and the
+caller makes the release observable before relaunch. Green across three integration
+runs. If it flakes, the retry branch is where to look.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "VH-1 should be fully run live; step 9 (missing project root) was not"
+detail = """
+Observed: operator ran VH-1 steps 1-8 ("all as expected", 2026-12-23); step 9 needs
+an optional in-memory `define-project` and was skipped. The fixture test
+t/session-script.lisp::fixture-project-directory-resolution-fallbacks covers the
+fallback against the same facade contract. No coverage cell: VH-1 maps to no REQ.
+"""
+disposition = "tolerated"
+response = """
+The skipped step needs a throwaway project definition in a live session; the same
+fallback is tested through the facade in the fixture. Steps 1-8 passed live.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+The skipped step needs a throwaway project definition in a live session; the same
+fallback is tested through the facade in the fixture. Steps 1-8 passed live.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "SPEC-001 should state context attributes, the targeted contexts query and context_changed; it covers windows only"
+detail = """
+Observed: SPEC-001:371 lists `contexts` fields without `attributes` (and without the
+pre-existing `embeds`); SPEC-001:419 "Attribute writes" names only
+`set-window-attributes`; § Event stream has no `context_changed` and no context-item
+`attributes`. Implementation: queries.lisp `contexts (&optional context)`,
+commands.lisp `set-context-attributes`, events.lisp `:context-changed` between
+renamed and reordered. REQ-020 and REQ-026 have no criterion for contexts.
+Window/context Lisp asymmetry (IMP-221) unstated. Inventory items 1a, 1b, 9.
+"""
+disposition = "design-wrong"
+response = """
+Governance lags the accepted design. Reconcile via REV on SPEC-001: contexts fields
+(+embeds, +attributes), targeted designator, generalised attribute writes with
+set-context-attributes and its error mapping, context_changed and ordering, IMP-221
+asymmetry; new criteria on REQ-020 and REQ-026. Brief: Governance/spec.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance lags the accepted design. Reconcile via REV on SPEC-001: contexts fields
+(+embeds, +attributes), targeted designator, generalised attribute writes with
+set-context-attributes and its error mapping, context_changed and ordering, IMP-221
+asymmetry; new criteria on REQ-020 and REQ-026. Brief: Governance/spec.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "major"
+title = "SPEC-003 / REQ-053 should define blank as no name, attributes, window or embed; it says no name and no window"
+detail = """
+Observed: SPEC-003:95 "blank: no name and no window". Implementation
+`context-blank-p` also requires no extension record (SL-048) and no embed
+(pre-existing drift). No lifetime table for attribute writes (DEC-414/415), no
+statement of the per-context record. Inventory item 2.
+"""
+disposition = "design-wrong"
+response = """
+REV on SPEC-003 § The sequence (blank = no name, attributes, window or embed; lifetime
+table; per-context record) and REQ-053 wording plus one criterion. Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+REV on SPEC-003 § The sequence (blank = no name, attributes, window or embed; lifetime
+table; per-context record) and REQ-053 wording plus one criterion. Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "SPEC-004 / REQ-054 / REQ-055 should describe format 13 and saved attributes; they describe format 12"
+detail = """
+Observed: SPEC-004:102 `:format 12`; :141 "is 12", "8 to 11"; :185 error table "8 to
+12"; "What is saved" and REQ-054 omit extension attributes; REQ-055 lacks the
+malformed-record case and decode canonicalisation. Implementation:
+`+restart-state-format+` 13, readable 8..13, optional `:attributes` validated by
+`attribute-record-p`, canonicalised by `merge-attributes`. Inventory item 3a/3b.
+"""
+disposition = "design-wrong"
+response = """
+REV on SPEC-004 (format 13, :attributes, readable 8..13, error table, history) and
+REQ-054 field list, REQ-055 malformed/canonicalised case. Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+REV on SPEC-004 (format 13, :attributes, readable 8..13, error table, history) and
+REQ-054 field list, REQ-055 malformed/canonicalised case. Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "SPEC-005 facade section should list the six new names and their guards; it does not"
+detail = """
+Observed: facade gained `checked-merge-attributes`, `trailing-context`,
+`sequence-context-p` (curated) and `contexts`, `context-attributes`,
+`set-context-attributes` (commands layer). SPEC-005's "Contexts, pads, claims" row
+and "About 265 names" (line 342) predate them; no extension-kinds row for context
+attributes; raw accessor deliberately not public. REQ-060 text is generic: no
+change. Inventory item 4.
+"""
+disposition = "design-wrong"
+response = """
+REV on SPEC-005 facade prose: six names, guards, raw accessor private, count, an
+extension-kinds row. Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+REV on SPEC-005 facade prose: six names, guards, raw accessor private, count, an
+extension-kinds row. Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "PRD-001 REQ-039 should say contexts keep their extension attributes across restart; it lists names, order, policy, current"
+detail = """
+Observed: REQ-039 AC "The contexts are as before: their names, sequence order,
+new-window settings, and which one is current." Restart now restores attributes
+(t/restart-headless.lisp::restart-restores-context-attributes,
+t/session-script.lisp::project-association-survives-a-fresh-orrery-process).
+Inventory item 5.
+"""
+disposition = "design-wrong"
+response = """
+REV on REQ-039: "and their extension attributes" in the contexts criterion. Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+REV on REQ-039: "and their extension attributes" in the contexts criterion. Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "PRD-003 promotion prose should allow a partial promotion (mechanism to core, policy in config); it implies the whole prototype moves"
+detail = """
+Observed: PRD-003 § 3/§ 6 "the config copy is retired/deleted". SL-048 promoted the
+mechanism (attributes, preview, readers) and left registry, roots and launchers in
+config by design (DEC-419/421); only the weak table and layer reaches were retired.
+Inventory item 6 + verifier addition.
+"""
+disposition = "design-wrong"
+response = """
+REV on PRD-003: a promotion may move mechanism and leave policy in config; SL-048 as
+the worked example. Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+REV on PRD-003: a promotion may move mechanism and leave policy in config; SL-048 as
+the worked example. Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "DEC-172/193/195/196/304 should be marked as extended by DEC-414..418; nothing links them"
+detail = """
+Observed: DEC-193 (restart contents), DEC-195 (rebuild list), DEC-196 (snapshot
+contents) and DEC-304 (event vocabulary, "A context is id, name, position and role")
+are extended in fact; DEC-172 grammar gains "Unicode scalar values" (surrogate
+refusal in `attribute-string-p`). Accepted decisions stay unedited. Inventory item 7.
+"""
+disposition = "design-wrong"
+response = """
+No edit to accepted decisions. In the reconcile revision, record that DEC-414..418
+extend DEC-172/193/195/196/304 (link `doctrine link DEC-41x ... DEC-1xx` where a
+relation label fits), with SPEC-001/004 carrying the normative text. Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+No edit to accepted decisions. In the reconcile revision, record that DEC-414..418
+extend DEC-172/193/195/196/304 (link `doctrine link DEC-41x ... DEC-1xx` where a
+relation label fits), with SPEC-001/004 carrying the normative text. Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
