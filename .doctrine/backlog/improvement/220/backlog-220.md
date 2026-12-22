@@ -1,0 +1,17 @@
+# IMP-220: Persistent context extension attributes
+
+The personal project-aware config now declares project IDs, associates live
+contexts with them, and uses those associations for Emacs, Ghostty and Strata.
+Its weak table keys associations by the live context object. Interactive
+associations disappear on restart, although the context ID, name and arrangement
+are restored. The setup command can recreate configured mappings only.
+
+Extend the existing SL-015 bounded extension attribute facility to contexts.
+Use the same merge, validation, JSON field and command-table conventions;
+carry the record through the ordinary snapshot, restart-state and event paths.
+The config can then use the `project` string attribute and retire its side table.
+Projects, roots, activity flags and launch policy stay in personal config.
+
+Design must settle whether an attribute-bearing unnamed empty context is still
+blank, which context roles may be written and read, and how to migrate the live
+prototype when possible. Keep existing restart layouts readable.
