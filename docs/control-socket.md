@@ -127,6 +127,7 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 | `focused` | true when the current seat focuses it |
 | `contexts` | the ids of the contexts holding it: the sequence in order, then the pinned context and the pads |
 | `minimised` | the ids of the contexts where it is minimised |
+| `fullscreen`, `maximised` | the ids of the contexts where it shows fullscreen, or maximised: orrery's toggle there, else what the program asked for. Fullscreen wins over maximised |
 | `attributes` | an object of the window's attributes, each a string or an array of strings; `{}` when it has none |
 
 Each item of `orrery contexts` has `recency`, its 1-based rank by recent use, 1
@@ -376,7 +377,7 @@ slightly different times for the same change.
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `keymap`, `focus` |
+| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `keymap`, `focus`, `tiers` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
@@ -391,8 +392,10 @@ slightly different times for the same change.
 | `window_detached` | a window that stays open leaves a context | `window`, `context` |
 | `window_minimised` | a window becomes minimised in a context, itself or with a container it is in | `window`, `context` |
 | `window_restored` | it is no longer minimised there | `window`, `context` |
+| `window_zoomed` | a window goes fullscreen, is maximised, or leaves either, in a context | `window`, `context`, `zoom`: `fullscreen`, `maximised` or `none` |
 | `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
 | `context_switched` | another context becomes current | `context` |
+| `tier_changed` | the current context's floats, the pinned windows or the pad are shown or hidden, as the `tiers` query reports them | `tier`: `floats`, `pinned` or `pad`; `shown` |
 | `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `doc` |
 | `focus` | the keyboard goes to another window, or any of these fields changes | `window`, `context`, `layer`, `locked` |
 | `stopping` | orrery, or its control socket, stops | none |
@@ -401,7 +404,10 @@ A window that opens has no `window_attached`: its `contexts` say where it is, an
 `minimised` where it is minimised. One that closes has no `window_detached`. A
 minimised container sends an event for each window in it. A window that enters a
 context minimised has no `window_minimised`, and one that leaves a context where it was
-minimised has no `window_restored`. A context that opens has no `layout_changed`. Use
+minimised has no `window_restored`. Likewise, a window that enters or leaves a
+context zoomed has no `window_zoomed` there. A context that opens has no
+`layout_changed`. A context switch sends `tier_changed` for `floats` when one of
+the two contexts shows its floats and the other hides them. Use
 the `tree` query for the containers of a new context, or of those in the snapshot.
 
 In the snapshot:
@@ -416,6 +422,7 @@ In the snapshot:
 | `current` | the current context |
 | `keymap` | an object with the four fields of a `keymap` event |
 | `focus` | an object with the four fields of a `focus` event |
+| `tiers` | each tier with whether it is shown, as the `tiers` query serves them |
 
 A **context**. The pinned context's windows stay in view whichever context is
 current, and a pad is shown over it when you ask:

@@ -136,7 +136,7 @@ caller-owned memory, shared memory, and statx."))
    #:reach-pool #:reach-step
    #:master-stack-mirror
    ;; zoom decisions
-   #:requested-zoom #:marked-p #:occurrence-zoom
+   #:requested-zoom #:marked-p #:occurrence-zoom #:held-zoom
    ;; evaluator and plan
    #:evaluate #:evaluate-shown #:plan-placement #:placement-tile-box #:arrange-operations #:render-operations
    #:border-box #:plan-layer #:plan-box #:plan-holding-tree

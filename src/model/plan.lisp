@@ -268,6 +268,13 @@ then combined by REQUESTED-ZOOM."
   (requested-zoom (zoom-on-p window marks requested-p :fullscreen)
                   (zoom-on-p window marks requested-p :maximized)))
 
+(defun held-zoom (tree floating window requested-p)
+  "The zoom WINDOW's occurrence in TREE or FLOATING resolves to, by its marks
+and REQUESTED-P (OCCURRENCE-ZOOM): :fullscreen, :maximized or :none; NIL when
+neither holds WINDOW."
+  (let ((child (occurrence-child tree floating window)))
+    (and child (or (occurrence-zoom window (child-marks child) requested-p) :none))))
+
 (defun tile-maximised-zoom (window marks requested-p)
   "The zoom a tile WINDOW shows while it is not the active occurrence:
 :maximized when its maximised dimension is on, whatever its fullscreen says;
