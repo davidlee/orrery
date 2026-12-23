@@ -541,7 +541,7 @@ stateDiagram-v2
   Held --> Placed: deadline passes, or no holding claim is left (normal placement)
   Held --> Gone: something else attaches it, or it closes
   Placed --> [*]
-  Gone --> [*]: dropped from the held list
+  Gone --> [*]: dropped from the hold list
 ```
 
 The diagram shows a window's states during adoption. "Claim placement" means
@@ -563,8 +563,9 @@ cleared, and it is in no context, so it is an orphan. Orphans are hidden, and
 (`src/wm/wm.lisp:795-797`). So a held window is configured, maps, and can send
 its activation, with no new proposal code (DEC-455 amended).
 
-The WM keeps `held-windows`, a list of `(window . deadline)`, beside
-`window-claims`. Only `claims.lisp` writes it. A hold's deadline is fixed when
+The WM keeps `holds`, a list of `(window . deadline)`, beside
+`window-claims`. Only `claims.lisp` writes it. (The name `held-windows` is
+taken: `src/wm/tiers.lisp:64` uses it for what a cell's tiers hold.) A hold's deadline is fixed when
 the hold starts:
 
 ```
@@ -638,7 +639,7 @@ applier, `release-held-windows`, gathers each input from WM state, calls
 
 A placement that signals leaves the entry in place, so the next sequence
 retries it. That is the retry adoption gives a new window today. It keys on
-the held list, not on the new mark, because a held window's new mark is
+the hold list, not on the new mark, because a held window's new mark is
 already clear.
 
 Both placements keep the adoption policy. Each passes `adoption-marks` and
@@ -670,7 +671,7 @@ finally: settle-adopted-claims
 The hold's entry is added only after `greet-window` succeeds. If the greet
 signals, the window stays new with no entry. The next sequence decides again
 from scratch, and a claim that now accepts it may take it. So a hold is never
-created twice, and a new window is never in the held list.
+created twice, and a new window is never in the hold list.
 
 `hold-window` arms the wake first and adds the entry only if arming worked.
 If the timer cannot be made or scheduled, it reports a warning and the window
@@ -762,13 +763,13 @@ use of `orrery.wm`. The stranded-stop fixture
   still match another window.
 - **Install.** Install runs during the startup hold, before anything is
   adopted (`src/wm/restore.lisp:253-264`), so no window can be held then.
-  `drop-window-claims` empties the held list and the activations with the
+  `drop-window-claims` empties the hold list and the activations with the
   claims, so nothing stale survives it.
 - **Restart.** `state-windows` (`src/wm/restore.lisp:360-384`) saves every
   identified, open window whose new mark is clear, orphans included. A held
   window would be saved as an orphan and, after a restart, restored as one:
   hidden until someone attaches it. So `state-windows` also skips windows in
-  the held list. After a restart, river announces the window again, restore
+  the hold list. After a restart, river announces the window again, restore
   finds no facts for it, and it is adopted as a new window. Deliberate
   orphans are not held, so they still restore as orphans. Live queries and
   events are unchanged.
@@ -813,4 +814,129 @@ order matters:
   the window; one processed after release does not;
 - a held window is not in the restart snapshot, and a restart adopts it as
   new.
+
+<!-- doctrine:section sec-05 -->
+## `spawn`
+
+`spawn` (`src/session/session.lisp:397-401`) runs a shell command as a client
+of the managed river session and returns the launched process. It takes no
+options and knows nothing of the window that follows. It is called on the WM
+thread by commands (`src/commands/commands.lisp:236, 1402, 1643, 1655, 1666`;
+`src/commands/pads.lisp:48`), and off it from config and the REPL. Every
+caller ignores its value. This section gives it keywords that claim the
+window it starts (DEC-455, with its amendment to propose 0x0).
+
+### The interface
+
+```lisp
+(defun spawn (command &key attributes match app-id (lifetime 10))
+  "Run the shell COMMAND as a client of the managed river session, and return
+the launched process.
+
+With no keyword, that is all. With any keyword, SPAWN also claims the window
+the command opens. ATTRIBUTES, a native attribute patch (an alist of key to a
+string or list of strings), is written to the window before it is placed. The
+window goes to the context current at the spawn, and takes the focus only if
+that context is still current. The window is recognised by MATCH, a function
+of a window, if given, and otherwise by its process descending from the
+launched one. Failing that, it is recognised by the activation token SPAWN
+gives the command in XDG_ACTIVATION_TOKEN, if the client sends it back.
+APP-ID, a string or list of strings, narrows which new windows wait for the
+token. The claim ends after LIFETIME seconds.
+
+Best effort: a window that is not recognised in time is placed as usual,
+untagged. Called inside a command that then fails, the command's rollback
+drops the claim while the process runs on (ADR-006), so its window arrives
+untagged. pid descent can mis-tag a window when a pid is reused within the
+claim's lifetime.
+
+With a keyword, SPAWN runs on the WM thread and signals when orrery is not
+running.")
+```
+
+No keyword: the body is today's, unchanged. Its environment, its process and
+its errors stay the same.
+
+### With a keyword: one call on the WM thread
+
+```mermaid
+sequenceDiagram
+  participant C as caller
+  participant W as WM thread
+  participant R as river (fork)
+  participant P as child process
+  C->>W: call-in-wm (or directly, on the WM thread)
+  W->>W: validate attributes, match, app-id, lifetime
+  W->>R: add_token(token), then flush
+  W->>P: launch, XDG_ACTIVATION_TOKEN=token
+  W->>W: add-window-claim (predicate closes over the pid)
+  W-->>C: the process
+  Note over W,R: no manage sequence can run between these steps,<br/>so no window is adopted before its claim exists
+```
+
+The sequence shows why the whole call runs on the WM thread. Adoption also
+runs on the WM thread, so no window can be adopted between the launch and the
+claim. And the pid is known before the claim's predicate can run.
+
+1. **Validate.** Each input is checked before anything changes, and a bad one
+   signals with the input named:
+   - `attributes`: `(checked-merge-attributes nil attributes)` reports no
+     problem (DEC-172);
+   - `match`: NIL or a function;
+   - `app-id`: NIL, a string, or a list of strings;
+   - `lifetime`: a positive real.
+2. **Token.** `(mint-activation-token wm)` returns a fresh nanoid and its
+   expiry, `now + +activation-token-lifetime+`, after sending `add_token` and
+   flushing (sec-02). The expiry is fixed here, before the launch, so it is
+   never later than river's own. Without the extension it returns NIL, no
+   token is set, and the claim holds nothing. The claim's key is the token,
+   or a fresh nanoid when there is none.
+3. **Launch.** `uiop:launch-program` with `spawn-environment`, plus
+   `XDG_ACTIVATION_TOKEN=token` when there is a token. If the launch signals,
+   `spawn` signals and installs no claim. A registered token then expires in
+   river by itself (DEC-458).
+4. **Claim.** `add-window-claim` with:
+   - predicate: `match`, else `(lambda (window) (descends-from-p (window-pid
+     window) pid #'proc-parent))`, PID being the launched process's;
+   - context: `(current-context wm)`; no box;
+   - `:attributes`, `:token`, `:token-expiry`, `:hold-app-ids app-id`,
+     `:lifetime`.
+5. Return the process.
+
+The pid is `uiop:process-info-pid` of the launched process: `sh`, run by
+`env`. `env` executes `sh` in place, so the pid is the shell's, and the
+command's processes descend from it.
+
+### In a command (ADR-006)
+
+A command that spawns runs inside its unit. The claim is owned state, so a
+rollback drops it. The launch and `add_token` are irreversible and run at
+once, as invariant 6 states for SPAWN. The process runs on, and its token
+expires in river. The window arrives with no claim and is placed as usual,
+untagged. That is documented in the docstring, not handled. A same-thread
+`call-in-wm` joins the unit (invariant 4), so the WM-thread path above needs
+no special case inside a command.
+
+### Not built
+
+- Returning the claim key, or taking one from the caller. All callers ignore
+  the value today, and the attributes are the handle.
+- Placement keywords (box, context). Pads keep `launch-into-pad`.
+- A fallback when no WM runs. A spawn with keywords needs the WM's claims, so
+  it signals rather than launch untracked.
+
+### Tests
+
+- Validation before launch: a bad attribute patch, `match`, `app-id` or
+  `lifetime` signals and launches nothing (a recording launcher).
+- No keyword: the launched command and environment are as today.
+- A claimed spawn without the extension: no token in the environment, and
+  the claim holds nothing.
+- A claimed spawn with a token: `XDG_ACTIVATION_TOKEN` in the environment;
+  `add_token` sent before the launch (a recording river collaborator).
+- A spawn from another thread goes through `call-in-wm`.
+- A launch that signals installs no claim.
+- Rollback: a command that spawns with keywords and then fails leaves the
+  launch recorded and no claim.
+- `mint-activation-token` is NIL when the global is unbound.
 
