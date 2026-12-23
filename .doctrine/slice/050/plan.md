@@ -30,22 +30,29 @@ PHASE-02 request fields + chords ─────┼─▶ PHASE-03 flow ─▶ P
   an adapter that only checks decode success. `Flow` stays a leaf module that
   requires nothing. `flow_test` runs host results through `Rows.reply` into
   `Flow.step`, so sec-6's flow row still holds (PHASE-03/VT-3).
-- **The real-source 1 MiB check moves to PHASE-04.** Design sec-6 puts the
-  just-under and just-over 1 MiB row in the phase-1 feasibility check. F-9's
-  placement constraint says it needs a rows kind that renders, with the
-  adapter that reads the host flags. PHASE-04 is the first phase with both.
-  This is a realisation variance (basis: RV-288 F-9), recorded in the
-  commitment ledger.
+- **PHASE-01 wires the real reply path (RV-291 F-1, RV-290 F-4).** The rows
+  kind's fetch hands the raw host result to `Rows.reply` from PHASE-01 on. The
+  legacy kinds keep their decode-then-load path. So the timing covers the
+  production callback, and the just-under and just-over 1 MiB real-source check
+  stays in the feasibility phase, as design sec-6 places it. PHASE-04 rewires
+  fetch with tickets and repeats both checks (PHASE-04/EX-7, EX-8): the
+  comparison with the rows shown exists only once `Flow` does, so PHASE-01's
+  timing result is provisional (RV-291 F-2).
 - **PHASE-02 does not depend on PHASE-01's logic.** It needs only the `rows`
   entry in `DEFAULTS`. Request merging can run in parallel with the scale
   check, but the plan runs it serially. The phases are small, and a failed
   scale check could change request fields such as a source row cap.
 - **`Flow` comes before the panel.** Every race in sec-2 is a literal-event
   test in PHASE-03, so PHASE-04 only wires events and carries out effects.
-  PHASE-04/VA-3 checks that no rows-kind decision is left in `pick.luau`.
+  PHASE-04/VA-3 checks that no flow decision is left in `pick.luau`. Ranking
+  and selection moves stay in the panel (design sec-3), so selection retention
+  on a refresh, and the query-to-item path, are witnessed in the panel
+  (RV-290 F-1, RV-291 F-3).
 - **The wiring witness has two parts (RV-288 F-11).** In PHASE-04 the agent
-  runs the races in a private headless noctalia session, which a scratch build
-  with an unrouted `onKey` must fail. That is the negative control. The user's
+  runs the races in a private headless noctalia session. The negative control
+  is a scratch build whose `onClose` does not feed `close` to `Flow`, which must
+  run the late action. Escape is not captured, so a mutated `onKey` could not
+  show the fault (RV-291 F-4). The user's
   VH pass of the same list is deferred to PHASE-05, so the user checks the
   panel in one sitting.
 - **PHASE-05 waits for a promote.** The config must match the promoted build,
@@ -55,10 +62,15 @@ PHASE-02 request fields + chords ─────┼─▶ PHASE-03 flow ─▶ P
 
 ## Notes
 
+- Capturing `ctrl+h` and `ctrl+a` takes them from the query input in every
+  kind. DEC-437 accepted this. PHASE-04/EX-4 and the README say so
+  (RV-291 F-7). If the loss of Ctrl+A in the input proves costly, the chord
+  choice reopens DEC-437. It is not a plan matter.
+
 - Test names in `VT` keywords are the names the workers must use. Keywords are
   substrings, so a test named `source-rows-trailing-null-is-dropped` satisfies
   `source-rows-`.
 - The routed findings RV-288 F-9 and F-11 close after `slice phases`, against
-  PHASE-01/VT-2, PHASE-03/VT-3 and PHASE-04/VA-2 (F-9), and PHASE-04/VA-1 and
+  PHASE-01/VT-2, PHASE-01/VA-1, PHASE-03/VT-3 and PHASE-04/VA-2 (F-9), and PHASE-04/VA-1 and
   PHASE-05/VH-2 (F-11).
 - The commitment ledger is `commitment-ledger.toml`, beside this file.

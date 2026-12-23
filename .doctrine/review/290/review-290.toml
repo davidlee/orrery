@@ -1,0 +1,367 @@
+id    = 290
+slug  = "sl-050-plan-review-commitments"
+title = "SL-050 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Commitments lane (pi, deepseek-flash via quotient): design.md, plan.toml, commitment-ledger.toml, RV-288 F-9/F-11; three rounds; 11 findings, all verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-050"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Refresh selection retention and the select effect have no home or proof"
+detail = """
+Design sec-2 (design.md:78) says "A refresh keeps the query, the flags and the selection by id; if the id is gone, the selection keeps its position, clamped." Commitment C-44 is satisfied only by PHASE-03/EX-4 (plan.toml:75), a Flow exit criterion. But design sec-3 (design.md:93) says Flow does not rank and "selection moves stay in the panel", and the Flow events (PHASE-03/EX-1, plan.toml:72: key with the selected item, reply, tick) carry no current selected id, so Flow cannot keep the list selection on refresh. Meanwhile the `select` (id) effect in C-54/P03/EX-1 and P04/EX-2 has no criterion saying when it is emitted; P03/EX-5 (plan.toml:76) says Flow owns the saved selected id while the action list is shown but only specifies emitting `seed` on return, and VT-1/VT-3 never test `select` or refresh selection retention. Fix: state panel selection retention (by id, else clamped position) in PHASE-04/EX-3/4 and test it in VA-1; state Flow emits select(saved id) on return from the action list and add a flow_test case; correct C-44's satisfied_by.
+"""
+disposition = "fix-now"
+response = """
+Repaired. PHASE-04/VA-1 adds the primary case: a refresh that keeps the selected id keeps the selection on it; the gone-id fallback stays.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Selection retention on a rows reply is the panel's (design sec-3: selection moves stay in the panel): PHASE-04/EX-3 states it (by id, else position clamped) and PHASE-04/VA-1 shows it on a refresh that removes the selected id. Flow emits select with the saved id on return from the action list (PHASE-03/EX-5), tested in PHASE-03/VT-3. The ledger's C-44 is re-pointed.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "PHASE-04/VA-1 tests only the gone-id fallback; no case exercises the primary rule that a refresh keeping the selected id keeps the selection on it (design sec-2 Refresh, C-44). EX-3 states it; the proof omits it. (pi, verify round)"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-04/VA-1 adds the primary case: a refresh that keeps the selected id keeps the selection on it; the gone-id fallback stays.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, final round) against the revised plan.toml; no new defects."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "C-45 drops 'the next tick retries' after a failed refresh"
+detail = """
+Design sec-2 (design.md:78) ends: "A failed refresh keeps the rows and shows the problem; the next tick retries." C-45 (commitment-ledger.toml:543) quotes that sentence, but its satisfying criterion PHASE-03/EX-4 (plan.toml:75) says only "a failed refresh keeps the rows and shows the problem." PHASE-03/VT-3 does not test that a tick after a failed refresh retries (nor does PHASE-04/VA-1). A worker could stop the timer or suppress the next tick on failure. Restore "the next tick retries" in PHASE-03/EX-4 and add a flow_test case: failed refresh, then tick fetches again.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/EX-4 restores the next tick retries; PHASE-03/VT-3 adds failed refresh then tick fetches again.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/EX-4 restores the next tick retries; PHASE-03/VT-3 adds failed refresh then tick fetches again.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Repeated Enter/Tab/Delete is claimed but not exercised by PHASE-03/VT-1"
+detail = """
+Design sec-2 (design.md:68) says "A repeated key event ... never toggles a flag and never repeats Enter, Tab or Delete." C-26 (commitment-ledger.toml:333) quotes both clauses and is marked proportionate with satisfied_by PHASE-03/EX-2/PHASE-04/EX-1; PHASE-03/EX-2 (plan.toml:73) does state both clauses (and PHASE-04/EX-1 passes the repeat flag), but its proof PHASE-03/VT-1 (plan.toml:80) only expects "a repeated key never toggles a flag". No test or VH case exercises a repeated Enter, Tab or Delete (a repeated key with Enter on an active row, Tab into actions, or Delete running). Add those cases to PHASE-03/VT-1 and its keywords, and re-assess C-26's verdict.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/VT-1 adds a repeated Enter, Tab and Delete each emitting nothing, with keywords.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/VT-1 adds a repeated Enter, Tab and Delete each emitting nothing, with keywords.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "C-82 variance defers the 1 MiB check out of the phase-1 feasibility check it belongs to"
+detail = """
+Design sec-6 (design.md:144) is "Feasibility (phase 1)" and includes "A source just under 1 MiB lists; one over it shows the truncation problem and no rows." Commitment C-82 (commitment-ledger.toml:963) quotes that row. The ledger variance (commitment-ledger.toml:1142-1149) moves the 1 MiB row to PHASE-04/EX-7 as a "realisation" variance with basis "RV-288 F-9 placement constraint". But F-9's placement constraint (RV-288 F-9 response, quoted in C-89) says the real-source just-under/over row "belongs with the feasibility check, after the rows kind renders" (with the reply adapter and a fake host able to set flags independently of payload size). PHASE-01 already has the reply adapter Rows.reply reading stdoutTruncated/timedOut (PHASE-01/EX-3, with fake-result VT-2) and the bare rows kind that lists and ranks the source (EX-4); P01/VT-2 already exercises flags independently of payload size. So F-9 does not require moving the row to PHASE-04, and moving it splits it from the phase-1 feasibility check. Either keep the 1 MiB real-source check in PHASE-01/EX-5 and VA-1 (wiring Rows.reply in the bare rows kind if needed), or if a later-phase placement is truly intended record it as an intent variance with a user/design basis, not a realisation variance citing F-9.
+"""
+disposition = "fix-now"
+response = """
+Accepted. With RV-291 F-1, PHASE-01's rows kind renders through Rows.reply, so F-9's placement is met in PHASE-01. The just-under and just-over 1 MiB real-source check returns to PHASE-01/EX-5 and VA-1, as design sec-6 places it. PHASE-04/EX-7 stays as a recheck through the rewired ticketed fetch path. The ledger appends a realisation variance on C-82 recording the return.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. With RV-291 F-1, PHASE-01's rows kind renders through Rows.reply, so F-9's placement is met in PHASE-01. The just-under and just-over 1 MiB real-source check returns to PHASE-01/EX-5 and VA-1, as design sec-6 places it. PHASE-04/EX-7 stays as a recheck through the rewired ticketed fetch path. The ledger appends a realisation variance on C-82 recording the return.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/VA-3 'no rows-kind decision outside Flow' contradicts design sec-3 C-58"
+detail = """
+Design sec-3 (design.md:93) / C-58 (commitment-ledger.toml:688) says "`Flow` does not rank: the panel ranks over `Rows.sourceText` as today ...; selection moves stay in the panel." PHASE-01/EX-4 (plan.toml:35) accordingly has pick.luau rank rows. But PHASE-04/VA-3 (plan.toml:104) reads "no rows-kind decision outside Flow", which would flag the design-mandated panel ranking and selection moves as violations and invites a worker to move them into Flow. Reword to "no rows-kind flow decision outside Flow; ranking and selection moves stay in the panel (design sec-3)".
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-04/VA-3 now reads: no rows-kind flow decision outside Flow; ranking and selection moves stay in the panel (design sec-3).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-04/VA-3 now reads: no rows-kind flow decision outside Flow; ranking and selection moves stay in the panel (design sec-3).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "C-31 ticket slot 'default' is undefined and unclaimed by any criterion"
+detail = """
+Design sec-2 (design.md:72) / C-31 (commitment-ledger.toml:388) requires the state to record the ticket each slot expects: `rows`, `actions`, `default`, `delete`. The ledger's own note admits `default` is not defined elsewhere in the design, and no plan criterion names or defines the slots: PHASE-03/EX-1 only gives fetch/run a `slot` parameter and EX-3 says a reply applies only if its slot expects its ticket (plan.toml:72-74). A worker cannot know what the `default` slot is expected to hold or test. Either identify it (e.g. the Enter/no-actions default-action slot) and name the four slots in PHASE-03/EX-3, or return the ambiguity to design/reconcile.
+"""
+disposition = "fix-now"
+response = """
+Accepted. The slots are named in PHASE-03/EX-3: rows (the source), actions (Tab's list), default (Enter's lookup of the first action, design sec-2 Busy), delete.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The slots are named in PHASE-03/EX-3: rows (the source), actions (Tab's list), default (Enter's lookup of the first action, design sec-2 Busy), delete.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EX-2 omits concrete C-73 and C-76 config commitments"
+detail = """
+C-73 (commitment-ledger.toml:861) quotes design.md:124: "`file-actions FILE` (`defquery`, pure): action rows from `*file-actions*`, chosen by the file's extension; the first is the default." C-76 (commitment-ledger.toml:894) quotes design.md:130: with no project it lists every session and offers no `all` flag; with one it passes `--project PROJECT` and opens with refresh 2, an `all` flag on ctrl+a, actions ["orrery","--json","zmx-actions"] and action ["orrery","go-to-zmx-session"]; Super+a z keeps the key. PHASE-05/EX-2 (plan.toml:117) is their sole satisfying criterion, yet only names the functions and "open and act through the rows kind"; it omits defquery/purity, extension lookup and first default, the no-project no-flag condition, refresh 2, the exact actions/action argvs, and Super+a z. PHASE-05/VH-1 also does not check the no-all-flag condition or refresh interval. Add these details to EX-2 (and the relevant VH-1 checks).
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EX-2 adds file-actions as a pure defquery choosing by extension with the first as default; pick-zmx-session's no-project form (every session, no all flag) and project form (--project, refresh 2, all on ctrl+a, the actions and action argvs); Super+a z kept. VH-1 checks the no-all-flag case and the refresh.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EX-2 adds file-actions as a pure defquery choosing by extension with the first as default; pick-zmx-session's no-project form (every session, no all flag) and project form (--project, refresh 2, all on ctrl+a, the actions and action argvs); Super+a z kept. VH-1 checks the no-all-flag case and the refresh.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "C-63's never-shrinks half is not exercised by PHASE-04/VA-1"
+detail = """
+Design sec-3 (design.md:95) / C-63 (commitment-ledger.toml:744) says listPx "is recomputed when a rows reply grows the list, so a list that opens empty can grow; it never shrinks while open, so the panel does not jump." PHASE-04/EX-3 (plan.toml:95) states both halves, but its proof PHASE-04/VA-1 (plan.toml:102) only checks "a source that first prints [] and then rows (through refresh) grows the list" and "a refresh source changes a row while open"; nothing observes that a later smaller rows reply does not shrink listPx. Add a VA-1 case where after growth the refresh returns fewer rows and the list height does not shrink (C-63 verdict proportionate only if that half is exercised).
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-04/VA-1 adds a refresh that returns fewer rows after growth: the list height does not shrink.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-04/VA-1 adds a refresh that returns fewer rows after growth: the list height does not shrink.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "Tab/Shift+Tab back dropping the actions ticket is unclaimed and untested"
+detail = """
+Design sec-2 diagram (design.md:52) makes Actions --> List drop the actions ticket: "Tab or Shift+Tab (drop the actions ticket; reseed the saved query; ...)". Commitment C-18 (commitment-ledger.toml:230-244) quotes this and links it to PHASE-03/EX-2, EX-3 and EX-4, but neither EX-2 (plan.toml:73) nor EX-3 (plan.toml:74) states that returning clears the actions slot's expected ticket; EX-3 only says a reply applies if its slot expects its ticket and that close invalidates every ticket. PHASE-03/VT-2 tests only "Tab, back, Tab applies only the second actions reply", not a late first actions reply arriving after Tab back while the list is shown. A worker can leave the actions slot expecting its ticket and accept a stale actions reply after back. Add "going back drops the actions ticket" to EX-2/EX-3 and a flow_test case: Tab, back, then the first actions reply arrives -> dropped. Update C-18 how/verdict accordingly.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/EX-3 states that going back drops the actions ticket; PHASE-03/VT-2 adds Tab, back, then the first actions reply arrives and is dropped.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/EX-3 states that going back drops the actions ticket; PHASE-03/VT-2 adds Tab, back, then the first actions reply arrives and is dropped.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, verify round) against the revised plan.toml."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "major"
+title = "PHASE-03 drops two design-mandated pure flow_test cases (inactive duplicate; close before Delete done)"
+detail = """
+Design sec-6's flow_test row and sec-3's race list require literal-event Flow tests for "a query matching only an inactive duplicate" and "close and reopen before a Delete is done". The RV-291 F-3 revision moved both to PHASE-04/VA-1 and dropped the inactive duplicate keyword from PHASE-03/VT-1, narrowing C-57/C-81 below the design's witness set. flow_test can still feed an inactive selected item, and close before done with a fresh Flow.open state. (Raised from the commitments reviewer's verify round, pi.)
+"""
+disposition = "fix-now"
+response = """
+Repaired. PHASE-03/VT-1 restores the pure case with keyword inactive duplicate: two items sharing an id, Enter with the inactive one supplied does nothing, with the active one acts. PHASE-03/VT-2 restores close before a Delete is done, then its done arrives: no effect, and a fresh Flow.open state is unaffected. The panel-side witnesses stay in PHASE-04/VA-1 as well (RV-291 F-3).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-03/VT-1 restores the pure case with keyword inactive duplicate: two items sharing an id, Enter with the inactive one supplied does nothing, with the active one acts. PHASE-03/VT-2 restores close before a Delete is done, then its done arrives: no effect, and a fresh Flow.open state is unaffected. The panel-side witnesses stay in PHASE-04/VA-1 as well (RV-291 F-3).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, final round) against the revised plan.toml; no new defects."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "PHASE-04 negative control replaces RV-288 F-11's dispatcher-bypass candidate"
+detail = """
+RV-288 F-11's response (C-90) names the negative-control candidate: a panel whose onKey, input onChange or row onClick bypass the flow dispatcher while a fetch is out. The RV-291 F-4 revision replaced it with a scratch build whose onClose does not feed close to Flow. That mutant tests the close event, not the dispatcher bypass, so C-90's control is no longer exercised as written. (Raised from the commitments reviewer's verify round, pi.)
+"""
+disposition = "fix-now"
+response = """
+Repaired. PHASE-04/EX-6 and VA-1 now carry two negative controls: (a) input onChange and row onClick bypass the dispatcher while a fetch is out, and typing or clicking during a slow Enter is seen to change the query or selection (F-11's candidate); (b) the onClose mutant (RV-291 F-4) for the Escape race, which F-11's onKey form cannot show since Escape is not captured.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-04/EX-6 and VA-1 now carry two negative controls: (a) input onChange and row onClick bypass the dispatcher while a fetch is out, and typing or clicking during a slow Enter is seen to change the query or selection (F-11's candidate); (b) the onClose mutant (RV-291 F-4) for the Escape race, which F-11's onKey form cannot show since Escape is not captured.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments reviewer (pi, final round) against the revised plan.toml; no new defects."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

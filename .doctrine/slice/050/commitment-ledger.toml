@@ -137,8 +137,8 @@ kind = "explicit"
 source = { section = "sec-1", heading = "The rows kind and its request" }
 quote = '''
 | `id` | yes: a non-empty string, unique in its list | nothing; it is the value handed to argvs, raw, and the selection is kept by it |'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-2", "PHASE-03/EX-4"]
-how = "id checks in Rows.sourceItems; appended raw; selection kept by id on refresh."
+satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "id checks in Rows.sourceItems; appended raw; the panel keeps the selection by id on a rows reply (P04/EX-3)."
 verdict = "proportionate"
 note = ""
 
@@ -246,10 +246,10 @@ quote = '''
     Actions --> [*]: close
     Busy --> [*]: close (pending lookup dropped)
     Deleting --> [*]: close'''
-satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
-how = "EX-2 follows the diagram; VT-1 tests each edge."
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "EX-2 follows the diagram; EX-3 drops the actions ticket on back; EX-5 seeds the query and selects the saved id on back; VT-1/VT-2 test the edges."
 verdict = "proportionate"
-note = "EX-2 cites the diagram rather than restating edges; the proof is VT-1 'each edge'."
+note = ""
 
 [[commitment]]
 id = "C-19"
@@ -313,7 +313,7 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Modes, keys and fetches" }
 quote = '''
 Enter, Tab and Delete need an active selected row and otherwise do nothing; the dispatcher passes the selected item, or none, never an id alone, so an inactive duplicate never stands for the active row with its id.'''
-satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-1", "PHASE-04/EX-1"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-04/EX-6"]
 how = "key event carries the selected item or none; Flow ignores keys without an active item; dispatcher passes the item."
 verdict = "proportionate"
 note = ""
@@ -324,8 +324,8 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Modes, keys and fetches" }
 quote = '''
 In the action list: the query filters actions; Enter runs the selected active action; Tab or Shift+Tab goes back, also from an empty action list; flags and Delete do nothing.'''
-satisfied_by = ["PHASE-03/EX-2"]
-how = "EX-2 names query filter, Enter on the selected action, Tab/Shift+Tab, flags and Delete."
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-6"]
+how = "P03/EX-2: the action-list query event updates the query and filtering is the panel ranking; P04/EX-6 (VA-1) checks action rows filter; Enter runs the selected active action."
 verdict = "proportionate"
 note = ""
 
@@ -346,8 +346,8 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Modes, keys and fetches" }
 quote = '''
 `plugin.toml` gains `ctrl+h` and `ctrl+a` in both panels (DEC-437); flags may use only those.'''
-satisfied_by = ["PHASE-02/EX-3"]
-how = "capture_keys of both panels; flagChords restrict flags."
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-4"]
+how = "capture_keys of both panels; flagChords restrict flags; Ctrl+H/Ctrl+A going to the panel in every kind is the accepted consequence (P04/EX-4)."
 verdict = "proportionate"
 note = ""
 
@@ -391,9 +391,9 @@ source = { section = "sec-2", heading = "Modes, keys and fetches" }
 quote = '''
 Every fetch, and every Delete run, is issued with a fresh ticket, a counter unique for the life of the panel; the state records the ticket each slot expects: `rows`, `actions`, `default`, `delete`.'''
 satisfied_by = ["PHASE-03/EX-3"]
-how = "fresh ticket per panel life; slot expects its ticket."
+how = "EX-3 names the slots rows, actions, default (Enter lookup), delete; fresh ticket per panel life."
 verdict = "proportionate"
-note = "The slot named `default` is not defined elsewhere in the design."
+note = ""
 
 [[commitment]]
 id = "C-32"
@@ -534,8 +534,8 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Modes, keys and fetches" }
 quote = '''
 A refresh keeps the query, the flags and the selection by id; if the id is gone, the selection keeps its position, clamped.'''
-satisfied_by = ["PHASE-03/EX-4"]
-how = "EX-4 keeps query, flags and selection by id else position."
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-3"]
+how = "Flow keeps query and flags (P03/EX-4); the panel keeps the selection by id else position, clamped (P04/EX-3), shown by P04/EX-6 (VA-1 keep-id and removed-id cases)."
 verdict = "proportionate"
 note = ""
 
@@ -546,7 +546,7 @@ source = { section = "sec-2", heading = "Modes, keys and fetches" }
 quote = '''
 A failed refresh keeps the rows and shows the problem; the next tick retries.'''
 satisfied_by = ["PHASE-03/EX-4"]
-how = "stated in EX-4."
+how = "EX-4: failed refresh keeps rows and shows the problem; the next tick retries."
 verdict = "proportionate"
 note = ""
 
@@ -679,10 +679,10 @@ kind = "explicit"
 source = { section = "sec-3", heading = "Pure modules and the panel" }
 quote = '''
 so each race in sec-2 is a test that feeds literal events: A→B→A toggles, Tab/back/Tab, a refresh reply after a flag toggle, a rows reply while the action list is shown, Enter then `close`, a slow Delete with a tick and a flag in between, `close` and reopen before a Delete is done, a fetch that cannot start, an identical successful reply after a failure, and a query matching only an inactive duplicate.'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
-how = "VT-1/VT-2/VT-3 feed literal events for each race."
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-04/EX-6"]
+how = "VT-1/VT-2/VT-3 feed literal events for each race; the query-to-item inactive-duplicate path, reopen during Delete and Delete that cannot start are panel-side witnesses in P04/VA-1."
 verdict = "proportionate"
-note = "The 'fetch that cannot start' race has a test (VT-2) but no exit criterion states the behaviour (see C-40)."
+note = "Every race named has a flow test or panel witness."
 
 [[commitment]]
 id = "C-58"
@@ -761,8 +761,8 @@ quote = '''
 The host charges each whole callback (`script_runtime.cpp:50-61`), so what must fit is the callback, not a stage of it: the reply callback decodes, builds items, compares with the rows shown, keeps the selection, ranks and renders up to 80 rows; the query callback ranks and renders.
 
 The first phase measures this in the user's session before the rest is built: a throwaway rows source at real scale, timing the complete reply callback on open and after a reload, and the complete query callback with broad and narrow matches, against the 25 ms budget.'''
-satisfied_by = ["PHASE-01/EX-5"]
-how = "scale result recorded in notes; VA-1 runs it in a headless session then the user's."
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-8"]
+how = "P01/EX-5 reload callback does sec-4 whole list in throwaway code (Rows.reply, compare, selection by id, rank, render) plus the query callback; repeated on the final panel (P04/EX-8)."
 verdict = "proportionate"
 note = ""
 
@@ -864,7 +864,7 @@ source = { section = "sec-5", heading = "Config migration" }
 quote = '''
 `file-actions FILE` (`defquery`, pure): action rows from `*file-actions*`, chosen by the file's extension; the first is the default.'''
 satisfied_by = ["PHASE-05/EX-2"]
-how = "file-actions named in EX-2."
+how = "EX-2 spells out file-actions: pure defquery, rows from *file-actions* by extension, first the default."
 verdict = "proportionate"
 note = ""
 
@@ -897,7 +897,7 @@ source = { section = "sec-5", heading = "Config migration" }
 quote = '''
 `pick-zmx-session` reads the context's project. With none it lists every session and offers no `all` flag, as the prototype does. With one it passes `--project PROJECT` and opens with `"refresh": 2`, an `all` flag on `ctrl+a`, `"actions":["orrery","--json","zmx-actions"]` and `"action":["orrery","go-to-zmx-session"]`. `Super+a z` keeps the key; `Super+a Shift+z` retires, replaced by the flag.'''
 satisfied_by = ["PHASE-05/EX-2"]
-how = "pick-zmx-session in EX-2; Super+a Shift+z retired in bindings.lisp."
+how = "EX-2 spells out pick-zmx-session: no project lists all without an all flag; with one --project, refresh 2, ctrl+a all flag, actions and action argvs; Super+a z kept; Shift+z retired in bindings.lisp."
 verdict = "proportionate"
 note = ""
 
@@ -966,9 +966,9 @@ source = { section = "sec-6", heading = "Verification and evidence" }
 quote = '''
 | Feasibility (phase 1) | VA | The complete reply callback (on open and after a reload) and the complete query callback (broad and narrow matches) timed at real scale (about 3,800 rows) in the user's session, against the 25 ms budget (sec-4). A source just under 1 MiB lists; one over it shows the truncation problem and no rows. |'''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-7"]
-how = "timings in P01/EX-5; the 1 MiB just-under/over check is PHASE-04/EX-7 (see variance)."
+how = "timings and the 1 MiB just-under/over check both in P01/EX-5; P04/EX-7 rechecks through the ticketed fetch path; P04/EX-8 repeats the timings (see variances)."
 verdict = "proportionate"
-note = "Moved by a realisation variance (phase = plan)."
+note = "Moved by realisation variances (phase = plan)."
 
 [[commitment]]
 id = "C-83"
@@ -1050,8 +1050,8 @@ quote = '''
 Route control. Repair stands in sec-4 (whole-callback scale gate; stdoutTruncated or timedOut fail the reply before rows apply; byte count diagnostic only) and sec-6 (flow_test row and feasibility row).
 Incorrect candidate the check must reject: a reply adapter that judges truncation by byte count or by decode success alone and ignores the host's stdoutTruncated and timedOut flags. Against it, a reply marked stdoutTruncated whose prefix decodes as a valid array must apply no rows and show the truncation problem; a timedOut reply likewise; and a valid reply of exactly the cap with stdoutTruncated false must list. The criterion asserts all three outcomes and is observed failing against the candidate.
 Placement constraint: the host phase must already have the reply adapter that reads the host result record, and a fake host or fake source able to set the flags independently of payload size; the real-source just-under and just-over 1 MiB row belongs with the feasibility check, after the rows kind renders.'''
-satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-04/EX-7"]
-how = "Rows.reply with negative control (P01/EX-3, VT-2); whole-callback scale (P01/EX-5); real just-under/over row (P04/EX-7)."
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-04/EX-7"]
+how = "Rows.reply with negative control (P01/EX-3, VT-2) wired into the rows fetch (P01/EX-4); scale and real 1 MiB row (P01/EX-5); recheck via the ticketed path (P04/EX-7)."
 needs = ["C-49"]
 verdict = "proportionate"
 note = ""
@@ -1065,7 +1065,7 @@ Route control. Repair stands in sec-6: the VH wiring-and-races row with a fake d
 Incorrect candidate the check must reject: a panel whose onKey, input onChange or row onClick bypass the flow dispatcher while a fetch is out, so a slow Enter followed by Escape still runs the action when its late reply arrives, or a flag or tick reply replaces the rows shown in the action list. The criterion asserts: Tab then back from an empty action list restores the saved non-empty query and selection; typing or clicking during a slow Enter changes nothing; slow Enter then Escape runs no action; flag and tick replies never alter action rows; Delete in the action list is ignored; ticks stop on close and a late reply does not restart polling. It is observed failing against the candidate, for instance by a deliberately unrouted handler in a scratch build.
 Placement constraint: the host phase must follow the pure flow module and the panel wiring of the rows kind, and needs a fake delayed source and actions script whose effects are observable without side effects; it runs in the existing VH lane (DEC-388).'''
 satisfied_by = ["PHASE-04/EX-6", "PHASE-05/EX-4"]
-how = "P04/EX-6 cites F-11 with the scratch-build negative control; by-hand repeat under P05/EX-4."
+how = "P04/EX-6 cites F-11 with two scratch-build negative controls (rows replies bypassing Flow, F-11's reply arm, a held tick reply replacing the action rows, RV-291 F-8; onClose per RV-291 F-4); by-hand repeat under P05/EX-4."
 needs = ["C-60", "C-61"]
 gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
@@ -1122,6 +1122,10 @@ criterion = "PHASE-04/VA-3"
 proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
 
 [[proof]]
+criterion = "PHASE-04/VA-4"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
 criterion = "PHASE-05/VH-1"
 proves = ["PHASE-05/EX-4", "PHASE-05/EX-2"]
 
@@ -1144,6 +1148,15 @@ commitment = "C-82"
 class = "realisation"
 change = "the just-under/over 1 MiB real-source check moves from the phase-1 feasibility check to PHASE-04/EX-7, the first phase whose rows kind renders through the host-flag adapter"
 basis = "RV-288 F-9 placement constraint"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-82"
+class = "realisation"
+change = "the just-under/over 1 MiB real-source check returns to PHASE-01/EX-5 (the rows kind renders through Rows.reply from PHASE-01, meeting F-9's placement); PHASE-04/EX-7 keeps a recheck through the ticketed fetch path"
+basis = "RV-290 F-4, RV-291 F-1"
 phase = "plan"
 retires = false
 successor = ""

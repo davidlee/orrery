@@ -1,0 +1,353 @@
+id    = 291
+slug  = "sl-050-plan-review-sequencing"
+title = "SL-050 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the locked design, five authored phases, runnable tree and C-89/C-90 needs. C-49 is available within PHASE-01. C-60 and C-61 are scheduled in PHASE-04 ahead of the race witness, with a faulty negative control and a host completion gap raised here. Phase order leaves the feasibility stop/go decision before downstream work, subject to F-1 and F-2. The pure PHASE-02 request parser can be drafted against fixture defaults independently, but the formal cutover should wait for the scale result, and the capture change needs F-7 resolved. The PHASE-04 fixture and PHASE-05 README can be prepared in parallel with the integration work. Keep dispatcher, runner and host event checks together as a coherent cutover, with config activation behind the verified plugin deployment. Checked test-file reachability and leaf-module boundaries, justfile gate and perturb coverage, callback cutovers and activation prerequisites. Existing Luau tests passed under just luau-test. Future phase behaviour, the full gate, perturbation and live panel trials were not run.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed all seven findings against the revised working-copy plan.toml and plan.md, current picker source, and accepted DEC-437. Verified F-1, F-4, F-6 and F-7 (aligned). Contested F-2 because the early reload still omits required work and existing refetch retains position unless pendingId was set, F-3 because action-list ranking remains assigned to a leaf VT, and F-5 because a PHASE-01 picker can pass the stated PHASE-05 smoke check. These are plan-level verdicts. No new findings or runtime trials in this pass."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed F-2, F-3 and F-5 against the latest working-copy plan and checked both PHASE-04/VA-1 controls. Verified F-2 and F-5. Contested F-3 because the panel witness still stops at visible filtering, before Enter resolves the selected action argv. The onClose negative control remains coherent. Raised F-8 for the newly added dispatcher-bypass mutant because busy rendering prevents the specified input and click from reaching the mutated callbacks without an explicit queued-event fixture. Reviewed plan and source only."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed latest uncommitted PHASE-04/EX-6 and VA-1 against PHASE-03/EX-4 and design sec-2. Verified F-3 at plan level. Contested F-8 because the replacement mutant still needs an explicit in-flight refresh reply established before the action list opens. No new findings. No live panel or mutants run."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified F-8 against the latest working-copy PHASE-04/VA-1 and the list-only tick rule. The held refresh reply now reaches the mutated callback after the action list is visible. No revision-introduced findings. Plan verification only; no live panel run."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-050"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-01 measures the callback before the rows reply adapter is wired"
+detail = """
+PHASE-01/EX-3 and VT-2 deliver and exercise Rows.reply as a pure helper, while PHASE-04/EX-2 first requires fetch to forward the host flags and start failures through that helper. In the tree, fetch decodes stdout and forwards only the decoded value (pick.luau:683–702), and loadItems calls kind.load with that value (pick.luau:678–681). PHASE-01/EX-4 adds a kind but does not specify the cutover for that callback. PHASE-01/VA-2 checks legacy paths and instrumentation removal. Inference: a worker can pass the pure adapter tests and benchmark a temporary or predecoded path that omits production adapter work, then pass the actual raw or truncated payload through a different path in PHASE-04 after the stop/go decision. Design sec-4:107 and RV-288 F-9 require the complete callback at the early gate. Make PHASE-01 explicitly wire a rows-specific raw result path through Rows.reply, with legacy callers preserved and the actual callback timed. Reuse that path when adding tickets in PHASE-04, and align C-89 and the cap witness placement with that cutover.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-01/EX-4 now wires the rows kind's fetch through a raw-result path: the host result goes to Rows.reply and its items into the kind, while legacy kinds keep the decode path. EX-5 times that real callback. PHASE-04/EX-2 extends the same path with slot and ticket tagging rather than adding a second one.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-01/EX-4 now wires the rows kind's fetch through a raw-result path: the host result goes to Rows.reply and its items into the kind, while legacy kinds keep the decode path. EX-5 times that real callback. PHASE-04/EX-2 extends the same path with slot and ticket tagging rather than adding a second one.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-4 now sends the raw host result through Rows.reply in the actual rows fetch, preserving the legacy decode path. EX-5 times this callback and witnesses both sides of the host cap. plan.md:33–40 carries that path forward into ticketing and PHASE-04/EX-7–8 recheck it. The remaining early timing workload is tracked by F-2."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "PHASE-01 has no reload path that measures the specified work"
+detail = """
+PHASE-01/EX-5 and VA-1 require timing a complete callback after a reload. Design sec-4:105–107 explicitly includes comparing with displayed rows and preserving selection. PHASE-01/EX-4 only delivers a bare open-and-list path. The tree's onOpen clears items, shown, query and selection before fetching (pick.luau:808–834), and refetch replaces items without equality comparison (709–725). The state and refresh logic that does this work first appears in PHASE-03/EX-4 and reaches the host in PHASE-04. Inference: a worker can only satisfy the early reload witness by adding unplanned code, or can record a misleading pass by timing a second open or a cheaper replace-only refetch. Give PHASE-01 a scoped in-panel reload witness over retained rows, query and selection that exercises the specified comparison and selection work, and plan for the final panel to retain or recheck that measured path.
+"""
+disposition = "fix-now"
+response = """
+Repaired. PHASE-01's reload now does sec-4's whole list in throwaway code: Rows.reply, a comparison with the rows shown, keeping the selection by id, ranking and rendering, over a retained query and selection, since the existing refetch keeps position unless pendingId is set. PHASE-04/EX-8 remains the recheck of the production path.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted in part. PHASE-01's after-reload timing uses the existing refetch, which keeps the selection by id (pick.luau:709-725), triggered by the panel's reload over retained query and selection. The comparison with the rows shown arrives only with Flow. So PHASE-04 gains a VA that times the complete reply callback again at scale on open and on a refresh, against 25 ms, after wiring, and PHASE-01's result is recorded as provisional on that recheck. A failure there also goes to /consult.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+PHASE-04/EX-8 and VA-4 now cover the wired callback, but PHASE-01/EX-5 rests on an incorrect claim about existing refetch. pick.luau:709–725 only looks up an id when pendingId was set (the rename path at 749–757). Otherwise render keeps and clamps the numeric index (623–627). Inference: reload with a retained query and reordered matching rows keeps the old position, potentially selecting a different id. The early callback also still skips the displayed-row comparison that locked design sec-4:105–107 includes in the first-phase gate; plan.md:38–40 expressly defers it. A later recheck catches an overrun only after the downstream work. Explicitly capture the selected id and exercise comparison and selection retention in the early reload callback, or obtain approval to narrow the early gate. Keep the final recheck.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-01's reload now does sec-4's whole list in throwaway code: Rows.reply, a comparison with the rows shown, keeping the selection by id, ranking and rendering, over a retained query and selection, since the existing refetch keeps position unless pendingId is set. PHASE-04/EX-8 remains the recheck of the production path.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-5 now requires an in-panel reload over retained query and selection that runs Rows.reply, compares the displayed rows, restores selection by id, ranks and renders. It correctly identifies the pendingId limitation of existing refetch. The early stop/go remains in EX-5 and PHASE-04/EX-8 rechecks the final path."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-03 assigns panel-only witnesses to the leaf Flow test"
+detail = """
+PHASE-03/VT-1 asks the Flow test to demonstrate query filtering and selection of an inactive duplicate, and VT-2 asks it to demonstrate dropping a Delete completion after reopen. Design sec-3:93 leaves ranking and selection in the panel, implemented at pick.luau:399–421 and 624–627 today. PHASE-03/EX-3 explicitly delegates the reopen check to the panel's opens counter (current fetch checks it at pick.luau:684–689), while Flow.open starts fresh. PHASE-03/EX-1 keeps Flow a leaf and PHASE-04 is its first panel cutover. Inference: a literal fixture can prove rejection of a supplied inactive item or of events against a closed state, but simulating a ranker or filtering a stale completion in the fixture can pass with broken panel wiring. Replaying into fresh state can also collide once the same slot and ticket are reissued. Keep those pure assertions under VT, and move the actual query-to-selected-item and close/reopen delivery witnesses to PHASE-04 after the dispatcher and generation guard are wired. Use two Deletes with the same per-open ticket in the reopen witness.
+"""
+disposition = "fix-now"
+response = """
+Repaired. PHASE-04/VA-1: after a query filters the action rows, Enter runs the harmless action with the filtered action's id, seen in its file.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. flow_test keeps the pure assertions: an inactive selected item, or none, yields no effect, and a done or reply after close yields no effect. The panel-side witnesses move to PHASE-04/VA-1: a query matching only an inactive duplicate leaves Enter inert in a real panel, and a close and reopen during a slow Delete drops the old completion (two Deletes, the second after the reopen, so the same per-open ticket number recurs).
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The reopen witness now reaches the real panel, and PHASE-03/VT-2 correctly checks reply or done against closed Flow state. The inactive-duplicate witness has also moved. PHASE-03/VT-1 still ends by requiring that "in the action list a query filters actions and Enter runs the selected one". Design sec-3:93 and this same VT leave ranking and selection in the panel, which first drives Flow in PHASE-04. Inference: a leaf test can pass after supplying a chosen action even if the panel never applies the action-list query. Keep the VT for storing the query and executing the supplied active action. Add a PHASE-04 panel witness with multiple active actions, typing a query that selects a non-default action and observing the argv from Enter.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-03/EX-2 and VT-1 no longer claim action filtering for Flow: a query event in the action list updates the actions query, filtering is the panel's ranking, and PHASE-04/VA-1 witnesses a query filtering the action rows. The pure inactive-duplicate and close-before-done assertions stay in flow_test, as your original detail allowed (keep those pure assertions under VT), with the panel delivery witnesses in PHASE-04/VA-1.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "PHASE-03/VT-1 now correctly exercises Enter on the supplied action. PHASE-04/VA-1 still only observes that the typed query filters the action rows. It does not press Enter and verify the resulting action id. Inference: a panel can visibly filter to a non-default action but pass the unfiltered selection to Flow on Enter. Both the revised VA and the pure VT would pass. Extend the same panel witness: give it two active actions, filter to the second, press Enter, and check the observed action argv names that action."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-04/VA-1: after a query filters the action rows, Enter runs the harmless action with the filtered action's id, seen in its file.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/VA-1 now runs Enter in the real panel after filtering the action list and checks the selected action id in the harmless command output. The witness should filter to a non-default id so a stale unfiltered selection yields different output. PHASE-03/VT-1 stays at the supplied-item boundary and the same panel VA retains the close/reopen witness."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "The PHASE-04 Escape negative control mutates the wrong callback"
+detail = """
+PHASE-04/VA-1 requires a scratch build whose onKey bypasses the dispatcher while a fetch is out, then requires slow Enter followed by Escape to run the late action. Escape is absent from the capture lists (plugin.toml:20,33 and PHASE-02/EX-3). Noctalia dispatches onKey only for matching captured chords (plugin_panel.cpp:100–132) and enqueues a separate onClose (273–286), which PHASE-04/EX-1 routes to Flow. Inference: mutating the captured-key handler after the lookup starts leaves Escape and ticket invalidation intact. Mutating Enter to fall through to legacy choose can instead execute immediately without a lookup (pick.luau:474–487), which fails to witness a late reply. Specify a control that drops the onClose event or bypasses ticket validation for the async reply, while retaining the slow lookup. Observe close before releasing the reply and check that the marker appears only after reply delivery in the mutant.
+"""
+disposition = "fix-now"
+response = """
+Accepted. Escape is not captured; onClose carries it. The negative control is now a scratch build whose onClose does not feed close to Flow (tickets stay live). With a slow lookup, close is observed before the reply is released, and the harmless action's marker appears only after the reply is delivered, in the mutant only.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Escape is not captured; onClose carries it. The negative control is now a scratch build whose onClose does not feed close to Flow (tickets stay live). With a slow lookup, close is observed before the reply is released, and the harmless action's marker appears only after the reply is delivered, in the mutant only.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-6 and VA-1 now remove delivery of close to Flow, preserve the slow Enter lookup, observe close before releasing the result, and require its marker only after reply delivery in the mutant. That exercises the original late-reply path through the host onClose callback."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "Promotion alone does not gate the picker version for config migration"
+detail = """
+PHASE-05/EN-2 and C-87 treat the user's promotion of PHASE-04 as ensuring that the running noctalia picker supports rows. scripts/promote:80–101 tests the candidate, advances the stable checkout and bookmarks, and reports that orrery needs a restart. The picker is independently installed from a checkout path or pinned Nix store output (contrib/noctalia/README.md:38–74, flake.nix:152–163). Inference: with a pinned plugin, or a source pointed at a different checkout, promotion can satisfy EN-2 while the user's session still rejects kind rows. That makes the config cutover fail VH-1. Keep the user's promotion gate and add a pre-migration check that the session's actual picker source is loaded from a build carrying PHASE-04, using a harmless rows request. Specify the active-source/load step for PHASE-01/VA-1 as well, where panel-open alone does not select the instrumented candidate.
+"""
+disposition = "fix-now"
+response = """
+Repaired. PHASE-05/EN-2's check is now a harmless rows request with actions whose Tab opens the action list, which only a PHASE-04 build does.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EN-2 keeps the user's promote and adds a check: the user's session loads the picker from a build carrying PHASE-04, shown by a harmless rows request opening. PHASE-01/VA-1 states the load step: the user's session points the orrery plugin source at this checkout (noctalia msg plugins source add, README:41) only with the user's consent, and restores it afterwards.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+PHASE-05/EN-2 now names the live picker source as a dependency, and PHASE-01/VA-1 explicitly selects the instrumented checkout and restores the user's source. The PHASE-05 evidence is still insufficient: PHASE-01/EX-4 already opens and lists a harmless rows request. Inference: a stale plugin pinned to the PHASE-01 candidate passes the stated smoke witness after the orrery promotion, while ignoring the actions, flags and refresh used by EX-2. Require positive identification of the loaded picker source revision, or a harmless request that demonstrates a PHASE-04-only host behavior such as a Ctrl+H relist with an observable extra argument. An open event by itself cannot distinguish those revisions.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. PHASE-05/EN-2's check is now a harmless rows request with actions whose Tab opens the action list, which only a PHASE-04 build does.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EN-2 retains user promotion and requires the active picker to open the action list on Tab for a harmless rows request with actions. PHASE-01/EX-4 supports listing only, PHASE-02 accepts the field, and PHASE-03 supplies only the leaf module. The observed Tab path therefore distinguishes the wired PHASE-04 picker before migration."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "The ticketed Delete cutover lacks a host completion witness"
+detail = """
+PHASE-03/VT-2 injects a failed done event, but PHASE-04/EX-2 only says to run through runAll and report done. The current runAll ignores the return from runAsync, calls after with no success status, and never invokes it if the process cannot start (pick.luau:443–465; design sec-2:76). PHASE-04/VA-1 only checks that Delete does nothing in the actions view, and VA-2/VA-3 do not exercise ticketed run completion. Inference: a worker can wrap the existing after callback, pass gate and the panel witnesses, and leave the picker permanently deleting after a synchronous launch failure. Make PHASE-04 explicitly adapt runAll for a single status-bearing completion on start failure and process exit, preserving legacy callers. Add a real-panel list Delete that cannot start and a delayed successful Delete that proves the reload waits for completion.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-04/EX-2: runAll gains a single status-bearing completion, reported on a start failure (runAsync returning false) and on exit, for ticketed runs; legacy callers keep their after callback. PHASE-04/VA-1 adds a list Delete that cannot start (busy ends, could-not-start problem) and a delayed successful Delete whose reload is seen to wait for completion.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-04/EX-2: runAll gains a single status-bearing completion, reported on a start failure (runAsync returning false) and on exit, for ticketed runs; legacy callers keep their after callback. PHASE-04/VA-1 adds a list Delete that cannot start (busy ends, could-not-start problem) and a delayed successful Delete whose reload is seen to wait for completion.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-2 now requires a single status-bearing completion for ticketed runAll on synchronous start failure and process exit, with the existing legacy after callback preserved. VA-1 witnesses both release from deleting on failed start and reload ordering after delayed success in the real panel."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "blocker"
+title = "Shared Ctrl+A capture breaks search editing in existing picker kinds"
+detail = """
+PHASE-02/EX-3 adds Ctrl+A to both existing manifests (plugin.toml:11–33); the two panels use the same script for all kinds. PHASE-04/EX-4 requires the existing kinds to behave as before. Noctalia offers modified chords to the global handler before the focused input (panel_manager.cpp:2309–2326), and a manifest match consumes the event synchronously regardless of script behavior (plugin_panel.cpp:110–133). The input handles Ctrl+A itself when it gets the event (lib/ui/controls/input.cpp:1386 onward). Inference from this dispatch order: as soon as PHASE-02 lands, Ctrl+A stops selecting all or moving to the start of the query in an existing picker, even though Lua's legacy onKey just ignores the chord. The same loss survives PHASE-04 because Lua cannot pass a captured key through. The recipe at justfile:52–57 will remain green. Resolve the capture scope or the chord with the design owner before PHASE-02, and prove ordinary editing in both legacy panels alongside actual rows flag capture. A rows-only panel could scope the capture but would require revisiting the approved panel entrypoint.
+"""
+disposition = "aligned"
+response = """
+Aligned with the design: DEC-437 (accepted) chose ctrl+h and ctrl+a with this consequence in so many words: "Ctrl+H and Ctrl+A no longer reach the query input in any kind". The neutral ctrl+1..4 alternative was weighed and rejected for mnemonics. The plan defect is PHASE-04/EX-4's "behave as before", which contradicts that. It now reads "as before, except that Ctrl+H and Ctrl+A go to the panel, not the query input (DEC-437)", and the README states the loss (PHASE-05/EX-1). Reopening the chord choice is the user's call, and is offered to them.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Aligned with the design: DEC-437 (accepted) chose ctrl+h and ctrl+a with this consequence in so many words: "Ctrl+H and Ctrl+A no longer reach the query input in any kind". The neutral ctrl+1..4 alternative was weighed and rejected for mnemonics. The plan defect is PHASE-04/EX-4's "behave as before", which contradicts that. It now reads "as before, except that Ctrl+H and Ctrl+A go to the panel, not the query input (DEC-437)", and the README states the loss (PHASE-05/EX-1). Reopening the chord choice is the user's call, and is offered to them.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Aligned is correct. Accepted DEC-437 explicitly says that Ctrl+H and Ctrl+A no longer reach the query input in any kind. PHASE-04/EX-4 makes that exception explicit and plan.md:65–68 requires describing it in the README. Read the generic legacy behavior expectation in PHASE-05/VH-1 against the specific EX-4 exception."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "The new dispatcher-bypass mutant has no input or click delivery witness"
+detail = """
+PHASE-04/EX-6 and VA-1(a) now bypass the input and row callbacks and expect typing or clicking during slow Enter to change query or selection. PHASE-04/EX-3 still disables the input and removes row onClick handlers in busy mode, as design sec-2:70 requires. Noctalia reconciles the disabled input (ui_tree_reconciler.cpp:2526–2528), and Input::onKey ignores events when disabled (lib/ui/controls/input.cpp:1252 onward). Inference: if the worker waits for busy to render and then types or clicks, the host never calls either mutated handler, so the correct build and the mutant both pass. Racing an immediate input against render would give an intermittent witness. Specify a callback queued before the busy render and delivered after Flow enters busy, and record delivery and resulting state in both builds using the same fixture. Keep the disabled-render checks separate. VA-1(b)'s onClose mutant uses a separate late-reply witness and does not have this delivery problem.
+"""
+disposition = "fix-now"
+response = "Repaired. Mutant (a)'s fixture now issues the rows fetch from a tick in the list mode, with a source that sleeps, then presses Tab; the held reply is released once the action list shows, and in the mutant it replaces the action rows. F-3's note taken: the filter selects a non-default action."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Mutant (a) is now the reply arm of RV-288 F-11's candidate: rows replies bypass Flow and are applied straight to the rows shown. With the action list open and refresh set, a tick reply is seen to replace the action rows in the mutant only. It needs no input or click delivery, and the tick makes it deterministic. The disabled-render checks stay separate, in VA-1's typing and clicking case. Mutant (b), onClose, is unchanged.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "PHASE-04/EX-6 and VA-1(a) replace the disabled-input delivery problem with a valid reply mutant, but do not specify how its reply gets in flight. PHASE-03/EX-4 and design sec-2:78 permit a tick to start a rows fetch only in list mode. Inference: opening the action list and waiting for a tick leaves both builds with no source reply, so neither exercises the mutated arm. Specify the deterministic order in both builds: let a tick start a gated source fetch in list mode, observe the source start, Tab and wait for distinct action rows, then release the pending source reply while the action list remains visible. Assert delivery and unchanged action rows in the correct build, replacement in the mutant. This exercises design sec-2:72. The onClose control is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired. Mutant (a)'s fixture now issues the rows fetch from a tick in the list mode, with a source that sleeps, then presses Tab; the held reply is released once the action list shows, and in the mutant it replaces the action rows. F-3's note taken: the filter selects a non-default action."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/VA-1(a) now starts the tick-triggered rows fetch while the list is active, consistent with PHASE-03/EX-4 and design sec-2:78. It then opens the action list with Tab and releases the held source reply after the action rows are visible. That order exercises design sec-2:72 in both builds: the correct build stores the rows without replacing the visible actions, while the reply-bypass mutant replaces them. The explicit hold and release supplies the event ordering. The control needs no busy input or click delivery."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
