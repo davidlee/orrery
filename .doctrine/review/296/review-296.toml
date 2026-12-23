@@ -264,7 +264,7 @@ note = "Verified sec-04:581-594 now qualifies the example by at least 0.5 s rema
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "contested"
 severity = "minor"
 title = "Activation-2 pin has not been reconciled with DEC-452"
 detail = "The handback.md Outside sec-02 table explicitly flags DEC-452 and DEC-458. The new design sec-02:348-350 and scope item 1 name activation-2, flake.nix:70 pins 80493d1166bf366b6cdf15788def246e40d49fe0 (confirmed tag), but current doctrine show DEC-452 choice and consequences both explicitly prescribe activation-1. sec-07:1387-1397 has no reconciliation entry for DEC-452. DEC-458 also still describes the pinned wlroots as 0.20.2, while sec-02:281 names 0.20.3. Record the pin/version correction in the accepted decisions (or explicitly schedule the necessary superseding amendment through reconcile); the design should carry a single coherent governing fork revision."
@@ -281,6 +281,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed (DEC-452 choice and consequences name activation-1; DEC-458 context and body name wlroots 0.20.2). Repair is dated amendments to both, recorded on the user's assent. Held until a separate Codex review of the fork settles, since the tag may move again; the amendments will name the final tag."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Current DEC-452 still names activation-1 in choice and consequences; DEC-458 still calls wlroots 0.20.2 the pinned version. The intended dated amendments are adequate in principle, pending user assent and final fork tag. Keep the finding open until the final tag and version are recorded consistently."
+
 [[finding]]
 id = "F-11"
 status = "answered"
@@ -288,7 +293,7 @@ severity = "minor"
 title = "Local minter uniqueness does not prove a token is new to river"
 detail = "The new sec-05:1004-1009 relies on novelty to assert local token-expiry is never later than river expiry, citing the minter. At activation-2 river/ActivationManager.zig addToken ignores a name if findToken returns it; DEC-458 deliberately leaves registered tokens alive across a WM disconnect until expiry. src/model/ids.lisp:21-32 guarantees novelty only within a minter and its supplied issued set. Example: WM A registers T and disconnects before expiry; WM B has a fresh minter that emits T. River keeps the old expiry, but B computes expiry from its fresh clock, and the design now promises a false bound. This is possible even with no repeated ID within either minter. Clarify the guarantee as conditional on novelty in river (including old WM tokens), and either document the random collision residual or explicitly establish this broader freshness if a strict bound is required. No change to the accepted token-registration policy is requested."
 disposition = "fix-now"
-response = "Confirmed: restored-minter (src/model/restart-state.lisp:779-784) seeds only from restored ids; tokens registered by the previous session live up to 30 s in river. Odds ~N/32^7 per token. Proportionate repair: sec-05 step 2 now states the residual (cross-restart collision; the hold may end at river's earlier expiry, window placed untagged) and accepts it unguarded."
+response = "Contest accepted: my wording claimed orrery's hold ends at river's expiry, but river emits no expiry event. sec-05 step 2 now states both outcomes: old token expires first -> river refuses the new client's activation, orrery waits to its own deadline, window untagged; a previous-session client activates a held window with the old token first -> it binds the new claim and is mis-tagged. Accepted, not guarded."
 
 [[finding.turn]]
 act = "raise"
@@ -299,6 +304,17 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Confirmed: restored-minter (src/model/restart-state.lisp:779-784) seeds only from restored ids; tokens registered by the previous session live up to 30 s in river. Odds ~N/32^7 per token. Proportionate repair: sec-05 step 2 now states the residual (cross-restart collision; the hold may end at river's earlier expiry, window placed untagged) and accepts it unguarded."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The amendment correctly limits minter uniqueness to one WM session, but its residual at design.md:1012-1013 is inaccurate. River emits no expiry event, and sec-04:611-615 computes the fixed hold deadline from the new local token-expiry, which still exceeds the old river expiry. Example: old T has 0.1 s remaining; a new spawn gets T, its window is held 0.5 s, and it activates at 0.2 s. River rejects the token silently; orrery continues holding until its own deadline and releases untagged. Also the previous launch may use its still-valid T before expiry while a new claim with T is live and that previous window is held; the bind pass can grant the new claim to that old window, incorrectly tagging it. Please describe both bounded extra waiting/missed recognition and potential mis-tagging (as with PID reuse) in the accepted random collision residual. No guard is requested."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: my wording claimed orrery's hold ends at river's expiry, but river emits no expiry event. sec-05 step 2 now states both outcomes: old token expires first -> river refuses the new client's activation, orrery waits to its own deadline, window untagged; a previous-session client activates a held window with the old token first -> it binds the new claim and is mis-tagged. Accepted, not guarded."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

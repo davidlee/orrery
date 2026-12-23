@@ -1008,9 +1008,14 @@ claim. And the pid is known before the claim's predicate can run.
    its earlier expiry. The minter below never repeats one within a WM
    session. After orrery restarts, its minter knows only the restored ids, so
    a new token can, with odds of about one in 32^7 for each token still live,
-   equal one the previous session registered less than 30 s before. Such a
-   spawn's hold may then end at river's earlier expiry: the window is placed
-   untagged. The residual is accepted, not guarded. Without the extension
+   equal one the previous session registered less than 30 s before. River
+   keeps the old token and its earlier expiry, and sends no event when it
+   expires. Two outcomes follow. If the old token expires first, the new
+   client's activation is refused by river, orrery waits to its own
+   deadline, and the window is placed untagged. If a client of the previous
+   session activates a held window with the old token first, that window
+   binds the new claim and is mis-tagged. The residual is accepted, not
+   guarded. Without the extension
    it returns NIL, no token is set, and the claim holds nothing.
 
    The token comes from the WM's minter (`wm-minter`, `src/wm/wm.lisp:149`),
