@@ -11,6 +11,35 @@
       :report "Skip this Wayland event and keep the WM running."
       nil)))
 
+;;; Readiness: river has processed this instance's binds
+
+(defclass ready-callback (wl-callback)
+  ((wm :initarg :wm :reader ready-callback-wm))
+  (:documentation "A wl_display.sync that calls WM's on-ready function once river
+answers it. Made and dispatched on the WM thread only."))
+
+(defun ready-p (wm)
+  "True when WM is managing, as far as river's answer to a sync can show: river
+has not finished with it (a refused bind is answered unavailable), it is not
+stopping, and it holds the layer shell."
+  (and (not (wm-finished-p wm))
+       (not (wm-stopping wm))
+       (wm-layer-shell wm)
+       t))
+
+(defmethod wl-callback-done ((callback ready-callback) serial)
+  (declare (ignore serial))
+  (let ((wm (ready-callback-wm callback)))
+    (wayland-destroy callback)          ; wl-callback-destroy is broken (ISS-047)
+    (when (ready-p wm)
+      (funcall (wm-on-ready wm) wm))))
+
+(defun request-ready (wm)
+  "Ask river to answer, and call WM's on-ready function with WM once it has: it
+has then processed the binds made before. On the WM thread only. Sent at once."
+  (wl-display-sync (wm-display wm) (make-instance 'ready-callback :wm wm))
+  (wl-display-flush (wm-display wm)))
+
 ;;; river_window_manager_v1
 
 (defmethod river-window-manager-v1-unavailable ((manager river-window-manager-v1))

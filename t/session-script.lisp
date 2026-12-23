@@ -547,6 +547,33 @@ ignores. A client's stream gets its stopping line last, and the process exits
           "the stream did not end with stopping"))
     (is (eql 0 (session-exit-code status-file)))))
 
+(defun log-has-managing-line-p (log)
+  "True when LOG holds the line a session prints once it is ready."
+  (search "orrery: managing" (uiop:read-file-string log)))
+
+(test a-refused-bind-is-never-ready
+  "SL-049 PHASE-05: the ready line means river has processed this instance's
+binds and the WM is managing. A second session process against the same river
+is refused window management, exits, and prints no such line; the first one,
+which manages, printed it to river.log."
+  (with-fixture-session ("records-pid" marker socket pid display-name status-file)
+    (let ((river-log (merge-pathnames "river.log" *session-directory*))
+          (second-log (merge-pathnames "session-process.log" *session-directory*)))
+      (is-true (wait-for (lambda () (log-has-managing-line-p river-log)) :timeout 60)
+               "the first session never printed its ready line; see river.log")
+      (let ((second (launch-session-process "records-pid"
+                                            (merge-pathnames "orrery-pid-2"
+                                                             *session-directory*)
+                                            socket display-name)))
+        (is-true (wait-for (lambda () (not (uiop:process-alive-p second))) :timeout 60)
+                 "the second session process did not exit")
+        (when (uiop:process-alive-p second)
+          (uiop:terminate-process second))
+        (is (search "refused window management" (uiop:read-file-string second-log))
+            "the second session was not refused; see session-process.log")
+        (is (not (log-has-managing-line-p second-log))
+            "the refused process printed its ready line")))))
+
 (test a-session-starts-over-a-stale-socket
   ;; A crash left a socket file; the launcher removes it, so orrery's own start,
   ;; which never removes a file, can bind (IMP-082).

@@ -59,12 +59,12 @@ if any (RECORD-INIT-FILE-LOAD); one that fails is not."
       (record-init-file-load *wm*))))
 
 (defun start-restored (path session &key (display (uiop:getenv "WAYLAND_DISPLAY"))
-                                     (delay 1))
+                                     (delay 1) on-ready)
   "Start the WM for the river session on DISPLAY, restoring what was saved at
 PATH for SESSION: start the saver for PATH, read the file, and start the WM
 held, with what was read and with the saver subscribed, so a failed restore
-marks the file to be set aside. A NIL PATH starts a held WM with no saver and
-reads nothing. A start that signals a serious condition stops the saver first,
+marks the file to be set aside; ON-READY is START's. A NIL PATH starts a held
+WM with no saver and reads nothing. A start that signals a serious condition stops the saver first,
 so the caller sees that condition and no saver thread outlives the call.
 Answers (values wm saver). The hold is released by RELEASE-RESTORE-HOLD."
   (let* ((saver (and path (start-saver :path path :session session :delay delay)))
@@ -78,7 +78,8 @@ Answers (values wm saver). The hold is released by RELEASE-RESTORE-HOLD."
                       :restore saved
                       :hold t
                       :subscribers (and saver (list (saver-subscriber saver)))
-                      :on-restore-failed set-aside))))
+                      :on-restore-failed set-aside
+                      :on-ready on-ready))))
     (values wm saver)))
 
 (defvar *shutdown-claimed* nil
@@ -135,6 +136,14 @@ the thread and WM, make it the stranded-stop hook and SIGTERM's handler."
         *stranded-stop-hook* #'request-process-exit)
   (sb-sys:enable-interrupt sb-unix:sigterm #'handle-sigterm))
 
+(defun announce-managing (stream)
+  "A function of the WM that prints \"orrery: managing <display>\" to STREAM and
+flushes it. START-RESTORED's ON-READY for MAIN: river has then processed the
+binds, so a watcher that reads the line may rely on it."
+  (lambda (wm)
+    (format stream "~&orrery: managing ~A~%" (wm-display-name wm))
+    (finish-output stream)))
+
 (defun main ()
   "Start slynk if ORRERY_SLYNK_PORT is set, then manage the river session on
 $WAYLAND_DISPLAY until river finishes with orrery, skipping errors in event
@@ -154,14 +163,14 @@ a request that arrives in or after it does nothing."
   (setf *skip-wm-errors* t)
   (start-slynk)
   (multiple-value-bind (path session) (restart-store)
-    (multiple-value-bind (wm saver) (start-restored path session)
+    (multiple-value-bind (wm saver)
+        (start-restored path session :on-ready (announce-managing *error-output*))
       (let ((server (call-reporting-failure "starting the control socket"
                                             #'start-control-socket)))
         (install-process-exit wm)
         (sb-sys:without-interrupts
           (unwind-protect
                (sb-sys:with-local-interrupts
-                 (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
                  (load-init-file)
                  (release-restore-hold wm)
                  (sb-thread:join-thread (wm-thread wm) :default nil))

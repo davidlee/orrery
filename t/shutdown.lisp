@@ -182,6 +182,30 @@ a layer-shell seat, and releases the global at teardown, after stop."
       (is (= 1 (length (requests-named 'layer-shell:river-layer-shell-v1-destroy
                                        entries)))))))
 
+(test on-ready-runs-once-river-has-the-binds
+  "SL-049 PHASE-05: with :on-ready, start has the WM thread ask river to answer
+a sync first. The function runs on the WM thread, once, with the layer shell
+bound: river has then processed the binds."
+  (with-headless-river (display)
+    (let ((calls '())
+          (called (sb-thread:make-semaphore)))
+      (start :display display
+             :on-ready (lambda (wm)
+                         (push (list (wm-layer-shell wm) sb-thread:*current-thread*)
+                               calls)
+                         (sb-thread:signal-semaphore called)))
+      (unwind-protect
+           (progn
+             (is-true (sb-thread:wait-on-semaphore called :timeout 20)
+                      "on-ready was not called")
+             (wait-for-seat)            ; river has gone on: no second call
+             (is (= 1 (length calls)))
+             (when calls
+               (destructuring-bind (layer-shell thread) (first calls)
+                 (is (typep layer-shell 'layer-shell:river-layer-shell-v1))
+                 (is (eq thread (wm-thread *wm*))))))
+        (stop)))))
+
 (test single-pixel-globals-are-bound-and-released
   "SL-030 PHASE-07: headless river offers wp_viewporter and
 wp_single_pixel_buffer_manager_v1; orrery binds both and destroys each at

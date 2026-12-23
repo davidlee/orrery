@@ -279,6 +279,10 @@ into a cell and nothing is published, until RELEASE-RESTORE clears it (design
                       :documentation "A function of no arguments, or NIL: called
 when a pending restore fails to build, before SETTLE-RESTORE clears the slot,
 so the saver learns of the failure before any publish (DEC-202).")
+   (on-ready :initarg :on-ready :initform nil :reader wm-on-ready
+             :documentation "A function of the WM, or NIL: called on the WM
+thread once river has processed this instance's binds (REQUEST-READY). With NIL
+no callback is made.")
    (quiet-adoption-p :initform nil :accessor wm-quiet-adoption-p
                      :documentation "True while a restore asks that this
 sequence's adoption be quiet: the windows that opened while no orrery ran are

@@ -308,3 +308,16 @@ object that is connected to nothing."
                        (list :destroy-output (output-proxy output)))
                  (output-removal-sent wm output))))
     (is (null (wm-outputs wm)))))
+
+(test ready-only-when-managing-with-layer-shell
+  "SL-049 PHASE-05: river's answer to the first sync means ready only for a WM
+river has not finished with, that is not stopping, and that holds the layer shell."
+  (dolist (finished-p '(nil t))
+    (dolist (stopping '(nil :requested :leaving :stopped))
+      (dolist (layer-shell '(nil :layer-shell))
+        (let ((wm (make-test-wm :layer-shell layer-shell)))
+          (setf (wm-finished-p wm) finished-p
+                (wm-stopping wm) stopping)
+          (is (eq (and (not finished-p) (not stopping) layer-shell t)
+                  (orrery.river::ready-p wm))
+              "finished ~S stopping ~S layer shell ~S" finished-p stopping layer-shell))))))

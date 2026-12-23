@@ -372,7 +372,7 @@ mailbox and gate locks."))
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-layers
    #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-thread
    #:wm-started #:wm-restored-p #:wm-config-loaded #:clock-instant #:motion-instant
-   #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
+   #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed #:wm-on-ready
    #:wm-quiet-adoption-p
    #:wm-published-state #:wm-state-subscribers
    #:wm-display
@@ -525,7 +525,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
-  (:export #:skip-event)
+  (:export #:skip-event #:request-ready)
   (:documentation "L3: thin adapters from river protocol events to WM state."))
 
 (defpackage #:orrery.session

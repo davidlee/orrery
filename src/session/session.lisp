@@ -190,13 +190,15 @@ and the ticker ends."
     (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil)))
 
 (defun run (wm)
-  "The WM thread: dispatch events until river finishes with us, then tear down.
-Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
+  "The WM thread: with an on-ready function, ask river to answer first
+(REQUEST-READY); then dispatch events until river finishes with us, and tear
+down. Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
   (call-with-wm-errors-skipped
    (lambda ()
      (unwind-protect
-          (loop until (wm-finished-p wm)
-                do (wl-display-dispatch (wm-display wm)))
+          (progn (when (wm-on-ready wm) (request-ready wm))
+                 (loop until (wm-finished-p wm)
+                       do (wl-display-dispatch (wm-display wm))))
        (tear-down wm)))))
 
 ;; START-TICKER is defined in ticker.lisp, after this file.
@@ -207,13 +209,16 @@ Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
   (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
 
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY"))
-                restore hold subscribers on-restore-failed)
+                restore hold subscribers on-restore-failed on-ready)
   "Manage the river session on Wayland DISPLAY from a new thread. RESTORE, a
 saved state, is applied once the hold is released; HOLD keeps the WM held
 until RELEASE-RESTORE-HOLD, so no window is adopted meanwhile. SUBSCRIBERS are
 the state subscribers to start with, and ON-RESTORE-FAILED is called when the
-restore fails. The minter is seeded with the saved state's ids, so no id made
-now can collide with a restored one. No file is read here, and no saver
+restore fails. ON-READY, a function of the WM or NIL, is called on the WM
+thread once river has processed the binds, unless the WM has finished, is
+stopping or holds no layer shell; with NIL no callback is made. The minter is
+seeded with the saved state's ids, so no id made now can collide with a restored
+one. No file is read here, and no saver
 starts. The ticker starts before the WM thread, so before anything is drawn; a
 session can do without it. When the WM thread cannot be made, the WM is torn down
 before the error goes on, and START can be called again."
@@ -224,6 +229,7 @@ before the error goes on, and START can be called again."
                      :held-p hold
                      :subscribers subscribers
                      :on-restore-failed on-restore-failed
+                     :on-ready on-ready
                      :minter (restored-minter restore))))
     (setf *wm* wm)
     (start-ticker wm)
