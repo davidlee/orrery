@@ -547,7 +547,7 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:post-to-manage
    #:spawn-environment #:main
-   #:not-running #:no-answer
+   #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
@@ -677,7 +677,7 @@ mailbox and gate locks."))
   (:export
    ;; session
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm* #:main
-   #:not-running #:no-answer
+   #:not-running #:no-answer #:still-running
    #:start-control-socket #:stop-control-socket
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
    #:skipped-error-time

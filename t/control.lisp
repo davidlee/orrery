@@ -464,6 +464,17 @@
                               (make-request-error :name :malformed
                                                   :message "bad"))))))
 
+(test a-call-that-finds-the-wm-still-running-replies-failed
+  ;; Any error the call signals is failed; still-running is one (SL-049).
+  (sb-int:encapsulate 'call-in-wm 'still-running
+                      (lambda (function &rest arguments)
+                        (declare (ignore function arguments))
+                        (error 'still-running)))
+  (unwind-protect
+       (let ((reply (orrery.session::reply-from-wm (lambda () nil) 1 #'identity)))
+         (is (search "\"err\":\"failed\"" (encode-reply reply))))
+    (sb-int:unencapsulate 'call-in-wm 'still-running)))
+
 (test snake-case-turns-hyphens-into-underscores
   (is (string= "app_id" (snake-case 'app-id)))
   (is (string= "id" (snake-case 'id))))

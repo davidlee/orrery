@@ -35,6 +35,10 @@ ignores SIGTERM once its compositor is gone (ISS-028)."
     (sb-ext:process-kill process 9)
     (sb-ext:process-wait process)))
 
+(defvar *headless-river* nil
+  "The process of the innermost CALL-WITH-HEADLESS-RIVER's river: what a test
+signals to make river unresponsive.")
+
 (defun call-with-headless-river (function &key xdg-runtime-dir)
   "Call FUNCTION with the Wayland display name of a fresh headless river. Given
 XDG-RUNTIME-DIR, river runs in that directory and FUNCTION gets the absolute
@@ -53,10 +57,11 @@ river, fails."
                                        (and (plusp (length name)) name))))))
                (unless name
                  (error "Headless river did not start; see ~A" log-file))
-               (funcall function
-                        (if xdg-runtime-dir
-                            (uiop:native-namestring (uiop:merge-pathnames* name xdg-runtime-dir))
-                            name)))
+               (let ((*headless-river* river))
+                 (funcall function
+                          (if xdg-runtime-dir
+                              (uiop:native-namestring (uiop:merge-pathnames* name xdg-runtime-dir))
+                              name))))
           (uiop:terminate-process river)
           (uiop:wait-process river)
           (end-children-since before))))))
@@ -65,6 +70,19 @@ river, fails."
   "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it."
   `(call-with-headless-river (lambda (,display) ,@body)
                              :xdg-runtime-dir ,xdg-runtime-dir))
+
+(defun call-with-river-stopped (function)
+  "Call FUNCTION with the test's own river (*HEADLESS-RIVER*) stopped by
+SIGSTOP, so it answers no request, and continued again afterwards however
+FUNCTION ends."
+  (let ((pid (uiop:process-info-pid *headless-river*)))
+    (sb-posix:kill pid sb-posix:sigstop)
+    (unwind-protect (funcall function)
+      (sb-posix:kill pid sb-posix:sigcont))))
+
+(defmacro with-river-stopped (&body body)
+  "Run BODY as CALL-WITH-RIVER-STOPPED describes."
+  `(call-with-river-stopped (lambda () ,@body)))
 
 (defmacro with-orrery ((display &key (style '(make-style))) &body body)
   "Run BODY with orrery managing DISPLAY, under STYLE (default: the zero style)

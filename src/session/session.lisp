@@ -20,6 +20,16 @@
                              it was abandoned and will not run."
                      (no-answer-timeout condition)))))
 
+(define-condition still-running (error)
+  ()
+  (:report
+   "The WM thread is still running, and still holds river's one window manager binding: a new orrery cannot start until it ends."))
+
+(defvar *stranded-stop-hook* nil
+  "NIL, or a function of no arguments that STOP calls when the WM thread has
+not ended by its deadline, in place of signalling STILL-RUNNING. main sets it to
+end the process, which ends the thread; a REPL start leaves it NIL.")
+
 (define-condition call-unwound (error)
   ()
   (:report "The call on the WM thread left without returning or signalling an error, for example through a restart."))
@@ -154,8 +164,9 @@ starter's. What FUNCTION signals is FUNCTION's to handle."
 ;;;
 ;;; orrery is running while *WM* is set: from start until the WM thread has
 ;;; stopped dispatching and torn down. The river handlers read *WM*, so only
-;;; the WM thread's last step, a stop that has joined it, or a start that could
-;;; not make one, clears it.
+;;; TEAR-DOWN, the WM thread's last step, or a start that could not make one,
+;;; clears it. A stop never does: one that times out leaves *WM* set, so the
+;;; REPL can still reach the thread.
 
 (defun tear-down (wm)
   "Release WM's connection once nothing dispatches it, and clear *WM* unless
@@ -269,21 +280,43 @@ rendered again, so a rule, its params or the style changed at the REPL takes
 effect."
   (request-manage (running-wm)))
 
+(defun thread-ended-p (thread deadline)
+  "True when THREAD has ended, waiting for it while time is left before
+DEADLINE. SBCL refuses a join timeout of zero or less, so one is not made."
+  (let ((left (seconds-until deadline)))
+    (when (and (plusp left) (sb-thread:thread-alive-p thread))
+      (sb-thread:join-thread thread :default nil :timeout left))
+    (not (sb-thread:thread-alive-p thread))))
+
+(defun stranded-stop ()
+  "What a stop does when the WM thread outlives its deadline: call
+*STRANDED-STOP-HOOK* and answer :EXITING; with no hook, say so on
+*ERROR-OUTPUT* and signal STILL-RUNNING."
+  (cond (*stranded-stop-hook* (funcall *stranded-stop-hook*) :exiting)
+        (t (format *error-output*
+                   "~&orrery: the stop timed out; the WM thread is still running.~%")
+           (error 'still-running))))
+
 (defun stop (&key (timeout 5))
-  "Ask orrery to end window management, and wait up to TIMEOUT seconds for the
-WM thread to end. The stop takes two manage sequences: the next one leaves
-every mode and cancels eating, and the one after sends river stop, so no eat
-request outlives orrery. Called on the WM thread itself, as a command would,
+  "Ask orrery to end window management, and wait up to TIMEOUT seconds in all
+for the WM thread to end. The stop takes two manage sequences: the next one
+leaves every mode and cancels eating, and the one after sends river stop, so no
+eat request outlives orrery. Answer NIL when nothing was running, :STOPPED when
+the thread ended in time. When it did not, call *STRANDED-STOP-HOOK* and answer
+:EXITING, or with no hook log a line and signal STILL-RUNNING; *WM* stays set
+until the thread tears down. Called on the WM thread itself, as a command would,
 return without waiting: the thread ends once those sequences are over."
-  (let ((wm *wm*))
+  (let ((wm *wm*)
+        (deadline (deadline-after timeout)))
     (when wm
       ;; If river already finished with us, nothing is sent, but the WM
       ;; thread may still be tearing down.
       (handler-case (call-in-wm (lambda () (end-session wm)) :timeout timeout)
         ((or not-running no-answer) () nil))
       (unless (eq sb-thread:*current-thread* (wm-thread wm))
-        (sb-thread:join-thread (wm-thread wm) :default nil :timeout timeout)
-        (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil)))))
+        (if (thread-ended-p (wm-thread wm) deadline)
+            :stopped
+            (stranded-stop))))))
 
 (defun await (semaphore gate timeout)
   "Wait up to TIMEOUT seconds for SEMAPHORE while GATE is open. Return true

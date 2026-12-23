@@ -20,6 +20,24 @@ image: call `(orrery:stop)` from the REPL and the loop does the rest. You need
 that now and then, because some changes (a struct's layout, most often) can't
 be loaded into a running image.
 
+## Stopping it
+
+`(orrery:stop)` waits for the window manager thread to end, for `:timeout`
+seconds in all (5 by default): one deadline covers asking and waiting. It
+answers:
+
+- `nil`, when orrery was not running;
+- `:stopped`, when the thread ended within the deadline;
+- `:exiting`, when the deadline passed under `scripts/session`: the process
+  then exits, which ends the thread;
+- otherwise it writes one line to `*error-output*` and signals
+  `still-running`. The thread is still running and still holds river's one
+  window manager binding, so a new orrery cannot start. `*wm*` stays set, so
+  you can still reach it. Over the control socket the call answers `failed`.
+
+Called from a command, on the window manager thread, `stop` asks and returns at
+once.
+
 ## Attaching Emacs
 
 Set `ORRERY_SLYNK_PORT` in river's environment, to 4008 say. orrery then

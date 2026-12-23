@@ -226,3 +226,62 @@ teardown, after stop."
              (await-wm-thread-end wm)
              (is (null *wm*) "orrery still counts as running: ~S" *wm*))
         (stop)))))
+
+;;; SL-049: a stop is one deadline, and says what became of it.
+
+(test a-stop-that-cannot-finish-says-so
+  ;; river is stopped, so the stop's call is never answered and the deadline
+  ;; passes. The WM stays reachable, and under main (the hook) the stop exits.
+  (with-headless-river (display)
+    (let ((wm (start-settled display))
+          (exits 0))
+      (unwind-protect
+           (progn
+             (with-river-stopped
+               (let ((log (make-string-output-stream))
+                     (started (get-internal-real-time)))
+                 (signals still-running
+                   (let ((*error-output* log)) (stop :timeout 0.5)))
+                 (is (< (/ (- (get-internal-real-time) started)
+                           internal-time-units-per-second)
+                        2)
+                     "the stop outlasted its deadline")
+                 (is (search "orrery: the stop timed out" (get-output-stream-string log))
+                     "the stop wrote no log line")
+                 (is (eq wm *wm*) "the stop cleared *wm*")
+                 (let ((*stranded-stop-hook* (lambda () (incf exits))))
+                   (is (eq :exiting (stop :timeout 0.3))))
+                 (is (= 1 exits) "the hook was called ~D times" exits)))
+             (is (eq :stopped (stop)))
+             (is (null *wm*)))
+        (ignore-errors (stop))))))
+
+(test a-stop-whose-join-times-out-keeps-the-wm
+  ;; ISS-020: the WM thread answers the stop's call, then stalls in the
+  ;; publication that ends the :leaving-marking sequence, past the stop's
+  ;; deadline. The stop gives up on the join but must not clear *wm*.
+  (with-headless-river (display)
+    (let* ((wm (start-settled display))
+           (entered (sb-thread:make-semaphore))
+           (release (sb-thread:make-semaphore)))
+      (sb-int:encapsulate
+       'orrery.wm::publish-state 'stall
+       (lambda (function &rest arguments)
+         (when (and (eq wm (first arguments)) (eq :leaving (wm-stopping wm)))
+           (sb-thread:signal-semaphore entered)
+           (sb-thread:wait-on-semaphore release :timeout 10))
+         (apply function arguments)))
+      (unwind-protect
+           (progn
+             (signals still-running
+               (let ((*error-output* (make-broadcast-stream))) (stop :timeout 1)))
+             (is (sb-thread:try-semaphore entered)
+                 "the WM thread never stalled")
+             (is (eq wm *wm*) "the stop cleared *wm*")
+             (sb-thread:signal-semaphore release)
+             (await-wm-thread-end wm)
+             (is (null *wm*))
+             (is (null (stop))))
+        (sb-int:unencapsulate 'orrery.wm::publish-state 'stall)
+        (sb-thread:signal-semaphore release)
+        (ignore-errors (stop))))))
