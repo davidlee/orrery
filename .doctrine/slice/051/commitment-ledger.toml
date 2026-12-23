@@ -1,0 +1,4326 @@
+# Commitment ledger for SL-051 (design run dr-01a2a251, rev 63). Extraction only; satisfaction sites filled by the plan author.
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "797115ea65bf"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "9014bacfdc4e"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "f6b7402a5202"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "1af7759c22e8"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "4bfd65d8f195"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "26a1f86c29a1"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "2fd431da5c1f"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "ed2afd9fc32e"
+
+[[extracted]]
+section = "sec-9"
+fingerprint = "452cd359a73b"
+
+[[extracted]]
+section = "sec-10"
+fingerprint = "829b9dd3430d"
+
+[[extracted]]
+section = "sec-11"
+fingerprint = "c978ce7e098e"
+
+[[extracted]]
+section = "sec-12"
+fingerprint = "aaa717c01ce7"
+
+# ---- sec-1
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview: three rules, one per kind of work" }
+quote = '''
+atomic: a unit that does not return normally leaves the WM's owned state as it was before the unit, and sends nothing it deferred'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-1"]
+how = "EX-3 restores on non-return; EX-1 defers requests so a failed unit sends nothing."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview: three rules, one per kind of work" }
+quote = '''
+contained: a serious condition is stopped and reported once; what the step had already done stays'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "CALL-CONTAINED stops and reports once; no restore, so work done stays."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "implicit"
+source = { section = "sec-1", heading = "Overview: three rules, one per kind of work" }
+quote = '''
+unchanged: a failure ends the sequence through `skip-event` and is logged | DEC-447 |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2: no other manage step gains containment; a failure still ends the sequence through skip-event."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview: three rules, one per kind of work" }
+quote = '''
+There is one atomic scope per unit and scopes do not nest (DEC-441,
+amended). Code that a unit runs, including a DEFCOMMAND body and a
+same-thread `call-in-wm`, joins that unit's scope.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-2"]
+how = "EX-3 scopes join and do not nest; EX-2 says a command in a unit, including same-thread call-in-wm, joins it."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "implicit"
+source = { section = "sec-1", heading = "Overview: three rules, one per kind of work" }
+quote = '''
+If config code catches a
+failed inner call and goes on, it keeps that call's partial edit. That is a
+named limit, not a defect.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; named limit"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a mailbox item posted by a command or config | `post-to-manage` wraps the item in CALL-UNIT before posting it | `src/session/session.lisp:264-274` |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-04/EX-2"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a key, button or wheel press | `press-work`'s thunk: the one-shot `leave-mode` prelude as one CALL-UNIT, then the target as another, run only when the prelude committed (DEC-441 item 5, DEC-054) | `src/wm/bindings.lisp:106-119,146-157` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a bar press | `act-on-presses`: one CALL-UNIT around each `press-chrome`; the `shiftf` that consumes the interaction stays outside, and the slot is excluded (E6), so a rollback cannot unconsume it | `src/wm/seat.lisp:498-507` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a cross-thread `call-in-wm` | the posted thunk: CALL-UNIT inside the claim, its outcome set from the unit's result after the commit actions ran, then the semaphore | `src/session/session.lisp:336-380` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a window claim's callback | `settle-adopted-claims`: one CALL-UNIT per callback, after the settled claims are removed | `src/wm/claims.lisp:132-157` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a drag's drop or click | `drag-finish`: CALL-UNIT around the click and drop edit; `end-drag` in an `unwind-protect` cleanup outside it (DEC-441 amendment) | `src/wm/drag.lisp:481-516` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+| a bar's workspace activation | the thunk `activation-work` returns: CALL-UNIT around `switch-to-context` | `src/wm/workspaces.lisp:118-127` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one CALL-UNIT at this boundary, as listed in EX-1."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+Two internal posts are not units: `release-restore-hold`
+(`src/session/session.lisp:276-281`) and `record-init-file-load`
+(`src/session/main.lisp:41-47`) write lifecycle slots, which a command
+unit does not own (DEC-445 item 3). They use the plain post, which
+`post-to-manage` is built on.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2: release-restore-hold and record-init-file-load use the plain internal post."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "implicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+Every other river-posted thunk (`drag-step`, `click-focus`, `record-press`,
+`modifiers-changed`, the lock thunk, `client-minimises`, pointer position,
+`retire-chrome-pointer`, `chrome-button`, `unbound-key`) is contained by the
+drain but is not atomic. It keeps its ordered steps (DEC-441 amendment, cut
+S2).'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-01/EX-6"]
+how = "EX-2 lists the same thunks as contained, not atomic; PHASE-01/EX-6 covers a non-unit thunk costing only its message."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-1", heading = "The unit boundaries" }
+quote = '''
+A scope opens only on the WM thread. `call-in-wm-if-running` and
+`define-shell-commands` keep their any-thread promise: off the WM thread no
+scope is open, and deferred effects run at once.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-2"]
+how = "EX-3: a scope opens only on the WM thread; EX-2 keeps call-in-wm-if-running and define-shell-commands any-thread."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-2
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+The L2 function CALL-ATOMICALLY (THUNK) is the atomic scope (DEC-443). It
+opens one scope, or joins the scope already open on this thread.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 gives CALL-ATOMICALLY as sec-2's pseudo-code, join or open."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+The scope ends at the commit.** The binding of `*scope*` is left before
+  the first commit action runs. An action that defers another effect, or the
+  failed op_start's `end-drag`, therefore runs with no scope open:
+  `at-commit` calls it at once, and nothing is appended to the list being'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 effect phase: *scope* unbound before the first action, interrupts disabled through it, each action contained as :effect."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+A committed unit stays committed.** Interrupts stay disabled from the
+  commit through the effect phase; each action alone runs with interrupts
+  enabled, inside its own CALL-CONTAINED. A serious condition in an action,
+  an interrupt included, is logged with kind `:effect` and the next action
+  still runs. A pending interrupt cannot be delivered between the commit
+  and an action's handler. CALL-ATOMICALLY returns the body's values, so the
+  unit's caller sees the committed outcome, never a failed unit.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 effect phase: *scope* unbound before the first action, interrupts disabled through it, each action contained as :effect."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+Rollback does not depend on the condition's type.** Any non-local exit
+  (a condition caught further out, a throw, a restart, `call-unwound`) runs
+  the restore before the exit goes on (DEC-441 item 1).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3: any non-local exit restores; returns all the body's values."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+All multiple values are kept** (DEC-443 item 4).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3: any non-local exit restores; returns all the body's values."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+**Interrupts.** The body is interruptible. The restore, and the step from
+  the body's return to `committed`, run with interrupts disabled, the pattern
+  of `src/session/main.lisp:171-179`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3: restore and committed under without-interrupts, body under with-local-interrupts."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+The restore only writes.** The image is prepared on entry, so the
+  restore allocates as little as possible and calls no user code, sends
+  nothing, calls no ordinary mutator and reports nothing until it is done
+  (DEC-443 item 3).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2: restore only writes, into the same objects in order."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-2", heading = "The atomic scope" }
+quote = '''
+Identity is kept.** Values go back into the same objects, so every
+  reference held elsewhere (trees, histories, caches) stays valid. A record
+  made inside the unit becomes unreachable when the lists are restored, and
+  its ids stay issued (DEC-085). A record dropped inside the unit comes back
+  with its old slots.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2: restore only writes, into the same objects in order."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+`define-owned-slots` (TYPE &key OWNED EXCLUDED) generates TYPE's image
+function (a simple vector of the owned slots' values) and its restore
+function (writes them back through the slot accessors), and records the
+classification for the coverage check. EXCLUDED is a list of (SLOT REASON),
+each REASON one of DEC-445's tags E1..E7. There is no generic MOP loop: the
+macro never names a read-only slot or the minter.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 describes define-owned-slots, image and restore functions, EXCLUDED, no MOP loop."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+Each declaration sits beside its type's definition, so a new slot is
+classified where it is added:'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+| `wm` (class) | `src/wm/wm.lisp:115` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+| `window` | `src/wm/wm.lisp:6` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+| `cell` | `src/wm/cell.lisp:80` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+| `seat` | `src/wm/seat.lisp:10` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+| `context` | `src/wm/context.lisp:33` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+| `window-claim` | `src/wm/claims.lisp:10` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: each type's declaration sits beside its definition (EX names no line numbers)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+`wm-image` walks from the WM: its own owned slots, each context and its
+cell, each seat, each window of `wm-windows`, each window claim. It gathers
+every image into one vector of (object . values) pairs.
+`restore-image` writes them back in order, then restores the owned globals
+(see "What a unit owns").'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 gives wm-image's walk and restore-image's order."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-2", heading = "Owned slots: one L2 macro per type" }
+quote = '''
+**Coverage check** (DEC-443 item 6). One unit test lists every slot of each
+participating type through the MOP and fails on a slot that is neither owned
+nor excluded with a reason. The MOP is used in the test only, not in the
+shipped code.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: one unit test lists every writable slot through the MOP and fails on an unclassified one; read-only slots exempt (variance)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+1. The cleanup's handler sets the **abort status**, a special that MANAGE
+   binds to NIL for its own extent.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 gives abort status, sink report, abort-thread, and the MANAGE cleanup skip."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+2. It reports the failure through the sink, contained.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 gives abort status, sink report, abort-thread, and the MANAGE cleanup skip."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+3. It calls `sb-thread:abort-thread`, the exit that `end-wm-thread`
+   (`src/session/skipping.lisp:64-72`) already uses. River's init starts a
+   fresh orrery, which restores from the last saved state.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 gives abort status, sink report, abort-thread, and the MANAGE cleanup skip."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+cross-thread caller is released by `call-in-wm`'s own `unwind-protect` with
+`call-unwound`.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6: a waiting cross-thread caller is released by call-in-wm's unwind-protect with call-unwound."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+MANAGE's cleanup (`src/wm/wm.lisp:470-474`) checks the abort
+status. When it is set, the cleanup skips SETTLE-KEYBOARDS and PUBLISH-STATE,
+so no subscriber sees the partly restored state, and the saver
+(`src/session/saver.lisp:21-28`) does not either.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 gives abort status, sink report, abort-thread, and the MANAGE cleanup skip."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+No other boundary checks
+the status, and it is not stored in any slot.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 gives abort status, sink report, abort-thread, and the MANAGE cleanup skip."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
+quote = '''
+Every scope opens inside MANAGE, since every unit runs in the drain or in a
+manage step, so the abort status is always bound when a scope opens.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6: the status is bound by MANAGE (every scope opens inside MANAGE)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-3
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+Every owned value is an
+immutable value or a list replaced whole, so its image is one pointer.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 fixes owned sets; immutability of values is a property of those slots, checked by VT-2's behaviour readers."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "invariant of the owned slots, not a separate EX"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| cell | tree, floating, plan, camera, hint |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: declarations carry sec-3's owned and excluded sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| context | ordinal, name, new-window-policy, visited-p, floats-shown-p, style-changes, extension-record |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: declarations carry sec-3's owned and excluded sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| wm | contexts, overlays, current-pad, pad-shown-p, pad-summoner, window-claims, copied-windows, copied-context-id, tile-drag-since-render-p |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: declarations carry sec-3's owned and excluded sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| seat | keymap, gesture, %focus-history, %active-cell, %selection, drag, pressed-modifiers, clicks |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: declarations carry sec-3's owned and excluded sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| window | attributes, remembered-box |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: declarations carry sec-3's owned and excluded sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| window-claim | window |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: declarations carry sec-3's owned and excluded sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+Every other slot of these types is **excluded**, with one reason:'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: every other slot is excluded with a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E1 | identity or protocol object | ids, proxies, nodes |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E2 | a fact river reported | window geometry, title, app-id, closed-p, client requests; outputs; seat removed-p, pointer-position, modifiers, known, layer-focus, keyboard-window, chrome-buttons; locked-p, river-locked-p, finished-p |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E3 | a projection of owned state onto river that a later step derives again | sent-focus, requested-focus, sent-cursor-theme, watched, eating-p, informed-zoom, proposed-p, seat bindings, workspace-group, layer outputs, chrome, unmapped, rendered-layers, drawn-strips, drawn-folds |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E4 | a memo cache checked by EQ | cell shown, context derived-style |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E5 | monotonic issuance | the minter (DEC-085) |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E6 | consumed input | seat shell-interaction, interaction-instant, chrome-press |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| E7 | machinery with its own lifecycle, not rolled back | mailbox, gate, thread, handoffs, published-state, state-subscribers, the SL-049 stop machinery, the exit latch |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: excluded slots carry their E-tag; tag E1..E7 accepted as a reason."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+| — | lifecycle, excluded for command units (DEC-445 item 3) | wm-windows, wm-seats, window new-p, pending-restore, restored-p, held-p, quiet-adoption-p, config-loaded |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: the lifecycle dash tag is accepted as a reason; named slots get it."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+The invariant behind the exclusions: a unit may write an excluded slot only
+if the value is river's truth, is derived again by a later step, only grows,
+or records consumed input, or it is machinery (E7) with a lifecycle of its
+own.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 classification realises the invariant; VA-1 reads each type's sets."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+rollback leaves the subscriber registered; its own lifecycle cleans up, as
+now: SUBSCRIBE closes the queue when the hand-over fails, and the next
+publish removes a subscriber whose queue is closed (RV-289 F-4).'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-05/EX-2"]
+how = "EX-1 classes wm-state-subscribers E7; PHASE-05/EX-2: a rolled-back subscription leaves the subscriber registered, its own lifecycle cleans up."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+lifecycle rows get the dash tag; the coverage check accepts it as a reason.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: the lifecycle dash tag is accepted as a reason; named slots get it."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a unit owns" }
+quote = '''
+The record types reached only through excluded slots (output,
+workspace-group, chrome surfaces) are not imaged, so they do not take part
+in the coverage check.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2: wm-image walks only the listed records."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+- SET-STYLE's `*style*` (`src/commands/commands.lisp:759-769`).'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+- UPDATE-KEYMAP's keymap symbol value and its `*keymap-names*` entry'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+Before its write, each writer calls `own-global` (SYMBOL). Inside an open'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+Inside an open
+scope, this records the symbol's *global* value
+(`sb-ext:symbol-global-value`) the first time the scope sees that symbol.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+also records that the symbol was unbound, if it was, so a rollback undoes a
+name's first registration.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+With no scope open, `own-global` does nothing.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+The restore writes the recorded global values back, or makes the symbol
+unbound again.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+Recording the global value, not the current one, keeps a
+rollback from writing a temporary dynamic binding into the session: if
+config LET-binds `*style*` and a SET-STYLE inside that binding fails, the
+setter wrote only the binding, the global value is unchanged, and restoring
+it changes nothing (RV-289 F-2).'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-3", heading = "Two owned globals" }
+quote = '''
+This is the one undo-on-write in the design,
+and it stays flat: one record list per scope.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "implicit"
+source = { section = "sec-3", heading = "External effects that are not restored" }
+quote = '''
+These are named limits, not defects: a direct SETF of a setting; DEFUN or a
+redefinition; config loading; writes from other threads; rule traits;
+`*pads*`; `*command-table*`; a process SPAWN has launched.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; named limit"
+
+# ---- sec-4
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+**L1 CALL-CONTAINED** (WHAT THUNK &key ON-FAILURE (KIND :contained)) is the
+one containment handler (DEC-444 item 1).'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 describes the primitive, RUN-CONTAINED, handler, exit, report and storage case."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+It replaces the old
+`call-contained` (`src/model/mailbox.lisp:20-25`) and `call-guarded`
+(`src/wm/restore.lisp:8-15`), and moves to a new L1 file
+`src/model/contain.lisp`.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-5"]
+how = "EX-1 places it in contain.lisp; EX-5 moves old call-contained out and removes call-guarded."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+RUN-CONTAINED stays, as its loop.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 describes the primitive, RUN-CONTAINED, handler, exit, report and storage case."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+handler-bind SERIOUS-CONDITION:
+      frames ← (unless STORAGE-CONDITION (frame-names))   ; before unwinding
+      exit to the block with the condition                ; the unwind runs any restore'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 describes the primitive, RUN-CONTAINED, handler, exit, report and storage case."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+on exit → report once to the sink (KIND, WHAT, condition, frames)
+          → (funcall on-failure condition), or NIL'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 describes the primitive, RUN-CONTAINED, handler, exit, report and storage case."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+The report happens after the unwind, so a unit's restore is done before
+anything is reported (DEC-444 item 2).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-4"]
+how = "EX-1 reports after the unwind; EX-4 CALL-UNIT reports after its restore."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+ON-FAILURE exists for `call-in-wm`,
+which turns the condition into the caller's outcome.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: call-in-wm capture uses ON-FAILURE giving (:error . c)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+A STORAGE-CONDITION's
+handler does no work on the exhausted stack: it takes no frames and exits
+at once.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 describes the primitive, RUN-CONTAINED, handler, exit, report and storage case."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+**L2 CALL-UNIT** (WHAT THUNK &rest KEYS) is CALL-CONTAINED around
+CALL-ATOMICALLY: the unit of DEC-441.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4: CALL-UNIT is CALL-CONTAINED around CALL-ATOMICALLY."
+needs = ["C-71"]
+gated_by = ["PHASE-03/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-4", heading = "The primitive, in two layers" }
+quote = '''
+Work with no WM state, on other threads
+(subscribers, the ticker) or in render, uses CALL-CONTAINED alone.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 moves ticker, subscribers and publish to CALL-CONTAINED; render's loops are PHASE-02/EX-4 and PHASE-06/EX-2."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
+quote = '''
+A containment point stops every SERIOUS-CONDITION: stack and heap
+exhaustion (STORAGE-CONDITIONs), `sb-sys:interactive-interrupt` and
+`sb-ext:timeout` included (research.md § Probe).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-6"]
+how = "EX-1 stops any serious condition; EX-6 tests interrupts with real conditions."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
+quote = '''
+Rollback releases the
+failed unit's work, which gives a storage condition its best chance of
+recovery.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 real stack overflow case."
+needs = []
+gated_by = []
+verdict = "weak"
+note = "rationale stated as a claim; evidenced only by the ISS-009 stack-overflow tests"
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
+quote = '''
+Containing an interrupt is the user's escape from a looping'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-6"]
+how = "EX-1 stops any serious condition; EX-6 tests interrupts with real conditions."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "implicit"
+source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
+quote = '''
+Recovery from a signalled heap exhaustion is best effort. A'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; named limit"
+
+[[commitment]]
+id = "C-85"
+kind = "implicit"
+source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
+quote = '''
+developer at the REPL loses the debugger for an interrupt inside a unit, as
+for an ERROR today.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; named limit"
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+**containment** (stops a failure of a piece of
+work, SERIOUS-CONDITION, through the primitive);'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 classifies every handler of the table as the class says."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+**judging** (concludes
+something about its input, and keeps a type that excludes interrupt and
+timeout);'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 classifies every handler of the table as the class says."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+**preview** (keeps its own policy). This design adds two classes'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 classifies every handler of the table as the class says."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+**report guard** (stops a fault in
+the act of reporting, so a report never becomes the fault it reports)'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 classifies every handler of the table as the class says."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+**I/O and API** (named conditions of an external resource, or an outcome
+mapped for a caller; these are judging in DEC-442's sense, and are
+unchanged).'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 classifies every handler of the table as the class says."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `model/mailbox.lisp:20` `call-contained` | ERROR, warns | containment | becomes the L1 primitive in `model/contain.lisp` |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `model/mailbox.lisp:58` drain, per message | via `call-contained` | containment | CALL-CONTAINED; a serious condition costs only its message |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/restore.lisp:8` `call-guarded` | SERIOUS, type on stderr | containment | removed; every caller moves to CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/bindings.lisp:116` `press-work` | ERROR, warns | containment | prelude CALL-UNIT, then target CALL-UNIT |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-1"]
+how = "EX-5 uses CALL-CONTAINED until PHASE-05; EX-1 then makes it a CALL-UNIT."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/session.lisp:359` `call-in-wm` capture | SERIOUS | containment | CALL-UNIT with ON-FAILURE giving `(:error . c)` |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-1"]
+how = "EX-5 uses CALL-CONTAINED until PHASE-05; EX-1 then makes it a CALL-UNIT."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/claims.lisp:154` claim callback | `call-guarded` | containment | CALL-UNIT |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-1"]
+how = "EX-5 uses CALL-CONTAINED until PHASE-05; EX-1 then makes it a CALL-UNIT."
+needs = ["C-79"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/chrome.lisp:412` `apply-chrome` | ERROR, warns | containment | CALL-CONTAINED per operation |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4: APPLY-CHROME's handler becomes CALL-CONTAINED."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/bindings.lisp:206` `cancel-eating`, `wm/wm.lisp:406` `leave-for-stop` | `run-contained` | containment | RUN-CONTAINED (now SERIOUS) |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/wm.lisp:448,472` drain's request, stop's re-request | `call-guarded` | containment | CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/restore.lisp:283` greeting a restored window | `call-guarded` | containment | CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/restore.lisp:349,478,487` publish and subscribers | `call-guarded` | containment | CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/ticker.lisp:28,34,36` | `call-guarded` | containment | CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/subscribers.lisp:93-118` | `call-guarded` | containment | CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/main.lisp:12` `call-reporting-failure` | SERIOUS, prints text | containment (startup) | replaced by CALL-CONTAINED; same contract: values, or NIL after a report |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/cell.lisp:291` `evaluate-cell` | ERROR, empty plan | containment | removed: evaluation propagates; the fallback moves to arrange and advance-folds ("Manage steps") |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "EX-1 removes the handler; EX-2 moves the fallback to arrange and advance-folds."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/claims.lisp:112` claim predicate | `call-guarded` | judging | ERROR only, reported to the sink, counts as no match |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 lists this site as moved to CALL-CONTAINED, or the judging fix."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/restore.lisp:304` `settle-restore` | `restart-state-fault` | judging | unchanged; its report moves from `report-guarded` (removed) to the sink |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: settle-restore reports to the sink."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/restart-state.lisp:96,136-139,180` reads | named, `restart-state-fault` | judging | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `model/restart-state.lisp:203,525`, `model/attributes.lisp:122`, `model/style.lisp:179,231`, `model/plan.lisp:298` | ERROR or TYPE-ERROR over parsed input | judging | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `model/drop.lisp:380` `hint-box` | ERROR, NIL | preview | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `wm/restore.lisp:21` `say-guarded`, `session/restart-state.lisp:159` | SERIOUS, silent | report guard | unchanged; they still write the restore's notes |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/skipping.lisp:51,70` hook and `end-wm-thread` | SERIOUS / ignore-errors | report guard | unchanged in shape; the hook renders with the shared renderer |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3: the skip hook uses condition-report and frame-names."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/control.lisp:330` internal reply | SERIOUS, silent | report guard | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/control.lisp:44` `reply-from-wm` | `(or call-unwound error)` → failed | API | `(or call-unwound serious-condition)` → failed, text from the renderer |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: reply-from-wm answers failed for (or call-unwound serious-condition) with condition-report text."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/session.lisp:320` stop, `:385` `call-in-wm-if-running` | named | API | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `model/control.lisp:349` `perform-call` | collects warnings | API | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/control.lisp` sockets and files (140-209, 283, 294, 426, 453, 584-605), `session/subscribers.lisp:35` | named I/O conditions | I/O | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| ignore-errors on close, shutdown or unlink (`control.lisp:442-526,604`, `restart-state.lisp:260-263`, `subscribers.lisp:143`) | ERROR | I/O | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/restart-state.lisp:79,213`, `session/saver.lisp:62,101` | SERIOUS, report via `report-restart-state` | containment, SPEC-004's own reporter | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/session.lisp:238`, `session/main.lisp:73` | handler-bind that declines | observer (stops nothing) | unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: 'every row sec-4 marks unchanged is unchanged'."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+No handler is replaced wholesale by a broad SERIOUS-CONDITION catcher.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 ends: no handler is replaced wholesale by a broad catcher."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-5
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-5", heading = "Reports and the error log" }
+quote = '''
+A failure is reported once, by the containment point that stopped it, after
+any restore (DEC-444 item 2).'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1: report once, after the unwind."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-5", heading = "The sink" }
+quote = '''
+`*report-contained*` is an L1 special in `src/model/contain.lisp`. Its value
+is a function of (KIND WHAT CONDITION FRAMES):'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-5", heading = "The sink" }
+quote = '''
+- The session sets its **global value** (not a dynamic binding) at start,
+  and resets it at stop, so every session thread reports through it.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-5", heading = "The sink" }
+quote = '''
+- With no session, the default writes one stderr line, guarded as
+  `say-guarded` (`src/wm/restore.lisp:17-24`) guards its line.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-5", heading = "The sink" }
+quote = '''
+- The session's sink logs an entry in `*error-log*` and writes one stderr'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-5", heading = "The sink" }
+quote = '''
+- The sink is called inside a report guard. A sink that fails is silent.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-5", heading = "The sink" }
+quote = '''
+L1 holds only the variable and its default, and knows nothing of the session
+above it. This is the ADR-003 note DEC-449 asks for: the diagnostic sink is a
+callback set from above, so there is no compile-time dependency upward.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-5", heading = "Rendering" }
+quote = '''
+`condition-report` (CONDITION), in L1, renders a report string once
+(DEC-444 item 4, amended):'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-5", heading = "Rendering" }
+quote = '''
+- `princ-to-string` with `*print-length*`, `*print-level*` and
+  `*print-circle*` bound, and `*print-readably*` NIL, inside its own report
+  guard. Newlines are collapsed and the length is capped.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-5", heading = "Rendering" }
+quote = '''
+- If rendering signals, the report is the condition's type with the step'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-5", heading = "Rendering" }
+quote = '''
+- A STORAGE-CONDITION is reported by type only.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-5", heading = "Rendering" }
+quote = '''
+A custom `:report` or PRINT-OBJECT is trusted extension code. It is
+documented as such, and runs only after the restore. There is no safe-data
+renderer and no allow-list of format directives (cut S4).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-1"]
+how = "EX-3: condition-report's docstring says a custom :report or PRINT-OBJECT is trusted extension code run after the restore; EX-1 orders the report after the unwind."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-5", heading = "Rendering" }
+quote = '''
+hook, `reply-from-wm`'s failed reply and the sink all use `condition-report`.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-5", heading = "Frames" }
+quote = '''
+The backtrace is frame names only, through `sb-debug:map-backtrace` over
+`sb-di:debug-fun-name`, at most 40, inside its own guard.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-5", heading = "Frames" }
+quote = '''
+It is taken in the
+HANDLER-BIND before unwinding, and not for a STORAGE-CONDITION (DEC-444
+item 5).'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1: frame names taken before unwinding, none for STORAGE-CONDITION."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-5", heading = "Frames" }
+quote = '''
+The skip hook moves from `print-backtrace` to the same function.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-5", heading = "Error-log entries" }
+quote = '''
+The log keeps its API (SPEC-005 facade): SKIPPED-ERROR-CONDITION still
+returns the condition object.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-5", heading = "Error-log entries" }
+quote = '''
+Each entry gains two immutable slots (DEC-444
+item 6):'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-5", heading = "Error-log entries" }
+quote = '''
+| REPORT | the string `condition-report` made when the failure happened |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-5", heading = "Error-log entries" }
+quote = '''
+| KIND | `:skipped` (the skip hook), `:contained` (a containment point), `:effect` (a commit action that failed after commit) |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-5", heading = "Error-log entries" }
+quote = '''
+The `skipped-errors` query (`src/commands/queries.lisp:345-354`) carries
+REPORT in its condition field, so no report code runs when the query is
+read, and gains a `kind` field.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-5", heading = "Error-log entries" }
+quote = '''
+The accessors SKIPPED-ERROR-REPORT and
+SKIPPED-ERROR-KIND are exported beside the existing three, in
+`orrery.session` and the facade.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-5", heading = "Cross-thread calls" }
+quote = '''
+A failed cross-thread `call-in-wm` message is logged once, on the WM side.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: call-in-wm capture reports once on the WM side; outcome is ON-FAILURE's (:error . c)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-5", heading = "Cross-thread calls" }
+quote = '''
+The condition signalled again in the caller, or the socket's failed reply,
+is the call's outcome, not a second report.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: call-in-wm capture reports once on the WM side; outcome is ON-FAILURE's (:error . c)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-5", heading = "Cross-thread calls" }
+quote = '''
+`reply-from-wm` answers `failed`
+for any serious condition, not only an ERROR. Refusals stay refusals.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: reply-from-wm answers failed for any serious condition."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-6
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-6", heading = "Effects across the commit" }
+quote = '''
+A unit
+therefore defers the void requests, posts and latches it can reach to its
+commit. A committed unit sends them in order. A failed unit sends nothing.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "EX-1 defers and runs actions in order after commit; EX-2 lists the deferred effects."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+`at-commit` (WHAT ACTION), in L2, pushes ACTION onto the open scope's one
+flat list. With no scope open, it calls ACTION at once.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1: at-commit pushes or runs at once; a failed action is logged and not rolled back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+After the commit,
+CALL-ATOMICALLY runs the actions in registration order, each under
+CALL-CONTAINED with kind `:effect`. They run before the next message and
+the later manage steps.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "EX-1 defers and runs actions in order after commit; EX-2 lists the deferred effects."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+A failed action is logged once and is not rolled
+back.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1: at-commit pushes or runs at once; a failed action is logged and not rolled back."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+A waiting `call-in-wm` caller is released after the actions have run,
+and it sees the committed outcome (DEC-446 item 5 withdrawn).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: outcome set after the commit actions ran, then the semaphore."
+needs = ["C-148"]
+gated_by = ["PHASE-05/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| `river-window-v1-close` | `request-close`, `src/wm/seat.lisp:747-750` | `at-commit` |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| `river-seat-v1-op-start-pointer` | `install-drag`, `src/wm/drag.lisp:223` | `at-commit`, with the failure disposition below |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "EX-2 defers op_start; EX-3 gives its failure disposition."
+needs = ["C-148"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| a mailbox post | `post-to-manage`, `src/session/session.lisp:264-274` | `at-commit` for the post and its manage request |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| END-SESSION's `:requested` latch | `src/wm/wm.lisp:386-391` | `at-commit` |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| REQUEST-EXIT's latch | `src/wm/wm.lisp:495-498` | `at-commit` |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "implicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| `manage_dirty` | `send-manage-dirty` | at once: an idempotent wake |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+| op_end | `end-drag`, `src/wm/drag.lisp:457-463` | at once: `end-drag` runs outside every unit |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+Order holds because each effect is deferred at its own site. It does not
+rely on any assumption about flushing: SEND flushes on every call
+(`src/session/session.lisp:247-253`).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 runs actions in registration order; order comes from each site's deferral."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+The two latches stay excluded machinery (E7). Deferring their writes keeps a
+failed STOP or `exit-session` from ending the session.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "implicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+A drain message's
+actions run before manage's second LEAVE-IF-REQUESTED, so SL-049's
+two-sequence stop is unchanged.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-6", heading = "Commit actions" }
+quote = '''
+No unit makes a constructor request (research/raw/request-sites.md). A
+constructor request added inside a unit later must be owned by a registry
+that reaps it, or be deferred (DEC-446 item 7).'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2: no unit makes a constructor request."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-6", heading = "SPAWN stays immediate" }
+quote = '''
+SPAWN (`src/session/session.lisp:397-401`) is an irreversible external
+effect, and its process-info is a result the caller may use. A rollback
+undoes WM state and accepts the launched process.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the deferred and immediate set, E7 latches, SL-049 stop unchanged and SPAWN immediate."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-6", heading = "SPAWN stays immediate" }
+quote = '''
+LAUNCH-INTO-PAD keeps its
+semantics (DEC-287): the user's spawn callback runs inside the unit, and a
+failed launch's claim is removed at once by its own `unwind-protect` and by
+the rollback, so the next show launches again.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2: LAUNCH-INTO-PAD keeps its semantics (DEC-287)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-6", heading = "Drag dispositions" }
+quote = '''
+- **A drag's release.** `drag-finish` runs its click and drop edit as one
+  unit. `end-drag` runs in an `unwind-protect` cleanup outside that unit, so
+  a config rule that fails on release (`put-dropped` → `insert-beside`,
+  `src/model/drop.lisp:285-303`) rolls back the drop and still releases the
+  pointer.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: drag-finish unit with end-drag in an unwind-protect cleanup outside it."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-6", heading = "Drag dispositions" }
+quote = '''
+`end-drag` sets the seat's drag to `:ending` after the restore,'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: end-drag sets the seat's drag to :ending after the restore and sends op_end at once."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-6", heading = "Drag dispositions" }
+quote = '''
+- **A failed op_start.** The op_start commit action handles its own
+  failure: it retires the local drag (the seat's drag becomes `:ending`, its
+  chrome press NIL) and sends a best-effort op_end. River ignores an op_end
+  when no operation runs, so this is safe either way. There is no owed-op_end
+  slot and no retry state.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "EX-3: op_start failure disposition, rollback of a failed drag command, end-drag docstring."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-6", heading = "Drag dispositions" }
+quote = '''
+- **A failed command that starts a drag** is rolled back entirely, and its
+  op_start is never sent.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: a failed command that starts a drag is rolled back and its op_start never sent (proved by VT-3)."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-6", heading = "Drag dispositions" }
+quote = '''
+- `end-drag` is never called inside a unit: today's callers are `drag-step`
+  (a contained thunk), `settle-drags` (a manage step) and `drag-finish`'s
+  cleanup. A later caller inside a unit would send op_end before a possible
+  rollback; `end-drag`'s docstring states the rule.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "EX-3: op_start failure disposition, rollback of a failed drag command, end-drag docstring."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "implicit"
+source = { section = "sec-6", heading = "Drag dispositions" }
+quote = '''
+Residual: a failed op_end send can strand the pointer until a restart.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; named limit"
+
+# ---- sec-7
+
+[[commitment]]
+id = "C-171"
+kind = "implicit"
+source = { section = "sec-7", heading = "Steps keep their rule (DEC-447)" }
+quote = '''
+No new step-level containment. Outside the units, a failure in any manage
+step ends the sequence through `skip-event` and is logged, as SPEC-001
+allows today.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2: no other manage step gains containment."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-7", heading = "Steps keep their rule (DEC-447)" }
+quote = '''
+Per-item containment is added only where an item loop exists
+and the slice names it: arranged cells, folded plans and chrome (next
+section).'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-02/EX-4"]
+how = "EX-2 gives the arrange and fold loops; PHASE-02/EX-4 the chrome loops."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "implicit"
+source = { section = "sec-7", heading = "Steps keep their rule (DEC-447)" }
+quote = '''
+Residual, for the acceptance brief: a persistent fault in a non-message step
+skips the rest of every sequence, and is logged each time. Step-level
+containment (each state-only step an atomic unit, with its own lifecycle
+ownership and preconditions) is offered as a follow-up backlog item.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+EVALUATE-CELL (`src/wm/cell.lisp:287-295`) loses its ERROR handler. An empty'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1: no ERROR handler, empty plan stays normal, propagation, install-drag cannot send op_start."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "implicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+An empty'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1: no ERROR handler, empty plan stays normal, propagation, install-drag cannot send op_start."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+- FRESH-PLAN and DISPLAY-PLAN (`src/wm/wm.lisp:753-770`), and through them
+  `install-drag`, `lift-box`, `leaving-box` and the `commands.lisp` callers.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1: no ERROR handler, empty plan stays normal, propagation, install-drag cannot send op_start."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+A command's failed evaluation reaches its unit and rolls the command back.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1: a failed evaluation reaches its unit and rolls the command back."
+needs = ["C-06"]
+gated_by = ["PHASE-06/EX-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+It no longer goes on with an empty plan, under which `install-drag` could
+  pass its zoom check and send op_start.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1: no ERROR handler, empty plan stays normal, propagation, install-drag cannot send op_start."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+- Outside a unit, evaluation is reached by manage steps, which keep the
+  step rule, and by the arrange and fold loops, which fall back per cell
+  (below).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "EX-3 audits every other caller and sorts it as unit, step or loop."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+A bar's drag (`press-chrome` → `press-bar-region` → `grab-bar` →
+  `install-drag`) runs inside the bar press's unit and rolls back with it.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-1"]
+how = "PHASE-05/EX-1: act-on-presses unit; PHASE-06/EX-1: a bar's drag runs inside the bar press's unit."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "implicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+`drag-step` reads the drag's stored plan and evaluates nothing. The plan'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1: drag-step reads the drag's stored plan and evaluates nothing."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+The plan
+  audits every other caller of FRESH-PLAN and DISPLAY-PLAN (RV-289 F-5).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "EX-3 audits every other caller and sorts it as unit, step or loop."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+The fallback moves to the two loops that show plans:'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 gives the per-cell CALL-CONTAINED and fallbacks."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+| ARRANGE (`src/wm/wm.lisp:780-786`) | each shown cell: CALL-CONTAINED around SHOWN-PLAN-INPUTS and REPLAN | store the empty plan, even when gathering failed before REPLAN ran; the committed camera is kept, as REPLAN keeps it now (`src/wm/cell.lisp:297-310`) |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 gives the per-cell CALL-CONTAINED and fallbacks."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+| ADVANCE-FOLDS (`src/wm/wm.lisp:1024-1042`) | each cell: CALL-CONTAINED around the input and CALL-WITH-FOLDS | a fresh empty folded entry for that cell, never the older stale one |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 gives the per-cell CALL-CONTAINED and fallbacks."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "implicit"
+source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
+quote = '''
+REQ-031 holds: arrange still stores, for every shown cell, a plan that names
+only live windows.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2: REQ-031 holds."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-8
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+A chrome surface that fails to destroy keeps what it has not released and
+stays listed. Every other surface is still destroyed (DEC-448).'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 gives the shared loop, removal after destroy, no retry in pass, no shiftf, no CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+1. **Transfer first.** DESTROY-WINDOW-CHROME (`src/wm/chrome.lisp:211-225`)
+   first moves the closed window's live strips from WM-CHROME onto
+   WM-UNMAPPED, without unmapping them.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 gives the transfer for window and all-chrome."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+The list cell is allocated before the
+   live entry is removed, and the two writes run without interrupts, so a
+   strip is never in neither place.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 gives the transfer for window and all-chrome."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+DESTROY-ALL-CHROME (`chrome.lisp:227-233`)
+   moves every live surface the same way.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 gives the transfer for window and all-chrome."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+2. **One shared loop.** The three callers share one loop over a picked
+   subset of a fixed snapshot of WM-UNMAPPED, each surface its own L1
+   CALL-CONTAINED.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 gives the shared loop, removal after destroy, no retry in pass, no shiftf, no CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+A surface is removed from the list only after its destroy
+   returns.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 gives the shared loop, removal after destroy, no retry in pass, no shiftf, no CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+A failed surface keeps its remaining handles for the next render
+   or teardown, and is not retried in the same pass.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 gives the shared loop, removal after destroy, no retry in pass, no shiftf, no CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+DESTROY-UNMAPPED-CHROME
+   (`chrome.lisp:201-203`) no longer empties the list with `shiftf` first.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 gives the shared loop, removal after destroy, no retry in pass, no shiftf, no CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "implicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+CALL-UNIT is not used here: its rollback would put cleared handle slots
+   back and release them twice.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 gives the shared loop, removal after destroy, no retry in pass, no shiftf, no CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "implicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+3. **At most once per handle.** RELEASING (`chrome.lisp:25-29`) stays as it
+   is.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: RELEASING unchanged, buffer kept until FREE-BUFFER returns, order, stop at first failure, no retry bound."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+DESTROY-CHROME-SURFACE (`chrome.lisp:187-199`) keeps the current
+   buffer in its slot until FREE-BUFFER returns, as FREE-RETIRED
+   (`chrome.lisp:180-185`) does.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: RELEASING unchanged, buffer kept until FREE-BUFFER returns, order, stop at first failure, no retry bound."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "implicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+The order stays node, role, viewport,
+   wl_surface, buffers.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: RELEASING unchanged, buffer kept until FREE-BUFFER returns, order, stop at first failure, no retry bound."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+A surface's releases stop at its first failure.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: RELEASING unchanged, buffer kept until FREE-BUFFER returns, order, stop at first failure, no retry bound."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+4. **Each raise on its own.** Render's raise list (`src/wm/wm.lisp:1095-1096`,
+   SEND-RAISE-OPERATION at `wm.lisp:846-852`, the former RAISE-TAB-BARS):
+   one CALL-CONTAINED per operation, `:top` included.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4: per-operation raise, APPLY-CHROME, SEND-OPERATIONS, reap and RSK-006 unchanged."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+APPLY-CHROME's
+   handler (`chrome.lisp:407-418`) becomes CALL-CONTAINED.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4: per-operation raise, APPLY-CHROME, SEND-OPERATIONS, reap and RSK-006 unchanged."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "implicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+SEND-OPERATIONS keeps the ordinary step rule.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4: per-operation raise, APPLY-CHROME, SEND-OPERATIONS, reap and RSK-006 unchanged."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+5. **No bound on retries.** The invariant is retained ownership, and never
+   repeating an attempted handle. A persistent fault before a slot is
+   cleared may fail, and be reported, on every render.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: RELEASING unchanged, buffer kept until FREE-BUFFER returns, order, stop at first failure, no retry bound."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "implicit"
+source = { section = "sec-8", heading = "Chrome cleanup" }
+quote = '''
+Out of scope: reap's window and node destroys (`src/wm/wm.lisp:543-545`);
+teardown's containment as such, which only shares the loop; RSK-006's create
+and draw cleanup, which stays open.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4: per-operation raise, APPLY-CHROME, SEND-OPERATIONS, reap and RSK-006 unchanged."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-9
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/model/contain.lisp` | L1 | CALL-CONTAINED, RUN-CONTAINED (moved from `mailbox.lisp`), `*report-contained*` and its default, `condition-report`, `frame-names` |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 gives contain.lisp contents."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/scope.lisp` | L2 | `define-owned-slots`, CALL-ATOMICALLY, CALL-UNIT, `at-commit`, `own-global`, `wm-image`, `restore-image`, the abort status |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-04/EX-1"]
+how = "scope.lisp holds EX-1..EX-6 of PHASE-03 and at-commit of PHASE-04/EX-1."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | `contain` before `mailbox` in the model module; `scope` before `cell` in the wm module; the new test files |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-1"]
+how = "PHASE-01/EX-1 orders contain before mailbox; PHASE-03/EX-1: asd loads scope before cell and lists the new test files."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | export the new names; drop `call-guarded` and `report-guarded`; export SKIPPED-ERROR-REPORT and SKIPPED-ERROR-KIND from `orrery.session` and the facade |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-03/EX-1"]
+how = "PHASE-01/EX-1: new names exported, call-guarded and report-guarded dropped; EX-4 the accessors; PHASE-03/EX-1 the scope names."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/model/mailbox.lisp` | the old CALL-CONTAINED and RUN-CONTAINED move out; DRAIN contains each message with the new one; its docstring loses the ERROR-only clause |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 covers mailbox and restore.lisp changes."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/restore.lisp` | CALL-GUARDED and REPORT-GUARDED removed; callers moved to CALL-CONTAINED; `settle-restore` reports to the sink |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 covers mailbox and restore.lisp changes."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | owned slots of `wm` and `window`; MANAGE binds and checks the abort status; ARRANGE per-cell fallback; ADVANCE-FOLDS per-cell fallback; render's raise loop per operation; END-SESSION and REQUEST-EXIT latches through `at-commit` |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6", "PHASE-06/EX-2", "PHASE-02/EX-4", "PHASE-04/EX-2"]
+how = "wm.lisp: owned slots, abort status, arrange and folds, raise loop, latches, each in the named EX."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/cell.lisp` | owned slots; EVALUATE-CELL without its handler |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-06/EX-1"]
+how = "owned slots; evaluate-cell without its handler."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/context.lisp` | owned slots |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "owned slots."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/seat.lisp` | owned slots; REQUEST-CLOSE through `at-commit`; ACT-ON-PRESSES one CALL-UNIT per press |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-2", "PHASE-05/EX-1"]
+how = "owned slots, request-close at-commit, act-on-presses unit."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/claims.lisp` | owned slots; the predicate a judging handler; each callback a CALL-UNIT |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-01/EX-5", "PHASE-05/EX-1"]
+how = "owned slots, claim predicate judging, callbacks as units."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/bindings.lisp` | PRESS-WORK: prelude unit, then target unit; RUN-TARGET split at its one-shot leave |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: press-work prelude unit then target unit, RUN-TARGET split."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/drag.lisp` | INSTALL-DRAG's op_start through `at-commit`, with its failure disposition; DRAG-FINISH a unit with END-DRAG in its cleanup |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-05/EX-1"]
+how = "op_start at-commit with disposition; drag-finish unit."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/chrome.lisp` | the transfer; one shared destroy loop; DESTROY-CHROME-SURFACE keeps the buffer until FREE-BUFFER returns; APPLY-CHROME through CALL-CONTAINED |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "EX-1..EX-4 of PHASE-02."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/wm/workspaces.lisp` | ACTIVATION-WORK's thunk a CALL-UNIT |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1: activation-work's thunk is a CALL-UNIT."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/session/session.lisp` | CALL-IN-WM's thunk a CALL-UNIT; POST-TO-MANAGE posts a unit through `at-commit`, over a plain internal post that the two lifecycle posts use; START sets the sink, teardown resets it |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-04/EX-2", "PHASE-01/EX-2"]
+how = "call-in-wm unit, post-to-manage through at-commit over a plain post, session sets and resets the sink."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/session/skipping.lisp` | entries gain REPORT and KIND; the hook uses `condition-report` and `frame-names`; the session's sink |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "entries gain REPORT and KIND; hook uses condition-report and frame-names; session's sink."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/session/main.lisp` | CALL-REPORTING-FAILURE replaced by CALL-CONTAINED; `record-init-file-load` uses the plain post |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-2"]
+how = "call-reporting-failure replaced; record-init-file-load uses the plain post."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/session/control.lisp` | REPLY-FROM-WM: any serious condition is `failed`, rendered by `condition-report` |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: reply-from-wm."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/session/ticker.lisp`, `src/session/subscribers.lisp` | CALL-GUARDED → CALL-CONTAINED |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: ticker and subscribers."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/session/keymaps.lisp` | UPDATE-KEYMAP calls `own-global` before its writes |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 own-global call sites."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | SET-STYLE's update calls `own-global` |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 own-global call sites."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/commands/queries.lisp` | `skipped-errors`: condition from REPORT; a `kind` field |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 skipped-errors query."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+Tests (see Verification): `t/fixtures/faults.lisp` (new),
+`t/fixtures/requests.lisp`, `t/tree-literal.lisp` (CALL-WITH-DEFINITIONS
+moves out), `t/restore.lisp`, `t/mailbox.lisp`, `t/skipping.lisp`,
+`t/chrome-applier.lisp`, `t/scope.lisp` (new),
+`t/fixtures/config-homes/overflow/orrery/init.lisp`.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-03/EX-7", "PHASE-04/EX-4"]
+how = "each test file is named in an EX: restore, overflow init, requests, faults and tree-literal, requests :close."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+Unchanged on purpose: DEFCOMMAND and the command table (no savepoint, cut
+S1)'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2: DEFCOMMAND unchanged; other river thunks stay contained only."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+river's input thunks other than `drag-finish` and workspace activation;'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2: DEFCOMMAND unchanged; other river thunks stay contained only."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+the restart-state and saver handlers (SPEC-004); the control socket's I/O'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: every unchanged row of sec-4 stays unchanged."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+the control socket's I/O
+handlers.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: every unchanged row of sec-4 stays unchanged."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-10
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+Each settled decision gets a test that would fail if the decision were not
+implemented.'''
+satisfied_by = []
+how = "meta: discharged by the plan's VT rows collectively"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "audit checks that each settled decision has a test; no single EX"
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+Tests are judged by behaviour (STD-002), at the lowest level
+that can show it (STD-005), wait on events (STD-004), and share helpers
+through `t/fixtures/` (STD-003).'''
+satisfied_by = []
+how = "meta: discharged by the plan's VT rows collectively"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "audit checks that each settled decision has a test; no single EX"
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+`t/fixtures/faults.lisp`: nth-call injection of a named internal step,
+before or after that step runs.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+It is built on CALL-WITH-DEFINITIONS, which
+moves from `t/tree-literal.lisp:127-140` to the fixtures and learns to wrap
+the old definition.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+It is not a second restoration mechanism, and there is no
+fault hook in the shipped image.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+- starts from a fresh fixture;'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+- records that the fault fired exactly once;'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+- observes that the edits made before the fault were really made before the'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-10", heading = "The fault fixture" }
+quote = '''
+- has a positive control: the same fixture without the fault, showing that
+  the asserted outcome changes.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 gives the fault fixture and trial properties."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-10", heading = "The oracle" }
+quote = '''
+Each command row has independent behaviour readers, chosen for that
+command's writes: both seats' resolved focus and history membership, a fresh
+plan's geometry under the style, a real key lookup and bind reconciliation,
+a hint's next insertion, a remembered float, a clipboard paste, a claim
+retry.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 gives the oracle readers, publication, no snapshot-only, the five command rows."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-10", heading = "The oracle" }
+quote = '''
+Subscriber publication is read too. The oracle is never the last'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 gives the oracle readers, publication, no snapshot-only, the five command rows."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-10", heading = "The oracle" }
+quote = '''
+The oracle is never the last
+published snapshot alone (STATE-SNAPSHOT, `src/wm/restore.lisp:425-469`,
+omits the secondary seat, selection, plan, hint, clipboard, claims and
+style), and never an image or equality of images.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 gives the oracle readers, publication, no snapshot-only, the five command rows."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-10", heading = "The oracle" }
+quote = '''
+Command rows: `detach-from-context` (IMP-099,
+`src/wm/membership.lisp:327`); SL-018's container move (RV-078 F-3); a
+context switch; a keymap edit and a style edit through CALL-IN-WM.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 gives the oracle readers, publication, no snapshot-only, the five command rows."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 1 | a real key binding that signals: the one-shot leave is committed, the failure is reported once, the next press is healthy | DEC-441 prelude, DEC-444 |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "targeted row 1: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 2 | cross-thread CALL-IN-WM, error and success: the waiting caller is not released before the commit and its actions (semaphores, STD-004); multiple values come back | DEC-441, DEC-443 item 4 |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "targeted row 2: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 3 | a unit that binds a key or sets the style, then fails: the globals are restored, a first registration included; the same inside a config LET-binding of `*style*` or a keymap variable leaves the global value as it was, seen at the next sequence by style and key lookup | DEC-445 item 4, RV-289 F-2 |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "targeted row 3: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 4 | a non-local exit (throw, restart) rolls back; an interrupt and a timeout are contained and roll back | DEC-441 item 1, DEC-442 |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "targeted row 4: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 5 | a failed restore ends the WM thread, and no publish reaches the saver | DEC-443 amendment |'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "targeted row 5: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 6 | an ordinary TYPE-ERROR's report; a report whose printing fails falls back to the type; a sink that fails; the query reads the stored report; exactly one log entry | DEC-444 |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "targeted row 6: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 7 | a real socket call that fails with a non-ERROR serious condition answers `failed` | DEC-444 item 2 |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "targeted row 7: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 8 | a commit action that fails is logged once with kind `:effect`, and the next action still runs; an interrupt raised at the first action's entry, and one inside an action, are each logged as `:effect` and the later actions still run; in both, the caller sees the committed outcome | DEC-446 amendment, RV-289 F-1 |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "targeted row 8: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 9 | a config rule that signals during a drop: op_end is sent, and the drop's cells are as before | DEC-441 amendment |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "targeted row 9: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 10 | a failed op_start retires the drag and sends op_end; a later drag starts normally | DEC-446 amendment |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "targeted row 10: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 11 | a failed unit sends no deferred request: the request fixture records whether a scope is open at each call; no close, op_start or post is recorded while a scope is open, and commit actions run with no scope open (an action that defers runs at once) | DEC-446 item 8, RV-289 F-1 |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "targeted row 11: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 12 | a mailbox post from another thread during a unit that rolls back survives | DEC-445 E7 |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "targeted row 12: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 13 | a river input thunk that is not a unit (e.g. `drag-step`) signals: the failure costs only its message, it is reported once, and the later messages and the rest of the sequence run; no convergence is claimed for it (drag release is row 9) | DEC-441 cut S2, RV-289 F-5 |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "targeted row 13: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 14 | chrome: a failure inside FREE-BUFFER after the wl_buffer release; the retained buffer's pool, mapping and fd are finished later; no live or raiseable orphan; a closed window's live strip moves to WM-UNMAPPED and is never in neither place; one failing raise does not stop the next | DEC-448 |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "targeted row 14: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 15 | IMP-040: a destroy that signals for one surface; the others are destroyed, the failing one stays on WM-UNMAPPED, and a later render finishes it without a second release (extends `t/chrome-applier.lisp:980-1015`) | DEC-448 |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "targeted row 15: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 16 | arrange: a rule that fails stores the empty plan and keeps the camera; send-focus runs; advance-folds gives a fresh empty entry | DEC-447 |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "targeted row 16: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-10", heading = "Targeted rows" }
+quote = '''
+| 17 | coverage: every slot of every participating type is owned or excluded with a reason | DEC-443 item 6 |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "targeted row 17: the behaviour is given by the EX; proved by the matching VT row."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-10", heading = "ISS-009" }
+quote = '''
+Same-sequence continuation is proven at unit level with a real stack
+overflow.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 is the ISS-009 change, red first, real conditions."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-10", heading = "ISS-009" }
+quote = '''
+`t/restore.lisp:42-62` (`an-item-after-one-that-unwinds-still-runs`)
+and the release-behind-overflow case at `t/restore.lisp:2602` change
+expectation (red first): one MANAGE-RECORDED in which all three messages
+run, arrange and focus send real changes (not no-op fixtures), and nothing
+is stranded.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 is the ISS-009 change, red first, real conditions."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-10", heading = "ISS-009" }
+quote = '''
+The same holds for a non-ERROR SERIOUS-CONDITION and for
+`sb-sys:interactive-interrupt`.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 is the ISS-009 change, red first, real conditions."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-10", heading = "ISS-009" }
+quote = '''
+The river overflow test keeps one purpose, real session integration: the
+real SBCL and its hook survive, and one CALL-IN-WM answers.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 river overflow test."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-10", heading = "ISS-009" }
+quote = '''
+The retry loop
+in `t/fixtures/config-homes/overflow/orrery/init.lisp:21-27` is dropped.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 river overflow test."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-10", heading = "ISS-009" }
+quote = '''
+river test claims no same-sequence continuation.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 river overflow test."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-10", heading = "Fixture changes" }
+quote = '''
+- QUIET-P (`t/fixtures/requests.lisp:188`) also checks the sink, which the
+  fixture records as `(:contained label condition-type)` in the call list.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "EX-8 QUIET-P."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-10", heading = "Fixture changes" }
+quote = '''
+Every "nothing was sent" assertion pairs with QUIET-P or a named report
+  count (`mem.test.a-manage-sequence-swallows-what-escapes`).'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "EX-8 QUIET-P."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-10", heading = "Fixture changes" }
+quote = '''
+- `*manage-requests*` gains `:close`, the deferred-close witness. Existing
+  consumers keep their call shape; scope and order are recorded separately.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 :close witness."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-10", heading = "Fixture changes" }
+quote = '''
+- The CALL-IN-WM helper (`t/shutdown.lisp`) and the stack helpers
+  (`t/restore.lisp`, `t/fixtures/stack.lisp`) are reused, and move to
+  `t/fixtures/` where a second file needs them.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7: the CALL-IN-WM and stack helpers are reused and move to t/fixtures/ where a second file needs them."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-10", heading = "Cost" }
+quote = '''
+The plan records the measured cost of one unit's image and of a rollback,
+at typical and at large context and window counts (DEC-443 item 7, read
+for one scope per unit now that nesting is withdrawn).'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "EX-8 records the measured cost."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ---- sec-11
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-11", heading = "The ADR" }
+quote = '''
+ADR-006, "A command is a transaction over WM state", is drafted beside this
+design with status proposed (DEC-449).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "done at design stage (ADR-006 accepted 2026-12-23)"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-11", heading = "The ADR" }
+quote = '''
+It is accepted by the user as a
+separate act that names it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "done at design stage (ADR-006 accepted 2026-12-23)"
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-11", heading = "The ADR" }
+quote = '''
+Its scope is qualified: it governs WM mutation
+dispatch, the units above. It names the rules that are deliberately
+different: chrome cleanup, ordinary manage steps, judging predicates, river's
+input thunks, and SPAWN.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "done at design stage (ADR-006 accepted 2026-12-23)"
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| SPEC-001 § Failure containment | the table gains units and the one primitive; SERIOUS-CONDITION replaces `error`; cell evaluation's row moves to arrange and advance-folds; the chrome row loses "outside that boundary (IMP-040)"; RSK-003's stack-exhaustion sentence goes |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| SPEC-001 § The WM thread and the mailbox | an item that fails loses only itself and is reported; only an item that is a unit (sec-1's boundary table) has its owned state restored; `call-in-wm`'s caller is released after the unit's commit actions |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| REQ-030 (SPEC-001 NF-002) | a message that signals any serious condition is reported once through the error log, and the later messages and the rest of the sequence run; a message that is a unit is also undone |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| REQ-028 (SPEC-001 FR-002) | the caller gets any serious condition or `call-unwound`; a same-thread call joins the caller's unit; the outcome comes after the commit actions; a failed action is logged, not part of the outcome |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| SPEC-001 § Control interface | `skipped-errors`: the condition field is the stored report, a `kind` field is added, and no printing happens at query time |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| ADR-003 Negative consequences | partial application after an error is now tested at unit level; a note that the diagnostic sink is a callback set from above, so there is no upward compile-time dependency |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| ADR-002 | a minimal cross-link in the sentence that says an error is signalled again in the caller, to ADR-006 |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+| SPEC-005 | command-authoring: a command dispatched by a binding, the socket or `call-in-wm` runs as a unit and is undone when it fails; a command called inside a unit joins that unit; live keymap and style API contracts (owned globals); facade exports SKIPPED-ERROR-REPORT and SKIPPED-ERROR-KIND, and the pin list |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+- DEC-009 gains a dated body amendment (a REV row cannot target a DEC): a
+  press's one-shot prelude commits on its own, its target runs as a unit
+  and is undone on failure, and the press itself stays consumed.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+- RSK-003 gains a note that SL-051 retires its residual (ISS-009).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+- RSK-006 gains a note that destroys now retain on failure, and stays open.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+- IMP-040's text (`raise-tab-bars`, `wm.lisp`) is corrected.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+[[commitment]]
+id = "C-289"
+kind = "implicit"
+source = { section = "sec-11", heading = "Revisions at reconcile" }
+quote = '''
+- REQ-021 (PRD-001 NF-001) is unchanged.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile-stage"
+
+# ---- sec-12
+
+[[commitment]]
+id = "C-290"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| A persistent fault in a non-message manage step skips the rest of every sequence, logged each time. A follow-up backlog item for step containment is offered. | DEC-447 |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-291"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| A failed op_end send can strand the pointer until a restart. | DEC-446 amendment |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-292"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| An interrupt delivered after CALL-ATOMICALLY returns, before CALL-IN-WM records the caller's outcome, reports a failed call although the unit committed. | RV-289 F-1 (below the likely-case threshold) |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-293"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| Config code that catches a failed inner call and goes on keeps that call's partial edit. | DEC-441 amendment |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-294"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| River's input thunks other than a drag's drop are contained but not atomic: a half-done step stays. | DEC-441 amendment |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2: other river thunks contained, not atomic."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| A persistent chrome destroy fault is retried, and reported, on every render. | DEC-448 item 5 |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: no retry bound; a persistent fault is reported every render."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| A user cleanup that makes its own non-local exit during the abort's unwind can cancel the thread's end. MANAGE's cleanup still skips the publish, but the sequence's later steps may run. | DEC-443 amendment (no checks at other boundaries) |'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6: MANAGE's cleanup skips the publish; the residual stays as named."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "the further residual (later steps may run) is a named limit"
+
+[[commitment]]
+id = "C-297"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| External effects (SPAWN's process, a direct SETF of a setting, redefinitions, config loading, other threads' writes, rule traits, `*pads*`, `*command-table*`) are not undone. | DEC-445 item 4, DEC-446 item 3 |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-298"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+| A custom `:report` or PRINT-OBJECT runs when a failure is reported, after the restore. | DEC-444 amendment |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[commitment]]
+id = "C-299"
+kind = "implicit"
+source = { section = "sec-12", heading = "Residuals and non-goals" }
+quote = '''
+Non-goals, from the slice: river's protocol limits (ISS-031, ISS-049,
+ISS-026); undo or redo for the user; taking back requests already sent;
+stop and restart (SL-049) and the config's load (IMP-179); a watchdog for a
+command that runs forever; containment of each manage step as its own
+unit; RSK-006's create and draw cleanup.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "residual: no work; audit confirms the limit is as named"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-4"]
+
+[[variance]]
+commitment = "C-33"
+class = "realisation"
+change = "read-only slots are exempt from the coverage test and named by no declaration; they cannot change, so nothing needs restoring. Slots sec-3 covers only by a tag's wording are classified by name in PHASE-03/EX-1 (anchor check 2026-12-23)."
+basis = "plan-stage anchor check, 2026-12-23"
+phase = "plan"
+retires = false
+successor = ""
+
+[[proof]]
+criterion = "PHASE-03/VT-6"
+proves = ["PHASE-03/EX-7"]
