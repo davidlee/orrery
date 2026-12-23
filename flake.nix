@@ -44,9 +44,11 @@
         ]);
 
     # river from the user's fork: upstream main plus river-axis-bindings-v1, the
-    # wheel bindings upstream does not carry (IMP-064, IDE-033 § 9, RFC-005).
-    # orrery needs the protocol to build, not to run. The commit is tagged
-    # axis-bindings-2, so a rebase of the branch cannot lose it. Its Zig
+    # wheel bindings upstream does not carry (IMP-064, IDE-033 § 9, RFC-005),
+    # and river-activation-v1, which forwards window activations to orrery
+    # (SL-052). orrery needs the protocols to build, not to run. The commit is
+    # the head of the activation branch, stacked on axis-bindings, and is tagged
+    # activation-1, so a rebase of the branch cannot lose it. Its Zig
     # dependencies match 0.5.2's, so nixpkgs' zigDeps hash still holds. Re-pin
     # deliberately: rebase the fork, tag it, then change rev and hash.
     #
@@ -65,8 +67,8 @@
         src = pkgs.fetchFromCodeberg {
           owner = "davlee";
           repo = "river";
-          rev = "8b4dd53e4f5b3d217205a631ce6722745034ddb7";
-          hash = "sha256-21mzus/pujR2oakUpS0+ExDtrwLVEFdVo7ZpxIA6+YY=";
+          rev = "c7a36ecc575dffdf366e0394b745a0b7166cc862";
+          hash = "sha256-oiIYIvPDrB+9vAycL+p6/ljEYJLlCwV3wMQvWeLIkjg=";
         };
       };
 
