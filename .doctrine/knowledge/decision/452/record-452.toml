@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 452
+slug = "river-activation-extension"
+title = "A river fork extension forwards every window activation to the WM and takes WM-supplied tokens; orrery reaches it through one seam and runs without it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-451 needs xdg-activation tokens to reach orrery; river drops window activations (Server.zig:527, TODO for an rwm extension). Upstream will not accept the user's changes, so the patch must be cheap to rebase indefinitely; the axis-bindings patch is the additive precedent."
+choice = "The user's river fork gains protocol river_activation_v1: global river_activation_manager_v1 (v1), blocklisted for sandboxed clients, with requests destroy and add_token(token), passed to wlr_xdg_activation_v1_add_token, and event activation_requested(window: river_window_v1, token), sent from handleRequestActivate for every window activation the WM's own window object can name, at once with a manage wake-up. orrery mints its own tokens (nanoids) through add_token, so spawn stays synchronous. orrery's seam is one river.lisp method calling window-activation-requested (wm window token) in the WM layer, plus mint-activation-token (wm), NIL when the global is unbound (:if-absent nil); without the extension a spawn sets no token and holds nothing. Fork: branch activation on axis-bindings, tag activation-1, re-pin flake.nix, headless test test/activation.py."
+alternatives = ["orrery mints via standard xdg_activation_v1 with a round trip", "forward only tokens orrery added", "queue the event into the window's manageStart (Window.zig)", "an event on river_window_v1 inside river-window-management"]
+rationale = "WM-supplied tokens need no round trip and cost one request in a protocol added anyway. Forwarding everything keeps river policy-free and gives IMP-078 its urgency signal. Sending at once keeps Window.zig untouched. One seam lets an upstream equivalent replace the fork protocol by changing one method."
+consequences = ["IMP-078 is unblocked: a foreign token's activation is a request for attention", "A seat/serial flag is left for a later protocol version", "orrery's river pin moves to the activation-1 tag", "On stock river, emacsclient windows stay untagged"]
+decided_by = "user (SL-052 design inq-7, 2026-12-24: 'yeah', 'yep', 'yes' to (a)-(c))"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"

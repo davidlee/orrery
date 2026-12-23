@@ -39,6 +39,13 @@
   accepts this compromise but requires the rationale (smaller rebase surface,
   no `Window.zig` change) documented in the design and commented in the
   river code. Names only the WM's own `river_window_v1`; drops otherwise.
+- (c) (user, 2026-12-24, "yes"): seam = `window-activation-requested (wm
+  window token)` in the WM layer, called by the one river.lisp method, and
+  `mint-activation-token (wm)`, NIL when the global is unbound. Global bound
+  `:if-absent nil` with a comment, like axis-bindings. Absent: no token, no
+  hold; `:match` or pid descent at adoption only. Fork: branch `activation`
+  stacked on `axis-bindings`, tag `activation-1`, re-pin `flake.nix`, test
+  `test/activation.py` (stated; no objection).
 - IMP-078 (urgent focus) is unblocked by this extension: a foreign token's
   activation is a window asking for attention. Kept out of SL-052's scope;
   a seat/serial flag is left for a later protocol version if IMP-078 needs it.
