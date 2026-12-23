@@ -261,7 +261,7 @@ arrive at any time, between manage sequences or during one. orrery only
 records it then and acts in the manage sequence river always sends next, so
 the cost lands on nobody. The user
 accepted this trade on the condition that it is written here and in the river
-code. `activationRequested` carries the comment below. At `activation-2` it
+code. `activationRequested` carries the comment below. At `activation-3` it
 still says "between manage sequences"; it follows this wording at the next
 re-pin:
 
@@ -345,9 +345,9 @@ three edits.
 
 ### Fork mechanics and tests
 
-- Branch `activation` stacked on `axis-bindings`; tag `activation-2`;
+- Branch `activation` stacked on `axis-bindings`; tag `activation-3`;
   `flake.nix` re-pinned to the tag, like the axis-bindings pin. The pin
-  therefore also carries the axis-bindings fixes at `axis-bindings-3`.
+  therefore also carries the axis-bindings fixes at `axis-bindings-4`.
 - `test/activation.py` and `test/axis_bindings.py` share the harness
   `test/headless.py`, whose header has the commands to run both.
 - `test/activation.py`, headless, in the style of `test/axis_bindings.py`:
@@ -1384,14 +1384,14 @@ falls to the deadline, untagged.
 | `src/commands/commands.lisp` | `window-resolver` |
 | `src/commands/pads.lisp` | `launch-into-pad` passes its box by keyword |
 | `src/packages.lisp`, `orrery.asd` | the new protocol system and `process` file; `spawn-headless` in `orrery/integration`; exports |
-| `flake.nix` | river pinned to the fork's `activation-2` tag (done, a7f740db) |
+| `flake.nix` | river pinned to the fork's `activation-3` tag (done, a3db884e) |
 | `scripts/perturb-defaults.lisp` | the `*activation-wait*` row |
 | `t/` | the tests above; `t/session-script.lisp`'s `process-alive-p`; the stranded-stop fixture's encapsulated name |
 
 Outside this repository: the river fork (`river/ActivationManager.zig`, the
 protocol XML, `build.zig`, `Server.zig`, `test/activation.py`,
 `test/headless.py`), and the user's config after promote. The pin also
-carries the fork's axis-bindings fixes (`axis-bindings-3`), on which
+carries the fork's axis-bindings fixes (`axis-bindings-4`), on which
 `activation` is stacked.
 
 ### Governance to reconcile
@@ -1410,6 +1410,6 @@ At reconcile, through revisions:
 
 - Which client drives river test 1 (foot or a test client).
 - Whether SL-051 has landed, which decides who adds the classification rows.
-- orrery's suite has not yet run against the `activation-2` pin, which also
-  brings the `axis-bindings-3` fixes.
+- orrery's suite has not yet run against the `activation-3` pin, which also
+  brings the `axis-bindings-4` fixes.
 
