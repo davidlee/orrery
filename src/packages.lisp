@@ -370,6 +370,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter
         #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
@@ -387,7 +388,8 @@ mailbox and gate locks."))
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-seat-binder #:wm-motion-handoff
-   #:wm-xkb-bindings #:wm-axis-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-viewporter
+   #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
+   #:wm-workspace-manager #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
@@ -418,6 +420,7 @@ mailbox and gate locks."))
    #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
    #:*activation-wait*
    #:remove-window-claim #:pad-arrival
+   #:window-activation-requested #:mint-activation-token
    #:check-sequence-member #:sequence-context-p #:pad-context-p #:wm-pads
    #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
@@ -534,7 +537,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
   (:export #:skip-event #:request-ready)
@@ -552,6 +556,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter
         #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)

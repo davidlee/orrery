@@ -331,13 +331,16 @@ otherwise."
     (is-false (orrery.wm::pending-hold-p wm window)
               "a window a context holds is pending a hold")))
 
-(test dropping-every-claim-drops-every-hold
+(test dropping-every-claim-drops-every-hold-and-activation
   (let* ((wm (claim-wm))
          (window (arriving-window wm "foot")))
     (setf (orrery.wm::wm-holds wm) (list (cons window 0)))
+    (send-activation wm window)
     (orrery.wm::drop-window-claims wm)
     (is-false (orrery.wm::pending-hold-p wm window)
-              "a hold outlived the claims")))
+              "a hold outlived the claims")
+    (is (null (orrery.wm::wm-activations wm))
+        "an activation outlived the claims")))
 
 ;;; Held windows: waiting through adoption, and release. The wait is bound by
 ;;; each test (STD-001), times are stated (STD-004), and the adoption fixtures
@@ -380,11 +383,6 @@ CLAIM-ARGUMENTS as HELD-WINDOW-CLAIM takes them. REQUESTS are the adoption's."
 (defun timer-delays (requests)
   "The delay of each wake REQUESTS armed."
   (mapcar #'third (calls-named :arm-timer requests)))
-
-(defun bind-claim (wm key window)
-  "Bind WM's claim under KEY to WINDOW, as an activation with its token will."
-  (setf (orrery.wm::window-claim-window (orrery.wm::window-claim-by-key key wm))
-        window))
 
 (defmacro with-failing-placement ((&key (call 1)) &body body)
   "Run BODY with the CALLth placement into a context signalling."
@@ -591,24 +589,24 @@ CLAIM-ARGUMENTS as HELD-WINDOW-CLAIM takes them. REQUESTS are the adoption's."
     (is-false (orrery.wm::window-minimize-requested-p window)
               "a dropped hold kept the request to be minimised")))
 
-;;; A held window with a claim bound to it. SETTLE-ADOPTED-CLAIMS runs as each
-;;; adoption ends.
+;;; A held window that has sent its claim's token. SETTLE-ADOPTED-CLAIMS runs as
+;;; each adoption ends.
 
-(defmacro with-bound-held-window ((wm window now ran) &body body)
-  "WITH-HELD-WINDOW for a claim of the context \"web\", then bound to WINDOW.
-RAN collects, for each call of its callback, the window and whether it was still
-waiting then."
+(defmacro with-activated-held-window ((wm window now ran) &body body)
+  "WITH-HELD-WINDOW for a claim of the context \"web\", whose token WINDOW has
+then sent. RAN collects, for each call of its callback, the window and whether it
+was still waiting then."
   `(let ((,ran '()))
      (with-held-window (,wm ,window ,now)
          (:context (find-context ,wm "web")
           :callback (lambda (window)
                       (push (list window (waiting-p ,wm window)) ,ran)))
-       (bind-claim ,wm :notes ,window)
+       (send-activation ,wm ,window)
        ,@body)))
 
-(test a-held-window-bound-to-a-claim-is-admitted-by-it-and-settles
-  (with-bound-held-window (wm window now ran)
-    ;; past the deadline: the bound claim comes first
+(test a-held-window-that-sends-its-token-is-admitted-by-its-claim-and-settles
+  (with-activated-held-window (wm window now ran)
+    ;; past the deadline: the token processed in the same sequence still wins
     (adopt-at wm now 10)
     (is (placed-in-p (find-context wm "web") window)
         "the window is not in its claim's context")
@@ -616,8 +614,8 @@ waiting then."
         "the callback did not run once, after the hold ended: ~S" ran)
     (is (null (orrery.wm::wm-holds wm)) "the entry outlived the admission")))
 
-(test a-bound-held-window-whose-placement-fails-settles-only-on-the-retry
-  (with-bound-held-window (wm window now ran)
+(test a-token-release-whose-placement-fails-does-not-settle-and-settles-on-the-retry
+  (with-activated-held-window (wm window now ran)
     (with-failing-placement ()
       (is (calls-named :error (adopt-at wm now 1)) "fixture: no placement failed"))
     (is (null ran) "a claim settled for a placement that failed")
@@ -629,15 +627,18 @@ waiting then."
     (is (= 1 (length ran)) "the callback ran ~D times" (length ran))))
 
 (test a-bound-window-a-command-attached-is-dropped-with-its-claim
-  ;; Another held window's placement fails first, so settlement runs while the
-  ;; attached window still has its entry.
+  ;; The first held window's placement fails after the second sent its token, so
+  ;; settlement runs while the attached second window still has its entry.
   (let ((ran '()))
     (with-claim-wm (wm now)
       (held-window-claim wm :notes :callback (lambda (window) (push window ran)))
       (let ((failing (arriving-window wm "foot"))
             (attached (arriving-window wm "foot")))
         (adopt-at wm now)
-        (bind-claim wm :notes attached)
+        (send-activation wm attached)
+        (with-failing-placement ()
+          (is (calls-named :error (adopt-at wm now 10))
+              "fixture: no placement failed"))
         (attach-to-context wm (wm-seat wm) (list attached) (find-context wm "web"))
         (held-window-claim wm :other)
         (with-failing-placement ()
@@ -653,11 +654,332 @@ waiting then."
         (is (placed-in-p (current-context wm) failing)
             "the other held window was not released")))))
 
-(test a-bound-held-window-that-closes-loses-its-claim-without-the-callback
-  (with-bound-held-window (wm window now ran)
+(test a-bound-held-window-that-closes-is-swept-with-its-claim-without-the-callback
+  (with-activated-held-window (wm window now ran)
+    (with-failing-placement ()
+      (is (calls-named :error (adopt-at wm now 1)) "fixture: no placement failed"))
     (setf (window-closed-p window) t)
-    (adopt-at wm now 1)
+    (adopt-at wm now 2)
     (is (null ran) "a callback ran for a closed window")
     (is (null (orrery.wm::wm-holds wm)) "the entry outlived the window")
     (is (null (orrery.wm::window-claim-by-key :notes wm))
         "the claim outlived the window")))
+
+(test a-second-held-window-is-tagged-when-the-first-placement-signals
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :first :context web :token "a")
+      (held-window-claim wm :second :context web :token "b"
+                                    :attributes '(("role" . "second")))
+      (let ((first (arriving-window wm "foot"))
+            (second (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm first "a")
+        (send-activation wm second "b")
+        (with-failing-placement ()
+          (is (calls-named :error (adopt-at wm now 1))
+              "fixture: no placement failed"))
+        (adopt-at wm now 2)
+        (is (placed-in-p web first) "the first window was not placed on the retry")
+        (is (placed-in-p web second) "the second window lost its token")
+        (is (equal '(("role" . "second")) (window-attributes second))
+            "the second window went untagged: ~S" (window-attributes second))))))
+
+;;; The bind pass: RELEASE-HELD-WINDOWS takes what WINDOW-ACTIVATION-REQUESTED
+;;; recorded, by token.
+
+(test an-activation-binds-the-claim-whose-token-its-held-window-sent
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web"))
+          (pad (find-context wm "pad")))
+      (held-window-claim wm :first :context web :token "a")
+      (held-window-claim wm :second :context pad :token "b")
+      (let ((window (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm window "b")
+        (adopt-at wm now 1)
+        (is (placed-in-p pad window) "the token's claim did not take the window")
+        (is-true (orrery.wm::window-claim-pending-p :first wm)
+                 "a claim of another token was taken")))))
+
+(test a-wrong-or-foreign-token-changes-nothing
+  (with-held-window (wm window now) ()
+    (send-activation wm window "foreign")
+    (adopt-at wm now 1)
+    (is-true (waiting-p wm window) "a foreign token ended the hold")
+    (is (null (orrery.wm::window-claim-window
+               (orrery.wm::window-claim-by-key :notes wm)))
+        "a foreign token bound the claim")))
+
+(test one-token-takes-one-window
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :notes :context web)
+      (let ((first (arriving-window wm "foot"))
+            (second (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm first)
+        (send-activation wm second)
+        (adopt-at wm now 1)
+        (is (placed-in-p web first) "the first sender was not admitted")
+        (is (not (placed-in-p web second)) "a bound claim took a second window")))))
+
+(test two-activations-with-valid-tokens-for-one-window-bind-only-the-first-claim
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :first :context web :token "a")
+      (held-window-claim wm :second :token "b")
+      (let ((window (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm window "a")
+        (send-activation wm window "b")
+        (with-failing-placement ()
+          (adopt-at wm now 1))
+        (is (null (orrery.wm::window-claim-window
+                   (orrery.wm::window-claim-by-key :second wm)))
+            "the second token's claim was bound too")
+        (adopt-at wm now 2)
+        (is (placed-in-p web window) "the first token's claim did not take it")))))
+
+(test every-activation-is-dropped-by-the-release-step-matched-or-not
+  (with-held-window (wm window now) ()
+    (send-activation wm window)
+    (send-activation wm window "foreign")
+    (send-activation wm (arriving-window wm "notes"))
+    (adopt-at wm now 1)
+    (is (null (orrery.wm::wm-activations wm))
+        "activations survived the release step: ~S"
+        (orrery.wm::wm-activations wm))))
+
+(test a-window-attached-or-closed-since-its-activation-binds-no-claim
+  (dolist (fate '(:attached :closed))
+    (with-activated-held-window (wm window now ran)
+      (if (eq fate :attached)
+          (attach-to-context wm (wm-seat wm) (list window) (current-context wm))
+          (setf (window-closed-p window) t))
+      (adopt-at wm now 1)
+      (is (null ran) "~A: the claim settled" fate)
+      (let ((claim (orrery.wm::window-claim-by-key :notes wm)))
+        (is (and claim (null (orrery.wm::window-claim-window claim)))
+            "~A: the claim was bound or dropped" fate)))))
+
+(test an-activation-processed-after-the-token-expired-locally-still-binds
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :notes :context web
+                                   :token-expiry (+ now (seconds-of-time 1)))
+      (let ((window (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm window)
+        (adopt-at wm now 5)
+        (is (placed-in-p web window) "a live claim lost its token to the clock")))))
+
+(test a-claim-that-expired-before-the-sequence-has-lost-its-token
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :notes :context web :lifetime 3)
+      (let ((window (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm window)
+        (adopt-at wm now 5)
+        (is (placed-in-p (current-context wm) window)
+            "an expired claim's token still counted")))))
+
+(test a-late-or-duplicate-activation-after-release-changes-nothing
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :late :context web :token "a")
+      (held-window-claim wm :twice :context (find-context wm "pad") :token "b")
+      (let ((late (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (adopt-at wm now 10)
+        (send-activation wm late "a")
+        (adopt-at wm now 11)
+        (is (placed-in-p (current-context wm) late) "the late window moved")
+        (is (not (placed-in-p web late)) "a late token tagged the window")
+        (is-true (orrery.wm::window-claim-pending-p :late wm)
+                 "a late token used up its claim"))
+      (let ((twice (arriving-window wm "foot")))
+        (adopt-at wm now 11)
+        (send-activation wm twice "b")
+        (adopt-at wm now 12)
+        (held-window-claim wm :again :context web :token "b")
+        (send-activation wm twice "b")
+        (adopt-at wm now 13)
+        (is (not (placed-in-p web twice)) "a duplicate moved the released window")))))
+
+(test a-claim-made-after-a-hold-started-takes-the-window-by-its-token
+  (with-held-window (wm window now) ()
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :later :context web :token "later")
+      (send-activation wm window "later")
+      (adopt-at wm now 1)
+      (is (placed-in-p web window) "the later claim did not take the window"))))
+
+;;; A token release: ADMIT-CLAIMED-WINDOW places a window that was held.
+
+(test a-token-release-takes-the-focus-only-in-the-current-context
+  (dolist (name '(nil "web"))
+    (with-claim-wm (wm now)
+      (let ((context (if name (find-context wm name) (current-context wm)))
+            (focused (primary-focus wm)))
+        (held-window-claim wm :notes :context context)
+        (let ((window (arriving-window wm "foot")))
+          (adopt-at wm now)
+          (send-activation wm window)
+          (adopt-at wm now 1)
+          (is (placed-in-p context window) "~S: not in the claim's context" name)
+          (is (eq (if name focused window) (primary-focus wm))
+              "~S: the focus is wrong" name))))))
+
+(test a-token-release-tags-the-window-before-it-is-placed
+  (with-held-window (wm window now)
+      (:attributes '(("role" . "editor") ("gone")))
+    (setf (window-attributes window) (list (cons "gone" "yet")))
+    (send-activation wm window)
+    (let ((seen '()))
+      (call-with-definitions
+       (list (cons 'orrery.wm::place-in-context
+                   (lambda (place &rest arguments)
+                     (push (window-attributes window) seen)
+                     (apply place arguments))))
+       (lambda () (adopt-at wm now 1))
+       :wrapping t)
+      (is (equal '((("role" . "editor"))) seen)
+          "the placement saw ~S, not the patch written and its key deleted" seen))))
+
+(test a-window-minimised-before-or-during-its-hold-is-placed-minimised-by-its-token
+  (dolist (when-asked '(:before :during))
+    (with-claim-wm (wm now)
+      (held-window-claim wm :notes)
+      (let ((focused (primary-focus wm))
+            (window (arriving-window wm "foot")))
+        (when (eq when-asked :before)
+          (act-on-minimise wm window))
+        (adopt-at wm now)
+        (when (eq when-asked :during)
+          (act-on-minimise wm window))
+        (send-activation wm window)
+        (adopt-at wm now 1)
+        (is-true (minimised-in-p (current-context wm) window)
+                 "asked ~A the hold: released unminimised" when-asked)
+        (is (eq focused (primary-focus wm))
+            "asked ~A the hold: the minimised window took the focus" when-asked)))))
+
+(test a-held-window-filled-through-its-@ID-is-released-on-time-untagged
+  (with-held-window (wm window now) (:attributes '(("role" . "editor")))
+    (let ((full (format nil "{~{\"k~2,'0D\":\"v\"~^,~}}"
+                        (loop for i below +max-attribute-keys+ collect i))))
+      (perform-command wm #'set-window-attributes
+                       (second (window-argument wm "@h"))
+                       (parse-attributes full)))
+    (send-activation wm window)
+    (let ((requests (adopt-at wm now 1)))
+      (is (placed-in-p (current-context wm) window) "the window was not placed")
+      (is (= +max-attribute-keys+ (length (window-attributes window)))
+          "the refused merge changed the record")
+      (is (= 1 (length (calls-named :warning requests)))
+          "not one warning: ~S" (calls-named :warning requests)))))
+
+(test release-held-windows-binds-no-abandoned-claim
+  ;; Without the sweep that precedes it in an adoption, the bind pass still
+  ;; refuses a claim that has expired.
+  (with-held-window (wm window now) (:lifetime 3)
+    (send-activation wm window)
+    (orrery.wm::release-held-windows wm (+ now (seconds-of-time 5)))
+    (is (null (orrery.wm::window-claim-window
+               (orrery.wm::window-claim-by-key :notes wm)))
+        "an expired claim was bound")))
+
+;;; The seam: river's event only records.
+
+(test river-activation-manager-v1-activation-requested-appends-to-wm-activations
+  (let* ((wm (claim-wm))
+         (*wm* wm)
+         (proxy (make-instance 'activation:river-activation-manager-v1))
+         (first (arriving-window wm "foot"))
+         (second (arriving-window wm "foot")))
+    (flet ((requested (window token)
+             (activation:river-activation-manager-v1-activation-requested
+              proxy (window-proxy window) token)))
+      (requested first "a")
+      (requested second "b")
+      (is (equal (list (cons first "a") (cons second "b"))
+                 (orrery.wm::wm-activations wm))
+          "the method recorded ~S" (orrery.wm::wm-activations wm))
+      (setf (orrery.wm::wm-activations wm) '())
+      ;; after the sequence's release step, so the record is left for the next
+      (with-steps-before ((orrery.wm::settle-adopted-claims (&rest arguments)
+                            (declare (ignore arguments))
+                            (requested first "c")))
+        (manage-sent wm))
+      (is (equal (list (cons first "c")) (orrery.wm::wm-activations wm))
+          "during a manage sequence the method recorded ~S"
+          (orrery.wm::wm-activations wm)))))
+
+;;; Minting a token.
+
+(defun offering-activation (wm)
+  "WM with the activation global bound, and the display SEND flushes."
+  (setf (slot-value wm 'orrery.wm::activation-manager) :activation-manager
+        (slot-value wm 'orrery.wm::display) :display)
+  wm)
+
+(defun mint-sent (wm &key results)
+  "Mint a token of WM: (values what it answered, as a list, what it sent)."
+  (let ((answers '()))
+    (let ((requests (requests-sent
+                     *activation-requests*
+                     (lambda ()
+                       (setf answers (multiple-value-list
+                                      (orrery.wm::mint-activation-token wm))))
+                     :results results)))
+      (values answers requests))))
+
+(test mint-activation-token-answers-nil-without-the-global
+  (multiple-value-bind (answers requests) (mint-sent (make-test-wm))
+    (is (equal '(nil) answers) "answered ~S" answers)
+    (is (null requests) "sent ~S" requests)))
+
+(test mint-activation-token-answers-nil-once-the-wm-has-stopped
+  (let ((wm (offering-activation (make-test-wm))))
+    (close-gate (wm-gate wm))
+    (multiple-value-bind (answers requests) (mint-sent wm)
+      (is (equal '(nil) answers) "answered ~S" answers)
+      (is (null requests) "sent ~S" requests))))
+
+(test mint-activation-token-registers-the-token-with-an-expiry-read-before-the-send
+  (let ((wm (offering-activation (make-test-wm)))
+        (sent-at nil))
+    (flet ((slowly (&rest arguments)
+             (declare (ignore arguments))
+             (sleep 0.01)))
+      (multiple-value-bind (answers requests)
+          (mint-sent wm :results (list (cons :add-token
+                                             (lambda (&rest arguments)
+                                               (setf sent-at (get-internal-real-time))
+                                               (apply #'slowly arguments)))
+                                       (cons :flush #'slowly)))
+        (destructuring-bind (&optional token expiry) answers
+          (is (equal (list (list :add-token :activation-manager token) '(:flush :display))
+                     requests)
+              "sent ~S for ~S" requests answers)
+          (is (and expiry
+                   (<= expiry
+                       (+ sent-at (seconds-of-time
+                                   orrery.wm::+activation-token-lifetime+)))
+                   (< (- sent-at (seconds-of-time 1))
+                      (- expiry (seconds-of-time
+                                 orrery.wm::+activation-token-lifetime+))))
+              "the expiry ~S is not +ACTIVATION-TOKEN-LIFETIME+ after a clock read ~
+               before the send at ~S" expiry sent-at))))))
+
+(test mint-activation-token-never-repeats-a-token
+  (let ((wm (offering-activation (make-test-wm))))
+    ;; Set once WM is built, so the ids it is built with take none of the script.
+    (setf (slot-value wm 'orrery.wm::minter)
+          (make-minter :generate (scripted-generator '("t1" "t1" "t2"))))
+    (let ((first (first (mint-sent wm)))
+          (second (first (mint-sent wm))))
+      (is (and first second (not (equal first second)))
+          "two mints answered ~S and ~S" first second))))

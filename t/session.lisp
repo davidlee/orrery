@@ -408,6 +408,53 @@ being recorded as a request."
       (is-false requests
                 "bind-named for an absent name sent ~S" requests))))
 
+;;; SL-052: CONNECT binds river_activation_manager_v1 when river offers it.
+
+(defparameter *required-globals*
+  '("river_window_manager_v1" "river_xkb_bindings_v1" "wl_compositor" "wl_shm")
+  "The globals CONNECT cannot do without.")
+
+(defun activation-proxy-of (requests)
+  "The river_activation_manager_v1 proxy REQUESTS bound, or NIL."
+  (find-if (lambda (proxy) (typep proxy 'activation:river-activation-manager-v1))
+           (mapcar #'fourth (calls-named :bind requests))))
+
+(defun destroyed-p (proxy requests)
+  "True when REQUESTS destroy PROXY."
+  (and (member proxy (mapcar #'second (calls-named :destroy requests))) t))
+
+(test connect-binds-river_activation_manager_v1-and-tear-down-releases-it
+  (let ((wm nil))
+    (let ((requests (connect-requests
+                     (cons "river_activation_manager_v1" *required-globals*)
+                     (lambda () (setf wm (orrery.session::connect "test"))))))
+      (is (and wm (activation-proxy-of requests)
+               (eq (activation-proxy-of requests) (wm-activation-manager wm)))
+          "the bound proxy is not the WM's: ~S" requests))
+    (when wm
+      (let ((requests (connect-requests
+                       '() (lambda () (orrery.session::tear-down wm)))))
+        (is-true (destroyed-p (wm-activation-manager wm) requests)
+                 "tear-down did not release it: ~S" requests)))))
+
+(test connect-succeeds-without-river_activation_manager_v1
+  (let* ((wm nil)
+         (requests (connect-requests
+                    *required-globals*
+                    (lambda () (setf wm (orrery.session::connect "test"))))))
+    (is (and wm (null (wm-activation-manager wm)))
+        "CONNECT without the global did not leave the proxy NIL: ~S" requests)))
+
+(test a-failed-connect-releases-the-activation-proxy
+  (let* ((requests (connect-requests
+                    (cons "river_activation_manager_v1"
+                          (remove "wl_shm" *required-globals* :test #'equal))
+                    (lambda () (orrery.session::connect "test"))))
+         (proxy (activation-proxy-of requests)))
+    (is (calls-named :error requests) "fixture: CONNECT did not fail")
+    (is (and proxy (destroyed-p proxy requests))
+        "the failed CONNECT kept the activation proxy: ~S" requests)))
+
 ;;; RSK-007: a row or a bind marked :locked stays live under a session lock.
 
 (defun live-under-a-lock (keymap)

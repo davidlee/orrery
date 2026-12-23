@@ -135,3 +135,27 @@ the caller was not answered in time."
 
 (defmacro with-held-wm (&body body)
   `(call-with-held-wm (lambda () ,@body)))
+
+;;; CONNECT without a display: a registry whose globals the test states.
+
+(defun connect-requests (interfaces function)
+  "Call FUNCTION where CONNECT reaches no display: the registry advertises
+INTERFACES, each at version 1, so every proxy is released by WAYLAND-DESTROY
+alone. Return the :BIND and :DESTROY requests sent, as REQUESTS-SENT records
+them."
+  (requests-sent
+   '((:bind . wl:wl-registry-bind) (:destroy . wl:wayland-destroy))
+   (lambda ()
+     (call-with-definitions
+      (list (cons 'wl:wl-display-connect (constantly :display))
+            (cons 'wl:wl-display-get-registry
+                  (lambda (display registry)
+                    (declare (ignore display))
+                    (setf (orrery.session::registry-globals registry)
+                          (loop for interface in interfaces
+                                for name from 1
+                                collect (list interface name 1)))
+                    registry))
+            (cons 'wl:wl-display-roundtrip (constantly nil))
+            (cons 'wl:wl-display-disconnect (constantly nil)))
+      function))))

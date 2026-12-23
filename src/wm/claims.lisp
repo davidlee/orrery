@@ -1,13 +1,14 @@
 (in-package #:orrery.wm)
 
-;;; Window claims (SL-030): a one-shot promise about the first new window a
-;;; predicate accepts. It goes to a named context, as a float when the claim has
-;;; a box and placed normally when it has none, with the claim's attributes
-;;; written first, and a callback runs once it is adopted. Claiming the window
-;;; before it is placed keeps a pad's launch from disturbing the workspace
-;;; (DEC-287), and the claim is generic, not pad-specific (DEC-453). Only this
-;;; file writes WM-WINDOW-CLAIMS and WM-HOLDS. See design § The claim,
-;;; § Adoption with claims.
+;;; Window claims (SL-030, SL-052): a one-shot promise about one new window: the
+;;; first a predicate accepts, or, while that window waits, the one that sends
+;;; the claim's activation token. It goes to a named context, as a float when
+;;; the claim has a box and placed normally when it has none, with the claim's
+;;; attributes written first, and a callback runs once it is adopted. Claiming
+;;; the window before it is placed keeps a pad's launch from disturbing the
+;;; workspace (DEC-287), and the claim is generic, not pad-specific (DEC-453).
+;;; Only this file writes WM-WINDOW-CLAIMS, WM-HOLDS and WM-ACTIVATIONS. See
+;;; design § The claim, § Adoption with claims.
 
 (defstruct window-claim
   "A pending admission of one new window."
@@ -78,11 +79,17 @@ claim."
   (setf (wm-window-claims wm)
         (remove key (wm-window-claims wm) :key #'window-claim-key :test #'equal)))
 
+(defun claim-bound-to (wm window)
+  "The claim of WM bound to WINDOW, or NIL."
+  (find window (wm-window-claims wm) :key #'window-claim-window :test #'eq))
+
 (defun drop-window-claims (wm)
-  "Drop every claim of WM, and every hold with them (design § Install keeps every
-pad: a claim made during the startup hold is dropped with the rest)."
+  "Drop every claim of WM, and every hold and activation with them (design §
+Install keeps every pad: a claim made during the startup hold is dropped with
+the rest)."
   (setf (wm-window-claims wm) nil
-        (wm-holds wm) nil))
+        (wm-holds wm) nil
+        (wm-activations wm) nil))
 
 ;;; The sweep: what an adoption drops before it places anything
 
@@ -136,6 +143,30 @@ window is new, so no dead claim outlives the sequence that could clear it
   (setf (wm-window-claims wm)
         (remove-if (lambda (claim) (claim-abandoned-p wm claim now))
                    (wm-window-claims wm))))
+
+;;; Activations: orrery registers a token of its own with river, which later
+;;; tells which window sent it; the release step consumes what it told (SL-052
+;;; design § Recording an activation).
+
+(defun mint-activation-token (wm)
+  "A new activation token, registered with river: (values TOKEN EXPIRY), EXPIRY
+the internal real time until which river is sure to accept TOKEN, read from the
+clock before the send. NIL when river offers no activation global, or WM has
+stopped."
+  (let ((manager (wm-activation-manager wm)))
+    (when manager
+      (let ((expiry (+ (get-internal-real-time)
+                       (* +activation-token-lifetime+ internal-time-units-per-second)))
+            (token (funcall (wm-minter wm))))
+        (when (send wm (lambda ()
+                         (river-activation-manager-v1-add-token manager token)))
+          (values token expiry))))))
+
+(defun window-activation-requested (wm window token)
+  "Record that WINDOW asked to be activated with TOKEN, for WM's next release
+step (BIND-ACTIVATIONS). May be called at any time: nothing is decided here."
+  (setf (wm-activations wm)
+        (append (wm-activations wm) (list (cons window token)))))
 
 ;;; Holds: a new window no claim accepts may wait, hidden and in no context, to
 ;;; be claimed by activation token (SL-052 design § Held windows).
@@ -220,15 +251,35 @@ and return NIL."
            (setf (wm-holds wm) (append (wm-holds wm) (list (cons window deadline))))
            t))))
 
-;;; Release: each adoption decides the waiting windows again
+;;; Release: each adoption binds the activations river sent, then decides the
+;;; waiting windows again
+
+(defun claim-for-token (wm token now)
+  "The oldest claim of WM that carries TOKEN and could take a window at NOW:
+unmatched and not abandoned; or NIL. TOKEN's expiry is not tested: river
+accepted the token it forwarded."
+  (find-if (lambda (claim)
+             (and (equal token (window-claim-token claim))
+                  (not (window-claim-window claim))
+                  (not (claim-abandoned-p wm claim now))))
+           (wm-window-claims wm)))
+
+(defun bind-activations (wm now)
+  "Empty WM's activations, oldest first, binding the claim each token names to
+its window at NOW, when the window still waits and no claim is bound to it yet.
+Binding is a slot write, so a placement that signals later loses no token."
+  (loop for (window . token) in (shiftf (wm-activations wm) '())
+        when (and (pending-hold-p wm window)
+                  (not (claim-bound-to wm window)))
+          do (alexandria:when-let (claim (claim-for-token wm token now))
+               (setf (window-claim-window claim) window))))
 
 (defun release-held-window (wm window deadline now)
   "Do what HOLD-OUTCOME says of WINDOW, waiting until DEADLINE, at NOW. A window
 that no longer waits leaves the hold list and its request to be minimised is
 forgotten. A claim bound to a window that was not placed by it is removed
 without its callback. A placement that signals changes neither."
-  (let* ((claim (find window (wm-window-claims wm)
-                      :key #'window-claim-window :test #'eq))
+  (let* ((claim (claim-bound-to wm window))
          (outcome (hold-outcome
                    deadline now
                    :closed-p (window-closed-p window)
@@ -245,9 +296,10 @@ without its callback. A placement that signals changes neither."
             (window-minimize-requested-p window) nil))))
 
 (defun release-held-windows (wm now)
-  "Decide each window of WM's hold list at NOW (RELEASE-HELD-WINDOW), oldest
-first. A placement that signals keeps its entry, so the next adoption retries
-it."
+  "Bind WM's activations (BIND-ACTIVATIONS), then decide each window of its hold
+list at NOW (RELEASE-HELD-WINDOW), oldest first. A placement that signals keeps
+its entry, so the next adoption retries it."
+  (bind-activations wm now)
   (loop for (window . deadline) in (wm-holds wm)
         do (release-held-window wm window deadline now)))
 
@@ -261,7 +313,7 @@ returning it, so a retried adoption finds the same claim and no other window
 can use it (design § Adoption with claims). A predicate judges WINDOW: one that
 signals an ERROR counts as no match and is reported to the sink (an interrupt
 is not an opinion about a window, and passes). NIL when no claim names it."
-  (or (find window (wm-window-claims wm) :key #'window-claim-window :test #'eq)
+  (or (claim-bound-to wm window)
       (let ((claim (find-if (lambda (claim)
                               (and (null (window-claim-window claim))
                                    (handler-case

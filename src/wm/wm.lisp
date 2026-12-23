@@ -206,6 +206,9 @@ hide. Written only by pads.lisp and restore.")
 window to the internal real time its wait ends. An entry may outlive the wait, so
 PENDING-HOLD-P is the test of whether a window still waits. Entries are replaced,
 never changed in place. Written only by claims.lisp.")
+   (activations :initform '() :accessor wm-activations
+                :documentation "The activations river has sent since the last
+release step, oldest first, each (WINDOW . TOKEN). Written only by claims.lisp.")
    (copied-windows :initform '() :accessor wm-copied-windows
                    :documentation "The window clipboard: the windows COPY-WINDOWS
 took, or CUT-WINDOWS, in order, until PASTE-WINDOWS empties it. Some may have closed
@@ -224,6 +227,11 @@ the bound wl-seat proxy, or NIL: the session's registry seam.")
    (axis-bindings :initarg :axis-bindings :initform nil :reader wm-axis-bindings
                   :documentation "The river_axis_bindings_v1 global proxy, or NIL
 when river does not offer it. Bound, wheels can be bound (IMP-064).")
+   (activation-manager :initarg :activation-manager :initform nil
+                       :reader wm-activation-manager
+                       :documentation "The river_activation_manager_v1 global
+proxy, or NIL when river does not offer it. Bound, a token can be minted, so a
+new window can wait for its claim.")
    (layer-shell :initarg :layer-shell :initform nil :reader wm-layer-shell
                 :documentation "The river_layer_shell_v1 global proxy, or NIL
 when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")
@@ -331,7 +339,8 @@ snapshot.")))
   :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
           holds copied-windows copied-context-id tile-drag-since-render-p)
   :excluded ((display :e1) (display-name :e1) (manager :e1) (seat-binder :e1)
-             (xkb-bindings :e1) (axis-bindings :e1) (layer-shell :e1)
+             (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
+             (layer-shell :e1)
              (workspace-manager :e1) (viewporter :e1) (single-pixel-buffers :e1)
              (compositor :e1) (shm :e1)
              (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
@@ -339,6 +348,7 @@ snapshot.")))
              (unmapped :e3) (rendered-layers :e3) (drawn-strips :e3)
              (drawn-folds :e3)
              (minter :e5)
+             (activations :e6)
              (thread :e7) (mailbox :e7) (gate :e7) (motion-handoff :e7)
              (stopping :e7) (stop-re-requested :e7) (exit-requested :e7)
              (published-state :e7) (state-subscribers :e7)
@@ -670,10 +680,10 @@ clear its new mark, last. A placement or greet that signals leaves the window
 marked new, so the next sequence resumes the adoption and gives it one context.
 
 The sweep of the dead claims runs first, on every call, then the waiting windows
-are decided (RELEASE-HELD-WINDOWS). Each claim whose window is adopted is removed
-and its callback called once, guarded, however the rest ends: a window adopted
-before a later one failed is still settled (design § Adoption with claims,
-DEC-287). NOW is the clock the sweep and the holds read, so a test states it. A
+are decided, by the activations river sent and their deadlines
+\(RELEASE-HELD-WINDOWS). Each claim whose window is adopted is removed and its
+callback called once, guarded, however the rest ends: a window adopted before a
+later one failed is still settled (design § Adoption with claims, DEC-287). NOW is the clock the sweep and the holds read, so a test states it. A
 quiet adoption (WM-QUIET-ADOPTION-P) places windows without taking the focus
 (design § Applying a restore, step 10). The flag is cleared once the loop returns,
 so a failure before or during an adoption leaves the next adoption quiet."

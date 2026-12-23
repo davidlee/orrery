@@ -13,6 +13,8 @@
                      #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
                     (#:workspace
                      #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
+                    (#:activation
+                     #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1)
                     (#:ext
                      #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1)
                     (#:vp

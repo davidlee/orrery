@@ -90,9 +90,10 @@ wp_single_pixel_buffer_manager_v1 send their destroy requests."
 
 (defun connect (display-name &rest wm-initargs)
   "Connect to DISPLAY-NAME and bind window management, layer shell when river
-offers it, and what chrome needs. Pass WM-INITARGS to the WM, which is what
-START gives its restore, hold, subscribers, and failed-restore call. Return a
-WM. If a global cannot be bound, release those bound, and the connection."
+offers it, activation when it does, and what chrome needs. Pass WM-INITARGS to
+the WM, which is what START gives its restore, hold, subscribers, and
+failed-restore call. Return a WM. If a global cannot be bound, release those
+bound, and the connection."
   (let ((display (wl-display-connect display-name))
         (bound '())
         (connected nil))
@@ -117,6 +118,11 @@ WM. If a global cannot be bound, release those bound, and the connection."
                            :axis-bindings (bind "river_axis_bindings_v1"
                                                 'river-axis-bindings-v1
                                                 :if-absent nil)
+                           ;; Optional: without it no token is minted and
+                           ;; nothing is held (stock river).
+                           :activation-manager (bind "river_activation_manager_v1"
+                                                     'river-activation-manager-v1
+                                                     :if-absent nil)
                            ;; Optional: without it river closes layer
                            ;; surfaces, and orrery still runs.
                            :layer-shell (bind "river_layer_shell_v1"
@@ -184,6 +190,7 @@ and the ticker ends."
                                                        (wm-layer-shell wm)
                                                        (wm-workspace-manager wm)
                                                        (wm-axis-bindings wm)
+                                                       (wm-activation-manager wm)
                                                        (wm-xkb-bindings wm)
                                                        (wm-manager wm)))))
     (wl-display-disconnect (wm-display wm))

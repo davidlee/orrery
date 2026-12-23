@@ -14,6 +14,7 @@
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter"
                "com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1")

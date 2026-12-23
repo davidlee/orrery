@@ -139,6 +139,13 @@ each seat's keyboard."
 (defmethod river-window-v1-app-id ((proxy river-window-v1) app-id)
   (setf (window-app-id (window-of proxy)) app-id))
 
+;;; An activation is only recorded. River sends it at once, inside a manage
+;;; sequence or not, and follows it with one, which acts on it.
+
+(defmethod river-activation-manager-v1-activation-requested
+    ((proxy river-activation-manager-v1) window-proxy token)
+  (window-activation-requested *wm* (window-of window-proxy) token))
+
 ;;; The four zoom requests a client makes; they request no manage sequence, as
 ;;; river follows each with one. The fullscreen request's output hint is
 ;;; ignored: the window stays on its output.

@@ -100,6 +100,11 @@ get_pointer when capabilities gain a pointer; pointer and seat release when
 capabilities lose it or reap removes the seat; wayland-destroy at old protocol
 versions; wl_registry.bind for BIND-NAMED; and the destroyed river seat proxy.")
 
+(defparameter *activation-requests*
+  '((:add-token . activation:river-activation-manager-v1-add-token)
+    (:flush . wl:wl-display-flush))
+  "What sends a token to river, by the keyword REQUESTS-SENT records each under.")
+
 (defun signal-due-p (keyword count signals)
   "True when the COUNTth call (1-based) of KEYWORD is to signal: SIGNALS has
 KEYWORD, or (KEYWORD COUNT)."
