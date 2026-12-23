@@ -187,20 +187,51 @@ list."
 (defun destroy-chrome-surface (chrome-surface)
   "Destroy CHROME-SURFACE's node, role and viewport, then its wl_surface, then
 free every buffer it holds, current and retired, released or not: nothing can
-show them now. The viewport goes before the wl_surface it extends."
+show them now. The viewport goes before the wl_surface it extends. Each handle
+is released at most once, and the current buffer stays in its slot until its
+free returns, so a failure leaves what is not yet released for a later call."
   (releasing (node (chrome-surface-node chrome-surface)) (river-node-v1-destroy node))
   (releasing (role (chrome-surface-role chrome-surface)) (wayland-destroy role))
   (releasing (viewport (chrome-surface-viewport chrome-surface))
     (wp-viewport-destroy viewport))
   (releasing (surface (chrome-surface-surface chrome-surface)) (wl-surface-destroy surface))
-  (releasing (buffer (chrome-surface-buffer chrome-surface)) (free-buffer buffer))
+  (let ((buffer (chrome-surface-buffer chrome-surface)))
+    (when buffer
+      (free-buffer buffer)
+      (setf (chrome-surface-buffer chrome-surface) nil)))
   (loop for buffer = (first (chrome-surface-retired chrome-surface))
         while buffer
         do (free-retired chrome-surface buffer)))
 
+(defun destroy-listed-chrome (wm pick)
+  "Destroy the chrome-surfaces on WM's unmapped list that PICK, a predicate,
+accepts: a fixed snapshot of them, each in its own CALL-CONTAINED step. A
+surface leaves the list only when its destroy returns; one that fails stays,
+with the handles it has not released, is reported, and is not tried again in
+this pass: the next render or teardown finishes it."
+  (dolist (chrome-surface (remove-if-not pick (wm-unmapped wm)))
+    (call-contained "chrome surface destroy"
+                    (lambda ()
+                      (destroy-chrome-surface chrome-surface)
+                      (setf (wm-unmapped wm) (remove chrome-surface (wm-unmapped wm)))))))
+
 (defun destroy-unmapped-chrome (wm)
-  "Destroy the chrome-surfaces the last render unmapped."
-  (mapc #'destroy-chrome-surface (shiftf (wm-unmapped wm) '())))
+  "Destroy the chrome-surfaces the last render unmapped (DESTROY-LISTED-CHROME);
+one that fails stays listed for the next render."
+  (destroy-listed-chrome wm (constantly t)))
+
+(defun unlist-live-chrome (wm pick)
+  "Move the live chrome-surfaces of WM that PICK accepts onto the unmapped list,
+without unmapping them: the list cell is made first, and the list and the table
+change without interrupts, so a surface is always in one of the two."
+  (loop for key being the hash-keys of (wm-chrome wm) using (hash-value chrome-surface)
+        when (funcall pick chrome-surface)
+          do (let ((cell (list chrome-surface)))
+               (sb-sys:without-interrupts
+                 (setf (cdr cell) (wm-unmapped wm)
+                       (wm-unmapped wm) cell)
+                 ;; Removing the entry being visited is allowed during the iteration.
+                 (remhash key (wm-chrome wm))))))
 
 (defun window-chrome-p (chrome-surface window)
   "True when CHROME-SURFACE shows a ring or shadow strip of WINDOW."
@@ -211,26 +242,19 @@ show them now. The viewport goes before the wl_surface it extends."
 (defun destroy-window-chrome (wm window)
   "Destroy the ring and shadow strips of WINDOW, which river closed, live or
 unmapped, without unmapping them first: river has taken the window off screen,
-and a shadow, being its decoration, with it. Each strip leaves the live table
-or the unmapped list first."
+and a shadow, being its decoration, with it. Each live strip moves to the
+unmapped list first (UNLIST-LIVE-CHROME), then the strips are destroyed as
+DESTROY-LISTED-CHROME does."
   (flet ((strip-p (chrome-surface) (window-chrome-p chrome-surface window)))
-    (let ((chrome (wm-chrome wm)))
-      ;; Removing the entry being visited is allowed during the iteration.
-      (loop for key being the hash-keys of chrome using (hash-value chrome-surface)
-            when (strip-p chrome-surface)
-              do (remhash key chrome)
-                 (destroy-chrome-surface chrome-surface)))
-    (let ((strips (remove-if-not #'strip-p (wm-unmapped wm))))
-      (setf (wm-unmapped wm) (remove-if #'strip-p (wm-unmapped wm)))
-      (mapc #'destroy-chrome-surface strips))))
+    (unlist-live-chrome wm #'strip-p)
+    (destroy-listed-chrome wm #'strip-p)))
 
 (defun destroy-all-chrome (wm)
-  "Destroy every chrome-surface of WM, live and unmapped, with its buffers, and
-empty the live table and the unmapped list. Teardown."
-  (let ((all (chrome-surfaces wm)))
-    (clrhash (wm-chrome wm))
-    (setf (wm-unmapped wm) '())
-    (mapc #'destroy-chrome-surface all)))
+  "Destroy every chrome-surface of WM, live and unmapped, with its buffers: the
+live ones move to the unmapped list, then all are destroyed as
+DESTROY-LISTED-CHROME does. Teardown. A surface that fails stays listed."
+  (unlist-live-chrome wm (constantly t))
+  (destroy-listed-chrome wm (constantly t)))
 
 (defun release-buffer (wm proxy)
   "River released the wl_buffer PROXY. A surface's current buffer is marked
@@ -245,8 +269,8 @@ chrome-surface holds, its surface destroyed, is ignored."
              (return (free-retired chrome-surface retired)))))))
 
 ;;; Applying operations. Each operation is a function of its own, recording
-;;; last, and apply-chrome runs each under its own handler: a failure warns and
-;;; the next operation proceeds. Until emit-buffer returns, an operation owns
+;;; last, and apply-chrome runs each in its own CALL-CONTAINED step: a failure
+;;; is reported and the next operation proceeds. Until emit-buffer returns, an operation owns
 ;;; what it made, and a failure cleans that up: a create destroys the new
 ;;; surface, a draw removes its live item, then each frees the new buffer. When
 ;;; emit-buffer returns, the surface owns the buffer, by slot updates that
@@ -405,19 +429,20 @@ failure the live item is removed."
   (if (eq kind :destroy) argument (chrome-item-key argument)))
 
 (defun apply-chrome (wm operations)
-  "Carry out OPERATIONS, from chrome-operations, in order, each under its own
-handler: one that fails, its cleanup included, warns and the next proceeds."
+  "Carry out OPERATIONS, from chrome-operations, in order, each in its own
+CALL-CONTAINED step, its cleanup included: one that fails is reported, naming
+the operation and the kind of its key, and the next proceeds."
   (dolist (operation operations)
     (destructuring-bind (kind argument) operation
-      (handler-case
-          (ecase kind
-            (:destroy (remove-chrome wm argument))
-            (:create (create-chrome wm argument))
-            (:move (move-chrome wm argument))
-            (:draw (draw-chrome wm argument)))
-        (error (condition)
-          (warn "orrery: chrome operation ~S on ~S failed: ~A"
-                kind (operation-key kind argument) condition))))))
+      (call-contained
+       (format nil "chrome operation ~S on ~S" kind
+               (chrome-key-kind (operation-key kind argument)))
+       (lambda ()
+         (ecase kind
+           (:destroy (remove-chrome wm argument))
+           (:create (create-chrome wm argument))
+           (:move (move-chrome wm argument))
+           (:draw (draw-chrome wm argument))))))))
 
 (defun raise-chrome (wm key)
   "Put the live chrome surface of KEY on top, above every node raised before

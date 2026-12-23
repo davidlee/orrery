@@ -987,8 +987,7 @@ buffer (not null), and after it a wl_surface.commit on SURFACE."
   (armed nil)                           ; (name point operation kind), or nil
   (fired '())                           ; names of the faults fired, newest first
   (unsettled nil)                       ; a fault fired in the apply-chrome under way
-  (keys-after '())                      ; (name . live keys after its apply-chrome)
-  (warnings '()))                       ; texts of apply-chrome's warnings, newest first
+  (keys-after '()))                     ; (name . live keys after its apply-chrome)
 
 (defvar *fault-kit* nil
   "The installed fault kit, or NIL. Set globally, not bound: the WM thread
@@ -1062,18 +1061,12 @@ SURFACE-OF gives the mark's wl_surface from them."
                 (:after (multiple-value-prog1 (apply original arguments) (fault)))))))))
 
 (defun settling-swap ()
-  "apply-chrome wrapped to record and muffle each warning it signals and, once
-it ends however it ends, the live table's keys if a fault fired in it."
+  "apply-chrome wrapped to record, once it ends however it ends, the live
+table's keys if a fault fired in it."
   (let ((original (fdefinition 'apply-chrome)))
     (cons 'apply-chrome
           (lambda (wm operations)
-            (unwind-protect
-                 (handler-bind ((warning (lambda (condition)
-                                           (let ((text (princ-to-string condition)))
-                                             (in-fault-kit (lambda (kit)
-                                                             (push text (fault-kit-warnings kit)))))
-                                           (muffle-warning condition))))
-                   (funcall original wm operations))
+            (unwind-protect (funcall original wm operations)
               (let ((keys (loop for key being the hash-keys of (wm-chrome wm) collect key)))
                 (in-fault-kit (lambda (kit)
                                 (let ((name (shiftf (fault-kit-unsettled kit) nil)))
@@ -1110,45 +1103,38 @@ observer, so the attach it wraps is the observer's."
   "How many times the fault NAME fired."
   (in-fault-kit (lambda (kit) (count name (fault-kit-fired kit)))))
 
-(defun chrome-warnings ()
-  "The texts of the warnings apply-chrome signalled, oldest first."
-  (in-fault-kit (lambda (kit) (reverse (fault-kit-warnings kit)))))
-
 (defun keys-after-fault (name)
   "(NAME . KEYS): the live table's keys once the apply-chrome the fault NAME
 fired in ended; nil if none did."
   (in-fault-kit (lambda (kit) (assoc name (fault-kit-keys-after kit)))))
 
-(defun check-fault-contained (name warnings skipped)
-  "Check what the test thread sees of the fault NAME, armed after apply-chrome
-had warned WARNINGS times and the WM thread had skipped SKIPPED errors: it
-fired once; apply-chrome warned once more; the live table lacked the item's key
-when that apply-chrome ended; no error escaped render; the WM is connected."
+(defun check-fault-contained (name contained skipped)
+  "Check what the test thread sees of the fault NAME, armed after the WM thread
+had contained CONTAINED failures and skipped SKIPPED errors: it fired once;
+apply-chrome's containment stopped one more; the live table lacked the item's
+key when that apply-chrome ended; no error escaped render (nothing more was
+skipped); the WM is connected."
   (let ((key (fifth (fault-mark name (observed-requests))))
-        (after (keys-after-fault name))
-        (escaped (nthcdr skipped (skipped-errors))))
+        (after (keys-after-fault name)))
     (is (= 1 (fault-count name)) "fault ~S fired ~D times, not once" name (fault-count name))
-    (let ((operation (format nil "~S" (fourth (fault-mark name (observed-requests)))))
-          (text (or (nth warnings (chrome-warnings)) "")))
-      (is (search operation text)
-          "fault ~S: the warning does not name the operation ~A: ~A" name operation text))
-    (is (= (1+ warnings) (length (chrome-warnings)))
-        "fault ~S: apply-chrome warned ~D times, not once: ~S"
-        name (- (length (chrome-warnings)) warnings) (nthcdr warnings (chrome-warnings)))
+    (is (= (1+ contained) (length (contained-errors)))
+        "fault ~S: ~D failures contained, not one: ~S"
+        name (- (length (contained-errors)) contained) (nthcdr contained (contained-errors)))
     (is-true after "fault ~S: no apply-chrome ended after it fired" name)
     (is (not (member key (rest after) :test #'equal))
         "fault ~S: the live table still held ~S" name key)
-    (is (null escaped) "fault ~S: errors escaped render: ~{~A~^; ~}" name escaped)
+    (is (= skipped (length (skipped-errors)))
+        "fault ~S: errors escaped render: ~{~A~^; ~}" name (nthcdr skipped (skipped-errors)))
     (is-true (wm-alive-p) "fault ~S: river ended the session" name)))
 
 (defun inject (name point action &key operation kind)
   "Arm the fault NAME (ARM-FAULT with POINT, OPERATION, KIND), call ACTION,
 which causes the render it fires in, and check it was contained."
-  (let ((warnings (length (chrome-warnings)))
+  (let ((contained (length (contained-errors)))
         (skipped (length (skipped-errors))))
     (arm-fault name point :operation operation :kind kind)
     (funcall action)
-    (check-fault-contained name warnings skipped)))
+    (check-fault-contained name contained skipped)))
 
 (defparameter *chrome-faults* '(:prepare :create-attach :ring-redraw-attach :bar-redraw-record)
   "The faults CHROME-FAILURES-ARE-CONTAINED injects, in order.")
@@ -1161,7 +1147,7 @@ create (the next render recreates the item the first fault removed); after the
 attach in a ring strip's redraw (focus moving to the visible side-by-side
 window A, leaving the active tab C in place); in record-chrome on the tab bar's
 redraw (focus returning to that still-active tab, redrawing the bar), after the
-commit. Each is contained: one warning, the item absent, the session alive,
+commit. Each is contained: one contained failure, the item absent, the session alive,
 every object the failed operation made destroyed (wl-buffer-destroy, and
 wl-surface-destroy with the role), in the render or the next as the side of the
 commit decides. orrery requests no

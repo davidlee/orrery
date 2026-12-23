@@ -848,6 +848,12 @@ nothing."
     (:top (send-operation wm operation))
     (:raise-chrome (raise-chrome wm (second operation)))))
 
+(defun send-raise-operations (wm operations)
+  "Send each of OPERATIONS, from raise-operations, as its own CALL-CONTAINED
+step: one raise that fails is reported and the next still goes, :top included."
+  (dolist (operation operations)
+    (call-contained "raise" (lambda () (send-raise-operation wm operation)))))
+
 ;;; Render sequence: rendering state.
 
 ;; What a cell shows and where it is stored are defined in embeds.lisp, and where a
@@ -1089,5 +1095,4 @@ Records the layers drawn in RENDERED-LAYERS."
       (let* ((parts (tier-chrome wm tiers window cell))
              (chrome (loop for its-parts in parts append (joined-chrome its-parts))))
         (apply-chrome wm (chrome-operations (live-chrome-items wm) chrome))
-        (dolist (operation (raise-operations tiers parts window cell))
-          (send-raise-operation wm operation))))))
+        (send-raise-operations wm (raise-operations tiers parts window cell))))))

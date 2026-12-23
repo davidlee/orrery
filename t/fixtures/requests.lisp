@@ -235,11 +235,21 @@ its proxy's, the :show, :hide and :clip ones, and its node's, the :position and
                          (eq node (second request))))
                    requests)))
 
+(defun record-names-p (kind calls fragments)
+  "True when the first KIND record of CALLS has a text containing each of
+FRAGMENTS."
+  (let ((text (second (first (calls-named kind calls)))))
+    (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
+
 (defun warning-names-p (calls &rest fragments)
   "True when the one warning of CALLS contains each of FRAGMENTS: the operation
 kind and the key it failed on."
-  (let ((text (second (first (calls-named :warning calls)))))
-    (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
+  (record-names-p :warning calls fragments))
+
+(defun contained-names-p (calls &rest fragments)
+  "True when the label of the one failure CALLS record as contained contains
+each of FRAGMENTS: the operation kind and the kind of the key it failed on."
+  (record-names-p :contained calls fragments))
 
 (defun quiet-p (calls)
   "True when CALLS holds no report of a failure: no warning recorded, no

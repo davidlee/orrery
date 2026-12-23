@@ -577,10 +577,10 @@ of ROLE, then the commit, in a row."
     (and i j (< i j))))
 
 (defun contained-p (calls)
-  "True when CALLS hold one warning, no escaped error and no request for a
-render: a failed item is absent until the next render, which something else
-causes."
-  (and (= 1 (length (calls-named :warning calls)))
+  "True when CALLS hold one contained failure, no escaped error and no request
+for a render: a failed item is absent until the next render, which something
+else causes."
+  (and (= 1 (length (calls-named :contained calls)))
        (null (calls-named :error calls))
        (null (calls-named :manage-dirty calls))))
 
@@ -626,8 +626,8 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
     (is (null (wm-unmapped wm)))
     (is (not (fd-open-p (made-fd calls))) "the descriptor was closed")
     (is (contained-p calls) "calls were ~S" calls)
-    (is (warning-names-p calls ":CREATE" (format nil "~S" (chrome-key-kind (chrome-item-key item))))
-        "the warning names the operation and key: ~S" (calls-named :warning calls))))
+    (is (contained-names-p calls ":CREATE" (format nil "~S" (chrome-key-kind (chrome-item-key item))))
+        "the report names the operation and key kind: ~S" (calls-named :contained calls))))
 
 (test create-failing-before-the-commit-destroys-a-ring-strip-then-its-buffer
   (check-create-failing-before-the-commit (ring-item (make-window :window-proxy :window-node))
@@ -813,8 +813,8 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
            (is (not (buffer-cleared-p old)))
            (is (not (fd-open-p (made-fd calls))) "the new descriptor was closed")
            (is (contained-p calls) "calls were ~S" calls)
-           (is (warning-names-p calls ":DRAW" ":BAR")
-               "the warning names the operation and key: ~S" (calls-named :warning calls)))
+           (is (contained-names-p calls ":DRAW" ":BAR")
+               "the report names the operation and key kind: ~S" (calls-named :contained calls)))
       (release-real-buffers old))))
 
 (test draw-whose-prepare-fails-removes-the-live-item-and-frees-only-its-own-pool
@@ -1038,6 +1038,112 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
              (is (buffer-cleared-p buffer))
              (is (not (fd-open-p fd)))))
       (release-real-buffers buffer))))
+
+;;; A chrome surface that fails to destroy keeps what it has not released and
+;;; stays listed; the others are still destroyed (SL-051 PHASE-02, DEC-448).
+
+(defun listed-surface (name &key (role (make-instance 'rwm:river-decoration-v1)) item)
+  "A chrome-surface of wl_surface NAME holding ROLE and a stand-in buffer named
+after NAME, for the destroy loop's tests."
+  (make-chrome-surface :surface name :role role :buffer (a-buffer name) :item item))
+
+(defun destroyed-handles (calls)
+  "The handle each destroy request of CALLS names, in order."
+  (mapcar #'second (destroyed calls)))
+
+(defun destroy-pass (wm &key signals (destroy #'orrery.wm::destroy-unmapped-chrome))
+  "The calls one DESTROY of WM makes with the applier's requests recorded,
+SIGNALS as REQUESTS-SENT takes them."
+  (requests-sent *applier-functions* (lambda () (funcall destroy wm)) :signals signals))
+
+(test a-surface-whose-destroy-fails-stays-listed-and-the-others-are-destroyed
+  (let* ((wm (chrome-test-wm))
+         (surfaces (mapcar #'listed-surface '(:a :b :c)))
+         (failing (second surfaces))
+         (role (chrome-surface-role failing)))
+    (setf (wm-unmapped wm) (copy-list surfaces))
+    (let ((first-pass (destroy-pass wm :signals '((:destroy-decoration 2)))))
+      (is (equal (list failing) (wm-unmapped wm)) "only the failing surface stays")
+      (is (= 1 (length (contained-in first-pass))) "calls were ~S" first-pass)
+      (is (equal (list (chrome-surface-buffer (first surfaces))
+                       (chrome-surface-buffer (third surfaces)))
+                 (list nil nil))
+          "the others' buffers were freed")
+      (is (equal (list :b (list :b :proxy)) (list (chrome-surface-surface failing)
+                                                 (buffer-proxy (chrome-surface-buffer failing))))
+          "the failing surface keeps its wl_surface and buffer")
+      (let ((second-pass (destroy-pass wm)))
+        (is (null (wm-unmapped wm)) "a later render finishes it")
+        (is (quiet-p second-pass))
+        (let ((handles (destroyed-handles (append first-pass second-pass))))
+          (is (= (length handles) (length (remove-duplicates handles :test #'equal)))
+              "a handle was released twice: ~S" handles)
+          (is (member role handles) "the failed role's destroy was attempted"))))))
+
+(test a-free-failing-after-the-wl-buffer-keeps-the-buffer-for-the-next-pass
+  (let* ((wm (chrome-test-wm))
+         (chrome (listed-surface :a))
+         (buffer (chrome-surface-buffer chrome)))
+    (push chrome (wm-unmapped wm))
+    (let ((first-pass (destroy-pass wm :signals '((:destroy-pool 1)))))
+      (is (equal (list chrome) (wm-unmapped wm)))
+      (is (eq buffer (chrome-surface-buffer chrome)) "the buffer stays in its slot")
+      (is (and (null (buffer-proxy buffer)) (null (buffer-pool buffer))
+               (buffer-pointer buffer) (buffer-fd buffer))
+          "the wl_buffer and the pool were attempted, the mapping and fd are left")
+      (is (equal '(:destroy-pool) (kinds (calls-named :destroy-pool first-pass))))
+      (let ((second-pass (destroy-pass wm)))
+        (is (null (wm-unmapped wm)))
+        (is (buffer-cleared-p buffer))
+        (is (equal '(:munmap :close) (kinds second-pass))
+            "only the mapping and the fd remained: ~S" second-pass)
+        (is (null (chrome-surface-buffer chrome)))))))
+
+(test a-closed-windows-failing-strip-moves-to-unmapped-and-is-not-live-or-raiseable
+  (let* ((window (make-window :window-proxy :window-node))
+         (key (list :ring window :top))
+         (item (ring-item window)))
+    (multiple-value-bind (wm chrome)
+        (wm-with-chrome :key key :item item :current (a-buffer)
+                        :role (make-instance 'rwm:river-shell-surface-v1) :node :node)
+      (let ((calls (destroy-pass wm :signals '(:destroy-shell-surface)
+                                    :destroy (lambda (wm)
+                                               (orrery.wm::destroy-window-chrome wm window)))))
+        (is (= 1 (length (contained-in calls))) "calls were ~S" calls)
+        (is (zerop (hash-table-count (wm-chrome wm))) "the strip is still live")
+        (is (equal (list chrome) (wm-unmapped wm)) "the strip is in neither place")
+        (is (null (requests-sent *render-requests*
+                                 (lambda () (orrery.wm::raise-chrome wm key))))
+            "a strip that failed to destroy was raised")))))
+
+(test teardown-keeps-a-surface-whose-destroy-fails-listed
+  (multiple-value-bind (wm live) (wm-with-chrome :current (a-buffer :live)
+                                                 :role (make-instance 'rwm:river-decoration-v1))
+    (declare (ignore live))
+    (let ((unmapped (listed-surface :b)))
+      (push unmapped (wm-unmapped wm))
+      (let ((calls (destroy-pass wm :signals '((:destroy-decoration 2))
+                                    :destroy #'orrery.wm::destroy-all-chrome)))
+        (is (= 1 (length (contained-in calls))) "calls were ~S" calls)
+        (is (equal (list unmapped) (wm-unmapped wm)))
+        (is (zerop (hash-table-count (wm-chrome wm))))))))
+
+(test a-failing-raise-does-not-stop-the-next-one-the-top-raise-included
+  (let ((wm (chrome-test-wm))
+        (window (make-window :window-proxy :window-node)))
+    (setf (gethash '(:bar 1) (wm-chrome wm)) (make-chrome-surface :node :bar-1)
+          (gethash '(:bar 2) (wm-chrome wm)) (make-chrome-surface :node :bar-2))
+    (let ((calls (requests-sent
+                  *render-requests*
+                  (lambda ()
+                    (orrery.wm::send-raise-operations
+                     wm (list '(:raise-chrome (:bar 1)) (list :top window)
+                              '(:raise-chrome (:bar 2)))))
+                  :signals '((:place-top 1) (:place-top 2)))))
+      (is (equal '(:bar-1 :window-node :bar-2) (placed-on-top calls))
+          "every raise was attempted: ~S" calls)
+      (is (= 2 (length (contained-in calls))) "calls were ~S" calls)
+      (is (null (calls-named :error calls))))))
 
 ;;; Other operations proceed
 
