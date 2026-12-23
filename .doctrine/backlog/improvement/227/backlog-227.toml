@@ -22,5 +22,10 @@ after    = []                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
 
 [[relation]]
+label = "references"
+role = "concerns"
+target = "SL-051"
+
+[[relation]]
 label = "related"
 target = "DEC-447"
