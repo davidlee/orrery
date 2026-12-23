@@ -15,3 +15,8 @@ Claim settlement and hold release/retry key on the claim's placement having happ
 A held window is an orphan, so `@ID` can edit its attributes before release. If writing the claim's attributes at release is refused under DEC-172's bounds, release reports a warning, places the window untagged and settles the claim. ADR-006's rollback already accepts this degradation, and release always finishes. DEC-172's merge contract is unchanged.
 
 The hold timer calls `send-manage-request`, which moves with its helper `send` from `orrery.session` down to `orrery.wm`. The WM layer already owns the gate, the display and `send-manage-dirty`. No wake slot is added. The stranded-stop fixture's `encapsulate` follows the function.
+
+
+## Amendment 2026-12-24 (SL-052 reviewing, RV-296 F-7; user 'yes')
+
+`add-window-claim` keeps `context` as a required positional argument; `box` and the new slots (`attributes`, `token`, `token-expiry`, `hold-app-ids`) are keywords. This replaces "takes context, box and the new slots by keyword" in the consequences above.

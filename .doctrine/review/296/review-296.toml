@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "Cold-reader design pass over SL-052 design.md sec-01 through sec-07, current scope, DEC-451/452/453/455/456/457/458, applicable boot governance and the cited attribute/designator and transaction contracts. Checked cross-section naming, representations, signatures, adoption/hold/release order, verification and scope consistency. Did not inspect RV-295 or notes.md, code, or plan-level choices. Nine findings recorded; disposition is for the responder."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independent repair readback of the rematerialised design and current scope/DEC-453. Replayed all nine original inconsistencies: F-1 through F-6 and F-8/F-9 verified at design level. F-7 contested because accepted DEC-453 retains the keyword-context consequence pending the user-authorised amendment. No code or runtime tests examined."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Normalize the app-id hint before constructing the claim"
 detail = 'sec-05 design.md:949 accepts NIL, a string or a proper list of strings for :app-id, then :977 passes app-id directly as :hold-app-ids. sec-04 :501 and :532-535 require a list of copied strings, and :561-566 tests membership in that list. A valid call (spawn command :app-id "foot") can therefore pass validation and launch irreversibly, then reach a list-only claim constructor or membership test with a string. Specify the canonical NIL/list-of-strings representation and normalize before launch; the constructor and hold predicate must agree.'
@@ -39,9 +44,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed (sec-05 :949 vs :977, sec-04 :534). sec-05 Validate now normalises app-id to NIL or a list, a string becoming a one-element list, before anything changes; Claim step passes the normalised list as :hold-app-ids. Constructor and hold test see one representation."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified design-level repair. sec-05:959-966 normalises the valid string foot to a singleton list before launch; :990-995 passes the normalised list to the list-only copy and membership contract in sec-04:532-535, :561-566."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Scope promises a placement option that the design explicitly excludes"
 detail = "SL-052 User Impact says the window is placed as any new window is unless the spawn asks for a placement, as a pad launch does. But scope item 5 and Non-Goals explicitly exclude spawn placement keywords; design sec-01 :16-18 and sec-05 :976, :999 always use the spawn-time context, with no box or context keyword. If the context changes before recognition, the outcome also differs from ordinary new-window placement. Align User Impact with the actual fixed placement policy and preserve pads as a distinct caller."
@@ -58,9 +68,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. slice-052.md User Impact now states the fixed policy, mirroring sec-01: recognised window to the spawn-time context, focus only if still current; unrecognised placed as any new window, untagged; spawn takes no placement keywords; pad launch keeps its own placement."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified current SL-052 User Impact explicitly distinguishes recognised spawn-time context and unmatched normal placement, excludes spawn placement keywords and preserves pad placement. Agrees with design sec-01 and sec-05."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Attribute operator table has two incompatible value contracts"
 detail = 'sec-06 design.md:1067-1074 defines the fixed operator table as (("=" . :equal)) and the parsed form carries OP; :1098-1107 says the operator table maps = to function #\x27string= and the resolver passes that as TEST. :1109 then says adding an operator adds a matching clause, while the shared attribute-matches-p specification is generic over TEST. A cold implementation can pass :equal as a function designator, changing or breaking command resolution, or add a second mapping with no specified owner. State one representation of OP, one operator-to-test mapping, and use it consistently in the declaration, parser, matcher and resolver.'
@@ -77,9 +92,14 @@ role = "responder"
 disposition = "fix-now"
 response = """Confirmed. sec-06: table is (("=" . string=)), naming each operator's test; the parsed designator carries the operator string; the resolver looks the test up and passes it as TEST; a new operator adds one table entry and no clause."""
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified sec-06:1085-1087 table contains the STRING= function designator; :1121-1128 explicitly carries the operator string in the parse result and resolves the test via this same table, which attribute-matches-p passes to FUNCALL. No extra operator clause."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Release-step test contract names an input removed from hold-outcome"
 detail = "sec-04 design.md:623-638 splits activation binding from placement. The pure hold-outcome signature at :643-647 has deadline, now, closed-p, placed-p, bound-claim and holding-p, and the only token-related input is a previously bound claim. But the test inventory at :834-835 still asks for hold-outcome over each input including activation separately from bound claim. A cold implementer could reintroduce an activation argument or test a branch that no longer exists. Test activation handling through the binding pass and enumerate only the actual pure decision inputs under hold-outcome."
@@ -96,9 +116,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-04 test inventory: activation removed from hold-outcome inputs; a separate bind-pass test item added (first live claim binds, every activation dropped, attached/closed window binds none, plus the F-6 expiry boundary)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified sec-04:648-652 pure signature and :841-847 test inventory agree. Activation matching is now witnessed at the binding pass, separately from bound-claim input."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Adoption pseudocode loses the minimise cleanup on timer-arm failure"
 detail = "sec-04 design.md:605-610 requires clearing minimise-requested after placement or a dropped hold. At :687-692 the adoption loop decides to hold, greets, then branches on that decision; only the else arm clears minimise-requested. At :701-703 hold-window can fail arming and place the window normally instead, meaning the loop took the hold arm although no hold exists and placement succeeded. Explicitly make the cleanup depend on the actual successful hold outcome (or specify the cleanup inside hold-window fallback), retaining the marks until placement. Include the minimise flag in the timer-arm-failure test."
@@ -115,9 +140,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-04: hold-window returns true only when held; on arm failure it warns, places normally with adoption-marks and returns NIL; the loop clears minimise-requested unless held. Test added: arm failure gives one warning, normal placement, no entry, minimise honoured, flag cleared."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified original arm-failure path: sec-04:706-710 fallback places with adoption marks and returns NIL; :695-697 branch clears minimise after the actual failed hold rather than the intent to hold; :848-850 explicitly witnesses honouring and clearing minimise with no entry."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The token acceptance cutoff differs between scope and binding pass"
 detail = "SL-052 Scope item 4 says a claim token counts only until the earlier of its deadline and token TTL. sec-04 design.md:616-621 makes the processing manage sequence the cutoff, sweeps expired claims and gives an activation precedence over the hold deadline; :626-630 binds any unmatched, not-abandoned claim with that token, with no token-expiry test. sec-05 :955-959 deliberately computes a conservative local expiry before sending add_token. A river-valid activation forwarded just before its actual expiry may be processed after the earlier local expiry (with a long-lived claim); the scope reading rejects it and the binding pass accepts it. State explicitly whether token-expiry bounds only waiting, or also acceptance of an already received valid activation, then align scope, design and a boundary test. DEC-458 specifies expiry of waiting; this finding asks for coherent wording, not reopening that decision."
@@ -134,6 +164,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed; the scope wording was the overclaim (written this session). DEC-458 bounds waiting. sec-04 now says token-expiry bounds only how long a hold waits; a forwarded activation carries a token river accepted, so the bind pass does not test token-expiry. Scope item 4 now says a hold waits no longer than min(deadline, TTL). Boundary test added to the bind-pass item."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified scope item 4 explicitly bounds waiting, and sec-04:617-626 states the bind pass accepts a river-valid token after conservative local expiry if the claim and hold remain; :843-847 includes live-claim cross-expiry case. Sweep still discards expired claims."
+
 [[finding]]
 id = "F-7"
 status = "answered"
@@ -141,7 +176,7 @@ severity = "minor"
 title = "DEC-453 and sec-04 disagree on the claim constructor signature"
 detail = "DEC-453 consequences specifies that add-window-claim takes context, box and the new slots by keyword. sec-04 design.md:517-523 explicitly makes context a required positional argument, and :538-540 migrates only box to a keyword. sec-05 :973-978 describes the same caller without showing context syntax. Required context is compatible with either calling convention, but the two authoritative prescriptions give implementers different call sites. Align the constructor contract (including the DEC consequence or its amendment) with the intended minimal migration."
 disposition = "fix-now"
-response = "Confirmed. sec-04's positional required context is intended (context stays required; minimal migration moves only box to a keyword). Repair is to DEC-453's consequence, by dated amendment: context stays positional and required; box and the new slots by keyword. Amendment drafted, pending user assent before it is recorded."
+response = "DEC-453 amendment recorded on user assent ('yes', 2026-12-24): context stays positional and required; box and the new slots are keywords; replaces the consequence's context-by-keyword wording. sec-04 unchanged."
 
 [[finding.turn]]
 act = "raise"
@@ -153,9 +188,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-04's positional required context is intended (context stays required; minimal migration moves only box to a keyword). Repair is to DEC-453's consequence, by dated amendment: context stays positional and required; box and the new slots by keyword. Amendment drafted, pending user assent before it is recorded."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The intended repair is adequate in principle, but not yet recorded. Current doctrine show DEC-453 still says add-window-claim takes context, box and the new slots by keyword, with no later amendment qualifying this; design sec-04:517-523 still has positional context. The original contradiction therefore persists in governing artifacts. Await the user assent and recorded dated amendment; then I can verify F-7. This is a pending authorisation, not a new objection to the positional signature."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "DEC-453 amendment recorded on user assent ('yes', 2026-12-24): context stays positional and required; box and the new slots are keywords; replaces the consequence's context-by-keyword wording. sec-04 unchanged."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Config migration acceptance specifies a different interface from the migration example"
 detail = "sec-06 design.md:1157-1168 migrates go-to-zmx-session using windows-with-attribute, and DEC-456 consequences explicitly permits the designator or helper. But sec-07 :1288-1291 makes acceptance depend on go-to-zmx-session using the designator instead of jq; sec-01 :104-105 and SL-052 item 6 also describe migration to the designator. Following sec-06 exactly can fail the literal VH check. Align the scope and acceptance wording with either allowed interface, or make the migration example use the chosen interface."
@@ -172,9 +218,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-06's helper is the right interface for Lisp config (DEC-456 permits either). sec-01 in-scope list and sec-07 VH now say go-to-zmx-session finds its window by attribute (windows-with-attribute) instead of jq. Scope item 6 never named the designator; unchanged."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified sec-01:104-105, sec-06:1177-1185, and sec-07:1306-1309 consistently name windows-with-attribute for config migration. Current scope item 6 is compatible and DEC-456 permits this helper."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Default durations do not always make the activation wait the limiting deadline"
 detail = "sec-04 design.md:581-585 correctly defines the hold deadline using the remaining effective lifetime of pending claims. :592-593 then says that with the default 0.5 s wait, 10 s claim lifetime and 30 s TTL, the wait always decides. A window arriving 9.9 s into the sole claim receives a hold of about 0.1 s under the formula, despite all defaults. Qualify the arithmetic example with time remaining, as the staggered and short-lifetime tests at :850-852 already imply."
@@ -190,6 +241,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Confirmed. sec-04: with the defaults, the wait decides for any window that arrives at least 0.5 s before its holding claims end."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified sec-04:581-594 now qualifies the example by at least 0.5 s remaining, so arrival 9.9 s into a default 10 s claim no longer implies the full wait."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
