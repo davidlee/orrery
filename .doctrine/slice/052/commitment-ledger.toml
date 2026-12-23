@@ -1,0 +1,3995 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "3608dc1252f0"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "ff5e5499047a"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "c2cfa48573ef"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "530ba7910be8"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "8dcfe2cb2fdd"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "965658d8b533"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "ba1580edcf7c"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A config function or binding can start a program and give the window it opens
+attributes in the same call:
+
+```lisp
+(spawn "emacsclient -c -e '(dired \"~/dev/acme\")'"
+       :attributes '(("project" . "acme")))'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-3"]
+how = "spawn with any keyword claims the window; :attributes is the claim patch"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+When orrery recognises the window as the spawn's, it writes the attributes
+before it places the window.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "admit-claimed-window writes the attributes before placing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A window rule could read them at placement,
+though this slice adds no rules.'''
+satisfied_by = []
+how = "non-goal: no window rules; attributes present at placement (3.3) so rules can read them later"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A recognised window goes to the context that
+was current when the spawn ran, and takes focus only if that context is still
+current.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-07/EX-3"]
+how = "claim places into its context, focus only if current; spawn claim context is the current context"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A window orrery does not recognise in time is placed as any new
+window is, untagged.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "deadline or no-holding-claim release places normally; untagged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Later, a command or a script names the window by
+attribute, not by a title guess or an id it never learned:
+
+```
+orrery focus-window 'project=acme''''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "the window parameter type resolves KEY=VALUE for every window-taking command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+With no keywords, `spawn` behaves exactly as today.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "no keyword supplied runs today body unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+The spawn puts a token in the child's environment as
+`XDG_ACTIVATION_TOKEN`.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "launch environment gains XDG_ACTIVATION_TOKEN when there is a token"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+River drops window
+activations today, so the user's river fork gains a small extension that
+forwards them to the window manager (WM).'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork extension forwards activations; fork test covers forwarding"
+verdict = "deferred"
+note = "no note in extraction; row is fork context; river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+orrery mints the token and gives it to
+river before the launch.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-3"]
+how = "MINT-ACTIVATION-TOKEN sends add_token and flushes; spawn mints before the launch"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+The fork
+passes the activation, with the WM's own window object, back to orrery, which
+matches it to the spawn's claim.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
+how = "river method hands the window to WINDOW-ACTIVATION-REQUESTED; bind pass matches token to claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+1. **The river fork gains `river_activation_v1`** (DEC-452, DEC-458). It
+   takes tokens from the WM, expires them, and forwards every window
+   activation to the WM.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork protocol, token expiry, forwarding; fork test covers them"
+verdict = "deferred"
+note = "no note in extraction; row is fork summary; river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+2. **A window records its pid** (DEC-457). A pure descent test decides
+   whether a window's process descends from a spawned process.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "window pid slot and pure descent test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+3. **A window claim separates recognising a window from placing it**
+   (DEC-453). A claim names where its window goes and floats it only when it
+   carries a box. It can carry attributes and a token, and it can hold new
+   windows hidden until the token arrives.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-04/EX-4"]
+how = "claim with optional box, attributes and token; adopt-new-windows holds windows"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+4. **Recognition** (DEC-451). At adoption, the claim tests a window with the
+   caller's `:match` predicate if one was given, and otherwise with pid
+   descent.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "predicate is match, else pid descent through PROC-PARENT"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+A window that fails the test is held, as an orphan, while a
+   token claim it could belong to is pending: one whose token river can
+   still accept and whose app-id hint, if any, the window satisfies. The hold
+   ends when the token arrives or `*activation-wait*` (0.5 s) passes. On
+   stock river there are no tokens, so nothing is held.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-05/EX-3"]
+how = "holding-claim rule, *activation-wait*, hold in the adoption loop; no token without the extension so nothing is held"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+5. **`spawn` takes keywords** (DEC-455): `attributes`, `match`, `app-id`,
+   `lifetime`. With any of them, it runs in one call on the WM thread: it
+   registers the token and flushes before the launch, then installs the
+   claim, which knows the launched pid, before any window can be adopted.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+how = "supplied-p keywords; one CALL-IN-WM; token minted and flushed before launch; claim installed after"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+6. **A window argument accepts `KEY=VALUE`** (DEC-456). It names the one
+   window whose attribute matches, or it is refused.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "attribute designator resolves to one window or is refused"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-019"
+kind = "implicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+Pads keep their behaviour. A pad's claim keeps its box, app-id matching, no
+token and no hold.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-1"]
+how = "pads pass the box by keyword and behave as before; a holding claim needs a token, pads have none"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- The river fork extension, its tests and the re-pin of `flake.nix`.
+- The window's pid, descent and the `/proc` parent lookup.
+- Claims with optional placement, attributes, a token and held windows.
+- `spawn`'s keywords.
+- The attribute designator and `windows-with-attribute`.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-1", "PHASE-03/EX-1", "PHASE-07/EX-1", "PHASE-02/EX-4"]
+how = "scope list items map to their phases; river fork item delivered outside the repo (PHASE-08/EN-2), re-pin done a3db884e"
+verdict = "proportionate"
+note = "composite scope row; fork and re-pin items: evidence fork test at PHASE-08/EN-2, pin checked at PHASE-01/EN-1"
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Migrating `config/projects.lisp:329`, which finds a zmx window with `jq`
+  over titles, to finding it by attribute with `windows-with-attribute`.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-02/EX-4"]
+how = "config migration finds the window with WINDOWS-WITH-ATTRIBUTE"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-022"
+kind = "implicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- Window rules (IMP-033). Attributes are present at placement, so rules can
+  read them later.
+- Urgency (IMP-078). The extension unblocks it: a foreign token's activation
+  is a window asking for attention.
+- Pads using tokens or holds, and placement keywords on `spawn`.
+- Windows that send no token and do not descend from the spawn (some
+  single-instance servers). They need `:match`.
+- Activation through Xwayland, and X11 urgency.
+- Matching operators other than `=`.'''
+satisfied_by = []
+how = "out-of-scope list: nothing built"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| ADR-002 | Claims, holds and attributes are WM-thread state. A hold's timer only requests a manage sequence. A spawn with keywords runs on the WM thread. |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-5", "PHASE-07/EX-2"]
+how = "holds and claims are WM-thread state; timer only calls SEND-MANAGE-REQUEST; spawn with keywords on the WM thread"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| ADR-003 | Descent, the hold release decision and designator parsing are pure. `/proc` and river requests are thin appliers. |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-1", "PHASE-04/EX-3", "PHASE-01/EX-3"]
+how = "descent, HOLD-OUTCOME and designator parsing are pure; PROC-PARENT is the thin edge"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| ADR-006 | A spawn inside a failing command keeps its process and loses its claim. The window then arrives untagged, which is accepted and documented. |'''
+satisfied_by = ["PHASE-07/EX-4", "PHASE-07/EX-1"]
+how = "spawn then fail keeps launch, loses claim; docstring states the consequence"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-287 | The claim this slice generalises. It is amended at reconcile: matching may follow adoption, and a match floats the window only when the claim has a box. Its oldest-first matching, lifetime and settle order stay.'''
+satisfied_by = []
+how = "DEC-287 amendment"
+verdict = "deferred"
+note = "reconcile (revisions); oldest-first, lifetime and settle order kept by PHASE-03/EX-4"
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-172 | Claim attributes are validated when the claim is made. A held window's record can still change before release, so a refused merge at release places the window untagged, with a warning. |
+| DEC-178, DEC-119 | The designator reads the last tab-separated field and is parsed server-side by the parameter type. |
+| DEC-100, DEC-193 | The pid is per-window state, transient and not saved in restart state. |
+| DEC-223 | `:match` and the claim callback are documented arguments, not hooks. |
+| REQ-020 | External control gains targeting by attribute. |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-01/EX-2", "PHASE-07/EX-1", "PHASE-09/EX-1"]
+how = "DEC-172 claim validation and untagged-on-refusal; DEC-178/119 designator; DEC-100/193 pid transient; DEC-223 documented arguments"
+verdict = "proportionate"
+note = "composite governance table; REQ-020 amendment (and DEC-100/DEC-178 text) at reconcile (revisions)"
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| POL-001, POL-002 | Zero warnings. `*activation-wait*` gets a row in the perturbation run. |
+| STD-001 to STD-005 | Tests supply their own config, state behaviour, share helpers in `t/fixtures/`, wait on events, and use river only for what a unit test cannot show. |'''
+satisfied_by = ["PHASE-04/EX-9", "PHASE-09/EX-2", "PHASE-08/EX-1", "PHASE-04/EX-2", "PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-5", "PHASE-05/EX-6", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-4"]
+how = "POL-001 by every gate-green exit; POL-002 perturb row (4.9, 9.2); STD-001 own *activation-wait* (8.1) and no test reads default (4.2); STD-003 one helper (8.1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-02", heading = "The river fork extension" }
+quote = '''
+so the extension lives
+on the user's fork and must stay cheap to rebase for as long as the fork
+lives.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-02", heading = "The river fork extension" }
+quote = '''
+The axis-bindings patch sets the pattern: a new protocol file, a new
+module, a few lines in `build.zig` and `Server.zig`, and a headless test.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+<interface name="river_activation_manager_v1" version="1">'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test binds and exercises the global"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+Only the client that
+      is the active window manager may use it; river ignores requests from
+      any other client and sends it no events.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: non-WM client registers nothing and receives no events"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+<request name="destroy" type="destructor"/>'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: non-WM destroy honoured"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+<request name="add_token">
+      <description summary="register a token">
+        Make TOKEN a valid xdg-activation token, as if river had issued it.
+        The window manager gives it to a client it launches, for example in
+        XDG_ACTIVATION_TOKEN. River expires the token after its usual token
+        lifetime (30 seconds) if no activation uses it first.
+
+        A token can be used for one activation. The request has no effect if
+        TOKEN is empty or already valid. In particular, adding a token again
+        does not extend its lifetime.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: expiry, add twice, empty token"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+<event name="activation_requested">
+      <description summary="a window asked to be activated">
+        WINDOW sent an xdg_activation_v1.activate request with a token river
+        accepted, TOKEN. Sent whoever made the token.
+
+        The event is not sent if the window manager has no river_window_v1
+        object for WINDOW when the request is made, as before the first manage
+        sequence that includes the window. The token is used up regardless.
+
+        The event is sent at once rather than as part of a manage sequence. It
+        may arrive at any time, including while a manage or render sequence is
+        in progress. River always starts a new manage sequence after the event.
+      </description>
+      <arg name="window" type="object" interface="river_window_v1"/>
+      <arg name="token" type="string"/>
+    </event>'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: forwarding, foreign token, during-sequence activation"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+The event is not sent if the window manager has no river_window_v1
+        object for WINDOW when the request is made, as before the first manage
+        sequence that includes the window. The token is used up regardless.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+The event is sent at once rather than as part of a manage sequence. It
+        may arrive at any time, including while a manage or render sequence is
+        in progress. River always starts a new manage sequence after the event.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: activation during a manage sequence causes another one"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+A window that has no such object yet, because its first manage sequence has
+not run, gets no event: the activation is dropped, as today, and the token
+is used up, so the client cannot retry with it.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-039"
+kind = "implicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+ASM-007 records
+why this does not lose a spawn's token in practice. Clients that honour a
+token send it only after their window has mapped, and river maps a window only
+after a manage sequence has created its object.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "witness for ASM-007 is the real-client acceptance (VH-1); EVD-004 disputes it for foot"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; held until the Emacs witness at PHASE-09/VH-1; plan-time probe EVD-004"
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-02", heading = "The protocol: `river_activation_v1`" }
+quote = '''
+Seat and serial are left out. wlroots checks the serial only when the client
+names a seat (`types/wlr_xdg_activation_v1.c:112`), and a WM-registered token
+has none.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+- **The global.** `init` creates `river_activation_manager_v1` at version 1.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test binds the global"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+`Server.zig` adds the field, calls `init`, and adds the global to
+  `blocklist`, so sandboxed clients cannot bind it, as for axis bindings.
+  `build.zig` adds the protocol in the same three places as axis bindings.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+The module keeps a list of bound manager objects. Each
+  object's resource destroy callback removes it from the list. Wayland calls
+  that callback for a `destroy` request and when the client disconnects, so
+  the list never holds a dead object.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+`destroy` is honoured for every client,
+  active WM or not, as `AxisBindings.zig` and the inert window-manager
+  handler do.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: non-WM client destroy honoured"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+The *active WM client* is the client
+  of `server.wm.object` (`river/WindowManager.zig:29`), or none when that is
+  null, as between one WM leaving and the next binding. Only objects of the
+  active WM client take part: other clients' objects stay in the list, inert,
+  until they are destroyed. If the active WM client binds the manager more
+  than once, each of its objects receives every event, and `add_token` works
+  on any of them.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: non-WM inert, WM disconnect and rebind (multi-bind clause not in the test list)"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+If the object's client is not the active WM client, it does
+  nothing. If the token is empty or already valid, it does nothing either, and
+  a repeat does not extend the lifetime: wlroots accepts duplicates, so one
+  token could otherwise activate two windows. Otherwise it calls
+  `wlr_xdg_activation_v1_add_token(server.xdg_activation, token)` and hands
+  the token to a tracker that owns its expiry (below).'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: non-WM nothing, duplicate and empty token ignored, expiry"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+If registering the
+  token or setting up its tracker fails, the token is destroyed and river
+  posts a no-memory error to the WM, which disconnects it: river's usual
+  handling of a failed allocation.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+For a `.window` surface it
+  calls `ActivationManager.activationRequested(window, token_name)`. That
+  looks up the window's `object` (`river/Window.zig:161`). If that is null or
+  its client is not the active WM client, it does nothing. Otherwise it sends
+  `activation_requested` on each of that client's manager objects and, when it
+  sent at least one, calls `server.wm.dirtyWindowing()` so a manage sequence
+  follows. A WM that never bound the extension gets no extra sequence.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: forwarding, no sequence when no object, sequence after event"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+Sending at once keeps the patch to the new module plus nine lines added and
+two removed in `Server.zig` (the handler also recovers `server` from its
+listener) and three in `build.zig`.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+orrery only
+records it then and acts in the manage sequence river always sends next, so
+the cost lands on nobody.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
+how = "orrery only records the event (5.2) and acts in the next manage sequence (5.4)"
+verdict = "proportionate"
+note = "river fork: delivered at activation-3; orrery half built here; the cost-lands-on-nobody half is the fork; evidence: fork test at PHASE-08/EN-2"
+
+[[commitment]]
+id = "C-051"
+kind = "implicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+At `activation-3` it
+still says "between manage sequences"; it follows this wording at the next
+re-pin:'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-02", heading = "River side" }
+quote = '''
+// Sent at once rather than queued into Window.manageStart, which would need a
+// pending-activation field on Window and a send in manageStart. Keeping
+// Window.zig untouched keeps this fork patch small to rebase (SL-052 design,
+// "Why the event is sent at once"). The WM must therefore accept this event
+// at any time, during a manage sequence too; dirtyWindowing() asks for the
+// sequence in which it acts.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-02", heading = "Token expiry (DEC-458)" }
+quote = '''
+The tracker owns one token's lifetime. It is set up in an order where every
+failure has one owner to clean up:
+
+1. Allocate the tracker. If that fails, destroy the token directly; no
+   listener exists yet.
+2. Add the tracker's listener to the token's `events.destroy`. Adding a
+   listener cannot fail, so from here on the listener is the one place that
+   tears the tracker down.
+3. Create the timer and arm it. If either fails, destroy the token. The
+   listener then frees the partly set-up tracker, removing the timer if one
+   was created.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-02", heading = "Token expiry (DEC-458)" }
+quote = '''
+Once the listener is installed, every path to `Gone` runs through the token's
+`destroy` signal. So the tracker is freed exactly once whatever ends the
+token, and the timer never fires on a destroyed token: the listener removes
+the timer before the tracker goes. The timer uses `xdg_activation.token_timeout_msec`, the value
+wlroots uses for its own tokens.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: single destroy of a used token, clean exit with a token pending"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-02", heading = "Token expiry (DEC-458)" }
+quote = '''
+orrery cannot ask river how long a token lives, so it mirrors the lifetime as
+a constant, `+activation-token-lifetime+` (30 s), commented with the fork's
+site, `TokenExpiry.create` in `river/ActivationManager.zig`,'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "+ACTIVATION-TOKEN-LIFETIME+ = 30 s with a comment naming the fork TokenExpiry.create"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-02", heading = "Token expiry (DEC-458)" }
+quote = '''
+whose comment
+names the constant back.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-02", heading = "orrery's seam" }
+quote = '''
+| binding of `river_activation_manager_v1` | session (`session.lisp`, beside axis bindings) | `:if-absent nil`, with a comment: optional; without it no token is minted and nothing is held |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "session binds the manager beside axis bindings, :if-absent nil, with the comment"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-02", heading = "orrery's seam" }
+quote = '''
+| `river-activation-manager-v1-activation-requested` method | river (`river.lisp`) | calls `window-activation-requested` with the window of the proxy; nothing else |
+| `(window-activation-requested wm window token)` | wm | records the token for the next manage sequence (sec-04) |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-1"]
+how = "river method only calls WINDOW-ACTIVATION-REQUESTED; WM slot ACTIVATIONS; proxy slot :e1"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-02", heading = "orrery's seam" }
+quote = '''
+| `(mint-activation-token wm)` | wm | NIL when the global is unbound; else a token from the WM's minter, sent with `add_token`, and its expiry, from a clock read before the send (sec-05) |
+| `+activation-token-lifetime+` | wm | the mirrored 30 s |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-04/EX-2"]
+how = "MINT-ACTIVATION-TOKEN (NIL when unbound, clock before send) and the 30 s constant"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-02", heading = "orrery's seam" }
+quote = '''
+The Lisp binding is generated from the XML that the pinned river installs in
+`share/river-protocols` (`flake.nix:120`), as for axis bindings: the system
+`com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1` is
+added to `orrery.asd` and used by the `orrery.wm`, `orrery.river` and
+`orrery.session` packages.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "orrery.asd and the three packages use river-activation-v1; PHASE-05/EN-2 states the install"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+- Branch `activation` stacked on `axis-bindings`; tag `activation-3`;
+  `flake.nix` re-pinned to the tag, like the axis-bindings pin. The pin
+  therefore also carries the axis-bindings fixes at `axis-bindings-4`.'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; pin checked at PHASE-01/EN-1; river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+`test/activation.py` and `test/axis_bindings.py` share the harness
+  `test/headless.py`, whose header has the commands to run both.
+- `test/activation.py`, headless, in the style of `test/axis_bindings.py`:'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork harness: test run as headless.py header says"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+a token the WM added, used by a window's activation, reaches the WM as
+    `activation_requested` with that window and token;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: forwarding of a WM token"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+a token river minted for another client is forwarded too;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: foreign token forwarded"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+a non-WM client's `add_token` registers nothing, it receives no events,
+    and its `destroy` is honoured;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: non-WM client"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+a WM that disconnects and a new WM that binds: an activation reaches the
+    new WM only, and river does not touch the old WM's destroyed object;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: WM disconnect and rebind"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+an unused WM token expires: after the lifetime, an activation with it is
+    rejected as unknown;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: unused token expires"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+a WM token used before expiry is destroyed once: river runs past the
+    lifetime after the activation without a crash, and a second activation
+    with the same token is rejected as unknown;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: used token destroyed once"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+a token added twice activates one window only;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: token added twice"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+an empty token is ignored;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: empty token ignored"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+an activation that reaches no manager object starts no manage sequence;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: no manager object, no sequence"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+an activation during a manage sequence causes another one;'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: activation during a sequence"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-02", heading = "Fork mechanics and tests" }
+quote = '''
+river exits cleanly with a token still pending.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test: clean exit with a token pending"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-03", heading = "The window's pid and descent" }
+quote = '''
+A spawn given no `:match` recognises its window at adoption by asking whether
+the window's process is the spawned process or descends from it.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-01/EX-1"]
+how = "default predicate is descent from the spawned pid"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-03", heading = "The window's pid and descent" }
+quote = '''
+This section adds the
+pid to the window, one pure descent test, and one thin edge that reads
+`/proc` (DEC-457).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "pid slot, pure descent, thin /proc edge"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-03", heading = "Current and target behaviour" }
+quote = '''
+| `river_window_v1.unreliable_pid` | no handler | written to the window's `pid` slot |
+| window struct (`src/wm/wm.lisp:10-33`) | no pid | `(pid nil)`: a positive integer, or NIL |
+| restart state (DEC-193) | per-window facts | unchanged: the pid is not saved |
+| a spawn's claim test | none | `:match`, else descent from the spawned pid |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-07/EX-3"]
+how = "handler writes pid, struct (pid nil), not in restart state; spawn claim test is match else descent"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-03", heading = "The slot" }
+quote = '''
+(pid nil)                        ; river's unreliable pid for the client: a
+                                 ; positive integer, or NIL when river sent
+                                 ; none or one <= 0; not saved (DEC-193)'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "(pid nil), positive integer or NIL, not saved"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-03", heading = "The slot" }
+quote = '''
+(defmethod river-window-v1-unreliable-pid ((proxy river-window-v1) pid)
+  (setf (window-pid (window-of proxy)) (and (plusp pid) pid)))'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "handler sets the pid when positive, else NIL"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-03", heading = "The slot" }
+quote = '''
+The
+argument is a signed int; orrery reads `0` or a negative value as none.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "0 or negative read as none"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-03", heading = "The slot" }
+quote = '''
+The
+pid is river's truth about the window, so like the title and
+app-id it sits outside ADR-006's rollback.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-07/EX-4"]
+how = "pid classified :e2 (river fact), outside rollback"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-081"
+kind = "implicit"
+source = { section = "sec-03", heading = "The slot" }
+quote = '''
+River sends it again to each newly
+connected WM, so a restarted orrery learns it without restart state.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "pid not in restart state; river resends it, nothing to build"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-03", heading = "The slot" }
+quote = '''
+For an
+Xwayland window river reports the X client's pid (`river/Window.zig:1201`),
+which is 0 when the client sets no `_NET_WM_PID`; that window then never
+matches by descent.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "pid 0 gives NIL; descent false for a non-positive pid"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-03", heading = "The descent test (pure)" }
+quote = '''
+A new file, `src/model/process.lisp`, holds three pure functions:'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "process.lisp holds the three pure functions"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-03", heading = "The descent test (pure)" }
+quote = '''
+(defun stat-fields (text)
+  "The fields of a /proc/PID/stat TEXT after the command, as strings: the
+state first, then the parent pid. The command is in parentheses and may itself
+hold spaces and parentheses, so the split is after the last ')'. NIL when TEXT
+has no ')'.")'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "STAT-FIELDS splits after the last paren"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-03", heading = "The descent test (pure)" }
+quote = '''
+(defun stat-parent-pid (text)
+  "The parent pid in a /proc/PID/stat TEXT, a positive integer, or NIL when
+TEXT does not parse or its parent field is missing, malformed or not
+positive.")'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "STAT-PARENT-PID answers NIL on missing, malformed or nonpositive"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-03", heading = "The descent test (pure)" }
+quote = '''
+(defun descends-from-p (pid ancestor parent-of &key (limit 64))
+  "True when PID is ANCESTOR or descends from it: following PARENT-OF, a
+function of a pid to its parent's pid or NIL, from PID reaches ANCESTOR within
+LIMIT steps. False when PID or ANCESTOR is not a positive integer, when
+PARENT-OF answers anything but a positive integer (NIL, 0, a negative number
+or a non-integer), when the walk reaches a pid it has seen or reaches 1
+without meeting ANCESTOR, or when it runs out of steps.")
+```
+
+The walk reads only the window's own ancestry, a few lookups. Taking the
+parent lookup as an argument keeps the test pure (ADR-003) and testable
+without `/proc`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "DESCENDS-FROM-P contract"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-03", heading = "The descent test (pure)" }
+quote = '''
+Every value the walk meets, the first and each parent,
+passes the same positive-integer check before it is used. Each refusal ends
+the walk with false at once. So a malformed or racing `/proc` gives a miss,
+never a hang or a false match.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "every value the walk meets is checked"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-03", heading = "The edge" }
+quote = '''
+(defun proc-parent (pid)
+  "The parent pid of process PID, read from /proc/PID/stat, or NIL when the
+file cannot be read or parsed."
+  (ignore-errors
+    (stat-parent-pid (uiop:read-file-string
+                      (format nil "/proc/~D/stat" pid)))))
+```
+
+It reads the whole file and leaves the parsing to `stat-parent-pid`, so a
+missing, malformed or nonpositive parent field gives NIL and descent ends.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "PROC-PARENT reads the stat, parses, NIL on error"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-03", heading = "The edge" }
+quote = '''
+The test helper `process-alive-p` (`t/session-script.lisp:34`) parses by hand
+today. It changes to use `stat-fields`, keeping its guard: a stat that does
+not parse counts as not alive.
+
+```lisp
+(let ((state (first (stat-fields text))))
+  (and state (string/= "Z" state)))'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "process-alive-p uses STAT-FIELDS and keeps its guard"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-090"
+kind = "implicit"
+source = { section = "sec-03", heading = "What it misses, by design" }
+quote = '''
+- **Reparenting.** A launcher that forks the real client and exits leaves the
+  client reparented to init or a subreaper, so the walk never reaches the
+  spawned pid. The window then fails the test and falls to the token hold
+  (sec-04).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "a reparented window fails the predicate and falls to the token hold"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-091"
+kind = "implicit"
+source = { section = "sec-03", heading = "What it misses, by design" }
+quote = '''
+- **Daemon-made windows.** `emacsclient -c` asks the daemon for a frame, so
+  the window's pid is the daemon's. The token is what recognises these.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-08/EX-2"]
+how = "token recognises a daemon-made window; test 1 window does not come from the spawned process"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-03", heading = "What it misses, by design" }
+quote = '''
+- **Several windows of one process.** A claim is one-shot, so only the first
+  window that passes takes the claim. Later windows of the same process are
+  placed as usual, untagged.'''
+satisfied_by = ["PHASE-04/EX-11"]
+how = "claim is one-shot (bound claim settles); later windows placed untagged"
+verdict = "proportionate"
+note = "no exit or test states the second window of one process is placed untagged; rests on existing one-shot claim behaviour"
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-03", heading = "What it misses, by design" }
+quote = '''
+- **pid reuse.** If the spawned process exits and its pid is reused by an
+  unrelated process whose window arrives within the claim's lifetime, the
+  window can be mis-tagged. This is accepted and documented in `spawn`'s
+  docstring; the claim's lifetime (10 s by default) bounds the window of
+  exposure.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-3"]
+how = "pid-reuse mis-tagging stated in the docstring; lifetime bounds exposure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tests" }
+quote = '''
+Unit tests over `descends-from-p` with a table lookup as PARENT-OF: the pid
+itself, a chain of three, a cycle, a pid or ancestor of 0 or less or NIL,
+a parent lookup answering NIL, 0, a negative number or a non-integer partway
+up the chain, and the step limit.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "VT-1 descent table"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tests" }
+quote = '''
+`stat-fields` over a command with spaces,
+with parentheses, with a newline inside the command, and over text with no
+`)`. `stat-parent-pid` over a missing, a malformed and a nonpositive parent field.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "VT-1 stat-fields and stat-parent-pid cases"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tests" }
+quote = '''
+`process-alive-p` treats a stat that does not parse as not alive.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "VT-3 not-alive on unparsable stat"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tests" }
+quote = '''
+The handler: a window gets
+its pid, and 0 or a negative value gives NIL.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "VT-2 handler"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tests" }
+quote = '''
+No test reads `/proc` except
+`process-alive-p`'s existing callers.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "pure helpers, no test reads /proc beyond process-alive-p callers"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim and held windows" }
+quote = '''
+A spawn's claim
+needs them apart. It places its window normally, tags it, and may recognise
+it only after adoption, by activation token, while the window waits hidden.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-4", "PHASE-05/EX-4"]
+how = "claim places normally, tags first; recognition by token after adoption while the window is held"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+(defstruct (window-claim ...)
+  key            ; identifies the claim; one claim per key
+  predicate      ; (window) -> true: the adoption-time test
+  context        ; where the window goes: a pad, or the context current at spawn
+  box            ; a rect: float the window there; NIL: place it normally
+  attributes     ; a native attribute patch, written at match, or NIL
+  token          ; the activation token this claim's window may send, or NIL
+  token-expiry   ; internal real time after which river no longer accepts TOKEN
+  hold-app-ids   ; NIL, or app ids: hold only windows of these apps
+  callback       ; (window) -> anything, once, when the claim settles; or NIL
+  deadline       ; internal real time after which an unmatched claim expires
+  window)        ; the window it matched, once matched'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "WINDOW-CLAIM slots match the struct"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+- `box` becomes optional. A claim with a box floats its window there, as a
+  pad's claim does. A claim with NIL places it with `place-in-context` into
+  the claim's context, focused only if that context is current.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "NIL box places in the claim context, focus only if current"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+- `attributes`, `token`, `token-expiry` and `hold-app-ids` are new. A claim
+  with no token holds nothing, so a pad's claim behaves exactly as today.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1"]
+how = "new slots; a holding claim needs a token so a pad claim holds nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+- `context` stays required. Every claim has a destination, so
+  `stale-claim-p` and the predicate's error report need no new case.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "context stays a required argument"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+(add-window-claim key predicate context
+                  &key box attributes token token-expiry hold-app-ids
+                       callback (lifetime 10) (wm *wm*))
+```
+
+It signals, storing nothing, when a given box fails `box-problem`, or when
+`(checked-merge-attributes nil attributes)` reports a problem (DEC-172). So no
+claim holds attributes that could not be written to a fresh window. The check
+only validates: the claim stores the patch itself, so a deletion entry (a key
+to NIL) survives and still deletes that key if a held window's record gained
+it meanwhile.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "ADD-WINDOW-CLAIM lambda list; signals storing nothing; stores the patch itself"
+needs = ["C-100"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+`attributes` is copied with
+`copy-attribute-record`, which copies every cons, key and value string and
+keeps deletion entries, and `hold-app-ids` with `copy-list` of copied
+strings. A caller that changes its own data after the claim is made, on any
+thread, cannot change the claim.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "COPY-ATTRIBUTE-RECORD and fresh copied hold-app-ids"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-04", heading = "The claim" }
+quote = '''
+`launch-into-pad` (`src/commands/pads.lisp:100`) passes its box by keyword;
+the test call sites (`t/pads.lisp`, `t/fixtures/wm.lisp:1042`,
+`t/restore.lisp:2920`, `t/tier-visibility.lisp:715`) change the same way.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "launch-into-pad and the four test call sites pass the box by keyword"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-04", heading = "A new window's path" }
+quote = '''
+New --> Placed: a claim's predicate accepts it (bound, attributes, claim placement)
+  New --> Held: no predicate accepts it, and a holding claim is pending
+  New --> Placed: no claim takes it (normal placement)'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "adoption loop decides claim, hold or normal placement"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-04", heading = "A new window's path" }
+quote = '''
+Held --> Placed: activation with a pending claim's token (bound, attributes, claim placement)
+  Held --> Placed: deadline passes, or no holding claim is left (normal placement)
+  Held --> Gone: something else attaches it, or it closes'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-05/EX-4"]
+how = "HOLD-OUTCOME and bind pass: token claim, release, drop"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-04", heading = "A new window's path" }
+quote = '''
+"Claim placement" means
+the claim's context and box. "Normal placement" means the current context and
+the usual focus rule, as for a window no claim names.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-3"]
+how = "claim placement in admit-claimed-window; normal placement in :release"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-04", heading = "A new window's path" }
+quote = '''
+A **holding claim** for a window W is a claim that, at time NOW, is unmatched
+and not abandoned, has a token, has a `token-expiry` after NOW, and either has
+no `hold-app-ids` or names W's app id among them. River sends a window's
+app id before the manage sequence that announces it (`river/Window.zig:540-546`),
+so the hint is readable at adoption. The hint only narrows which windows are
+held. It never changes which window the claim's predicate or token accepts.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "holding-claim definition"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+A held window is adopted but not placed: it is greeted, its new mark is
+cleared, and it is in no context, so it is an orphan.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-8"]
+how = "held window greeted, new mark cleared, in no context, an orphan"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-112"
+kind = "implicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+Orphans are hidden, and
+`arrange` already proposes 0x0 to every attachable window never sent a size
+(`src/wm/wm.lisp:795-797`). So a held window is configured, maps, and can send
+its activation, with no new proposal code (DEC-455 amended).'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "orphan hidden, proposed 0x0, existing arrange"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+The WM keeps `holds`, a list of `(window . deadline)`, beside
+`window-claims`. Only `claims.lisp` writes it.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "WM slot HOLDS written only by claims.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+A hold's deadline is fixed when
+the hold starts:
+
+```
+deadline = min(now + *activation-wait*,
+               the latest effective end among the holding claims)
+effective end of a claim = min(its deadline, its token-expiry)
+```
+
+The hold lasts at most `*activation-wait*`, and no longer than some holding
+claim could still take the window. River cannot accept an expired token, so
+waiting past every claim's effective end buys nothing (DEC-458). One claim
+ending early does not cut short a hold another claim still justifies. A claim
+made after the hold started does not extend the deadline. It can still take
+the window by activation before the deadline.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-11"]
+how = "deadline = min(now + wait, latest effective end)"
+needs = ["C-113"]
+verdict = "proportionate"
+note = "\"claim made after the hold started does not extend the deadline\" has no stated exit wording beyond \"fixed when it starts\" and no named test"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+A window is **pending a hold** when it has an entry in the hold list, is
+open, and is in no context. `pending-hold-p` is the one test for it. An entry
+can briefly outlive its pending state, for example when a command attaches the
+window and a fault aborts the release step before the window's `:drop`. Every
+reader below that cares whether a window is still waiting uses
+`pending-hold-p`. Only the release step reads the bare list.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-06/EX-1"]
+how = "PENDING-HOLD-P as the one reader test; the snapshot reads it"
+needs = ["C-113"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+`*activation-wait*` is exported, defaults to 0.5 s, and gets a row in the
+perturbation run (POL-002, STD-001).'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+how = "*ACTIVATION-WAIT* exported 0.5 s; perturb row"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-04", heading = "Held windows" }
+quote = '''
+A held window keeps its minimise request. `minimise-requested` is not cleared
+when the hold starts. A client's request to minimise while held is recorded
+too: the minimise handler (`src/wm/membership.lisp:55-60`) records the flag
+for a held window as it does for a new one. The release places the window with
+`adoption-marks`, and the flag is cleared after that placement or when the
+hold is dropped (DEC-336).'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "minimise request kept through the hold; flag cleared after placement or drop"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-04", heading = "Recording an activation" }
+quote = '''
+`window-activation-requested` (sec-02's seam) appends `(window . token)` to
+the WM's `activations` list. River follows the event with a manage sequence.
+An activation is decided in the first manage sequence that processes it,
+which is the acceptance cutoff. In that sequence, the claim sweep runs first.
+So a claim that expired before then is gone, and its token no longer counts.
+A claim's `token-expiry` bounds only how long a hold waits. An activation
+river forwarded carries a token river accepted, so the bind pass does not
+test `token-expiry`: a live claim binds it even when the sequence that
+processes it runs after the local expiry.
+Then, for a held window, an activation wins over the hold's deadline, so a
+token processed in the same sequence as the deadline still tags. A token
+processed after the sequence that released the window does not.
+
+The release step works in two passes, so that a fault cannot lose a
+single-use token:'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
+how = "ACTIVATIONS recorded; sweep first; bind pass ignores token-expiry; activation beats deadline in one sequence"
+needs = ["C-058"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-04", heading = "Recording an activation" }
+quote = '''
+1. **Bind.** For each recorded activation, in the order received: bind the
+   claim that carries its token to its window, when all of these hold. The
+   window is in the hold list, open, and in no context. No claim is already
+   bound to it. The claim is unmatched and not abandoned. Then drop the
+   activation from the list, matched or not. So a window binds at most one
+   claim, the first whose token it sent, and a window a command attached or
+   river closed since its activation binds none. Binding is a slot write that
+   cannot fail.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "bind pass conditions"
+needs = ["C-118", "C-100", "C-115"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-04", heading = "Recording an activation" }
+quote = '''
+An activation for a window that is not held
+   (foreign tokens, a late duplicate, a token whose claim has gone) is dropped
+   here.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "every activation dropped, matched or not"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-04", heading = "Recording an activation" }
+quote = '''
+2. **Decide and place.** Each held window is decided and placed (below). If
+   one placement signals, the bindings made in pass 1 survive. The next
+   sequence retries each bound window through its bound claim.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "decide pass; pass-1 bindings survive a signalling placement"
+needs = ["C-119"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+(defun hold-outcome (deadline now &key closed-p placed-p bound-claim holding-p)
+  "What becomes of a held window at NOW: :DROP when it closed or something
+else placed it; (:CLAIM CLAIM) when CLAIM is bound to it, by an activation in
+this sequence or by one whose placement failed before; :RELEASE when DEADLINE
+has passed or no holding claim is left; else :KEEP.")
+```
+
+The checks run in that order. So a window that closed or was attached by a
+command is dropped first, and a bound claim comes before the deadline.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "HOLD-OUTCOME lambda list and check order"
+needs = ["C-113"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+The
+applier, `release-held-windows`, gathers each input from WM state, calls
+`hold-outcome`, and acts:'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "RELEASE-HELD-WINDOWS applies it"
+needs = ["C-122"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+- `:drop` removes the entry and clears the minimise flag. If a claim is bound
+  to the window, `:drop` removes that claim too, without its callback.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "drop clears the flag and removes a bound claim without callback"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+- `(:claim claim)` admits the window as an adoption match does (below), then
+  removes the entry.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "(:claim c) admits then removes the entry"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+- `:release` places the window normally, then removes the entry.
+- `:keep` does nothing.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "release places normally then removes; keep does nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+A placement that signals leaves the entry in place, so the next sequence
+retries it. That is the retry adoption gives a new window today. It keys on
+the hold list, not on the new mark, because a held window's new mark is
+already clear.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "signalling placement keeps the entry"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-04", heading = "The release decision (pure)" }
+quote = '''
+Both placements keep the adoption policy. Each passes `adoption-marks` and
+`:follow t`. Each takes the focus only when the adoption is not quiet
+(`wm-quiet-adoption-p`) and the window has no marks. A claim placement also
+takes it only when its context is current. Normal placement goes into the
+current context.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-3"]
+how = "both placements use adoption-marks and :follow t; claim placement focus needs current context"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-04", heading = "Adoption and release in one place" }
+quote = '''
+sweep-window-claims
+release-held-windows                    ; new: bind pass, then decide pass
+for each new, open window:
+  unless a context holds it:            ; as today: only placement is guarded
+    claim := window-claim-for           ; bound claim, else oldest whose predicate accepts
+    if claim:              admit-claimed-window claim window
+    elif holding claims:   decide to hold; deadline from the rule above
+    else:                  place-in-context (current context, usual focus)
+  greet-window
+  held := decided to hold and hold-window window deadline   ; after the greet
+  unless held:             clear minimise-requested
+  clear new mark
+finally: settle-adopted-claims'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "adopt-new-windows order"
+needs = ["C-123", "C-110"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-04", heading = "Adoption and release in one place" }
+quote = '''
+The hold's entry is added only after `greet-window` succeeds. If the greet
+signals, the window stays new with no entry. The next sequence decides again
+from scratch, and a claim that now accepts it may take it. So a hold is never
+created twice, and a new window is never in the hold list.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "entry only after the greet; never created twice"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-04", heading = "Adoption and release in one place" }
+quote = '''
+`hold-window` arms the wake first and adds the entry only if arming worked,
+and returns true when the window is held. If the timer cannot be made or
+scheduled, it reports a warning, places the window normally at once with
+`adoption-marks`, and returns NIL, so the loop clears the minimise flag as for
+any placed window. No entry can exist without its wake.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "HOLD-WINDOW arms first, entry only if armed, else place normally and warn"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-04", heading = "Adoption and release in one place" }
+quote = '''
+`admit-claimed-window` serves both an adoption match and a token release:
+
+1. Write the claim's attributes: `checked-merge-attributes` of the window's
+   record and the claim's patch. On a problem, report a warning naming the
+   window and the claim, and go on untagged (RV-295 F-1). A held window's
+   record may have been changed through `@ID` since the claim was made, so
+   claim-time validation cannot rule this out.
+2. Place: with a box, float the window at the box in the claim's context, as
+   today. With NIL, `place-in-context` into the claim's context, with the
+   marks and focus rule above.
+
+Attributes go before placement, so anything placement runs sees the window
+tagged.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "ADMIT-CLAIMED-WINDOW writes attributes then places"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-04", heading = "Settlement" }
+quote = '''
+A claim **settles** when its window is in a context and its adoption is
+complete: the claim is bound, the window is in a context, the window's new
+mark is clear, and the window has no entry in the hold list. A held window's
+entry goes only when the release step places it with its claim, or when
+`:drop` removes the claim with it. `settle-adopted-claims` (`src/wm/claims.lisp:132-156`)
+changes its test from "bound and not new" to that one. Settlement still
+removes all settled claims first, then calls each callback once, guarded,
+after the new marks clear (DEC-287's order).'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-10"]
+how = "settle test: bound, in a context, new mark clear; hold-entry clause named in 3.4 but no PHASE-04 exit builds it; 5.5 covers the attached case"
+needs = ["C-113"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = "3.4 says \"once PHASE-04 adds holds, it has no hold entry\" yet no PHASE-04 exit changes the test; the clause lands only by that forward reference"
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-04", heading = "Settlement" }
+quote = '''
+The "not new" test stays for the direct path. If
+`greet-window` signals after a direct placement, the window stays new, and
+the claim waits for the retried adoption instead of settling early.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "not-new test stays for the direct path"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-04", heading = "Settlement" }
+quote = '''
+A bound held window that something else attached never settles its claim:
+its entry is still in the list until `:drop` removes the claim. That holds
+even when a fault aborts the release step before the window's turn and
+settlement runs in the cleanup. A claim settles only for a placement it made.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "bound held window attached by something else never settles"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-04", heading = "Settlement" }
+quote = '''
+The test becomes "its bound window
+closed", whatever the new mark. A closed window that a claim had already
+placed is removed by settlement or by this sweep, whichever runs first,
+without its callback, as today.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "STALE-CLAIM-P: bound claim stale when its window closed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-04", heading = "Settlement" }
+quote = '''
+`window-claim-pending-p` (`claims.lisp:85-95`), which pads read, changes the
+same way: a bound claim is pending until it would settle.
+
+### The wake
+
+A held window must be released at its deadline even if nothing else happens.
+`hold-window` arms one SBCL timer per hold:'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-10"]
+how = "WINDOW-CLAIM-PENDING-P follows settlement"
+needs = ["C-113"]
+verdict = "proportionate"
+note = "same forward reference as C-133: the hold-entry part of \"would settle\" has no PHASE-04 exit"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wake" }
+quote = '''
+;; One self-wake per hold. The second such mechanism, beside the animation
+;; ticker (src/session/ticker.lisp): at a third case, unify them into one
+;; wake service (SL-052 design, "The wake"; DEC-453).
+(sb-ext:schedule-timer
+ (sb-ext:make-timer (lambda () (send-manage-request wm)) :thread t)
+ (max 0.001 (seconds-until deadline)))'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "timer site carries the cross-reference comment (VA-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wake" }
+quote = '''
+The timer only asks for a manage sequence. Every decision stays on the WM
+thread (ADR-002) and in `hold-outcome` (ADR-003).'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "timer only calls SEND-MANAGE-REQUEST"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wake" }
+quote = '''
+The ticker gets the
+matching comment, naming this site.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "ticker carries the matching comment (VA-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wake" }
+quote = '''
+A timer is not cancelled when its hold
+ends early: a manage sequence with nothing to release is harmless.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "timer never cancelled"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wake" }
+quote = '''
+`send-manage-request` and its helper `send` move from `orrery.session` to
+`orrery.wm`. The WM layer already owns the gate, the display and
+`send-manage-dirty`, and it already sees `through-gate` and
+`wl-display-flush`. The session and the ticker keep calling it through their
+use of `orrery.wm`.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "SEND-MANAGE-REQUEST and SEND move to orrery.wm"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wake" }
+quote = '''
+The stranded-stop fixture
+(`t/fixtures/config-homes/stranded-stop/orrery/init.lisp:63`) encapsulates
+`orrery.wm::send-manage-request` instead.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "stranded-stop fixture encapsulates orrery.wm::send-manage-request"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+- **Several pending claims.** Every holding claim can hold a window, and a
+  window is held once whatever the number of holding claims. A token names
+  exactly one claim, so an activation releases a window to that claim only.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-4"]
+how = "window held once; a token names one claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+- **The claim goes first.** If a holding claim expires or its context goes
+  (`stale-claim-p`), the sweep drops it. A window it was holding is released
+  normally once no holding claim is left, untagged.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "sweep drops the claim; no holding claim left releases untagged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+- **A held window is targetable.** It is an orphan, so `@ID` and the
+  attribute designator can reach it, and a command can attach it. An attach
+  makes the next decision `:drop`. An unbound claim stays unmatched and may
+  still match another window.'''
+satisfied_by = ["PHASE-04/EX-8", "PHASE-04/EX-3"]
+how = "held window is an orphan reachable by @ID and attribute; attach gives :drop"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+- **Install.** Install runs during the startup hold, before anything is
+  adopted (`src/wm/restore.lisp:253-264`), so no window can be held then.
+  `drop-window-claims` empties the hold list and the activations with the
+  claims, so nothing stale survives it.'''
+satisfied_by = ["PHASE-04/EX-8", "PHASE-05/EX-5"]
+how = "DROP-WINDOW-CLAIMS empties HOLDS and ACTIVATIONS; no window held during install"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+so the hold must not change what it
+  lists: a held window stays visible to queries and events, as any orphan is.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "the snapshot still lists a held window"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+a window's live facts gain `pending-hold-p`, read from `pending-hold-p`
+    when the snapshot is taken, so a window a command already attached is
+    saved as attached;'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "PENDING-HOLD-P live fact"
+needs = ["C-115"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+one function, `saved-windows`, gives a snapshot's windows less those
+    pending a hold.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "SAVED-WINDOWS"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+`encode-restart-state`
+    (`src/model/restart-state.lisp:973`) and `same-saved-state-p` (`:1181`),
+    which decides whether the saver writes (`src/session/saver.lisp:28`),
+    both read it.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "encode and same-saved-state-p both read it"
+needs = ["C-150"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+So a change only to a held window's facts does not trigger
+    a save, and a hold that ends does;'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "attribute-only change not saved; a hold end is seen by both"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+Once that reads
+    `saved-windows`, `snapshot-equal` must compare all of `snapshot-windows`
+    itself, with `window-entry-equal-p` as well as the live facts (title,
+    app id, and now `pending-hold-p`).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "SNAPSHOT-EQUAL compares all snapshot-windows with WINDOW-ENTRY-EQUAL-P and live facts"
+needs = ["C-150"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+After a restart, river announces the window again, restore finds no facts
+  for it, and it is adopted as a new window.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "after a restart a held window is adopted as new"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-155"
+kind = "implicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+Deliberate orphans are not held, so they still restore as orphans.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "deliberate orphans restore as orphans"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-156"
+kind = "implicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+- **Pads.** A pad's claim has a box and no token, so it never holds, and its
+  adoption path is unchanged apart from the settle and stale tests.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "pads keep a box, no token, no hold"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+Unit tests through `t/fixtures/wm.lisp`'s `arriving-window` and
+`adopt-windows` helpers, with a recording placement collaborator where the
+order matters:'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-4"]
+how = "tests run through the WM fixtures with a recording placement collaborator"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a claim with NIL box places in its context, focused only if that context is
+  current; a pad's claim still floats at its box;'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "NIL box places in context; pad still floats (VT-1, VT-3)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- attributes are on the window when placement runs;'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "attributes written before placement"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- `hold-outcome` over each input: closed, placed meanwhile, bound claim,
+  deadline passed, no holding claim left, keep;'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "VT-1 HOLD-OUTCOME inputs"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- the bind pass: an activation binds the first live claim whose token its
+  held window sent; every activation is dropped, matched or not;'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "VT-1 bind pass"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+a window
+  attached or closed since its activation binds none; an activation recorded
+  before its claim's `token-expiry` and processed after it still binds while
+  the claim is live;'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "VT-1 closed/attached binds none; expiry-after-record binds"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a hold whose timer cannot be armed: one warning, the window placed
+  normally at once, no hold entry, its minimise request honoured and the flag
+  cleared;'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "VT-3 unarmable wake"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a held window is an orphan, hidden, proposed 0x0, and not focused;'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "VT-2 orphan hidden 0x0 unfocused"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- isolation: two pending claims; a wrong or foreign token;'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-4"]
+how = "two pending claims hold once; wrong or foreign token changes nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+a held window that
+  closes; a claim whose context goes while it holds;'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "closed window drops; no holding claim left releases"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+a claim that expires
+  before the hold's deadline; a late or duplicate activation after release;
+  an app-id hint that narrows the hold without weakening the predicate or
+  the token;'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-4"]
+how = "expiring claim, late or duplicate activation, app-id hint"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a held orphan whose attributes are filled through `@ID` before token
+  release is released on time, placed untagged, with one warning;'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-4"]
+how = "refused merge at release warns once, places untagged (3.3); P5 VT-2 exercises it on a held orphan"
+verdict = "proportionate"
+note = "PHASE-05 VT-2 states the held-orphan case, but no PHASE-05 exit states it; only 3.3 (at admission) covers the merge failure"
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- settlement: a token release whose placement fails does not settle; a direct
+  placement whose greet fails does not settle; both settle on the retry;'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-05/EX-5"]
+how = "settlement on failed placement and failed greet; settles on retry"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- the timer's sequence releases a window whose deadline passed with no other
+  event.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "VT-5 timer thunk releases a window with no other event"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- two held windows with valid activations queued in one sequence, the first
+  placement signalling: the second is still tagged, now or on the retry;'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "VT-3 first placement signalling, second still tagged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- staggered claims: one claim's early end does not cut short a hold another
+  claim justifies; a lone claim with a short lifetime ends the hold at its
+  effective end;'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "staggered claims deadline"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a window that asked to be minimised before or during its hold is placed
+  minimised and unfocused, on token release and on deadline release;'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "minimised and unfocused on release (token release proved by P5 VT-2)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a bound held window whose placement failed and which then closes: its
+  claim is swept;'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-03/EX-4"]
+how = "bound held window whose placement failed then closes: swept"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a hold whose greet signals: no entry, and the retry holds it once; a wake
+  that cannot be armed: the window is placed normally at once;'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "greet signals: no entry; unarmable wake places at once"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- an activation processed in the same sequence as the hold's deadline tags
+  the window; one processed after release does not;'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "activation in the same sequence as the deadline tags; later does not"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a held window is in the live snapshot and its events, as any orphan, but
+  not in the encoded restart image; a restart adopts it as new;'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4"]
+how = "live snapshot and events list it; encoded image omits it; restart adopts as new"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a change only to a held window's attributes: `same-saved-state-p` true,
+  `snapshot-equal` false, and `window_changed` delivered; a hold's end is
+  seen by both;'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "attribute-only change: SAME-SAVED-STATE-P true, SNAPSHOT-EQUAL false"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a held window a command attached, while a fault aborted the release step
+  before its turn: it is saved as attached, and its bound claim does not
+  settle and is removed by the next sequence's `:drop`;'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-05/EX-5"]
+how = "attached while fault aborts the step: saved as attached; claim not settled, :drop removes it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- two activations with different valid tokens for one held window bind only
+  the first claim; an activation queued for a window that a command then
+  attached, or that closed, binds nothing;'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "two activations bind the first claim only; attached or closed window binds nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+a bound window attached after an
+  earlier placement fault removes its claim without settling it;'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "bound window attached after a placement fault removes its claim without settling"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-04", heading = "Tests" }
+quote = '''
+- a caller mutating its attribute alist or app-id list after the claim is made
+  does not change the claim; a deletion entry in the patch deletes a key the
+  held window gained meanwhile.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "copies at claim creation; deletion entry kept and applied by the merge"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+(defun spawn (command &key (attributes nil attributes-p) (match nil match-p)
+                           (app-id nil app-id-p) (lifetime 10 lifetime-p))'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "SPAWN lambda list with supplied-p variables"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+With no keyword, that is all. With any keyword, SPAWN also claims the window
+the command opens.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "no keyword is today; any keyword claims"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+ATTRIBUTES, a native attribute patch (an alist of key to a
+string or list of strings), is written to the window before it is placed. The
+window goes to the context current at the spawn, and takes the focus only if
+that context is still current.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-03/EX-3"]
+how = "attributes written before placement into the current context"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+The window is recognised by MATCH, a function
+of a window, if given, and otherwise by its process descending from the
+launched one. Failing that, it is recognised by the activation token SPAWN
+gives the command in XDG_ACTIVATION_TOKEN, if the client sends it back.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-05/EX-4"]
+how = "match else descent; token path through XDG_ACTIVATION_TOKEN"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+APP-ID, a string or list of strings, narrows which new windows wait for the
+token. The claim ends after LIFETIME seconds.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "app-id narrows holding; lifetime passed to the claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+Best effort: a window that is not recognised in time is placed as usual,
+untagged. Called inside a command that then fails, the command's rollback
+drops the claim while the process runs on (ADR-006), so its window arrives
+untagged. pid descent can mis-tag a window when a pid is reused within the
+claim's lifetime.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "docstring states best effort, rollback consequence, pid reuse"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+With a keyword, SPAWN runs on the WM thread and signals when orrery is not
+running.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "runs on the WM thread and signals when orrery is not running"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+"Any keyword" means any keyword supplied, whatever its value: the
+supplied-p variables decide, so `(spawn command :lifetime 10)` and
+`(spawn command :attributes nil)` claim.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "any keyword supplied, whatever its value"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-191"
+kind = "implicit"
+source = { section = "sec-05", heading = "The interface" }
+quote = '''
+No keyword supplied: the body is
+today's, unchanged. Its environment, its process and its errors stay the
+same.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "no keyword: body unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+Note over W,R: no manage sequence can run between these steps,<br/>so no window is adopted before its claim exists'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "one CALL-IN-WM; no adoption between launch and claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+The sequence shows why the whole call runs on the WM thread. Adoption also
+runs on the WM thread, so no window can be adopted between the launch and the
+claim. And the pid is known before the claim's predicate can run.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the whole call runs on the WM thread"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+1. **Validate.** Each input is checked before anything changes, and a bad one
+   signals with the input named:'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "validate before any effect"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+- `attributes`: `(checked-merge-attributes nil attributes)` reports no
+     problem (DEC-172);
+   - `match`: NIL or a function;
+   - `app-id`: NIL, a string, or a proper list of strings. It is normalised
+     here to NIL or a list, a string becoming a one-element list, so the
+     claim and its hold test see one representation;'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "attributes, match and app-id validation and normalisation"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+- `lifetime`: a positive real whose deadline, in internal time units,
+     computes to an integer. The deadline arithmetic runs here, before
+     launch: SBCL's positive infinity passes `plusp` but fails `round`, and
+     that must not fail after the launch;'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "lifetime positive real, deadline integer, infinity refused"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+- `command`: a string.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "command a string"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+2. **Token.** `(mint-activation-token wm)` reads the clock, then mints a
+   token, sends `add_token` and flushes (sec-02). It returns the token and its
+   expiry, the clock reading plus `+activation-token-lifetime+`. The clock is
+   read before the request is sent, so the expiry is never later than
+   river's, however long the send or the launch takes.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-3"]
+how = "mint reads the clock first, expiry = clock + lifetime"
+needs = ["C-059"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+That also rests on the
+   token being new: river ignores a token it already holds, which would keep
+   its earlier expiry. The minter below never repeats one within a WM
+   session.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "token never repeated within a WM session"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-200"
+kind = "implicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+After orrery restarts, its minter knows only the restored ids, so
+   a new token can, with odds of about one in 32^7 for each token still live,
+   equal one the previous session registered less than 30 s before. River
+   keeps the old token and its earlier expiry, and sends no event when it
+   expires. Two outcomes follow. If the old token expires first, the new
+   client's activation is refused by river, orrery waits to its own
+   deadline, and the window is placed untagged. If a client of the previous
+   session activates a held window with the old token first, that window
+   binds the new claim and is mis-tagged. The residual is accepted, not
+   guarded.'''
+satisfied_by = []
+how = "accepted residual after orrery restart; not guarded"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+Without the extension
+   it returns NIL, no token is set, and the claim holds nothing.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-3"]
+how = "NIL without the extension, no token, nothing held"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+The token comes from the WM's minter (`wm-minter`, `src/wm/wm.lisp:149`),
+   which never returns an id twice (`make-minter`, `src/model/ids.lisp:21`).
+   So two pending claims never share a key, and `add-window-claim` never
+   silently replaces one.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-3"]
+how = "WM-MINTER mints the token; keys distinct"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+The claim's
+   key is the token, or a minted id when there is none.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "claim key is the token, else a minted id"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+3. **Launch.** `uiop:launch-program` with `spawn-environment`, plus
+   `XDG_ACTIVATION_TOKEN=token` when there is a token.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "launch with XDG_ACTIVATION_TOKEN when there is a token"
+needs = ["C-198"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+If the launch signals,
+   `spawn` signals and installs no claim.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "a signalling launch signals and installs no claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+4. **Claim.** `add-window-claim` with:'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "ADD-WINDOW-CLAIM call"
+needs = ["C-100", "C-086", "C-088", "C-078"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+- predicate: `match`, else `(lambda (window) (descends-from-p (window-pid
+     window) pid #'proc-parent))`, PID being the launched process's;'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "predicate match else descent via PROC-PARENT of the launched pid"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+- context: `(current-context wm)`; no box;
+   - `:attributes`, `:token`, `:token-expiry`, `:hold-app-ids` the
+     normalised app-id list, `:lifetime`.
+5. Return the process.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "context current, no box, attributes, token, expiry, hold-app-ids, lifetime; return process"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-05", heading = "With a keyword: one call on the WM thread" }
+quote = '''
+The pid is `uiop:process-info-pid` of the launched process: `sh`, run by
+`env`. `env` executes `sh` in place, so the pid is the shell's, and the
+command's processes descend from it.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-3"]
+how = "pid is process-info-pid; foot end-to-end witnesses it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-05", heading = "In a command (ADR-006)" }
+quote = '''
+A command that spawns runs inside its unit. The claim is owned state, so a
+rollback drops it.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "claim is owned state; rollback drops it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-05", heading = "In a command (ADR-006)" }
+quote = '''
+The launch and `add_token` are irreversible and run at
+once, as invariant 6 states for SPAWN. The process runs on, and its token
+expires in river.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "launch kept, claim lost"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-05", heading = "In a command (ADR-006)" }
+quote = '''
+The window arrives with no claim and is placed as usual,
+untagged. That is documented in the docstring, not handled.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "untagged window documented in the docstring"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-213"
+kind = "implicit"
+source = { section = "sec-05", heading = "In a command (ADR-006)" }
+quote = '''
+A same-thread
+`call-in-wm` joins the unit (invariant 4), so the WM-thread path above needs
+no special case inside a command.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "same-thread call joins the enclosing unit"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-214"
+kind = "implicit"
+source = { section = "sec-05", heading = "Not built" }
+quote = '''
+- Returning the claim key, or taking one from the caller.'''
+satisfied_by = []
+how = "not built: claim key return or caller key"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-215"
+kind = "implicit"
+source = { section = "sec-05", heading = "Not built" }
+quote = '''
+- Placement keywords (box, context). Pads keep `launch-into-pad`.'''
+satisfied_by = []
+how = "not built: placement keywords"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-05", heading = "Not built" }
+quote = '''
+- A fallback when no WM runs. A spawn with keywords needs the WM's claims, so
+  it signals rather than launch untracked.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "spawn with keywords signals rather than launch untracked"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- Validation before launch: a bad attribute patch, `match`, `app-id`,
+  `lifetime` (infinity included) or command signals and launches nothing (a
+  recording launcher).'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "validation before launch"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- An explicit default or NIL keyword (`:lifetime 10`, `:attributes nil`)
+  still claims.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = ":lifetime 10 and :attributes nil still claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- The token's expiry is computed from a clock read before `add_token` is
+  sent, shown with a recording river collaborator that delays the flush.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "VT-4 expiry from a clock read before add_token"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- Two claimed spawns get distinct keys, even when the id generator repeats
+  (a fixed generator given to the minter).'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-3"]
+how = "distinct keys with a repeating generator"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- No keyword: the launched command and environment are as today.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "no keyword: same command and environment"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- A claimed spawn without the extension: no token in the environment, and
+  the claim holds nothing.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-05/EX-3"]
+how = "no extension: no token, holds nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- A claimed spawn with a token: `XDG_ACTIVATION_TOKEN` in the environment;
+  `add_token` sent before the launch (a recording river collaborator).'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "XDG_ACTIVATION_TOKEN and add_token before the launch"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- A spawn from another thread goes through `call-in-wm`.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "another thread goes through CALL-IN-WM"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- A launch that signals installs no claim.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "a signalling launch installs no claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- Rollback: a command that spawns with keywords and then fails leaves the
+  launch recorded and no claim.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "rollback test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+- `mint-activation-token` is NIL when the global is unbound.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "MINT-ACTIVATION-TOKEN NIL when the global is unbound"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+The designator reads the last tab-separated field of the argument, as every
+designator does (DEC-178).'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "last tab-separated field"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+@ID                     an id, as today
+KEY OP VALUE            an attribute designator
+  KEY    the longest leading run of attribute-key characters (A-Za-z0-9._-/)
+  OP     an operator from a fixed table; only "=" today
+  VALUE  the rest, non-empty'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "grammar: @ID, KEY OP VALUE"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+The parser takes the longest run of key characters, then looks the next
+characters up in the operator table, then takes the rest as the value. The
+key must pass `attribute-key-p` and the value `attribute-string-p`
+(DEC-172).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "parser: longest key run, operator, non-empty value; validators"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+Text that is neither form does not parse. The request then fails
+argument validation with the `bad-arguments` error, as a malformed `@ID` does
+today. A designator that parses but names no window, or several, is refused
+later, on the WM thread.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "bad-arguments distinct from the refusal"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+Because only the last tab-separated field is read, a value containing a tab
+cannot be designated over the socket: `k=a<TAB>project=other` designates
+`project=other`, as a picker line must. That limit was accepted with DEC-456.
+`windows-with-attribute` takes the value as a Lisp string, so it matches any
+value, tabs included.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "tab value cannot be designated over the socket; helper matches tabs"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+An unknown operator is refused, not read as part of the
+value, so adding `^=`, `$=`, `*=` or `~=` later never changes what an
+existing designator means. `=` is not a key character, so `project=acme`
+parses as key `project`, operator `=`, value `acme`, and `a=b=c` as key `a`,
+value `b=c`.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "unknown operator refused; a=b=c"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+(defparameter *attribute-operators* '(("=" . string=))
+  "The operators an attribute designator may use, longest first when more are
+added, and the test each names.")'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "*ATTRIBUTE-OPERATORS*"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+(defun parse-attribute-designator (text)
+  "TEXT as (:attribute KEY OP VALUE) when it is KEY OP VALUE (design § A window
+designator by attribute), else NIL.")'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "PARSE-ATTRIBUTE-DESIGNATOR"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+(defun parse-window-designator (value)
+  "VALUE as a window designator, (:id ID) or (:attribute KEY OP VALUE), or NIL.
+A picker line designates by its last tab-separated field.")'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "PARSE-WINDOW-DESIGNATOR"
+needs = ["C-235"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+`parse-attribute-designator` and `attribute-matches-p` live in
+`src/model/attributes.lisp`, after the validators they call. `orrery.asd`
+loads that file after `control.lisp`. `attribute-key-p` and the parser's
+longest run share one character predicate, `attribute-key-char-p`, so the two
+cannot drift apart.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "attributes.lisp loaded after control.lisp; shared ATTRIBUTE-KEY-CHAR-P"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+`parse-window-designator` stays in `control.lisp` and
+names the later function with a `(declaim (ftype function ...))`, as
+`src/wm/wm.lisp:373` does, so the build stays free of warnings (POL-001).
+`@ID` is tried first. `@` is not a key character, so the two forms cannot
+overlap.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "declaim ftype; @ID tried first"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-06", heading = "The grammar" }
+quote = '''
+The operator table is a constant of the build. Nothing sets it at run time,
+so the socket threads that parse and the WM thread that matches read the same
+table (ADR-002).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "table set by nothing at run time"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-06", heading = "Matching" }
+quote = '''
+(defun attribute-matches-p (record key value &key (test #'string=))
+  "True when RECORD, a window's attribute record, has KEY and its value
+passes (funcall TEST VALUE stored) for the stored string, or for one of the
+stored strings when it is an array.")
+```
+
+The operator table maps each operator to the name of its test: `=` to
+`string=`. The parsed designator carries the operator string, and the resolver
+looks up its test in the table and passes it as TEST. The helper below passes its own TEST to the same function, so the
+string and array cases behave the same everywhere. The argument order is
+fixed: the value asked for first, the stored string second.
+
+One pure function decides every match, so a new operator adds one table
+entry naming its test, and no clause here. Matching is case-sensitive, as attribute values
+are.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "ATTRIBUTE-MATCHES-P; resolver looks up the operator test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-06", heading = "Resolving" }
+quote = '''
+(define-parameter-type window
+  :parse #'parse-window-designator
+  :resolve (window-resolver))
+```
+
+`window-resolver` keeps `id-resolver`'s behaviour for `(:id ID)`.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "window parameter type resolves with WINDOW-RESOLVER"
+needs = ["C-236"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-06", heading = "Resolving" }
+quote = '''
+For
+`(:attribute key op value)` it collects the windows an `@ID` could name
+(`attachable-p`: adopted, open, orphans included, held windows included) whose
+records match, in WM order (`wm-windows`).'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "ATTACHABLE-P windows in WM-WINDOWS order"
+needs = ["C-240", "C-236"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-06", heading = "Resolving" }
+quote = '''
+| one | that window |
+| several | refused: `orrery: N windows have KEY=VALUE.` |
+| none | refused: `orrery: no window has KEY=VALUE.`, as an unknown `@ID` is |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "one, several and none refusals"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-06", heading = "Resolving" }
+quote = '''
+There is no fallback to the focused window. A singular designator must name
+one window for every command that takes it (`attach-window`, `detach-window`,
+`move-window`, `focus-window`, `set-window-attributes`;
+`commands.lisp:1176, 1193, 1264, 1315, 1669`).'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "no fallback to focus"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-06", heading = "Resolving" }
+quote = '''
+The CLI stays generic (DEC-119): it passes the text through, and the server's
+parameter type parses it.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "CLI passes the text through"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-06", heading = "The Lisp helper" }
+quote = '''
+(defun windows-with-attribute (key value &key (test #'string=) (wm *wm*))
+  "The windows of WM, in WM order, among those an @ID can name, for which
+ATTRIBUTE-MATCHES-P accepts KEY, VALUE and TEST. Signals off the WM thread
+\(CHECK-WM-THREAD). To act on one from Lisp, pass the window object, not a
+designator, to the command.")
+```
+
+Config cycles through several explicitly, for example with `cycle-after`. The
+designator refuses ambiguity, and the helper leaves the policy to the
+caller.
+
+### The config migration
+
+`go-to-zmx-session` (`config/projects.lisp:322-331`) today finds a zmx
+session's window by `jq` over titles. After this slice it tags the window
+when it attaches the session and finds it by tag:'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "WINDOWS-WITH-ATTRIBUTE"
+needs = ["C-240"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-06", heading = "The config migration" }
+quote = '''
+(spawn (zmx-attach name) :attributes `(("zmx" . ,name)))
+...
+(let ((window (first (windows-with-attribute "zmx" name))))
+  (if window (focus-window window) (spawn (zmx-attach name) ...)))'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-02/EX-4"]
+how = "config spawns with :attributes and finds with WINDOWS-WITH-ATTRIBUTE"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-06", heading = "The config migration" }
+quote = '''
+`config` is the user's live config (a symlink), so the migration lands after
+the build is promoted. Sessions attached before then are untagged until they
+are attached again. The three `emacs-mode` bindings are written the same way,
+in the user's config, after promote.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "config lands after promote; emacs-mode bindings written the same way"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- Parsing: `@ID`; `k=v`; `a=b=c` (value `b=c`); a picker line with tabs; an
+  empty key or value; a key character outside the set; an unknown operator
+  (`k^=v` refused today); text that is neither form.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "parsing cases (VT-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- `attribute-matches-p`: a string value; an array containing the value; a
+  missing key; case; a custom TEST receives the asked value first.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "matches cases (VT-2)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- Wire errors: text that is neither form is `bad-arguments`; a well-formed
+  designator with no match or several is a refusal.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "wire errors (VT-4)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- `windows-with-attribute`: matches a value containing a tab; signals off the
+  WM thread.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "tab value; signals off the WM thread (VT-3)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- Resolution: one match; several, with the count; none; an orphan; a held
+  window; a closed window not matched.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-8"]
+how = "resolution cases; held window reachable by designator via 4.8"
+verdict = "proportionate"
+note = "a held window case is not in any phase VT; PHASE-04 VT-2 shows it is an orphan but not that the designator finds it"
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- `windows-with-attribute`: WM order, the array case.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "WM order and array case (VT-3)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-06", heading = "Tests" }
+quote = '''
+- A command given `KEY=VALUE` over the control socket acts on the one window.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "a command given KEY=VALUE over the socket (VT-4)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+Whichever of SL-051 and SL-052
+lands second adds these rows to the classification:'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "PHASE-07 EX-4 checks rows for every new slot; each phase classifies its own"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+| WM `window-claims` (the list) | owned | the claims are owned state (invariant 2) |
+| `window-claim-window` | owned | the one mutable claim slot, as DEC-445 has it |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-07/EX-4"]
+how = "window-claim-window :owned; holds :owned"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+| the other `window-claim` slots, old and new (`key`, `predicate`, `context`, `box`, `attributes`, `token`, `token-expiry`, `hold-app-ids`, `callback`, `deadline`) | excluded: immutable | read-only, set once at construction; the claim stores copies, never the caller's data (sec-04). SL-051's generated restore sets only mutable slots |
+| WM `holds` | owned | orrery's decision about a window. Entries are replaced, never changed in place, since the image restores by pointer |
+| WM `activations` | excluded: consumed input | river's events, appended as they arrive and consumed once by the release step |
+| window `pid` | excluded: river's truth | written only from `unreliable_pid` |
+| WM activation-manager proxy | excluded: machinery | a protocol object bound once at connect |
+| the hold timers | excluded: machinery | each only requests a manage sequence, and a late one is harmless |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-01/EX-2", "PHASE-07/EX-4"]
+how = "claim slots read-only; holds owned; activations :e6; proxy :e1; pid :e2"
+verdict = "weak"
+note = "hold timers (excluded: machinery) are named by no exit"
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+| `add_token` and the launch | not state: irreversible effects | sent at once (invariant 6); the token expires in river by itself |'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "add_token and launch irreversible, kept"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+A rollback therefore removes a spawn's claim and any hold it started in the
+unit, and keeps the process, the token in river and the recorded activations.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "rollback removes the claim, keeps the process"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-261"
+kind = "implicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+Adoption and release run in the manage sequence, outside any command unit.'''
+satisfied_by = []
+how = "adoption and release outside any unit: no work"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-07", heading = "Which state a command's rollback covers (ADR-006)" }
+quote = '''
+The plan orders that test after
+both have landed, whichever lands first.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "ADR-006 rollback test runs in PHASE-07 after SL-051 landed (PHASE-07/EN-2)"
+needs = ["C-226"]
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
+note = "settled at plan time: SL-051 on main (plan.md); gate is PHASE-07/EN-2"
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+The fork's own test must pass
+before orrery's river tests can rely on the extension.
+
+**Unit and WM-fixture tests** are those listed in sec-03 to sec-06. They use
+the existing helpers (`arriving-window`, `pad-arrival-claim`,
+`recording-spawn`, `adopt-windows`; `t/fixtures/wm.lisp`,
+`t/fixtures/requests.lisp`), extended where one idea needs one new helper
+(STD-003): a recording river collaborator for `add_token` and proposals, a
+recorded activation, a parent-lookup table, a fixed id generator.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test must pass first (PHASE-08/EN-2)"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; composite: also lists unit test helpers, built in the VTs of PHASE-01/04/05/07; river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+Times are
+stated through the `now` the adoption functions already take, not slept for
+(STD-004).'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-1"]
+how = "times stated through NOW (HOLD-OUTCOME, STD-004)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+**River tests**, in a new `t/spawn-headless.lisp` beside the existing
+`*-headless.lisp` files, registered in the `orrery/integration` system
+(`orrery.asd:236`), against the pinned patched river. Each states its own
+`*activation-wait*` rather than reading the default (STD-001, POL-002).'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "spawn-headless.lisp registered in orrery/integration; own *activation-wait*"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+1. *The token mechanism.* Spawn a client with `:attributes` and a `:match`
+   that always fails, so only the token can recognise it. Observe the window
+   held: adopted, in no context, hidden. Switch context meanwhile. Then let
+   the client activate, gated on an explicit signal sent after it has
+   mapped. Expect exactly one tag and one placement, in the spawn's context,
+   with no focus taken (the context is no longer current), and no protocol
+   error.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "river test 1"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+2. *The pid path, and a bounded hold.* Spawn an ordinary client (foot) with
+   `:attributes` and no `:match`. It descends from the spawned shell, so it
+   is tagged and placed at adoption, before any hold could end. That is the
+   end-to-end witness of `uiop:process-info-pid`, river's `unreliable_pid`,
+   `/proc` and the default predicate together. Then, with a token claim still
+   pending, start an unrelated client that never activates, so it is held.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "river test 2 foot path and held unrelated client"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+From the moment it is held, nothing else runs: no command, no other
+   timer, no animation, and only passive observation of the `windows` event
+   stream. Expect it placed untagged once its hold's deadline passes. A
+   negative control with the hold timer disabled must fail, which shows the
+   release came from the hold's own wake and not from some other manage
+   sequence.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "passive observation; negative control"
+verdict = "proportionate"
+note = "content variance, deliberate (RV-295 F-23): design says \"hold timer disabled\"; PHASE-08/EX-3 keeps timer creation and suppresses its manage request, not released within a stated bound"
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+Which client drives test 1 (one whose activation can be gated) is settled at
+plan time: a small test client if foot cannot be gated.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "plan-time choice: in-process Lisp client (plan.md)"
+verdict = "proportionate"
+note = "settled at plan time"
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+**Fork test.** `test/activation.py` (sec-02): forwarding of a WM token and a
+foreign token, the non-WM client, WM disconnect and rebind, expiry of an
+unused token, single destroy of a used token, a token added twice activating
+one window only, an empty token ignored, no manage sequence for an
+activation that reaches no manager object, a further sequence for an
+activation during one, and a clean exit with a token pending.'''
+satisfied_by = ["PHASE-08/EN-2"]
+how = "fork test list"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+`*activation-wait*` gets a row in
+`scripts/perturb-defaults.lisp`, and no test reads its default (STD-001).'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+how = "perturb row; no test reads the default"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+**Acceptance by the user (VH).** After promote: the three `emacs-mode`
+bindings (`Super+e d/f/g`) in the user's config spawn tagged Emacs frames that
+are then found by tag, and `go-to-zmx-session` finds its window by attribute
+(`windows-with-attribute`) instead of `jq`.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "VH-1 and VH-2 acceptance"
+verdict = "proportionate"
+note = "user acts after promote; PHASE-09/EN-1"
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-07", heading = "Assumption to validate" }
+quote = '''
+ASM-007 (clients that honour a token send it only after mapping) stays held
+until a real client is seen doing it.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "held until the Emacs witness (VH-1)"
+verdict = "deferred"
+note = "ASM-007 held; real-client witness at PHASE-09/VH-1; EVD-004 shows foot activates before its first configure"
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-07", heading = "Assumption to validate" }
+quote = '''
+The witness is the acceptance by the user: an Emacs
+frame from `emacsclient -c`, spawned with attributes and no `:match`, tagged
+through the token path. Its pid is the daemon's, which the spawn did not
+start, and there is no `:match`, so only the token can have tagged it. The
+frame's being tagged is the witness.'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "VH-1: Emacs frame from emacsclient -c, attributes, no :match, tagged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-07", heading = "Assumption to validate" }
+quote = '''
+At plan time, foot's natural activation timing is probed as well.'''
+satisfied_by = []
+how = "probe done at plan time (EVD-004; plan.md Plan-time findings)"
+verdict = "proportionate"
+note = "plan-time act, done; boundary: nothing to build"
+
+[[commitment]]
+id = "C-276"
+kind = "implicit"
+source = { section = "sec-07", heading = "Assumption to validate" }
+quote = '''
+The residual stays stated: a client that activates between its initial
+commit and its first configure finds its token unforwarded, and its window
+falls to the deadline, untagged.'''
+satisfied_by = []
+how = "residual stays stated; no mechanism"
+verdict = "proportionate"
+note = "boundary: nothing to build; checked at audit"
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/model/process.lisp` (new) | `stat-fields`, `stat-parent-pid`, `descends-from-p` |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "process.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/model/attributes.lisp` | `attribute-key-char-p`; `parse-attribute-designator`; `attribute-matches-p` |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "attributes.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/model/control.lisp` | `parse-window-designator` accepts the attribute form |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "control.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/model/restart-state.lisp` | live window facts gain `pending-hold-p`; `saved-windows`; `encode-restart-state`, `same-saved-state-p` and `snapshot-equal` |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3"]
+how = "restart-state.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/wm/claims.lisp` | claim slots; `add-window-claim` keywords and copies; holds, `pending-hold-p`, release passes, `hold-outcome`, settlement and stale tests; the hold timer |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-5", "PHASE-03/EX-4", "PHASE-05/EX-4"]
+how = "claims.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | window `pid`; WM `holds` and `activations`; `adopt-new-windows`; `admit-claimed-window`'s attribute write and NIL box; `send` and `send-manage-request` moved here; `mint-activation-token`, `window-activation-requested`, `+activation-token-lifetime+`, `*activation-wait*`, `windows-with-attribute` |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-04/EX-1", "PHASE-05/EX-2", "PHASE-04/EX-4", "PHASE-03/EX-3", "PHASE-04/EX-6", "PHASE-05/EX-3", "PHASE-04/EX-2", "PHASE-02/EX-4"]
+how = "wm.lisp change; design lists admit-claimed-window under wm.lisp, it is in claims.lisp (plan.md premise check)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/wm/membership.lisp` | the minimise request is kept for a held window |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "membership.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/wm/restore.lisp` | `state-windows` records `pending-hold-p` |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "restore.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/river/river.lisp` | `unreliable_pid` handler; `activation_requested` method |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-05/EX-2"]
+how = "river.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/session/session.lisp` | `spawn` keywords; `proc-parent`; binding the activation manager; `send` and `send-manage-request` removed |'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-01/EX-3", "PHASE-05/EX-1", "PHASE-04/EX-6"]
+how = "session.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/session/ticker.lisp` | the cross-reference comment |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "ticker.lisp comment change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | `window-resolver` |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "commands.lisp window-resolver change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/commands/pads.lisp` | `launch-into-pad` passes its box by keyword |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "pads.lisp change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp`, `orrery.asd` | the new protocol system and `process` file; `spawn-headless` in `orrery/integration`; exports |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-1", "PHASE-08/EX-1", "PHASE-04/EX-2", "PHASE-02/EX-4"]
+how = "asd, packages, exports change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `flake.nix` | river pinned to the fork's `activation-3` tag (done, a3db884e) |'''
+satisfied_by = []
+how = "flake.nix pin done (a3db884e)"
+verdict = "deferred"
+note = "delivered before plan; checked at PHASE-01/EN-1"
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `scripts/perturb-defaults.lisp` | the `*activation-wait*` row |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "perturb-defaults row change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `t/` | the tests above; `t/session-script.lisp`'s `process-alive-p`; the stranded-stop fixture's encapsulated name |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-6"]
+how = "t/ changes change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+Outside this repository: the river fork (`river/ActivationManager.zig`, the
+protocol XML, `build.zig`, `Server.zig`, `test/activation.py`,
+`test/headless.py`),'''
+satisfied_by = []
+how = "fork code fact; no orrery criterion"
+verdict = "deferred"
+note = "river fork: delivered at activation-3; scope statement; river fork: delivered at activation-3; fork code fact no test shows; outside this repo"
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance to reconcile" }
+quote = '''
+- DEC-287: matching may follow adoption; a match floats only with a box; a
+  claim may carry attributes and a token, and settles on placement.'''
+satisfied_by = []
+how = "DEC-287 amendment"
+verdict = "deferred"
+note = "reconcile (revisions)"
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance to reconcile" }
+quote = '''
+- DEC-178: the window attribute designator.'''
+satisfied_by = []
+how = "DEC-178 amendment"
+verdict = "deferred"
+note = "reconcile (revisions)"
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance to reconcile" }
+quote = '''
+- REQ-020: acceptance gains targeting a window by attribute.'''
+satisfied_by = []
+how = "REQ-020 amendment"
+verdict = "deferred"
+note = "reconcile (revisions)"
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance to reconcile" }
+quote = '''
+- DEC-100: the per-window state list gains the pid.'''
+satisfied_by = []
+how = "DEC-100 amendment"
+verdict = "deferred"
+note = "reconcile (revisions)"
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance to reconcile" }
+quote = '''
+- IMP-084: "nothing inside orrery reads attributes" is no longer true.'''
+satisfied_by = []
+how = "IMP-084 amendment"
+verdict = "deferred"
+note = "reconcile (revisions)"
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance to reconcile" }
+quote = '''
+- DEC-336: a held window keeps a minimise request until it is placed.'''
+satisfied_by = []
+how = "DEC-336 amendment"
+verdict = "deferred"
+note = "reconcile (revisions)"
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-07", heading = "Open at plan time" }
+quote = '''
+Whether SL-051 has landed, which decides who adds the classification rows.'''
+satisfied_by = ["PHASE-07/EN-2"]
+how = "SL-051 is on main (plan.md); ADR-006 test runs in PHASE-07"
+verdict = "proportionate"
+note = "settled at plan time"
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-07", heading = "Open at plan time" }
+quote = '''
+orrery's suite has not yet run against the `activation-3` pin, which also
+  brings the `axis-bindings-4` fixes.'''
+satisfied_by = ["PHASE-01/EN-1"]
+how = "suites on the pin: integration green at plan time, gate result in notes.md"
+verdict = "proportionate"
+note = "settled at plan time; PHASE-01/EN-1 requires gate and integration green before code"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-5"
+proves = ["PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-3", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = []
+
+[[proof]]
+criterion = "PHASE-09/VH-1"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VH-2"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-6"
+proves = ["PHASE-04/EX-8", "PHASE-04/EX-10", "PHASE-04/EX-11"]
+
+[[proof]]
+criterion = "PHASE-05/VT-5"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-1"]

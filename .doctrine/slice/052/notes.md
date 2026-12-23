@@ -213,6 +213,20 @@
   which plan-time probes and the user's acceptance check settle (RV-295
   F-21..F-23 carry the plan-time notes).
 
+## Plan-time results (2026-12-24)
+
+- Suites on the activation-3 pin (flake a3db884e), main f5d328f5, fresh
+  `nix develop`: `just integration` 216 tests, 1599 checks, 0 failed
+  (14.8 s); `just gate` green, lint 0 warnings. PHASE-01/EN-1 met at plan
+  time; re-run if main moves far before PHASE-01 starts.
+- foot timing probe: EVD-004 (disputes ASM-007). foot 1.28 activates right
+  after its initial bufferless commit, before its first configure.
+- River test 1 client: in-process Lisp xdg-shell client (plan.md,
+  Plan-time findings). Protocol systems present: stable/xdg-shell,
+  staging/xdg-activation, staging/single-pixel-buffer, stable/river-activation-v1.
+- SL-051's `define-owned-slots` is on main: SL-052 lands second and adds
+  its classification rows per phase; the rollback test is PHASE-07/VT-3.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · design locked (run rev 86); slice at plan · 1fff3b0b
