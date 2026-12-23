@@ -132,6 +132,10 @@ ticker runs. The ticker never takes the value.")
 :REQUESTED once END-SESSION has run; :LEAVING once every mode is left and the
 eat cancels are sent, so the next manage sequence stops; :STOPPED once stop is
 sent. Only END-SESSION, LEAVE-FOR-STOP and MANAGE write it.")
+   (stop-re-requested :initform nil :accessor wm-stop-re-requested
+                      :documentation "True once MANAGE has asked river again
+for a sequence to carry a stop that an unwind left :REQUESTED. One per stop,
+never cleared. Only MANAGE writes it.")
    (exit-requested :initform nil :accessor wm-exit-requested
                    :documentation "True while a request to end the whole
 session waits for the end of a manage sequence. Only REQUEST-EXIT and
@@ -389,52 +393,57 @@ nothing."
 (defun leave-for-stop (wm)
   "Return every live seat to root and send the eat cancel each needs. An
 error in either is reported as a warning, never passed on: the stop goes ahead
-whatever fails. Then mark WM :LEAVING and request the sequence that stops."
+whatever fails. Then request the sequence that stops, and only after the
+send, mark WM :LEAVING. A failed send leaves WM :REQUESTED, and MANAGE's
+re-request of the stop asks again."
   (flet ((leave-modes () (leave-every-mode wm))
          (cancel () (cancel-eating wm)))
     ;; Named, so a warning says which step failed.
     (run-contained (list #'leave-modes #'cancel)))
-  (setf (wm-stopping wm) :leaving)
-  (send-manage-dirty wm))
+  (send-manage-dirty wm)
+  (setf (wm-stopping wm) :leaving))
 
 (defun manage (wm)
-  "One manage sequence: the ended drag slots cleared, the restore owed applied,
-the mailbox drained one message at a time, then what the stop phase the
-sequence started in asks for.
-:LEAVING sends stop and nothing else; :STOPPED sends nothing; otherwise the
-ordinary steps run, after LEAVE-FOR-STOP when a mailbox message has marked WM
-:REQUESTED, so no failing step can hold up the cancel. No window is adopted
-while the WM is held (see RELEASE-RESTORE). A message that unwinds
-the drain asks for one more sequence for those it left queued, unless the stop
-had already happened. ACT-ON-PRESSES runs right before ARRANGE, so a press
-on a bar focuses what it stands for in this sequence and the arrangement that
-follows its own. WRITE-CARRIED-BOXES runs after the drain and before ARRANGE, so
-a carried float's box is written before its plan is drawn. SETTLE-DRAGS runs
-right after ARRANGE, so a drag whose premises an earlier step broke ends in this
-sequence, and PROPOSE-DROPS runs right after it, storing each running carry's
-proposal and hint. A request to end the
-session goes after them all, so nothing orrery sends follows it (see
-REQUEST-EXIT). SETTLE-RESTORE runs before the drain, so every message this
-sequence runs, and every step that follows, sees the restored state. However
-the sequence ends, it settles who has each seat's keyboard (SETTLE-KEYBOARDS) and
-publishes the state it leaves to WM's state subscribers (see PUBLISH-STATE)."
+  "One manage sequence, shaped by the stop phase it starts in (design § Stop
+sequences that cannot strand the stop). :LEAVING sends stop, marks :STOPPED
+and does nothing else, so no failing step can hold it up; :STOPPED does
+nothing. Otherwise the ended drag slots are cleared, the restore owed applied
+and the mailbox drained one message at a time. LEAVE-FOR-STOP comes first when
+the sequence started :REQUESTED, and after the drain when a message marked
+WM :REQUESTED, so no failing step can hold up the cancel. No window is adopted
+while the WM is held (see RELEASE-RESTORE). A message that unwinds the drain
+asks for one more sequence for those it left queued. However the sequence
+ends, a stop it left :REQUESTED is asked for once more (RE-REQUEST-STOP-P),
+then it settles who has each seat's keyboard (SETTLE-KEYBOARDS) and publishes
+the state it leaves to WM's state subscribers (see PUBLISH-STATE).
+Of the ordinary steps, SETTLE-RESTORE runs before the drain, so every message
+and every step after it sees the restored state. ACT-ON-PRESSES runs right
+before ARRANGE, so a press on a bar focuses what it stands for in this
+sequence and the arrangement that follows its own. WRITE-CARRIED-BOXES runs
+after the drain and before ARRANGE, so a carried float's box is written before
+its plan is drawn. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
+premises an earlier step broke ends in this sequence, and PROPOSE-DROPS runs
+right after it, storing each running carry's proposal and hint. A request to
+end the session goes after them all, so nothing orrery sends follows it (see
+REQUEST-EXIT)."
   (unwind-protect
-      (let ((phase (wm-stopping wm)))    ; as it was before this sequence
-        (clear-ended-drags wm)
-        (settle-restore wm)
-        (drain (wm-mailbox wm)
-               :on-stranded (unless (eq phase :stopped)
-                              (lambda ()
-                                (call-guarded "the drain's request"
-                                              (lambda () (send-manage-dirty wm))))))
-        (case phase
+      (flet ((leave-if-requested ()
+               (when (eq (wm-stopping wm) :requested)
+                 (leave-for-stop wm))))
+        (case (wm-stopping wm)           ; as it was before this sequence
           (:leaving
            (river-window-manager-v1-stop (wm-manager wm))
            (setf (wm-stopping wm) :stopped))
           (:stopped)
           (t                              ; NIL or :REQUESTED
-           (when (eq (wm-stopping wm) :requested)
-             (leave-for-stop wm))
+           (leave-if-requested)
+           (clear-ended-drags wm)
+           (settle-restore wm)
+           (drain (wm-mailbox wm)
+                  :on-stranded (lambda ()
+                                 (call-guarded "the drain's request"
+                                               (lambda () (send-manage-dirty wm)))))
+           (leave-if-requested)
            (reap-closed-windows wm)
            (unless (wm-held-p wm)
              (adopt-new-windows wm))
@@ -454,6 +463,9 @@ publishes the state it leaves to WM's state subscribers (see PUBLISH-STATE)."
            (send-focus wm)
            (when (wm-exit-requested wm)
              (send-exit-session wm)))))
+    (when (re-request-stop-p (wm-stopping wm) (wm-stop-re-requested wm))
+      (setf (wm-stop-re-requested wm) t)
+      (call-guarded "the stop's re-request" (lambda () (send-manage-dirty wm))))
     (settle-keyboards wm)
     (publish-state wm)))
 

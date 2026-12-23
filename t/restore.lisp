@@ -68,8 +68,8 @@ AROUND for MANAGE-RECORDED."
               (noting-item :two record)
               (noting-item :three record))
     (is (null (manage-recorded wm)) "a sequence after the stop sent a request")
-    (is (equal '(:one) ran))
-    (is (= 2 (length (queued-items (wm-mailbox wm)))))))
+    (is (null ran) "a message ran after the stop")
+    (is (= 3 (length (queued-items (wm-mailbox wm)))))))
 
 (test an-unwind-that-leaves-nothing-queued-requests-nothing
   (let ((wm (make-test-wm))
@@ -594,7 +594,8 @@ bound as on the WM thread."
 (test a-focus-not-yet-sent-is-not-published
   ;; each way a sequence ends before SEND-FOCUS, after an item moved the focus to
   ;; A. The failing step's item leaves the sent focus naming B; the others'
-  ;; forget it.
+  ;; forget it. The sequence that only stops runs no item, so it publishes
+  ;; nothing and the focus still names B.
   (loop for (description move around unwinds-p stops-p) in
         (list (list "an item that unwinds" #'focusing-item #'funcall t nil)
               (list "a step that fails"
@@ -620,7 +621,7 @@ bound as on the WM thread."
                  (post-all wm (funcall move wm a))
                  (when unwinds-p (post-all wm (lambda () (recurse-forever 0))))
                  (when stops-p (setf (wm-stopping wm) :leaving))
-                 (is-sent-and-published "the early end" nil 2 b around)
+                 (is-sent-and-published "the early end" nil (if stops-p 1 2) b around)
                  (unless stops-p
                    (is-sent-and-published "after" t 3 a)))))))
 
@@ -1374,7 +1375,7 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
 
 ;;; Every stop phase
 
-(test an-edit-in-the-stop-s-last-sequence-is-published
+(test an-edit-posted-once-the-stop-is-leaving-is-not-run
   (with-saved-wm (wm a b calls)
     (setf (wm-stopping wm) :requested)
     (manage-recorded wm)                ; :requested
@@ -1383,12 +1384,12 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
     (post-all wm (renaming-item wm "last"))
     (manage-recorded wm)                ; :leaving
     (is (eq :stopped (wm-stopping wm)))
-    (is (= 2 (call-count calls)))
-    (is (named-in-p "last" (last-published calls)))
-    (post-all wm (renaming-item wm "after"))
+    (is (= 1 (call-count calls)) "the sequence that stops published")
+    (is (not (named-in-p "last" (last-published calls))) "the edit ran")
+    (is (= 1 (length (queued-items (wm-mailbox wm)))) "the edit was taken")
     (manage-recorded wm)                ; :stopped
-    (is (= 3 (call-count calls)))
-    (is (named-in-p "after" (last-published calls)))))
+    (is (= 1 (call-count calls)))
+    (is (= 1 (length (queued-items (wm-mailbox wm)))))))
 
 (test a-leaving-or-stopped-sequence-that-ran-no-edit-publishes-nothing
   (with-saved-wm (wm a b calls)

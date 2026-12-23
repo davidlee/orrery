@@ -1504,12 +1504,11 @@ the sequences, inside WITH-MANAGE-CONFIG."
         (is (eq :leaving (wm-stopping wm)))
         (is (seat-focus seat (presented-cell wm))
             "the seat focuses no window, so no step would send")
-        ;; a message may change the seat in the stopping sequence, but no ordinary
-        ;; step runs, so nothing reaches river but the stop: no binding, no size,
-        ;; no focus
+        ;; the stopping sequence runs no message and no ordinary step, so nothing
+        ;; reaches river but the stop: no binding, no size, no focus
         (post (wm-mailbox wm) (lambda () (enter-mode seat '*test-keymap*)))
         (is (equal '(:stop) (kinds (manage-sent wm))))
-        (is (eq '*test-keymap* (seat-keymap seat)) "the message did not run")
+        (is (eq '*root-keymap* (seat-keymap seat)) "the message ran")
         (is (eq :stopped (wm-stopping wm)))))))
 
 (test contained-stop-failure

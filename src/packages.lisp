@@ -220,6 +220,8 @@ caller-owned memory, shared memory, and statx."))
    #:deadline-after #:seconds-until
    #:make-handoff #:handoff-value #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close
+   ;; the stop's one re-request
+   #:re-request-stop-p
    #:make-change-queue #:change-queue-put #:change-queue-take
    #:change-queue-close
    ;; gate

@@ -210,3 +210,19 @@ teardown, after stop."
         (setf started (set-difference (live-children) before))))
     (is (plusp (length started)))
     (is (notany #'sb-ext:process-alive-p started))))
+
+(test an-unwound-stop-sequence-still-stops
+  ;; ISS-021: the one sequence that marks the stop :requested is unwound
+  ;; before it can send manage_dirty. Nothing else is queued, so only the
+  ;; stop's own re-request can carry the stop through.
+  (with-headless-river (display)
+    (let ((wm (start-settled display)))
+      (unwind-protect
+           (progn
+             (call-in-wm-outcome
+              (lambda ()
+                (orrery::end-session wm)
+                (invoke-restart (find-restart 'orrery.river:skip-event))))
+             (await-wm-thread-end wm)
+             (is (null *wm*) "orrery still counts as running: ~S" *wm*))
+        (stop)))))

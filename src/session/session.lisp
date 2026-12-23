@@ -247,7 +247,9 @@ has stopped dispatching."
 (defun post-to-manage (wm item)
   "Post ITEM to WM's mailbox and request the manage sequence that runs it.
 Posted rather than sent through CALL-IN-WM, whose caller may abandon the call:
-the item must never be dropped. When WM has stopped, post and send nothing,
+the item is not dropped, with one exception: the sequence that sends the stop
+(phase :LEAVING) drops what is still queued, and those callers get NOT-RUNNING
+when tear-down closes the gate. When WM has stopped, post and send nothing,
 and signal nothing. Answers NIL."
   (when (gate-open-p (wm-gate wm))
     (post (wm-mailbox wm) item)
