@@ -380,7 +380,7 @@ mailbox and gate locks."))
    #:wm-published-state #:wm-state-subscribers
    ;; the atomic scope: what a unit owns, and its image
    #:define-owned-slots #:owned-classification #:wm-image #:restore-image
-   #:call-atomically #:call-unit #:*scope* #:own-global
+   #:call-atomically #:call-unit #:at-commit #:*scope* #:own-global
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-seat-binder #:wm-motion-handoff

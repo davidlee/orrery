@@ -525,3 +525,135 @@ subscriber saw). The thread is joined."
     (is (equal '((:contained "a call into the WM thread" simple-error)) reports)
         "reported ~S" reports)
     (is (= 1 published) "the sequence did not publish")))
+
+;;; Commit actions: what a unit defers runs after its commit, with no scope open.
+
+(defun deferred-requests ()
+  "Defer, through AT-COMMIT, a window close and a drag's op_start: two of the
+requests a unit reaches."
+  (at-commit "close" (lambda () (rwm:river-window-v1-close (make-instance 'rwm:river-window-v1))))
+  (at-commit "op-start" (lambda () (rwm:river-seat-v1-op-start-pointer (make-instance 'rwm:river-seat-v1)))))
+
+(defun unit-sent (thunk)
+  "The requests one CALL-UNIT of THUNK sends on a fresh WM, as REQUESTS-SENT
+records them."
+  (let ((*wm* (scope-fixture)))
+    (requests-sent *manage-requests* (lambda () (call-unit "a unit" thunk)))))
+
+(test a-failed-unit-sends-no-deferred-request
+  (let ((calls (unit-sent (lambda () (deferred-requests) (error "boom")))))
+    (is (equal '(("a unit" simple-error)) (contained-in calls)) "the unit's failure")
+    (is (null (remove :contained calls :key #'first))
+        "a request went out while the unit was open or after its rollback")))
+
+(test a-committed-unit-sends-its-deferred-requests-after-the-commit-in-order
+  (let ((calls (unit-sent #'deferred-requests)))
+    (is (equal '(:close :op-start-pointer) (kinds calls)))
+    (is (notany #'sent-in-scope-p calls) "a request went out inside the scope")))
+
+(test a-failed-unit-posts-nothing-and-a-committed-one-posts-after-its-commit
+  (let* ((*wm* (scope-fixture))
+         (box (wm-mailbox *wm*))
+         (posted '()))
+    (flet ((defer-post ()
+             (at-commit "post" (lambda () (post box (lambda () (push :posted posted)))))))
+      (call-unit "failing" (lambda () (defer-post) (error "boom")))
+      (drain box)
+      (is (null posted) "the failed unit posted")
+      (call-unit "committing" #'defer-post)
+      (drain box)
+      (is (equal '(:posted) posted) "the committed unit's post did not arrive"))))
+
+(test commit-actions-run-in-registration-order-with-no-scope-open
+  (let ((*wm* (scope-fixture))
+        (log '()))
+    (call-unit "a unit"
+               (lambda ()
+                 (at-commit "first" (lambda () (push (list :first *scope*) log)))
+                 (at-commit "second" (lambda () (push (list :second *scope*) log)))))
+    (is (equal '((:first nil) (:second nil)) (reverse log)))))
+
+(test an-action-that-defers-runs-the-deferred-one-at-once
+  (let ((*wm* (scope-fixture))
+        (log '()))
+    (call-unit "a unit"
+               (lambda ()
+                 (at-commit "outer"
+                            (lambda ()
+                              (push :outer-begins log)
+                              (at-commit "inner" (lambda () (push :inner log)))
+                              (push :outer-ends log)))))
+    (is (equal '(:outer-begins :inner :outer-ends) (reverse log)))))
+
+(test with-no-scope-open-at-commit-calls-the-action-at-once
+  (let ((ran nil))
+    (at-commit "now" (lambda () (setf ran t)))
+    (is-true ran)))
+
+(test a-joined-call-defers-onto-the-outer-units-commit
+  (let ((*wm* (scope-fixture))
+        (log '()))
+    (call-unit "outer"
+               (lambda ()
+                 (call-atomically (lambda () (at-commit "inner" (lambda () (push :ran log)))))
+                 (is (null log) "the joined call ran its action at its own end")))
+    (is (equal '(:ran) log))))
+
+;;; A commit action that fails is logged :effect, and the unit stays committed.
+
+(defun committed-unit-outcome (thunk)
+  "Run THUNK, which defers actions, in a unit that names the first context of a
+fresh WM, with the sink recording. Return (values the unit's value, the
+(KIND WHAT CONDITION-TYPE) of each report, the first context's name)."
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (multiple-value-bind (value reports)
+          (contained-reports
+           (lambda ()
+             (call-unit "a unit" (lambda () (funcall write) (funcall thunk) :done))))
+        (values value (mapcar #'butlast reports) (first (context-names wm)))))))
+
+(test a-failing-action-is-logged-as-an-effect-and-the-next-action-runs
+  (let ((log '()))
+    (multiple-value-bind (value reports name)
+        (committed-unit-outcome
+         (lambda ()
+           (at-commit "first" (lambda () (error "boom")))
+           (at-commit "second" (lambda () (push :second log)))))
+      (is (eq :done value) "the caller saw ~S" value)
+      (is (equal "renamed" name) "the unit's write was rolled back")
+      (is (equal '((:effect "first" simple-error)) reports))
+      (is (equal '(:second) log) "the next action did not run"))))
+
+(test an-interrupt-pending-at-the-first-actions-entry-is-logged-as-an-effect
+  (let ((log '()))
+    (multiple-value-bind (value reports name)
+        (committed-unit-outcome
+         (lambda ()
+           (leave-interrupt-pending)
+           (at-commit "first" (lambda () (push :first log)))
+           (at-commit "second" (lambda () (push :second log)))))
+      (is (eq :done value) "the caller saw ~S" value)
+      (is (equal "renamed" name) "the committed unit was undone")
+      (is (equal '((:effect "first" sb-sys:interactive-interrupt)) reports))
+      (is (equal '(:second) log) "the later action did not run"))))
+
+(test an-interrupt-inside-an-action-is-logged-as-an-effect
+  (let ((log '()))
+    (multiple-value-bind (value reports name)
+        (committed-unit-outcome
+         (lambda ()
+           (at-commit "first" (lambda () (error 'sb-sys:interactive-interrupt)))
+           (at-commit "second" (lambda () (push :second log)))))
+      (is (eq :done value) "the caller saw ~S" value)
+      (is (equal "renamed" name) "the committed unit was undone")
+      (is (equal '((:effect "first" sb-sys:interactive-interrupt)) reports))
+      (is (equal '(:second) log) "the later action did not run"))))
+
+(test an-interrupt-pending-at-a-commit-with-no-actions-is-logged-not-raised
+  (multiple-value-bind (value reports name)
+      (committed-unit-outcome #'leave-interrupt-pending)
+    (is (eq :done value) "the caller saw ~S" value)
+    (is (equal "renamed" name) "the committed unit was undone")
+    (is (equal '((:effect "draining interrupts at a commit" sb-sys:interactive-interrupt))
+               reports))))

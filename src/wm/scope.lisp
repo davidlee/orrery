@@ -88,8 +88,9 @@ only writes: no ordinary mutator, no user code, nothing sent, nothing reported."
                     object values)))
 
 ;;; The scope: one unit of work that either completes or leaves no trace in what
-;;; the WM owns (DEC-443). This is the model phase; what a unit defers to its
-;;; commit is the effect phase, which runs after the binding of *SCOPE* is left.
+;;; the WM owns (DEC-443). CALL-ATOMICALLY's body is the model phase; what a unit
+;;; defers to its commit (AT-COMMIT) is the effect phase, which runs after the
+;;; binding of *SCOPE* is left.
 
 (declaim (ftype function check-wm-thread)
          (special *wm*))
@@ -98,10 +99,20 @@ only writes: no ordinary mutator, no user code, nothing sent, nothing reported."
   "The scope open on this thread, or NIL: the one a nested CALL-ATOMICALLY joins.")
 
 (defstruct (scope (:constructor make-scope (image)))
-  "An open scope: IMAGE, what WM-IMAGE read when it opened, and GLOBALS, what
-OWN-GLOBAL recorded: a list of (SYMBOL . GLOBAL-VALUE), the newest first."
+  "An open scope: IMAGE, what WM-IMAGE read when it opened, GLOBALS, what
+OWN-GLOBAL recorded: a list of (SYMBOL . GLOBAL-VALUE), the newest first, and
+ACTIONS, what AT-COMMIT deferred: a list of (WHAT . ACTION), the newest first."
   image
-  (globals '()))
+  (globals '())
+  (actions '()))
+
+(defun at-commit (what action)
+  "Defer ACTION, a function of no arguments, to the commit of the open scope,
+named by the string WHAT in the report of its failure. With no scope open (off
+the WM thread, outside a unit, or in a commit action) it calls ACTION at once."
+  (if *scope*
+      (push (cons what action) (scope-actions *scope*))
+      (funcall action)))
 
 (defun own-global (symbol)
   "Record SYMBOL's global value in the open scope, the first time the scope sees
@@ -148,7 +159,15 @@ Inside an open scope it only calls THUNK: scopes do not nest. A scope opens only
 on the WM thread (CHECK-WM-THREAD); a WM no thread runs, as a test builds one, is
 every thread's. The body is interruptible; the restore, and the step from the
 body's return to the commit, run with interrupts disabled. A restore that fails
-ends the thread (RESTORE-OR-END-THREAD)."
+ends the thread (RESTORE-OR-END-THREAD).
+After a commit, with no scope open and interrupts still disabled, each action
+AT-COMMIT deferred runs in registration order, alone with interrupts enabled and
+in its own CALL-CONTAINED of kind :EFFECT: one that fails, an interrupt included,
+is reported and the next still runs, and the unit stays committed. A last
+contained step only enables interrupts, so one pending since the commit is
+reported as an :EFFECT failure here, not delivered at the exit from
+WITHOUT-INTERRUPTS, where the unit's caller would see a committed unit fail.
+One arriving after that step is delivered at that exit."
   (if *scope*
       (funcall thunk)
       (let ((scope (progn (check-wm-thread *wm*) (make-scope (wm-image *wm*))))
@@ -162,7 +181,16 @@ ends the thread (RESTORE-OR-END-THREAD)."
                                   (multiple-value-list (funcall thunk))))
                    (setf committed t))
               (unless committed
-                (restore-or-end-thread scope)))))
+                (restore-or-end-thread scope))))
+          (when committed
+            ;; WITH-LOCAL-INTERRUPTS is valid only lexically inside WITHOUT-INTERRUPTS
+            (flet ((effect (what action)
+                     (call-contained what
+                                     (lambda () (sb-sys:with-local-interrupts (funcall action)))
+                                     :kind :effect)))
+              (loop for (what . action) in (reverse (scope-actions scope))
+                    do (effect what action))
+              (effect "draining interrupts at a commit" (constantly nil)))))
         (values-list results))))
 
 (defun call-unit (what thunk &rest keys)

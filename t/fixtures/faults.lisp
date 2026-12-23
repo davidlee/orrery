@@ -103,3 +103,14 @@ been made yet, so the rollback is not shown to undo any)."
 (defun is-fault-sound (fault)
   "Check that FAULT's trial proves something (FAULT-PROBLEMS is empty)."
   (is (null (fault-problems fault)) "~{~A~^; ~}" (fault-problems fault)))
+
+;;; An interrupt left pending
+
+(defun leave-interrupt-pending ()
+  "Queue an INTERACTIVE-INTERRUPT for this thread and keep it queued: interrupts
+are disabled, and leaving a WITH-LOCAL-INTERRUPTS does not enable them. It is
+delivered at the next WITH-LOCAL-INTERRUPTS entry, so call it in the body of a
+unit to have the interrupt arrive at the commit, with no timing."
+  (setq sb-sys:*interrupts-enabled* nil)
+  (sb-thread:interrupt-thread sb-thread:*current-thread*
+                              (lambda () (error 'sb-sys:interactive-interrupt))))

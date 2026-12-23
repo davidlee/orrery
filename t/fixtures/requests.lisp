@@ -73,6 +73,7 @@ REQUESTS-SENT records them under.")
             (:set-xcursor-theme . rwm:river-seat-v1-set-xcursor-theme)
             (:op-start-pointer . rwm:river-seat-v1-op-start-pointer)
             (:op-end . rwm:river-seat-v1-op-end)
+            (:close . rwm:river-window-v1-close)
             (:manage-dirty . rwm:river-window-manager-v1-manage-dirty)
             (:stop . rwm:river-window-manager-v1-stop)))
   "Every river request one manage sequence of a WM without chrome can send, by
@@ -105,6 +106,16 @@ KEYWORD, or (KEYWORD COUNT)."
               (eq keyword signal)))
         signals))
 
+(defvar *calls-in-scope* '()
+  "The calls the last REQUESTS-SENT recorded while a scope was open, the very
+conses it returned: SENT-IN-SCOPE-P asks about one. Kept apart from the returned
+list so every consumer keeps the call shape.")
+
+(defun sent-in-scope-p (call)
+  "True when CALL, one the last REQUESTS-SENT returned, was made inside an open
+scope (a unit's model phase), not after its commit."
+  (and (member call *calls-in-scope* :test #'eq) t))
+
 (defun requests-sent (functions thunk &key results signals)
   "Call THUNK with each function of FUNCTIONS recording instead of doing its
 work; return the requests, oldest first, each (KEYWORD . ARGUMENTS).
@@ -115,12 +126,16 @@ error: SIGNALS holds KEYWORD (every call) or (KEYWORD N) (the Nth call only).
 A warning THUNK signals is recorded as (:warning text) in sequence and
 muffled; a failure a containment point stops is recorded as (:contained label
 condition-type), where it was reported, and nothing is written; an error it lets
-escape is recorded last as (:error text)."
+escape is recorded last as (:error text). The calls made while a scope was open
+are left in *CALLS-IN-SCOPE*."
   (let ((sent '())
+        (scoped '())
         (counts (make-hash-table)))
     (flet ((recorder (keyword)
              (lambda (&rest arguments)
-               (push (cons keyword arguments) sent)
+               (let ((call (cons keyword arguments)))
+                 (push call sent)
+                 (when *scope* (push call scoped)))
                (when (signal-due-p keyword (incf (gethash keyword counts 0)) signals)
                  (error "orrery test: ~S was made to fail." keyword))
                (let ((result (cdr (assoc keyword results))))
@@ -139,6 +154,7 @@ escape is recorded last as (:error text)."
                                                  sent))))
                  (funcall thunk)))
            (error (condition) (push (list :error (princ-to-string condition)) sent))))))
+    (setf *calls-in-scope* scoped)
     (nreverse sent)))
 
 (defparameter *focus-requests*
