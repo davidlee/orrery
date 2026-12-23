@@ -129,5 +129,7 @@ Verification intent:
   the window and context kinds' preview onto it.
 - Backlog: export the `windows` query (and the parameter types, ISS-070) to
   `orrery-user`.
-- IMP-211 remainder in config: the scope keys, open-in-new-terminal with a
-  stable `--class`, kill as an action.
+- IMP-211 remainder: a stable per-session app id or `--class` (zmux IDE-006),
+  so that finding a session's window covers pi. This slice furnishes the rest in
+  config: the all-sessions flag (replacing the second scope key), attach in a
+  new terminal, and kill as actions.
