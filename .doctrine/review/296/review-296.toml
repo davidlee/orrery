@@ -32,6 +32,16 @@ act = "conclude"
 role = "raiser"
 note = "Supplemental cold-reader pass on post-review activation-2 integration: compared handback, materialised sec-02/sec-05/sec-07, scope and accepted DECs with immutable fork tag activation-2 (80493d1), including protocol XML, ActivationManager, WindowManager, Server and existing fork-test source, plus the orrery dispatch/manage event order. sec-03 event order is unchanged; an activation arriving during a river manage sequence is dispatched by orrery after its synchronous manage-start handler and before the follow-up manage-start; the sec-04 cutoff and release steps still hold. Two new findings concern accepted pin authority and novelty across WM reconnect. No code-quality review, fork test rerun or orrery test run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Original cold-reader review plus post-handback activation-2 supplemental review and independent repair verification. Current activation-3 pin and user-approved DEC-452/458 amendments agree, and activation protocol/implementation is unchanged from activation-2. All eleven findings independently verified at design level. No fork or orrery test rerun."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Original cold-reader design review and activation-2 handback supplement, all eleven repairs independently verified, including activation-3 pin reconciliation and F-1 reopened solely for the required dedupe route. Verified its canonical representation owner, raw pass-through removal and actual sweep of the other spawn-to-claim inputs. All findings verified at design level; no runtime test rerun."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
 
@@ -42,7 +52,10 @@ severity = "major"
 title = "Normalize the app-id hint before constructing the claim"
 detail = 'sec-05 design.md:949 accepts NIL, a string or a proper list of strings for :app-id, then :977 passes app-id directly as :hold-app-ids. sec-04 :501 and :532-535 require a list of copied strings, and :561-566 tests membership in that list. A valid call (spawn command :app-id "foot") can therefore pass validation and launch irreversibly, then reach a list-only claim constructor or membership test with a string. Specify the canonical NIL/list-of-strings representation and normalize before launch; the constructor and hold predicate must agree.'
 disposition = "fix-now"
-response = "Confirmed (sec-05 :949 vs :977, sec-04 :534). sec-05 Validate now normalises app-id to NIL or a list, a string becoming a one-element list, before anything changes; Claim step passes the normalised list as :hold-app-ids. Constructor and hold test see one representation."
+response = """
+Route dedupe: two live accounts of the app-id representation. The duplicate that goes is sec-05's raw pass-through of app-id (a string or a list) into the claim as hold-app-ids. The surviving owner is sec-05 Validate, which normalises app-id to NIL or a list (a string becomes a one-element list) before anything changes; sec-04's slot, constructor copy (copy-list of copied strings) and holding-claim membership test receive only that canonical form, and the Claim step passes the normalised list. Sweep of the class, every spawn input handed to the claim, against sec-04's contract: attributes are validated by the same checked-merge-attributes check at spawn Validate and in add-window-claim, then copied by the claim; match becomes the predicate as a function, else the descent closure; lifetime is checked positive with its deadline computed before launch and passed as the constructor's lifetime; token and token-expiry come from mint-activation-token as a minted string and a clock-derived expiry. No other input has a second account.
+"""
+route = "dedupe"
 
 [[finding.turn]]
 act = "raise"
@@ -58,6 +71,25 @@ response = "Confirmed (sec-05 :949 vs :977, sec-04 :534). sec-05 Validate now no
 act = "verify"
 role = "raiser"
 note = "Verified design-level repair. sec-05:959-966 normalises the valid string foot to a singleton list before launch; :990-995 passes the normalised list to the list-only copy and membership contract in sec-04:532-535, :561-566."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route required for lock gate. Original design repair was independently verified; reopen solely so the responder can record the required route and its evidence."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "dedupe"
+response = """
+Route dedupe: two live accounts of the app-id representation. The duplicate that goes is sec-05's raw pass-through of app-id (a string or a list) into the claim as hold-app-ids. The surviving owner is sec-05 Validate, which normalises app-id to NIL or a list (a string becomes a one-element list) before anything changes; sec-04's slot, constructor copy (copy-list of copied strings) and holding-claim membership test receive only that canonical form, and the Claim step passes the normalised list. Sweep of the class, every spawn input handed to the claim, against sec-04's contract: attributes are validated by the same checked-merge-attributes check at spawn Validate and in add-window-claim, then copied by the claim; match becomes the predicate as a function, else the descent closure; lifetime is checked positive with its deadline computed before launch and passed as the constructor's lifetime; token and token-expiry come from mint-activation-token as a minted string and a clock-derived expiry. No other input has a second account.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified route dedupe against the current materialised design. The response identifies the discarded raw app-id pass-through, the surviving representation owner at sec-05 Validate (:994-996), and the normalised claim argument at :1036-1037; sec-04:562-565 consumes the canonical list. Replayed the stated sweep: the other inputs share the claim contract for attribute patch validation/copy, predicate function, lifetime deadline, and minted token/clock-derived expiry (sec-04:523-565; sec-05:989-1037), including the already resolved cross-session residual. The routed answer satisfies the prose dedupe obligation and the original string-app-id failure is still repaired."
 
 [[finding]]
 id = "F-2"
@@ -264,7 +296,7 @@ note = "Verified sec-04:581-594 now qualifies the example by at least 0.5 s rema
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Activation-2 pin has not been reconciled with DEC-452"
 detail = "The handback.md Outside sec-02 table explicitly flags DEC-452 and DEC-458. The new design sec-02:348-350 and scope item 1 name activation-2, flake.nix:70 pins 80493d1166bf366b6cdf15788def246e40d49fe0 (confirmed tag), but current doctrine show DEC-452 choice and consequences both explicitly prescribe activation-1. sec-07:1387-1397 has no reconciliation entry for DEC-452. DEC-458 also still describes the pinned wlroots as 0.20.2, while sec-02:281 names 0.20.3. Record the pin/version correction in the accepted decisions (or explicitly schedule the necessary superseding amendment through reconcile); the design should carry a single coherent governing fork revision."
@@ -291,6 +323,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Final fork tag activation-3 (27cfd29, on axis-bindings-4). Dated amendments recorded on user assent ('agree', 2026-12-24): DEC-452 names activation-3 and the add_token / dirty / failure behaviour; DEC-458 names wlroots 0.20.3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified dated user-assented DEC-452 amendment explicitly supersedes activation-1 with activation-3 (27cfd29), stacked on axis-bindings-4, and records new registration guards, wake and error behavior. DEC-458 amendment corrects the wlroots pin to 0.20.3. Current scope item 1, design sec-02:348-350 and sec-07:1387/1394/1413-1414, and flake.nix:70 agree. Fork activation-3 resolves to 27cfd297f3206516f34e7dd0ae6aca52e39d8cf4, its merge base with axis-bindings-4 equals that tag ebd2f0f, and the protocol XML and ActivationManager are unchanged from the reviewed activation-2. Original pin/authority contradiction is resolved at design level."
 
 [[finding]]
 id = "F-11"
