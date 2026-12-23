@@ -7,3 +7,7 @@
 ## Amended 2026-12-23 (DEC-430, user agreed)
 
 The last resort is now a process exit under `main` (DEC-430), so the `:last-resort` outcome does not arise: under `main` the process exits with its cleanup done; elsewhere a stop that outlives its deadline answers NIL and signals `still-running`.
+
+## Amended 2026-12-23 (proportion review, user agreed)
+
+(4) becomes one deadline: `:timeout` bounds the whole stop, the ordinary call taking what it needs and the join the rest, so the worst case is `:timeout`, not twice it.

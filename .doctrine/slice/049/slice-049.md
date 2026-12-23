@@ -30,8 +30,9 @@ The five items, with what the code shows on 2026-12-23:
 
 Related memory: river closes layer surfaces mapped while no WM has bound
 `river_layer_shell_v1`, and noctalia does not recreate them
-(`mem.fact.orrery.layer-shell-startup-race`). Whether river also closes them
-when the WM disconnects is unchecked; ISS-059 may be that case.
+(`mem.fact.orrery.layer-shell-startup-race`). River keeps mapped surfaces when
+the WM disconnects (checked in research, 2026-12-23); ISS-059 was a surface
+created in the gap between two orreries (DEC-427).
 
 Governing: ADR-002 (the WM thread owns all state; other threads reach it by
 mailbox), ADR-003 (pure decisions below, thin appliers above). Standards:
@@ -49,18 +50,22 @@ for what a unit test cannot show) shape the tests.
    (DEC-431; ISS-072 stays in the backlog).
 2. **A stop sequence that unwinds is not stranded (ISS-021).** Every unwind in
    the `:requested` and `:leaving` sequences leads to another sequence, with a
-   bound so a recurring fault does not spin. The eat cancel and the mode exits
-   still come before river's stop.
+   bound so a recurring fault does not spin: a `:leaving` sequence sends stop
+   first, and one re-request per stop covers the rest (DEC-424, DEC-431). A
+   stop still stranded is ended by a waiting caller's deadline (DEC-430). The
+   eat cancel and the mode exits still come before river's stop.
 3. **Cleanup survives a second signal (ISS-043).** Once `main`'s cleanup has
    begun, a SIGTERM does not cut it short. The saver's last write and the
-   socket file's removal both happen. Every wait in the cleanup is bounded.
+   socket file's removal both happen. Every wait in the cleanup is bounded,
+   except a saver write that hangs in the kernel (DEC-425's residual).
 4. **A stale socket is removed at launch (IMP-082).** The launcher removes the
    socket file only when it is stale, telling it from a live one by a refused
    connect, as the item proposes. orrery's own rule (DEC-121: never remove a
    file it finds) stands.
-5. **noctalia survives an orrery restart (ISS-059).** First reproduce: restart
-   orrery, including while every manage sequence fails, and see whether river
-   withdraws the layer surfaces or the output. Then fix by the cause found.
+5. **noctalia survives an orrery restart (ISS-059).** The cause is evidenced
+   from the session log and journal in place of a reproduction (DEC-427).
+   orrery's "managing" line means river has processed its binds, and the
+   river init restarts noctalia after each such line (DEC-432).
 
 ## Non-Goals
 
@@ -90,6 +95,11 @@ for what a unit test cannot show) shape the tests.
   and a stale socket.
 
 ## Risks, assumptions, open questions
+
+Settled in design (2026-12-23): OQ-1 by DEC-430 (a process exit under `main`,
+not a WM-thread wakeup), OQ-2 by DEC-424 and DEC-431 (one re-request per stop),
+OQ-3 by DEC-425, OQ-4 by DEC-426, OQ-5 by DEC-427 and DEC-432. The questions
+below are kept as asked.
 
 - **OQ-1, the last-resort stop (ISS-020).** How the WM thread notices a stop
   when river sends no manage sequence. ISS-020 offers two options: check a stop

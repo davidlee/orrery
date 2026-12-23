@@ -12,19 +12,19 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/session/session.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/session/main.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/session/control.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/wm.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "scripts/session"
@@ -32,11 +32,59 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "scripts/session.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/mailbox.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/river/river.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/session-script.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/mailbox.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/**"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/session.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
