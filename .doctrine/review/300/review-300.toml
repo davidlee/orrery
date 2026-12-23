@@ -8,9 +8,256 @@ title = "SL-052 plan review: commitments"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "commitments"
 responder = "planner"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-07/EX-3's proof (VT-2) never exercises the claim a keyworded spawn installs"
+detail = """
+Commitments: C-195 (app-id normalised to NIL or a list, a string becoming a one-element list), C-203 (claim key is the token, else a minted id), C-207 (predicate is MATCH, else descent of WINDOW-PID from the launched pid via PROC-PARENT), C-208 (context is (current-context wm), no box, :attributes :token :token-expiry :hold-app-ids the normalised list :lifetime), C-187 (LIFETIME passed to the claim).
+
+Criterion: PHASE-07/EX-3 states all of this ("ADD-WINDOW-CLAIM keyed by the token, else a minted id, with predicate MATCH or descent ... context the current context, no box, :attributes, :token, :token-expiry, :hold-app-ids (the normalised list), :lifetime"). The proof table gives PHASE-07/VT-2 as the only proof of EX-3, but VT-2's expects text covers only: add_token before launch, XDG_ACTIVATION_TOKEN in the env, no extension means no token and no hold, a signalling launch installs no claim, distinct keys, call-in-wm. PHASE-07/VT-1 covers validation signalling, :lifetime 10 and :attributes nil still claiming, and no-keyword equivalence. Nothing asserts the installed claim's predicate choice, context, box NIL, lifetime, token-expiry, or that a string app-id becomes a list. sec-05's own test list omits these too, so the gap is a plan-level one: the exit makes the commitment, the verification does not reach it. River tests only reach descent (foot) and :match (test 1), not lifetime or app-id.
+Expected: a VT (or an extended VT-2) that reads the claim after a keyworded spawn: match supplied vs not (predicate behaviour), context = current context, box NIL, deadline from :lifetime, token-expiry = clock + lifetime constant, hold-app-ids normalised from a string and from a list; and re-point the proof entry.
+"""
+disposition = "fix-now"
+response = "Added PHASE-07/VT-4: reads the installed claim from WM-WINDOW-CLAIMS after a claimed spawn: key, predicate (MATCH, else accepts the launched pid and refuses an unrelated one, no /proc read), context, NIL box, deadline from LIFETIME, token and token-expiry, app-id normalised to a list. Proof row added for PHASE-07/EX-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added PHASE-07/VT-4: reads the installed claim from WM-WINDOW-CLAIMS after a claimed spawn: key, predicate (MATCH, else accepts the launched pid and refuses an unrelated one, no /proc read), context, NIL box, deadline from LIFETIME, token and token-expiry, app-id normalised to a list. Proof row added for PHASE-07/EX-3."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "PHASE-04/EX-8 and PHASE-05/EX-5: DROP-WINDOW-CLAIMS emptying HOLDS and ACTIVATIONS has no test"
+detail = """
+Commitment C-147 (sec-04 Install): "`drop-window-claims` empties the hold list and the activations with the claims, so nothing stale survives it." Satisfied_by PHASE-04/EX-8 ("DROP-WINDOW-CLAIMS also empties HOLDS") and PHASE-05/EX-5 ("DROP-WINDOW-CLAIMS also empties ACTIVATIONS"); verdict proportionate.
+No verification criterion exercises either: PHASE-04/VT-2 and VT-6 (the proofs of EX-8) concern orphan/hidden/0x0/reachability; PHASE-05/VT-2 and VT-3 (the proofs of EX-5) concern settlement and faults. drop-window-claims is called from restore.lisp:235 on install, and the design's own test list omits it. A stale hold or activation surviving install (a hold entry without a claim, or a recorded activation binding a post-install claim whose token it happens to match) is exactly what the clause guards.
+Expected: a test that installs state with a hold entry and a recorded activation and shows both gone after drop-window-claims, named in PHASE-04/VT-2 or a new VT and PHASE-05's VT-1, and in the proof table.
+"""
+disposition = "fix-now"
+response = "PHASE-05/VT-1 now ends: DROP-WINDOW-CLAIMS empties claims, holds and activations (one test after both slots exist)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/VT-1 now ends: DROP-WINDOW-CLAIMS empties claims, holds and activations (one test after both slots exist)."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "PHASE-04/EX-2 has no proof entry"
+detail = """
+Commitments: C-116 (*activation-wait* exported, 0.5 s, perturbation row), C-055 (+activation-token-lifetime+ 30 s, comment naming TokenExpiry.create), C-271, C-292.
+The ledger's proof table has no row proving PHASE-04/EX-2; PHASE-04/VA-1 proves only EX-5 and EX-6, although its expects text reads "+ACTIVATION-TOKEN-LIFETIME+'s comment names TokenExpiry.create ... *ACTIVATION-WAIT* is exported and its perturbation row exists." The default 0.5 s and 30 s values are proved by nothing (EX-2 forbids tests reading the default, which is right, so the proof is VA or the perturb run). Same shape: PHASE-04/EX-9 (perturb green) has no proof row, though it is itself a gate. Expected: add `proves = ["PHASE-04/EX-2"]` to PHASE-04/VA-1 (or split a VA for the values), so the derived coverage direction closes.
+"""
+disposition = "fix-now"
+response = "Proof row PHASE-04/VA-1 now proves PHASE-04/EX-2 as well; VA-1's text already reads the constant's comment, the export and the perturbation row. EX-9 is gate plus perturb, proved by the runs themselves, as the other gate exits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Proof row PHASE-04/VA-1 now proves PHASE-04/EX-2 as well; VA-1's text already reads the constant's comment, the export and the perturbation row. EX-9 is gate plus perturb, proved by the runs themselves, as the other gate exits."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "C-263 is deferred as a whole but carries an in-repo commitment (shared test helpers, STD-003)"
+detail = """
+C-263 quotes sec-07: "The fork's own test must pass before orrery's river tests can rely on the extension. **Unit and WM-fixture tests** ... extended where one idea needs one new helper (STD-003): a recording river collaborator for `add_token` and proposals, a recorded activation, a parent-lookup table, a fixed id generator." Verdict deferred, satisfied_by PHASE-08/EN-2 only; the note says "also lists unit test helpers, built in the VTs of PHASE-01/04/05/07".
+The fork half is legitimately deferred. The helper half can be satisfied in-repo and is not: no exit criterion requires these four helpers, or says they live in t/fixtures/ one per idea (STD-003). Only PHASE-08/EX-1 does so, for the activating client. VT texts mention "a fixture helper" (PHASE-05/VT-1), "a recording river collaborator" (PHASE-05/VT-4, PHASE-07/VT-2) and "a table PARENT-OF" (PHASE-01/VT-1) but a VT is not an exit. Expected: split C-263 into the deferred fork-gate row and a proportionate helper row, satisfied by an exit (PHASE-05 or PHASE-04) stating the helpers are in t/fixtures/, one per idea, with the recording river collaborator shared by PHASE-05/VT-4 and PHASE-07/VT-2 rather than duplicated.
+"""
+disposition = "fix-now"
+response = "Split by the ledger's rule (quote never edited): new row C-303 quotes the helper half, satisfied by PHASE-01/EX-1, PHASE-05/EX-3, EX-4 and PHASE-07/EX-3, the phases whose VTs build each helper; C-263 keeps its fork half, deferred."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Split by the ledger's rule (quote never edited): new row C-303 quotes the helper half, satisfied by PHASE-01/EX-1, PHASE-05/EX-3, EX-4 and PHASE-07/EX-3, the phases whose VTs build each helper; C-263 keeps its fork half, deferred."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-07/EX-2 drops two sec-05 conditions: the input is named, and the spawn signals when orrery is not running"
+detail = """
+C-194 quote: "Each input is checked before anything changes, and a bad one signals with the input named". PHASE-07/EX-2 says "It validates before any effect: attributes by ...; match NIL or a function; ..." and omits "with the input named"; VT-1 asserts signalling and no launch, not the message.
+C-189 / C-216 quotes: "With a keyword, SPAWN runs on the WM thread and signals when orrery is not running." and "A spawn with keywords needs the WM's claims, so it signals rather than launch untracked." EX-2 states "signals when orrery is not running", but no VT tests it (PHASE-07/VT-1 and VT-2 list neither; VT-2's call-in-wm case is the other-thread path). Both ledger rows are proportionate.
+Expected: EX-2 adds "naming the input", VT-1 checks the condition names the bad keyword, and a VT case calls a keyworded spawn with no running WM and expects the signal and no launch.
+"""
+disposition = "fix-now"
+response = "PHASE-07/EX-2 now says a bad input signals with the input named; PHASE-07/VT-1 checks the input is named and adds: with orrery not running, a keyworded spawn signals and launches nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-2 now says a bad input signals with the input named; PHASE-07/VT-1 checks the input is named and adds: with orrery not running, a keyworded spawn signals and launches nothing."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "C-260: rollback test checks the lost claim and kept launch, not the kept activations or token"
+detail = """
+C-260 quote: "A rollback therefore removes a spawn's claim and any hold it started in the unit, and keeps the process, the token in river and the recorded activations." Satisfied_by PHASE-07/EX-4, whose text is "A command that spawns with keywords and then fails keeps the launch and loses the claim (ADR-006 invariant 6)". VT-3: "leaves the launch recorded and no claim".
+"Keeps the recorded activations" (activations :e6, consumed input) and "any hold it started in the unit" are not in EX-4 or VT-3. An activation recorded before a failing command in the same unit surviving rollback is a real property of the :e6 classification; a rollback test with a recorded activation would show it. Expected: EX-4 and VT-3 add a recorded activation present across the failing command and still in ACTIVATIONS afterwards (the token in river cannot be shown, say so in the row's how), or the row records that this half rests on the :e6 declaration alone.
+"""
+disposition = "fix-now"
+response = "PHASE-07/VT-3 now checks the rollback also leaves no hold the unit started and keeps activations already recorded."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/VT-3 now checks the rollback also leaves no hold the unit started and keeps activations already recorded."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-01/EX-1 omits stat-fields' NIL on text with no ')' and the field order"
+detail = """
+C-084 quote (sec-03): "The fields of a /proc/PID/stat TEXT after the command, as strings: the state first, then the parent pid. ... the split is after the last ')'. NIL when TEXT has no ')'."
+PHASE-01/EX-1: "STAT-FIELDS, STAT-PARENT-PID and DESCENDS-FROM-P with sec-03's contracts: the split is after the last ')'; a missing, malformed or nonpositive parent gives NIL; ..." It says what STAT-PARENT-PID answers but not that STAT-FIELDS answers NIL when TEXT has no ')', nor that the result is strings, state first then the parent pid. PHASE-01/EX-4's guard (a stat that does not parse counts as not alive) depends on exactly that NIL: (string/= "Z" nil) compares against "NIL". VT-1 lists "text with no ')'" but the exit does not state the result it expects. Expected: EX-1 gains "STAT-FIELDS answers a list of strings, state first then parent pid, and NIL when TEXT has no ')'".
+"""
+disposition = "fix-now"
+response = "PHASE-01/EX-1 now states STAT-FIELDS' order (state first, parent pid second) and NIL when the text has no ')'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-1 now states STAT-FIELDS' order (state first, parent pid second) and NIL when the text has no ')'."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "C-146 and C-114: two boundary behaviours of a held window have no test"
+detail = """
+C-146 quote: "A held window is targetable. It is an orphan, so `@ID` and the attribute designator can reach it, and a command can attach it. An attach makes the next decision `:drop`. An unbound claim stays unmatched and may still match another window."
+The last sentence (after a command attaches a held window, an unbound claim that never bound stays unmatched and can match another window) is in no exit and no VT. PHASE-04/EX-3 covers :drop only. PHASE-04/VT-6's "a second window the claim's predicate accepts is placed as usual" is the opposite case (a bound, settled claim).
+C-114 quote: "A claim made after the hold started does not extend the deadline. It can still take the window by activation before the deadline." PHASE-04/EX-11 states the first sentence; the second (a late claim can still take the held window by its token before the deadline) is not in EX-11 and no PHASE-05 VT builds it (PHASE-05/VT-1 binds claims that existed at hold start).
+Expected: add both cases to VTs (PHASE-04/VT-6 and PHASE-05/VT-1) and state them in EX-3/EX-11 or EX-4 of PHASE-05.
+"""
+disposition = "fix-now"
+response = "PHASE-04/VT-6 adds: a held window a command attaches is dropped and an unbound claim stays unmatched and later matches another window. PHASE-05/VT-1 adds: a claim made after a hold started takes the window by its token before the deadline."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VT-6 adds: a held window a command attaches is dropped and an unbound claim stays unmatched and later matches another window. PHASE-05/VT-1 adds: a claim made after a hold started takes the window by its token before the deadline."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "PHASE-04/VT-2 app-id case drops 'or the token'"
+detail = """
+C-167 quote (sec-04 tests): "an app-id hint that narrows the hold without weakening the predicate or the token". PHASE-04/VT-2: "an app-id hint narrows the hold without weakening the predicate." The token half (a window of another app id, or one whose token is right, is not matched by a wrong-app token; the hint never changes which window a token accepts) is not named anywhere; PHASE-05/VT-1 lists "wrong or foreign token" only. Expected: VT-2 or PHASE-05/VT-1 states the token half: an activation with the claim's token binds a held window whatever its app id vs the hint, as the quote at C-110 says the hint "never changes which window the claim's predicate or token accepts".
+"""
+disposition = "fix-now"
+response = "PHASE-04/VT-2 now reads 'without weakening the predicate or the token'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VT-2 now reads 'without weakening the predicate or the token'."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "Ledger how/note text is stale against the revised plan (C-092, C-114, C-133, C-137, C-168, C-253)"
+detail = """
+These rows' how or note still describe gaps the plan now closes: C-133 and C-137 say "no PHASE-04 exit builds [the hold-entry clause]" while PHASE-04/EX-10 now does and is in satisfied_by; C-114 says the "claim made after the hold started" clause has "no stated exit wording" while PHASE-04/EX-11 states it; C-092 says "no exit or test states the second window of one process is placed untagged" while PHASE-04/EX-11 and VT-6 do; C-168 says "no PHASE-05 exit states" the held-orphan case while PHASE-05/EX-4 does; C-253 says "a held window case is not in any phase VT" while PHASE-04/VT-6 has it. A reader of the ledger would take these as open defects. Refresh the how/note text, as notes are the only place the ledger records why a verdict was given.
+"""
+disposition = "fix-now"
+response = "Refreshed how and cleared the stale notes on C-092, C-114, C-133, C-137, C-168 and C-253."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Refreshed how and cleared the stale notes on C-092, C-114, C-133, C-137, C-168 and C-253."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "nit"
+title = "C-258 (verdict weak): hold timers have no slot; the proxy class differs from the design's 'machinery'"
+detail = """
+C-258 quotes the sec-07 classification rows and is the ledger's only weak verdict; its note says "hold timers (excluded: machinery) are named by no exit". The timers are not slots, so nothing can be classified; the honest verdict is proportionate with the note saying the row has no declaration to make. Also the quote classes the activation-manager proxy "excluded: machinery" (DEC-445's :e7 per src/wm/scope.lisp), while PHASE-05/EX-1 classes it :e1 (identity or protocol object, the class the other protocol proxies take, e.g. axis-bindings). :e1 is the better fit to the row's own reason ("a protocol object bound once at connect"), but it differs from the quote and the how says ":e1" without recording the choice. Expected: a one-line note on C-258 naming the :e1 choice, or EX-1 saying :e1 per the existing proxies; verdict adjusted, or the timers split out as a no-declaration row.
+"""
+disposition = "fix-now"
+response = "C-258 verdict proportionate, note: hold timers are not slots. The proxy's :e1 is recorded as a realisation variance on C-258 (basis: the WM's other protocol-object slots, e.g. axis-bindings, are :e1)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-258 verdict proportionate, note: hold timers are not slots. The proxy's :e1 is recorded as a realisation variance on C-258 (basis: the WM's other protocol-object slots, e.g. axis-bindings, are :e1)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

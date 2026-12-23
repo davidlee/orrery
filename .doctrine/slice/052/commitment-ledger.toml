@@ -1216,9 +1216,9 @@ quote = '''
   window that passes takes the claim. Later windows of the same process are
   placed as usual, untagged.'''
 satisfied_by = ["PHASE-04/EX-11"]
-how = "claim is one-shot (bound claim settles); later windows placed untagged"
+how = "PHASE-04/EX-11: a claim is one-shot; a later window its predicate accepts is placed as usual, untagged (PHASE-04/VT-6)"
 verdict = "proportionate"
-note = "no exit or test states the second window of one process is placed untagged; rests on existing one-shot claim behaviour"
+note = ""
 
 [[commitment]]
 id = "C-093"
@@ -1512,7 +1512,7 @@ ending early does not cut short a hold another claim still justifies. A claim
 made after the hold started does not extend the deadline. It can still take
 the window by activation before the deadline.'''
 satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-11"]
-how = "deadline = min(now + wait, latest effective end)"
+how = "PHASE-04/EX-1 fixes the deadline at hold start; EX-11: a later claim does not extend it (VT-6); token take by a later claim in PHASE-05/VT-1"
 needs = ["C-113"]
 verdict = "proportionate"
 note = "\"claim made after the hold started does not extend the deadline\" has no stated exit wording beyond \"fixed when it starts\" and no named test"
@@ -1807,7 +1807,7 @@ changes its test from "bound and not new" to that one. Settlement still
 removes all settled claims first, then calls each callback once, guarded,
 after the new marks clear (DEC-287's order).'''
 satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-10"]
-how = "settle test: bound, in a context, new mark clear; hold-entry clause named in 3.4 but no PHASE-04 exit builds it; 5.5 covers the attached case"
+how = "PHASE-03/EX-4 settles on placement; PHASE-04/EX-10 adds the no-hold-entry condition (VT-6)"
 needs = ["C-113"]
 gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
@@ -1864,7 +1864,7 @@ same way: a bound claim is pending until it would settle.
 A held window must be released at its deadline even if nothing else happens.
 `hold-window` arms one SBCL timer per hold:'''
 satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-10"]
-how = "WINDOW-CLAIM-PENDING-P follows settlement"
+how = "PHASE-04/EX-10: pending until it would settle (VT-6)"
 needs = ["C-113"]
 verdict = "proportionate"
 note = "same forward reference as C-133: the hold-entry part of \"would settle\" has no PHASE-04 exit"
@@ -2232,9 +2232,9 @@ quote = '''
 - a held orphan whose attributes are filled through `@ID` before token
   release is released on time, placed untagged, with one warning;'''
 satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-4"]
-how = "refused merge at release warns once, places untagged (3.3); P5 VT-2 exercises it on a held orphan"
+how = "PHASE-05/EX-4: a refused merge at token release warns and places untagged on time (VT-2); PHASE-03/EX-3 the admission rule"
 verdict = "proportionate"
-note = "PHASE-05 VT-2 states the held-orphan case, but no PHASE-05 exit states it; only 3.3 (at admission) covers the merge failure"
+note = ""
 
 [[commitment]]
 id = "C-169"
@@ -3278,9 +3278,9 @@ quote = '''
 - Resolution: one match; several, with the count; none; an orphan; a held
   window; a closed window not matched.'''
 satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-8"]
-how = "resolution cases; held window reachable by designator via 4.8"
+how = "PHASE-02/EX-3 resolves orphans; PHASE-04/EX-8 and VT-6 show a held window reached by @ID and KEY=VALUE"
 verdict = "proportionate"
-note = "a held window case is not in any phase VT; PHASE-04 VT-2 shows it is an orphan but not that the designator finds it"
+note = ""
 
 [[commitment]]
 id = "C-254"
@@ -3337,8 +3337,8 @@ quote = '''
 | the hold timers | excluded: machinery | each only requests a manage sequence, and a late one is harmless |'''
 satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-01/EX-2", "PHASE-07/EX-4"]
 how = "claim slots read-only; holds owned; activations :e6; proxy :e1; pid :e2"
-verdict = "weak"
-note = "hold timers (excluded: machinery) are named by no exit"
+verdict = "proportionate"
+note = "hold timers are not slots: nothing to classify; proxy classed :e1 (see variance)"
 
 [[commitment]]
 id = "C-259"
@@ -3916,7 +3916,7 @@ proves = ["PHASE-04/EX-5"]
 
 [[proof]]
 criterion = "PHASE-04/VA-1"
-proves = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-5", "PHASE-04/EX-6"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
@@ -3993,3 +3993,30 @@ proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 [[proof]]
 criterion = "PHASE-09/VA-2"
 proves = ["PHASE-09/EX-1"]
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-07", heading = "Tests by layer" }
+quote = '''
+extended where one idea needs one new helper
+(STD-003): a recording river collaborator for `add_token` and proposals, a
+recorded activation, a parent-lookup table, a fixed id generator.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-07/EX-3"]
+how = "split from C-263: parent-lookup table (PHASE-01/VT-1), recorded activation (PHASE-05/VT-1), recording river collaborator and fixed id generator (PHASE-05/VT-4, PHASE-07/VT-2); each one helper in t/fixtures/ (STD-003)"
+needs = []
+verdict = "proportionate"
+note = "split from C-263, whose fork half stays deferred"
+
+[[proof]]
+criterion = "PHASE-07/VT-4"
+proves = ["PHASE-07/EX-3"]
+
+[[variance]]
+commitment = "C-258"
+class = "realisation"
+change = "the activation-manager proxy is classified :e1 (identity or protocol object), not :e7 (machinery), following the axis-bindings and other protocol-object slots of the WM"
+basis = "RV-300 F-11; precedent: src/wm/wm.lisp define-owned-slots (axis-bindings :e1)"
+phase = "plan"
+retires = false
+successor = ""
