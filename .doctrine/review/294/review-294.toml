@@ -8,9 +8,153 @@ title = "SL-051 plan review: sequencing"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "sequencing"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read the locked design, six-phase plan and companion, checked commitment ledger needs/gated_by and phase completion prerequisites, ASDF unit/integration registration, current failure-channel assertions, WM/session mailbox/stop/call boundaries, keymap definition and global writer chain, drag/claim and request/recorded-manage fixtures, and arrange/fold fallback call paths. The dependency chain primitive → atomic scope → deferred effects → real unit boundaries → evaluation propagation is sound in outline. PHASE-02 and PHASE-03 touch separate logical regions of wm.lisp; no extra semantic ordering needed. PHASE-03 and PHASE-05 are sizeable but each owns a coherent mechanism; the concrete fixture and transition corrections above suffice. All current VT paths exist except the explicitly planned t/scope.lisp; available fixture systems can reach the named operations with the corrections. Five findings raised. Source and plan review only; no test or live session executed."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Initial sequencing pass and independent repair replay at 27660d29, then eb5d43ab. All five findings verified at plan level, including actual entry gates, failure-channel test migration and production-boundary reachability, first keymap registration control, real-unit fixtures, and per-cell arrange/fold witnesses. No tests, integration or live session executed in this review."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-051"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Cross-phase needs cite exits instead of entrance gates"
+detail = "Machine-reading the commitment ledger found every nonempty gated_by points to EX-1, e.g. C-79 (PHASE-03/EX-4 needs C-71 at PHASE-01/EX-1) cites PHASE-03/EX-1, C-151 (PHASE-05/EX-1 needs C-148 at PHASE-04/EX-1) cites PHASE-05/EX-1, and C-177 cites PHASE-06/EX-1. The library requires a relying phase entrance criterion; here actual EN-1 criteria do cover the common prerequisites. Change these to EN-1, and for staged rows C-06/C-94..96 state that it is specifically the PHASE-05 atomic realisation which needs C-79, not their PHASE-04/01 containment/effect site. No phase resequencing is needed for these edges."
+disposition = "fix-now"
+response = """Verified: all 13 nonempty gated_by named PHASE-NN/EX-1; lib:reference/commitment-ledger.md requires an entry criterion. Each relying phase's EN-1 ("previous phase complete, gate green") gates the prerequisite transitively. Ledger: C-06..C-12, C-94..C-96, C-151 → PHASE-05/EN-1; C-79 → PHASE-03/EN-1; C-177 → PHASE-06/EN-1. C-06 and C-94..96 carry a note that their needs = C-79 edge binds only the PHASE-05/EX-1 CALL-UNIT realisation, not the earlier stage (PHASE-04/EX-2; PHASE-01/EX-5). No resequencing."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Verified: all 13 nonempty gated_by named PHASE-NN/EX-1; lib:reference/commitment-ledger.md requires an entry criterion. Each relying phase's EN-1 ("previous phase complete, gate green") gates the prerequisite transitively. Ledger: C-06..C-12, C-94..C-96, C-151 → PHASE-05/EN-1; C-79 → PHASE-03/EN-1; C-177 → PHASE-06/EN-1. C-06 and C-94..96 carry a note that their needs = C-79 edge binds only the PHASE-05/EX-1 CALL-UNIT realisation, not the earlier stage (PHASE-04/EX-2; PHASE-01/EX-5). No resequencing."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Parsed plan and ledger at 27660d29: all 13 nonempty gated_by resolve to actual EN-1 entries of the relying phases; C-153 is same-phase and appropriately ungated. C-06 and C-94..96 now explicitly scope C-79 to their PHASE-05 atomic realisation. Actual phase prerequisites provide the transitively required gates. Plan-level verified."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Existing tests assert the retired failure channel at the first and later cutovers"
+detail = "PHASE-01 EX-1/2/5 switches run-contained/drain and call-in-wm to the sink, but t/mailbox.lisp:12-29 requires one WARNING and t/mailbox.lisp:86-94 requires STORAGE-CONDITION to escape DRAIN and strand the next message. t/bindings.lisp:42-53 requires SKIPPED-ERRORS empty after a call-in-wm stack exhaustion, although the new session sink logs :contained. EX-8 addresses quiet-p only. These existing positive witnesses contradict phase-01's green gate. Likewise t/chrome-applier.lisp:583,630,817 requires warnings from apply-chrome, whose channel changes in phase-02, and t/drag-session.lisp:1471 requires a warning from arrange's EVALUATE-CELL, which changes in phase-06. Name each test migration in its producer's cutover (including kind-specific positive report counts and continuation, preserving real warning checks). Inventory remaining callers of warning/assertion helpers and error-log emptiness, moving assertions with the producer rather than blanket replacing warning expectations. This keeps every intermediate gate meaningful."
+disposition = "fix-now"
+response = "Contest accepted on all three points, each verified. (1) SERVED-ITEMS → SERVED-REPLY → PERFORM-CALL (t/fixtures/queries.lisp:20-52) never reaches REPLY-FROM-WM. (2) IS-FOCUS-AFTER and IS-COMMAND-NOOP (t/commands.lisp:46-66) call RUN-COMMAND outside any unit. (3) chrome-headless is in orrery/integration (orrery.asd:245), and `just gate` is test + luau-test + lint. PHASE-06/EX-5 amended: the t/control.lisp plan-query witness moves onto the production call path through REPLY-FROM-WM and expects a failed reply; focus-and-group-do-nothing-when-a-rule-fails runs through a production unit boundary and expects the rollback; the pure fixtures stay for their other callers; t/zoom.lisp's plan-is-empty fixture line migrates with the FRESH-PLAN one. PHASE-02/EX-5 now also requires `just integration` green, so the migrated chrome-headless witness is proven at its cutover. notes.md inventory updated. Ledger C-301 unchanged; its `how` covers the amended text."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified on every cited line, and the class swept: t/ was inventoried by producer and cutover (notes.md § Plan-time inventory). Beyond the seeds it found the recurse-forever family in t/restore.lisp (:60, :73, :568, :599-625, :763, :1025, :1033), signalling-warnings' users, the report-guarded and call-guarded tests, harness-defect in t/properties.lisp, the chrome-headless fault kit, and the t/cell.lisp, commands, zoom, control, seat, tiers and drag-session evaluate-cell witnesses. New exit criteria in each producer's cutover: PHASE-01/EX-10 (+VA-3), PHASE-02/EX-6, PHASE-06/EX-5 (+VA-3). Each migrated assertion states a report count of one kind and what continued; skipped-errors becomes kind-aware with a :contained sibling; warnings-from and command-warnings stay for the WARNINGs that remain (refusals etc.): no blanket replacement. PHASE-04 and -05: no existing test found asserting a sent request or partial edit surviving a failed unit; the claim-callback and pad cases are listed for the PHASE-05 planner to check. plan.md records the rule."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Most of F-2 is repaired: the producer-specific inventory and exits cover the original warning/escape/log seeds, and separate ordinary warnings. Two small reachability/timing amendments remain. PHASE-06/EX-5 says t/control.lisp's plan query now answers failed, but the existing test at 2011 uses SERVED-ITEMS → SERVED-REPLY → PERFORM-CALL directly (t/fixtures/queries.lisp:20-52); it never reaches REPLY-FROM-WM, so simply changing assertions gives an escaping condition, not a failed wire reply. Likewise t/commands.lisp:918's IS-FOCUS-AFTER/IS-COMMAND-NOOP run the command directly, outside the production unit. Explicitly move these two migrated witnesses onto production call/response or unit boundaries, preserving the pure fixtures for their other callers. Also PHASE-02/EX-6 changes the actual chrome-headless integration witness, but PHASE-02/EX-5 still runs only just gate (unit/Luau/lint); add just integration at this cutover so this existing migrated integration test is proven green before PHASE-03, rather than first discovered in PHASE-04. Author's separate unsendable-float judgment checks out by source: focus-other-layer reads composed stored/frame tiers, focus-window uses current membership and focus, and tiling an already-floating item uses entry-position/unfloat-item rather than LIFT-BOX; adjust t/zoom's associated old plan-is-empty fixture assertion too. The planned consult if actual recovery fails is appropriate."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted on all three points, each verified. (1) SERVED-ITEMS → SERVED-REPLY → PERFORM-CALL (t/fixtures/queries.lisp:20-52) never reaches REPLY-FROM-WM. (2) IS-FOCUS-AFTER and IS-COMMAND-NOOP (t/commands.lisp:46-66) call RUN-COMMAND outside any unit. (3) chrome-headless is in orrery/integration (orrery.asd:245), and `just gate` is test + luau-test + lint. PHASE-06/EX-5 amended: the t/control.lisp plan-query witness moves onto the production call path through REPLY-FROM-WM and expects a failed reply; focus-and-group-do-nothing-when-a-rule-fails runs through a production unit boundary and expects the rollback; the pure fixtures stay for their other callers; t/zoom.lisp's plan-is-empty fixture line migrates with the FRESH-PLAN one. PHASE-02/EX-5 now also requires `just integration` green, so the migrated chrome-headless witness is proven at its cutover. notes.md inventory updated. Ledger C-301 unchanged; its `how` covers the amended text."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the three contested seams at eb5d43ab: PHASE-06/EX-5 now expressly routes the plan-query witness through REPLY-FROM-WM, routes focus/group through a production unit and preserves the pure helpers for other callers; it migrates t/zoom's empty-plan fixture assertion with the failing evaluation. PHASE-02/EX-5 explicitly runs just integration alongside gate, reaching the migrated chrome-headless tests registered in orrery/integration. The earlier inventory and source-traced recovery judgement remain intact. Verified on the plan; actual tests are for the respective phases."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "First-keymap registration rollback cannot be reached through the planned writer hook"
+detail = "PHASE-03 EX-5 / VT-3 requires rollback of a first registration, including making the keymap symbol unbound again. Current DEFKEYMAP expands to (defvar name (empty-keymap)) before UPDATE-KEYMAP (src/session/keymaps.lisp:170-205); UPDATE reads (symbol-value name) before its writes (lines 12-21). Thus hooking OWN-GLOBAL before UPDATE's writes always sees a bound symbol on the actual registration path. Calling UPDATE directly with an unbound symbol faults before registration, so it cannot witness the required rollback either. Name the definition-path cutover in PHASE-03: move the first binding into the owned writer (or record it before DEFVAR while inside the scope), preserve DEFKEYMAP normal semantics and its off-WM-thread API, and drive VT-3 through a fresh genuinely unbound name with a successful registration control. Also ensure its global-value trial avoids WITH-MANAGE-CONFIG's dynamic *style* binding (t/fixtures/wm.lisp:110-117), which otherwise makes a missing global rollback look green. This is a missed dependency between the existing definition path and the planned ownership hook, not a need for further machinery."
+disposition = "fix-now"
+response = """Verified: DEFKEYMAP expands to (defvar name (empty-keymap)) before UPDATE-KEYMAP (src/session/keymaps.lisp:198-205), and UPDATE reads symbol-value first (:12-21). PHASE-03/EX-5 amended: DEFKEYMAP proclaims NAME special without a value and UPDATE-KEYMAP calls own-global before reading NAME, so a first registration inside a scope records unbound. DEFKEYMAP's semantics and any-thread API are unchanged, and BIND/BIND-KEYS/UNBIND on an unbound name still signal. PHASE-03/VT-3 amended: a fresh, genuinely unbound name through DEFKEYMAP inside a failing unit, with a successful-registration control; global-value trials run outside WITH-MANAGE-CONFIG (t/fixtures/wm.lisp:110-117). This realises design sec-2's stated intent (own-global records unbound "so a rollback undoes a name's first registration"); recorded in plan.md as a realisation choice. No design change."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Verified: DEFKEYMAP expands to (defvar name (empty-keymap)) before UPDATE-KEYMAP (src/session/keymaps.lisp:198-205), and UPDATE reads symbol-value first (:12-21). PHASE-03/EX-5 amended: DEFKEYMAP proclaims NAME special without a value and UPDATE-KEYMAP calls own-global before reading NAME, so a first registration inside a scope records unbound. DEFKEYMAP's semantics and any-thread API are unchanged, and BIND/BIND-KEYS/UNBIND on an unbound name still signal. PHASE-03/VT-3 amended: a fresh, genuinely unbound name through DEFKEYMAP inside a failing unit, with a successful-registration control; global-value trials run outside WITH-MANAGE-CONFIG (t/fixtures/wm.lisp:110-117). This realises design sec-2's stated intent (own-global records unbound "so a rollback undoes a name's first registration"); recorded in plan.md as a realisation choice. No design change."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "EX-5 now moves DEFKEYMAP's first binding into its owned update, with the special declaration carrying no initializer; this permits recording the truly unbound previous value. VT-3 explicitly drives the public definition path and success control outside the fixture's dynamic *style* binding. The phase implementation must let the definition path supply its replacement without unconditionally reading an unbound NAME, while ordinary BIND/BIND-KEYS/UNBIND retain their unbound error (required by EX-5 and checked by the positive control). Sufficient at plan level; no implementation/runtime witness yet."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Phase-05 boundary tests need fixtures that actually open the production unit"
+detail = "The existing convenient test entry points bypass the seams PHASE-05 must prove. t/fixtures/drags.lisp:194-209 defines ORRERY/TESTS::PRESS-WORK as a raw lambda binding *seat* and *press*, and GRAB-SENT posts it through MANAGE-AFTER-POSTING (t/fixtures/requests.lisp:210-219), which uses raw POST. That won't reach the new ORRERY.WM::PRESS-WORK CALL-UNIT, so PHASE-05 VT-3's failed command start cannot prove its deferred op_start. Also MANAGE-RECORDED (t/fixtures/publish.lisp:28-59), MANAGE-SENT and ADOPT-WINDOWS (t/fixtures/requests.lisp:157-162,269-280) often run hand-built WMs without binding *wm* or identifying the executing thread as its WM thread. The new CALL-ATOMICALLY images *wm* and assumes the thread/extent is MANAGE, so existing claim callback tests (t/pads.lisp:1715-1755) and any such test can fault on NIL or silently exercise no scope. Plan the fixture cutover before the phase's boundary tests: bind the actual fixture WM for manage and any direct unit-bearing step, use the existing running-WM fixture or explicit simulated WM-thread extent, and call the real press-work/keymap, post-to-manage, and activation-work paths for oracle/failed-start rows. Preserve raw post helpers for the non-unit input cases. Keep VT-4's boundary-removal control and add it to the failed-start case where the raw fixture could mask reachability."
+disposition = "fix-now"
+response = "Verified: the test PRESS-WORK (t/fixtures/drags.lisp:194-199) is a raw lambda reaching no ORRERY.WM::PRESS-WORK unit; MANAGE-SENT, MANAGE-RECORDED and ADOPT-WINDOWS do not bind *wm*, while sec-2 images (wm-image *wm*). New PHASE-05/EX-5: those fixtures bind *wm* to the fixture WM (as MANAGE-AFTER-POSTING does) and meet whatever else PHASE-03's CALL-ATOMICALLY requires of its extent. Claim-callback tests run with it bound. Oracle and failed-start rows enter through the production paths; raw helpers stay for non-unit input. PHASE-05/VT-3 amended: the failed start enters through ORRERY.WM::PRESS-WORK and is red first with the target CALL-UNIT removed, as in VT-4. Qualified: sec-1/sec-2 place units only at WM-thread boundaries, and CALL-ATOMICALLY's sketch has no thread predicate, so the thread half of the finding is conditional on PHASE-03's realisation, not asserted."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: the test PRESS-WORK (t/fixtures/drags.lisp:194-199) is a raw lambda reaching no ORRERY.WM::PRESS-WORK unit; MANAGE-SENT, MANAGE-RECORDED and ADOPT-WINDOWS do not bind *wm*, while sec-2 images (wm-image *wm*). New PHASE-05/EX-5: those fixtures bind *wm* to the fixture WM (as MANAGE-AFTER-POSTING does) and meet whatever else PHASE-03's CALL-ATOMICALLY requires of its extent. Claim-callback tests run with it bound. Oracle and failed-start rows enter through the production paths; raw helpers stay for non-unit input. PHASE-05/VT-3 amended: the failed start enters through ORRERY.WM::PRESS-WORK and is red first with the target CALL-UNIT removed, as in VT-4. Qualified: sec-1/sec-2 place units only at WM-thread boundaries, and CALL-ATOMICALLY's sketch has no thread predicate, so the thread half of the finding is conditional on PHASE-03's realisation, not asserted."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-5 now requires the three named manage/adopt fixtures to bind the actual WM and satisfy the realised scope's extent, before boundary tests; the conditional thread predicate qualification is sound. The raw ORRERY/TESTS::PRESS-WORK remains available for non-unit inputs, whereas failed start and all oracle rows explicitly use real production boundaries. VT-3 now has the target-unit removal control alongside VT-4. This addresses the concrete bypass and NIL image paths at plan level."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "Final fallback witness can pass without the per-cell or pre-evaluation cutover"
+detail = "PHASE-06 EX-2 moves the handler out of EVALUATE-CELL all the way around SHOWN-PLAN-INPUTS and REPLAN, and similarly around ADVANCE-FOLDS's input and CALL-WITH-FOLDS. VT-1 currently names only a failing rule. A mutant which contains only REPLAN (SHOWN-PLAN-INPUTS signalling before it leaves the stale plan intact), or wraps the entire shown-cell loop and sets only the failing cell empty, can pass a single-cell failing-rule witness. The existing integration pattern t/arrangement.lisp:201-224 polls state through later call-in-wm sequences; it cannot establish that SEND-FOCUS or the healthy second cell ran in the original sequence. Use the existing manage-recorded/request fixture for a single sequence with a stale plan, two shown cells (failing first, healthy second requiring changed geometry), and changed focus requiring a real request; inject the gathering fault as well as the rule fault. Likewise force advance-folds off the old-entry reuse branch (src/wm/wm.lisp:1028-1040), prove one fresh empty entry and the healthy peer's fresh entry. Put these unit witnesses in an established unit file (e.g. t/cell.lisp or t/motion.lisp as appropriate) with phase VTs pointing to their actual test files and use t/arrangement.lisp for integration/command propagation if desired. This also locates the direct old EVALUATE-CELL/REPLAN warning-and-empty tests (t/cell.lisp:461,538,1086+) which must be changed at this cutover."
+disposition = "fix-now"
+response = "Verified: VT-1 named one failing rule in t/arrangement.lisp, whose pattern (:201-224) polls across sequences, and advance-folds' reuse branch (src/wm/wm.lisp:1028-1040) could mask a stale entry. PHASE-06/VT-1 is now a unit witness in t/cell.lisp: one MANAGE-RECORDED sequence over a stale plan with two shown cells (failing first, healthy second needing changed geometry) and a focus change needing a real request, run with the rule failing and with SHOWN-PLAN-INPUTS failing before REPLAN; ADVANCE-FOLDS forced off reuse gives one fresh empty entry and the healthy peer a fresh entry. The command-rollback part moves to new PHASE-06/VT-2 (integration, t/arrangement.lisp). The direct EVALUATE-CELL/REPLAN warn-and-empty tests (t/cell.lisp:460-560, 1089, 1102, 1196, 1233) migrate under PHASE-06/EX-5."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: VT-1 named one failing rule in t/arrangement.lisp, whose pattern (:201-224) polls across sequences, and advance-folds' reuse branch (src/wm/wm.lisp:1028-1040) could mask a stale entry. PHASE-06/VT-1 is now a unit witness in t/cell.lisp: one MANAGE-RECORDED sequence over a stale plan with two shown cells (failing first, healthy second needing changed geometry) and a focus change needing a real request, run with the rule failing and with SHOWN-PLAN-INPUTS failing before REPLAN; ADVANCE-FOLDS forced off reuse gives one fresh empty entry and the healthy peer a fresh entry. The command-rollback part moves to new PHASE-06/VT-2 (integration, t/arrangement.lisp). The direct EVALUATE-CELL/REPLAN warn-and-empty tests (t/cell.lisp:460-560, 1089, 1102, 1196, 1233) migrate under PHASE-06/EX-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/VT-1 now requires a single recorded manage with faulting first and healthy second shown cells, genuine changed geometry and focus request, independent rule and pre-REPLAN input faults, stale plan and committed camera checks. ADVANCE-FOLDS must leave the reuse branch and prove both distinct new results. This kills the narrowed-REPLAN and whole-loop containment falsifiers; t/cell.lisp is in orrery/tests and the request/publish fixtures are available there. Command rollback gets the separate integration VT-2 in t/arrangement.lisp. Plan-level verified."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
