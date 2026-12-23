@@ -251,6 +251,31 @@ enters a unit.
   t/fixtures/faults.lisp; `call-in-wm-outcome` and `with-running-wm ... :may-abort`
   in t/fixtures/running-wm.lisp. Nothing in src/ opens a scope yet.
 
+### PHASE-04 result (2026-12-24)
+
+- Commits 9cb4109f (AT-COMMIT, the effect phase, request fixture), fdb2bc9f
+  (the deferred sites, op_start's disposition). Gate green (30399 checks, lint
+  0); `just integration` green (215 tests, 1594 checks).
+- Red seen per worker: VT-1's seven tests fail against an AT-COMMIT that calls
+  at once; VT-2's interrupt cases fail with the per-action WITH-LOCAL-INTERRUPTS
+  and the drain removed (the committed unit reported as `(:contained "a unit"
+  interactive-interrupt)`); the site witnesses and VT-4's failed-unit halves
+  fail under the immediate AT-COMMIT; VT-3 fails under it and with the retire
+  removed. VT-4's committed half is green either way (positive case).
+- VA-1 note 1 of PHASE-03 fixed, not left a residual: the effect phase ends
+  with a contained drain step (`:effect`, "draining interrupts at a commit"),
+  so an interrupt pending since the commit is logged :effect and the caller
+  sees the committed outcome (test with no actions). Residual: an interrupt
+  arriving after the drain, in the instructions before WITHOUT-INTERRUPTS
+  exits, still reaches CALL-UNIT's containment.
+- For PHASE-05: `post-now` (src/session/session.lisp) is the plain internal
+  post; record-init-file-load and release-restore-hold still call
+  POST-TO-MANAGE (at once off the WM thread). `leave-interrupt-pending`
+  (t/fixtures/faults.lisp) queues an interrupt across a commit without timing;
+  `sent-in-scope-p` / `*calls-in-scope*` (t/fixtures/requests.lisp) tell calls
+  made inside a scope. A failed op_start leaves WM-TILE-DRAG-SINCE-RENDER-P set
+  (committed); the next sequence clears the :ending slot.
+
 ## Autonomy log
 - PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided
 - PHASE-01 · signalling-warnings adversary swap moved from T3 to T4/T5, per producer · swapping before any producer reports to the sink would make those tests vacuous · decided
@@ -274,3 +299,7 @@ enters a unit.
 - PHASE-03 · window id is :read-only and exempt from coverage, yet RESTORE-WINDOW-ID writes it through slot-value during INSTALL-RESTORE on unadopted windows (VA-1 note 2) · lifecycle write, harmless; EX-1's premise is false for this slot · for audit · deferred
 - PHASE-03 · a committed unit can be reported failed if an interrupt deferred over the commit is delivered at WITHOUT-INTERRUPTS' exit inside CALL-UNIT (VA-1 note 1) · effect-phase concern · for PHASE-04 · deferred
 - PHASE-01 · user ruling (2026-12-24): the runaway custom `:report` rendered during a stack-exhaustion unwind is accepted as a residual; no type-only mechanism. Audit records it against RSK-006 · two coinciding bugs in a narrow window; the mechanism would need guard-page state SBCL 2.6.9 does not expose · decided (user)
+- PHASE-04 · an interrupt deferred over the commit (PHASE-03 VA-1 note 1) is fixed by a contained drain step that ends the effect phase, not left a residual · sec-2 says the caller sees the committed outcome, never a failed unit; one handler per unit; residual: an interrupt after the drain · decided
+- PHASE-04 · END-SESSION's already-stopping check moved inside its commit action · two STOPs in one unit, or a STOP after one already committed, still change nothing · decided
+- PHASE-04 · VT-3's test_file fixed from t/drag.lisp to t/drag-session.lisp · t/drag.lisp is pure, the drag session fixtures live in drag-session · decided
+- PHASE-04 · the failed op_start's op_end runs in its own CALL-CONTAINED inside the cleanup · a failing op_end is reported on its own and does not replace the op_start failure · decided

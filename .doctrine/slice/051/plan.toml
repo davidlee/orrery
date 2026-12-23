@@ -122,7 +122,7 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "row 11: a failed unit sends no deferred request: no close, op_start or post is recorded while a scope is open, and none after a rollback; commit actions run with no scope open, and an action that defers inside an action runs at once. Negative control: seen failing against an at-commit that calls the action at once.", test_file = "t/scope.lisp", keywords = ["at-commit", ":close", "op-start"], waived = false },
   { id = "VT-2", expects = "row 8: a commit action that fails is logged once with kind :effect and the next action still runs; an interrupt raised at the first action's entry, and one inside an action, are each logged as :effect and the later actions still run; in both, the unit's caller sees the committed outcome.", test_file = "t/scope.lisp", keywords = [":effect", "interactive-interrupt", "at-commit"], waived = false },
-  { id = "VT-3", expects = "row 10: a failed op_start retires the drag (seat drag :ending, chrome press NIL) and sends op_end; a later drag starts normally.", test_file = "t/drag.lisp", keywords = ["op-start", ":ending", "end-drag"], waived = false },
+  { id = "VT-3", expects = "row 10: a failed op_start retires the drag (seat drag :ending, chrome press NIL) and sends op_end; a later drag starts normally.", test_file = "t/drag-session.lisp", keywords = ["op-start", ":ending", "end-drag"], waived = false },
   { id = "VT-4", expects = "A STOP or exit-session inside a unit that then fails does not end the session; inside a unit that commits it does, in SL-049's two sequences.", test_file = "t/stop.lisp", keywords = ["at-commit", "call-unit"], waived = false },
 ]
 
