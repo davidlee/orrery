@@ -36,7 +36,8 @@ where it lies, in item coordinates. WINDOW: the window its caption names, the on
 the press focuses. SUBJECT: the window or container WINDOW must still belong to,
 what the WM checks. CELL: the cell the plan it was derived from is of, opaque
 here, so a press is acted on only while that cell is shown. TITLE-P: whether it is
-SUBJECT's own title, SUBJECT being a window, and not a tab or a folded strip."
+SUBJECT's own title or tab, the bars a double-click acts on (DEC-433), and not a
+folded strip."
   (box nil :read-only t)
   (window nil :read-only t)
   (subject nil :read-only t)
@@ -1275,8 +1276,7 @@ bar's coordinates. None without a CELL."
             when window
               collect (make-press-region :box (local-box (rect-box rect) x y)
                                          :window window :subject item :cell cell
-                                         :title-p (and (eq :title (bar-kind bar))
-                                                       (not (container-p item))))))))
+                                         :title-p (not (eq :strip (bar-kind bar))))))))
 
 (defun bar-items (plan label-of focused bars cell)
   "The bars of PLAN as chrome items, in bar-list order: one per placed bar in

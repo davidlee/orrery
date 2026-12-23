@@ -3349,12 +3349,18 @@ with the keyboard, and those the current cell has suppressed."
                 (:b :a))
                ("a strip, which the first press opens" (accordion () :a :b)
                 ((:b 1000) (:b 1100)) (:b))
-               ("a tab" (tabbed () :a :b) ((:b 1000) (:b 1100)) (:b))
-               ("a container's bar" (accordion () :a (share-v () :b :c))
-                (((:c) 1000) ((:c) 1100)) (:b)))
+               ("a tab (DEC-433)" (tabbed () :a :b) ((:b 1000) (:b 1100)) (:a :b))
+               ("a container's strip, which the first press opens"
+                (accordion () :a (share-v () :b :c)) (((:c) 1000) ((:c) 1100)) (:b)))
         do (with-bars (wm '(((:base :b :a))) :tree tree)
              (let ((answer (pressed-at wm presses)))
                (is (equal expected answer) "~A: ~S" case answer)))))
+
+(test a-double-click-on-a-containers-open-title-minimises-it
+  "DEC-433: a container's own title takes a double-click as a window's does."
+  (with-bars (wm '(((:base :a :b))) :tree '(accordion () :a (share-v () :b :c)))
+    (let ((answer (pressed-at wm '(((:c) 1000) ((:c) 1100)))))
+      (is (equal '(:a :b :c) answer) "~S" answer))))
 
 (test a-press-on-a-minimised-windows-bar-or-tab-restores-and-focuses-it
   "The presses of the interval that follows do nothing, on it or on another."

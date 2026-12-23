@@ -355,6 +355,39 @@ name, which tiles SECOND."
       (is (equal '(x) (keyboards wm)))
       (is (null (cell-suppressed-windows (home-cell wm)))))))
 
+;;; Minimising the whole embed (IMP-224): its mark is the host's leaf, as for any item.
+
+(defun embed-bar-subject (wm)
+  "The subject of the bar that names WM's embed, as its chrome now draws it: the
+embedded root, recomposed whenever the host is."
+  (loop for item in (desired-chrome-of wm)
+        thereis (find-if #'embedded-p (mapcar #'press-region-subject
+                                              (chrome-item-press-regions item)))))
+
+(defun embed-folded-p (wm)
+  "Whether the leaf of WM's embed is minimised in the host."
+  (let ((host (presented-cell wm)))
+    (minimised-p (tree-child (cell-tree host) (first (tree-embeds (cell-tree host)))))))
+
+(test a-double-click-on-the-name-of-an-embed-minimises-it-in-the-host-and-a-click-restores
+  "DEC-433."
+  (with-titled-drag-session
+    (let ((wm (stacked-embed-wm)))
+      (press-bar wm (embed-bar-subject wm) 1000 :mouse nil)
+      (press-bar wm (embed-bar-subject wm) 1100 :mouse nil)
+      (is-true (embed-folded-p wm))
+      (is (equal '(share-v () x y) (home-form wm)) "the home is untouched")
+      (press-bar wm (embed-bar-subject wm) 2000 :mouse nil)
+      (is (not (embed-folded-p wm)))
+      (is (member (first (keyboards wm)) '(x y)) "focused in the embed"))))
+
+(test minimise-with-the-whole-embed-selected-minimises-it-in-the-host
+  (let ((wm (host-wm :home '(share-v () x y) :focus '(a x))))
+    (select-up wm 1)
+    (run-command wm #'minimise)
+    (is-true (embed-folded-p wm))
+    (is (equal '(a b) (focusable-windows wm (presented-cell wm))))))
+
 ;;; The selection, inside and no further than the target's root
 
 (test the-selection-climbs-an-embed-to-its-root-and-comes-back

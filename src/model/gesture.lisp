@@ -12,8 +12,8 @@
   "One press on a bar. SUBJECT is the window or container whose bar it is, CELL the
 cell it was pressed in, compared with EQ only, and TIME its instant in milliseconds.
 SHADED-P says whether SUBJECT was minimised at the press, which its release obeys;
-TITLE-P whether the bar is SUBJECT's own title, the one kind of bar on which a
-double-click means anything."
+TITLE-P whether the bar is SUBJECT's own title or tab, the bars on which a
+double-click means anything (DEC-433), and not a folded strip."
   (subject nil :read-only t)
   (cell nil :read-only t)
   (time 0 :read-only t)
