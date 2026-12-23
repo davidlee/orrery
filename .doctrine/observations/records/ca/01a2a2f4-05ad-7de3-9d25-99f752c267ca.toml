@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a2f4-05ad-7de3-9d25-99f752c267ca"
+recorded_at = "2026-12-23T12:50:30.957671488Z"
+kind = "friction"
+summary = "wtype drops the first key of each invocation in a private headless river session"
+detail = "SL-050 PHASE-01 scale check: every wtype call needed a throwaway leading key (wtype -k Shift_L -s 200 ...)."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

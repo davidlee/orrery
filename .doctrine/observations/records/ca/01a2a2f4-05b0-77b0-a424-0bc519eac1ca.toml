@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a2f4-05b0-77b0-a424-0bc519eac1ca"
+recorded_at = "2026-12-23T12:50:30.96091564Z"
+kind = "friction"
+summary = "A noctalia callback over 25 ms aborts before it can log, so over-budget totals cannot be read directly"
+detail = "SL-050 PHASE-01: totals were sums of the same work split into chained runAsync({'true'}) callbacks; three overruns disable the panel until noctalia restarts."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
