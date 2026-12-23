@@ -32,7 +32,13 @@ What does not change:
 
 `stop` (`src/session/session.lisp:270-284`) keeps its two-phase ordinary path (DEC-062). The `:requested` sequence leaves every mode and sends the eat cancels; the `:leaving` sequence sends river `stop`. What changes is how long a stop waits, what it answers, and what it does when the WM thread outlives the wait.
 
-**One deadline.** `stop`'s `:timeout` (default 5 s) is a single deadline across both stages. `call-in-wm` gets the time left for `end-session`, and the join gets what is left after that. The worst case is the timeout itself, not twice it; this amends DEC-423 (4) as agreed in the proportion review. The `call-in-wm` wait after `:running` (`session.lisp:334-335`) stays unbounded: `end-session` only sets a slot, so once it has started, its answer comes at once.
+**One deadline.** `stop`'s `:timeout` (default 5 s) is a single deadline across both stages, made with `deadline-after` and read with `seconds-until` (`src/model/handoff.lisp:10-17`). The worst case is the timeout itself, not twice it; this amends DEC-423 (4) as agreed in the proportion review. The steps:
+1. `call-in-wm` gets the whole timeout for `end-session`. When river withholds sequences, its `no-answer` uses up the deadline.
+2. The stop then checks whether the WM thread has ended.
+3. It joins only while time is left. SBCL refuses a timeout of zero or less, the rule `join-subscribers` already follows (`src/session/subscribers.lisp:126-134`).
+4. When no time is left and the thread lives, the stop goes straight to the stranded-stop path below.
+
+R1 and R2 both take this exhausted-deadline branch. The `call-in-wm` wait after `:running` (`session.lisp:334-335`) stays unbounded: `end-session` only sets a slot, so once it has started, its answer comes at once.
 
 **Answers.** Called off the WM thread, `stop` answers one of:
 
@@ -71,6 +77,7 @@ A `:leaving` sequence drops whatever is still queued. Those callers get `not-run
 **One re-request per stop.** `manage`'s cleanup asks a pure decision, in the model layer, whether to request one more sequence. The rule: re-request when the sequence ends in `:requested` and this stop has not re-requested yet.
 - The WM records the re-request in one slot, set by `end-session`'s stop and never cleared, so the bound is one per stop.
 - The request goes through `call-guarded`, as the drain's `:on-stranded` does.
+- The drain's `:on-stranded` request stays as ordinary drain recovery: it asks again whenever an unwind leaves messages queued, stop or not. The two requests can coincide, and river coalesces them. The one-per-stop bound counts only the stop's own re-request.
 - A fault that recurs past the bound leaves the stop stranded. A waiting caller then escalates by its deadline (DEC-430). A stop with no waiting caller waits for river (DEC-431).
 
 ```mermaid
@@ -91,8 +98,8 @@ stateDiagram-v2
 `main` (`src/session/main.lisp:84-110`) gains one way to end the process, used by both SIGTERM and a stranded stop, and its cleanup becomes immune to a second SIGTERM.
 
 **`request-process-exit`** (in `main.lisp`) ends the process by unwinding `main`'s own thread:
-- **One shutdown.** A compare-and-swap on a process-wide flag lets only the first caller act; later calls return at once.
-- **Which thread exits.** On `main`'s thread it calls `sb-ext:exit`. On any other thread it interrupts `main`'s recorded thread with a function that calls `sb-ext:exit`.
+- **One shutdown claim.** A process-wide flag, taken by compare-and-swap, says which path is ending the process. The function that calls `sb-ext:exit` takes the claim when it runs on `main`'s thread, and does nothing if the claim is already taken. `main`'s natural path takes the same claim after its join returns and before its cleanup begins. An exit request that arrives while the natural cleanup is running is therefore a no-op. Without the claim, the queued exit would unwind the running cleanup and skip its last steps (orrery.73 reproduced this, RV-284 F-1).
+- **Which thread exits.** On `main`'s thread, `request-process-exit` calls that function directly. On any other thread it interrupts `main`'s recorded thread with it. Two requests make two interrupts; the second finds the claim taken.
 - **Why `main`'s thread.** `exit` called on a non-main thread terminates the other threads first and bounds them by `:timeout`. In a probe, that killed the worker and cut `main`'s cleanup short. Interrupting `main`'s thread ran the cleanup to completion, with the other threads alive, and then exited (SBCL 2.6.9, 3 of 3 and 1 of 1 runs; orrery.73 found the same).
 - **Exit code.** `main`'s exit code stays `(if (wm-finished-p wm) 0 1)`. A stranded stop therefore exits 1, and the init loop rebuilds its tools before the restart, as after any failure.
 
@@ -108,7 +115,7 @@ stateDiagram-v2
 |---|---|
 | `main`'s join on the WM thread (`main.lisp:105`) | unbounded; but it is the body, not the cleanup, and SIGTERM or a stranded stop unwinds it |
 | `stop-saver` | 2 s join (`saver.lisp:106`) |
-| `stop-control-socket` | its join-bound, plus 1 s per subscriber write |
+| `stop-control-socket` | its accept join-bound, then one join floor (default 2 s) for all subscribers together (`control.lisp:442-455`, `:487-491`; `subscribers.lisp:126-155`) |
 | `sb-ext:exit :timeout 2` | 2 s for the remaining threads, the WM thread among them |
 
 Residual, accepted in DEC-425: a saver final write that hangs in the kernel (write, fsync, rename of a local file) needs SIGKILL.
@@ -194,14 +201,16 @@ The tests follow STD-001 to STD-005. Pure decisions are tested as tables. A rive
 | U2, staleness | every (lstat facts, connect outcome) pair: unlink only for an own socket with ECONNREFUSED; EAGAIN, success, other errors, a non-socket and another owner all leave the file |
 | R1, the last resort under `main` | in a fresh process (`t/session-script.lisp`), a non-main caller stops while manage sequences are withheld, with a saver write pending. The process exits with `main`'s cleanup completed: the state file holds the pending write, and the socket file is gone |
 | R2, still-running outside `main` | with river SIGSTOPped, `stop` signals `still-running` within its deadline, writes its log line and leaves `*wm*` set. After SIGCONT, a second `stop` answers `:stopped` |
-| R3, an unwinding stop sequence | a mailbox message unwinds a stop sequence with a non-error condition; the stop still completes (`:stopped`) |
-| R4, two SIGTERMs | the second SIGTERM lands provably inside the cleanup (a stalled subscriber stretches it). The socket file is gone, and the saver's final write is on disk |
+| R3, an unwinding stop sequence | `end-session` has already marked `:requested`, and the last queued message unwinds the sequence with a non-error condition, so the drain's `:on-stranded` does not ask again. The stop still completes (`:stopped`), and only the stop's own re-request can have carried it |
+| R4, two SIGTERMs | the second SIGTERM lands inside the cleanup, while a stalled subscriber holds `finish-subscribers`. The witness is a cleanup step that had not happened when the signal was sent and must happen after it: the remaining subscriber finish and the exit, shown to follow the signal. A socket file already gone, or a saver write already made, proves nothing, because both come before `finish-subscribers` (`main.lisp:106-109`, `control.lisp:485-491`) |
+| R7, an exit request during natural cleanup | under `main`, an exit request that arrives while the natural cleanup runs leaves the cleanup to complete |
 | R5, the launcher | a stale socket file is removed; a live listener and a regular file at the path are left alone |
 | R6, a refused bind | a second orrery against a river that has a WM prints no ready line |
 
 **How the plan settles the open details:**
 - **R1:** how sequences are withheld (a caller-thread seam that suppresses `manage_dirty`, or a SIGSTOPped river), and which observable shows the saver had an unwritten state.
-- **R4:** the observable that proves the second signal landed inside the cleanup.
+- **R4:** the observable that proves the remaining cleanup ran after the second signal.
+- **R7:** whether it is a river test or a fresh-process test of `request-process-exit` alone.
 - **R1 and R6** use the fixture config home and an isolated runtime directory, as `a-kill-recovers-recent-state` does.
 
 **ISS-059** has no automated test (DEC-427). Its cause is evidenced on the item. After promotion, the user checks a first start and several restarts live: one owned noctalia each time, and the bar and wallpaper are back after `orrery quit`.
