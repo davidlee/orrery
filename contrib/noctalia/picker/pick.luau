@@ -29,6 +29,7 @@
 local Tree = require("./lib/tree.luau")
 local Rows = require("./lib/rows.luau")
 local Views = require("./lib/views.luau")
+local Rank = require("./lib/rank.luau")
 local Request = require("./lib/request.luau")
 local Destinations = require("./lib/destinations.luau")
 
@@ -417,49 +418,43 @@ local function resetSelection()
   selected = (first and first(kind().rows(items))) or (query == "" and view and view.start) or 1
 end
 
--- BASE ranked by the query, the best match first; all of it while there is none.
+-- BASE ranked by the query, the best MAX_ROWS first, and how many match; all of
+-- it while there is no query.
 local function ranked(base)
   if query == "" then
-    return base
+    return base, #base
   end
-  local scored = {}
-  for index, item in ipairs(base) do
-    local score = noctalia.fuzzyScore(query, kind().text(item))
-    if score then
-      table.insert(scored, { item = item, score = score, index = index })
-    end
-  end
-  table.sort(scored, function(a, b)
-    if a.score ~= b.score then
-      return a.score > b.score
-    end
-    return a.index < b.index
-  end)
-  local out = {}
-  for _, s in ipairs(scored) do
-    table.insert(out, s.item)
-  end
-  return out
+  return Rank.top(base, query, kind().text, noctalia.fuzzyScore, MAX_ROWS)
 end
 
 -- The rows to show: the kind's own, or its items as viewed and ranked; then
--- its further items ranked (MORE), then the rows that make one (CREATE).
+-- its further items ranked (MORE), then the rows that make one (CREATE). Also
+-- how many rows that is before the cut to MAX_ROWS.
 local function visibleItems()
   local k = kind()
   if not k then
-    return {}
+    return {}, 0
   end
-  local out = k.rows and k.rows(items) or ranked(viewed())
+  local out, count
+  if k.rows then
+    out = k.rows(items)
+    count = #out
+  else
+    out, count = ranked(viewed())
+  end
   local more = k.more and k.more() or {}
-  for _, item in ranked(more) do
+  local moreItems, moreCount = ranked(more)
+  for _, item in moreItems do
     table.insert(out, item)
   end
+  count += moreCount
   if k.create then
     for _, item in Destinations.creations(query, Destinations.names(items, more), k.create) do
       table.insert(out, item)
+      count += 1
     end
   end
-  return out
+  return out, count
 end
 
 -- Run each of ARGVS in turn, showing what orrery says; stop at one that fails.
@@ -643,7 +638,8 @@ local function body(list)
 end
 
 render = function()
-  shown = visibleItems()
+  local count
+  shown, count = visibleItems()
   local limit = math.min(#shown, MAX_ROWS)
   selected = math.clamp(selected, math.min(1, limit), limit)
   selected = Views.active(shown, selected, 1) or Views.active(shown, selected, -1) or selected
@@ -660,7 +656,7 @@ render = function()
         color = "on_surface_variant",
       }),
       ui.label({
-        text = problem or (#shown .. " of " .. #items),
+        text = problem or (count .. " of " .. #items),
         fontSize = 11,
         color = problem and "error" or "on_surface_variant",
         flexGrow = 1,
@@ -710,23 +706,44 @@ local function decodeReply(result)
   return noctalia.json.decode(result.stdout)
 end
 
+-- Run F in a callback of its own, each having noctalia's 25 ms CPU budget
+-- (DEC-454); at once when the host cannot run it.
+local function later(f)
+  if not noctalia.runAsync({ "true" }, f) then
+    f()
+  end
+end
+
 -- Run ARGV and hand its reply (the kind's REPLY, else the decoded JSON) to TAKE,
 -- unless the panel has been opened again since. A kind with a REPLY also hears
--- of a command that could not start.
+-- of a command that could not start, and takes its reply in a second callback,
+-- the first having decoded it.
 local function fetch(argv, take)
   local open = opens
   local reply = kind().reply or decodeReply
-  local function onResult(result)
+  local function finish(value, err)
     if open ~= opens then
       return
     end
-    local value, err = reply(result)
     if value == nil then
       problem = table.concat({ table.concat(argv, " "), tostring(err) }, ": ")
     else
       take(value)
     end
     render()
+  end
+  local function onResult(result)
+    if open ~= opens then
+      return
+    end
+    local value, err = reply(result)
+    if kind().reply then
+      later(function()
+        finish(value, err)
+      end)
+    else
+      finish(value, err)
+    end
   end
   if not noctalia.runAsync(argv, onResult) and kind().reply then
     onResult({ started = false, argv = argv })

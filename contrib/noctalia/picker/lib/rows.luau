@@ -239,14 +239,6 @@ function M.treeRow(item, ctx)
   return row
 end
 
--- The text fields a source row may carry, kept when they are strings.
-local SOURCE_TEXT = { "title", "subtitle", "mark", "tag", "match" }
-
--- Whether ID can be handed to a command: a string with something in it and no NUL.
-local function usableId(id)
-  return str(id) ~= nil and not string.find(id, "\0", 1, true)
-end
-
 -- The largest integer key of T (0 when none), since a decoded list with a
 -- hole in it has no reliable length.
 local function lastIndex(t)
@@ -259,32 +251,12 @@ local function lastIndex(t)
   return n
 end
 
--- The item for source element ROW: its contract fields, inactive and tagged
--- when it cannot be used. SEEN holds the ids already taken.
-local function sourceItem(row, seen)
-  if type(row) ~= "table" then
-    return { inactive = true, tag = "bad row" }
-  end
-  local item = { inactive = row.inactive == true or nil }
-  for _, field in SOURCE_TEXT do
-    item[field] = str(row[field])
-  end
-  if not usableId(row.id) then
-    item.inactive, item.tag = true, "bad id"
-  else
-    item.id = row.id
-    if seen[row.id] then
-      item.inactive, item.tag = true, "duplicate id"
-    end
-    seen[row.id] = true
-  end
-  return item
-end
-
 -- The items of a source's STDOUT, read with DECODE (noctalia's decoder: the
 -- value, or nil and an error), or nil and a problem. The decoder maps [] and
 -- {} alike and null to a hole, so the shape is checked on the text. A null
 -- after the last row is not seen after decoding and is absent.
+-- The string checks are written out inline in one loop: each Lua call and loop
+-- iteration costs about a microsecond under noctalia's budget hook (DEC-454).
 function M.sourceItems(stdout, decode)
   if string.match(stdout, "^%s*(.)") ~= "[" then
     return nil, "output is not a JSON array"
@@ -295,7 +267,30 @@ function M.sourceItems(stdout, decode)
   end
   local out, seen = {}, {}
   for i = 1, lastIndex(list) do
-    out[i] = sourceItem(list[i], seen)
+    local row = list[i]
+    if type(row) ~= "table" then
+      out[i] = { inactive = true, tag = "bad row" }
+    else
+      local id, title, subtitle, mark, tag, match = row.id, row.title, row.subtitle, row.mark, row.tag, row.match
+      local item = {
+        inactive = row.inactive == true or nil,
+        title = type(title) == "string" and title ~= "" and title or nil,
+        subtitle = type(subtitle) == "string" and subtitle ~= "" and subtitle or nil,
+        mark = type(mark) == "string" and mark ~= "" and mark or nil,
+        tag = type(tag) == "string" and tag ~= "" and tag or nil,
+        match = type(match) == "string" and match ~= "" and match or nil,
+      }
+      if type(id) == "string" and id ~= "" and not string.find(id, "\0", 1, true) then
+        item.id = id
+        if seen[id] then
+          item.inactive, item.tag = true, "duplicate id"
+        end
+        seen[id] = true
+      else
+        item.inactive, item.tag = true, "bad id"
+      end
+      out[i] = item
+    end
   end
   return out
 end
@@ -317,11 +312,16 @@ end
 
 -- What a query matches in source item ITEM: its match, else title, subtitle and tag.
 function M.sourceText(item)
-  if item.match then
-    return item.match
+  local match, subtitle, tag = item.match, item.subtitle, item.tag
+  if match then
+    return match
+  end
+  local lead = item.title or item.id or ""
+  if not subtitle and not tag then
+    return lead
   end
   local parts = {}
-  for _, part in { item.title or item.id or "", item.subtitle or "", item.tag or "" } do
+  for _, part in { lead, subtitle or "", tag or "" } do
     if part ~= "" then
       table.insert(parts, part)
     end
