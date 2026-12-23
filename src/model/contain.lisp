@@ -61,6 +61,11 @@ stack has no room for the work, and NIL if the walk itself fails."
           (nreverse names))
       (serious-condition () nil))))
 
+(deftype failure-kind ()
+  "What a contained failure was: a step's (:CONTAINED), a commit action's
+(:EFFECT), or a unit's rollback (:RESTORE-FAILED)."
+  '(member :contained :effect :restore-failed))
+
 (defun default-report (kind what condition frames)
   "The sink with no session: one line on stderr naming WHAT and CONDITION."
   (declare (ignore kind frames))
@@ -82,6 +87,7 @@ serious condition it signals is stopped, interrupts and storage conditions
 included: the stack unwinds, running every restore, then the failure is
 reported once to *REPORT-CONTAINED* under KIND, and ON-FAILURE's value for the
 condition is returned, or NIL. What the step did before failing stays."
+  (check-type kind failure-kind)
   (destructuring-bind (condition . frames)
       (block stopped
         (handler-bind ((serious-condition

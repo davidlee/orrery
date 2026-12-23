@@ -39,14 +39,14 @@ first. Return :SKIPPED if the event was skipped, else THUNK's value."
     (is (search "CALL-UNHANDLED" (skipped-error-backtrace entry))
         "the backtrace names no frame of the failing call")))
 
-(defun contained-into (log thunk)
-  "Call THUNK containing what it signals, with the session's sink logging into
-LOG, and what that wrote on stderr as a second value."
+(defun contained-into (log thunk &key (kind :contained))
+  "Call THUNK containing what it signals as a failure of KIND, with the session's
+sink logging into LOG, and what that wrote on stderr as a second value."
   (let* ((*error-log* log)
          (*report-contained* #'session-report)
          (output (make-string-output-stream))
          (value (let ((*error-output* output))
-                  (call-contained "a step" thunk))))
+                  (call-contained "a step" thunk :kind kind))))
     (values value (get-output-stream-string output))))
 
 (test a-contained-failure-is-logged-once-and-said-once
@@ -62,6 +62,14 @@ LOG, and what that wrote on stderr as a second value."
         (is (plusp (length (skipped-error-backtrace entry)))))
       (is (= 1 (count #\Newline said)) "~S" said)
       (is (search "a step failed" said)))))
+
+(test every-kind-of-contained-failure-is-logged-with-its-kind
+  ;; :EFFECT from a commit action, :RESTORE-FAILED from a rollback (RV-298)
+  (dolist (kind '(:contained :effect :restore-failed))
+    (let ((log (make-error-log)))
+      (contained-into log (lambda () (error "boom")) :kind kind)
+      (is (equal (list kind) (mapcar #'skipped-error-kind (recent-errors log)))
+          "a ~S failure was logged as ~S" kind (recent-errors log)))))
 
 (test a-report-that-cannot-be-printed-is-logged-as-its-type
   (let ((log (make-error-log)))

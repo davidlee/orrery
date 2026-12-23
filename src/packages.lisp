@@ -215,7 +215,7 @@ caller-owned memory, shared memory, and statx."))
    #:drop-outlines #:drop-key
    #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
    ;; containment: the one handler, its sink and what reports render
-   #:call-contained #:*report-contained* #:report-contained #:condition-report #:bounded-line #:frame-names
+   #:call-contained #:failure-kind #:*report-contained* #:report-contained #:condition-report #:bounded-line #:frame-names
    #:say-guarded #:default-report
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained

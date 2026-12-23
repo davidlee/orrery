@@ -17,7 +17,7 @@
   (condition nil :read-only t)
   (backtrace "" :read-only t)
   (report "" :read-only t)
-  (kind :skipped :read-only t :type (member :skipped :contained :effect))
+  (kind :skipped :read-only t :type (or (eql :skipped) failure-kind))
   (time (get-universal-time) :read-only t))
 
 (defstruct (error-log (:constructor make-error-log (&key (capacity 32))))
