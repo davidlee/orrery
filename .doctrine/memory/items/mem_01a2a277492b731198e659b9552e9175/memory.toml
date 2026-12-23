@@ -4,7 +4,7 @@ schema_version = 1
 memory_type = "fact"
 status = "active"
 title = "Printing a condition runs user code; a restricted pprint dispatch does not stop it"
-summary = "FORMAT's ~/fn/ directive and function format controls run user code even under a private pprint dispatch; render reports from safe data"
+summary = "Printing a condition can run user code (PRINT-OBJECT, :report, ~/fn/, function controls); DEC-444 as amended (cut S4) accepts this: bounded printing in a guard, after the restore"
 created = "2026-12-23"
 updated = "2026-12-23"
 
