@@ -58,7 +58,9 @@ debugger disabled). STD-002, STD-003 and STD-004 shape the tests.
 
 1. **A command is atomic over WM state (IMP-099).** A command that unwinds
    leaves the WM's cells, seats, context list and contexts as they were
-   before it started, and the sequence publishes that state. The boundary is
+   before it started, and the sequence publishes that state. The style and
+   keymaps set through SET-STYLE and UPDATE-KEYMAP are restored with them
+   (their global values, DEC-445 item 4). The boundary is
    where user-reachable work is dispatched, one scope per unit: a mailbox
    message posted by a command or config, a key-binding or bar press, a
    cross-thread `call-in-wm`, a claim callback, and a drag's drop (DEC-441).

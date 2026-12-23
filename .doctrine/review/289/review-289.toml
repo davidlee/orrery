@@ -17,6 +17,11 @@ act = "conclude"
 role = "raiser"
 note = "Adversarial design pass over all twelve materialised sections and proposed ADR-006 (osntoyko/6f0fb5a9), compared against SL-051's amended objectives/non-goals, DEC-441..450 as amended after S1-S5 and ADR-002/003, SPEC-001/005, REQ-028/030 and STD-002..005. Traced real mailbox/press/CALL-IN-WM, style/keymap special bindings, workspace activation, lifecycle plain posts, subscriber registration, plan input/fallback, pointer release and failed start, chrome ownership and handle order, reports/control return and test witnesses. Applied user's likely-case/settled-decision threshold. F-1/F-3 blockers: commit/effect seam and reconciliation scope; F-2/F-4 major: dynamic setter rollback and existing subscription resource exclusion; F-5 minor: mistaken boundary description and test wording. The eight drafter choices otherwise fit the amended decisions: bar workspace switch unit, two lifecycle plain posts, separate press prelude/target, small :on-failure/:kind extension, existing handler classes, existing startup containment via sink (no init rollback), direct L2 abort with local cleanup status, and additive facade accessors. No additional nesting/poison/owed-end/diagnostic machinery requested. Design-level review only; prior SBCL report counterexample was inquiry evidence, not runtime proof of this design."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Route-only re-conclusion by the drafting agent on the user's instruction (2026-12-23). Routes added to F-1..F-4 (review, review, review, refresh); no finding's substance changed. The pass's original basis stands: an adversarial design pass over all twelve sections and ADR-006, F-1..F-5 verified by the critic."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-051"
 
@@ -27,7 +32,11 @@ severity = "blocker"
 title = "Commit boundary must end the active scope before running effects and cannot turn a committed unit into a failed call"
 detail = "Expected DEC-443 item 4 and amended DEC-446 items 1/5: after normal body return the model is committed, all registered effects settle in order, and the caller sees the committed result. Observed design sec-2:94-107 binds *scope* before the protected region, marks committed with interrupts disabled, then leaves WITHOUT-INTERRUPTS and runs the effect loop; sec-6:410-425 says AT-COMMIT appends to any open scope. As written, an interrupt delivered as interrupts resume or between loop iterations exits through CALL-CONTAINED, which reports a failed unit/call despite committed model edits, silently omits remaining close/posts/stop actions, and returns erroneous outcome. Also no explicit end of the scope binding before the effect loop, making the failed op_start handler's END-DRAG technically run inside a scope (forbidden at sec-6:462-465) and any action that schedules another effect append to a list already being drained. Minimal correction: distinguish the protected commit transition from effect execution; close/detach the scope/list on commit before any effect (AT-COMMIT executes immediately thereafter); ensure an asynchronous serious condition in the committed phase is assigned to the appropriate effect/contained recovery and never reclassified as a failed model transaction or skips the caller's finalized outcome. No nested actions or new persistent state. Targeted row 8/11 should witness a condition at the commit-to-effects seam and a later action being reached, not just a fault inside the already-guarded action."
 disposition = "fix-now"
-response = "Contest accepted for CALL-ATOMICALLY: sec-2 now keeps WITHOUT-INTERRUPTS from the commit through the effect phase, the scope binding ends inside it, and each action alone runs WITH-LOCAL-INTERRUPTS inside its own CALL-CONTAINED :effect. A pending interrupt cannot be delivered between the commit and an action's handler; the between-actions residual is gone. Row 8 witnesses an interrupt at the first action's entry and inside an action, later actions still running. Not taken: masking across the function boundary into CALL-IN-WM's outcome handoff. An interrupt delivered in that instant reports a failed call for a committed unit; it needs an interactive interrupt landing in a few instructions on the WM thread, which is below the user's likely-case threshold, so it is named in sec-12 as a residual (RV-289 F-1) rather than adding cross-function masking."
+response = """
+Contest accepted for CALL-ATOMICALLY: sec-2 now keeps WITHOUT-INTERRUPTS from the commit through the effect phase, the scope binding ends inside it, and each action alone runs WITH-LOCAL-INTERRUPTS inside its own CALL-CONTAINED :effect. A pending interrupt cannot be delivered between the commit and an action's handler; the between-actions residual is gone. Row 8 witnesses an interrupt at the first action's entry and inside an action, later actions still running. Not taken: masking across the function boundary into CALL-IN-WM's outcome handoff. An interrupt delivered in that instant reports a failed call for a committed unit; it needs an interactive interrupt landing in a few instructions on the WM thread, which is below the user's likely-case threshold, so it is named in sec-12 as a residual (RV-289 F-1) rather than adding cross-function masking.
+
+Route review: settled by design judgement on the commit-to-effects seam; sec-10 row 8 is the specified witness, not an open instrument."""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -57,6 +66,26 @@ act = "verify"
 role = "raiser"
 note = "Replayed the original commit-to-effects falsifiers against sec-2:98-110 and row 8/11. The dynamic scope is left with interrupts still disabled, and each effect enables them only inside its own containment handler; therefore deferred actions cannot append to the committed list, a pending interrupt at the first effect is logged as :effect, and later actions run. The remaining interrupt window at re-enabling interrupts after all effects settle, before CALL-IN-WM records the outcome, is explicitly named in sec-12:780. It can give a misleading call outcome but does not lose model consistency or omit queued effects. Accept it as a narrow residual under the user’s likelihood threshold, to be identified in their acceptance brief; do not add cross-boundary masking solely for it. Verified at design level."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route-only re-record by the drafting agent on the user's instruction (option a, 2026-12-23): the lock gate requires a route on every severe finding, and this one was disposed without one. Content unchanged; the critic's verify on the prior turn stands on substance."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted for CALL-ATOMICALLY: sec-2 now keeps WITHOUT-INTERRUPTS from the commit through the effect phase, the scope binding ends inside it, and each action alone runs WITH-LOCAL-INTERRUPTS inside its own CALL-CONTAINED :effect. A pending interrupt cannot be delivered between the commit and an action's handler; the between-actions residual is gone. Row 8 witnesses an interrupt at the first action's entry and inside an action, later actions still running. Not taken: masking across the function boundary into CALL-IN-WM's outcome handoff. An interrupt delivered in that instant reports a failed call for a committed unit; it needs an interactive interrupt landing in a few instructions on the WM thread, which is below the user's likely-case threshold, so it is named in sec-12 as a residual (RV-289 F-1) rather than adding cross-function masking.
+
+Route review: settled by design judgement on the commit-to-effects seam; sec-10 row 8 is the specified witness, not an open instrument."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route-only re-verify by the drafting agent on the user's instruction; substance as verified by the critic on the earlier verify turn, unchanged."
+
 [[finding]]
 id = "F-2"
 status = "verified"
@@ -64,7 +93,11 @@ severity = "major"
 title = "First-write undo of special variables can save a temporary dynamic binding into the session"
 detail = "Expected DEC-445 amended item 4: supported SET-STYLE / UPDATE-KEYMAP are restored to their pre-unit values, while arbitrary dynamic config code remains ordinary Lisp. Observed design sec-3:219-234 records SYMBOL-VALUE at the first write, then restores it after the unit unwinds. *STYLE* is DEFVAR (cell.lisp:63); SET-STYLE uses SETF *STYLE* (commands.lisp:759-769), and UPDATE-KEYMAP does SETF SYMBOL-VALUE (session/keymaps.lisp:12-21). Consider a bound config function that LET-binds *STYLE* to a temporary style, calls SET-STYLE (e.g. through a helper), and then errors. OWN-GLOBAL saves the temporary binding's value; LET unwinds before the outer unit cleanup and restoring the symbol value writes that temporary style into the surviving outer/global binding, a new persistent mutation caused by the rollback. Same issue for dynamically bound keymap variables. This is distinct from the accepted caught-inner-failure limit. Preserve the entry binding for the supported settings or otherwise ensure rollback of a disappearing dynamic binding cannot overwrite the outer binding; a narrow explicit supported-API/dynamic-binding contract is sufficient, no nesting or general registry transaction needed. Test a temporary binding containing a failed supported setter and observe surviving style/key lookup at the next sequence."
 disposition = "fix-now"
-response = "Accepted on evidence: own-global recorded SYMBOL-VALUE, which inside a config LET-binding is the temporary binding's value; the restore would then write it into the global value. Probed in SBCL: sb-ext:symbol-global-value reads past a LET binding. Fixed in sec-3: own-global records and restores the symbol's global value. A setter inside a LET writes only the binding, the global is unchanged, and the restore is a no-op; outside a LET behaviour is as before. No new state. sec-10 row 3 adds the LET case, observed at the next sequence by style and key lookup. ADR-006 invariant 2 says the global values are owned and a temporary dynamic binding is not."
+response = """
+Accepted on evidence: own-global recorded SYMBOL-VALUE, which inside a config LET-binding is the temporary binding's value; the restore would then write it into the global value. Probed in SBCL: sb-ext:symbol-global-value reads past a LET binding. Fixed in sec-3: own-global records and restores the symbol's global value. A setter inside a LET writes only the binding, the global is unchanged, and the restore is a no-op; outside a LET behaviour is as before. No new state. sec-10 row 3 adds the LET case, observed at the next sequence by style and key lookup. ADR-006 invariant 2 says the global values are owned and a temporary dynamic binding is not.
+
+Route review: the mechanism was wrong (own-global recorded the dynamic value) and is repaired in sec-3."""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -81,6 +114,26 @@ act = "verify"
 role = "raiser"
 note = "Re-read sec-3:252-263, ADR-006 invariant 2, and test row 3. Recording and restoring the global binding rather than SYMBOL-VALUE fixes the original inner-LET-unwind falsifier. The ADR explicitly limits ownership to global values and the test reads the surviving style/keymap in a later sequence. Design-level verification; implementation must use the global setter, not SETF SYMBOL-VALUE."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route-only re-record by the drafting agent on the user's instruction (option a, 2026-12-23): the lock gate requires a route on every severe finding, and this one was disposed without one. Content unchanged; the critic's verify on the prior turn stands on substance."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted on evidence: own-global recorded SYMBOL-VALUE, which inside a config LET-binding is the temporary binding's value; the restore would then write it into the global value. Probed in SBCL: sb-ext:symbol-global-value reads past a LET binding. Fixed in sec-3: own-global records and restores the symbol's global value. A setter inside a LET writes only the binding, the global is unchanged, and the restore is a no-op; outside a LET behaviour is as before. No new state. sec-10 row 3 adds the LET case, observed at the next sequence by style and key lookup. ADR-006 invariant 2 says the global values are owned and a temporary dynamic binding is not.
+
+Route review: the mechanism was wrong (own-global recorded the dynamic value) and is repaired in sec-3."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route-only re-verify by the drafting agent on the user's instruction; substance as verified by the critic on the earlier verify turn, unchanged."
+
 [[finding]]
 id = "F-3"
 status = "verified"
@@ -88,7 +141,11 @@ severity = "blocker"
 title = "Reconciliation would reinstate the all-message and all-command atomicity explicitly cut by the user"
 detail = "Expected amended DEC-441 S1/S2: one image at a user mutation dispatch, callers inside it join it, river input messages generally contain without rollback; ADR-006 scope correctly narrows this. Observed design sec-11:719-725 prescribes SPEC-001 mailbox 'an item that fails is undone', REQ-030 'a message that signals any serious condition is undone', and SPEC-005 'a command is a unit'. These would create binding requirements directly contradicting design sec-1:25-29,77-85 and the user's proportionality cuts. A failing river drag-step retains ordered partial state by decision, and a nested command caught by config deliberately joins the enclosing scope. Correct the revision instructions (and DEC-009 press language at 729-730 if necessary): every serious condition in a message is reported and later messages/sequence continue; ONLY a failed atomic unit restores owned state; a command executing within a unit joins that unit. This is text-only and must be fixed before approval so the later reconciliation cannot silently expand scope."
 disposition = "fix-now"
-response = "Accepted: the DEC-009 instruction contradicted DEC-441 item 5. sec-11 now says: a press's one-shot prelude commits on its own, its target runs as a unit and is undone on failure, and the press itself stays consumed."
+response = """
+Accepted: the DEC-009 instruction contradicted DEC-441 item 5. sec-11 now says: a press's one-shot prelude commits on its own, its target runs as a unit and is undone on failure, and the press itself stays consumed.
+
+Route review: the revision instructions were defective, not lagging, and are repaired in sec-11."""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -116,6 +173,26 @@ act = "verify"
 role = "raiser"
 note = "Re-read sec-11:752-765 against DEC-441 amended and item 5, DEC-054. SPEC-001 and REQ-030 now preserve nonunit containment, SPEC-005 preserves same-scope inner commands, DEC-009 expressly preserves the separately committed one-shot prelude and consumed press while the target unit rolls back. No scope expansion; verified at design level."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route-only re-record by the drafting agent on the user's instruction (option a, 2026-12-23): the lock gate requires a route on every severe finding, and this one was disposed without one. Content unchanged; the critic's verify on the prior turn stands on substance."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted: the DEC-009 instruction contradicted DEC-441 item 5. sec-11 now says: a press's one-shot prelude commits on its own, its target runs as a unit and is undone on failure, and the press itself stays consumed.
+
+Route review: the revision instructions were defective, not lagging, and are repaired in sec-11."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route-only re-verify by the drafting agent on the user's instruction; substance as verified by the critic on the earlier verify turn, unchanged."
+
 [[finding]]
 id = "F-4"
 status = "verified"
@@ -123,7 +200,11 @@ severity = "major"
 title = "Excluded subscriber machinery is written by a real synchronous unit"
 detail = "Design sec-3:207-213 and ADR-006 Decision 3 (lines 52-58) say excluded machinery is written by no unit, and a unit may write an excluded slot only for river facts, later-derived projections, monotonic issuance, or consumed input. WM-STATE-SUBSCRIBERS is explicitly E7. But a normal socket subscription calls REPLY-FROM-WM with ADD-STATE-SUBSCRIBER (session/control.lisp:362-389); it is a cross-thread CALL-IN-WM unit and itself writes WM-STATE-SUBSCRIBERS before immediately queueing the previous published snapshot (wm/restore.lisp:340-351). DEC-445's agreed exclusion was intentional because this is separately owned connection machinery: SUBSCRIBE closes the queue on failed hand-over, and the next publish removes the subscriber. Preserve that existing resource lifecycle and mention it explicitly in the exclusion invariant/ADR, or classify the subscription registration as a non-mutation lifecycle call. Do not add subscriber rollback or a new transaction type solely to satisfy an inaccurately broad sentence."
 disposition = "fix-now"
-response = "Accepted on evidence: a socket subscription is a cross-thread call-in-wm that runs ADD-STATE-SUBSCRIBER (src/session/control.lisp:362-389, src/wm/restore.lisp:340-351), so a unit does write the E7 slot wm-state-subscribers. Fixed as text only: E7 is now 'machinery with its own lifecycle, not rolled back'; the sec-3 invariant adds that case and names the one writer, and says a rollback leaves the subscriber registered while its own lifecycle cleans up (SUBSCRIBE closes the queue on a failed hand-over; the next publish removes a closed subscriber). ADR-006 invariant 3 says the same. No subscriber rollback."
+response = """
+Accepted on evidence: a socket subscription is a cross-thread call-in-wm that runs ADD-STATE-SUBSCRIBER (src/session/control.lisp:362-389, src/wm/restore.lisp:340-351), so a unit does write the E7 slot wm-state-subscribers. Fixed as text only: E7 is now 'machinery with its own lifecycle, not rolled back'; the sec-3 invariant adds that case and names the one writer, and says a rollback leaves the subscriber registered while its own lifecycle cleans up (SUBSCRIBE closes the queue on a failed hand-over; the next publish removes a closed subscriber). ADR-006 invariant 3 says the same. No subscriber rollback.
+
+Route refresh: the code is right and the exclusion sentence lagged it. Edited sec-3 E7 and the invariant; swept ADR-006 invariant 3, the one record citing it."""
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -139,6 +220,26 @@ response = "Accepted on evidence: a socket subscription is a cross-thread call-i
 act = "verify"
 role = "raiser"
 note = "Verified sec-3:225-237 and ADR-006 invariant 3 against SUBSCRIBE in control.lisp:362-389 and ADD-STATE-SUBSCRIBER in restore.lisp:340-351. E7 now explicitly permits separately managed subscriber registration; failed hand-over closes the queue, next publication removes it. Existing lifecycle retained, no extra rollback."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Route-only re-record by the drafting agent on the user's instruction (option a, 2026-12-23): the lock gate requires a route on every severe finding, and this one was disposed without one. Content unchanged; the critic's verify on the prior turn stands on substance."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Accepted on evidence: a socket subscription is a cross-thread call-in-wm that runs ADD-STATE-SUBSCRIBER (src/session/control.lisp:362-389, src/wm/restore.lisp:340-351), so a unit does write the E7 slot wm-state-subscribers. Fixed as text only: E7 is now 'machinery with its own lifecycle, not rolled back'; the sec-3 invariant adds that case and names the one writer, and says a rollback leaves the subscriber registered while its own lifecycle cleans up (SUBSCRIBE closes the queue on a failed hand-over; the next publish removes a closed subscriber). ADR-006 invariant 3 says the same. No subscriber rollback.
+
+Route refresh: the code is right and the exclusion sentence lagged it. Edited sec-3 E7 and the invariant; swept ADR-006 invariant 3, the one record citing it."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route-only re-verify by the drafting agent on the user's instruction; substance as verified by the critic on the earlier verify turn, unchanged."
 
 [[finding]]
 id = "F-5"

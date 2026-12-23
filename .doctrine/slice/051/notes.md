@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · design reviewing (run dr-01a2a251 rev 58), RV-289 done · 305018d7
+fresh-as-of: 2026-12-23 · design locked (run dr-01a2a251 rev 63), ADR-006 accepted, slice at plan
 
 ### Produced
 - Research (gitignored runtime): `.doctrine/slice/051/research/research.md`, `research/raw/`.
@@ -20,10 +20,19 @@ fresh-as-of: 2026-12-23 · design reviewing (run dr-01a2a251 rev 58), RV-289 don
 - Adversarial rounds only add mechanism; a proportionality pass against a likely-case threshold cut about half (user guidance, recorded as memory).
 
 ### Open
-- RV-289 — done; F-1..F-5 verified fix-now (rally f4412f8a ended by referee). The run reports it STALE (sections edited during review): next agent judges whether to re-run a pass or record against it.
-- Remaining review runbook: `review.scope`, `review.selectors`, `review.passes`; adversarial-lane `section-reviewed` (sec-1..12); user `review-disposed` and `design-accepted`.
-- ADR-006 — proposed; user accepts it by name, separately from the design (DEC-449).
+- RV-289 — concluded and disposed `conducted`. Routes F-1..F-3 `review`, F-4 `refresh` added after the fact by the drafting agent (user option a): reopen, re-dispose, re-verify, re-conclude; substance unchanged.
+- Design locked; adversarial-lane `section-reviewed` sec-1..12 recorded from RV-289; ADR-006 accepted by name.
 - Residuals for the acceptance brief: design sec-12 table (incl. RV-289 F-1 call-in-wm handoff, below threshold).
 - Offer at acceptance: backlog item for manage-step containment (DEC-447 option C).
 - Plan-stage notes: audit FRESH-PLAN/DISPLAY-PLAN callers (sec-7); measure image cost (DEC-443 item 7); init-file load now reports `:contained` (IMP-179 area, sec-4).
 - RSK-006 stays open (DEC-448).
+
+## Further review passes
+Written 2026-12-23, after RV-289 concluded. No further design pass is needed.
+RV-289 covered all twelve sections and ADR-006. Every section edited during
+the pass was edited to fix one of its findings, and the critic verified each
+fix against the edited text before concluding. A further pass would probe
+what a design review cannot settle: the interrupt masking around the commit
+(sec-2), the cost of reading the image per unit (DEC-443 item 7), and the
+slot coverage check (sec-3). Those belong to the plan's criteria and the
+audit.
