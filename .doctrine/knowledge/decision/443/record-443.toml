@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 443
+slug = "image-and-restore-in-place"
+title = "An atomic scope images its owned slots on entry and restores them into the same objects, interrupt-safe, with a fatal path when the restore fails"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 1 under DEC-441. Trees, floating lists and plans are immutable values (src/model/tree.lisp:41-131, src/model/plan.lisp:33-66); the mutable shells are defstructs (cell, context, seat, window) and the WM defclass, written in place at about 60 sites in src/wm and by river event methods."
+choice = "(1) On entry an atomic scope records, read-only, the values of every owned slot of every owned record reachable from the WM, and of the WM's own owned slots: the image. On a non-local exit it writes those values back into the same objects, so identity is kept and every reference held elsewhere stays valid. A record made inside the unit becomes unreachable when the lists are restored (its ids stay issued, DEC-085); a record dropped inside it comes back with its old slots. (2) Owned slots are declared per record type by one L2 macro that generates that type's image and restore functions; no generic MOP restore, never a read-only slot, never the minter. A mutable subobject shared through aliases is restored to its original identity in place, or shown by its readers and writers to need no restore (inq-3). (3) The image is prepared on entry so the restore only writes pre-existing values: as far as possible no allocation, and never user code, a protocol send, an ordinary mutator, or a report before the restore is done. (4) The restore, and the step from the body's return to commitment, run with interrupts disabled (the without-interrupts / with-local-interrupts pattern, src/session/main.lisp:171-179); the body stays interruptible. All multiple values are kept. (5) A restore that fails is fatal, not a contained failure: it takes a poison path that bypasses the containment boundary and the rest of the sequence, suppresses manage's cleanup publication and SETTLE-KEYBOARDS (src/wm/wm.lisp:470-474) so neither subscribers nor the saver see the corrupt state, releases any claimed synchronous caller with a failure, and reaches teardown so river's init can start a fresh orrery. One small explicit state and control seam, not a second recovery subsystem; its shape is inq-6's. (6) Every slot of a participating type is classified owned or excluded (inq-3), and one maintenance check fails on a slot that is neither. (7) The plan records a measured cost of nested dispatch at typical and large context and window counts."
+alternatives = ["B: undo log on writers — every one of ~60 writers wrapped; one missed writer is a silent hole", "C: build-then-commit (DEC-199 style) — rewrites every command; L5 mutates through L2 today", "D: copy-on-write per record — needs the same writer instrumentation as B", "copy-structure into a new object — loses identity that trees, histories and caches hold", "generic MOP slot loop — rewrites read-only slots and the minter, and hides what is owned"]
+rationale = "Restoring into the same objects keeps every alias valid with no change to L1 and no change to the writers, and the immutable trees make the image a matter of pointer copies (inference; measured in the plan). The coverage check moves A's one risk, a missed slot, from silent to failing. A failed restore leaves state no one can trust, so the only safe continuation is a fresh process; publishing it would save it for the next one. Settled in the adversarial inquiry: designer proposed A; critic orrery.81 agreed and added the read-only acquisition, interrupt-safety, fatal-path and coverage constraints; checked at src/session/main.lisp:171-179, src/wm/wm.lisp:470-474, src/session/skipping.lisp:64-72."
+consequences = ["A new slot on a participating type fails a check until it is classified.", "inq-3 classifies every slot; inq-6 shapes the poison seam.", "An injected restore failure is a required test."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

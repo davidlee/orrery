@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2a277492b731198e659b9552e9175"
+memory_key = "mem.fact.sbcl.condition-printing-runs-user-code"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Printing a condition runs user code; a restricted pprint dispatch does not stop it"
+summary = "FORMAT's ~/fn/ directive and function format controls run user code even under a private pprint dispatch; render reports from safe data"
+created = "2026-12-23"
+updated = "2026-12-23"
+
+[scope]
+paths = ["src/wm/restore.lisp", "src/session/skipping.lisp", "src/model/mailbox.lisp"]
+globs = []
+commands = []
+tags = ["sbcl", "conditions", "orrery"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a4de93fef9d2c42b0ccb59229cae951f154dd3e3"
+ref_name = ""
+checkout_state_id = "1bf900b629083ffb6f7fbb77179a1db6bdb321a755c6be8d8e0f96231347d319"
+base_commit = "74155df0b02e8bf192602911dc149c1eecc12a96"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "decision"
+ref = "DEC-444"
+

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 441
+slug = "atomic-scope-unwind-rule"
+title = "A failed unit of WM work is undone by an unwind rule, placed inside every handler that stops it and at every dispatch boundary"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 1 (IMP-099). A command can unwind part-way and the manage sequence then publishes the state it left (detach-from-context, DEC-095). Handlers that stop a condition today (drain's call-contained, press-work, call-in-wm's capture) see a normal return or catch after a half-done edit and so commit it."
+choice = "(1) An atomic scope takes a snapshot on entry. A normal return commits (drops the snapshot); any non-local exit (a condition caught further out, a throw, a restart, call-unwound) restores the snapshot in an unwind-protect cleanup before the exit continues. Rollback does not depend on the condition's type. (2) Every handler that stops a condition establishes an atomic scope immediately inside itself, so the restore is done before the handler reports, before call-in-wm sets its outcome and signals its semaphore, and before press-work warns: the drain's per-message containment, press-work's handler, call-in-wm's capture, and a per-press scope around press-chrome in act-on-presses. (3) Each DEFCOMMAND body is a savepoint (a nested scope). Its expansion puts a same-name BLOCK inside the scoped thunk, so RETURN-FROM the command is a normal return that commits and keeps multiple values, and evaluates optional-parameter defaults inside the savepoint. (4) CALL-IN-WM on the WM thread is a savepoint too, with no capture or reporting: the condition still propagates. (5) Dispatch preludes are committed separately from their target: act-on-presses' SHIFTF of the shell interaction, and run-target's one-shot LEAVE-MODE (DEC-054: leave before the command runs) each commit before the target's own scope opens; a failure of the prelude itself rolls back. (6) Named limit: config code that catches a failure inside raw internals (orrery::), through neither a command nor call-in-wm, gets no savepoint. (7) Manage steps other than messages and bar presses are inq-7's question."
+alternatives = ["A: one boundary, each mailbox message — leaves press-work's and call-in-wm's handlers committing partial state and gives config no savepoint", "B: each command invocation only — misses non-command thunks (drag-step, click-focus, record-press) posted by river handlers", "WM-thread call-in-wm joins the enclosing scope — a config that catches it would commit the raw mutation (critic, orrery.81)", "roll back the whole press including the one-shot leave — changes DEC-054"]
+rationale = "Separating atomicity (an unwind rule) from containment (a handler that stops a condition) makes rollback independent of inq-5's condition-type rule, and placing the scope inside every stopping handler means no handler ever observes partial state. Savepoints at command and call-in-wm make every advertised dispatch boundary restore its own failed work even when config catches the exit. Settled in the adversarial inquiry: designer orrery.82 proposed C, critic orrery.81 agreed with three qualifications (same-thread call-in-wm savepoint, DEC-054 prelude, DEFCOMMAND block and defaults), all verified at src/session/session.lisp:336-380, src/wm/bindings.lisp:146-157, src/session/command-table.lisp:70-77,125-129."
+consequences = ["Nesting is cheap only if the snapshot is (inq-2).", "Every stopping handler named above changes shape.", "A unit cannot take back what it already sent outside WM state (inq-4)."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

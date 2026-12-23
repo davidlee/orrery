@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 442
+slug = "containment-stops-serious-condition"
+title = "A containment unit stops every serious condition; judging and preview handlers keep their own narrower types"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 2 (ISS-009) and 4. Stack overflow (sb-kernel::control-stack-exhausted) and heap exhaustion (sb-kernel::heap-exhausted-error) are STORAGE-CONDITIONs, interactive-interrupt and timeout are SERIOUS-CONDITIONs; none is an ERROR (research.md § Probe). Today call-contained, press-work, evaluate-cell and apply-chrome catch ERROR; call-guarded, call-in-wm's capture and the init-file load catch SERIOUS-CONDITION."
+choice = "Handlers fall in three classes. (1) A containment unit — a handler that stops a failure of a unit of WM work and carries DEC-441's savepoint: the drain's per-message containment, press-work, call-in-wm's capture, a bar press, a contained callback that can change WM state (a window claim's callback, which gets its own savepoint after the settled claims are consumed) — stops SERIOUS-CONDITION. (2) A judging handler concludes something about its input (a claim predicate that signals counts as no match; the restart-state reads) and keeps a type that excludes interrupt and timeout (restart-state-fault or one like it). (3) A preview handler (HINT-BOX's NIL on failure, src/model/drop.lisp:373-385) keeps its own policy, audited by caller. Plan evaluation inside a command propagates: EVALUATE-CELL's empty-plan fallback moves out of the shared path (FRESH-PLAN, DISPLAY-PLAN) to the arrangement and render boundary, so a command's failed evaluation reaches its savepoint. An empty plan because a cell has no area stays normal. No handler is replaced wholesale by a broad serious-condition catcher. Recovery from a signalled allocation failure is best effort, and a successful restore is the precondition for going on (fail-safe: inq-6)."
+alternatives = ["A: ERROR only — leaves ISS-009 open", "C: ERROR plus control-stack-exhausted — names an sb-kernel internal at L1 and keeps two rules", "D: SERIOUS-CONDITION minus heap exhaustion — the unrecoverable heap case is a GC-time crash no handler sees", "widen evaluate-cell in place — would swallow an interrupt inside a command and let it commit; install-drag (src/wm/drag.lisp:205-223) could then pass its zoom check on an empty plan and send op_start_pointer"]
+rationale = "Rollback (DEC-441) releases the failed unit's work and its garbage, so stopping a storage condition there is the best chance of recovery, and containing an interrupt is the user's escape from a looping command (non-goal: a watchdog). press-work's 'a storage-condition is a spent heap' was written for a handler with no rollback. Handlers that judge input must not read an interrupt as bad input (mem.fact.sbcl.interrupt-is-serious-condition). Settled in the adversarial inquiry: designer proposed B; critic orrery.81 agreed and added the plan-evaluation and claim-callback classifications, verified at src/wm/cell.lisp:287-295, src/wm/wm.lisp:753-770, src/wm/drag.lisp:205-223, src/wm/claims.lisp:98-157."
+consequences = ["A failed plan evaluation inside a command now rolls the command back instead of going on with an empty plan.", "Every handler in src/ is classed as containment, judging or preview in the design.", "A REPL developer loses the debugger for an interrupt inside a unit, as for an ERROR today."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

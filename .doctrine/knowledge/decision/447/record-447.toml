@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 447
+slug = "manage-steps-keep-their-rule"
+title = "Manage steps keep their failure rule; per-item containment only for arranged cells, folded plans and chrome steps; step containment is a follow-up"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 2 speaks of a failed message; the user impact of a failed command not stopping reap, adopt, arrange and focus. After the drain, manage runs 19 steps with no handler (src/wm/wm.lisp:410-474); a failure unwinds to skip-event, is logged, and cleanup still publishes. SPEC-001 already allows an ordinary manage-step failure to skip later steps. Steps send as they go and several depend on earlier ones."
+choice = "(1) Units stay as DEC-441 and DEC-442 place them: messages, bar presses, claim callbacks. No new step-level containment: a failure in any other manage step ends the sequence through skip-event and is logged, as today; DEC-444's poison check still gates each step. (2) Per-item containment where an item loop exists and the slice names it. Arrange: per shown cell, the fallback covers gathering the inputs (SHOWN-PLAN-INPUTS) and evaluating them, and stores the empty plan even when gathering fails before REPLAN runs (src/wm/wm.lisp:783-785, src/wm/cell.lisp:303); the committed camera is kept, as REPLAN keeps it now. Render's ADVANCE-FOLDS (src/wm/wm.lisp:1024-1042): a failed CALL-WITH-FOLDS or input construction gives a fresh empty folded entry for that cell, never the older stale one. Chrome: per surface for destroys and per operation for render's raise list (SEND-RAISE-OPERATION's :raise-chrome and :top branches, src/wm/wm.lisp:846-852,1095-1096, the former RAISE-TAB-BARS that IMP-040 names); inq-8 settles their shape, including whether a window's :top keeps the ordinary send-failure rule. (3) Residual, stated in the acceptance brief: a persistent fault in a non-message step skips the rest of every sequence, logged each time. Step-level containment (each state-only step an atomic unit with its own lifecycle ownership and preconditions; sending steps per item) is offered to the user as a follow-up backlog item, not folded into SL-051."
+alternatives = ["B: each step a containment unit without rollback — publishes and acts on a half-done step and runs dependent steps past a broken prerequisite", "C: each state-only step an atomic unit — needs per-step lifecycle ownership (adoption's new-p, reap's lists, DEC-287 claims) and preconditions; widens objective 2 (the user's call)"]
+rationale = "A meets objectives 1-3 without widening them: a failed command or message costs only itself, and the named render and reap steps are contained per item. Folding C in would be a second design. Settled in the adversarial inquiry, round 9; critic orrery.81 agreed and added the chrome raises and the full per-cell and per-fold fallback boundaries, checked at src/wm/wm.lisp:780-786,1024-1043."
+consequences = ["The arrange and advance-folds fallbacks move out of EVALUATE-CELL (DEC-442) to wrap input gathering too.", "A backlog item for step containment is proposed to the user.", "The acceptance brief names the residual."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

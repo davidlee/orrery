@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 446
+slug = "defer-void-effects-to-commit"
+title = "A unit defers its void requests, posts and latches to the outermost commit; spawn stays immediate; drag sends settle by explicit dispositions"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 1: what river has been sent cannot be taken back. The request-site audit (research/raw/request-sites.md) finds four requests reachable inside a unit: river-window-v1-close (request-close, seat.lisp:750), river-seat-v1-op-start-pointer (install-drag, drag.lisp:223), river-seat-v1-op-end (end-drag, drag.lisp:463) and manage_dirty with a flush (quit → post-to-manage → send, session.lisp:247-273); no constructor request. SEND flushes on every call (session.lisp:247-253). SPAWN is exported and returns uiop:launch-program's process-info (session.lisp:397-401)."
+choice = "(1) Deferred to commit, at the logical request site: river-window-v1-close, op_start_pointer, op_end, a post to the mailbox, END-SESSION's :REQUESTED latch and REQUEST-EXIT's latch. Each is a commit action of the innermost scope (DEC-444 item 7: merged into the parent on commit, discarded on rollback) and runs in registration order when the outermost scope commits, before the next message and the later manage steps. Order is kept by deferring at the sites, not by any assumption about flushing. The latches stay excluded machinery (DEC-445 E7); deferring their write keeps a failed STOP or exit-session from ending the session, and lands before manage's second LEAVE-IF-REQUESTED, so SL-049's two-sequence stop is unchanged. (2) Sent at once, named: manage_dirty, an idempotent wake. (3) SPAWN stays immediate: an irreversible external effect with a result the caller may use; a rollback undoes WM state and accepts the launched process. DEFINE-SHELL-COMMANDS' any-thread promise holds: a DEFCOMMAND savepoint is taken only on the WM thread, never off it. LAUNCH-INTO-PAD keeps its semantics (DEC-287): the user's spawn callback runs inside the unit, and a failed launch's claim is removed at once by its own unwind-protect and by the rollback, so the next show launches again. (4) Drag sends have explicit failure dispositions. A start that fails or is ambiguous after commit retires the local drag and owes an op_end. A failed op_end keeps the debt, requests another manage, and refuses new starts until an op_end succeeds; op_end is ignored by river when no operation runs, so a retry is safe. The owed end is a seat slot excluded as E3 (what river was told) and never cleared by CLEAR-ENDED-DRAGS before it is paid. DEC-445's release finalization holds. (5) After the outermost commit each action runs under CALL-CONTAINED; a failure is reported (log kind :effect) and not rolled back. A caller waiting on CALL-IN-WM is released after the actions settle; its result says the model committed, and each failed effect reaches it as a warning (an effect-failed condition), so the socket's reply carries it with the warnings it already collects. (6) DEC-445's owned-global registrations merge into the parent on an inner commit when the parent lacks them, so an inner SET-STYLE or BIND kept by a savepoint is still undone by an outer failure. (7) No constructor request is made inside a unit (audit); a later one must be owned by a registry that reaps it, or be deferred. (8) Enforcement is a test: the request-recording fixture records the scope depth at each call, and the fault-injection property asserts no deferred-class request is recorded while a unit is open except from a commit action."
+alternatives = ["forbid effects inside units — every close and drag command would move its send to a manage step", "send at once and name them — a failed command would still close a window or start a pointer grab", "defer SPAWN too — no truthful deferred process-info; breaks exported SPAWN and any-thread shell commands", "rely on libwayland buffering for order — SEND flushes on every call (critic)", "leave a failed op_start to SETTLE-DRAGS — it checks layout premises, not the send, so a phantom drag could live; leave a failed op_end — river keeps the operation and sends no second release (river protocol XML 1743,1780-1798, per critic)"]
+rationale = "Void requests carry no result the unit needs, so deferring them to the outermost commit makes a failed unit send nothing while a committed one sends what it did, in order. SPAWN's result is real and used, so it is accepted as irreversible; WM state still rolls back. A drag is shared state between orrery and river, so its send failures need dispositions that converge both. Settled in the adversarial inquiry, round 8: designer proposed B with spawn deferred; critic orrery.81 falsified spawn deferral, the drag-liveness assumption and the buffering assumption; checked at src/session/session.lisp:247-253,397-401, src/commands/commands.lisp:228-236, src/commands/pads.lisp:93-114. Item 5's effect-failed warning is the designer's addition, open to the critic's challenge in review."
+consequences = ["close-window, install-drag, end-drag, quit's post, end-session and request-exit change shape.", "A seat gains an owed-op-end slot.", "Two send-failure tests for drags, including a later successful drag."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

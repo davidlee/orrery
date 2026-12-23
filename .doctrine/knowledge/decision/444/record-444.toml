@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 444
+slug = "one-containment-primitive-safe-report"
+title = "One containment primitive in two layers; a failure is reported once after the restore, from safe data only; callers settle with the outermost scope; poison is permanent"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objectives 2 and 4. Today call-contained (L1, ERROR, warns with text), call-guarded (L2, SERIOUS-CONDITION, type only on stderr) and press-work's handler differ; only the skip-event hook logs, with a backtrace, into *error-log* (L4), read by skipped-errors. DEC-441/442/443 fix where units are, what they stop and how they restore."
+choice = """(1) L1 CALL-CONTAINED (what thunk) is the one containment handler: it stops SERIOUS-CONDITION (DEC-442), reports, returns NIL; it replaces call-guarded and the old call-contained, and RUN-CONTAINED stays as its loop. L2 CALL-UNIT (what thunk) is CALL-CONTAINED around DEC-443's atomic scope: DEC-441's containment unit. Work on other threads with no WM state (subscribers, ticker) uses CALL-CONTAINED alone. Judging handlers are not this primitive. (2) A failure is reported once, by its unit, after the restore. Nested savepoints do not report; an outer unit sees a normal return. A failed cross-thread CALL-IN-WM message is logged once on the WM side; the caller's re-signalled condition or socket reply is its API outcome, not a second report. REPLY-FROM-WM answers failed for any serious condition, not only ERROR; refusals stay refusals. (3) The sink is an L1 special, *REPORT-CONTAINED*, a function of the step label, the condition and the frame names; its global value (not a dynamic binding) is set by the session at start and reset at stop, so every session thread reports through it; with no session it writes one stderr line. (4) The report is rendered from safe data only, never by generic condition printing: a TYPE-ERROR renders its datum and expected type when each is a bounded scalar, symbol or list of them ("The value NIL is not of type PLAN"); a SIMPLE-CONDITION whose format control is a string using only ~A, ~S, ~D, ~% and ~~ is formatted over arguments each first rendered safely to a string, and any other keeps its literal control string with safely rendered arguments; every other condition is its type with the step label. An unsafe value renders as #<TYPE>. No user function, PRINT-OBJECT method, :REPORT function, format directive or function control runs. (5) The backtrace is frame names only (sb-debug:map-backtrace over sb-di:debug-fun-name), bounded, taken in a HANDLER-BIND before unwinding inside its own handler, and not taken for a STORAGE-CONDITION. The skip-event hook and the skipped-errors query use the same renderer. (6) The error log keeps its API: SKIPPED-ERROR-CONDITION still returns the condition object (SPEC-005 facade); entries gain immutable REPORT (rendered once at failure) and KIND (:skipped or :contained); the query's condition field carries REPORT, so no report code runs at query time, plus a kind field. (7) Settle actions: a scope keeps actions to run when the outermost scope settles. An inner commit merges its actions into its parent; an inner rollback discards its commit actions and keeps only its required failure notifications. CALL-IN-WM releases its caller by a settle action: committed gives its recorded outcome, rolled back gives a failure (call-unwound); the release runs whatever another action does, poison included. A failure after the final commit (inq-4's sends) is not a state rollback. (8) Poison: one WM slot, excluded from every image, never cleared by an unwind. A failed restore sets it, then runs nothing but a caller's failure release before SB-THREAD:ABORT-THREAD. Every boundary checks it before continuing (each drain message, each manage step, manage's cleanup before the stop re-request, SETTLE-KEYBOARDS and PUBLISH-STATE), since a user cleanup can replace the abort's exit."""
+alternatives = ["type only for every condition — loses the text users need (the NIL-is-not-a-PLAN class of fault)", "render text for conditions of trusted packages through a restricted pprint dispatch — falsified: FORMAT's ~/fn/ directive and function format controls run user code (critic's executed counterexample)", "log on the caller's side for call-in-wm — objective 2 makes a failed message the WM's to report", "store the rendered string instead of the condition — breaks the exported SKIPPED-ERROR-CONDITION", "a dynamic binding of the sink — not inherited by threads the session makes"]
+rationale = "One rule for every containment point, with atomicity layered on at L2, keeps L1 free of WM state (ADR-003). Reporting after the restore from safe data means no handler sees partial state and no condition's own code can act once recovery is done. Settle actions make what a caller sees agree with what the outermost scope kept. A permanent poison flag, checked at every boundary, keeps corrupt state from going on even if an abort is superseded. Settled in the adversarial inquiry over rounds 4-6; the designer's package-trusted renderer was falsified by the critic's probe."
+consequences = ["skipped-errors gains a kind field and its condition field changes source (SPEC-001 wire).", "Every call-guarded and call-contained caller is reclassed.", "Settle actions are the candidate tool for inq-4."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

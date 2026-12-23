@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 445
+slug = "image-owns-decided-state"
+title = "An image owns what orrery decided about the session; each excluded slot carries a reason; live style and keymap edits are owned; a unit that consumes an input event converges on failure"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051, DEC-443 item 6. Two audits listed every slot of cell, context, seat, window, the WM class, output, window-claim, workspace-group and chrome records, and the runtime globals, with writers (research/raw/slots-records.md, research/raw/slots-wm.md). DEC-441 makes river-posted messages units too, so a classification by writer shifts with the boundary."
+choice = "(1) Slots are classed by meaning. OWNED is what orrery decided about the session: cell tree, floating, plan, camera, hint; context ordinal, name, new-window-policy, visited-p, floats-shown-p, style-changes, extension-record; WM contexts, overlays, current-pad, pad-shown-p, pad-summoner, window-claims, copied-windows, copied-context-id, tile-drag-since-render-p; window-claim window; seat keymap, gesture, %focus-history, %active-cell, %selection, drag, pressed-modifiers, clicks; window attributes, remembered-box. Each is an immutable value or a list replaced whole, so its image is one pointer. (2) Every other slot is EXCLUDED with one tagged reason: E1 identity or protocol object; E2 a fact river reported (window geometry, title, app-id, closed-p, client requests; outputs; seat removed-p, pointer-position, modifiers, known, layer-focus, keyboard-window, chrome-buttons; locked-p, river-locked-p, finished-p; buffer released-p); E3 a projection of owned state onto river that a later step re-derives (sent-focus, requested-focus, sent-cursor-theme, watched, eating-p, informed-zoom, proposed-p, seat bindings, workspace-group, default-layer-output, layer-output, chrome, unmapped, rendered-layers, drawn-strips, drawn-folds); E4 a memo cache checked by EQ (cell shown, context derived-style); E5 monotonic issuance (the minter, DEC-085); E6 consumed input (seat shell-interaction, interaction-instant, chrome-press); E7 machinery no unit writes (mailbox, gate, thread, handoffs, published-state, state-subscribers, the SL-049 stop machinery). Invariant: an excluded slot that a unit writes is river's truth, re-derived by a later step, only grows, or records consumed input. (3) Lifecycle slots (wm-windows, wm-seats, window new-p, pending-restore, restored-p, held-p, quiet-adoption-p, config-loaded) are excluded for ordinary command units only; if inq-7 makes adoption, reap or restore a unit, that unit owns what it needs, with per-window commits or explicit preconditions. (4) Two supported running APIs write globals and are owned: SET-STYLE's *STYLE* (src/commands/commands.lisp:759-769) and UPDATE-KEYMAP's keymap symbol value and *KEYMAP-NAMES* entry (src/session/keymaps.lisp:12-21). Each writer, inside a scope, first adds the global's current value to the innermost scope's image (an owned global, registered on first write), so a rollback restores it, including a name's first registration. No global image is taken of concurrent registries. Named external effects, not restored: a direct SETF of a setting, DEFUN or redefinition, config loading, writes from other threads, rule traits, *PADS*, *COMMAND-TABLE*. (5) A unit that consumes an irreversible input event converges on failure: after the restore it runs a failure settle action (DEC-444 item 7) that applies the event's consequence without the failed edit, contained and reported if it fails. modifiers-changed (src/wm/mode.lisp:85-97): a failed switch commit is rolled back, then the released on-release mode is left without commit. The lock thunk (src/river/river.lisp:67-79): on failure every seat is still returned to root. DRAG-FINISH (src/wm/drag.lisp:484-516): on failure the drop or click edit is rolled back and the drag is still retired and ended (its op_end is inq-4's). A failed command that starts a drag is rolled back entirely. (6) EXIT-REQUESTED and the :REQUESTED stop latch written by END-SESSION (src/wm/wm.lisp:387-391, reachable from STOP's same-thread CALL-IN-WM, src/session/session.lisp:320) are decided with the other external effects (inq-4); SL-049's stop machinery is kept."
+alternatives = ["classify by writer — shifts with DEC-441's boundary, since river-posted messages are units", "exclude SET-STYLE and BIND/UNBIND as config — narrows the slice's user impact (config functions are in scope; IMP-179 covers the init file's load only)", "image every registry globally — races with other threads and costs a copy per scope", "plain rollback of input-consuming units — leaves an on-release mode up after its modifiers are released, modes up across a lock, or a running drag whose release is spent"]
+rationale = "Meaning is stable across boundaries and matches what a user would call 'the state before the command'. Each exclusion reason names why restoring the slot would be wrong or unneeded. The two owned globals are the supported live APIs a bound command or config function can call; the rest are named limits. Rolling back an edit must not unconsume an event that will not come again. Settled in the adversarial inquiry, round 7; the critic's four gaps verified at src/wm/mode.lisp:28-40,85-97, src/river/river.lisp:66-79, src/wm/drag.lisp:484-516, src/session/keymaps.lisp:12-21, src/commands/commands.lisp:759-769."
+consequences = ["The coverage check fails on any slot of a participating type without OWNED or an E-tag.", "Three input handlers gain a failure settle action, each tested.", "An owned-global registration is the one undo-on-write in the design, limited to *STYLE* and keymap symbols."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"
