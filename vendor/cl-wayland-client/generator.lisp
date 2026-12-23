@@ -21,7 +21,10 @@
                    (get-setf-expansion node-list env)
                  `(multiple-value-bind (,@vars) (values ,@vals)
                     (let ((list ,reader-form))
-                      (when (member (dom:tag-name (car list)) ',tags :test #'string=)
+                      ;; orrery: a childless element, <request .../>, has no node
+                      ;; to pop.
+                      (when (and list
+                                 (member (dom:tag-name (car list)) ',tags :test #'string=))
                         (multiple-value-bind (,@store-vars) (cdr list) ,writer-form)
                         (car list)))))))
     (labels ((text-contents (node)

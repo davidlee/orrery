@@ -44,6 +44,9 @@ Each change is marked with an `orrery:` comment in the source.
 7. `codegen.lisp`: a null `allow-null` string argument is sent as the null
    pointer (IMP-062, `create_workspace`'s `identifier`). Upstream handed `NIL`
    to CFFI's `:string` translator, which signals.
+8. `generator.lisp`: a request, event, enum or interface element with no
+   children generates (SL-052, `river_activation_v1`'s `destroy`). Upstream
+   took the tag name of a first child that is not there.
 
 Both paths are covered end to end by `t/workspaces-headless.lisp`.
 
