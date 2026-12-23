@@ -39,8 +39,11 @@ host H:  [ win-a | ->K ]          descend          K:  [ win-b | win-c ]
    - *Ascend by structure:* go to a context that embeds the current one. No
      state, but a context may be embedded in several hosts (IDE-024), so it
      needs a choice: most recently current host, then MRU.
-   Ascend by structure, falling back to MRU among hosts, may give the stack's
-   behaviour with no stack.
+   **Ruled by the user, 2026-12-23: ascend by structure.** Return goes to a
+   context that embeds the current one; with several hosts, the most recently
+   current. No stack.
+   Still to settle: the order among hosts never visited, and whether return
+   with no host refuses or falls back to `last-context`.
 5. **Return focus.** Back in the host, focus the window that was focused in
    the home, now shown through the leaf.
 
