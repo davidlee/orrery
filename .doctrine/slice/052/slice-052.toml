@@ -12,31 +12,31 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/wm/claims.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/wm.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/river/river.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/session/session.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/control.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/pads.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/pads.lisp"
@@ -44,11 +44,11 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "config/projects.lisp"
@@ -57,6 +57,42 @@ intent = "scope-relevant"
 [[selector]]
 selector = "~/.local/src/river/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/process.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/attributes.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/membership.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/ticker.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "flake.nix"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "references"

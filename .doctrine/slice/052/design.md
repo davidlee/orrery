@@ -1182,3 +1182,138 @@ in the user's config, after promote.
 - `windows-with-attribute`: WM order, the array case.
 - A command given `KEY=VALUE` over the control socket acts on the one window.
 
+<!-- doctrine:section sec-07 -->
+## Verification and impact
+
+### Which state a command's rollback covers (ADR-006)
+
+ADR-006 invariant 3 requires every slot of a type that takes part in a
+command unit to be classified: owned (restored on rollback) or excluded with
+a reason, with a check that fails on an unclassified slot. SL-051 builds that
+machinery and check, and it has not landed. Whichever of SL-051 and SL-052
+lands second adds these rows to the classification:
+
+| slot | class | reason |
+|---|---|---|
+| `window-claim` slots (all, including `attributes`, `token`, `token-expiry`, `hold-app-ids`) | owned, through the WM's claims list | the claims are owned state (invariant 2); a claim's slots are copies, never the caller's data (sec-04) |
+| WM `holds` | owned | orrery's decision about a window, like the claims |
+| WM `activations` | excluded: consumed input | river's events, appended as they arrive and consumed once by the release step |
+| window `pid` | excluded: river's truth | written only from `unreliable_pid` |
+| the hold timers | excluded: machinery | each only requests a manage sequence, and a late one is harmless |
+| `add_token` and the launch | not state: irreversible effects | sent at once (invariant 6); the token expires in river by itself |
+
+A rollback therefore removes a spawn's claim and any hold it started in the
+unit, and keeps the process, the token in river and the recorded activations.
+Adoption and release run in the manage sequence, outside any command unit.
+
+### Tests by layer
+
+Each section lists its tests. They fall into four layers, following STD-005:
+a river test only where a unit test cannot show the behaviour.
+
+```mermaid
+flowchart TB
+  unit["unit (pure and WM fixtures): descent, stat parse, claims, hold-outcome,
+  release passes, settlement, restart projection, spawn validation, designator"]
+  wm["WM fixtures with recording collaborators (t/fixtures/wm.lisp):
+  adoption order, attributes before placement, focus, minimise, timers"]
+  river["orrery river tests (headless, pinned patched river)"]
+  fork["fork test/activation.py (river's own harness)"]
+  vh["acceptance by the user (VH)"]
+  unit --> wm --> river --> vh
+  fork --> river
+```
+
+The diagram shows what each layer rests on. The fork's own test must pass
+before orrery's river tests can rely on the extension.
+
+**Unit and WM-fixture tests** are those listed in sec-03 to sec-06. They use
+the existing helpers (`arriving-window`, `pad-arrival-claim`,
+`recording-spawn`, `adopt-windows`; `t/fixtures/wm.lisp`,
+`t/fixtures/requests.lisp`), extended where one idea needs one new helper
+(STD-003): a recording river collaborator for `add_token` and proposals, a
+recorded activation, a parent-lookup table, a fixed id generator. Times are
+stated through the `now` the adoption functions already take, not slept for
+(STD-004).
+
+**River tests**, in a new `t/spawn-headless.lisp` beside the existing
+`*-headless.lisp` files, against the pinned patched river:
+
+1. *The token path.* Spawn a client with `:attributes` and a `:match` that
+   always fails, so only the token can recognise it. Observe the window held:
+   adopted, in no context, hidden. Switch context meanwhile. Then let the
+   client activate, gated on an explicit signal sent after it has mapped.
+   Expect exactly one tag and one placement, in the spawn's context, with no
+   focus taken (the context is no longer current), and no protocol error.
+2. *Delay, bounded.* Same scenario, plus an unrelated client that never
+   activates. Expect it placed untagged once `*activation-wait*` passes,
+   observed through a passive signal (the `windows` event stream), not
+   through polling that would itself drive manage sequences.
+
+Which client exercises the token path is settled at plan time. foot is the
+candidate if it honours `XDG_ACTIVATION_TOKEN`; otherwise a small test client.
+
+**Fork test.** `test/activation.py` (sec-02): forwarding of a WM token and a
+foreign token, the non-WM client, WM disconnect and rebind, expiry of an
+unused token, single destroy of a used token.
+
+**Perturbation (POL-002).** `*activation-wait*` gets a row in
+`scripts/perturb-defaults.lisp`, and no test reads its default (STD-001).
+
+**Acceptance by the user (VH).** After promote: the three `emacs-mode`
+bindings (`Super+e d/f/g`) in the user's config spawn tagged Emacs frames that
+are then found by tag, and `go-to-zmx-session` uses the designator instead of
+`jq`.
+
+### Assumption to validate
+
+ASM-007 (clients that honour a token send it only after mapping) is validated
+by river test 1, which observes the window held and mapped before the
+activation. At plan time, foot's (and if possible GTK's) activation timing is
+checked. The residual stays stated: a client that activates between its
+initial commit and its first configure finds its token unforwarded, and its
+window falls to the deadline, untagged.
+
+### Code impact
+
+| path | change |
+|---|---|
+| `src/model/process.lisp` (new) | `stat-fields`, `stat-parent-pid`, `descends-from-p` |
+| `src/model/attributes.lisp` | `attribute-key-char-p`; `parse-attribute-designator`; `attribute-matches-p` |
+| `src/model/control.lisp` | `parse-window-designator` accepts the attribute form |
+| `src/model/restart-state.lisp` | live window facts gain `pending-hold-p`; `saved-windows`; `encode-restart-state`, `same-saved-state-p` and `snapshot-equal` |
+| `src/wm/claims.lisp` | claim slots; `add-window-claim` keywords and copies; holds, `pending-hold-p`, release passes, `hold-outcome`, settlement and stale tests; the hold timer |
+| `src/wm/wm.lisp` | window `pid`; WM `holds` and `activations`; `adopt-new-windows`; `admit-claimed-window`'s attribute write and NIL box; `send` and `send-manage-request` moved here; `mint-activation-token`, `window-activation-requested`, `+activation-token-lifetime+`, `*activation-wait*`, `windows-with-attribute` |
+| `src/wm/membership.lisp` | the minimise request is kept for a held window |
+| `src/wm/restore.lisp` | `state-windows` records `pending-hold-p` |
+| `src/river/river.lisp` | `unreliable_pid` handler; `activation_requested` method |
+| `src/session/session.lisp` | `spawn` keywords; `proc-parent`; binding the activation manager; `send` and `send-manage-request` removed |
+| `src/session/ticker.lisp` | the cross-reference comment |
+| `src/commands/commands.lisp` | `window-resolver` |
+| `src/commands/pads.lisp` | `launch-into-pad` passes its box by keyword |
+| `src/packages.lisp`, `orrery.asd` | the new protocol system and file; exports |
+| `flake.nix` | river pinned to the fork's `activation-1` tag |
+| `scripts/perturb-defaults.lisp` | the `*activation-wait*` row |
+| `t/` | the tests above; `t/session-script.lisp`'s `process-alive-p`; the stranded-stop fixture's encapsulated name |
+
+Outside this repository: the river fork (`river/ActivationManager.zig`, the
+protocol XML, `build.zig`, `Server.zig`, `test/activation.py`), and the
+user's config after promote.
+
+### Governance to reconcile
+
+At reconcile, through revisions:
+
+- DEC-287: matching may follow adoption; a match floats only with a box; a
+  claim may carry attributes and a token, and settles on placement.
+- DEC-178: the window attribute designator.
+- REQ-020: acceptance gains targeting a window by attribute.
+- DEC-100: the per-window state list gains the pid.
+- IMP-084: "nothing inside orrery reads attributes" is no longer true.
+- DEC-336: a held window keeps a minimise request until it is placed.
+
+### Open at plan time
+
+- Which client drives river test 1 (foot or a test client).
+- Whether SL-051 has landed, which decides who adds the classification rows.
+
