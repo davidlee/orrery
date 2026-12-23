@@ -28,20 +28,20 @@ their old place and weight.
 
 ## To settle
 
-1. Whether "hidden" reuses minimising (`minimised-p` on the leaf's child) or
-   is a separate, per-context flag read at evaluation. Minimising is per
-   item and already persisted, but then the toggle is "minimise every
-   embed", and showing would un-minimise an embed the user minimised by
-   hand. A separate flag keeps the two apart.
-2. A container left with nothing shown: `ISS-068` (a tab group or overlay
+*Ruled by the user, 2026-12-23:* a separate per-context flag, not
+minimising. Minimising one embed by itself is its own feature, `IMP-224`;
+the two must not interfere: showing the embeds again leaves a minimised one
+minimised.
+
+1. A container left with nothing shown: `ISS-068` (a tab group or overlay
    whose only open content is an embed counts as minimised) is the same
    question.
-3. Commands while hidden: `IMP-222`'s descend has no embed to pick; join
+2. Commands while hidden: `IMP-222`'s descend has no embed to pick; join
    (`IMP-210`) passes the leaf.
-4. The tree picker (`ISS-073`) marks a hidden embed as it marks a minimised
+3. The tree picker (`ISS-073`) marks a hidden embed as it marks a minimised
    item.
 
 ## Relations
 
 `IDE-024`, `SL-043` (embeds prototype), `SL-035` (tiers), `ISS-068`,
-`IMP-222`, `ISS-073`.
+`IMP-222`, `ISS-073`, `IMP-224`.
