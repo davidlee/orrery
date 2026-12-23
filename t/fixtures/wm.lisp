@@ -1099,7 +1099,7 @@ PAD's cell, with PAD-ARRIVAL as its callback: what SHOW-PAD registers when it
 launches the pad (design § A pad's claim). The claim is keyed by PAD. Return
 it."
   (orrery.wm::add-window-claim
-   pad (app-id-p app-id) pad box
+   pad (app-id-p app-id) pad :box box
    :callback (lambda (window) (orrery.wm::pad-arrival pad window wm))
    :lifetime lifetime :wm wm))
 

@@ -213,6 +213,7 @@
                (:file "scope")
                (:file "context")
                (:file "pads")
+               (:file "claims")
                (:file "zoom")
                (:file "tiers")
                (:file "tier-visibility")

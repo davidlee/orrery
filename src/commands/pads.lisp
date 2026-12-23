@@ -98,7 +98,7 @@ that unwinds abnormally drops its own claim and lets the condition out, so the
 next show launches again (DEC-287)."
   (unless (window-claim-pending-p pad)
     (let ((claim (add-window-claim pad (pad-definition-match definition) pad
-                                   (pad-box definition)
+                                   :box (pad-box definition)
                                    :callback (let ((wm *wm*))
                                                (lambda (window)
                                                  (pad-arrival pad window wm)))))

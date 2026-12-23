@@ -710,7 +710,7 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
            (pad (find-context wm "pad"))
            (box '(1/4 1/4 1/2 1/2)))
       (setf (tier-shown-p :floats wm) nil (tier-shown-p :pinned wm) nil)
-      (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box :lifetime 100 :wm wm)
+      (orrery.wm::add-window-claim :notes (app-id-p "notes") pad :box box :lifetime 100 :wm wm)
       (let ((window (arriving-window wm "notes")))
         (adopt-windows wm)
         (is-true (floating-in-p pad window) "not in pad")

@@ -1,22 +1,30 @@
 (in-package #:orrery.wm)
 
-;;; Window claims (SL-030): a one-shot promise that the first new window a
-;;; predicate accepts goes to a named context as a float, at a box, and that a
-;;; callback runs once it is adopted. Claiming the window before it is placed
-;;; keeps a pad's launch from disturbing the workspace (DEC-287), and the claim
-;;; is generic, not pad-specific, so window rules can reuse it. Only this file
-;;; writes WM-WINDOW-CLAIMS. See design § The claim, § Adoption with claims.
+;;; Window claims (SL-030): a one-shot promise about the first new window a
+;;; predicate accepts. It goes to a named context, as a float when the claim has
+;;; a box and placed normally when it has none, with the claim's attributes
+;;; written first, and a callback runs once it is adopted. Claiming the window
+;;; before it is placed keeps a pad's launch from disturbing the workspace
+;;; (DEC-287), and the claim is generic, not pad-specific (DEC-453). Only this
+;;; file writes WM-WINDOW-CLAIMS. See design § The claim, § Adoption with claims.
 
-(defstruct (window-claim (:constructor make-window-claim
-                             (key predicate context box callback deadline)))
+(defstruct window-claim
   "A pending admission of one new window."
-  (key nil :read-only t)        ; identifies the claim; one claim per key
-  (predicate nil :read-only t)  ; (window) -> true when the window is the one claimed
-  (context nil :read-only t)    ; where the window goes, as a float
-  (box nil :read-only t)        ; its floating box, a rect of fractions of the padded area
-  (callback nil :read-only t)   ; (window) -> anything, once, after adoption; or NIL
-  (deadline nil :read-only t)   ; internal real time after which an unmatched claim expires
-  (window nil))                 ; the window it matched, once matched
+  (key nil :read-only t)          ; identifies the claim; one claim per key
+  (predicate nil :read-only t)    ; (window) -> true when the window is the one claimed
+  (context nil :read-only t)      ; where the window goes
+  (box nil :read-only t)          ; a rect of fractions of the padded area: float the
+                                  ; window there; NIL: place it normally
+  (attributes nil :read-only t)   ; an attribute patch, written at match, or NIL
+  (token nil :read-only t)        ; the activation token this claim's window may send,
+                                  ; or NIL
+  (token-expiry nil :read-only t) ; internal real time after which river no longer
+                                  ; accepts TOKEN
+  (hold-app-ids nil :read-only t) ; NIL, or app ids: hold only windows of these apps
+  (callback nil :read-only t)     ; (window) -> anything, once, after adoption; or NIL
+  (deadline nil :read-only t)     ; internal real time after which an unmatched claim
+                                  ; expires
+  (window nil))                   ; the window it matched, once matched
 
 (define-owned-slots window-claim
   :owned (window))
@@ -25,24 +33,39 @@
   "The claim of WM under KEY, compared with EQUAL, or NIL."
   (find key (wm-window-claims wm) :key #'window-claim-key :test #'equal))
 
-(defun add-window-claim (key predicate context box
-                         &key callback (lifetime 10) (wm *wm*))
-  "Claim the next new window PREDICATE accepts for CONTEXT, as a float at BOX,
-replacing any claim under KEY; it expires LIFETIME seconds from now if no
-window matches. BOX is (x y width height) of fractions of the padded area, and
+(defun add-window-claim (key predicate context
+                         &key box attributes token token-expiry hold-app-ids
+                              callback (lifetime 10) (wm *wm*))
+  "Claim the next new window PREDICATE accepts for CONTEXT, replacing any claim
+under KEY; it expires LIFETIME seconds from now if no window matches. With BOX,
+\(x y width height) of fractions of the padded area, the window floats there, and
 the claim stores it as the rect it becomes, as every writer of a window's
-floating box does (F-1). Signals, storing nothing, when BOX is NIL or
-BOX-PROBLEM finds a problem with it (design § The claim, DEC-287). Returns the
+floating box does (F-1); with none it is placed normally in CONTEXT. ATTRIBUTES,
+an alist of key to a string, a list of strings, or NIL to delete the key, is
+written to the window before it is placed. TOKEN, TOKEN-EXPIRY and HOLD-APP-IDS
+are stored for holding windows. The claim keeps copies of ATTRIBUTES and
+HOLD-APP-IDS, so the caller's later changes do not reach it. Signals, storing
+nothing, when BOX-PROBLEM finds a problem with BOX, or ATTRIBUTES could not be
+written to a fresh window (DEC-172; design § The claim, DEC-287). Returns the
 claim."
-  (let ((problem (if box (box-problem box) "none was given")))
+  (let ((problem (box-problem box)))
     (when problem
-      (error "orrery: a window claim needs a box of four rationals with a positive ~
+      (error "orrery: a window claim's box needs four rationals with a positive ~
               width and height: ~A."
              problem)))
+  (let ((problem (nth-value 1 (checked-merge-attributes nil attributes))))
+    (when problem
+      (error "orrery: a window claim's attributes cannot be written: ~A."
+             problem)))
   (let ((claim (make-window-claim
-                key predicate context (apply #'rect box) callback
-                (round (+ (get-internal-real-time)
-                          (* lifetime internal-time-units-per-second))))))
+                :key key :predicate predicate :context context
+                :box (and box (apply #'rect box))
+                :attributes (copy-attribute-record attributes)
+                :token token :token-expiry token-expiry
+                :hold-app-ids (mapcar #'copy-seq hold-app-ids)
+                :callback callback
+                :deadline (round (+ (get-internal-real-time)
+                                    (* lifetime internal-time-units-per-second))))))
     (setf (wm-window-claims wm)
           (append (remove key (wm-window-claims wm)
                           :key #'window-claim-key :test #'equal)
@@ -67,30 +90,36 @@ the startup hold is dropped with the rest)."
        (< (window-claim-deadline claim) now)))
 
 (defun stale-claim-p (wm claim)
-  "True when CLAIM may not be honoured though its deadline has not passed: its
-window closed before its adoption completed (RV-156 F-12), or its context is no
-longer one of WM's (F-13)."
+  "True when CLAIM may not be honoured though its deadline has not passed: the
+window it is bound to closed (RV-156 F-12), or its context is no longer one of
+WM's (F-13)."
   (let ((window (window-claim-window claim)))
     (or (not (member (window-claim-context claim) (all-contexts wm) :test #'eq))
-        (and window
-             (window-closed-p window)
-             (window-new-p window)))))
+        (and window (window-closed-p window)))))
 
 (defun claim-abandoned-p (wm claim now)
   "True when CLAIM may not be honoured in WM at NOW: expired or stale."
   (or (claim-expired-p claim now)
       (stale-claim-p wm claim)))
 
+(defun claim-settles-p (wm claim)
+  "True when CLAIM's adoption is complete in WM, so it would settle: it is bound
+to a window that a context holds and that is no longer new (design §
+Settlement)."
+  (let ((window (window-claim-window claim)))
+    (and window
+         (window-contexts wm window)
+         (not (window-new-p window)))))
+
 (defun window-claim-pending-p (key &optional (wm *wm*))
-  "True when a claim under KEY waits for a window: not abandoned, and either
-unmatched or bound to a window whose adoption has not completed. Reads the
-closed and new marks itself, so the answer is right before the next sweep
-\(design § Adoption with claims, EX-5)."
+  "True when a claim under KEY waits for a window: not abandoned, and not one
+that would settle (CLAIM-SETTLES-P). Reads the window's marks and contexts
+itself, so the answer is right before the next sweep (design § Adoption with
+claims, EX-5)."
   (let ((claim (window-claim-by-key key wm)))
     (and claim
          (not (claim-abandoned-p wm claim (get-internal-real-time)))
-         (or (null (window-claim-window claim))
-             (window-new-p (window-claim-window claim))))))
+         (not (claim-settles-p wm claim)))))
 
 (defun sweep-window-claims (wm now)
   "Drop every dead claim of WM: those CLAIM-ABANDONED-P answers true for, so a
@@ -127,18 +156,34 @@ is not an opinion about a window, and passes). NIL when no claim names it."
           (setf (window-claim-window claim) window)
           claim))))
 
-(defun admit-claimed-window (claim window)
-  "Admit WINDOW to CLAIM's context as a float at the claim's box: the placement
-an adoption with a claim makes in place of PLACE-IN-CONTEXT, with no seat, no
-focus, no WINDOW-ARRIVED, no tree edit and no hint taken (design § Adoption with
-claims). Returns WINDOW."
-  (let ((cell (context-cell (window-claim-context claim))))
-    (add-floating cell (child window 1 (adoption-marks window) nil
-                              (window-claim-box claim)))
-    window))
+(defun tag-claimed-window (claim window)
+  "Write CLAIM's attributes to WINDOW's record. A patch the record no longer has
+room for is warned of, naming both, and the record is left as it was."
+  (multiple-value-bind (attributes problem)
+      (checked-merge-attributes (window-attributes window)
+                                (window-claim-attributes claim))
+    (if problem
+        (warn "orrery: window ~A (~S) goes untagged by the window claim for ~S: ~A."
+              (window-id window) (window-label window)
+              (context-name (window-claim-context claim)) problem)
+        (setf (window-attributes window) attributes))))
+
+(defun admit-claimed-window (wm claim window)
+  "Admit WINDOW to CLAIM's context, the placement an adoption with a claim makes:
+write CLAIM's attributes, then float WINDOW at the claim's box, with no seat, no
+focus, no WINDOW-ARRIVED, no tree edit and no hint taken, or, with no box, place
+it as PLACE-ADOPTED does (design § Adoption with claims). Returns WINDOW."
+  (tag-claimed-window claim window)
+  (let ((context (window-claim-context claim))
+        (box (window-claim-box claim)))
+    (if box
+        (add-floating (context-cell context)
+                      (child window 1 (adoption-marks window) nil box))
+        (place-adopted wm window context)))
+  window)
 
 (defun settle-adopted-claims (wm)
-  "Finish every claim of WM whose window the adoption completed: remove them all
+  "Finish every claim of WM that CLAIM-SETTLES-P answers true for: remove them all
 from WM's claims first, then call each one's callback once with its window,
 each as one CALL-UNIT, so a failing callback is reported and rolled back and
 cannot stop the others or leave a claim pending. A settled claim whose
@@ -146,11 +191,8 @@ window river closed first is removed without its callback: the window it names
 is gone. The callbacks run after the new marks clear, so none can make a window
 be adopted twice (design § Adoption with claims, DEC-287). Returns the claims
 it settled."
-  (let ((settled (remove-if-not
-                  (lambda (claim)
-                    (let ((window (window-claim-window claim)))
-                      (and window (not (window-new-p window)))))
-                  (wm-window-claims wm))))
+  (let ((settled (remove-if-not (lambda (claim) (claim-settles-p wm claim))
+                                (wm-window-claims wm))))
     (when settled
       (setf (wm-window-claims wm)
             (remove-if (lambda (claim) (member claim settled :test #'eq))

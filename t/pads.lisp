@@ -1381,17 +1381,18 @@
 
 (test add-window-claim-refuses-a-bad-box-and-replaces-nothing
   ;; F-5, F-3: the box comes from user config, so it is checked when the claim
-  ;; is made; a missing box is refused too. An unchecked one would fail inside
-  ;; adoption, and every manage sequence would retry the same failure. A
-  ;; refused box stores nothing, and leaves whatever the key already held.
+  ;; is made. An unchecked one would fail inside adoption, and every manage
+  ;; sequence would retry the same failure. A refused box stores nothing, and
+  ;; leaves whatever the key already held. No box at all is not a bad one: it
+  ;; asks for normal placement.
   (let* ((wm (make-pad-wm :pads '()))
          (pad (find-context wm "pad"))
          (other (ensure-pad "other" wm))
          (box '(1/4 1/4 1/2 1/2))
-         (bad-boxes (list nil '(0 0 0 1/2) '(0 0 1/2) :box))
+         (bad-boxes (list '(0 0 0 1/2) '(0 0 1/2) :box))
          (refuse (lambda (bad)
                    (signals error
-                     (orrery.wm::add-window-claim :notes (app-id-p "notes") other bad
+                     (orrery.wm::add-window-claim :notes (app-id-p "notes") other :box bad
                                                   :lifetime 100 :wm wm)))))
     (dolist (bad bad-boxes)
       (funcall refuse bad)
@@ -1399,7 +1400,7 @@
                 "a claim with box ~S was left pending" bad)
       (is (null (orrery.wm::wm-window-claims wm))
           "a claim with box ~S was stored" bad))
-    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad :box box
                                  :lifetime 100 :wm wm)
     (dolist (bad bad-boxes)
       (funcall refuse bad)
@@ -1412,7 +1413,11 @@
         (is (eq pad (orrery.wm::window-claim-context claim))
             "a claim with box ~S moved the good claim's context" bad)
         (is (equalp box (rect-form (orrery.wm::window-claim-box claim)))
-            "a claim with box ~S changed the good claim's box" bad)))))
+            "a claim with box ~S changed the good claim's box" bad)))
+    (orrery.wm::add-window-claim :plain (app-id-p "plain") pad
+                                 :lifetime 100 :wm wm)
+    (is-true (orrery.wm::window-claim-pending-p :plain wm)
+             "a claim without a box was not stored")))
 
 (test add-window-claim-replaces-the-claim-under-the-same-key
   ;; One claim per key: the newer one's context and box are in force, and it is
@@ -1422,9 +1427,9 @@
          (replacement (ensure-pad "replacement" wm))
          (replaced-box '(1/4 1/4 1/2 1/2))
          (replacement-box '(0 0 1/3 1/3)))
-    (orrery.wm::add-window-claim :notes (app-id-p "notes") replaced replaced-box
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") replaced :box replaced-box
                                  :lifetime 100 :wm wm)
-    (orrery.wm::add-window-claim :notes (app-id-p "notes") replacement replacement-box
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") replacement :box replacement-box
                                  :lifetime 100 :wm wm)
     (is (= 1 (length (orrery.wm::wm-window-claims wm)))
         "the WM holds ~D claims under one key"
@@ -1460,7 +1465,7 @@
            (box '(1/5 1/5 3/5 3/5)))
       (take-focus two b wm)
       (set-hint cell b :bottom)
-      (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box
+      (orrery.wm::add-window-claim :notes (app-id-p "notes") pad :box box
                                    :lifetime 100 :wm wm)
       (let ((tree (cell-tree cell))
             (hint (cell-hint cell))
@@ -1492,7 +1497,7 @@
   (let* ((wm (make-pad-wm :pads '() :area '(0 0 100 100)))
          (pad (find-context wm "pad"))
          (box '(1/4 1/4 1/2 1/2)))
-    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad :box box
                                  :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "notes")))
       (adopt-windows wm)
@@ -1514,7 +1519,7 @@
          (pad (find-context wm "pad"))
          (base (current-context wm))
          (box '(1/5 1/5 3/5 3/5)))
-    (let* ((claim (orrery.wm::add-window-claim :notes (constantly nil) pad box
+    (let* ((claim (orrery.wm::add-window-claim :notes (constantly nil) pad :box box
                                                :lifetime 100 :wm wm))
            (window (arriving-window wm "notes")))
       (setf (orrery.wm::window-claim-window claim) window)
@@ -1537,9 +1542,9 @@
          (younger (ensure-pad "younger" wm))
          (older-box '(0 0 1/2 1/2))
          (younger-box '(1/2 1/2 1/2 1/2)))
-    (orrery.wm::add-window-claim :older (constantly t) older older-box
+    (orrery.wm::add-window-claim :older (constantly t) older :box older-box
                                  :lifetime 100 :wm wm)
-    (orrery.wm::add-window-claim :younger (constantly t) younger younger-box
+    (orrery.wm::add-window-claim :younger (constantly t) younger :box younger-box
                                  :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "notes")))
       (adopt-windows wm)
@@ -1563,7 +1568,7 @@
          (base (current-context wm))
          (ran '()))
     (orrery.wm::add-window-claim
-     :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+     :notes (app-id-p "notes") pad :box '(1/4 1/4 1/2 1/2)
      :callback (lambda (window) (push window ran))
      :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "notes")))
@@ -1593,7 +1598,7 @@
   (let* ((wm (make-pad-wm :pads '()))
          (pad (find-context wm "pad"))
          (ran '()))
-    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad :box '(1/4 1/4 1/2 1/2)
                                  :callback (lambda (window) (push window ran))
                                  :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "notes")))
@@ -1618,7 +1623,7 @@
          (base (current-context wm))
          (ran '()))
     (orrery.wm::add-window-claim
-     :notes (app-id-p "notes") web '(1/4 1/4 1/2 1/2)
+     :notes (app-id-p "notes") web :box '(1/4 1/4 1/2 1/2)
      :callback (lambda (window) (push window ran))
      :lifetime 100 :wm wm)
     (remove-context wm web)
@@ -1642,7 +1647,7 @@
          (pad (find-context wm "pad"))
          (base (current-context wm))
          (later most-positive-fixnum))
-    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad :box '(1/4 1/4 1/2 1/2)
                                  :lifetime 1 :wm wm)
     (adopt-windows wm :now later)
     (is-false (orrery.wm::window-claim-pending-p :notes wm)
@@ -1667,7 +1672,7 @@
      :broken (lambda (window)
                (declare (ignore window))
                (error "the test's predicate failed"))
-     pad '(1/4 1/4 1/2 1/2)
+     pad :box '(1/4 1/4 1/2 1/2)
      :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "editor")))
       (let ((reports (contained-in (adopt-windows wm))))
@@ -1704,13 +1709,13 @@
          (second-pad (ensure-pad "second" wm))
          (ran '()))
     (orrery.wm::add-window-claim
-     :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
+     :first (app-id-p "first") first-pad :box '(0 0 1/2 1/2)
      :callback (lambda (window)
                  (declare (ignore window))
                  (error "the test's callback failed"))
      :lifetime 100 :wm wm)
     (orrery.wm::add-window-claim
-     :second (app-id-p "second") second-pad '(1/2 1/2 1/2 1/2)
+     :second (app-id-p "second") second-pad :box '(1/2 1/2 1/2 1/2)
      :callback (lambda (window) (push window ran))
      :lifetime 100 :wm wm)
     (let ((one (arriving-window wm "first"))
@@ -1751,14 +1756,14 @@
          (names-before (context-names wm))
          (ran '()))
     (orrery.wm::add-window-claim
-     :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
+     :first (app-id-p "first") first-pad :box '(0 0 1/2 1/2)
      :callback (lambda (window)
                  (declare (ignore window))
                  (rename-current-context wm)
                  (error "the test's callback failed after an edit"))
      :lifetime 100 :wm wm)
     (orrery.wm::add-window-claim
-     :second (app-id-p "second") second-pad '(1/2 1/2 1/2 1/2)
+     :second (app-id-p "second") second-pad :box '(1/2 1/2 1/2 1/2)
      :callback (lambda (window) (push window ran))
      :lifetime 100 :wm wm)
     (let ((one (arriving-window wm "first"))
@@ -1787,11 +1792,11 @@
                            (orrery.wm::window-new-p other))
                      seen)))
         (orrery.wm::add-window-claim
-         :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
+         :first (app-id-p "first") first-pad :box '(0 0 1/2 1/2)
          :callback (lambda (window) (declare (ignore window)) (record 'first two))
          :lifetime 100 :wm wm)
         (orrery.wm::add-window-claim
-         :second (app-id-p "second") second-pad '(1/2 1/2 1/2 1/2)
+         :second (app-id-p "second") second-pad :box '(1/2 1/2 1/2 1/2)
          :callback (lambda (window) (declare (ignore window)) (record 'second one))
          :lifetime 100 :wm wm)
         (adopt-windows wm)
@@ -1812,7 +1817,7 @@
          (pad (find-context wm "pad"))
          (ran '()))
     (orrery.wm::add-window-claim
-     :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+     :notes (app-id-p "notes") pad :box '(1/4 1/4 1/2 1/2)
      :callback (lambda (window) (push window ran))
      :lifetime 100 :wm wm)
     (let ((claimed (arriving-window wm "notes"))
@@ -1842,7 +1847,7 @@
          (pad (find-context wm "pad"))
          (ran '())
          (claim (orrery.wm::add-window-claim
-                 :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+                 :notes (app-id-p "notes") pad :box '(1/4 1/4 1/2 1/2)
                  :callback (lambda (window) (push window ran))
                  :lifetime 100 :wm wm))
          (window (arriving-window wm "notes")))
@@ -1861,7 +1866,7 @@
          (pad (find-context wm "pad"))
          (seen '()))
     (orrery.wm::add-window-claim
-     :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+     :notes (app-id-p "notes") pad :box '(1/4 1/4 1/2 1/2)
      :callback (lambda (window)
                  (push (list window
                              (orrery.wm::window-new-p window)
@@ -3288,7 +3293,7 @@ unwinds abnormally without signalling an error."))
         (is (= 1 (funcall launches)) "fixture: the first toggle did not launch")
         ;; A claim expires LIFETIME seconds after it is made, so -1 is already
         ;; past: the pad waits for a window no launch will bring.
-        (orrery.wm:add-window-claim pad (app-id-p "pad-term") pad box
+        (orrery.wm:add-window-claim pad (app-id-p "pad-term") pad :box box
                                     :lifetime -1 :wm wm)
         (is-false (orrery.wm:window-claim-pending-p pad wm)
                   "fixture: the replacement claim is not expired")

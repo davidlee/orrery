@@ -402,7 +402,7 @@ send is not repeated."
 ;; ADOPT-NEW-WINDOWS is their only caller.
 (declaim (ftype (function (t t) t) sweep-window-claims))
 (declaim (ftype (function (t t) t) window-claim-for))
-(declaim (ftype (function (t t) t) admit-claimed-window))
+(declaim (ftype (function (t t t) t) admit-claimed-window))
 (declaim (ftype (function (t) t) settle-adopted-claims))
 ;; Drag-session frame steps, drag.lisp: they run after the drain and after
 ;; ARRANGE (also after this file).
@@ -615,46 +615,51 @@ where the saved state put it."
        '(:fullscreen :minimize :maximize)
        '(:fullscreen :minimize))))
 
+(defun place-adopted (wm window context)
+  "Place WINDOW, new, in CONTEXT as an adoption does: with its ADOPTION-MARKS,
+following the focus there, and taking the focus only when CONTEXT is current, the
+window has no marks and the adoption is not quiet (WM-QUIET-ADOPTION-P)."
+  (let ((marks (adoption-marks window)))
+    (place-in-context wm (primary-seat wm) (list window) context
+                      :focus (not (or (wm-quiet-adoption-p wm) marks))
+                      :marks marks
+                      :follow t)))
+
 (defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage
-sequence: place it in the current context, in the floating container that holds the
-focus there if one does, as a float of its own by a lone float that has it, or in the
-context and at the box of the window claim that names it, unless a cell already holds it, minimised when its client has asked for
-that (ADOPTION-MARKS), and then not focused; then greet it,
-then clear its new mark, last. A placement that signals leaves the window marked
+sequence: unless a cell already holds it, admit it as the window claim that names
+it says (ADMIT-CLAIMED-WINDOW), else place it in the current context
+(PLACE-ADOPTED), in the floating container that holds the focus there if one does,
+or as a float of its own by a lone float that has it; either way minimised when
+its client has asked for that (ADOPTION-MARKS), and then not focused. Then greet
+it, then clear its new mark, last. A placement that signals leaves the window marked
 new and in no cell, so the next sequence resumes the adoption and gives it one
 context. The sweep of the dead claims runs first, on every call, and each claim
 whose window is adopted is removed and its callback called once, guarded,
 however the loop ends: a window adopted before a later one failed is still
 settled (design § Adoption with claims, DEC-287). NOW is the clock the sweep
-reads, so a test states it. Reads QUIET-ADOPTION-P once, at its start: a quiet
-adoption places windows without taking the focus (design § Applying a restore,
-step 10). The flag is cleared once the loop returns, so a failure before or
-during an adoption leaves the next adoption quiet."
+reads, so a test states it. A quiet adoption (WM-QUIET-ADOPTION-P) places
+windows without taking the focus (design § Applying a restore, step 10). The flag
+is cleared once the loop returns, so a failure before or during an adoption leaves
+the next adoption quiet."
   (sweep-window-claims wm now)
-  (let ((quiet (wm-quiet-adoption-p wm)))
-    (unwind-protect
-         (progn
-           (dolist (window (wm-windows wm))
-             (when (and (window-new-p window)
-                        (not (window-closed-p window)))
-               ;; A resumed adoption after a failed placement must not place it
-               ;; twice, even when the current context moved in between.
-               (unless (window-contexts wm window)
-                 (let ((claim (window-claim-for wm window))
-                       (marks (adoption-marks window)))
-                   (if claim
-                       (admit-claimed-window claim window)
-                       (place-in-context wm (primary-seat wm) (list window)
-                                         (current-context wm)
-                                         :focus (not (or quiet marks))
-                                         :marks marks
-                                         :follow t))))
-               (greet-window window)
-               (setf (window-minimize-requested-p window) nil
-                     (window-new-p window) nil)))
-           (setf (wm-quiet-adoption-p wm) nil))
-      (settle-adopted-claims wm))))
+  (unwind-protect
+       (progn
+         (dolist (window (wm-windows wm))
+           (when (and (window-new-p window)
+                      (not (window-closed-p window)))
+             ;; A resumed adoption after a failed placement must not place it
+             ;; twice, even when the current context moved in between.
+             (unless (window-contexts wm window)
+               (let ((claim (window-claim-for wm window)))
+                 (if claim
+                     (admit-claimed-window wm claim window)
+                     (place-adopted wm window (current-context wm)))))
+             (greet-window window)
+             (setf (window-minimize-requested-p window) nil
+                   (window-new-p window) nil)))
+         (setf (wm-quiet-adoption-p wm) nil))
+    (settle-adopted-claims wm)))
 
 ;;; Client state: what a client asked for, and what it was told.
 

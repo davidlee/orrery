@@ -844,7 +844,7 @@ of a probe thunk and runs it where production code would."
     (lambda (probe)
       (let ((wm (make-pad-wm :pads '())))
         (orrery.wm::add-window-claim
-         :claim (app-id-p "claimed") (find-context wm "pad") '(0 0 1/2 1/2)
+         :claim (app-id-p "claimed") (find-context wm "pad") :box '(0 0 1/2 1/2)
          :callback (lambda (window) (declare (ignore window)) (funcall probe))
          :lifetime 100 :wm wm)
         (arriving-window wm "claimed")

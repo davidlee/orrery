@@ -2981,7 +2981,7 @@ SAVED-STATE-NAMED."
            (seat (first (wm-seats wm))))
       (summon-pad pad seat wm)
       (orrery.wm::add-window-claim :held (app-id-p "held") pad
-                                   '(1/4 1/4 1/2 1/2)
+                                   :box '(1/4 1/4 1/2 1/2)
                                    :lifetime 100 :wm wm)
       (is (eq pad (orrery.wm::wm-current-pad wm))
           "fixture: the pad is not current before the release")
