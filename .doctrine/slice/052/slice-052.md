@@ -64,7 +64,7 @@ DEC-458; ASM-007):
    river fork forwards every window activation to the WM and accepts
    WM-supplied tokens (`add_token`), and expires each token it registers
    after wlroots' 30 s TTL (DEC-458), mirrored in orrery as a constant.
-   Branch `activation` on `axis-bindings`, tag `activation-1`, re-pin
+   Branch `activation` on `axis-bindings`, tag `activation-2`, re-pin
    `flake.nix`, headless `test/activation.py`.
    The send-at-once compromise is documented in the design and commented in
    the river code. orrery binds it optionally and runs without it.

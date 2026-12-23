@@ -168,6 +168,10 @@ through (DEC-452, DEC-458).
         The window manager gives it to a client it launches, for example in
         XDG_ACTIVATION_TOKEN. River expires the token after its usual token
         lifetime (30 seconds) if no activation uses it first.
+
+        A token can be used for one activation. The request has no effect if
+        TOKEN is empty or already valid. In particular, adding a token again
+        does not extend its lifetime.
       </description>
       <arg name="token" type="string"/>
     </request>
@@ -175,9 +179,15 @@ through (DEC-452, DEC-458).
     <event name="activation_requested">
       <description summary="a window asked to be activated">
         WINDOW sent an xdg_activation_v1.activate request with a token river
-        accepted, TOKEN. Sent for every such request, whoever made the token.
-        River follows it with a manage sequence. The event is sent at once,
-        not inside a manage sequence.
+        accepted, TOKEN. Sent whoever made the token.
+
+        The event is not sent if the window manager has no river_window_v1
+        object for WINDOW when the request is made, as before the first manage
+        sequence that includes the window. The token is used up regardless.
+
+        The event is sent at once rather than as part of a manage sequence. It
+        may arrive at any time, including while a manage or render sequence is
+        in progress. River always starts a new manage sequence after the event.
       </description>
       <arg name="window" type="object" interface="river_window_v1"/>
       <arg name="token" type="string"/>
@@ -188,7 +198,8 @@ through (DEC-452, DEC-458).
 
 The manager names the window by the window manager's own `river_window_v1`.
 A window that has no such object yet, because its first manage sequence has
-not run, gets no event: the activation is dropped, as today. ASM-007 records
+not run, gets no event: the activation is dropped, as today, and the token
+is used up, so the client cannot retry with it. ASM-007 records
 why this does not lose a spawn's token in practice. Clients that honour a
 token send it only after their window has mapped, and river maps a window only
 after a manage sequence has created its object.
@@ -221,15 +232,21 @@ One new module, `river/ActivationManager.zig`, modelled on
   than once, each of its objects receives every event, and `add_token` works
   on any of them. orrery binds it once.
 - **`add_token`.** If the object's client is not the active WM client, it does
-  nothing. Otherwise it calls
+  nothing. If the token is empty or already valid, it does nothing either, and
+  a repeat does not extend the lifetime: wlroots accepts duplicates, so one
+  token could otherwise activate two windows. Otherwise it calls
   `wlr_xdg_activation_v1_add_token(server.xdg_activation, token)` and hands
-  the token to a tracker that owns its expiry (below).
+  the token to a tracker that owns its expiry (below). If registering the
+  token or setting up its tracker fails, the token is destroyed and river
+  posts a no-memory error to the WM, which disconnects it: river's usual
+  handling of a failed allocation.
 - **`handleRequestActivate`** (`Server.zig`). For a `.window` surface it
   calls `ActivationManager.activationRequested(window, token_name)`. That
   looks up the window's `object` (`river/Window.zig:161`). If that is null or
   its client is not the active WM client, it does nothing. Otherwise it sends
-  `activation_requested` on each of that client's manager objects and calls
-  `server.wm.dirtyWindowing()` so a manage sequence follows.
+  `activation_requested` on each of that client's manager objects and, when it
+  sent at least one, calls `server.wm.dirtyWindowing()` so a manage sequence
+  follows. A WM that never bound the extension gets no extra sequence.
 
 **Why the event is sent at once.** The window-management protocol sends a
 window's events inside a manage sequence, queued by `Window.manageStart`.
@@ -237,27 +254,31 @@ Queueing `activation_requested` the same way would need a pending-activation
 field on `Window` and a send in `manageStart`. That is a change to
 `Window.zig`, one of the files upstream changes most (33 commits this year,
 with `Server.zig`; `Seat.zig` has 40), so most rebases would touch it.
-Sending at once keeps the patch to the new module plus five lines in
-`Server.zig` and three in `build.zig`. It costs one guarantee: the event can
-arrive between manage sequences. orrery only records it then and acts in the
-manage sequence river sends next, so the cost lands on nobody. The user
+Sending at once keeps the patch to the new module plus nine lines added and
+two removed in `Server.zig` (the handler also recovers `server` from its
+listener) and three in `build.zig`. It costs one guarantee: the event can
+arrive at any time, between manage sequences or during one. orrery only
+records it then and acts in the manage sequence river always sends next, so
+the cost lands on nobody. The user
 accepted this trade on the condition that it is written here and in the river
-code. `activationRequested` carries the comment:
+code. `activationRequested` carries the comment below. At `activation-2` it
+still says "between manage sequences"; it follows this wording at the next
+re-pin:
 
 ```zig
 // Sent at once rather than queued into Window.manageStart, which would need a
 // pending-activation field on Window and a send in manageStart. Keeping
 // Window.zig untouched keeps this fork patch small to rebase (SL-052 design,
 // "Why the event is sent at once"). The WM must therefore accept this event
-// between manage sequences; dirtyWindowing() asks for the sequence in which
-// it acts.
+// at any time, during a manage sequence too; dirtyWindowing() asks for the
+// sequence in which it acts.
 ```
 
 ### Token expiry (DEC-458)
 
 wlroots arms its 30 s expiry only for tokens it mints itself
 (`token_init`, `types/wlr_xdg_activation_v1.c:63-90`).
-`wlr_xdg_activation_v1_add_token` (`:422-435`, wlroots 0.20.2 as pinned) arms
+`wlr_xdg_activation_v1_add_token` (`:422-435`, wlroots 0.20.3 as pinned) arms
 none. A token it registers is destroyed only when an activation uses it
 (`:321`) or when the display shuts down (`:353`). Without the fork's own
 expiry, a spawn that matched by pid, failed to launch, or whose client never
@@ -297,7 +318,8 @@ both the field and the token's `events.destroy` and `destroy`
 
 orrery cannot ask river how long a token lives, so it mirrors the lifetime as
 a constant, `+activation-token-lifetime+` (30 s), commented with the fork's
-site and the fork's comment naming it back. sec-04 uses it to end a token hold
+site, `TokenExpiry.create` in `river/ActivationManager.zig`, whose comment
+names the constant back. sec-04 uses it to end a token hold
 early.
 
 ### orrery's seam
@@ -315,7 +337,7 @@ one binding.
 | `+activation-token-lifetime+` | wm | the mirrored 30 s |
 
 The Lisp binding is generated from the XML that the pinned river installs in
-`share/river-protocols` (`flake.nix:118`), as for axis bindings: the system
+`share/river-protocols` (`flake.nix:120`), as for axis bindings: the system
 `com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1` is
 added to `orrery.asd` and used by the `orrery.wm`, `orrery.river` and
 `orrery.session` packages. `build.zig`'s install list is the third of its
@@ -323,8 +345,11 @@ three edits.
 
 ### Fork mechanics and tests
 
-- Branch `activation` stacked on `axis-bindings`; tag `activation-1`;
-  `flake.nix` re-pinned to the tag, like the axis-bindings pin.
+- Branch `activation` stacked on `axis-bindings`; tag `activation-2`;
+  `flake.nix` re-pinned to the tag, like the axis-bindings pin. The pin
+  therefore also carries the axis-bindings fixes at `axis-bindings-3`.
+- `test/activation.py` and `test/axis_bindings.py` share the harness
+  `test/headless.py`, whose header has the commands to run both.
 - `test/activation.py`, headless, in the style of `test/axis_bindings.py`:
   - a token the WM added, used by a window's activation, reaches the WM as
     `activation_requested` with that window and token;
@@ -337,7 +362,12 @@ three edits.
     rejected as unknown;
   - a WM token used before expiry is destroyed once: river runs past the
     lifetime after the activation without a crash, and a second activation
-    with the same token is rejected as unknown.
+    with the same token is rejected as unknown;
+  - a token added twice activates one window only;
+  - an empty token is ignored;
+  - an activation that reaches no manager object starts no manage sequence;
+  - an activation during a manage sequence causes another one;
+  - river exits cleanly with a token still pending.
 
 <!-- doctrine:section sec-03 -->
 ## The window's pid and descent
@@ -973,7 +1003,9 @@ claim. And the pid is known before the claim's predicate can run.
    token, sends `add_token` and flushes (sec-02). It returns the token and its
    expiry, the clock reading plus `+activation-token-lifetime+`. The clock is
    read before the request is sent, so the expiry is never later than
-   river's, however long the send or the launch takes. Without the extension
+   river's, however long the send or the launch takes. That also rests on the
+   token being new: river ignores a token it already holds, which would keep
+   its earlier expiry. The minter below never repeats one. Without the extension
    it returns NIL, no token is set, and the claim holds nothing.
 
    The token comes from the WM's minter (`wm-minter`, `src/wm/wm.lisp:149`),
@@ -1298,7 +1330,10 @@ plan time: a small test client if foot cannot be gated.
 
 **Fork test.** `test/activation.py` (sec-02): forwarding of a WM token and a
 foreign token, the non-WM client, WM disconnect and rebind, expiry of an
-unused token, single destroy of a used token.
+unused token, single destroy of a used token, a token added twice activating
+one window only, an empty token ignored, no manage sequence for an
+activation that reaches no manager object, a further sequence for an
+activation during one, and a clean exit with a token pending.
 
 **Perturbation (POL-002).** `*activation-wait*` gets a row in
 `scripts/perturb-defaults.lisp`, and no test reads its default (STD-001).
@@ -1339,13 +1374,15 @@ falls to the deadline, untagged.
 | `src/commands/commands.lisp` | `window-resolver` |
 | `src/commands/pads.lisp` | `launch-into-pad` passes its box by keyword |
 | `src/packages.lisp`, `orrery.asd` | the new protocol system and `process` file; `spawn-headless` in `orrery/integration`; exports |
-| `flake.nix` | river pinned to the fork's `activation-1` tag |
+| `flake.nix` | river pinned to the fork's `activation-2` tag (done, a7f740db) |
 | `scripts/perturb-defaults.lisp` | the `*activation-wait*` row |
 | `t/` | the tests above; `t/session-script.lisp`'s `process-alive-p`; the stranded-stop fixture's encapsulated name |
 
 Outside this repository: the river fork (`river/ActivationManager.zig`, the
-protocol XML, `build.zig`, `Server.zig`, `test/activation.py`), and the
-user's config after promote.
+protocol XML, `build.zig`, `Server.zig`, `test/activation.py`,
+`test/headless.py`), and the user's config after promote. The pin also
+carries the fork's axis-bindings fixes (`axis-bindings-3`), on which
+`activation` is stacked.
 
 ### Governance to reconcile
 
@@ -1363,4 +1400,6 @@ At reconcile, through revisions:
 
 - Which client drives river test 1 (foot or a test client).
 - Whether SL-051 has landed, which decides who adds the classification rows.
+- orrery's suite has not yet run against the `activation-2` pin, which also
+  brings the `axis-bindings-3` fixes.
 
