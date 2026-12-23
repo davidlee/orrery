@@ -1,0 +1,52 @@
+id = 50
+slug = "picker-rows-kind"
+title = "Picker rows kind: any command's rows, flag keys, an action list per row, and refresh"
+status = "design"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = ["area:chrome", "area:control", "scope:post-v1"]
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "contrib/noctalia/picker/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "contrib/noctalia/README.md"
+intent = "scope-relevant"
+
+[[relation]]
+label = "fulfils"
+degree = "full"
+target = "IMP-225"
+
+[[relation]]
+label = "fulfils"
+degree = "partial"
+target = "IMP-211"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "config extends the picker with its own rows"
+target = "PRD-003"
+
+[[relation]]
+label = "related"
+target = "DEC-382"
+
+[[relation]]
+label = "related"
+target = "IMP-226"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
