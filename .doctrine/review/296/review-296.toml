@@ -288,7 +288,7 @@ note = "Current DEC-452 still names activation-1 in choice and consequences; DEC
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Local minter uniqueness does not prove a token is new to river"
 detail = "The new sec-05:1004-1009 relies on novelty to assert local token-expiry is never later than river expiry, citing the minter. At activation-2 river/ActivationManager.zig addToken ignores a name if findToken returns it; DEC-458 deliberately leaves registered tokens alive across a WM disconnect until expiry. src/model/ids.lisp:21-32 guarantees novelty only within a minter and its supplied issued set. Example: WM A registers T and disconnects before expiry; WM B has a fresh minter that emits T. River keeps the old expiry, but B computes expiry from its fresh clock, and the design now promises a false bound. This is possible even with no repeated ID within either minter. Clarify the guarantee as conditional on novelty in river (including old WM tokens), and either document the random collision residual or explicitly establish this broader freshness if a strict bound is required. No change to the accepted token-registration policy is requested."
@@ -315,6 +315,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: my wording claimed orrery's hold ends at river's expiry, but river emits no expiry event. sec-05 step 2 now states both outcomes: old token expires first -> river refuses the new client's activation, orrery waits to its own deadline, window untagged; a previous-session client activates a held window with the old token first -> it binds the new claim and is mis-tagged. Accepted, not guarded."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified revised sec-05:1005-1018. It conditions expiry ordering on token novelty, bounds uniqueness to a WM session, and states that a collision retains the old token with its earlier expiry and no expiry event. Both original falsifiers are explicitly accounted for: an expired token leads to local-deadline release untagged, and a previous-session held window activating first can bind the new claim and be mis-tagged. This agrees with the fixed local deadline and binding rules at sec-04:611-615 and :661-665. The design documents the accepted random residual."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
