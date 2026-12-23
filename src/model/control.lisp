@@ -131,8 +131,8 @@ A picker line designates by its last tab-separated field."
 (declaim (ftype function parse-attribute-designator))
 
 (defun parse-window-designator (value)
-  "VALUE as a window designator, (:id ID) or (:attribute KEY OP VALUE), or NIL.
-A picker line designates by its last tab-separated field."
+  "VALUE as a window designator: (:id ID) for @ID, (:attribute KEY OP VALUE) for
+KEY=VALUE, or NIL. A picker line designates by its last tab-separated field."
   (when (stringp value)
     (let ((text (text-after-last #\Tab value)))
       (or (parse-id-designator text)

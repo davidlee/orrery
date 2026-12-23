@@ -240,6 +240,42 @@ arrow changes the side.
 The functions behind the keys, `split-left` and the rest, cancel in the same way.
 In code of your own, `(orrery:split :left)` always sets the split.
 
+### Windows you spawn
+
+`(orrery:spawn command)` runs a shell command as a client of the session and
+returns the launched process. With any of these keywords, it also claims the
+window the command opens:
+
+| keyword | does |
+|---|---|
+| `:attributes` | an alist of key to a string or list of strings, written to the window before it is placed. The keys and limits are those of [window attributes](control-socket.md#attributes) |
+| `:match` | a function of a window that recognises it, in place of the check that its process descends from the launched one |
+| `:app-id` | a string or list of strings: only new windows with these app ids wait for the claim (see below) |
+| `:lifetime` | how long the claim lasts, in seconds; 10 by default |
+
+```lisp
+(orrery:spawn "foot" :attributes '(("project" . "acme")) :app-id "foot")
+```
+
+The window goes to the context that is current when you spawn, and takes the
+focus only if that context is still current. orrery recognises it by `:match`,
+or by its process. Failing that, it goes by the activation token the command is
+given in `XDG_ACTIVATION_TOKEN`, if the client sends it back.
+
+While a claim is pending, a new window that no claim has recognised may stay
+hidden for up to `orrery:*activation-wait*` seconds (0.5 by default), waiting to
+send its token. `:app-id` narrows which windows wait, not which the claim
+accepts.
+
+This is best effort. A window that isn't recognised in time arrives as usual,
+untagged. If `spawn` is called inside a command that then fails, the claim is
+dropped but the process runs on, so its window arrives untagged too. Recognition
+by process can tag the wrong window if a process id is reused while the claim
+lasts.
+
+With a keyword, `spawn` runs on the window manager's thread and signals an error
+if orrery isn't running.
+
 ## Writing a rule
 
 A rule is a function, and the tree refers to it by name. So you can write one

@@ -145,6 +145,26 @@ Two limits on that:
 
 Once something works, put it in `~/.config/orrery/init.lisp` to keep it.
 
+## Tag the windows you start
+
+`spawn` can tag the window its command opens with attributes of your own:
+
+```lisp
+(orrery:spawn "foot" :attributes '(("project" . "acme")))
+```
+
+A script can then name that window by `KEY=VALUE`:
+
+```sh
+orrery focus-window 'project=acme'
+```
+
+Tagging is best effort: a window orrery doesn't recognise in time arrives as
+usual, untagged. Exactly one window must match, or the command is refused, and
+`=` is the only operator. See
+[window attributes](docs/control-socket.md#attributes) for the designator and
+[windows you spawn](docs/layout.md#windows-you-spawn) for spawn's keywords.
+
 ## Use it for real
 
 Run river with orrery as its init command, in a loop:

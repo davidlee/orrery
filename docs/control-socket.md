@@ -170,9 +170,12 @@ A window argument can name its window by an attribute, as `KEY=VALUE`:
 orrery focus-window 'project=acme'
 ```
 
-The value must match exactly, or match one string of an array. If no window matches, or
-several do, the request is `refused`: it never falls back to the focused window.
+`=` is the only operator. The value must match exactly, or match one string of
+an array. If no window matches, or several do, the request is `refused`: it never
+falls back to the focused window.
 In Lisp, `(orrery:windows-with-attribute "project" "acme")` gives every match.
+To give a window attributes as you start it, see
+[windows you spawn](layout.md#windows-you-spawn).
 
 | limit | value |
 |---|---|
