@@ -311,6 +311,7 @@ caller-owned memory, shared memory, and statx."))
    #:checked-merge-attributes #:copy-attribute-record #:attribute-payload-p
    #:attribute-value-p #:attribute-record-p #:within-record-bounds-p
    #:parse-attributes
+   #:*attribute-operators* #:parse-attribute-designator #:attribute-matches-p
    #:+max-attribute-key-length+ #:+max-attribute-value-length+
    #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+
    ;; restart state
@@ -441,7 +442,8 @@ mailbox and gate locks."))
    ;; display plan with the laid-out output's rect
    #:set-hint #:clear-hint #:pending-split #:fresh-plan #:laid-out-output-rect #:display-plan
    ;; windows
-   #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
+   #:make-window #:announce-window #:window-by-id #:attachable-windows
+   #:windows-with-attribute #:window-id #:window-proxy
    #:window-width #:window-height #:window-size #:window-min-size
    #:window-min-width #:window-min-height
    #:window-closed-p #:window-new-p #:window-title #:window-app-id #:window-label
@@ -750,6 +752,7 @@ mailbox and gate locks."))
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:tier-shown-p #:reveal-float
    #:add-window-claim #:window-claim-pending-p #:remove-window-claim
+   #:windows-with-attribute
    .
    ;; every name the commands layer exports: a command is defined, exported
    ;; from its layer, and so is in the facade

@@ -203,6 +203,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     context-new-window-policy ensure-pad summon-pad pad-shown-p
     tier-shown-p reveal-float
     shown-pad add-window-claim window-claim-pending-p remove-window-claim
+    windows-with-attribute
     share-h run-h share-v master-stack overlay
     tabbed accordion placement rect rect-x rect-y rect-width rect-height
     split-weighted rule-traits make-rule-traits rule-traits-with rule-traits-axis

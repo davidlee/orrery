@@ -168,8 +168,7 @@ it is minimised, itself or by a container around it, the ids of those where it
 shows fullscreen and of those where it shows maximised (its marks there over its
 client's requests), and its attributes: a JSON
 object of key to a string or an array of strings, {} when the window has none."
-  (remove-if-not (lambda (window) (attachable-p *wm* window))
-                 (wm-windows *wm*)))
+  (attachable-windows *wm*))
 
 (define-window-query orphans
   "Every orphan, an adopted, open window in no context, as the WINDOWS query

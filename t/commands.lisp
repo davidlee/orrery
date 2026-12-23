@@ -5058,3 +5058,72 @@ DESIGNATOR with PATCH: what it returned and the text of each refusal it warned."
             do (is (and text (search "call-in-wm" text))
                    "~A off the WM thread signalled ~S" name text)))
     (is (null (context-extension-record context)) "the setter wrote off the thread")))
+
+;;; A window argument by attribute (SL-052 PHASE-02): the shipped window type's
+;;; resolver, WINDOW-RESOLVER, and the helper it calls
+
+(defun window-argument (wm designator)
+  "PERFORM-CALL's outcome for a command that answers its argument, given
+DESIGNATOR, a window object or text parsed as a request's is, through the
+shipped window parameter type, with *WM* bound to WM."
+  (let* ((type (shipped-type "window"))
+         (entry (make-entry :name 'window-probe :kind :command :function #'identity
+                            :parameters (list (make-parameter
+                                               'window (type-name type)))))
+         (table (table-add-entry (table-add-type (make-table) type) entry))
+         (value (if (stringp designator)
+                    (funcall (type-parse type) designator)
+                    designator))
+         (*wm* wm))
+    (perform-call (make-call :entry entry :arguments (list value)) table)))
+
+(defun ids-of (windows)
+  (mapcar #'window-id windows))
+
+(test a-designator-resolves-to-the-one-window-it-names
+  ;; rejects: the focused window or the first of the list taken whatever the
+  ;; designator says, and an orphan passed over
+  (let ((wm (tagged-wm)))
+    (loop for (text id) in '(("project=acme" "b") ("target=2" "c")
+                             ("project=lost" "o") ("@d" "d"))
+          do (let ((outcome (window-argument wm text)))
+               (is (eq :done (first outcome)) "~S: ~S" text outcome)
+               (is (equal id (window-id (second outcome))) "~S" text)))
+    (let ((window (window-by-id wm "c")))
+      (is (eq window (second (window-argument wm window)))
+          "a window object did not pass through"))))
+
+(test a-designator-that-names-none-or-several-is-refused
+  ;; rejects: a fall back to focus, the first of several, and a closed or an
+  ;; unadopted window matched
+  (let ((wm (tagged-wm)))
+    (loop for (text refusal)
+            in '(("project=orrery" "orrery: 2 windows have project=orrery.")
+                 ("project=nope" "orrery: no window has project=nope.")
+                 ("project=gone" "orrery: no window has project=gone.")
+                 ("project=new" "orrery: no window has project=new.")
+                 ("@zz" "orrery: no window has id zz."))
+          do (is (equal (list :refused (list refusal)) (window-argument wm text))
+                 "~S: ~S" text (window-argument wm text)))))
+
+(test windows-with-attribute-answers-the-matches-in-wm-order
+  ;; rejects: the tree's order, a closed or unadopted window, an array matched
+  ;; as a whole and a value that a designator could not carry
+  (let ((wm (tagged-wm)))
+    (flet ((found (key value &rest keys)
+             (ids-of (apply #'windows-with-attribute key value :wm wm keys))))
+      (is (equal '("c" "d") (found "project" "orrery")))
+      (is (equal '("o") (found "project" "lost")))
+      (is (equal '("c") (found "target" "1")))
+      (is (equal '("c") (found "note" (tab-joined "x" "y"))))
+      (is (null (found "project" "gone")))
+      (is (null (found "project" "new")))
+      (is (equal '("c" "d")
+                 (found "project" "orr" :test #'uiop:string-prefix-p)))
+      (let ((*wm* wm))
+        (is (equal '("b") (ids-of (windows-with-attribute "project" "acme"))))))))
+
+(test windows-with-attribute-off-the-wm-thread-names-call-in-wm
+  (let ((wm (wm-on-another-thread (tagged-wm))))
+    (let ((text (error-text #'windows-with-attribute "project" "acme" :wm wm)))
+      (is (and text (search "call-in-wm" text)) "~S" text))))

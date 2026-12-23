@@ -145,17 +145,6 @@
 
 ;;; parsers
 
-(defun tab-joined (&rest fields)
-  (format nil "~{~A~^~C~}" (loop for (field . more) on fields
-                                 collect field when more collect #\Tab)))
-
-(defun parsed-as-expected-p (parser cases)
-  (loop for (input expected) in cases
-        always (or (equal expected (funcall parser input))
-                   (progn (format t "~&~S: ~S is not ~S~%" input
-                                  (funcall parser input) expected)
-                          nil))))
-
 (test the-context-parser-accepts-ids-positions-and-names
   (is (parsed-as-expected-p
        #'parse-context-designator
@@ -178,7 +167,7 @@
          (,(tab-joined "x" "@") nil)
          (,(tab-joined "foo" "") nil)))))
 
-(test the-window-parser-accepts-only-ids
+(test the-window-parser-reads-an-id-and-rejects-text-that-is-neither-form
   (is (parsed-as-expected-p
        #'parse-window-designator
        `(("@w" (:id "w")) ("foot" nil) (3 nil) ("@" nil) ("" nil)
@@ -1414,6 +1403,31 @@ received (a list of lists) and the WMs the lookup was given."
       (is (eq :done (first outcome)) "~S: ~S" value outcome)
       (is (equal (list (list value)) received))
       (is (null wms) "~S was looked up as an id" value))))
+
+;;; The window type by attribute, over the socket (SL-052 PHASE-02)
+
+(test a-window-argument-over-the-socket-names-one-window-by-attribute
+  ;; rejects: an unparsed designator answered as a refusal, a designator that
+  ;; names none or several acting on some window, and a fall back to the
+  ;; focused one. The shipped window type and command serve it.
+  (let ((wm (tagged-wm)))
+    (with-running-wm (wm)
+      (with-control-socket (server)
+        (flet ((ask (designator)
+                 (exchange server (request-line "set-window-attributes" designator
+                                                "{\"seen\":\"yes\"}")))
+               (seen ()
+                 (loop for window in (wm-windows wm)
+                       when (attribute-matches-p
+                             (window-attributes window) "seen" "yes")
+                         collect (window-id window))))
+          (dolist (text '("project^=acme" "project=" "acme"))
+            (is (equal "bad-arguments" (err-of (ask text))) "~S" text))
+          (dolist (text '("project=nope" "project=orrery"))
+            (is (equal "refused" (err-of (ask text))) "~S" text))
+          (is (null (seen)) "a failed request wrote a record")
+          (is (succeeded-p (ask "project=acme")))
+          (is (equal '("b") (seen))))))))
 
 ;;; The socket's path and its parent directory: pure decisions (SL-011
 ;;; PHASE-06/EX-1). The deciders are given their inputs, never the environment.

@@ -143,3 +143,19 @@ and whose command FINE does nothing."
                :function (lambda () (list (list :text (make-string characters
                                                                    :initial-element #\x))))
                :fields '((text :string)) :line '(text))))
+
+;;; Parsers of the wire's arguments
+
+(defun tab-joined (&rest fields)
+  "FIELDS with a tab between each, as a picker line holds them."
+  (format nil "~{~A~^~C~}" (loop for (field . more) on fields
+                                 collect field when more collect #\Tab)))
+
+(defun parsed-as-expected-p (parser cases)
+  "True when PARSER gives each of CASES, a list of (INPUT EXPECTED), what it
+expects; print the first that differs."
+  (loop for (input expected) in cases
+        always (or (equal expected (funcall parser input))
+                   (progn (format t "~&~S: ~S is not ~S~%" input
+                                  (funcall parser input) expected)
+                          nil))))

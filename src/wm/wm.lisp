@@ -555,12 +555,26 @@ minter, and add it last to WM's windows; return it."
     (setf (wm-windows wm) (append (wm-windows wm) (list window)))
     window))
 
+(defun attachable-windows (wm)
+  "The ATTACHABLE-P windows of WM, the ones an @ID can name, in WM order."
+  (remove-if-not (lambda (window) (attachable-p wm window))
+                 (wm-windows wm)))
+
 (defun window-by-id (wm id)
   "The window of WM whose id is ID (compared with EQUAL, DEC-090) that is attachable
 (adopted and open), or NIL."
-  (find-if (lambda (window)
-             (and (equal id (window-id window)) (attachable-p wm window)))
-           (wm-windows wm)))
+  (find id (attachable-windows wm) :key #'window-id :test #'equal))
+
+(defun windows-with-attribute (key value &key (test #'string=) (wm *wm*))
+  "The windows of WM, in WM order, among those an @ID can name, for which
+ATTRIBUTE-MATCHES-P accepts KEY, VALUE and TEST. Signals off the WM thread
+\(CHECK-WM-THREAD). To act on one from Lisp, pass the window object, not a
+designator, to the command."
+  (check-wm-thread wm)
+  (remove-if-not (lambda (window)
+                   (attribute-matches-p (window-attributes window) key value
+                                        :test test))
+                 (attachable-windows wm)))
 
 (defun reap-closed-windows (wm)
   "Drop every window river reported closed: first from every context's cell

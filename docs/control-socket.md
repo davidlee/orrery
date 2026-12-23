@@ -164,6 +164,16 @@ A key in the object sets that key and leaves the others. A `null` value deletes
 its key. There is no call that replaces or clears the whole record. A write that
 changes nothing succeeds and sends no event. The reply to a write is `{"ok":null}`.
 
+A window argument can name its window by an attribute, as `KEY=VALUE`:
+
+```sh
+orrery focus-window 'project=acme'
+```
+
+The value must match exactly, or match one string of an array. If no window matches, or
+several do, the request is `refused`: it never falls back to the focused window.
+In Lisp, `(orrery:windows-with-attribute "project" "acme")` gives every match.
+
 | limit | value |
 |---|---|
 | key | 1 to 64 characters from `A-Za-z0-9._-/` |

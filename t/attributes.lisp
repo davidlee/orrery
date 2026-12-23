@@ -270,3 +270,67 @@ merged record, without signalling."
       (is (equal (sort (copy-tree record) #'string< :key #'car) result))
       (is (null (intersection (owned-parts result) (owned-parts record)
                               :test #'eq))))))
+
+;;; The window designator by attribute (SL-052 design § A window designator by
+;;; attribute)
+
+(test an-attribute-designator-is-a-key-an-operator-and-a-value
+  ;; rejects: splitting on the last operator, or a value cut at a second "="
+  (is (parsed-as-expected-p
+       #'parse-attribute-designator
+       '(("project=acme" (:attribute "project" "=" "acme"))
+         ("a=b=c" (:attribute "a" "=" "b=c"))
+         ("org.acme/P_1-x=two words" (:attribute "org.acme/P_1-x" "=" "two words"))))))
+
+(test an-attribute-designator-refuses-what-is-not-key-operator-value
+  ;; rejects: an empty key or value, a key outside the grammar, and an unknown
+  ;; operator read as part of the key or the value
+  (is (parsed-as-expected-p
+       #'parse-attribute-designator
+       `(("=acme" nil) ("project=" nil) ("a b=c" nil) ("é=c" nil)
+         ("k^=v" nil) ("k~=v" nil) ("project" nil) ("@w" nil) ("" nil)
+         (,(format nil "~v@{k~}=v" +max-attribute-key-length+ t)
+          (:attribute ,(format nil "~v@{k~}" +max-attribute-key-length+ t) "=" "v"))
+         (,(format nil "~v@{k~}=v" (1+ +max-attribute-key-length+) t) nil)
+         (,(format nil "k=~v@{v~}" (1+ +max-attribute-value-length+) t) nil)))))
+
+(test an-operator-is-read-from-the-table
+  ;; rejects: a parser that looks for "=" and not for the table's operators
+  (let ((*attribute-operators* '(("^=" . string=) ("=" . string=))))
+    (is (parsed-as-expected-p
+         #'parse-attribute-designator
+         '(("k^=v" (:attribute "k" "^=" "v")) ("k=v" (:attribute "k" "=" "v")))))))
+
+(test a-window-designator-is-an-id-or-an-attribute-on-the-last-field
+  ;; rejects: reading the whole picker line, and an id read as an attribute
+  (is (parsed-as-expected-p
+       #'parse-window-designator
+       `(("@w" (:id "w")) ("@k=v" (:id "k=v"))
+         ("project=acme" (:attribute "project" "=" "acme"))
+         ("a=b=c" (:attribute "a" "=" "b=c"))
+         (,(tab-joined "title" "k=v") (:attribute "k" "=" "v"))
+         (,(tab-joined "k=a" "project=other") (:attribute "project" "=" "other"))
+         (,(tab-joined "k=v" "title") nil)
+         ("k^=v" nil) ("=v" nil) ("k=" nil) ("a b=c" nil) ("foot" nil)
+         (3 nil)))))
+
+(test attributes-match-a-string-or-a-string-of-an-array
+  ;; rejects: a match of an array as a whole, a missing key taken as matching,
+  ;; and a match that ignores case
+  (let ((record '(("project" . "Acme") ("target" "1" "2"))))
+    (is (attribute-matches-p record "project" "Acme"))
+    (is (attribute-matches-p record "target" "2"))
+    (is (not (attribute-matches-p record "project" "acme")))
+    (is (not (attribute-matches-p record "Project" "Acme")))
+    (is (not (attribute-matches-p record "target" "3")))
+    (is (not (attribute-matches-p record "role" "Acme")))
+    (is (not (attribute-matches-p '() "project" "Acme")))))
+
+(test a-custom-test-receives-the-asked-value-first
+  ;; rejects: the stored string passed first, which a symmetric test hides
+  (flet ((starts (asked stored)
+           (uiop:string-prefix-p asked stored)))
+    (let ((record '(("k" . "acme-web") ("l" "x" "orrery"))))
+      (is (attribute-matches-p record "k" "acme" :test #'starts))
+      (is (attribute-matches-p record "l" "orr" :test #'starts))
+      (is (not (attribute-matches-p record "k" "acme-web-2" :test #'starts))))))

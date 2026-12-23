@@ -760,6 +760,31 @@ proxy: it is not registered with any WM."
       (setf (window-identifier window) identifier))
     window))
 
+(defun tagged-wm ()
+  "A WM for finding windows by their attributes. Its home context tiles \"a\"
+(no record; the seat focuses it), \"b\" (project=acme), \"d\" and \"c\" (both
+project=orrery; \"c\" also a two-string target and a note holding a tab). \"o\"
+is an orphan (project=lost), \"z\" closed (project=gone) and \"n\" not yet
+adopted (project=new). River announced them in the order a b c d o z n, which
+is not the tree's."
+  (flet ((tagged (id record &key (adopted-p t))
+           (let ((window (identified-window id :adopted-p adopted-p)))
+             (setf (orrery.wm::window-attributes window) record)
+             window)))
+    (let ((a (tagged "a" '()))
+          (b (tagged "b" '(("project" . "acme"))))
+          (c (tagged "c" `(("note" . ,(tab-joined "x" "y"))
+                           ("project" . "orrery")
+                           ("target" "1" "2"))))
+          (d (tagged "d" '(("project" . "orrery"))))
+          (o (tagged "o" '(("project" . "lost"))))
+          (z (tagged "z" '(("project" . "gone"))))
+          (n (tagged "n" '(("project" . "new")) :adopted-p nil)))
+      (setf (orrery.wm::window-closed-p z) t)
+      (register-windows (make-test-wm :tree (list 'share-h nil a b d c)
+                                      :focus (list a))
+                        a b c d o z n))))
+
 (defun context-ids (wm)
   "The id of each context of WM, in sequence order."
   (mapcar #'orrery.wm::context-id (context-sequence wm)))

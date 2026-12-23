@@ -1069,8 +1069,10 @@ between placing and floating. No drag starts without such a press, or over no wi
   (start-drag (current-seat) :move))
 
 ;;; The context and window parameter types. A parsed (:id ID) resolves to the
-;;; live object the WM holds under that id, and an id that names nothing is
-;;; refused; a position or a name passes through unchanged.
+;;; live object the WM holds under that id, and a parsed (:attribute KEY OP
+;;; VALUE) to the one window it matches; a designator that names nothing, or
+;;; several windows, is refused. Anything else (a position, a name, a live
+;;; object) passes through unchanged.
 
 (defun id-resolver (lookup noun)
   "A type's :resolve function. An (:id ID) value becomes (funcall LOOKUP *WM* ID);
@@ -1082,13 +1084,36 @@ Any other parsed value (a position, a name) passes through unchanged."
             (refuse "orrery: no ~A has id ~A." noun (second value)))
         value)))
 
+(defun window-by-attribute (key operator value)
+  "The one window whose attribute KEY passes OPERATOR's test against VALUE, or
+NIL after a refusal when none or several do."
+  (let ((matches (windows-with-attribute
+                  key value
+                  :test (cdr (assoc operator *attribute-operators*
+                                    :test #'string=)))))
+    (cond ((null matches)
+           (refuse "orrery: no window has ~A~A~A." key operator value))
+          ((rest matches)
+           (refuse "orrery: ~D windows have ~A~A~A."
+                   (length matches) key operator value))
+          (t (first matches)))))
+
+(defun window-resolver ()
+  "The window type's :resolve function: an (:attribute KEY OP VALUE) value
+becomes WINDOW-BY-ATTRIBUTE's answer, and any other is as ID-RESOLVER takes it."
+  (let ((by-id (id-resolver #'window-by-id "window")))
+    (lambda (value)
+      (if (and (consp value) (eq :attribute (first value)))
+          (apply #'window-by-attribute (rest value))
+          (funcall by-id value)))))
+
 (define-parameter-type context
   :parse #'parse-context-designator
   :resolve (id-resolver #'context-by-id "context"))
 
 (define-parameter-type window
   :parse #'parse-window-designator
-  :resolve (id-resolver #'window-by-id "window"))
+  :resolve (window-resolver))
 
 (define-parameter-type attributes :parse #'parse-attributes)
 

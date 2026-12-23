@@ -56,18 +56,20 @@ marker a patch holds and a record does not."
         ((stringp value) value)
         (t (coerce value 'vector))))
 
+(defun attribute-key-char-p (character)
+  "True when CHARACTER is one of A-Za-z0-9._-/. ASCII ranges, because
+ALPHANUMERICP admits every Unicode letter."
+  (or (char<= #\a character #\z)
+      (char<= #\A character #\Z)
+      (char<= #\0 character #\9)
+      (find character "._-/" :test #'char=)))
+
 (defun attribute-key-p (key)
-  "True when KEY is 1 to +MAX-ATTRIBUTE-KEY-LENGTH+ characters from
-A-Za-z0-9._-/, the set a rule can match and a shell carries unquoted. ASCII
-ranges, because ALPHANUMERICP admits every Unicode letter."
+  "True when KEY is 1 to +MAX-ATTRIBUTE-KEY-LENGTH+ ATTRIBUTE-KEY-CHAR-P
+characters, the set a rule can match and a shell carries unquoted."
   (and (stringp key)
        (<= 1 (length key) +max-attribute-key-length+)
-       (every (lambda (character)
-                (or (char<= #\a character #\z)
-                    (char<= #\A character #\Z)
-                    (char<= #\0 character #\9)
-                    (find character "._-/" :test #'char=)))
-              key)))
+       (every #'attribute-key-char-p key)))
 
 (defun attribute-string-p (string)
   "True when STRING is an attribute string: 1 to +MAX-ATTRIBUTE-VALUE-LENGTH+
@@ -198,3 +200,31 @@ argument; MERGED shares no data with either."
              (if (within-record-bounds-p merged)
                  (values (copy-attribute-record merged) nil)
                  (values nil (bounds-problem "the merged attributes")))))))
+
+;;; The designator of a window by attribute, and the match it asks for
+
+(defparameter *attribute-operators* '(("=" . string=))
+  "The operators an attribute designator may use, longest first when more are
+added, and the test each names.")
+
+(defun parse-attribute-designator (text)
+  "TEXT as (:attribute KEY OP VALUE) when it is KEY OP VALUE (design § A window
+designator by attribute), else NIL."
+  (let* ((end (or (position-if-not #'attribute-key-char-p text) (length text)))
+         (key (subseq text 0 end))
+         (rest (subseq text end))
+         (operator (find-if (lambda (operator)
+                              (uiop:string-prefix-p operator rest))
+                            (mapcar #'car *attribute-operators*))))
+    (when operator
+      (let ((value (subseq rest (length operator))))
+        (when (and (attribute-key-p key) (attribute-string-p value))
+          (list :attribute key operator value))))))
+
+(defun attribute-matches-p (record key value &key (test #'string=))
+  "True when RECORD, a window's attribute record, has KEY and its value
+passes (funcall TEST VALUE stored) for the stored string, or for one of the
+stored strings when it is an array."
+  (let ((stored (cdr (assoc key record :test #'string=))))
+    (some (lambda (string) (funcall test value string))
+          (alexandria:ensure-list stored))))

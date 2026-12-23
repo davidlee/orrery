@@ -127,11 +127,16 @@ A picker line designates by its last tab-separated field."
         ((and (integerp value) (>= value 1)) value)
         (t nil)))
 
+;; in attributes.lisp, which loads after this file
+(declaim (ftype function parse-attribute-designator))
+
 (defun parse-window-designator (value)
-  "VALUE as a window designator, (:id ID), or NIL. A picker line designates by
-its last tab-separated field."
+  "VALUE as a window designator, (:id ID) or (:attribute KEY OP VALUE), or NIL.
+A picker line designates by its last tab-separated field."
   (when (stringp value)
-    (parse-id-designator (text-after-last #\Tab value))))
+    (let ((text (text-after-last #\Tab value)))
+      (or (parse-id-designator text)
+          (parse-attribute-designator text)))))
 
 (defun parse-string-argument (value)
   "VALUE when it is a string, whole and unchanged; otherwise NIL."
