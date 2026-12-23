@@ -160,6 +160,12 @@
 - Drafting constraint (same reply; DEC-453 amended): claim settlement and
   hold release/retry key on placement done, not `window-new-p` (held windows
   have new-p clear; `settle-adopted-claims`, `src/wm/claims.lisp:132-144`).
+- Drafting details (advisor, 2026-12-24, after inq-8; no inquiry needed):
+  the mirrored token deadline is absolute, computed at registration (before
+  launch), independent of the claim deadline. Direct and pad claims keep
+  DEC-287's order, with the callback after adoption completes, as well as
+  needing placement: a `greet-window` failure after direct placement
+  (`src/wm/wm.lisp:597-603`) leaves the window new and must not settle it.
 
 ## Evidence gathered in design
 
