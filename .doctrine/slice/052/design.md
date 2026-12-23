@@ -563,61 +563,89 @@ cleared, and it is in no context, so it is an orphan. Orphans are hidden, and
 (`src/wm/wm.lisp:795-797`). So a held window is configured, maps, and can send
 its activation, with no new proposal code (DEC-455 amended).
 
-The WM keeps `held-windows`, a list of `(window . deadline)`, written only by
-`claims.lisp`, beside `window-claims`. A hold's deadline is set when the hold
-starts:
+The WM keeps `held-windows`, a list of `(window . deadline)`, beside
+`window-claims`. Only `claims.lisp` writes it. A hold's deadline is fixed when
+the hold starts:
 
 ```
-deadline = min(now + *activation-wait*, the earliest token-expiry
-               among the holding claims)
+deadline = min(now + *activation-wait*,
+               the latest effective end among the holding claims)
+effective end of a claim = min(its deadline, its token-expiry)
 ```
 
-The token lifetime caps the hold because river can no longer accept an
-expired token, so waiting past it buys nothing (DEC-458). With the default
-0.5 s wait and 30 s token lifetime, the cap never binds. A claim's own
-deadline need not enter the formula: a claim that expires stops being a
-holding claim, and the release decision then releases the window.
+The hold lasts at most `*activation-wait*`, and no longer than some holding
+claim could still take the window. River cannot accept an expired token, so
+waiting past every claim's effective end buys nothing (DEC-458). One claim
+ending early does not cut short a hold another claim still justifies. A claim
+made after the hold started does not extend the deadline. It can still take
+the window by activation before the deadline. With the default 0.5 s wait,
+10 s lifetime and 30 s token lifetime, the wait always decides.
 
 `*activation-wait*` is exported, defaults to 0.5 s, and gets a row in the
 perturbation run (POL-002, STD-001).
 
+A held window keeps its minimise request. `minimise-requested` is not cleared
+when the hold starts. A client's request to minimise while held is recorded
+too: the minimise handler (`src/wm/membership.lisp:55-60`) records the flag
+for a held window as it does for a new one. The release places the window with
+`adoption-marks`, and the flag is cleared after that placement or when the
+hold is dropped (DEC-336).
+
 ### Recording an activation
 
 `window-activation-requested` (sec-02's seam) appends `(window . token)` to
-the WM's `activations` list. River follows the event with a manage
-sequence. The release step reads the list and empties it at the start of
-that sequence, so an activation is considered exactly once. An activation for
-a window that is not held, or with a token no unmatched claim carries, is
-dropped there. That covers foreign tokens, a late duplicate after release,
-and a token whose claim has gone. IMP-078 may later act on foreign tokens.
+the WM's `activations` list. River follows the event with a manage sequence.
+An activation is decided in the first manage sequence that processes it,
+which is the acceptance cutoff. In that sequence, the claim sweep runs first.
+So a claim that expired before then is gone, and its token no longer counts.
+Then, for a held window, an activation wins over the hold's deadline, so a
+token processed in the same sequence as the deadline still tags. A token
+processed after the sequence that released the window does not.
+
+The release step works in two passes, so that a fault cannot lose a
+single-use token:
+
+1. **Bind.** For each recorded activation: if its window is held and an
+   unmatched, unabandoned claim carries its token, bind that claim to the
+   window. Then drop the activation from the list, matched or not. Binding is
+   a slot write that cannot fail. An activation for a window that is not held
+   (foreign tokens, a late duplicate, a token whose claim has gone) is dropped
+   here. IMP-078 may later act on foreign tokens.
+2. **Decide and place.** Each held window is decided and placed (below). If
+   one placement signals, the bindings made in pass 1 survive. The next
+   sequence retries each bound window through its bound claim.
 
 ### The release decision (pure)
 
 ```lisp
-(defun hold-outcome (deadline now &key closed-p placed-p bound-claim
-                                       activation-claim holding-p)
+(defun hold-outcome (deadline now &key closed-p placed-p bound-claim holding-p)
   "What becomes of a held window at NOW: :DROP when it closed or something
-else placed it; (:CLAIM CLAIM) when a claim is bound to it (a release that
-failed is retried) or an activation carried CLAIM's token; :RELEASE when
-DEADLINE has passed or no holding claim is left; else :KEEP.")
+else placed it; (:CLAIM CLAIM) when CLAIM is bound to it, by an activation in
+this sequence or by one whose placement failed before; :RELEASE when DEADLINE
+has passed or no holding claim is left; else :KEEP.")
 ```
 
 The checks run in that order. So a window that closed or was attached by a
-command is dropped first, and a bound claim's retry comes before a new
-activation or the deadline. The applier, `release-held-windows`, gathers each
-input from WM state, calls `hold-outcome`, and acts:
+command is dropped first, and a bound claim comes before the deadline. The
+applier, `release-held-windows`, gathers each input from WM state, calls
+`hold-outcome`, and acts:
 
-- `:drop` removes the entry.
-- `(:claim claim)` binds the claim to the window if it is not yet bound, then
-  admits the window as an adoption match does (below). It removes the entry
-  only once the window is in a context.
+- `:drop` removes the entry and clears the minimise flag.
+- `(:claim claim)` admits the window as an adoption match does (below), then
+  removes the entry.
 - `:release` places the window normally, then removes the entry.
 - `:keep` does nothing.
 
-A placement that signals leaves the entry in place, so the next manage
-sequence retries it. That is the same retry adoption gives a new window
-today, but it keys on the held list, not on the new mark, because a held
-window's new mark is already clear.
+A placement that signals leaves the entry in place, so the next sequence
+retries it. That is the retry adoption gives a new window today. It keys on
+the held list, not on the new mark, because a held window's new mark is
+already clear.
+
+Both placements keep the adoption policy. Each passes `adoption-marks` and
+`:follow t`. Each takes the focus only when the adoption is not quiet
+(`wm-quiet-adoption-p`) and the window has no marks. A claim placement also
+takes it only when its context is current. Normal placement goes into the
+current context.
 
 ### Adoption and release in one place
 
@@ -625,15 +653,28 @@ window's new mark is already clear.
 
 ```
 sweep-window-claims
-release-held-windows              ; new: before new windows, oldest first
-for each new, open window in no context:
-  claim := window-claim-for       ; bound claim, else oldest whose predicate accepts
-  if claim:      admit-claimed-window claim window
-  elif holding claims for window: hold-window window
-  else:          place-in-context (current context, usual focus)
-  greet-window, clear minimise-requested and new marks
+release-held-windows                    ; new: bind pass, then decide pass
+for each new, open window:
+  unless a context holds it:            ; as today: only placement is guarded
+    claim := window-claim-for           ; bound claim, else oldest whose predicate accepts
+    if claim:              admit-claimed-window claim window
+    elif holding claims:   decide to hold; deadline from the rule above
+    else:                  place-in-context (current context, usual focus)
+  greet-window
+  if decided to hold:      hold-window window deadline   ; after the greet
+  else:                    clear minimise-requested
+  clear new mark
 finally: settle-adopted-claims
 ```
+
+The hold's entry is added only after `greet-window` succeeds. If the greet
+signals, the window stays new with no entry. The next sequence decides again
+from scratch, and a claim that now accepts it may take it. So a hold is never
+created twice, and a new window is never in the held list.
+
+`hold-window` arms the wake first and adds the entry only if arming worked.
+If the timer cannot be made or scheduled, it reports a warning and the window
+is placed normally at once. No entry can exist without its wake.
 
 `admit-claimed-window` serves both an adoption match and a token release:
 
@@ -643,29 +684,39 @@ finally: settle-adopted-claims
    record may have been changed through `@ID` since the claim was made, so
    claim-time validation cannot rule this out.
 2. Place: with a box, float the window at the box in the claim's context, as
-   today. With NIL, `place-in-context` into the claim's context, focused only
-   when it is the current context.
+   today. With NIL, `place-in-context` into the claim's context, with the
+   marks and focus rule above.
 
 Attributes go before placement, so anything placement runs sees the window
 tagged.
 
-`hold-window` adds the entry and arms the wake.
-
 ### Settlement
 
-A claim **settles** when its window has been placed by it and its adoption is
-complete: the claim is bound, the window is in a context, and the window's new
-mark is clear. `settle-adopted-claims` (`src/wm/claims.lisp:132-156`) changes
-its test from "bound and not new" to that one. Settlement still removes all
-settled claims first, then calls each callback once, guarded, after the new
-marks clear (DEC-287's order). A bound claim whose window closed is removed
-without its callback, as today.
+A claim **settles** when its window is in a context and its adoption is
+complete: the claim is bound, the window is in a context, and the window's
+new mark is clear. `settle-adopted-claims` (`src/wm/claims.lisp:132-156`)
+changes its test from "bound and not new" to that one. Settlement still
+removes all settled claims first, then calls each callback once, guarded,
+after the new marks clear (DEC-287's order).
 
-The "in a context" test is what the held path needs. A held window is not new,
-so the old test would settle a claim the moment a token release bound it, even
-if placement then failed. The "not new" test stays for the direct path: if
-`greet-window` signals after a direct placement, the window stays new, and the
-claim waits for the retried adoption instead of settling early.
+The "in a context" test is what the held path needs. A held window is not
+new, so the old test would settle a claim the moment a token bound it, even
+if placement then failed. The "not new" test stays for the direct path. If
+`greet-window` signals after a direct placement, the window stays new, and
+the claim waits for the retried adoption instead of settling early.
+
+A bound window that something else attached, after its claim's placement
+failed, is in a context, so its claim settles. Its attributes were written
+before the placement was tried. Only pad claims have callbacks, and pads
+never hold, so no callback runs for a placement it did not make.
+
+**A bound window that closes.** `stale-claim-p` (`claims.lisp:66-75`) today
+treats a bound claim as stale only when its window closed while still new. A
+held window bound by a token is not new. If its placement failed and it then
+closed, nothing would remove the claim. The test becomes "its bound window
+closed", whatever the new mark. A closed window that a claim had already
+placed is removed by settlement or by this sweep, whichever runs first,
+without its callback, as today.
 
 `window-claim-pending-p` (`claims.lisp:85-95`), which pads read, changes the
 same way: a bound claim is pending until it would settle.
@@ -681,13 +732,13 @@ A held window must be released at its deadline even if nothing else happens.
 ;; wake service (SL-052 design, "The wake"; DEC-453).
 (sb-ext:schedule-timer
  (sb-ext:make-timer (lambda () (send-manage-request wm)) :thread t)
- (seconds-until deadline))
+ (max 0.001 (seconds-until deadline)))
 ```
 
 The timer only asks for a manage sequence. Every decision stays on the WM
-thread (ADR-002) and in `hold-outcome` (ADR-003). The ticker gets the matching
-comment, naming this site. A timer is not cancelled when its hold ends
-early: a manage sequence with nothing to release is harmless.
+thread (ADR-002) and in `hold-outcome` (ADR-003). The ticker gets the
+matching comment, naming this site. A timer is not cancelled when its hold
+ends early: a manage sequence with nothing to release is harmless.
 
 `send-manage-request` and its helper `send` move from `orrery.session` to
 `orrery.wm`. The WM layer already owns the gate, the display and
@@ -704,18 +755,25 @@ use of `orrery.wm`. The stranded-stop fixture
   exactly one claim, so an activation releases a window to that claim only.
 - **The claim goes first.** If a holding claim expires or its context goes
   (`stale-claim-p`), the sweep drops it. A window it was holding is released
-  normally at the next sequence, untagged.
+  normally once no holding claim is left, untagged.
 - **A held window is targetable.** It is an orphan, so `@ID` and the
   attribute designator can reach it, and a command can attach it. An attach
-  makes the next decision `:drop`; the claim stays unmatched and may still
-  match another window.
-- **Install and restart.** Install runs during the startup hold, before
-  anything is adopted (`src/wm/restore.lisp:253-264`), so no window can be
-  held then. `drop-window-claims` empties the held list and the activations
-  with the claims, so nothing stale survives it. Held windows are not in
-  restart state: a restarted orrery adopts them as orphans it never held.
+  makes the next decision `:drop`. An unbound claim stays unmatched and may
+  still match another window.
+- **Install.** Install runs during the startup hold, before anything is
+  adopted (`src/wm/restore.lisp:253-264`), so no window can be held then.
+  `drop-window-claims` empties the held list and the activations with the
+  claims, so nothing stale survives it.
+- **Restart.** `state-windows` (`src/wm/restore.lisp:360-384`) saves every
+  identified, open window whose new mark is clear, orphans included. A held
+  window would be saved as an orphan and, after a restart, restored as one:
+  hidden until someone attaches it. So `state-windows` also skips windows in
+  the held list. After a restart, river announces the window again, restore
+  finds no facts for it, and it is adopted as a new window. Deliberate
+  orphans are not held, so they still restore as orphans. Live queries and
+  events are unchanged.
 - **Pads.** A pad's claim has a box and no token, so it never holds, and its
-  adoption path is unchanged apart from the settle test.
+  adoption path is unchanged apart from the settle and stale tests.
 
 ### Tests
 
@@ -740,4 +798,19 @@ order matters:
   placement whose greet fails does not settle; both settle on the retry;
 - the timer's sequence releases a window whose deadline passed with no other
   event.
+- two held windows with valid activations queued in one sequence, the first
+  placement signalling: the second is still tagged, now or on the retry;
+- staggered claims: one claim's early end does not cut short a hold another
+  claim justifies; a lone claim with a short lifetime ends the hold at its
+  effective end;
+- a window that asked to be minimised before or during its hold is placed
+  minimised and unfocused, on token release and on deadline release;
+- a bound held window whose placement failed and which then closes: its
+  claim is swept;
+- a hold whose greet signals: no entry, and the retry holds it once; a wake
+  that cannot be armed: the window is placed normally at once;
+- an activation processed in the same sequence as the hold's deadline tags
+  the window; one processed after release does not;
+- a held window is not in the restart snapshot, and a restart adopts it as
+  new.
 
