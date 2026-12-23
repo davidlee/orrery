@@ -38,3 +38,77 @@ a `Rows.reply` that only decodes fails rows_test 4 and flow_test 3. A pi
 (deepseek-flash) first pass over the seam; each of its claims was checked
 against the code before it was raised here.
 
+
+## Synthesis
+
+**Closure story.** SL-050 delivers what its design promised: a generic `rows`
+kind whose decisions live in leaf modules (`lib/rows.luau`, `lib/rank.luau`,
+`lib/request.luau`, `lib/flow.luau`) with Luau tests, and a thin panel in
+`pick.luau` checked by hand (DEC-388). The flow state machine matches sec-2:
+tickets per slot, the `opens` guard, close, start failures, refresh and the
+action list all hold in code and in tests (`flow_test` 46). The DEC-454 scale
+remedies keep every callback within noctalia's 25 ms budget (largest 13.9 ms
+at 3,900 rows, 19.9 ms at the 1 MiB cap). The routed RV-288 findings closed
+against their criteria (F-9: the VT-2 negative control was rerun at audit,
+because its result had never been recorded; F-11: VA-1's two negative
+controls).
+
+The audit found three small panel defects (F-5 queued callbacks while busy,
+F-6 list growth during the action list, F-7 a doubled toast), and one contract
+gap the hand check had passed over (F-11: `mark` must be a Tabler icon name;
+the zmx picker drew a skull for every state). All four were fixed in this
+audit, and the user saw each fix work on the promoted build. The remaining
+findings are drift: the design text and derived artefacts lag the code
+(F-2, F-3, F-4, F-9, plus the design halves of F-7 and F-11), and one evidence
+record was wrong (F-1, fixed by re-recording the source deltas).
+
+**Standing risks.**
+- F-8 (tolerated): the legacy kinds' `pendingId` is now consumed by whichever
+  reply draws first. Harmless while no legacy kind orders by name; a future one
+  that does needs it consumed on the source reply.
+- The 1 MiB `runAsync` cap bounds a file source near 7,000 rows; larger
+  repositories show a truncation problem (IMP-229).
+- The close residue (DEC-440): an action whose reply was queued before Escape
+  still runs. Accepted and documented in the README.
+- Unconfirmed: a promote that changes `capture_keys` may need the noctalia
+  plugin disabled and enabled again before the new chords arrive.
+
+**Tradeoffs consciously accepted.**
+- DEC-454's design edits went straight into design.md after lock (user ruling),
+  which leaves the design run and the commitment ledger to be refreshed at
+  reconcile (F-3), not during implementation.
+- A Delete reports failure by notification, not the problem line, because its
+  reload clears the problem line at once (F-7).
+- Panel-side fixes (F-5, F-6) rest on the user's hand check, not unit tests,
+  per DEC-388.
+
+**Evidence.** `nix develop -c just gate` green after the fixes and rebase
+(30,678 checks; Luau suites all pass; lint 0 warnings). `slice verify-vt 050`
+all PASS. `slice conformance 050`: 9 conformant, 0 undelivered; undeclared only
+the rank files (F-2) and doctrine records inside PHASE-01's span. EX-5 holds:
+no SL-050 commit touches `src/` or `t/`. `scripts/check-config` loaded the
+committed config clean. Default-perturbation run: see the conclude basis.
+
+Follow-ups filed here: IMP-233 (a command to reload the project registry;
+config). Existing: IMP-226, IMP-229, IMP-230, IMP-231, ISS-074.
+
+## Reconciliation Brief
+
+### Per-slice (direct edit)
+- **Selectors (F-2):** `doctrine slice selector add` contrib/noctalia/picker/lib/rank.luau and contrib/noctalia/picker/test/rank_test.luau, intent design-target (the load-bearing change; conformance reads it). Mirror both in design sec-7's code-impact table.
+- **Design run and commitment ledger (F-3):** design.md is the truth (user ruling: post-lock edits go straight in). Bring the design run's snapshot into line with design.md (re-adopt, or record it superseded for sec-3/4/6), and add quoted DEC-454 commitments to commitment-ledger.toml (lean row code, `Rank.top` top-80 in every kind, the two-callback rows reply, selection by id within the top 80), satisfied by PHASE-01/EX-7, VT-3 and PHASE-04/EX-9. The same refresh must also cover this brief's other design edits.
+- **design.md sec-3 Rows row (F-4):** a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; `Rows.reply` and `sourceItems` return items, or nil and a problem.
+- **design.md sec-2 Keys (F-4):** a row click is Enter on the clicked item; entering the action list starts an empty query.
+- **design.md sec-2 Tickets (F-4):** starting a Delete drops an outstanding rows ticket.
+- **design.md sec-3 Flow row (F-4):** `Flow.view` also gives the items and the query to rank and draw.
+- **design.md sec-2 Refresh (F-4):** a rows reply keeps the selection by id in every mode but the action list (busy included), else by position, clamped.
+- **design.md sec-2 Busy and finished (F-5, as built):** a click or input callback queued before the busy render is dropped at the panel (`clicksOn()`, `view.input`), so it moves nothing.
+- **design.md sec-3 list height (F-6, as built):** the list grows on the first render that draws the rows, so rows that arrive during the action list grow it on return.
+- **design.md sec-2 Starting a command (F-7):** a Delete's failure is reported once, by notification (the panel's stderr toast, or Flow's notice when nothing was shown); its reload clears the problem line, so the problem line is not used for it.
+- **design.md sec-1 row table (F-11):** `mark` is a Tabler icon name or a `U+XXXX` codepoint; other text draws noctalia's missing-glyph skull; default `note`. Drop "the hand check also shows it as a badge; the user picks": the user chose the lead glyph.
+- **design.md sec-5 (F-9):** pick-zmx-session refreshes every 2 s with or without a project; bin/project-files remembers the hidden flag in a state file and the opener starts the flag from it; *file-actions* entries may name extensions, and the first match is the default; the Emacs action prefers the context's frame; a "leaf in a terminal at the root" action; zmx-rows marks are Tabler names (F-11).
+- **notes.md:** the Harvest section (audit tail, done in this pass).
+
+### Governance/spec (REV)
+- None required by a finding. DEC-434..440 and DEC-454 match the code as built. DEC-435 (row contract) could gain the `mark` rule (F-11); decisions amend by a dated knowledge edit, not a REV, so reconcile decides whether to append it.
+- Spec coverage: no tech spec covers the noctalia plugin (design sec-7). Per CLAUDE.md, reconcile asks the user about `/spec-coverage-assessment`.

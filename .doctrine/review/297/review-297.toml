@@ -10,6 +10,14 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-050 at main f60a05e9 (after the audit's own fixes and rebases onto SL-051/SL-052). Examined: design sec-1..7 against lib/flow.luau, lib/rows.luau, lib/rank.luau, lib/request.luau and pick.luau's rows wiring and legacy paths; plan EX/VT/VA/VH evidence in notes.md; slice conformance (after re-recording deltas), verify-vt (all PASS), the VT-2 negative control (rerun), the config against sec-5, and the user's hand check of the fixes and outstanding VH items. Gate green (30,678 checks, Luau all pass, lint 0); `just perturb` all: pass at f60a05e9 (POL-002). 11 findings, all verified: F-1, F-5, F-6, F-7, F-11 fixed in the audit; F-2, F-3, F-4, F-9 and the design halves of F-7, F-11 go to reconcile through the brief; F-8 tolerated; F-10 aligned after the hand check.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-050"
@@ -144,7 +152,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-2 Busy and finished: expected queued input and click callbacks to change nothing; observed they still move the selection"
 detail = """
@@ -170,9 +178,16 @@ response = """
 Fixed in mwqnrmqr (015a5885, on main): the row onClick returns at once unless clicks are on now (`clicksOn()`, the same predicate the render uses), so a click queued before the busy render no longer moves the selection; the input's onChange feeds `query` (and its resetSelection) only while `view.input` is on. Panel-side (DEC-388), so no unit test; gate green. To be witnessed in the user's hand check (slow lookup, click other rows and type, the lookup returns with the selection and query unchanged).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The user's hand check on the promoted build passed (2026-12-24, "vh pass"), item 1: with a slow, empty actions lookup, clicks on other rows and typing during "Looking up actions…" left the selection and the query unchanged when the list returned.
+"""
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3 list height: expected a rows reply to grow the list; observed one that lands during the action list sizes listPx from the action rows"
 detail = """
@@ -197,9 +212,16 @@ response = """
 Fixed in mwqnrmqr: render grows listPx only when the rows are what is drawn (`growList and not (flow and view.mode == "actions")`). A rows reply during the action list now leaves growList set, and the list grows on return. Panel-side; gate green. To be witnessed in the user's hand check (2 rows, refresh, Tab, 14 rows arrive, Tab back: the list is tall enough for them).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The user's hand check on the promoted build passed (2026-12-24, "vh pass"), item 2: 2 rows with refresh, Tab, 14 rows arriving while the action list was open; on Tab back all 14 rows fit.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Delete failure reporting: expected one report, on the problem line for a start failure (sec-2); observed a notification, twice when the command fails with stderr"
 detail = """
@@ -223,6 +245,13 @@ role = "responder"
 disposition = "fix-now"
 response = """
 Fixed in mwqnrmqr. runAll's AFTER also reports whether the failure was already shown (stderr toast); the ticketed run passes Flow a problem only when it was not, and Flow's onDone notifies only when given a problem (the "delete failed" default goes). flow_test: "a failed Delete already reported notifies nothing more, then seeds and reloads" (red, then green; 46 pass). The design part is design-wrong: sec-2 "Starting a command" should say a Delete's failure is notified once, since its reload clears the problem line at once. Brief: Per-slice, F-7. To be witnessed in the user's hand check (a Delete that fails with stderr shows one toast).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The user's hand check on the promoted build passed (2026-12-24, "vh pass"), item 3: a Delete that exits 1 with stderr shows one toast. flow_test covers Flow's half. The design sentence goes to reconcile (brief, F-7).
 """
 
 [[finding]]
@@ -294,17 +323,83 @@ role = "raiser"
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "VH-1/VH-2 evidence: expected item-level results; observed a summary report, with three items not shown to have been checked"
 detail = '''
 Expected (PHASE-05/VH-1, VH-2; design sec-6): among others, the mark shown as a lead glyph and as a badge for the user to pick; a project whose root or name has a space and an apostrophe; clicks during a slow Enter change nothing (VH-2, the item PHASE-04 left to the hand check).
 Observed: the user's report "leaf runner is good. zmx good. VH seems good." (notes, Autonomy log, PHASE-05) was taken as VH-1 and VH-2 passed. The mark style was never chosen, so the default (lead glyph) stands. Nothing records the space/apostrophe project or the click check. Scripts were run directly on odd file names (it's a file "x".txt, b\c), which are file names, not a project root or name.
 '''
+disposition = "aligned"
+response = """
+The three VH items without a record are now checked by the user (2026-12-24):
+(1) Mark style: the lead glyph stays ("these look ok", after F-11's fix, in the live zmx picker).
+(2) Space and apostrophe: a project rooted at ".../vh/it's a project dir" was registered and associated; the file picker listed it, hidden files, Emacs open and the relative copy passed ("vh pass"), and the terminal-at-root action opened in that directory (screenshot).
+(3) Clicks during a slow Enter: item 1 of the same check (F-5).
+The original VH-1/VH-2 report stands for the remaining items.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+The three VH items without a record are now checked by the user (2026-12-24):
+(1) Mark style: the lead glyph stays ("these look ok", after F-11's fix, in the live zmx picker).
+(2) Space and apostrophe: a project rooted at ".../vh/it's a project dir" was registered and associated; the file picker listed it, hidden files, Emacs open and the relative copy passed ("vh pass"), and the terminal-at-root action opened in that directory (screenshot).
+(3) Clicks during a slow Enter: item 1 of the same check (F-5).
+The original VH-1/VH-2 report stands for the remaining items.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "Row mark: expected a distinct lead glyph per mark; observed every Unicode mark drawn as noctalia's missing-glyph skull"
+detail = """
+Expected (design sec-1 row table: mark renders as the lead glyph; README: "a short glyph, drawn first on the row"): each mark draws its own glyph.
+Observed (user's hand check, 2026-12-24, fixture marks 🔔 ◐ ● ⊘): all four rows drew the same skull. Rows.sourceRow passes mark to ui.glyph as its name (rows.luau:301). noctalia resolves a glyph name through its Tabler catalogue or a U+XXXX literal and draws 0xF292 (skull) for anything else (~/.local/src/noctalia/lib/render/text/glyph_registry.cpp:20, :241). ~/.config/orrery/bin/zmx-rows sends the same Unicode characters (line 16), so the live zmx picker shows a skull for every session state. VH-1's "zmx picker shows marks" was passed without this being seen.
+Cause: the contract never says that mark is a Tabler icon name. Neither the README nor design sec-1 says it, and the config followed the looser word "glyph".
+"""
+disposition = "fix-now"
+response = """
+User ruling (2026-12-24): mark is a Tabler icon name. No picker code changes; Rows.sourceRow already passes it to ui.glyph.
+- README row table (commit uuvnmrvm, on main): a Tabler name or a U+ codepoint; other text, emoji included, draws the skull; default `note`.
+- Config (home repo 6b30d9cb): bin/zmx-rows maps blocked/working/done/failed to bell-ringing/loader-2/circle-check/circle-x, all present in noctalia's lib/assets/fonts/tabler.json. Live output checked.
+- Design sec-1's row table should say the same: brief, Per-slice, F-11.
+To be witnessed in the hand check: `vh marks` shows four distinct glyphs, `note` for the unmarked row, and a skull only for the emoji row.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling (2026-12-24): mark is a Tabler icon name. No picker code changes; Rows.sourceRow already passes it to ui.glyph.
+- README row table (commit uuvnmrvm, on main): a Tabler name or a U+ codepoint; other text, emoji included, draws the skull; default `note`.
+- Config (home repo 6b30d9cb): bin/zmx-rows maps blocked/working/done/failed to bell-ringing/loader-2/circle-check/circle-x, all present in noctalia's lib/assets/fonts/tabler.json. Live output checked.
+- Design sec-1's row table should say the same: brief, Per-slice, F-11.
+To be witnessed in the hand check: `vh marks` shows four distinct glyphs, `note` for the unmarked row, and a skull only for the emoji row.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Witnessed by the user in the live zmx picker (2026-12-24, screenshot): blocked sessions draw bell-ringing, working sessions loader-2, and sessions with no state the default note glyph. No skulls. The user: "these look ok". The lead glyph stays as the mark style (F-10 item 1).
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

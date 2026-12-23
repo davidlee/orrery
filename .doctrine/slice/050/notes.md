@@ -6,25 +6,26 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-05 (run halted before audit) · cb45bee3
+fresh-as-of: 2026-12-24 · audit (RV-297 concluded) · main db709497
 
 ### Produced
-- PHASE-01..05 done: row contract and rows kind; DEC-454 scale remedies (lean rows, `Rank.top`, two-callback reply); request fields and flag chords; `lib/flow.luau`; panel wiring; README. Code commits rrprmlvs, slrmptlr, yolxoylx, nstzmxxu, skulpxtw, mqxrntwp (the README); all on main.
-- Gate and perturb green at 2db477bc (EX-3). Later commits are doctrine only.
-- Config migration (EX-2) and the VH-1 changes, all in ~/.config/orrery: script paths, context-local Emacs open, remembered hidden flag, leaf terminal action. **Uncommitted**: the home git repo, mixed with the user's own earlier edits.
-- minted: DEC-454 (scale remedies); IMP-229 (large sources past the 1 MiB cap); IMP-230 (opening-height field); IMP-231 (text-input panel so arrows move the cursor).
-- Design sec-3/4/6 edited directly for DEC-454. The design-run snapshot and `commitment-ledger.toml` are stale against it; reconcile refreshes them.
-- For audit: the Autonomy log below (PHASE-03 D1-D5; PHASE-04 pendingId/rename reorder in the legacy path; the cannot-start Delete witnessed only in a scratch build; the double notify on a failed Delete).
+- PHASE-01..05 done: row contract and rows kind; DEC-454 scale remedies (lean rows, `Rank.top`, two-callback reply); request fields and flag chords; `lib/flow.luau`; panel wiring; README. Code commits rrprmlvs, slrmptlr, yolxoylx, nstzmxxu, skulpxtw, mqxrntwp.
+- Audit RV-297: 11 findings, all verified. Fix-now in the audit: mwqnrmqr (F-5 queued callbacks while busy, F-6 list growth, F-7 one toast for a failed Delete), uuvnmrvm (F-11 README: mark is a Tabler name). F-1 source deltas re-recorded. RV-288 concluded (F-9, F-11 verified).
+- Config (home repo): 1d0cdca4 (migration, visit-project string fix), 6b30d9cb (zmx-rows marks as Tabler names).
+- minted: DEC-454; IMP-229, IMP-230, IMP-231 (implementation run); IMP-233 (reload the project registry by command, from the audit).
+- Gate green after the audit fixes (30,678 checks, Luau all pass, lint 0). User hand check of the fixes and the outstanding VH items passed on the promoted build.
 
 ### Learned
 - mem.fact.noctalia.luau-host-cost: host cost follows Lua calls and loop iterations, not allocation.
 - mem.fact.config.load-pathname-script-paths: build exec paths with truename and a native namestring.
-- mem.pattern.noctalia.private-headless-session: used throughout; friction observations recorded (wtype primer, log truncated at start).
+- mem.fact.noctalia.glyph-names-are-tabler: ui.glyph names are Tabler icon names; anything else draws a skull (RV-297 F-11).
+- mem.fact.doctrine.delta-registry-after-rebase (existing): confirmed again at this audit (RV-297 F-1).
+- mem.pattern.noctalia.private-headless-session: used throughout.
 
 ### Open
-- DEC-454: amends design sec-3/sec-4; reconcile folds it in.
-- User calls: commit the config, or leave it; fix `visit-project`'s split string (`projects.lisp`, the user's own edit); mark style (glyph or badge) not chosen.
-- Unconfirmed: noctalia keeps a panel's `capture_keys` from enable, so a promote that changes the manifest needs a plugin disable/enable.
+- Reconcile: RV-297's Reconciliation Brief (selectors, design run and commitment ledger, design sec-1/2/3/5/7 text). Ask the user about /spec-coverage-assessment (no tech spec covers the noctalia plugin).
+- F-8 tolerated: legacy `pendingId` consumed by whichever reply draws first; latent for a kind that orders by name.
+- Unconfirmed: noctalia keeps a panel's `capture_keys` from enable, so a promote that changes the manifest may need a plugin disable/enable.
 
 ## Design triage (2026-12-23, exploring)
 

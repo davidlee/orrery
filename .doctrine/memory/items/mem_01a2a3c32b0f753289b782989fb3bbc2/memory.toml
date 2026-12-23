@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2a3c32b0f753289b782989fb3bbc2"
+memory_key = "mem.fact.noctalia.glyph-names-are-tabler"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "noctalia glyph names are Tabler icon names"
+summary = "noctalia's ui.glyph takes a Tabler icon name or a U+XXXX literal; anything else, emoji included, draws a skull"
+created = "2026-12-23"
+updated = "2026-12-23"
+
+[scope]
+paths = ["contrib/noctalia"]
+globs = []
+commands = []
+tags = ["area:chrome"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "560f6641328356abeb7976dab2c0f15352959cbc"
+ref_name = ""
+checkout_state_id = "fc6b940094d3faeaaf38a986c2159f987c9ef72156cf42092ba9ec695b488b45"
+base_commit = "db7094976a2aeda120b58a3a48a2093dc0e84b03"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-297"
+
