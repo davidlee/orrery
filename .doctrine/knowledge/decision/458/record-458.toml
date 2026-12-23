@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 458
+slug = "the-river-fork-expires-the-tokens-the-wm-registers"
+title = "The river fork expires the tokens the WM registers"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-452's add_token request passes WM-supplied tokens to wlr_xdg_activation_v1_add_token, which in the pinned wlroots 0.20.2 arms no expiry; unused tokens persist until display teardown."
+choice = "The fork's add_token handler arms a wl_event_loop timer on the registered token for wlroots' token_timeout_msec (30 s) and listens to the token's destroy signal. Expiry destroys the token; the destroy notification removes the timer and listener and frees the tracking state exactly once, whether the token expired, was used or was torn down with the display. If the timer or listener cannot be set up, the handler destroys the token it just registered. orrery mirrors the TTL as a constant, its site and the fork's commented with each other, and a claim's token hold ends at the earlier of the claim's deadline and that TTL."
+alternatives = ["a revoke(token) request orrery calls on claim expiry and rollback, with cleanup on manager destroy", "both fork-side expiry and explicit revoke", "a token-expired event so orrery learns the TTL from river"]
+rationale = "Compositor-side expiry is the ownership boundary that covers every outcome (use, no use, launch failure, rollback, WM disconnect) without orrery coordinating revocation or the protocol growing. It is about twenty lines of Zig in the fork. A mirrored constant is cheaper than an expiry event and keeps A's no-protocol-change property."
+consequences = ["Fork test/activation.py checks that an unused WM token expires, and that a token used before expiry is destroyed once, not twice", "orrery's token hold deadline is min(claim deadline, token TTL); pid and :match recognition run to the claim deadline", "A late activation for an expired token is an unknown token in river; the held window is released by its deadline"]
+decided_by = "user (SL-052 design inq-8, 2026-12-24: 'agree')"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"

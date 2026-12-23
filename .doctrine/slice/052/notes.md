@@ -148,6 +148,19 @@
   activation is a window asking for attention. Kept out of SL-052's scope;
   a seat/serial flag is left for a later protocol version if IMP-078 needs it.
 
+### inq-8 — registered-token lifetime (raised by the advisor)
+
+- (user, 2026-12-24, "agree"): DEC-458. The fork's `add_token` handler
+  arms its own timer (wlroots' `token_timeout_msec`, 30 s) and listens to
+  the token's destroy signal; teardown runs once whatever the cause; a setup
+  failure destroys the just-registered token. Fork tests: unused token
+  expires; used token destroyed once. orrery mirrors the TTL as a
+  cross-referenced constant; a token hold ends at min(claim deadline, TTL);
+  pid / `:match` run to the claim deadline. No protocol change.
+- Drafting constraint (same reply; DEC-453 amended): claim settlement and
+  hold release/retry key on placement done, not `window-new-p` (held windows
+  have new-p clear; `settle-adopted-claims`, `src/wm/claims.lisp:132-144`).
+
 ## Evidence gathered in design
 
 - Activation timing: Emacs (local build) copies `XDG_ACTIVATION_TOKEN` from
@@ -165,7 +178,8 @@
   test; `build.zig` +3, `Server.zig` +5). Two upstream commits since the
   fork point.
 - wlroots (`~/.local/src/wlroots`): token timeout 30 s
-  (`types/wlr_xdg_activation_v1.c:369`); serial checked only when a seat is
+  (`types/wlr_xdg_activation_v1.c:369`), armed only for wlroots-minted
+  tokens: pinned 0.20.2 `add_token` (`:422-435`) arms none; serial checked only when a seat is
   set (`:112`); `wlr_xdg_activation_v1_add_token` and
   `wlr_xdg_activation_token_v1_get_name` are public
   (`include/wlr/types/wlr_xdg_activation_v1.h:81-86`); the token string
@@ -177,7 +191,7 @@ fresh-as-of: 2026-12-24 · design inquiring (complete; sufficiency-accepted pend
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
-- minted: DEC-451 — recognition; DEC-452 — river activation extension; DEC-453 — claim with optional placement and holds; DEC-455 — spawn interface (amended 0x0); DEC-456 — attribute designator; DEC-457 — window pid
+- minted: DEC-451 — recognition; DEC-452 — river activation extension; DEC-453 — claim with optional placement and holds; DEC-455 — spawn interface (amended 0x0); DEC-456 — attribute designator; DEC-457 — window pid; DEC-458 — fork expires registered tokens (DEC-453 amended)
 - minted: ASM-007 — clients activate only after map
 - IMP-078 — body notes it is unblocked by DEC-452; linked related SL-052
 - research: `research/research.md` (gitignored) — governance, code map, river timing
