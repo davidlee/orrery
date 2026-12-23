@@ -452,3 +452,4 @@ reach the panel whole: its output is cut at 1 MiB and shown as a problem.
 - 2026-12-24 · PHASE-05 · VH-1 observation: about 3 frames of resize stutter as the list grows on first load (designed growth) → IMP-230 opening-height field · deferred
 - 2026-12-24 · PHASE-05 · VH-1 observation: left/right never reach the query in any non-tree kind (pre-existing panel capture) → IMP-231 · deferred
 - 2026-12-24 · PHASE-05 · config at user request during VH-1: Emacs open prefers the context's frame (context-emacs-windows); hidden flag remembered (project-files state file, flags take ON); "leaf in a terminal at the root" action (ghostty --input) · decided
+- 2026-12-24 · PHASE-05 · EX-4 hand checks: the user reported "leaf runner is good. zmx good. VH seems good." Taken as VH-1 and VH-2 passed. Mark style (lead glyph vs badge) was not stated, so the shipped default stands · user act · decided
