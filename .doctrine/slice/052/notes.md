@@ -41,6 +41,28 @@
   `src/session/ticker.lisp`) name each other and say to unify them into one
   wake service when a third case appears.
 
+### inq-3 — spawn's interface
+
+- (user, 2026-12-24, "yes"; refinements from the user's advisor agent,
+  adopted): `(spawn command &key attributes match app-id (lifetime 10))`;
+  returns the process as today; claim key minted internally (the token, or
+  a nanoid without the extension); a spawn with keywords runs entirely on
+  the WM thread via `call-in-wm` (no fallback without a WM): validate every
+  input, mint and `add_token`, flush, launch, install the claim closing over
+  the pid. No keywords: today's path. ADR-006 rollback leaves an untagged,
+  normally adopted window: accepted, documented in the docstring.
+- Ordering (verified): river configures a new window only in
+  `Window.manageFinish` (`river/Window.zig:797-873`), run on the WM's
+  `manage_finish` (`WindowManager.zig:196-203`) or when the WM goes
+  (`:177`). orrery's `add_token` precedes that `manage_finish` on the same
+  connection, so river holds the token before the client can map; Emacs and
+  GTK activate after map. Residual risk: a client that activates after its
+  initial commit but before its first configure.
+- Finding for the hold: a `.ready` window with no WM-requested dimensions or
+  fullscreen gets no configure (`Window.zig:808-810`), so a held window must
+  be proposed a size (the one it would get at its destination), or it never
+  maps and never activates.
+
 ### inq-7 — river fork extension
 
 - (a) (user, 2026-12-24, "yeah"): orrery supplies its own token (a minted

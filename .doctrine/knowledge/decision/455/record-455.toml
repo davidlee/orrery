@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 455
+slug = "spawn-keywords-on-wm-thread"
+title = "spawn takes attributes, match, app-id and lifetime; given any, it validates, registers a token, launches and claims, all on the WM thread"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-451/452/453 define recognition, the river extension and the claim; spawn must wire them without a race between launch and claim, and without breaking its callers."
+choice = "spawn is (spawn command &key attributes match app-id (lifetime 10)). With no keyword it is unchanged. With any keyword it runs entirely on the WM thread through call-in-wm (it signals when no WM runs): validate every input (attributes per DEC-172, match, app-id, lifetime), mint a token and register it with add_token (or a nanoid without the extension, DEC-452), flush, launch, then install one claim keyed by the token whose test closes over the launched pid (DEC-451). It returns the launched process, as today. A held window is proposed the size it would get at its destination, since river configures a window only after the WM requests dimensions. If the calling command fails, ADR-006's rollback drops the claim and keeps the process; the window is adopted untagged; documented, not handled."
+alternatives = ["return the claim key", "a caller-supplied claim key", "placement keywords on spawn (pads keep launch-into-pad)", "claim installed off the WM thread before launch", "call-in-wm-if-running fallback"]
+rationale = "All callers ignore spawn's value today, so keeping it breaks nothing; the attributes are the handle. Doing everything on the WM thread leaves no moment in which a window can be adopted before its claim exists, and the pid is known before the claim can test. Validating first keeps the irreversible launch last."
+consequences = ["Held windows need a size proposal (river configures only on WM-requested dimensions)", "spawn's docstring documents the rollback degradation", "A risk to record: activation between initial commit and first configure"]
+decided_by = "user (SL-052 design inq-3, 2026-12-24: 'yes'), refinements from the user's advisor agent"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"

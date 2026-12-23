@@ -1,0 +1,3 @@
+# spawn's interface
+
+Settled in SL-052's design inquiry inq-3, user 2026-12-24 ('yes'), with three refinements from the user's advisor agent: call-in-wm, not call-in-wm-if-running; validate all inputs before the irreversible launch; verify, not assume, token ordering across connections. Ordering, verified in river source: a new window is configured only in Window.manageFinish (river/Window.zig:797-873), run on the WM's manage_finish (WindowManager.zig:196-203); orrery's add_token precedes that request on the same connection, so river holds the token before the client can map. Residual risk: a client that activates after its initial commit and before its first configure.
