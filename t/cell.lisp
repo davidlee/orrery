@@ -1194,22 +1194,6 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
 
 ;;; A cell that fails among the shown cells (SL-051 PHASE-06)
 
-(defun strip-over-pin-wm ()
-  "A WM whose base cell is the six columns of STRIP-WM, real windows, focused on
-g, over the pinned cell that floats :p: two shown cells, the base first. Read
-under STRIP-STYLE: bind *STYLE* to it. (values WM F G)."
-  (destructuring-bind (a b e f g h) (adopted-windows :a :b :e :f :g :h)
-    (values (make-pinned-wm :tree (list 'run-h '(:width 1/3 :margin 16) a b e f g h)
-                            :focus (list g) :area (rect-form *strip-area*))
-            f g)))
-
-(defun stale-the-pin-and-the-focus (wm f)
-  "Make the plans WM last stored stale for the next arrange: move the pinned
-cell's float, and focus F in the base cell, which the sequence must tell river."
-  (let ((seat (first (wm-seats wm))))
-    (move-float wm (pinned-context wm) (pinned-window wm) '(1/10 1/10 1/2 1/2))
-    (setf (seat-focus seat (presented-cell wm)) f)))
-
 (defun is-base-failed-and-the-rest-of-the-sequence-ran (wm f sent pinned-before)
   "Check what a MANAGE of WM that SENT its requests did after its base cell failed
 in arrange: one failure contained, the base plan empty with its camera kept, the
@@ -1224,18 +1208,6 @@ pinned plan fresh, and the focus on F sent."
     (is (not (eq pinned-before (cell-plan pinned))) "the pinned cell was not replanned")
     (is (member (window-proxy f) (mapcar #'third (calls-named :focus sent)))
         "the focus change was not sent: ~S" (kinds sent))))
-
-(defun call-with-strip-over-pin-stale (thunk)
-  "Call THUNK with WM, F and the pinned cell's plan before, for a WM as
-STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
-  (let ((*style* (strip-style)))
-    (multiple-value-bind (wm f) (strip-over-pin-wm)
-      (arranged wm)
-      (is (equalp (camera-at 649) (cell-camera (presented-cell wm)))
-          "fixture: the base camera did not follow g")
-      (let ((pinned-before (cell-plan (pinned-cell wm))))
-        (stale-the-pin-and-the-focus wm f)
-        (funcall thunk wm f pinned-before)))))
 
 (test a-rule-failing-in-one-shown-cell-leaves-the-others-and-the-sequence-whole
   (call-with-strip-over-pin-stale
@@ -1255,15 +1227,20 @@ STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
        (is (= 1 (fault-fired fault)) "the fault fired ~D times, not once" (fault-fired fault))
        (is-base-failed-and-the-rest-of-the-sequence-ran wm f sent pinned-before)))))
 
-(test advance-folds-gives-a-failing-cell-a-fresh-empty-entry-never-the-stale-one
+(test advance-folds-draws-a-failing-cell-at-rest-on-its-stored-plan-never-the-stale-frame
+  ;; RV-298 F-2: judged by what is drawn (CELL-FOLDED-PLAN), not the entry's slots
   (call-with-strip-over-pin-stale
    (lambda (wm f pinned-before)
      (declare (ignore f pinned-before))
      (let* ((base (presented-cell wm))
             (pinned (pinned-cell wm))
-            (stale (orrery.wm::make-folded-cell :target :drawn-before :plan (stale-plan)))
-            (entry (lambda (cell) (cdr (assoc cell (orrery.wm::wm-drawn-folds wm))))))
+            (moving (list (cons 1 (orrery.model::make-drawn-fold :motions '(:moving)))))
+            (stale (orrery.wm::make-folded-cell :target :drawn-before :folds moving
+                                                :plan (stale-plan)))
+            (drawn (lambda (cell) (orrery.wm::cell-folded-plan wm cell))))
        (setf (orrery.wm::wm-drawn-folds wm) (list (cons base stale) (cons pinned stale)))
+       (is (eq (orrery.wm::folded-cell-plan stale) (funcall drawn base))
+           "fixture: the stale entry does not draw its frame")
        (let ((reports (nth-value 1
                                  (contained-reports
                                   (lambda ()
@@ -1272,12 +1249,11 @@ STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
                                                                     (error "orrery-test-rule-boom"))))
                                       (orrery.wm::advance-folds wm 0)))))))
          (is (= 1 (length reports)) "expected one contained failure, got ~S" reports))
-       (is (not (eq stale (funcall entry base))) "the failing cell kept the stale entry")
-       (is (null (plan-windows (orrery.wm::folded-cell-plan (funcall entry base)))))
-       (is (null (orrery.wm::folded-cell-folds (funcall entry base))))
-       (is (not (eq stale (funcall entry pinned))) "the healthy cell kept the stale entry")
-       (is (plan-windows (orrery.wm::folded-cell-plan (funcall entry pinned)))
-           "the healthy cell's entry is empty")))))
+       (is (eq (cell-plan base) (funcall drawn base))
+           "the failing cell is not drawn at rest on its stored plan")
+       (is (not (eq (orrery.wm::folded-cell-plan stale) (funcall drawn pinned)))
+           "the healthy cell still draws the stale frame")
+       (is (plan-windows (funcall drawn pinned)) "the healthy cell draws an empty plan")))))
 
 ;; Widths of 1 and 2 in a viewport 1000000000 wide, without padding, gap or ring.
 ;; Each column's own size fits a signed 32-bit integer, 2147483647 at most; only

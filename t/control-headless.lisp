@@ -8,14 +8,6 @@
 
 ;;; Tables, requests and replies
 
-(defun ask (line provider)
-  "ANSWER's reply to LINE under PROVIDER, parsed."
-  (com.inuoe.jzon:parse (answer (parse-request line) provider)))
-
-(defun ask-table (line table)
-  "ASK of LINE over a provider that always gives TABLE."
-  (ask line (lambda () table)))
-
 (defun listed-names (reply)
   "The names the commands query's REPLY lists."
   (map 'list (lambda (item) (gethash "name" item)) (gethash "ok" reply)))

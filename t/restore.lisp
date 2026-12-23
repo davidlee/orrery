@@ -64,6 +64,34 @@ a step of MANAGE, replaced by FUNCTION."
       (is (null (calls-named :manage-dirty sent))))
     (is (null (queued-items (wm-mailbox wm))))))
 
+(test a-failed-item-costs-only-itself-and-the-sequence-arranges-and-focuses
+  ;; ISS-009 (RV-298 F-6): a stack exhaustion, a serious condition that is not an
+  ;; ERROR, and an interrupt each cost only their message, and the rest of the
+  ;; same sequence does real work: a stale cell is replanned, a focus is sent
+  (dolist (failure (list (cons 'stack-exhausted (lambda () (recurse-forever 0)))
+                         (cons 'sb-ext:timeout (lambda () (error 'sb-ext:timeout)))
+                         (cons 'sb-sys:interactive-interrupt
+                               (lambda () (error 'sb-sys:interactive-interrupt)))))
+    (call-with-strip-over-pin-stale
+     (lambda (wm f pinned-before)
+       (let* ((ran '())
+              (record (lambda (name) (push name ran))))
+         (post-all wm
+                   (noting-item :one record)
+                   (lambda () (funcall record :two) (funcall (cdr failure)))
+                   (noting-item :three record))
+         (multiple-value-bind (sent unwound-p) (manage-recorded wm)
+           (is-false unwound-p "~S unwound the sequence" (car failure))
+           (is (equal '(:one :two :three) (reverse ran))
+               "~S: the messages that ran were ~S" (car failure) (reverse ran))
+           (is (= 1 (length (contained-in sent)))
+               "~S: expected one contained failure, got ~S" (car failure) (contained-in sent))
+           (is (not (eq pinned-before (cell-plan (pinned-cell wm))))
+               "~S: the stale pinned cell was not replanned" (car failure))
+           (is (member (window-proxy f) (mapcar #'third (calls-named :focus sent)))
+               "~S: the focus change was not sent" (car failure))
+           (is (null (queued-items (wm-mailbox wm))) "~S stranded a message" (car failure))))))))
+
 (test an-item-after-one-that-unwinds-still-runs
   (let* ((wm (make-test-wm))
          (ran '())

@@ -385,6 +385,27 @@ report is reported, oldest first."
                           (lambda ()
                             (call-unit "a unit" (lambda () (error "boom"))))))))))))
 
+(test a-unit-inside-an-open-unit-fails-the-outer-one-whole
+  ;; RV-298 F-3: scopes do not nest, so neither does containment; a joined unit
+  ;; that failed and was stopped would leave the outer unit to commit its edit
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let* ((*wm* wm)
+           (outer-went-on nil)
+           (reports (nth-value 1 (contained-reports
+                                  (lambda ()
+                                    (call-unit "the outer unit"
+                                               (lambda ()
+                                                 (call-unit "the inner unit"
+                                                            (lambda ()
+                                                              (funcall write)
+                                                              (error "boom")))
+                                                 (setf outer-went-on t))))))))
+      (is-false outer-went-on "the outer unit went on past the inner failure")
+      (is-unit-rolled-back wm :joined-failure)
+      (is (equal '((:contained "the outer unit" simple-error))
+                 (mapcar #'butlast reports))
+          "expected one report, the outer unit's: ~S" reports))))
+
 (test a-unit-returns-its-values-and-passes-keys-to-containment
   (let ((*wm* (scope-fixture)))
     (is (equal '(1 2) (multiple-value-list (call-unit "a unit" (lambda () (values 1 2))))))

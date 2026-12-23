@@ -195,5 +195,9 @@ One arriving after that step is delivered at that exit."
 
 (defun call-unit (what thunk &rest keys)
   "CALL-CONTAINED, with KEYS, around CALL-ATOMICALLY of THUNK: the unit of
-DEC-441. A failed unit is reported to the sink after its restore."
-  (apply #'call-contained what (lambda () (call-atomically thunk)) keys))
+DEC-441. A failed unit is reported to the sink after its restore. Inside an open
+scope it only calls THUNK, as a same-thread CALL-IN-WM does: a joined unit has no
+containment of its own, so its failure fails the open unit whole (RV-298 F-3)."
+  (if *scope*
+      (funcall thunk)
+      (apply #'call-contained what (lambda () (call-atomically thunk)) keys)))

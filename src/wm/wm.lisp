@@ -1065,8 +1065,8 @@ they drew."
 (defun redrawn-cell (wm cell target last-folds instant)
   "A folded cell for CELL, evaluated again against TARGET under LAST-FOLDS, the folds
 last drawn in it, at INSTANT. A failing evaluation, its inputs included, is
-reported and answers an entry of the empty plan with no folds: never the older
-entry, whose plan CELL no longer shows."
+reported and answers an entry at rest on TARGET with no folds, so CELL is drawn
+on its stored plan: never the older entry, whose frame CELL no longer shows."
   (call-contained "evaluating a cell's folds"
                   (lambda ()
                     (multiple-value-bind (plan folds)
@@ -1076,7 +1076,7 @@ entry, whose plan CELL no longer shows."
                       (make-folded-cell :target target :folds folds :plan plan)))
                   :on-failure (lambda (condition)
                                 (declare (ignore condition))
-                                (make-folded-cell :target target :plan (make-plan)))))
+                                (make-folded-cell :target target :plan target))))
 
 (defun advance-folds (wm instant)
   "Replace WM's drawn folds with those of the render under way, each shown cell's

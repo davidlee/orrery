@@ -435,3 +435,34 @@ one window's shadow and a ring's paint beyond its item excepted."
                           return (list (chrome-item-key (car one)) (cdr one)
                                        (chrome-item-key (car other))
                                        (cdr other))))))
+
+;;; Two shown cells with stale plans: a strip over the pin (SL-051 PHASE-06;
+;;; shared by t/cell.lisp and t/restore.lisp, RV-298 F-6)
+
+(defun strip-over-pin-wm ()
+  "A WM whose base cell is the six columns of STRIP-WM, real windows, focused on
+g, over the pinned cell that floats :p: two shown cells, the base first. Read
+under STRIP-STYLE: bind *STYLE* to it. (values WM F G)."
+  (destructuring-bind (a b e f g h) (adopted-windows :a :b :e :f :g :h)
+    (values (make-pinned-wm :tree (list 'run-h '(:width 1/3 :margin 16) a b e f g h)
+                            :focus (list g) :area (rect-form *strip-area*))
+            f g)))
+
+(defun stale-the-pin-and-the-focus (wm f)
+  "Make the plans WM last stored stale for the next arrange: move the pinned
+cell's float, and focus F in the base cell, which the sequence must tell river."
+  (let ((seat (first (wm-seats wm))))
+    (move-float wm (pinned-context wm) (pinned-window wm) '(1/10 1/10 1/2 1/2))
+    (setf (seat-focus seat (presented-cell wm)) f)))
+
+(defun call-with-strip-over-pin-stale (thunk)
+  "Call THUNK with WM, F and the pinned cell's plan before, for a WM as
+STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
+  (let ((*style* (strip-style)))
+    (multiple-value-bind (wm f) (strip-over-pin-wm)
+      (arranged wm)
+      (is (equalp (camera-at 649) (cell-camera (presented-cell wm)))
+          "fixture: the base camera did not follow g")
+      (let ((pinned-before (cell-plan (pinned-cell wm))))
+        (stale-the-pin-and-the-focus wm f)
+        (funcall thunk wm f pinned-before)))))
