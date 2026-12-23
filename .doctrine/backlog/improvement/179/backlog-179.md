@@ -91,3 +91,9 @@ The answers to the questions above:
 - Redefinitions: reported by name from the session's stderr.
 
 Left: REV-054 (user approval, then apply), and the first real promotion with it.
+
+## Resolved (2026-12-23)
+
+REV-054 is approved and applied (status done). `scripts/promote` runs
+`scripts/check-config` (line 85), on main and in the stable worktree. The user
+reports that the check has been promoted and is in use. Resolved: done.
