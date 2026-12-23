@@ -375,6 +375,45 @@ reach the panel whole: its output is cut at 1 MiB and shown as a problem.
   markers are lost (markers went to `marks.txt`); the `pgrep` check matches
   its own shell line.
 
+## PHASE-05 docs, config migration, close-out (2026-12-24, sub-orchestrator)
+
+- **README (EX-1, VA-1):** `## The rows kind` in `contrib/noctalia/README.md`
+  (Sonnet worker); read against sec-1..4 and DEC-434..440, DEC-454: fields,
+  row contract (trailing null dropped), keys and flag-chord caveats, sources as
+  commands (DEC-439), close residue and its reopen form (DEC-440), limits.
+  Host timeout checked read-only: `luau_host.cpp:68` 5 s default, `:208-215`
+  clamp, `:327`; the picker passes no timeout (`pick.luau` runAsync calls).
+  Two fixes in verification: "the actions are fetched again" (was "the list");
+  the example rewritten off alexandria/placeholders onto the config's shape.
+- **Config (EX-2, VA-2 read against sec-5):** `~/.config/orrery` is in the home
+  git repo (`git -C ~`); `projects.lisp`, `bindings.lisp` already held the
+  user's uncommitted edits (the prototypes themselves, emacs-mode, etc), so
+  nothing there was committed. New `bin/project-files`, `bin/zmx-rows`; one
+  opener `open-picker` (reuses `project-json-object`), `config-script` from
+  `*load-pathname*`; `file-actions` (pure defquery; `*file-actions*` entries
+  `(LABEL FN [EXTENSIONS])`, media/PDF lead with the default app);
+  `act-on-file ROOT FILE ACTION` (relative copy from ROOT); `pick-zmx-session`
+  (no argument; `--project` and a ctrl+o `all` flag only with a project;
+  `refresh` 2 in both cases); `zmx-actions` (go, attach, kill);
+  `go-to-zmx-session NAME ACTION`. Removed `*project-hidden-directories*`,
+  `project-file-listing`, `project-file`, the Lisp zmx helpers, both prototypes'
+  dmenu steps, `Super+a Shift+z`. Scripts run directly: project-files 293 rows
+  (sl-050, 3,914 hidden), odd names (`it's a file "x".txt`, `b\c`) intact,
+  empty dir `[]`; zmx-rows 24 rows state-ordered, `--project orrery` 11, with
+  `all` 24. `scripts/check-config` clean against the workspace.
+- **Gaps (reaches into internals):** none new. Existing: the `go` action's
+  `orrery --json windows | jq` (ISS-074); `visit-emacs-window`'s
+  `orrery.commands::app-windows`, `::focused-window` (not this slice).
+- **Not this slice, seen:** `visit-project`'s dmenu line has a newline inside
+  its format string (`projects.lisp:151-152`, "orrery cr / eate-project-context"),
+  in the user's uncommitted edit; left for the user.
+- **EX-3:** `just gate` green (30,354 checks; Luau suites all pass; lint 0
+  warnings). `just perturb` red on main 86dbf870: 9 SCOPE tests from SL-051
+  PHASE-03, "invalid number of arguments: 1" (log copy
+  `.doctrine/state/slice/050/p05/orrery-perturb-all.log`); seat ruling: pending
+  SL-051's fix, rerun after rebase.
+- **EX-5:** no path under `src/` or `t/` in any SL-050 commit.
+
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; items or `nil, problem` · clarifies sec-3's two-argument contract, keeps it · decided (flag for audit)
@@ -404,3 +443,7 @@ reach the panel whole: its output is cut at 1 MiB and shown as a problem.
 - 2026-12-24 · PHASE-04 · "a Delete that cannot start" is unreachable through the host (runAsync starts any argv; exit 127); witnessed through a scratch build whose runAsync returns false · the branch exists for host refusals · decided
 - 2026-12-24 · PHASE-04 · row clicks while busy not witnessed headless (no pointer) · keys cover the same dispatcher; VH-2 covers clicks · deferred to PHASE-05
 - 2026-12-24 · PHASE-04 · no Opus review of the effect-runner seam: the orchestrator read the diff against Flow's effects, and the real-panel witnesses and negative controls exercise it · cost; evidence stronger than a read · decided
+- 2026-12-24 · PHASE-05 · config not committed: the home repo's projects.lisp/bindings.lisp carry the user's uncommitted prototype edits, and a path commit would bundle them · not ours to commit · decided
+- 2026-12-24 · PHASE-05 · `pick-zmx-session` opens with `refresh` 2 without a project too · VH-1 expects a refreshing list; design names it only for the project case · decided (flag for audit)
+- 2026-12-24 · PHASE-05 · `file-actions` leads by extension via an optional EXTENSIONS list on `*file-actions*` entries · design says "chosen by extension", unspecified · decided
+- 2026-12-24 · PHASE-05 · `just perturb` red from SL-051 PHASE-03 SCOPE tests, not SL-050 · seat ruling: SL-051 PHASE-05 fixes; rerun after rebase · deferred
