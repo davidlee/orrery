@@ -592,6 +592,13 @@ made after the hold started does not extend the deadline. It can still take
 the window by activation before the deadline. With the default 0.5 s wait,
 10 s lifetime and 30 s token lifetime, the wait always decides.
 
+A window is **pending a hold** when it has an entry in the hold list, is
+open, and is in no context. `pending-hold-p` is the one test for it. An entry
+can briefly outlive its pending state, for example when a command attaches the
+window and a fault aborts the release step before the window's `:drop`. Every
+reader below that cares whether a window is still waiting uses
+`pending-hold-p`. Only the release step reads the bare list.
+
 `*activation-wait*` is exported, defaults to 0.5 s, and gets a row in the
 perturbation run (POL-002, STD-001).
 
@@ -712,8 +719,10 @@ tagged.
 ### Settlement
 
 A claim **settles** when its window is in a context and its adoption is
-complete: the claim is bound, the window is in a context, and the window's
-new mark is clear. `settle-adopted-claims` (`src/wm/claims.lisp:132-156`)
+complete: the claim is bound, the window is in a context, the window's new
+mark is clear, and the window has no entry in the hold list. A held window's
+entry goes only when the release step places it with its claim, or when
+`:drop` removes the claim with it. `settle-adopted-claims` (`src/wm/claims.lisp:132-156`)
 changes its test from "bound and not new" to that one. Settlement still
 removes all settled claims first, then calls each callback once, guarded,
 after the new marks clear (DEC-287's order).
@@ -724,9 +733,10 @@ if placement then failed. The "not new" test stays for the direct path. If
 `greet-window` signals after a direct placement, the window stays new, and
 the claim waits for the retried adoption instead of settling early.
 
-A bound held window that something else attached never settles its claim.
-The release step runs before settlement in the same sequence, and its `:drop`
-removes the claim first. A claim settles only for a placement it made.
+A bound held window that something else attached never settles its claim:
+its entry is still in the list until `:drop` removes the claim. That holds
+even when a fault aborts the release step before the window's turn and
+settlement runs in the cleanup. A claim settles only for a placement it made.
 
 **A bound window that closes.** `stale-claim-p` (`claims.lisp:66-75`) today
 treats a bound claim as stale only when its window closed while still new. A
@@ -785,12 +795,23 @@ use of `orrery.wm`. The stranded-stop fixture
 - **Restart.** `state-windows` (`src/wm/restore.lisp:360-384`) saves every
   identified, open window whose new mark is clear, orphans included. Its
   snapshot feeds both the saver and the control events (DEC-304;
-  `src/model/events.lisp:107, 441, 457`), so the hold must not change it: a
-  held window stays visible to queries and events, as any orphan is. Only the
-  restart image leaves it out. A held window's live facts carry `held-p`, and
-  `encode-restart-state` (`src/model/restart-state.lisp:973`) skips entries
-  with it. After a restart, river announces the window again, restore finds no
-  facts for it, and it is adopted as a new window. A held window is in no
+  `src/model/events.lisp:107, 441, 457`), so the hold must not change what it
+  lists: a held window stays visible to queries and events, as any orphan is.
+  Only the restart image leaves it out:
+  - a window's live facts gain `pending-hold-p`, read from `pending-hold-p`
+    when the snapshot is taken, so a window a command already attached is
+    saved as attached;
+  - one function, `saved-windows`, gives a snapshot's windows less those
+    pending a hold. `encode-restart-state`
+    (`src/model/restart-state.lisp:973`) and `same-saved-state-p` (`:1181`),
+    which decides whether the saver writes (`src/session/saver.lisp:28`),
+    both read it. So a change only to a held window's facts does not trigger
+    a save, and a hold that ends does;
+  - `snapshot-equal` (`:1204`), which decides publication, also compares
+    `pending-hold-p` among the live facts, so the end of a hold is published.
+
+  After a restart, river announces the window again, restore finds no facts
+  for it, and it is adopted as a new window. A window pending a hold is in no
   context and no focus history, so nothing else in the image names it.
   Deliberate orphans are not held, so they still restore as orphans.
 - **Pads.** A pad's claim has a box and no token, so it never holds, and its
@@ -834,6 +855,11 @@ order matters:
   the window; one processed after release does not;
 - a held window is in the live snapshot and its events, as any orphan, but
   not in the encoded restart image; a restart adopts it as new;
+- `same-saved-state-p` ignores a change only to a held window's facts and
+  sees a hold's end; `snapshot-equal` sees the end too;
+- a held window a command attached, while a fault aborted the release step
+  before its turn: it is saved as attached, and its bound claim does not
+  settle and is removed by the next sequence's `:drop`;
 - two activations with different valid tokens for one held window bind only
   the first claim; an activation queued for a window that a command then
   attached, or that closed, binds nothing; a bound window attached after an
@@ -1017,8 +1043,16 @@ KEY OP VALUE            an attribute designator
 The parser takes the longest run of key characters, then looks the next
 characters up in the operator table, then takes the rest as the value. The
 key must pass `attribute-key-p` and the value `attribute-string-p`
-(DEC-172). Anything else is not a window designator, and the parameter type
-refuses it as today. An unknown operator is refused, not read as part of the
+(DEC-172). Text that is neither form does not parse. The request then fails
+argument validation with the `bad-arguments` error, as a malformed `@ID` does
+today. A designator that parses but names no window, or several, is refused
+later, on the WM thread. The two are different errors on the wire.
+
+Because only the last tab-separated field is read, a value containing a tab
+cannot be designated over the socket: `k=a<TAB>project=other` designates
+`project=other`, as a picker line must. That limit was accepted with DEC-456.
+`windows-with-attribute` takes the value as a Lisp string, so it matches any
+value, tabs included. An unknown operator is refused, not read as part of the
 value, so adding `^=`, `$=`, `*=` or `~=` later never changes what an
 existing designator means. `=` is not a key character, so `project=acme`
 parses as key `project`, operator `=`, value `acme`, and `a=b=c` as key `a`,
@@ -1038,18 +1072,33 @@ designator by attribute), else NIL.")
 A picker line designates by its last tab-separated field.")
 ```
 
-Both parsers are pure and live in `src/model/control.lisp`, beside
-`parse-id-designator`. `@ID` is tried first. `@` is not a key character, so
-the two forms cannot overlap.
+`parse-attribute-designator` and `attribute-matches-p` live in
+`src/model/attributes.lisp`, after the validators they call. `orrery.asd`
+loads that file after `control.lisp`. `attribute-key-p` and the parser's
+longest run share one character predicate, `attribute-key-char-p`, so the two
+cannot drift apart. `parse-window-designator` stays in `control.lisp` and
+names the later function with a `(declaim (ftype function ...))`, as
+`src/wm/wm.lisp:373` does, so the build stays free of warnings (POL-001).
+`@ID` is tried first. `@` is not a key character, so the two forms cannot
+overlap.
+
+The operator table is a constant of the build. Nothing sets it at run time,
+so the socket threads that parse and the WM thread that matches read the same
+table (ADR-002).
 
 ### Matching
 
 ```lisp
-(defun attribute-matches-p (record key op value)
-  "True when RECORD, a window's attribute record, has KEY and OP accepts its
-value: for :EQUAL, the value is VALUE, or VALUE is one of its strings when it
-is an array.")
+(defun attribute-matches-p (record key value &key (test #'string=))
+  "True when RECORD, a window's attribute record, has KEY and its value
+passes (funcall TEST VALUE stored) for the stored string, or for one of the
+stored strings when it is an array.")
 ```
+
+The operator table maps `=` to `#'string=`, and the resolver passes that as
+TEST. The helper below passes its own TEST to the same function, so the
+string and array cases behave the same everywhere. The argument order is
+fixed: the value asked for first, the stored string second.
 
 One pure function decides every match, so a new operator adds one clause
 here and one table entry. Matching is case-sensitive, as attribute values
@@ -1089,10 +1138,10 @@ parameter type parses it.
 
 ```lisp
 (defun windows-with-attribute (key value &key (test #'string=) (wm *wm*))
-  "The windows of WM whose attribute KEY has VALUE under TEST, or holds it when
-it is an array, in WM order: the windows an @ID can name. Call it on the WM
-thread. To act on one from Lisp, pass the window object, not a designator, to
-the command.")
+  "The windows of WM, in WM order, among those an @ID can name, for which
+ATTRIBUTE-MATCHES-P accepts KEY, VALUE and TEST. Signals off the WM thread
+\(CHECK-WM-THREAD). To act on one from Lisp, pass the window object, not a
+designator, to the command.")
 ```
 
 Config cycles through several explicitly, for example with `cycle-after`. The
@@ -1123,9 +1172,13 @@ in the user's config, after promote.
   empty key or value; a key character outside the set; an unknown operator
   (`k^=v` refused today); text that is neither form.
 - `attribute-matches-p`: a string value; an array containing the value; a
-  missing key; case.
+  missing key; case; a custom TEST receives the asked value first.
+- Wire errors: text that is neither form is `bad-arguments`; a well-formed
+  designator with no match or several is a refusal.
+- `windows-with-attribute`: matches a value containing a tab; signals off the
+  WM thread.
 - Resolution: one match; several, with the count; none; an orphan; a held
   window; a closed window not matched.
-- `windows-with-attribute`: WM order, the array case, a custom test.
+- `windows-with-attribute`: WM order, the array case.
 - A command given `KEY=VALUE` over the control socket acts on the one window.
 
