@@ -119,6 +119,10 @@ plan by design; the plan's own review covers them.
 - PHASE-03 · `*main-wm*` records main's WM so the argumentless hook can compute `(if (wm-finished-p wm) 0 1)` · `*wm*` may be cleared or kept by stop; the claim and these two are main's own, not REQ-027 data · decided (flag for audit)
 - PHASE-03 · VT-1's "hook NIL" negative control is the red run on old main (state file lacked the name, socket file remained), not a standing test · a standing variant would need a fixture to clear the hook; R2 (PHASE-02) already pins the hookless answer · decided (flag for audit)
 - PHASE-03 · docs/control-socket.md `:512` held no SIGTERM caveat at this base; the `stopping` row gained a sentence that a SIGTERM, a second too, does not cut it short · line-ref drift · decided
+- PHASE-04 · `remove-stale-control-socket` takes the identity from its one lstat (the facts and dev/ino together) and re-reads it with `file-identity` before the unlink · EX-2 names `file-identity` for the record; one lstat cannot pair facts of one file with the identity of another · decided (flag for audit)
+- PHASE-04 · `connect-outcome` maps SBCL's exported `interrupted-error` to `:again`; SBCL signals EAGAIN and EINTR alike as it, so an EINTR reads as `:again` · both leave the file; replaces the worker's internal reach `sb-bsd-sockets::socket-error-errno` · decided
+- PHASE-04 · the unlink is guarded: a file gone between the identity re-read and the unlink returns NIL, no report · the launcher runs before `main`; an error there would cost the session its start · decided
+- PHASE-04 · `remove-stale-control-socket` takes `&key path` (default: the environment's path, `environment-socket-path`, now shared with `start-control-socket`) so VT-2 never touches the process env; exports it, `stale-socket-p`, `connect-outcome`, `environment-socket-path` from `orrery.session`, not the facade · `facade-exports-public-api` pins the facade · decided
 
 ## PHASE-01 run (2026-12-23)
 - Worker: capsule-worker (Sonnet), 2 rounds. Round 1 stopped on 4 unit tests pinning the old drain-in-:leaving/:stopped behaviour (sheet STOP rule); ruled and re-briefed. VT-1 shown red against a NIL stub; VT-2 red on old code ("the WM thread is still alive"), green after.
@@ -137,3 +141,9 @@ plan by design; the plan's own review covers them.
 - Gate (orchestrator run): `just gate` 30085 checks 0 failed, lint 0 warnings (unit 10.3 s, advisory); `just integration` 212 tests, 1584 checks, 0 failed.
 - Check-count variance (30083/30084/30085): not identified in a short look; CHR-054 records it.
 - VA-1 (orchestrator read): one claim shared by both paths; ignore in the handler and at cleanup start; cleanup waits unchanged (stop-saver 2 s, stop-control-socket bounds, exit :timeout 2); the claim, thread and WM records are main's own (no REQ-027 datum); fixture headers name their reaches.
+
+## PHASE-04 run (2026-12-23)
+- Worker: capsule-worker (Sonnet), 1 round. Added `environment-socket-path`, `stale-socket-p`, `connect-outcome`, `remove-stale-control-socket` (src/session/control.lisp); fixture `stale-socket-file` (t/fixtures/control-socket.lisp); VT-1 `only-a-refused-own-socket-is-stale` (16-row table), VT-2 `the-launcher-removes-only-a-stale-socket` (stale removed and reported; live listener, regular file, missing file, NIL path left), VT-3 `a-session-starts-over-a-stale-socket`; docs/control-socket.md paragraph under the path rule. Red: VT-1/VT-2 undefined function; VT-3 "the session did not answer on its control socket" with scripts/session.lisp unwired.
+- Orchestrator edits: exported conditions instead of the internal errno reader; one lstat; guarded unlink (Autonomy log). Mutation check: `stale-socket-p` ignoring the outcome fails VT-2 ("a live listener was removed").
+- Gate (orchestrator run): `just gate` 30106 checks 0 failed, lint 0 warnings (unit 10.6 s, advisory); `just integration` 213 tests, 1585 checks, 0 failed (VT-3 included, fresh nix develop).
+- Not exercised live: `:again` (a full backlog); covered by the table only. Another owner's socket needs a second uid; table only.
