@@ -27,7 +27,7 @@ severity = "blocker"
 title = "Commit boundary must end the active scope before running effects and cannot turn a committed unit into a failed call"
 detail = "Expected DEC-443 item 4 and amended DEC-446 items 1/5: after normal body return the model is committed, all registered effects settle in order, and the caller sees the committed result. Observed design sec-2:94-107 binds *scope* before the protected region, marks committed with interrupts disabled, then leaves WITHOUT-INTERRUPTS and runs the effect loop; sec-6:410-425 says AT-COMMIT appends to any open scope. As written, an interrupt delivered as interrupts resume or between loop iterations exits through CALL-CONTAINED, which reports a failed unit/call despite committed model edits, silently omits remaining close/posts/stop actions, and returns erroneous outcome. Also no explicit end of the scope binding before the effect loop, making the failed op_start handler's END-DRAG technically run inside a scope (forbidden at sec-6:462-465) and any action that schedules another effect append to a list already being drained. Minimal correction: distinguish the protected commit transition from effect execution; close/detach the scope/list on commit before any effect (AT-COMMIT executes immediately thereafter); ensure an asynchronous serious condition in the committed phase is assigned to the appropriate effect/contained recovery and never reclassified as a failed model transaction or skips the caller's finalized outcome. No nested actions or new persistent state. Targeted row 8/11 should witness a condition at the commit-to-effects seam and a later action being reached, not just a fault inside the already-guarded action."
 disposition = "fix-now"
-response = "Accepted on evidence: sec-2's pseudo-code ran the commit actions with *scope* still bound (design.md:94-107 at osntoyko), so an action that defers, or the failed op_start's end-drag, ran inside a scope, and a condition between actions escaped to CALL-UNIT as a failed unit. Fixed in sec-2 (run rev 43-46): the model phase (LET *scope*) ends before the effect phase; commit actions run with no scope open, so AT-COMMIT inside an action runs at once; the effect phase as a whole runs under CALL-CONTAINED kind :effect besides each action's own, so a condition between actions is logged as :effect and CALL-ATOMICALLY still returns the body's values (the caller sees the committed outcome). No new state. An interrupt between two actions skips the later ones: logged, and named as a residual in sec-12 (below the likely-case threshold, so no retry mechanism). sec-10 rows 8 and 11 now witness the seam: a condition between two actions, the next action reached after a failed one, and commit actions running with no scope open."
+response = "Contest accepted for CALL-ATOMICALLY: sec-2 now keeps WITHOUT-INTERRUPTS from the commit through the effect phase, the scope binding ends inside it, and each action alone runs WITH-LOCAL-INTERRUPTS inside its own CALL-CONTAINED :effect. A pending interrupt cannot be delivered between the commit and an action's handler; the between-actions residual is gone. Row 8 witnesses an interrupt at the first action's entry and inside an action, later actions still running. Not taken: masking across the function boundary into CALL-IN-WM's outcome handoff. An interrupt delivered in that instant reports a failed call for a committed unit; it needs an interactive interrupt landing in a few instructions on the WM thread, which is below the user's likely-case threshold, so it is named in sec-12 as a residual (RV-289 F-1) rather than adding cross-function masking."
 
 [[finding.turn]]
 act = "raise"
@@ -39,9 +39,22 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted on evidence: sec-2's pseudo-code ran the commit actions with *scope* still bound (design.md:94-107 at osntoyko), so an action that defers, or the failed op_start's end-drag, ran inside a scope, and a condition between actions escaped to CALL-UNIT as a failed unit. Fixed in sec-2 (run rev 43-46): the model phase (LET *scope*) ends before the effect phase; commit actions run with no scope open, so AT-COMMIT inside an action runs at once; the effect phase as a whole runs under CALL-CONTAINED kind :effect besides each action's own, so a condition between actions is logged as :effect and CALL-ATOMICALLY still returns the body's values (the caller sees the committed outcome). No new state. An interrupt between two actions skips the later ones: logged, and named as a residual in sec-12 (below the likely-case threshold, so no retry mechanism). sec-10 rows 8 and 11 now witness the seam: a condition between two actions, the next action reached after a failed one, and commit actions running with no scope open."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The ended scope and per-effect containment are repaired. Remaining concrete seam: revised sec-2:98-107 leaves WITHOUT-INTERRUPTS at 105, before the effect-phase CALL-CONTAINED handler is installed at 107. A pending interrupt delivered on leaving 99 is therefore still caught by the outer CALL-UNIT as a failed model transaction, although committed is already true. Row 8 currently witnesses between two actions, not this handoff. Also the re-enabled interval between the committed values and CALL-IN-WM recording its outcome has the same issue. No retry machinery needed: extend the existing WITHOUT-INTERRUPTS to enclose scope unbinding, effect-loop bookkeeping and final disposition/handoff (with WITH-LOCAL-INTERRUPTS only inside each already-contained effect). Then an interrupt within an effect is classified as :effect; pending delivery cannot preempt before its handler or before a claimed caller sees the committed outcome. Explicitly witness entry to the effect phase and the finalized caller outcome. The named between-actions residual may instead disappear with this smaller guarded boundary; no user decision to widen the scope is required.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted for CALL-ATOMICALLY: sec-2 now keeps WITHOUT-INTERRUPTS from the commit through the effect phase, the scope binding ends inside it, and each action alone runs WITH-LOCAL-INTERRUPTS inside its own CALL-CONTAINED :effect. A pending interrupt cannot be delivered between the commit and an action's handler; the between-actions residual is gone. Row 8 witnesses an interrupt at the first action's entry and inside an action, later actions still running. Not taken: masking across the function boundary into CALL-IN-WM's outcome handoff. An interrupt delivered in that instant reports a failed call for a committed unit; it needs an interactive interrupt landing in a few instructions on the WM thread, which is below the user's likely-case threshold, so it is named in sec-12 as a residual (RV-289 F-1) rather than adding cross-function masking."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "First-write undo of special variables can save a temporary dynamic binding into the session"
 detail = "Expected DEC-445 amended item 4: supported SET-STYLE / UPDATE-KEYMAP are restored to their pre-unit values, while arbitrary dynamic config code remains ordinary Lisp. Observed design sec-3:219-234 records SYMBOL-VALUE at the first write, then restores it after the unit unwinds. *STYLE* is DEFVAR (cell.lisp:63); SET-STYLE uses SETF *STYLE* (commands.lisp:759-769), and UPDATE-KEYMAP does SETF SYMBOL-VALUE (session/keymaps.lisp:12-21). Consider a bound config function that LET-binds *STYLE* to a temporary style, calls SET-STYLE (e.g. through a helper), and then errors. OWN-GLOBAL saves the temporary binding's value; LET unwinds before the outer unit cleanup and restoring the symbol value writes that temporary style into the surviving outer/global binding, a new persistent mutation caused by the rollback. Same issue for dynamically bound keymap variables. This is distinct from the accepted caught-inner-failure limit. Preserve the entry binding for the supported settings or otherwise ensure rollback of a disappearing dynamic binding cannot overwrite the outer binding; a narrow explicit supported-API/dynamic-binding contract is sufficient, no nesting or general registry transaction needed. Test a temporary binding containing a failed supported setter and observe surviving style/key lookup at the next sequence."
@@ -58,6 +71,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted on evidence: own-global recorded SYMBOL-VALUE, which inside a config LET-binding is the temporary binding's value; the restore would then write it into the global value. Probed in SBCL: sb-ext:symbol-global-value reads past a LET binding. Fixed in sec-3: own-global records and restores the symbol's global value. A setter inside a LET writes only the binding, the global is unchanged, and the restore is a no-op; outside a LET behaviour is as before. No new state. sec-10 row 3 adds the LET case, observed at the next sequence by style and key lookup. ADR-006 invariant 2 says the global values are owned and a temporary dynamic binding is not."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-read sec-3:252-263, ADR-006 invariant 2, and test row 3. Recording and restoring the global binding rather than SYMBOL-VALUE fixes the original inner-LET-unwind falsifier. The ADR explicitly limits ownership to global values and the test reads the surviving style/keymap in a later sequence. Design-level verification; implementation must use the global setter, not SETF SYMBOL-VALUE."
+
 [[finding]]
 id = "F-3"
 status = "answered"
@@ -65,7 +83,7 @@ severity = "blocker"
 title = "Reconciliation would reinstate the all-message and all-command atomicity explicitly cut by the user"
 detail = "Expected amended DEC-441 S1/S2: one image at a user mutation dispatch, callers inside it join it, river input messages generally contain without rollback; ADR-006 scope correctly narrows this. Observed design sec-11:719-725 prescribes SPEC-001 mailbox 'an item that fails is undone', REQ-030 'a message that signals any serious condition is undone', and SPEC-005 'a command is a unit'. These would create binding requirements directly contradicting design sec-1:25-29,77-85 and the user's proportionality cuts. A failing river drag-step retains ordered partial state by decision, and a nested command caught by config deliberately joins the enclosing scope. Correct the revision instructions (and DEC-009 press language at 729-730 if necessary): every serious condition in a message is reported and later messages/sequence continue; ONLY a failed atomic unit restores owned state; a command executing within a unit joins that unit. This is text-only and must be fixed before approval so the later reconciliation cannot silently expand scope."
 disposition = "fix-now"
-response = "Accepted: sec-11's REV rows would have restored the all-message and all-command atomicity cuts S1/S2 removed. Fixed in sec-11: SPEC-001 mailbox — an item that fails loses only itself and is reported, and only an item that is a unit has its owned state restored; REQ-030 — any serious condition in a message is reported once and later messages and the sequence run, and a message that is a unit is also undone; SPEC-005 — a command dispatched by a binding, the socket or call-in-wm runs as a unit, and a command called inside a unit joins it. DEC-009's amendment (a press runs as a unit) is accurate as written, since presses are units."
+response = "Accepted: the DEC-009 instruction contradicted DEC-441 item 5. sec-11 now says: a press's one-shot prelude commits on its own, its target runs as a unit and is undone on failure, and the press itself stays consumed."
 
 [[finding.turn]]
 act = "raise"
@@ -77,9 +95,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted: sec-11's REV rows would have restored the all-message and all-command atomicity cuts S1/S2 removed. Fixed in sec-11: SPEC-001 mailbox — an item that fails loses only itself and is reported, and only an item that is a unit has its owned state restored; REQ-030 — any serious condition in a message is reported once and later messages and the sequence run, and a message that is a unit is also undone; SPEC-005 — a command dispatched by a binding, the socket or call-in-wm runs as a unit, and a command called inside a unit joins it. DEC-009's amendment (a press runs as a unit) is accurate as written, since presses are units."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The SPEC-001, REQ-030 and SPEC-005 revision rows at sec-11:752-758 now correctly preserve S1/S2. One remaining direct contradiction: DEC-009 amendment instruction at 762-763 says the press runs as a unit and is undone on failure, while DEC-441 item 5 and sec-1:61 commit a successful one-shot leave before the target unit. A failing target does not undo the prelude. Change this one sentence to say one-shot prelude commits separately and the failed target unit is undone; plain press events remain consumed. No new mechanism."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: the DEC-009 instruction contradicted DEC-441 item 5. sec-11 now says: a press's one-shot prelude commits on its own, its target runs as a unit and is undone on failure, and the press itself stays consumed."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Excluded subscriber machinery is written by a real synchronous unit"
 detail = "Design sec-3:207-213 and ADR-006 Decision 3 (lines 52-58) say excluded machinery is written by no unit, and a unit may write an excluded slot only for river facts, later-derived projections, monotonic issuance, or consumed input. WM-STATE-SUBSCRIBERS is explicitly E7. But a normal socket subscription calls REPLY-FROM-WM with ADD-STATE-SUBSCRIBER (session/control.lisp:362-389); it is a cross-thread CALL-IN-WM unit and itself writes WM-STATE-SUBSCRIBERS before immediately queueing the previous published snapshot (wm/restore.lisp:340-351). DEC-445's agreed exclusion was intentional because this is separately owned connection machinery: SUBSCRIBE closes the queue on failed hand-over, and the next publish removes the subscriber. Preserve that existing resource lifecycle and mention it explicitly in the exclusion invariant/ADR, or classify the subscription registration as a non-mutation lifecycle call. Do not add subscriber rollback or a new transaction type solely to satisfy an inaccurately broad sentence."
@@ -96,9 +125,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted on evidence: a socket subscription is a cross-thread call-in-wm that runs ADD-STATE-SUBSCRIBER (src/session/control.lisp:362-389, src/wm/restore.lisp:340-351), so a unit does write the E7 slot wm-state-subscribers. Fixed as text only: E7 is now 'machinery with its own lifecycle, not rolled back'; the sec-3 invariant adds that case and names the one writer, and says a rollback leaves the subscriber registered while its own lifecycle cleans up (SUBSCRIBE closes the queue on a failed hand-over; the next publish removes a closed subscriber). ADR-006 invariant 3 says the same. No subscriber rollback."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified sec-3:225-237 and ADR-006 invariant 3 against SUBSCRIBE in control.lisp:362-389 and ADD-STATE-SUBSCRIBER in restore.lisp:340-351. E7 now explicitly permits separately managed subscriber registration; failed hand-over closes the queue, next publication removes it. Existing lifecycle retained, no extra rollback."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Two draft descriptions still misclassify the agreed unit boundaries"
 detail = "In design sec-7:499-501, 'a drag begun from a bar by a contained thunk' is presented as an example of work outside a unit. But sec-1:62,65 and DEC-441 explicitly wrap bar presses and drag release edits in CALL-UNIT; press-chrome -> press-bar-region -> grab-bar -> install-drag is the bar's own transaction. Use an actual nonunit caller of evaluation, if one exists, or remove this example. In sec-10 row 13, 'lock, release and drag completion stay live when a river input thunk signals' could be read as the withdrawn general convergence obligation for S2; state precisely that nonunit input failure costs its message and remainder of sequence runs, with actual drag-release finalization separately covered by row 9. These are wording/test precision fixes, no new recovery mechanism."
@@ -114,6 +148,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted on evidence: chrome-button (src/wm/seat.lisp:693) does not reach grab-bar; the only path is press-chrome -> press-bar-region -> grab-bar (seat.lisp:481-496,450-473), inside the bar press's unit. drag-step reads the stored drag plan (drag.lisp:274-312) and evaluates nothing. sec-7 now says evaluation outside a unit is reached by manage steps (step rule) and the arrange/fold loops (per-cell fallback), the bar's drag rolls back with its press, and the plan audits the other FRESH-PLAN/DISPLAY-PLAN callers. sec-10 row 13 now states only that a non-unit input thunk's failure costs its message, is reported once, and the sequence runs; no convergence is claimed; drag release is row 9."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sec-7:529-534 correctly classifies the bar drag inside the press transaction and leaves ordinary manage evaluation on its existing rule; row 13 at sec-10:694 now asserts only contained-message continuation, with drag release separately in row 9. Matches amended DEC-441; verified at design level."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

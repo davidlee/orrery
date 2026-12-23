@@ -95,18 +95,19 @@ CALL-ATOMICALLY thunk                         ; src/wm/scope.lisp
   scope open on this thread? → join it: (funcall thunk)
   image ← (wm-image *wm*)                     ; read only: pointer copies
   scope ← (image, commit actions '(), owned globals '())
-  let *scope* ← scope                         ; the model phase
-    without-interrupts
+  without-interrupts
+    let *scope* ← scope                       ; the model phase
       unwind-protect
           with-local-interrupts
             values ← (multiple-value-list (funcall thunk))
           committed ← t                       ; still without interrupts
         cleanup: unless committed → (restore-image image)
                                     restore signals → fatal exit (below)
-  ;; the effect phase: *scope* is no longer bound
-  call-contained "commit actions" :kind :effect
+    ;; the effect phase: *scope* is no longer bound; still without interrupts
     dolist action in (reverse commit actions) ; registration order
-      (call-contained label action :kind :effect)
+      (call-contained label
+        (lambda () (with-local-interrupts (funcall action)))
+        :kind :effect)
   (values-list values)
 ```
 
@@ -117,13 +118,13 @@ The model phase and the effect phase are separate:
   failed op_start's `end-drag`, therefore runs with no scope open:
   `at-commit` calls it at once, and nothing is appended to the list being
   run.
-- **A committed unit stays committed.** A serious condition in the effect
-  phase, inside an action or between two (an interrupt, say), is stopped by
-  the effect phase's own CALL-CONTAINED and logged with kind `:effect`.
-  CALL-ATOMICALLY still returns the body's values, so the unit's caller
-  sees the committed outcome, never a failed unit. An interrupt between two
-  actions skips the actions after it; that is logged, and named as a
-  residual.
+- **A committed unit stays committed.** Interrupts stay disabled from the
+  commit through the effect phase; each action alone runs with interrupts
+  enabled, inside its own CALL-CONTAINED. A serious condition in an action,
+  an interrupt included, is logged with kind `:effect` and the next action
+  still runs. A pending interrupt cannot be delivered between the commit
+  and an action's handler. CALL-ATOMICALLY returns the body's values, so the
+  unit's caller sees the committed outcome, never a failed unit.
 
 - **Rollback does not depend on the condition's type.** Any non-local exit
   (a condition caught further out, a throw, a restart, `call-unwound`) runs
@@ -686,7 +687,7 @@ context switch; a keymap edit and a style edit through CALL-IN-WM.
 | 5 | a failed restore ends the WM thread, and no publish reaches the saver | DEC-443 amendment |
 | 6 | an ordinary TYPE-ERROR's report; a report whose printing fails falls back to the type; a sink that fails; the query reads the stored report; exactly one log entry | DEC-444 |
 | 7 | a real socket call that fails with a non-ERROR serious condition answers `failed` | DEC-444 item 2 |
-| 8 | a commit action that fails is logged once with kind `:effect`, and the next action still runs; a condition signalled between two actions (at the commit-to-effects seam) is logged as `:effect`; in both, the caller sees the committed outcome | DEC-446 amendment, RV-289 F-1 |
+| 8 | a commit action that fails is logged once with kind `:effect`, and the next action still runs; an interrupt raised at the first action's entry, and one inside an action, are each logged as `:effect` and the later actions still run; in both, the caller sees the committed outcome | DEC-446 amendment, RV-289 F-1 |
 | 9 | a config rule that signals during a drop: op_end is sent, and the drop's cells are as before | DEC-441 amendment |
 | 10 | a failed op_start retires the drag and sends op_end; a later drag starts normally | DEC-446 amendment |
 | 11 | a failed unit sends no deferred request: the request fixture records whether a scope is open at each call; no close, op_start or post is recorded while a scope is open, and commit actions run with no scope open (an action that defers runs at once) | DEC-446 item 8, RV-289 F-1 |
@@ -759,8 +760,9 @@ By REV:
 
 Not by REV:
 
-- DEC-009 gains a dated body amendment: a press runs as a unit and is undone
-  on failure (a REV row cannot target a DEC).
+- DEC-009 gains a dated body amendment (a REV row cannot target a DEC): a
+  press's one-shot prelude commits on its own, its target runs as a unit
+  and is undone on failure, and the press itself stays consumed.
 - RSK-003 gains a note that SL-051 retires its residual (ISS-009).
 - RSK-006 gains a note that destroys now retain on failure, and stays open.
 - IMP-040's text (`raise-tab-bars`, `wm.lisp`) is corrected.
@@ -775,7 +777,7 @@ Named residuals, for the acceptance brief:
 |---|---|
 | A persistent fault in a non-message manage step skips the rest of every sequence, logged each time. A follow-up backlog item for step containment is offered. | DEC-447 |
 | A failed op_end send can strand the pointer until a restart. | DEC-446 amendment |
-| An interrupt between two commit actions skips the actions after it; it is logged as `:effect`, and the unit stays committed. | RV-289 F-1 |
+| An interrupt delivered after CALL-ATOMICALLY returns, before CALL-IN-WM records the caller's outcome, reports a failed call although the unit committed. | RV-289 F-1 (below the likely-case threshold) |
 | Config code that catches a failed inner call and goes on keeps that call's partial edit. | DEC-441 amendment |
 | River's input thunks other than a drag's drop are contained but not atomic: a half-done step stays. | DEC-441 amendment |
 | A persistent chrome destroy fault is retried, and reported, on every render. | DEC-448 item 5 |
