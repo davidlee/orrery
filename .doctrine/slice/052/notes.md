@@ -247,6 +247,9 @@
 
 ## Autonomy log
 <!-- one line per envelope decision: phase, what, why, tier (decided / deferred / escalated) -->
+- PHASE-02: ATTACHABLE-WINDOWS (src/wm/wm.lisp) extracted, shared by WINDOW-BY-ID, the `windows` query and WINDOWS-WITH-ATTRIBUTE; touches src/commands/queries.lisp, outside the design's impact table. Why: a third copy of the filter. (decided)
+- PHASE-02: docs/control-socket.md gains a paragraph on `KEY=VALUE`, not in the design's impact table. Why: the user guide said a window argument is an `@id`. (decided)
+- PHASE-02/VT-3: keyword `window-resolver` replaced by `window-argument`. Why: the tests reach the resolver through the shipped window type and never name it. (decided)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

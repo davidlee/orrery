@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a3e2-2c20-7920-a78a-0e54e52eae4d"
+recorded_at = "2026-12-23T17:10:38.368345121Z"
+kind = "friction"
+summary = "memory mem.pattern.control.introspection-is-a-query has a file path for a body"
+detail = "Its body is the literal text /tmp/mem-body.md, so retrieval returns no content. Found during SL-052 PHASE-02."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
