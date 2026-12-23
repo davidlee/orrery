@@ -29,9 +29,9 @@ tell the reader nothing.
 {"kind":"embed","id":"v3hw4h8","text":"  embed \"orrery\"  @v3hw4h8  ×1.2","title":null,"app_id":null,...}
 ```
 
-The user's comparison, `orrery tree` on `@v3hw4h8` (the "orrery" embed's
-home), lists a `run-h` root with seven windows, one in an accordion. That is
-what the picker row for the embed should open onto.
+The user's comparison, `orrery tree` on the same host, prints
+`embed "flakes"  @z74bfj6  ×1.24` and `embed "orrery"  @v3hw4h8  ×1.2`: the
+CLI line names the home; the picker row does not.
 
 ## Fix, proposed
 
@@ -41,8 +41,8 @@ what the picker row for the embed should open onto.
 2. `treeRow` gets an `embed` branch: its own glyph, title the home's name
    (or "no context"), subtitle "embed".
 3. To settle: whether the picker expands an embed's tree inline (its windows,
-   indented under it), so choosing one focuses it. The user's comparison
-   points to yes: the picker is for reaching windows. The query (`tree` on
+   indented under it), so choosing one focuses it. Probably yes: the picker
+   is for reaching windows. The query (`tree` on
    the host) or the client (one `tree` request per embed) could do it; the
    query is simpler for every client. Nested embeds need the cycle guard IDE-024 already
    requires.
