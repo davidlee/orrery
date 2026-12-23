@@ -112,8 +112,17 @@ plan by design; the plan's own review covers them.
 - PHASE-01 · CHR-053 opened: duplicate test helper `focused-after` (t/pending-split.lisp, t/embeds.lisp) seen in the gate log · out of scope · deferred
 - PHASE-01 · design sec-8 places the `post-to-manage` docstring in src/model/mailbox.lisp; it lives in src/session/session.lisp, edited there · line-ref drift, no contract change · decided (flag for audit)
 - PHASE-01 · the drain's `:on-stranded` lambda lost its `(unless (eq phase :stopped))` guard: the drain now runs only in NIL/:requested sequences, so the guard was dead; drain itself untouched · keeps EX-3's "unchanged" in substance · decided (flag for audit)
+- PHASE-02 · t/layers.lisp `*facade-exports*` gains `still-running` (outside sec-8's path list) · `facade-exports-public-api` pins the facade; one-word adjacent change · decided
+- PHASE-02 · docs/session.md documents `:exiting` under scripts/session now; the hook is set only in PHASE-03 · the doc describes the slice's end state; PHASE-03 must land before promotion · decided (flag for audit)
+- PHASE-02 · VT-1/VT-2 red was shown as the old stop crashing the image (it cleared `*wm*` under a live WM thread: NO-APPLICABLE-METHOD on WM-MOTION-HANDOFF NIL), not as a clean assertion failure · the crash is ISS-020's hazard itself; still-running did not exist before · decided (flag for audit)
 
 ## PHASE-01 run (2026-12-23)
 - Worker: capsule-worker (Sonnet), 2 rounds. Round 1 stopped on 4 unit tests pinning the old drain-in-:leaving/:stopped behaviour (sheet STOP rule); ruled and re-briefed. VT-1 shown red against a NIL stub; VT-2 red on old code ("the WM thread is still alive"), green after.
 - Gate (orchestrator run): `just gate` 30084 checks 0 failed, lint 0 warnings; `just integration` 207 tests, 1554 checks, 0 failed, 13.0 s. Unit suite reports "10.5 s, over its 5 s budget" (advisory; exit 0).
 - Gotcha: a hand-run sbcl / `nix develop -c bash` inherits CL_SOURCE_REGISTRY pointing at the main checkout; `just` recipes set it to the workspace.
+
+## PHASE-02 run (2026-12-23)
+- Worker: capsule-worker (Sonnet), 1 round. Added `still-running`, `*stranded-stop-hook*` (NIL; PHASE-03 sets it to `request-process-exit`), helpers `thread-ended-p` and `stranded-stop` in src/session/session.lisp; `*headless-river*` and `with-river-stopped` in t/headless.lisp; VT-1 `a-stop-that-cannot-finish-says-so`, VT-2 `a-stop-whose-join-times-out-keeps-the-wm` (t/shutdown.lisp); control test `a-call-that-finds-the-wm-still-running-replies-failed`. Orchestrator tightened VT-1's log check to the line's text.
+- Gate (orchestrator run): `just gate` 30084 checks 0 failed, lint 0 warnings (unit 10.5 s, advisory); `just integration` 209 tests, 1570 checks, 0 failed, 14.5 s.
+- Note: unit check count varied 30083/30084 between two runs, 0 failed both; pre-existing variance, not investigated.
+- Friction: `just` has no single-test recipe; the worker used a scratch loader with the workspace's CL_SOURCE_REGISTRY.
