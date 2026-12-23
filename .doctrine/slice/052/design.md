@@ -125,7 +125,7 @@ token and no hold.
 | ADR-003 | Descent, the hold release decision and designator parsing are pure. `/proc` and river requests are thin appliers. |
 | ADR-006 | A spawn inside a failing command keeps its process and loses its claim. The window then arrives untagged, which is accepted and documented. |
 | DEC-287 | The claim this slice generalises. It is amended at reconcile: matching may follow adoption, and a match floats the window only when the claim has a box. Its oldest-first matching, lifetime and settle order stay. |
-| DEC-172 | Claim attributes are validated when the claim is made, so adoption never refuses them. |
+| DEC-172 | Claim attributes are validated when the claim is made. A held window's record can still change before release, so a refused merge at release places the window untagged, with a warning. |
 | DEC-178, DEC-119 | The designator reads the last tab-separated field and is parsed server-side by the parameter type. |
 | DEC-100, DEC-193 | The pid is per-window state, transient and not saved in restart state. |
 | DEC-223 | `:match` and the claim callback are documented arguments, not hooks. |

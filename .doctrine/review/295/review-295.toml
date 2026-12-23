@@ -16,14 +16,22 @@ ref   = "SL-052"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Validated claim attributes can still be refused on a held window"
 detail = "sec-01 design.md:122 asserts claim-time validation makes adoption unable to refuse attributes. DEC-453 deliberately makes a held window an adopted, unplaced orphan; attachable-p (src/wm/context.lisp:180-187) admits it, window-by-id (src/wm/wm.lisp:520-524) resolves it, and set-window-attributes can modify its record between hold and token release. E.g. an extension writes 32 distinct valid keys to a held window, then its matched claim brings one more distinct valid key. Both writes are individually valid, but write-window-attributes (wm.lisp:83-88) refuses the merged record under DEC-172. The new claim can therefore be consumed/placed untagged or strand its held window if release retries a merge that cannot fit. Specify conflict behavior explicitly, preserving DEC-172's merge/bounds contract and a finite release path, with a test that modifies a held orphan before token release. If another command is intended to end the hold before editing attributes, that needs an explicit design rule too."
+disposition = "fix-now"
+response = "User chose option A on 2026-12-24. If writing the claim's attributes at release is refused under DEC-172, release warns, places the window untagged and settles the claim. DEC-172's merge contract is unchanged, and release always finishes. Recorded as an amendment to DEC-453. sec-01's DEC-172 row is corrected (run revision 32). sec-04 will state the rule, and sec-07 will carry the test: modify a held orphan before token release, then check it releases on time, untagged, with one warning."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "User chose option A on 2026-12-24. If writing the claim's attributes at release is refused under DEC-172, release warns, places the window untagged and settles the claim. DEC-172's merge contract is unchanged, and release always finishes. Recorded as an amendment to DEC-453. sec-01's DEC-172 row is corrected (run revision 32). sec-04 will state the rule, and sec-07 will carry the test: modify a held orphan before token release, then check it releases on time, untagged, with one warning."
 
 [[finding]]
 id = "F-2"

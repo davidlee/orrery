@@ -8,3 +8,10 @@ The hold timer is a second self-wake mechanism beside the animation ticker (`src
 ## Amendment 2026-12-24 (SL-052 inq-8, user 'agree')
 
 Claim settlement and hold release/retry key on the claim's placement having happened, not on `window-new-p`. A held window is adopted, so its `new-p` is already clear. The current `settle-adopted-claims` (`src/wm/claims.lisp:132-144`) would settle a bound claim before late placement, and a failed late placement could then not be retried. A token hold ends at the earlier of the claim's deadline and the token TTL (DEC-458).
+
+
+## Amendment 2026-12-24 (SL-052 drafting, RV-295 F-1; user 'yes')
+
+A held window is an orphan, so `@ID` can edit its attributes before release. If writing the claim's attributes at release is refused under DEC-172's bounds, release reports a warning, places the window untagged and settles the claim. ADR-006's rollback already accepts this degradation, and release always finishes. DEC-172's merge contract is unchanged.
+
+The hold timer calls `send-manage-request`, which moves with its helper `send` from `orrery.session` down to `orrery.wm`. The WM layer already owns the gate, the display and `send-manage-dirty`. No wake slot is added. The stranded-stop fixture's `encapsulate` follows the function.

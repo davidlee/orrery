@@ -167,6 +167,14 @@
   needing placement: a `greet-window` failure after direct placement
   (`src/wm/wm.lisp:597-603`) leaves the window new and must not settle it.
 
+## Drafting rulings
+
+- RV-295 F-1 (user, 2026-12-24, "yes"): a refused attribute merge at release
+  warns, places the window untagged and settles the claim (DEC-453 amended).
+- Layering (user, same reply; advisor's proposal): `send-manage-request` and
+  `send` move from `orrery.session` to `orrery.wm`; the hold timer calls it;
+  the stranded-stop fixture's encapsulate follows (DEC-453 amended).
+
 ## Evidence gathered in design
 
 - Activation timing: Emacs (local build) copies `XDG_ACTIVATION_TOKEN` from
