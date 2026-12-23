@@ -7,10 +7,10 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 
 ## Overview
 
-Nine phases, bottom up: the pure pieces first, then the claim, then holds,
+Ten phases, bottom up: the pure pieces first, then the claim, then holds,
 then the river seam that feeds them, then `spawn`, which only composes what
 exists. River tests come once everything they exercise is in place. The
-user's acceptance closes the slice after promote.
+user's acceptance closes the slice, in its own phase after promote.
 
 ```text
 01 pid + descent ──────────────┐
@@ -21,7 +21,8 @@ user's acceptance closes the slice after promote.
 06 restart projection          │
 07 spawn ◀─────────────────────┘ (needs 01, 03, 05; 06 before, so a spawn's
 08 river tests                       hold never leaks into the image)
-09 close-out, VH after promote
+09 close-out before promote
+10 after promote: running-build probe, config, VH
 ```
 
 The river fork side of sec-02 (protocol, `ActivationManager.zig`, token
@@ -56,6 +57,18 @@ own test as its entry evidence.
   sec-07's ordering question.
 - **PHASE-08, river tests**, after the whole mechanism exists. STD-005:
   only what a unit test cannot show.
+
+- **Every phase ends with gate and integration green.** Integration takes
+  about 15 s, and several phases touch code only it exercises
+  (`process-alive-p`, CONNECT's binding, new ASDF components). RV-299 F-1.
+- **PHASE-10 is separate** because promote does not change the running
+  image: the config must not use `spawn`'s keywords until a probe shows the
+  live session carries SL-052 (RV-299 F-12; SL-050 PHASE-05/EN-2's pattern).
+  PHASE-09's former EX-3, VH-1, VH-2 and VA-1 moved there; their PHASE-09
+  ids are not reused.
+- **PHASE-04 stays one phase.** RV-299 judged it large but cohesive. If it
+  runs long, `send-manage-request`'s move (EX-6) and the pure
+  `hold-outcome` (EX-3) can each land green first, within the phase.
 
 ## Plan-time findings
 

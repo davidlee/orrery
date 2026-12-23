@@ -280,7 +280,7 @@ source = { section = "sec-01", heading = "In scope" }
 quote = '''
 - Migrating `config/projects.lisp:329`, which finds a zmx window with `jq`
   over titles, to finding it by attribute with `windows-with-attribute`.'''
-satisfied_by = ["PHASE-09/EX-3", "PHASE-02/EX-4"]
+satisfied_by = ["PHASE-10/EX-1", "PHASE-02/EX-4"]
 how = "config migration finds the window with WINDOWS-WITH-ATTRIBUTE"
 verdict = "proportionate"
 
@@ -524,7 +524,7 @@ ASM-007 records
 why this does not lose a spawn's token in practice. Clients that honour a
 token send it only after their window has mapped, and river maps a window only
 after a manage sequence has created its object.'''
-satisfied_by = ["PHASE-09/EX-3"]
+satisfied_by = ["PHASE-10/EX-1"]
 how = "witness for ASM-007 is the real-client acceptance (VH-1); EVD-004 disputes it for foot"
 verdict = "deferred"
 note = "river fork: delivered at activation-3; held until the Emacs witness at PHASE-09/VH-1; plan-time probe EVD-004"
@@ -1452,6 +1452,8 @@ no `hold-app-ids` or names W's app id among them. River sends a window's
 app id before the manage sequence that announces it (`river/Window.zig:540-546`),
 so the hint is readable at adoption. The hint only narrows which windows are
 held. It never changes which window the claim's predicate or token accepts.'''
+needs = ["C-100"]
+gated_by = ["PHASE-04/EN-1"]
 satisfied_by = ["PHASE-04/EX-1"]
 how = "holding-claim definition"
 verdict = "proportionate"
@@ -1679,6 +1681,8 @@ source = { section = "sec-04", heading = "The release decision (pure)" }
 quote = '''
 - `(:claim claim)` admits the window as an adoption match does (below), then
   removes the entry.'''
+needs = ["C-132"]
+gated_by = ["PHASE-04/EN-1"]
 satisfied_by = ["PHASE-04/EX-3"]
 how = "(:claim c) admits then removes the entry"
 verdict = "proportionate"
@@ -1739,9 +1743,10 @@ for each new, open window:
   unless held:             clear minimise-requested
   clear new mark
 finally: settle-adopted-claims'''
+gated_by = ["PHASE-04/EN-1"]
 satisfied_by = ["PHASE-04/EX-4"]
 how = "adopt-new-windows order"
-needs = ["C-123", "C-110"]
+needs = ["C-123", "C-110", "C-132"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1891,6 +1896,7 @@ source = { section = "sec-04", heading = "The wake" }
 quote = '''
 The timer only asks for a manage sequence. Every decision stays on the WM
 thread (ADR-002) and in `hold-outcome` (ADR-003).'''
+needs = ["C-142"]
 satisfied_by = ["PHASE-04/EX-5"]
 how = "timer only calls SEND-MANAGE-REQUEST"
 verdict = "proportionate"
@@ -1976,6 +1982,8 @@ quote = '''
   attribute designator can reach it, and a command can attach it. An attach
   makes the next decision `:drop`. An unbound claim stays unmatched and may
   still match another window.'''
+needs = ["C-242", "C-246"]
+gated_by = ["PHASE-04/EN-3"]
 satisfied_by = ["PHASE-04/EX-8", "PHASE-04/EX-3"]
 how = "held window is an orphan reachable by @ID and attribute; attach gives :drop"
 verdict = "proportionate"
@@ -2108,7 +2116,7 @@ quote = '''
 Unit tests through `t/fixtures/wm.lisp`'s `arriving-window` and
 `adopt-windows` helpers, with a recording placement collaborator where the
 order matters:'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-4"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-4", "PHASE-03/EX-6"]
 how = "tests run through the WM fixtures with a recording placement collaborator"
 verdict = "proportionate"
 
@@ -3208,7 +3216,7 @@ quote = '''
 ...
 (let ((window (first (windows-with-attribute "zmx" name))))
   (if window (focus-window window) (spawn (zmx-attach name) ...)))'''
-satisfied_by = ["PHASE-09/EX-3", "PHASE-02/EX-4"]
+satisfied_by = ["PHASE-10/EX-1", "PHASE-02/EX-4"]
 how = "config spawns with :attributes and finds with WINDOWS-WITH-ATTRIBUTE"
 verdict = "proportionate"
 
@@ -3221,7 +3229,7 @@ quote = '''
 the build is promoted. Sessions attached before then are untagged until they
 are attached again. The three `emacs-mode` bindings are written the same way,
 in the user's config, after promote.'''
-satisfied_by = ["PHASE-09/EX-3"]
+satisfied_by = ["PHASE-10/EX-1"]
 how = "config lands after promote; emacs-mode bindings written the same way"
 verdict = "proportionate"
 
@@ -3442,6 +3450,8 @@ quote = '''
    mapped. Expect exactly one tag and one placement, in the spawn's context,
    with no focus taken (the context is no longer current), and no protocol
    error.'''
+needs = ["C-263", "C-265", "C-269", "C-204", "C-206", "C-119", "C-121"]
+gated_by = ["PHASE-08/EN-1", "PHASE-08/EN-2"]
 satisfied_by = ["PHASE-08/EX-2"]
 how = "river test 1"
 verdict = "proportionate"
@@ -3457,6 +3467,8 @@ quote = '''
    end-to-end witness of `uiop:process-info-pid`, river's `unreliable_pid`,
    `/proc` and the default predicate together. Then, with a token claim still
    pending, start an unrelated client that never activates, so it is held.'''
+needs = ["C-263", "C-204", "C-206", "C-131", "C-139"]
+gated_by = ["PHASE-08/EN-1", "PHASE-08/EN-2"]
 satisfied_by = ["PHASE-08/EX-3"]
 how = "river test 2 foot path and held unrelated client"
 verdict = "proportionate"
@@ -3472,6 +3484,8 @@ From the moment it is held, nothing else runs: no command, no other
    negative control with the hold timer disabled must fail, which shows the
    release came from the hold's own wake and not from some other manage
    sequence.'''
+needs = ["C-131", "C-139"]
+gated_by = ["PHASE-08/EN-1"]
 satisfied_by = ["PHASE-08/EX-3"]
 how = "passive observation; negative control"
 verdict = "proportionate"
@@ -3484,7 +3498,7 @@ source = { section = "sec-07", heading = "Tests by layer" }
 quote = '''
 Which client drives test 1 (one whose activation can be gated) is settled at
 plan time: a small test client if foot cannot be gated.'''
-satisfied_by = ["PHASE-08/EX-1"]
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-5"]
 how = "plan-time choice: in-process Lisp client (plan.md)"
 verdict = "proportionate"
 note = "settled at plan time"
@@ -3525,7 +3539,7 @@ quote = '''
 bindings (`Super+e d/f/g`) in the user's config spawn tagged Emacs frames that
 are then found by tag, and `go-to-zmx-session` finds its window by attribute
 (`windows-with-attribute`) instead of `jq`.'''
-satisfied_by = ["PHASE-09/EX-3"]
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-2"]
 how = "VH-1 and VH-2 acceptance"
 verdict = "proportionate"
 note = "user acts after promote; PHASE-09/EN-1"
@@ -3537,7 +3551,7 @@ source = { section = "sec-07", heading = "Assumption to validate" }
 quote = '''
 ASM-007 (clients that honour a token send it only after mapping) stays held
 until a real client is seen doing it.'''
-satisfied_by = ["PHASE-09/EX-3"]
+satisfied_by = ["PHASE-10/EX-1"]
 how = "held until the Emacs witness (VH-1)"
 verdict = "deferred"
 note = "ASM-007 held; real-client witness at PHASE-09/VH-1; EVD-004 shows foot activates before its first configure"
@@ -3552,7 +3566,7 @@ frame from `emacsclient -c`, spawned with attributes and no `:match`, tagged
 through the token path. Its pid is the daemon's, which the spawn did not
 start, and there is no `:match`, so only the token can have tagged it. The
 frame's being tagged is the witness.'''
-satisfied_by = ["PHASE-09/EX-3"]
+satisfied_by = ["PHASE-10/EX-1"]
 how = "VH-1: Emacs frame from emacsclient -c, attributes, no :match, tagged"
 verdict = "proportionate"
 
@@ -3971,16 +3985,16 @@ criterion = "PHASE-08/VA-1"
 proves = []
 
 [[proof]]
-criterion = "PHASE-09/VH-1"
-proves = ["PHASE-09/EX-3"]
+criterion = "PHASE-10/VH-1"
+proves = ["PHASE-10/EX-1"]
 
 [[proof]]
-criterion = "PHASE-09/VH-2"
-proves = ["PHASE-09/EX-3"]
+criterion = "PHASE-10/VH-2"
+proves = ["PHASE-10/EX-1"]
 
 [[proof]]
-criterion = "PHASE-09/VA-1"
-proves = ["PHASE-09/EX-3"]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-2", "PHASE-10/EX-1"]
 
 [[proof]]
 criterion = "PHASE-04/VT-6"
@@ -4002,8 +4016,8 @@ quote = '''
 extended where one idea needs one new helper
 (STD-003): a recording river collaborator for `add_token` and proposals, a
 recorded activation, a parent-lookup table, a fixed id generator.'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-07/EX-3"]
-how = "split from C-263: parent-lookup table (PHASE-01/VT-1), recorded activation (PHASE-05/VT-1), recording river collaborator and fixed id generator (PHASE-05/VT-4, PHASE-07/VT-2); each one helper in t/fixtures/ (STD-003)"
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-3", "PHASE-07/EX-6"]
+how = "split from C-263: parent-lookup table (PHASE-01/EX-6), recording river collaborator and recorded activation (PHASE-05/EX-3), SCRIPTED-GENERATOR reused for repeated ids (PHASE-05/EX-3), launcher fixture (PHASE-07/EX-6); each one helper in t/fixtures/ (STD-003)"
 needs = []
 verdict = "proportionate"
 note = "split from C-263, whose fork half stays deferred"
@@ -4020,3 +4034,23 @@ basis = "RV-300 F-11; precedent: src/wm/wm.lisp define-owned-slots (axis-binding
 phase = "plan"
 retires = false
 successor = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-6"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-5"]
