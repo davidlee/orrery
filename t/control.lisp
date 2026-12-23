@@ -475,6 +475,32 @@
          (is (search "\"err\":\"failed\"" (encode-reply reply))))
     (sb-int:unencapsulate 'call-in-wm 'still-running)))
 
+(define-condition not-an-error (serious-condition) ()
+  (:report "orrery test: a serious condition that is not an error"))
+
+(test a-socket-call-failing-with-a-serious-condition-replies-failed
+  ;; DEC-444 item 2: the socket answers failed for any serious condition, not
+  ;; only an ERROR. The call fails once, on the WM thread, and is reported once;
+  ;; the caller's failed reply is its outcome, not a second report.
+  (let ((table (table-of (command-entry 'not-erroring (lambda () (error 'not-an-error)))
+                         (command-entry 'fine (constantly nil))))
+        (reports '()))
+    (with-saved-values (*report-contained*)
+      ;; The global value: the WM thread reports through it, not through a
+      ;; binding of this thread.
+      (setf *report-contained* (lambda (kind what condition frames)
+                                 (declare (ignore frames))
+                                 (push (list kind what (type-of condition)) reports)))
+      (with-running-wm ((make-test-wm))
+        (with-control-socket (server :table table)
+          (let ((reply (exchange server (request-line "not-erroring"))))
+            (is (equal "failed" (err-of reply)) "the reply was ~S" reply)
+            (is (search "not an error" (gethash "message" reply))
+                "the reply does not carry the report: ~S" reply))
+          (is (succeeded-p (exchange server (request-line "fine")))
+              "the next call was not served"))))
+    (is (equal '((:contained "a call into the WM thread" not-an-error)) reports))))
+
 (test snake-case-turns-hyphens-into-underscores
   (is (string= "app_id" (snake-case 'app-id)))
   (is (string= "id" (snake-case 'id))))

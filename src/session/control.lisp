@@ -40,7 +40,7 @@ the threads of all its subscribers together.")
   "Call FUNCTION on the WM thread, which has TIMEOUT seconds to start it, and
 answer what REPLY, called here, makes of its value. When the call does not return
 one, answer an error reply: not-running, no-answer, or failed for a call that
-signalled an error or left without returning."
+signalled a serious condition or left without returning."
   (handler-case (call-in-wm function :timeout timeout)
     ;; Outside the handlers: a fault in REPLY is not the call's, so it is not
     ;; failed (the serving loop's internal).
@@ -49,8 +49,8 @@ signalled an error or left without returning."
       (error-reply "not-running" (princ-to-string condition)))
     (no-answer (condition)
       (error-reply "no-answer" (princ-to-string condition)))
-    ((or call-unwound error) (condition)
-      (error-reply "failed" (princ-to-string condition)))))
+    ((or call-unwound serious-condition) (condition)
+      (error-reply "failed" (condition-report condition)))))
 
 (defun answer (request provider &key (call-timeout *call-timeout*))
   "The reply line to REQUEST, what PARSE-REQUEST answers for a request line other

@@ -5,14 +5,6 @@
 ;;; configures a port, so Emacs can attach even if what follows hangs
 ;;; (QUE-001); the init file is where a user sets the style and keymaps.
 
-(defun call-reporting-failure (what function)
-  "Call FUNCTION and answer its value. A serious condition it signals is
-reported on *ERROR-OUTPUT* as WHAT failing, not signalled, and NIL answered:
-the session goes on without it."
-  (handler-case (funcall function)
-    (serious-condition (condition)
-      (format *error-output* "~&orrery: ~A failed: ~A~%" what condition))))
-
 (defun slynk-port (value)
   "The port VALUE, ORRERY_SLYNK_PORT's value, configures for slynk, or NIL when
 VALUE is unset or empty. Signal an error if VALUE is not a TCP port number."
@@ -26,7 +18,7 @@ VALUE is unset or empty. Signal an error if VALUE is not a TCP port number."
   "Start slynk on localhost at the port PORT-VALUE configures, if any, loading
 it from ASD, the user's SLY install, so its version matches the Emacs side. A
 failure is reported, not signalled."
-  (call-reporting-failure
+  (call-contained
    "starting slynk"
    (lambda ()
      (let ((port (slynk-port port-value)))
@@ -47,15 +39,15 @@ has stopped."
       (post-to-manage wm (lambda () (setf (wm-config-loaded wm) loaded))))))
 
 (defun load-init-file (&optional (path (init-file)))
-  "Load PATH, if it exists, in CL-USER. A failure in it is reported on
-*ERROR-OUTPUT*, not signalled: the forms before it have run, and the session
+  "Load PATH, if it exists, in CL-USER. A failure in it is reported (CALL-CONTAINED: the
+sink, the error log and stderr), not signalled: the forms before it have run, and the session
 goes on without the rest. A load that completes is recorded in the running WM,
 if any (RECORD-INIT-FILE-LOAD); one that fails is not."
   (when (probe-file path)
-    (when (call-reporting-failure (uiop:native-namestring path)
-                                  (lambda ()
-                                    (let ((*package* (find-package '#:cl-user)))
-                                      (load path))))
+    (when (call-contained (uiop:native-namestring path)
+                          (lambda ()
+                            (let ((*package* (find-package '#:cl-user)))
+                              (load path))))
       (record-init-file-load *wm*))))
 
 (defun start-restored (path session &key (display (uiop:getenv "WAYLAND_DISPLAY"))
@@ -165,8 +157,8 @@ a request that arrives in or after it does nothing."
   (multiple-value-bind (path session) (restart-store)
     (multiple-value-bind (wm saver)
         (start-restored path session :on-ready (announce-managing *error-output*))
-      (let ((server (call-reporting-failure "starting the control socket"
-                                            #'start-control-socket)))
+      (let ((server (call-contained "starting the control socket"
+                                       #'start-control-socket)))
         (install-process-exit wm)
         (sb-sys:without-interrupts
           (unwind-protect

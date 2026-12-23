@@ -395,7 +395,7 @@ nothing."
 
 (defun leave-for-stop (wm)
   "Return every live seat to root and send the eat cancel each needs. An
-error in either is reported as a warning, never passed on: the stop goes ahead
+failure in either is reported to the sink, never passed on: the stop goes ahead
 whatever fails. Then request the sequence that stops, and only after the
 send, mark WM :LEAVING. A failed send leaves WM :REQUESTED, and MANAGE's
 re-request of the stop asks again."

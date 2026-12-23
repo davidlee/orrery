@@ -174,6 +174,29 @@ fail, as for REQUESTS-SENT. The cursor theme is THEME-MANAGE-RUNS-WITH's."
   "The calls of CALLS recorded under KEYWORD."
   (remove-if-not (lambda (call) (eq keyword (first call))) calls))
 
+(defun call-recording-reports (thunk describe)
+  "Call THUNK with the containment sink recording: (values THUNK's value, the
+reports), each DESCRIBE's answer for (KIND WHAT CONDITION FRAMES), oldest first."
+  (let ((reports '()))
+    (let ((*report-contained* (lambda (&rest report)
+                                (push (apply describe report) reports))))
+      (values (funcall thunk) (nreverse reports)))))
+
+(defun contained-reports (thunk)
+  "As CALL-RECORDING-REPORTS, each report (KIND WHAT CONDITION-TYPE FRAMES)."
+  (call-recording-reports thunk
+                          (lambda (kind what condition frames)
+                            (list kind what (type-of condition) frames))))
+
+(defun reported-text (thunk)
+  "The text of each failure THUNK's containment points report, oldest first:
+the step and the condition's report, as the stderr line gives them."
+  (nth-value 1 (call-recording-reports
+                thunk
+                (lambda (kind what condition frames)
+                  (declare (ignore kind frames))
+                  (format nil "~A failed: ~A" what (condition-report condition))))))
+
 (defun contained-in (calls)
   "The failures CALLS, as REQUESTS-SENT records them, say a containment point
 stopped: (WHAT CONDITION-TYPE) for each, in order."

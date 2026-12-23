@@ -359,11 +359,17 @@ first, FUNCTION is abandoned: it never runs, and the caller gets an error."
                   (lambda ()
                     (when (claim :running)
                       (unwind-protect
-                           (setf outcome (handler-case (cons :values (multiple-value-list (funcall function)))
-                                           ;; Not only ERROR: stack exhaustion too.
-                                           ;; Skipped on the WM thread, it would
-                                           ;; leave the caller waiting forever.
-                                           (serious-condition (condition) (cons :error condition))))
+                           ;; Any serious condition, stack exhaustion too: left
+                           ;; to skip-event on the WM thread, it would leave the
+                           ;; caller waiting forever. Reported here, once; the
+                           ;; caller gets it as its outcome, not a second report.
+                           (setf outcome (call-contained
+                                          "a call into the WM thread"
+                                          (lambda ()
+                                            (cons :values (multiple-value-list
+                                                           (funcall function))))
+                                          :on-failure (lambda (condition)
+                                                        (cons :error condition))))
                         ;; FUNCALL left without returning or signalling: a
                         ;; restart, say. An outcome already set stands.
                         (unless outcome

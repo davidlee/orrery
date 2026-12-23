@@ -17,20 +17,6 @@
   (sb-thread:with-mutex ((mailbox-lock mailbox))
     (nreverse (shiftf (mailbox-messages mailbox) '()))))
 
-(defun warn-contained (thunk)
-  "Call THUNK, reporting an error it signals as a warning: the mailbox's work,
-or a step that must not fail its caller."
-  (handler-case (funcall thunk)
-    (error (condition)
-      (warn "orrery: ~S failed: ~A" thunk condition))))
-
-(defun run-contained (thunks)
-  "Call each of THUNKS in order: the mailbox's work, or steps that must not
-fail their caller. An error in one is reported as a warning and the rest still
-run."
-  (dolist (thunk thunks)
-    (warn-contained thunk)))
-
 (defun take-oldest (mailbox)
   "Remove and return the oldest posted message, or NIL when none is queued."
   (sb-thread:with-mutex ((mailbox-lock mailbox))

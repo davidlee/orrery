@@ -9,27 +9,28 @@
     (is (equal '(1 2) (take-all box)))
     (is (null (take-all box)))))
 
-(test run-contained-continues-after-error
-  ;; An error in one item is reported as a warning and the rest still run
-  ;; (DEC-009): the WM thread must not lose the later work.
-  (let ((ran '())
-        (warnings '()))
-    (flet ((record (item) (push item ran)))
-      (handler-bind ((warning (lambda (condition)
-                                (push condition warnings)
-                                (muffle-warning condition))))
-        (run-contained
-         (list (lambda () (record :one))
-               (lambda () (error "boom"))
-               (lambda () (record :three))))))
-    ;; the earlier and later items ran, in order; the failing one did not stop them
-    (is (equal '(:one :three) (reverse ran)))
-    ;; exactly one warning, and it names the condition
-    (is (= 1 (length warnings)))
-    (is (search "boom" (princ-to-string (first warnings))))
-    ;; it reads "<thunk> failed: boom": the thunks are not only mailbox messages
-    (is (search "failed: boom" (princ-to-string (first warnings))))
-    (is (not (search "mailbox" (princ-to-string (first warnings)))))))
+(test run-contained-continues-after-a-serious-condition
+  ;; A failure in one item is reported once to the sink and the rest still
+  ;; run (DEC-009): the WM thread must not lose the later work. An interrupt
+  ;; is stopped like an error (C-83).
+  (dolist (signal (list (lambda () (error "boom"))
+                        (lambda () (error 'sb-sys:interactive-interrupt))))
+    (let ((ran '()))
+      (multiple-value-bind (value reports)
+          (contained-reports
+           (lambda ()
+             (run-contained
+              (list (lambda () (push :one ran))
+                    signal
+                    (lambda () (push :three ran))))))
+        (declare (ignore value))
+        ;; the earlier and later items ran, in order
+        (is (equal '(:one :three) (reverse ran)))
+        ;; exactly one report, of the failing item, and the thunks are not
+        ;; only mailbox messages
+        (is (= 1 (length reports)))
+        (is (eq :contained (first (first reports))))
+        (is (not (search "mailbox" (second (first reports)))))))))
 
 (test concurrent-posts-are-not-lost
   (let ((box (make-mailbox)))
@@ -224,14 +225,6 @@ an error on its Nth call. Return the count, and the error that escaped or NIL."
 
 ;;; CALL-CONTAINED: the one containment point (DEC-444). It stops any serious
 ;;; condition, and reports it once to the sink, after the unwind.
-
-(defun contained-reports (thunk)
-  "Call THUNK with the containment sink recording: (values THUNK's value, the
-reports), each (KIND WHAT CONDITION-TYPE FRAMES), oldest first."
-  (let ((reports '()))
-    (let ((*report-contained* (lambda (kind what condition frames)
-                                (push (list kind what (type-of condition) frames) reports))))
-      (values (funcall thunk) (nreverse reports)))))
 
 (test call-contained-returns-what-the-thunk-returns-and-reports-nothing
   (multiple-value-bind (values reports)

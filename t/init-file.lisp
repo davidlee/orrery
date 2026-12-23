@@ -38,6 +38,15 @@
     (is (search "a broken init file" report)
         "the report does not name the error: ~S" report)))
 
+(test init-file-failure-is-reported-once-to-the-sink
+  (let ((reports (nth-value 1 (contained-reports
+                               (lambda ()
+                                 (call-with-init-file "(error \"a broken init file\")"
+                                                      #'load-init-file-reporting))))))
+    (is (= 1 (length reports)) "reports: ~S" reports)
+    (is (eq :contained (first (first reports))))
+    (is (eq 'simple-error (third (first reports))))))
+
 (test missing-init-file-is-ignored
   (is (string= "" (load-init-file-reporting #p"/nonexistent/orrery/init.lisp"))))
 

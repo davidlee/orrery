@@ -4,7 +4,7 @@
 ;;;; replays the IMP-005 live check: it sets the global debugger hook from a
 ;;;; thread that is not the WM's, as slynk does when Emacs connects, to one
 ;;;; that ends the process. Then work on the WM thread exhausts the stack. The
-;;;; WM thread must skip it with its own hook and answer the next call.
+;;;; WM thread must contain it and answer the next call.
 
 (with-open-file (stream (uiop:getenv "ORRERY_TEST_MARKER") :direction :output)
   (princ (if orrery:*wm* "running" "not running") stream)
@@ -18,9 +18,6 @@
     (orrery.model:post (orrery.session::wm-mailbox orrery:*wm*)
                        (lambda () (recurse 0)))
     (orrery:refresh)
-    ;; A call taken with the overflowing work is skipped with it (ISS-009).
-    (princ (dotimes (try 6)
-             (handler-case
-                 (return (orrery:call-in-wm (lambda () " survived-overflow")))
-               (orrery.session:no-answer ())))
-           stream)))
+    ;; The drain contains the overflow: one message is lost, and this call is
+    ;; answered (ISS-009).
+    (princ (orrery:call-in-wm (lambda () " survived-overflow")) stream)))

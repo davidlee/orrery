@@ -37,7 +37,9 @@
       (is (search "boom" (princ-to-string condition))
           "the condition ~S does not mention boom" condition)
       (is (eq :alive (in-wm :alive))
-          "the WM did not answer call-in-wm after the error"))))
+          "the WM did not answer call-in-wm after the error")
+      (is (= 1 (length (contained-errors)))
+          "the failed call was not logged once: ~S" (contained-errors)))))
 
 (test call-in-wm-resignals-stack-exhaustion
   ;; Not an ERROR: before IMP-005's live check it escaped CALL-IN-WM's handler,
@@ -50,7 +52,9 @@
           "call-in-wm did not signal the stack exhaustion in the caller")
       (is (eq :alive (in-wm :alive))
           "the WM did not answer call-in-wm after the stack exhaustion")
-      (is (null (skipped-errors)) "the WM thread skipped ~S" (skipped-errors)))))
+      (is (null (skipped-errors)) "the WM thread skipped ~S" (skipped-errors))
+      (is (= 1 (length (contained-errors)))
+          "the failed call was not logged once: ~S" (contained-errors)))))
 
 (test recording-command-records-seat
   (with-session ()
@@ -241,7 +245,9 @@ takes effect without waiting on the mailbox."
         (is-true (await-recorded 1)
                  "the press after the failing command recorded ~S" (recorded-seats))
         (is (eq :alive (in-wm :alive))
-            "the WM did not answer after the failing command")))))
+            "the WM did not answer after the failing command")
+        (is (= 1 (length (contained-errors)))
+            "the failing command was not logged once: ~S" (contained-errors))))))
 
 (test shift-binding-fires
   (with-saved-root-keymap

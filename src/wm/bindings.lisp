@@ -105,18 +105,15 @@ every seat's bindings; there are few, so no reverse table is kept."
 
 (defun press-work (wm seat designator)
   "Work for a press of DESIGNATOR on SEAT of WM: a thunk that runs the target it
-has now in the seat's LIVE-KEYMAP, or NIL when it has none. A target that signals
-an error is reported as a warning naming its designator and target, and does
-not escape the thunk: one broken binding must not take the mailbox worker down
-with it (IMP-012). Only ERROR is caught, as in RUN-CONTAINED: a
-storage-condition is a spent heap, not a broken binding."
+has now in the seat's LIVE-KEYMAP, or NIL when it has none. A target that
+signals a serious condition is stopped and reported once (CALL-CONTAINED),
+naming its designator and target, and does not escape the thunk: one broken
+binding must not take the mailbox worker down with it (IMP-012)."
   (let ((target (keymap-lookup (live-keymap wm seat) designator)))
     (when target
       (lambda ()
-        (handler-case (run-target seat target designator)
-          (error (condition)
-            (warn "orrery: ~S is bound to ~S, which failed: ~A"
-                  (key-string designator) target condition)))))))
+        (call-contained (format nil "~A is bound to ~S" (key-string designator) target)
+                        (lambda () (run-target seat target designator)))))))
 
 (defun press-binding (wm proxy)
   "The PRESS-WORK of a press of PROXY, a key's or a button's binding object, or
@@ -201,7 +198,7 @@ send nothing, once. A NIL theme sends nothing: river keeps what it has."
   "Send the eat cancel for each live seat of WM that has eating armed, through
 APPLY-XKB-STATE, which clears EATING-P before it sends: so a caller must not
 clear it first, and a failed send is not tried again. Each seat is contained
-on its own (RUN-CONTAINED): a failed send is reported as a warning, and every
+on its own (RUN-CONTAINED): a failed send is reported to the sink, and every
 other armed seat still gets its cancel."
   (run-contained
    (mapcar (lambda (seat)

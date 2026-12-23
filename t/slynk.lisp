@@ -33,3 +33,11 @@
       (let ((report (start-slynk-reporting :port-value port :asd (pathname asd))))
         (is (search "slynk" report)
             "port ~S: the report does not name slynk: ~S" port report)))))
+
+(test slynk-failure-is-reported-once-to-the-sink
+  (let ((reports (nth-value 1 (contained-reports
+                               (lambda ()
+                                 (start-slynk-reporting :port-value "4008"
+                                                        :asd #p"/nonexistent/slynk.asd"))))))
+    (is (= 1 (length reports)) "reports: ~S" reports)
+    (is (equal '(:contained "starting slynk") (subseq (first reports) 0 2)))))

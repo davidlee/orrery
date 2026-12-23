@@ -259,29 +259,29 @@ FORM, once the seat has focused each of FOCUSED in order."
         "an unbound proxy posted work")))
 
 (test a-press-runs-a-call-with-its-arguments
-  "IMP-019. The failing command's warning carries what it was called with."
+  "IMP-019. The failing command's report carries what it was called with."
   (let* ((*root-keymap* (test-keymap "Super+x" '(failing-call tabbed 1)))
          (proxy (fresh-binding-proxy))
          (wm (make-test-wm :seats (list (seat-holding "Super+x" proxy))))
-         (texts (warnings-from (lambda () (run-press wm proxy)))))
-    (is (= 1 (length texts)) "expected one warning, got ~S" texts)
+         (texts (reported-text (lambda () (run-press wm proxy)))))
+    (is (= 1 (length texts)) "expected one report, got ~S" texts)
     (is (search "(FAILING-CALL TABBED 1)" (first texts))
-        "the warning does not show the call: ~S" texts)
+        "the report does not show the call: ~S" texts)
     (is (search "called with TABBED, 1, NIL" (first texts))
         "the command got other arguments: ~S" texts)))
 
-(test a-failing-command-warns-with-its-key-and-target
-  "IMP-012: one broken binding reports itself and stops there. The warning
+(test a-failing-command-reports-with-its-key-and-target
+  "IMP-012: one broken binding reports itself and stops there. The report
 names the key and the target, and the press does not escape its thunk."
   (let* ((*root-keymap* (test-keymap "Super+x" 'failing-command))
          (proxy (fresh-binding-proxy))
          (seat (seat-holding "Super+x" proxy))
          (wm (make-test-wm :seats (list seat)))
-         (texts (warnings-from (lambda () (run-press wm proxy)))))
-    (is (= 1 (length texts)) "expected one warning, got ~S" texts)
-    (is (search "Super+x" (first texts)) "the warning does not name the key: ~S" texts)
+         (texts (reported-text (lambda () (run-press wm proxy)))))
+    (is (= 1 (length texts)) "expected one report, got ~S" texts)
+    (is (search "Super+x" (first texts)) "the report does not name the key: ~S" texts)
     (is (search "FAILING-COMMAND" (first texts))
-        "the warning does not name the target: ~S" texts)
+        "the report does not name the target: ~S" texts)
     (is (eq '*root-keymap* (seat-keymap seat)) "the failing press left a mode")))
 
 ;;; Wheels (IMP-064): the two directions of an axis share one river binding, and
@@ -690,7 +690,7 @@ esac")
       (setf (seat-watched seat) *super*)
       (post (wm-mailbox wm) (lambda () (modifiers-changed seat 0)))
       (post (wm-mailbox wm) (press-binding wm proxy))
-      (is (null (warnings-from (lambda () (run-contained (take-all (wm-mailbox wm)))))))
+      (is (null (reported-text (lambda () (run-contained (take-all (wm-mailbox wm)))))))
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
       (is (eq 'b (seat-focus seat *bare-cell*))
@@ -1425,16 +1425,16 @@ the sequences, inside WITH-MANAGE-CONFIG."
       (is (seat-eating-p gone) "a removed seat was cancelled")
       ;; a second call has nothing left to cancel
       (is (null (requests-sent *xkb-requests* (lambda () (cancel-eating wm))))))
-    ;; a failed send on one seat is contained: a warning, and the next armed seat
+    ;; a failed send on one seat is contained: reported, and the next armed seat
     ;; still gets its cancel; neither is tried again
     (let* ((failing (armed-seat))
            (next (armed-seat))
            (wm (make-test-wm :seats (list failing next)))
            (sent (requests-sent *xkb-requests* (lambda () (cancel-eating wm))
                                 :signals '((:cancel-eaten 1)))))
-      (is (equal '(:cancel-eaten :warning :cancel-eaten) (kinds sent)))
+      (is (equal '(:cancel-eaten :contained :cancel-eaten) (kinds sent)))
       (is (equal (list (seat-xkb-seat failing) (seat-xkb-seat next))
-                 (mapcar #'second (remove :warning sent :key #'first))))
+                 (mapcar #'second (remove :contained sent :key #'first))))
       (is (notany #'seat-eating-p (list failing next)))
       (is (null (requests-sent *xkb-requests* (lambda () (cancel-eating wm))))))))
 
@@ -1512,7 +1512,7 @@ the sequences, inside WITH-MANAGE-CONFIG."
         (is (eq :stopped (wm-stopping wm)))))))
 
 (test contained-stop-failure
-  ;; (a) the cancel fails: a warning, still :leaving, the ordinary steps still run
+  ;; (a) the cancel fails: reported, still :leaving, the ordinary steps still run
   ;; (reconcile-bindings makes the seat's root key), and the failed cancel is not
   ;; tried again
   (with-test-root ((test-keymap "Super+x" 'focus-next))
@@ -1520,7 +1520,7 @@ the sequences, inside WITH-MANAGE-CONFIG."
            (seat (armed-seat))
            (wm (make-test-wm :seats (list seat))))
       (post-end-session wm)
-      (is (equal '(:cancel-eaten :warning :manage-dirty :get-binding :enable-binding)
+      (is (equal '(:cancel-eaten :contained :manage-dirty :get-binding :enable-binding)
                  (kinds (manage-sent wm :signals '(:cancel-eaten)))))
       (is (eq :leaving (wm-stopping wm)))
       (is (eq '*root-keymap* (seat-keymap seat)))
@@ -1538,7 +1538,7 @@ the sequences, inside WITH-MANAGE-CONFIG."
                        (declare (ignore wm))
                        (error "orrery test: leave-every-mode was made to fail."))))
          (lambda ()
-           (is (equal '(:warning :cancel-eaten :manage-dirty :ensure-eaten)
+           (is (equal '(:contained :cancel-eaten :manage-dirty :ensure-eaten)
                       (kinds (manage-sent wm))))))
         (is (eq :leaving (wm-stopping wm)))
         (is (eq '*test-keymap* (seat-keymap seat)))

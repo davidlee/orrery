@@ -239,10 +239,10 @@ the first key."
 (test stop-with-cancel-failing
   "A cancel that fails does not hold up the stop: with the seat's bindings-seat
 replaced by NOT-A-PROXY, which no request can be sent on, END-SESSION still
-ends in river's finished, and the error is contained, so none reaches
-skip-event (skipped-errors stays empty). Control: the cancel's error passed on,
-by CANCEL-EATING and LEAVE-FOR-STOP both (mutant M-C), leaves it in
-skipped-errors, and finished never comes."
+ends in river's finished, and the error is contained and reported, so none
+reaches skip-event (skipped-errors stays empty, contained-errors holds it).
+Control: the cancel's error passed on, by CANCEL-EATING and LEAVE-FOR-STOP
+both (mutant M-C), leaves it in skipped-errors, and finished never comes."
   (with-eating-test-mode
     (with-skipped-wm-errors
       (with-headless-river (display)
@@ -272,7 +272,8 @@ skipped-errors, and finished never comes."
           (is-true (requests-named 'rwm:river-window-manager-v1-stop
                                    (member (first cancels) entries :test #'eq))
                    "no stop followed the cancel"))
-        (is (null (skipped-errors)) "an error reached skip-event: ~S" (skipped-errors))))))
+        (is (null (skipped-errors)) "an error reached skip-event: ~S" (skipped-errors))
+        (is-true (contained-errors) "the cancel's failure was not reported")))))
 
 ;;; The switcher and passthrough (design § The switcher, § Passthrough mode).
 ;;; The keymaps are the test's own, built with DEFKEYMAP in the shipped shapes;

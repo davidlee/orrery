@@ -84,3 +84,10 @@ condition is returned, or NIL. What the step did before failing stays."
           (return-from call-contained (funcall thunk))))
     (report-contained kind what condition frames)
     (and on-failure (funcall on-failure condition))))
+
+(defun run-contained (thunks)
+  "Call each of THUNKS in order, each as its own CALL-CONTAINED step: the
+mailbox's work, or steps that must not fail their caller. A serious condition
+in one is stopped and reported, and the rest still run."
+  (dolist (thunk thunks)
+    (call-contained (princ-to-string thunk) thunk)))
