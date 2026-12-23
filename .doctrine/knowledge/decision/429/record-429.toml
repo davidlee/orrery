@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 429
+slug = "escalation-belongs-to-the-stop-a-stopper-thread-per-stop-and-quit-runs-on-the-callers-thread"
+title = "Escalation belongs to the stop: a stopper thread per stop, and quit runs on the caller's thread"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Only a waiting caller of stop can start DEC-422's last resort. stop called on the WM thread returns at once (src/session/session.lisp:280); quit posts end-session and returns (src/commands/commands.lisp:306); and the control socket performs every command through call-in-wm (src/session/control.lisp:44, :69), so with manage sequences withheld `orrery quit` never runs (ISS-072). leave-for-stop sets :leaving before an unguarded send-manage-dirty (src/wm/wm.lisp:395-397). Review of the inquiry, 2026-12-23."
+choice = "(1) A stop started on the WM thread starts a stopper thread that runs the same bounded stop an outside caller runs: wait, then escalate (DEC-422, DEC-428). The stopper captures the WM instance it stops and starts at most once per stop, by a compare-and-swap on that WM. (2) A command-table entry may be marked to run on the calling thread; answer performs such an entry directly on the socket thread, not through call-in-wm. The contract: its body, its argument resolvers and its optional defaults touch no WM state, only thread-safe entry points; error, refusal and warning semantics are those of any other command. (3) quit is the first such command: it starts the stop for the current WM and returns, acknowledging that the stop began; the stopper reports the outcome (DEC-423's outcome and log line). (4) leave-for-stop sends manage_dirty first, then sets :leaving; a failed send leaves :requested, which DEC-424's re-request covers. (5) An end-to-end river test runs `orrery quit` over the control socket while manage sequences are withheld and asserts the WM thread ends, substantiating ISS-072's close."
+alternatives = ["Narrow the guarantee to waiting callers of stop; ISS-072 stays in the backlog", "A dedicated stop request in the wire protocol: changes the protocol and CLI, and quit gets two definitions", "Fall back after no-answer: delayed by the call timeout, and special-cases one command by name in answer"]
+rationale = "Every stop path gets the same guarantee for a little code; the command-table attribute keeps the control protocol free of any particular command; the swap closes the one unguarded step for free."
+consequences = ["ISS-072 joins SL-049's scope and closes with it.", "docs/control-socket.md gains the caller-thread attribute and quit's acknowledge-then-report behaviour.", "The test design (inq-7) gains the quit-while-withheld river test."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

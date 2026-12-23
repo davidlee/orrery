@@ -16,3 +16,10 @@ SL-049 gives `orrery:stop` a last resort (DEC-422): a stop flag, a
 `wl_display.sync` wakeup, and the WM thread sends river's `stop`. `quit` could
 use the same escalation once SL-049 lands. Kept out of SL-049 because its
 scope names `stop`, a SIGTERM and river's end, not `quit`.
+
+## Joined SL-049, 2026-12-23
+
+The user agreed to fix this in SL-049 (DEC-429): `quit` becomes a command
+performed on the caller's thread, so the control socket runs it without the
+mailbox; it starts the stop's stopper thread, which escalates by DEC-422's last
+resort. A river test runs `orrery quit` while sequences are withheld.

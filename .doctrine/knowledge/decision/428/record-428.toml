@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 428
+slug = "the-last-resort-wakeup-is-an-eventfd-the-wm-loop-polls-beside-the-display-fd"
+title = "The last-resort wakeup is an eventfd the WM loop polls beside the display fd"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-422 woke the WM thread with wl_display.sync sent from the stopping thread. That constructs a Lisp proxy: set-proxy-pointer writes *lisp-proxies*, a plain eql hash table (vendor/cl-wayland-client/core.lisp:32, :63), which the WM thread reads on every event (find-proxy, :35); and the entry is written after the request is queued, so a dispatch can miss it ('No wayland-proxy found'). manage_dirty creates no proxy, so request-manage never had this race. Review of the inquiry, 2026-12-23."
+choice = "(1) The WM loop in run (src/session/session.lisp:187-188) waits on the display fd and an eventfd: wl_display_prepare_read (dispatching pending until it succeeds), flush, poll both fds, then wl_display_read_events or wl_display_cancel_read, then wl_display_dispatch_pending. (2) The last-resort stop sets the stop flag and writes the eventfd through the gate; it makes no Wayland call. (3) The WM thread, woken, drains the eventfd and, seeing the flag and not yet finished, sends river stop once (DEC-422 unchanged otherwise). Drafting obligations: every successful prepare_read is paired with read_events or cancel_read, on error and on wakeup alike; the eventfd is non-blocking and closed under the gate's lifetime protection; a flush that returns EAGAIN waits for POLLOUT rather than failing or spinning; if the ordinary stop wins, the escalation is harmless and never sends a second stop."
+alternatives = ["Keep wl_display.sync and make the registry safe: a synchronized table and a registration mutex the dispatcher retries under on a miss; patches the vendored binding with a subtle protocol and leaves a stale entry when the ordinary stop wins", "Keep wl_display.sync on a private queue through a proxy wrapper with no dispatcher: no registry write, but more libwayland surface and an ownership rule for the queue and wrapper"]
+rationale = "No Wayland object is shared between threads and the proxy registry is untouched; the stop flag stays the one new shared datum; the libwayland prepare_read/read_events idiom is the documented way to wait on more than the display fd."
+consequences = ["DEC-422's 'sync wakeup' becomes this eventfd wakeup; its amendment says so.", "ADR-002 is amended at reconcile: a third path into the WM thread, the eventfd, for when river's own wakeups fail.", "Four small libwayland bindings (prepare_read, read_events, cancel_read, dispatch_pending) plus eventfd; the loop in run is rewritten."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"
