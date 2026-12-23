@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Adversarial pass by the Codex session orrery.78 over design.md revs 35, 46 and 50: 15 findings raised, all 15 verified after repair (its message 2026-12-23T09:43). Recorded by the responder at the raiser's request, which left the formal conclude to it."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-050"
@@ -64,7 +70,7 @@ note = "Rev 46 sec-2 lines 74,80, sec-3 lines 91–95 add explicit close/query, 
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: Delete cannot enforce run-then-refetch with the specified effects"
 detail = "Sec-2 line 48 and sec-1 line 22 promise Delete runs the selected row's command and then relists. Sec-3 line 82 lists run(argv) without slot/ticket or completion, while line 86 carries it out using runAll (pick.luau:445–465 is asynchronous). If fetch is emitted alongside run, fetch can observe the pre-deletion list; if deferred in the panel, a late delete callback after reopening may refetch the newer request. Specify a guarded completion event/continuation and the intended behavior while deletion is outstanding; refresh plus Delete must preserve latest-source ordering. Test a slow delete, refresh/flag interleaving, and close/reopen before completion."
@@ -91,6 +97,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted. sec-2 'Starting a command': a start failure is an immediate failure for its ticket, a failed done for a ticketed run (Delete), so a busy state always ends. VT added (sec-6 flow_test)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 sec-2:76 spells out immediate failed done for a refused ticketed run, including Delete, and exits busy; sec-6:143 explicitly witnesses that false-start path. The refused-launch/no callback counterexample is addressed alongside ordered refetch and guarded completion already verified in the first repair."
 
 [[finding]]
 id = "F-4"
@@ -166,7 +177,7 @@ note = "Rev 46 sec-2 line 70 explicitly disables host input/clicks, consumes que
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-3: decoded JSON shape cannot meet the non-array refusal as specified"
 detail = "Design lines 26,81,133 require a JSON array and say non-arrays yield a problem. Noctalia jsonToLua maps both JSON [] and {} to indistinguishable empty Lua tables; null becomes nil and null array elements create holes (luau_host.cpp:1900–1937). A pure Rows.sourceItems(value) cannot distinguish these cases. State the representable boundary explicitly, or validate top-level array shape at raw stdout before decoding and define sparse/null row handling. Test actual decoder examples including {}, [], [null, valid row]."
@@ -194,9 +205,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted. sec-3 narrows the claim: index read to the largest index present keeps an interior null as a bad row; a trailing null or an all-null list cannot be seen after decode and is dropped, stated in the README. VT: [row, null] gives one row."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 sec-3:90 now matches jsonToLua's representable array shape: interior holes stay inactive, trailing and all-null entries are dropped with the limitation in README. Sec-6:142 exercises [null,row] versus [row,null]; all-null follows the same empty-index rule. The earlier unimplementable claim has been narrowed."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-2: dismissal guarantee exceeds the ordering noctalia exposes"
 detail = "Design lines 58,63 say Escape drops the pending default lookup and nothing pending runs after dismissal. The host sets m_open=false and only enqueues onClose for the off-thread worker (plugin_panel.cpp:273–286). A command result already queued or executing on the worker (script_runtime.cpp:561–569,775–782) can run an action after the host visibly closes, before Lua processes onClose. A close patch from that action can also close a newly opened panel (plugin_panel.cpp:399–402). Define the linearization point in terms of processed script events and immediately mark the flow terminal when committing an action, including repeated Enter or mouse input before the host close completes. If guaranteeing physical-dismissal cancellation is required it needs a host-provided generation/fence; otherwise document the residual ordering explicitly and test both event orders."
@@ -224,9 +240,14 @@ role = "responder"
 disposition = "fix-now"
 response = "DEC-440 amended with the user's assent (2026-12-23): an action runs only if its reply is processed before onClose; the queued-at-dismissal residue and the reopen case are stated, removal needs a host open generation, not asked for. sec-2 Close matches; sec-6 flow_test witnesses Enter then close in both orders."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read accepted DEC-440 via doctrine show: its choice now explicitly adopts script event order and documents physical-close/reopen residue, with dated user-assent amendment. Rev 50 sec-2:70,74 aligns; sec-6:143 requires both reply-before-close and close-before-reply and second Enter after commit. Original normative and ordering issue closed."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-4: check the actual callback budget and truncation result instead of isolated stages"
 detail = "Design lines 93–104 and sec-6 line 135 time decode and ranking separately. The real callback combines decode, normalization, equality/selection, ranking and up to 80 rendered rows (pick.luau:623–675,684–702); each individual stage could fit 25 ms while the callback fails. Host charges the whole callback (script_runtime.cpp:50–61; luau_host.cpp:3541). Measure complete open/reply and query-change callbacks with realistic payload and broad matches, plus re-filter after a source reload. The host also supplies stdoutTruncated and timedOut (luau_host.cpp:3534–3539); byte count == cap is neither necessary evidence of malformed JSON nor proof of truncation. A valid JSON prefix followed by truncated whitespace can decode successfully. Treat stdoutTruncated as failed before applying any rows, and show count as diagnostic. Test a valid response exactly at the cap and a truncated response with decodable prefix."
@@ -253,6 +274,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted. sec-6: flow_test covers a stdoutTruncated or timedOut reply that decodes yet applies no rows; the feasibility row adds a source just under 1 MiB (lists) and one over it (truncation problem, no rows)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 sec-6:143 requires a decodable reply marked stdoutTruncated or timedOut to fail without applying rows; sec-6:144 requires real sources just under/over cap to distinguish success and truncation. Together with sec-4:105–111 complete callback scale gate and actual host result flags, these exercise the original false-positive truncation and budgeting concerns."
 
 [[finding]]
 id = "F-10"
@@ -376,7 +402,7 @@ note = "Read live SL-050 Follow-Ups: all-sessions flag, attach in new terminal a
 
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-2: action-list return loses the accepted immediate refresh"
 detail = "Repair revision 46 changed the Actions→List edge (design line 52) to show stored rows on back, and refresh line 78 only describes periodic ticks. DEC-438 explicitly requires returning to the list to refresh at once; prior revision 35s edge included fetch rows if refresh is set. If the last rows were fetched before a long action-list session, returning can show stale session state until the next periodic tick. Restore the immediate refresh on return when refresh is configured, respecting the one-current-rows-fetch rule (if one is already outstanding decide whether it suffices or supersede). Add a literal back transition witness. This is a regression of the repaired flow section, not a request for extra polling."
@@ -392,6 +418,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Verified regression against DEC-438. sec-2 diagram edge and Refresh paragraph restore it: return from the action list fetches rows at once when refresh is set, then ticks resume. VT added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rev 50 sec-2:52,78 restores immediate fetch when returning from actions with refresh set; sec-2:72 generic fresh-ticket supersession applies if an older rows fetch remains outstanding, and sec-6:143 witnesses the return transition. DEC-438's requirement is restored."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

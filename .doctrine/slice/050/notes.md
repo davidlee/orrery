@@ -92,3 +92,13 @@ Drafting obligations (from the review):
   unique per fetch (A→B→A flag toggles, Tab/back/Tab on one id), and a rows
   result is never applied over an active action list; DEC-439's captured root
   also serves the relative-path copy action.
+
+## Further review passes (2026-12-23, after RV-288)
+
+RV-288 (adversarial, Codex) raised 15 findings over three rounds; all are
+verified after repair and every section is attested at rev 50. No further
+design pass is needed before planning. The open risks are empirical, not
+design-level: the 25 ms callback budget and the 1 MiB output cap at file scale
+(phase 1 feasibility gate, sec-4), and the event-order residue on dismissal
+(DEC-440, accepted). A later pass would probe the implemented effect runner in
+`pick.luau` against `lib/flow`'s effects (the hand-checked seam), at code review.
