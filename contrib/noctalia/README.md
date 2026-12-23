@@ -156,7 +156,7 @@ A source (or `actions`) prints a JSON array of objects:
 | `id` | required: a non-empty string, unique in its list. Handed to the argvs raw; the selection is kept by it |
 | `title` | the main text; default `id` |
 | `subtitle` | a second line |
-| `mark` | a short glyph, drawn first on the row |
+| `mark` | a glyph drawn first on the row: a [Tabler icon](https://tabler.io/icons) name such as `bell-ringing`, or a codepoint as `U+F123`. Any other text, an emoji included, draws noctalia's missing-glyph skull. Default `note` |
 | `tag` | a short label on the right |
 | `match` | the text the query matches; default the title, subtitle and tag |
 | `inactive` | shown, not pickable |
