@@ -52,7 +52,7 @@ after the step, once, reading nothing, signalling INJECTED-FAULT."
                :witness (or witness (constantly nil))
                :action (or action (lambda () (error 'injected-fault :step step)))))
 
-(defun fire-fault (fault)
+(defun trip-fault (fault)
   "Record that FAULT fires, with what its witness reads now, then do its action."
   (incf (fault-fired fault))
   (setf (fault-observed fault) (funcall (fault-witness fault)))
@@ -67,10 +67,10 @@ call's arguments."
                      (>= n (fault-call fault))
                      (= n (fault-call fault))))))
       (when (and due (eq :before (fault-at fault)))
-        (fire-fault fault))
+        (trip-fault fault))
       (multiple-value-prog1 (apply old arguments)
         (when (and due (eq :after (fault-at fault)))
-          (fire-fault fault))))))
+          (trip-fault fault))))))
 
 (defun call-with-fault (fault thunk)
   "Call THUNK with FAULT's step wrapped to fail as FAULT says."
