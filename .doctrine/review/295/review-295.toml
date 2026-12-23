@@ -64,7 +64,7 @@ note = "Read current sec-01: explicit :match replaces PID descent, claims instal
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Activation manager resource list has no destroy/inert-client lifecycle"
 detail = "sec-02 design.md:210-222 introduces a list of bound manager objects, ignores requests from non-active-WM clients, and searches the list to send events. XML also defines destroy as a destructor (:161). The guard as written encompasses destroy, so a non-WM client, or former WM after stop, could issue destroy that is ignored. AXIS's pinned AxisBindings.zig handles .destroy unconditionally and uses no retained resource list; the pinned WindowManager.zig inert handler likewise always destroys. Specify unconditional destroy handling plus removal from the list on the wayland resource destroy callback (including client disconnect), a null active-WM object check for add_token, and deterministic behavior for repeated binds by one active client. Otherwise a later activation or WM stop/rebind risks retained stale objects or dereferencing a freed resource. Add a targeted non-WM bind/destroy or disconnect/rebind witness alongside the existing authorization check."
@@ -81,9 +81,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-02 (run revision 36). destroy is honoured for every client. Each object's resource destroy callback removes it from the list, and Wayland calls that callback on destroy and on disconnect. The active WM client is the client of server.wm.object, or none when that is null. add_token and the event apply only to that client's objects. A repeated bind by the active WM gets every event on each of its objects. Witness added to test/activation.py: a non-WM bind then destroy, and a WM disconnect then rebind, after which an activation reaches only the new WM."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Current sec-02 defines unconditional destructor and resource-destroy unlink including disconnect, active WM null/client guard, and broadcast to repeated binds by active client. Fork tests explicitly cover non-WM destroy and new-WM delivery after disconnect. Original stale-resource and destructor failures addressed in design."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Tracker setup failure cannot rely on a destroy listener that was never installed"
 detail = "sec-02 design.md:259-264 routes timer/listener setup failure directly through Gone, where the destroy listener removes timer/listener and frees tracker. If the listener has not yet been installed, destroying the token cannot trigger that cleanup (and a partially armed timer could retain the token pointer). Specify a concrete setup sequence: allocate tracker; if allocation fails destroy the token directly; install its infallible destroy listener before creating/arming the optional timer; on timer creation or arm failure destroy the token and let the listener clean partially initialised tracker. This also makes all successful paths single-owner and keeps the expiry callback safe."
@@ -99,6 +104,30 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-02 (run revision 36), as you proposed. The order is: allocate the tracker, and if that fails destroy the token directly. Next, install the destroy listener, which cannot fail. Last, create and arm the timer. If that step fails, destroy the token, and the listener frees the partial tracker. The state diagram now has a Listening state."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Current sec-02 orders tracker allocation before listener installation and timer setup after it. Allocation failure destroys directly; timer creation/arm failure destroys through the now-installed cleanup listener. Partial setup has an owner."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Malformed stat and intermediate parent cases do not have the promised miss semantics"
+detail = 'sec-03 design.md:393-410 promises malformed input gives a miss; descends-from-p only explicitly validates the starting PID and ancestor, so a parent lookup yielding 0, a negative number or noninteger must also end the walk before any further lookup. The proposed t/session-script.lisp reuse (:428), `(string/= "Z" (first (stat-fields text)))`, returns a non-NIL mismatch when stat-fields returns NIL (CL treats NIL as a string designator, "NIL"); a malformed/truncated stat would report process alive. Keep the successful-parse guard before comparing the state; have proc-parent reject missing/malformed/nonpositive PPID. Pin these with malformed fields and intermediate-parent cases. Also the agreed test in notes.md inq-5 is a newline inside the comm value, not merely a trailing newline as stated at :455.'
+disposition = "fix-now"
+response = """Fixed in sec-03 (run revision 40). descends-from-p now checks that every value it meets, including each intermediate parent, is a positive integer, and ends at once if one isn't. The parent parse is a new pure function, stat-parent-pid. It returns NIL for a missing, malformed or nonpositive field, so the proc-parent edge only reads the file and calls it. process-alive-p keeps a guard so that a stat it cannot parse counts as not alive, and the section explains the (string/= "Z" nil) trap. The tests now cover a newline inside the command, text with no ')', bad intermediate parents, and stat-parent-pid's refusals."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Fixed in sec-03 (run revision 40). descends-from-p now checks that every value it meets, including each intermediate parent, is a positive integer, and ends at once if one isn't. The parent parse is a new pure function, stat-parent-pid. It returns NIL for a missing, malformed or nonpositive field, so the proc-parent edge only reads the file and calls it. process-alive-p keeps a guard so that a stat it cannot parse counts as not alive, and the section explains the (string/= "Z" nil) trap. The tests now cover a newline inside the command, text with no ')', bad intermediate parents, and stat-parent-pid's refusals."""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

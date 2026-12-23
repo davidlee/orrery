@@ -387,7 +387,7 @@ matches by descent.
 
 ### The descent test (pure)
 
-A new file, `src/model/process.lisp`, holds two pure functions:
+A new file, `src/model/process.lisp`, holds three pure functions:
 
 ```lisp
 (defun stat-fields (text)
@@ -396,18 +396,26 @@ state first, then the parent pid. The command is in parentheses and may itself
 hold spaces and parentheses, so the split is after the last ')'. NIL when TEXT
 has no ')'.")
 
+(defun stat-parent-pid (text)
+  "The parent pid in a /proc/PID/stat TEXT, a positive integer, or NIL when
+TEXT does not parse or its parent field is missing, malformed or not
+positive.")
+
 (defun descends-from-p (pid ancestor parent-of &key (limit 64))
   "True when PID is ANCESTOR or descends from it: following PARENT-OF, a
 function of a pid to its parent's pid or NIL, from PID reaches ANCESTOR within
-LIMIT steps. False when PID or ANCESTOR is not a positive integer, when the
-walk reaches a pid it has seen, reaches 1 or a NIL parent, or runs out of
-steps.")
+LIMIT steps. False when PID or ANCESTOR is not a positive integer, when
+PARENT-OF answers anything but a positive integer (NIL, 0, a negative number
+or a non-integer), when the walk reaches a pid it has seen or reaches 1
+without meeting ANCESTOR, or when it runs out of steps.")
 ```
 
 The walk reads only the window's own ancestry, a few lookups. Taking the
 parent lookup as an argument keeps the test pure (ADR-003) and testable
-without `/proc`. Each refusal ends the walk with false. So a malformed or
-racing `/proc` gives a miss, never a hang or a false match.
+without `/proc`. Every value the walk meets, the first and each parent,
+passes the same positive-integer check before it is used. Each refusal ends
+the walk with false at once. So a malformed or racing `/proc` gives a miss,
+never a hang or a false match.
 
 ### The edge
 
@@ -418,15 +426,24 @@ racing `/proc` gives a miss, never a hang or a false match.
   "The parent pid of process PID, read from /proc/PID/stat, or NIL when the
 file cannot be read or parsed."
   (ignore-errors
-    (let ((fields (stat-fields (uiop:read-file-string
-                                (format nil "/proc/~D/stat" pid)))))
-      (and fields (parse-integer (second fields))))))
+    (stat-parent-pid (uiop:read-file-string
+                      (format nil "/proc/~D/stat" pid)))))
 ```
 
-It reads the whole file and lets `stat-fields` do the parsing. The test
-helper `process-alive-p` (`t/session-script.lisp:34`) does its own parse by
-hand today. It changes to `(string/= "Z" (first (stat-fields text)))`, so the
-two readers share one parser.
+It reads the whole file and leaves the parsing to `stat-parent-pid`, so a
+missing, malformed or nonpositive parent field gives NIL and descent ends.
+
+The test helper `process-alive-p` (`t/session-script.lisp:34`) parses by hand
+today. It changes to use `stat-fields`, keeping its guard: a stat that does
+not parse counts as not alive.
+
+```lisp
+(let ((state (first (stat-fields text))))
+  (and state (string/= "Z" state)))
+```
+
+(`(string/= "Z" nil)` would compare against `"NIL"` and report a truncated
+stat as alive, which is why the guard stays.)
 
 ### What it misses, by design
 
@@ -451,8 +468,11 @@ Matching by pid is best effort, as the protocol cautions:
 
 Unit tests over `descends-from-p` with a table lookup as PARENT-OF: the pid
 itself, a chain of three, a cycle, a pid or ancestor of 0 or less or NIL,
-a NIL parent, and the step limit. `stat-fields` over a command with spaces,
-with parentheses, and with a trailing newline. The handler: a window gets
+a parent lookup answering NIL, 0, a negative number or a non-integer partway
+up the chain, and the step limit. `stat-fields` over a command with spaces,
+with parentheses, with a newline inside the command, and over text with no
+`)`. `stat-parent-pid` over a missing, a malformed and a nonpositive parent field.
+`process-alive-p` treats a stat that does not parse as not alive. The handler: a window gets
 its pid, and 0 or a negative value gives NIL. No test reads `/proc` except
 `process-alive-p`'s existing callers.
 
