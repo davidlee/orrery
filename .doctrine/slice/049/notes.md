@@ -6,26 +6,30 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · design (research done) · fb0a7bc4
+fresh-as-of: 2026-12-23 · plan (design locked, run rev 51) · 4e94a917
 
 ### Produced
-- SL-049 scope — RFC-009 theme A1 cut to five items by the user (commit 21f860f1)
+- SL-049 scope — RFC-009 theme A1 cut to five items by the user (commit 21f860f1); objectives aligned to the decisions in review
 - SL-049 research — `.doctrine/slice/049/research/research.md` (gitignored; raw threads in `research/raw/`)
+- SL-049 design — `.doctrine/slice/049/design.md`, locked (run dr-01a29e75, rev 51)
+- DEC-423, DEC-424, DEC-425, DEC-426, DEC-427 (amended), DEC-430, DEC-431, DEC-432 — accepted, shape SL-049
+- DEC-422, DEC-428, DEC-429 — superseded by DEC-430 / DEC-431 (proportion review)
+- RV-284 — design review, F-1..F-5 fixed and verified, concluded
+- ISS-072 — filed; in and back out of scope (DEC-431)
+- ISS-059 — cause evidenced on the item
 
 ### Learned
-- SL-049 research C5 — ISS-059's cause: noctalia recreated its surfaces in the restart gap (no WM bound), after a DRM hotplug at 08:46:16; river keeps mapped surfaces on WM disconnect (river `WindowManager.zig:137-160`)
-- SL-049 research C1 — a last-resort stop can wake the WM thread with a river reply (sync), keeping ADR-002
-- SL-049 research F9 — the launcher runs on every restart (init loop), not once; the loop is serial
-- mem.fact.orrery.layer-shell-startup-race — river closes layer surfaces mapped with no WM bound; unchecked on WM disconnect (ISS-059's likely case)
+- SL-049 research C5 — ISS-059's cause: a surface created in the restart gap; river keeps mapped surfaces on WM disconnect
+- SL-049 research F9 — the init loop is serial and runs the launcher on every restart
+- DEC-430 context — `sb-ext:exit` from a non-main thread kills other threads before main's cleanup; interrupting main's thread with exit does not (probes)
+- DEC-428 context — `wl_display.sync` from a non-WM thread races the binding's unsynchronised proxy table (`vendor/cl-wayland-client/core.lisp:32`)
+- mem.fact.orrery.layer-shell-startup-race — corrected (river keeps mapped surfaces on disconnect)
 - mem.fact.river.stop-inert-seats — `stop` makes every seat inert before the sequence finishes
 
 ### Open
-- SL-049 OQ-1 — last-resort stop with no manage sequence; touches ADR-002
-- SL-049 OQ-2 — re-request bound for an unwinding stop phase
-- SL-049 OQ-3 — every wait in `main`'s cleanup bounded, so SIGTERM can be ignored
-- SL-049 OQ-4 — stale vs live socket at launch
-- SL-049 OQ-5 — cause evidenced (research C5); fix lives in `~/.config/river/init` (needs the user)
-- mem.fact.orrery.layer-shell-startup-race — its "unchecked" line is answered (research R1); update it
+- Plan-level: R1's way to withhold sequences and its pending-saver observable; R4's after-signal observable; R7's test form; the src/model home of U1's decision (design § Verification, § Code impact)
+- Reconcile deltas — DEC-062 last-resort clause, DEC-121 launcher carve-out, SPEC-001 § Shutdown, IMP-082 premise, docs/control-socket.md:512 (design § Code impact)
+- ISS-059 live check by the user after promotion (DEC-432)
 
 ## Scoping observations (2026-12-23, read in code at 21f860f1)
 
