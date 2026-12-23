@@ -44,6 +44,11 @@
   (cell nil :read-only t)       ; its one cell (DEC-093)
   (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED or :PAD outside it
 
+(define-owned-slots context
+  :owned (ordinal name new-window-policy visited-p floats-shown-p style-changes
+          extension-record)
+  :excluded ((derived-style :e4)))
+
 (defun context-policy (context)
   "The new-window policy in force in CONTEXT: its own, or *NEW-WINDOW-POLICY*
 when it has none. The one reader of the policy."

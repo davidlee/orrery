@@ -18,6 +18,9 @@
   (deadline nil :read-only t)   ; internal real time after which an unmatched claim expires
   (window nil))                 ; the window it matched, once matched
 
+(define-owned-slots window-claim
+  :owned (window))
+
 (defun window-claim-by-key (key &optional (wm *wm*))
   "The claim of WM under KEY, compared with EQUAL, or NIL."
   (find key (wm-window-claims wm) :key #'window-claim-key :test #'equal))

@@ -111,6 +111,11 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   ;; the last shown tree and what it was made from; only REMEMBERED-TREE uses it
   (shown nil))
 
+(define-owned-slots cell
+  :conc-name "CELL-%"
+  :owned (tree floating plan camera hint)
+  :excluded ((minter :e5) (shown :e4)))
+
 (defun cell-tree (cell)
   "The tree of CELL."
   (cell-%tree cell))

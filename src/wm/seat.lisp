@@ -47,6 +47,18 @@
   (%selection nil)
   (removed-p nil))
 
+(define-owned-slots seat
+  :owned (keymap gesture %focus-history %active-cell %selection drag
+          pressed-modifiers clicks)
+  :excluded ((proxy :e1) (wl-seat :e1) (wl-pointer :e1) (xkb-seat :e1)
+             (layer-seat :e1)
+             (modifiers :e2) (known :e2) (pointer-position :e2)
+             (chrome-buttons :e2) (layer-focus :e2) (keyboard-window :e2)
+             (removed-p :e2)
+             (watched :e3) (eating-p :e3) (sent-focus :e3) (requested-focus :e3)
+             (sent-cursor-theme :e3) (bindings :e3)
+             (shell-interaction :e6) (interaction-instant :e6) (chrome-press :e6)))
+
 (defvar *root-keymap* (empty-keymap)
   "The keymap a seat uses at root (DEC-005). defkeymap fills it.")
 

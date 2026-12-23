@@ -69,6 +69,7 @@
                 :serial t
                 :components ((:file "proxies")
                              (:file "paint")
+                             (:file "scope")
                              (:file "cell")
                              (:file "wm")
                              (:file "chrome")
@@ -203,6 +204,7 @@
                (:file "layer-shell")
                (:file "workspaces")
                (:file "cell")
+               (:file "scope")
                (:file "context")
                (:file "pads")
                (:file "zoom")

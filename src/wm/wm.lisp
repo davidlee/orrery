@@ -32,6 +32,16 @@
                                    ; kept across a restart (design § The
                                    ; identifier)
 
+(define-owned-slots window
+  :owned (attributes remembered-box)
+  :excluded ((proxy :e1) (node :e1) (identifier :e1)
+             (width :e2) (height :e2) (min-width :e2) (min-height :e2)
+             (closed-p :e2) (title :e2) (app-id :e2)
+             (fullscreen-requested-p :e2) (maximize-requested-p :e2)
+             (minimize-requested-p :e2)
+             (informed-zoom :e3) (proposed-p :e3)
+             (new-p :lifecycle)))
+
 (defun remember-box (window box)
   "Have WINDOW, whose float in BOX just went, start its next float there."
   (setf (window-remembered-box window) box))
@@ -298,6 +308,27 @@ subscribers, or NIL before the first publish. Only PUBLISH-STATE writes it.")
 are called: those the WM was made with, then those ADD-STATE-SUBSCRIBER
 appended, less those it removed. Each is called with the old and the new
 snapshot.")))
+
+(define-owned-slots wm
+  :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
+          copied-windows copied-context-id tile-drag-since-render-p)
+  :excluded ((display :e1) (display-name :e1) (manager :e1) (seat-binder :e1)
+             (xkb-bindings :e1) (axis-bindings :e1) (layer-shell :e1)
+             (workspace-manager :e1) (viewporter :e1) (single-pixel-buffers :e1)
+             (compositor :e1) (shm :e1)
+             (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
+             (workspace-group :e3) (default-layer-output :e3) (chrome :e3)
+             (unmapped :e3) (rendered-layers :e3) (drawn-strips :e3)
+             (drawn-folds :e3)
+             (minter :e5)
+             (thread :e7) (mailbox :e7) (gate :e7) (motion-handoff :e7)
+             (stopping :e7) (stop-re-requested :e7) (exit-requested :e7)
+             (published-state :e7) (state-subscribers :e7)
+             (windows :lifecycle) (seats :lifecycle) (started :lifecycle)
+             (restored-p :lifecycle) (config-loaded :lifecycle)
+             (pending-restore :lifecycle) (held-p :lifecycle)
+             (on-restore-failed :lifecycle) (on-ready :lifecycle)
+             (quiet-adoption-p :lifecycle)))
 
 (defmethod initialize-instance :after ((wm wm) &key cell)
   "Give WM its contexts: the first wraps CELL when one was passed, and a blank
