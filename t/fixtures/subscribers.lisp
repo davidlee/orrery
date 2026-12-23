@@ -73,6 +73,14 @@ TIMEOUT. What STREAM has buffered does not count."
   "The event name of EVENT, a decoded line, or NIL."
   (and (hash-table-p event) (gethash "event" event)))
 
+(defun fact (object &rest keys)
+  "The value under KEYS, one inside the other, in OBJECT, a decoded object; NIL
+when one of them is null or absent."
+  (loop for key in keys
+        for value = (gethash key object) then (gethash key value)
+        when (member value '(nil null)) return nil
+        finally (return value)))
+
 (defun read-event-names (stream)
   "The names of the events STREAM sends up to the end of input."
   (mapcar #'event-name (read-events-to-end stream)))

@@ -125,7 +125,10 @@
                ;; a bar's side of workspaces, for t/workspaces-headless.lisp
                "com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1"
                ;; a virtual pointer, for t/fixtures/pointer.lisp
-               "com.andrewsoutar.cl-wayland-client.protocol/unstable/wlr-virtual-pointer-unstable-v1")
+               "com.andrewsoutar.cl-wayland-client.protocol/unstable/wlr-virtual-pointer-unstable-v1"
+               ;; an activating client, for t/fixtures/activating-client.lisp
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/xdg-shell/xdg-shell"
+               "com.andrewsoutar.cl-wayland-client.protocol/staging/xdg-activation/xdg-activation-v1")
   :pathname "t/"
   :serial t
   :components ((:file "package")
@@ -243,7 +246,8 @@
                (:file "skipping")
                (:file "init-file")
                (:file "slynk")
-               (:file "generator"))
+               (:file "generator")
+               (:file "proxies"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 
 (defsystem "orrery/integration"
@@ -269,5 +273,8 @@
                (:file "bindings" :depends-on ("headless" "fixtures/pointer"))
                (:file "drag-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "pads-headless" :depends-on ("headless"))
-               (:file "zoom-headless" :depends-on ("headless")))
+               (:file "zoom-headless" :depends-on ("headless"))
+               (:file "fixtures/activating-client" :depends-on ("headless"))
+               (:file "spawn-headless"
+                :depends-on ("headless" "fixtures/pointer" "fixtures/activating-client")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

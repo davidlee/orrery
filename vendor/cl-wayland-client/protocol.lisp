@@ -20,8 +20,10 @@
 (defcfun (%wl-display-disconnect "wl_display_disconnect" :library libwayland-client) :void
   (display :pointer))
 (defun wl-display-disconnect (display)
-  (%wl-display-disconnect (pointer display))
-  (destroy-proxy display :destroy-pointer nil)
+  ;; orrery: forget the display before it is freed, as DESTROY-PROXY does.
+  (let ((pointer (pointer display)))
+    (destroy-proxy display :destroy-pointer nil)
+    (%wl-display-disconnect pointer))
   (values))
 
 (defcfun (%wl-display-dispatch "wl_display_dispatch" :library libwayland-client) :int

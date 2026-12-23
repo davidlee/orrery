@@ -29,7 +29,8 @@
 (defgeneric wayland-destroy (object))
 
 
-(defvar *lisp-proxies* (make-hash-table :test 'eql))
+;; orrery: synchronized, since connections on different threads share the table.
+(defvar *lisp-proxies* (make-hash-table :test 'eql :synchronized t))
 
 (defun find-proxy (pointer)
   (gethash (pointer-address pointer) *lisp-proxies*))
@@ -70,10 +71,12 @@
   (declare (type wayland-proxy proxy))
   (when (slot-boundp proxy 'pointer)
     (let ((pointer (pointer proxy)))
+      ;; orrery: forget the proxy before its pointer is freed. Once it is,
+      ;; another thread may be given the same address for a proxy of its own.
+      (remhash (pointer-address pointer) *lisp-proxies*)
+      (slot-makunbound proxy 'pointer)
       (when destroy-pointer
-        (wl-proxy-destroy pointer))
-      (remhash (pointer-address pointer) *lisp-proxies*))
-    (slot-makunbound proxy 'pointer)))
+        (wl-proxy-destroy pointer)))))
 
 (defmethod wayland-destroy ((object wayland-proxy))
   (destroy-proxy object))

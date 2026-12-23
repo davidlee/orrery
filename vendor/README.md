@@ -47,6 +47,11 @@ Each change is marked with an `orrery:` comment in the source.
 8. `generator.lisp`: a request, event, enum or interface element with no
    children generates (SL-052, `river_activation_v1`'s `destroy`). Upstream
    took the tag name of a first child that is not there.
+9. `core.lisp`, `protocol.lisp`: the table of proxies is synchronized, and a
+   proxy leaves it before its pointer is freed (SL-052). Connections on
+   different threads share the table: upstream could lose a proxy to a
+   concurrent write, or to another thread's reuse of a freed address, and the
+   next event for it signalled "No wayland-proxy found for pointer".
 
 Both paths are covered end to end by `t/workspaces-headless.lisp`.
 

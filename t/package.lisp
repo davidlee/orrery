@@ -18,7 +18,13 @@
                     (#:ext
                      #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1)
                     (#:vp
-                     #:com.andrewsoutar.cl-wayland-client.protocol/unstable/wlr-virtual-pointer-unstable-v1))
+                     #:com.andrewsoutar.cl-wayland-client.protocol/unstable/wlr-virtual-pointer-unstable-v1)
+                    (#:wl-core #:com.andrewsoutar.cl-wayland-client/core)
+                    (#:spb
+                     #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
+                    (#:xdg #:com.andrewsoutar.cl-wayland-client.protocol/stable/xdg-shell/xdg-shell)
+                    (#:xa
+                     #:com.andrewsoutar.cl-wayland-client.protocol/staging/xdg-activation/xdg-activation-v1))
   (:export #:run-suite))
 (in-package #:orrery/tests)
 

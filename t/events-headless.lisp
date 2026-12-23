@@ -9,14 +9,6 @@
 
 ;;; What a client works out from the lines
 
-(defun fact (object &rest keys)
-  "The value under KEYS, one inside the other, in OBJECT, a decoded object; NIL
-when one of them is null or absent."
-  (loop for key in keys
-        for value = (gethash key object) then (gethash key value)
-        when (member value '(nil null)) return nil
-        finally (return value)))
-
 (defun event-said (event)
   "EVENT, a decoded line, as its name and what a script can foretell of its facts:
 titles for windows, (name position) for contexts, rules for containers."
