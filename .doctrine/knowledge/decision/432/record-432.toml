@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 432
+slug = "orrery-managing-means-river-processed-this-instances-binds-one-watcher-tied-to-init-owns-noctalia"
+title = "orrery: managing means river processed this instance's binds; one watcher, tied to init, owns noctalia"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "connect binds layer-shell after its only roundtrip (src/session/session.lisp:91, :112); main prints 'orrery: managing' after start (src/session/main.lisp:102), possibly before the binds are flushed. river's LayerShell.supported (LayerShell.zig:105-112) needs the WM object and a layer-shell object from the same client; bind appends synchronously (:57-65). A second WM bind gets unavailable while later requests are still processed (WindowManager.zig:118-122); orrery marks it wm-finished-p (src/river/river.lisp:16-18). A crashed river sends no SIGTERM (~/.config/river/init:81-88), so a free-running tail -F could outlive init. Reviewed by orrery.73 (Codex) and cut for proportion, 2026-12-23."
+choice = "(1) Under main only, the WM thread's first act is wl_display.sync; on done it prints and flushes 'orrery: managing ...' only if the WM is not finished, not stopping, and has layer-shell bound; main's print is removed. The done handler destroys the callback; no teardown path is added. (2) ~/.config/river/init: one watcher replaces the one-shot block. It records session.log's byte offset before forking and follows from it with tail -F --pid=$$ (init's pid), so it ends with init. On each ready line it kills the noctalia it started (by recorded pid), waits for it, starts a new one and records its pid; at end of input it kills its noctalia. (3) Accepted residue: a late line from an orrery already dead may start a noctalia river closes; the next ready line heals it. Not handled: a noctalia that ignores TERM. (4) Verification: a river test that a refused WM bind prints no ready line; the user's live check of a first start and several restarts, one owned noctalia each."
+alternatives = ["A tee pipeline watcher per instance: breaks the loop's exit status in POSIX sh and dies with river's SIGTERM to the process group", "Print at the first manage sequence: starves noctalia when river withholds sequences at start", "Further hardening (TERM-then-KILL escalation, a FIFO, watcher traps, callback teardown): dropped for proportion"]
+rationale = "The ready line proves exactly what river's layer-shell rule needs; --pid ties the watcher's life to init in one flag."
+consequences = ["DEC-427 is amended: its watcher follows this decision.", "The init change is the one the user agreed to on 2026-12-23."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

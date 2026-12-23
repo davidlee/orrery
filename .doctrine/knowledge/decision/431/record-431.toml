@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 431
+slug = "escalation-is-by-waiting-callers-only-leave-for-stop-sends-before-it-marks-leaving-iss-072-stays-in"
+title = "Escalation is by waiting callers only; leave-for-stop sends before it marks :leaving; ISS-072 stays in the backlog"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-429 gave every stop a waiter (a stopper thread) and quit a caller-thread command path, so that `orrery quit` works while river withholds sequences (ISS-072). Proportion review, 2026-12-23: the trigger was seen once, and SIGTERM to orrery already runs main's cleanup and the launcher's restart."
+choice = "(1) Only a waiting caller of stop (REPL, slynk, main) escalates (DEC-430). A stop started on the WM thread, and quit, rely on river and DEC-424's one re-request; SL-049's guarantee says so. (2) leave-for-stop sends manage_dirty first, then sets :leaving (src/wm/wm.lisp:395-397); a failed send leaves :requested, which DEC-424's re-request covers. (3) ISS-072 returns to the backlog; SIGTERM is its workaround."
+alternatives = ["DEC-429: a stopper thread per stop and caller-thread commands with quit first; closes ISS-072 at the cost of a new dispatch mechanism and a thread"]
+rationale = "Keeps the free fix (the swap) and drops a mechanism whose only payoff is a rare case with a working workaround."
+consequences = ["DEC-429 is superseded.", "SL-049's scope reverts ISS-072's addition.", "docs/control-socket.md gains no caller-thread attribute."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-429"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

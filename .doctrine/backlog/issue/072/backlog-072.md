@@ -23,3 +23,12 @@ The user agreed to fix this in SL-049 (DEC-429): `quit` becomes a command
 performed on the caller's thread, so the control socket runs it without the
 mailbox; it starts the stop's stopper thread, which escalates by DEC-422's last
 resort. A river test runs `orrery quit` while sequences are withheld.
+
+## Back to the backlog, 2026-12-23
+
+The proportion review undid DEC-429 (superseded by DEC-431, user agreed):
+the trigger was seen once, and SIGTERM to orrery already runs `main`'s cleanup
+and the launcher's restart. SL-049's last resort is a process exit under
+`main` (DEC-430), started only by a waiting caller of `stop`. If this is taken
+up later, DEC-429 records the design: a command-table attribute for commands
+performed on the caller's thread, with `quit` first.

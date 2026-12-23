@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 430
+slug = "the-last-resort-is-a-process-exit-a-waiting-stop-that-times-out-under-main-makes-mains-thread-exit"
+title = "The last resort is a process exit: a waiting stop that times out under main makes main's thread exit"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "River withheld manage sequences once (ISS-020, 2026-12-07). DEC-422 and DEC-428 answered it with an in-process stop: a stop flag, an eventfd, four libwayland bindings and a rewritten dispatch loop. Proportion review, 2026-12-23. SBCL 2.6.9 probes: sb-ext:exit called from a non-main thread terminates the other threads first and bounds them by :timeout, so it can kill the saver and cut main's cleanup short (cleanup never completed); sb-thread:interrupt-thread on main's thread with a function calling sb-ext:exit runs main's cleanup to completion with the other threads alive, then exits (rc 3, 3/3 and 1/1). orrery.73 (Codex) found the same."
+choice = "(1) Under main (the session), a waiting stop whose ordinary two-phase stop (DEC-062) has not ended the WM thread within its deadline asks main to exit: it interrupts main's recorded thread with a function that calls the normal exit, sharing DEC-425's first-shutdown guard so only one shutdown runs. main's cleanup runs (saver, control socket, DEC-425), the process exits, and the launcher starts a fresh orrery; river sees a WM disconnect, as on every restart. (2) Not under main (a plain REPL start), the stop answers NIL and signals still-running (DEC-423); a documented development-only limitation. (3) R1 exercises the real path: a non-main caller, sequences withheld, a pending saver write, and the cleanup completing before the exit."
+alternatives = ["DEC-422 with DEC-428: an in-process stop by a stop flag, an eventfd wakeup and a rewritten dispatch loop; correct, but the largest and riskiest code in the slice for a fault seen once", "sb-ext:exit called from the stopping thread: terminates the saver before main's cleanup asks it to finish, and can cut the cleanup short (probe)"]
+rationale = "About five lines instead of a new event loop; the session's existing cleanup and restart path does the work; the blocked dispatch is irrelevant once the process exits."
+consequences = ["DEC-422 and DEC-428 are superseded; no stop flag, no eventfd; REQ-027 gains no shared datum, and ADR-002 needs no amendment.", "DEC-423's :last-resort outcome does not arise: under main the process exits, elsewhere the stop answers NIL.", "DEC-424 (d)'s last resort is this exit.", "DEC-062's first phase is still skipped on this path, as before."]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-422", "DEC-428"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-049"

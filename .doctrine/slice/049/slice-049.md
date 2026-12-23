@@ -26,7 +26,6 @@ The five items, with what the code shows on 2026-12-23:
 | ISS-021 | an unwind in a stop sequence strands river's stop: nothing asks for another sequence. | partly mitigated: the drain now asks for one more sequence when a message unwinds it (`:on-stranded`, `src/wm/wm.lisp:425`). An unwind in `clear-ended-drags` (before the drain) or inside `leave-for-stop`'s contained steps is not covered. |
 | ISS-043 | a second SIGTERM during `main`'s cleanup exits SBCL mid-cleanup: the saver's last write and the socket file's removal can be skipped. Reproduced: 24 of 30 runs with two signals 0-6 ms apart. | unchanged: `src/session/main.lisp:84-115` |
 | IMP-082 | a crash leaves the control socket file behind; orrery never removes a file it finds (DEC-121), so the next session runs without a socket. The user agreed on 2026-12-06 that the launcher should remove a stale file. | unchanged |
-| ISS-072 | `orrery quit` does nothing when river withholds manage sequences: the control socket performs it through the mailbox, which only a sequence drains. Joined the scope 2026-12-23 (DEC-429, user agreed). | unchanged: `src/session/control.lisp:44`, `src/commands/commands.lisp:306` |
 | ISS-059 | across an orrery restart, noctalia lost its bar and wallpaper and did not recreate them (2026-12-21). About 25 earlier restarts did not. Cause not reproduced. | unchanged; `~/.config/river/init` starts noctalia once, after the first "orrery: managing" line |
 
 Related memory: river closes layer surfaces mapped while no WM has bound
@@ -44,9 +43,10 @@ for what a unit test cannot show) shape the tests.
 1. **A stop never orphans the WM (ISS-020).** `stop` clears `*wm*` only once the
    WM thread has ended. A timed-out stop reports that the WM is still running,
    to the caller and in the session log. A stop also finishes when river sends
-   no more manage sequences: a last-resort path that needs none. Every stop
-   has a waiter that can escalate, including one started on the WM thread, and
-   `orrery quit` starts a stop while sequences are withheld (ISS-072, DEC-429).
+   no more manage sequences: under `main`, a waiting stop that times out makes
+   the process exit with its cleanup done (DEC-430). Only a waiting caller
+   escalates; a stop started on the WM thread, and `quit`, rely on river
+   (DEC-431; ISS-072 stays in the backlog).
 2. **A stop sequence that unwinds is not stranded (ISS-021).** Every unwind in
    the `:requested` and `:leaving` sequences leads to another sequence, with a
    bound so a recurring fault does not spin. The eat cancel and the mode exits
@@ -116,7 +116,7 @@ for what a unit test cannot show) shape the tests.
   bound.
 - River tests for what only river shows: a stop while river sends no
   sequences, an unwind in each stop phase, two SIGTERMs, a stale socket at
-  launch, `orrery quit` while river sends no sequences (ISS-072). Each waits on an event, not on a sleep (STD-004).
+  launch. Each waits on an event, not on a sleep (STD-004).
 - ISS-059: the cause evidenced on the item from the session log and journal, in
   place of a reproduction (DEC-427, user agreed 2026-12-23), then a live check
   by the user after the fix.
