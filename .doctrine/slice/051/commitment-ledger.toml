@@ -129,9 +129,9 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1", "PHASE-04/EX-2"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
-note = ""
+note = "The needs = [\"C-79\"] edge binds only the PHASE-05 atomic realisation (the CALL-UNIT at PHASE-05/EX-1), which PHASE-05/EN-1 gates transitively through PHASE-03; the earlier stage (PHASE-04/EX-2's effect-deferral site) does not need C-79."
 
 [[commitment]]
 id = "C-07"
@@ -142,7 +142,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -155,7 +155,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -168,7 +168,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -181,7 +181,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -194,7 +194,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -207,7 +207,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "one CALL-UNIT at this boundary, as listed in EX-1."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -970,7 +970,7 @@ It
 also records that the symbol was unbound, if it was, so a rollback undoes a
 name's first registration.'''
 satisfied_by = ["PHASE-03/EX-5"]
-how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
+how = "EX-5: own-global records unbound; DEFKEYMAP's first binding goes through the owned writer, so a first registration is recorded as unbound (RV-294 F-3); PHASE-03/VT-3 witnesses it through a fresh unbound name."
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -1176,7 +1176,7 @@ CALL-ATOMICALLY: the unit of DEC-441.'''
 satisfied_by = ["PHASE-03/EX-4"]
 how = "EX-4: CALL-UNIT is CALL-CONTAINED around CALL-ATOMICALLY."
 needs = ["C-71"]
-gated_by = ["PHASE-03/EX-1"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1386,9 +1386,9 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-1"]
 how = "EX-5 uses CALL-CONTAINED until PHASE-05; EX-1 then makes it a CALL-UNIT."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
-note = ""
+note = "The needs = [\"C-79\"] edge binds only the PHASE-05 atomic realisation (the CALL-UNIT at PHASE-05/EX-1), which PHASE-05/EN-1 gates transitively through PHASE-03; the earlier stage (PHASE-01/EX-5's CALL-CONTAINED containment) does not need C-79."
 
 [[commitment]]
 id = "C-95"
@@ -1399,9 +1399,9 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-1"]
 how = "EX-5 uses CALL-CONTAINED until PHASE-05; EX-1 then makes it a CALL-UNIT."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
-note = ""
+note = "The needs = [\"C-79\"] edge binds only the PHASE-05 atomic realisation (the CALL-UNIT at PHASE-05/EX-1), which PHASE-05/EN-1 gates transitively through PHASE-03; the earlier stage (PHASE-01/EX-5's CALL-CONTAINED containment) does not need C-79."
 
 [[commitment]]
 id = "C-96"
@@ -1412,9 +1412,9 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-1"]
 how = "EX-5 uses CALL-CONTAINED until PHASE-05; EX-1 then makes it a CALL-UNIT."
 needs = ["C-79"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
-note = ""
+note = "The needs = [\"C-79\"] edge binds only the PHASE-05 atomic realisation (the CALL-UNIT at PHASE-05/EX-1), which PHASE-05/EN-1 gates transitively through PHASE-03; the earlier stage (PHASE-01/EX-5's CALL-CONTAINED containment) does not need C-79."
 
 [[commitment]]
 id = "C-97"
@@ -2164,7 +2164,7 @@ and it sees the committed outcome (DEC-446 item 5 withdrawn).'''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "EX-1: outcome set after the commit actions ran, then the semaphore."
 needs = ["C-148"]
-gated_by = ["PHASE-05/EX-1"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2538,7 +2538,7 @@ A command's failed evaluation reaches its unit and rolls the command back.'''
 satisfied_by = ["PHASE-06/EX-1"]
 how = "EX-1: a failed evaluation reaches its unit and rolls the command back."
 needs = ["C-06"]
-gated_by = ["PHASE-06/EX-1"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -4255,6 +4255,10 @@ criterion = "PHASE-02/VT-2"
 proves = ["PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-02/EX-4"]
 
 [[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
 criterion = "PHASE-03/VT-1"
 proves = ["PHASE-03/EX-1"]
 
@@ -4308,11 +4312,11 @@ proves = ["PHASE-05/EX-1"]
 
 [[proof]]
 criterion = "PHASE-05/VT-3"
-proves = ["PHASE-05/EX-1"]
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VT-4"
-proves = ["PHASE-05/EX-3"]
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VA-1"
@@ -4320,7 +4324,7 @@ proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 
 [[proof]]
 criterion = "PHASE-06/VT-1"
-proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-5"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
@@ -4374,3 +4378,69 @@ basis = "RV-293 F-2"
 phase = "plan"
 retires = false
 successor = ""
+
+# ---- added at plan review (RV-294)
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { review = "RV-294", finding = "F-2" }
+quote = '''
+Name each test migration in its producer's cutover (including kind-specific positive report counts and continuation, preserving real warning checks). Inventory remaining callers of warning/assertion helpers and error-log emptiness, moving assertions with the producer rather than blanket replacing warning expectations.'''
+satisfied_by = ["PHASE-01/EX-10", "PHASE-02/EX-6", "PHASE-06/EX-5"]
+how = "Each producer's cutover phase (01 sink, 02 apply-chrome, 06 evaluate-cell) names its test migrations, with kind-specific report counts; real WARNING assertions stay."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "quote is the finding's operative sentences, not its whole text; the line-level inventory is notes.md § Plan-time inventory"
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { review = "RV-294", finding = "F-3" }
+quote = '''
+Name the definition-path cutover in PHASE-03: move the first binding into the owned writer (or record it before DEFVAR while inside the scope), preserve DEFKEYMAP normal semantics and its off-WM-thread API, and drive VT-3 through a fresh genuinely unbound name with a successful registration control. Also ensure its global-value trial avoids WITH-MANAGE-CONFIG's dynamic *style* binding.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 names DEFKEYMAP's first binding going through the owned writer with semantics and any-thread API unchanged; VT-3 drives a fresh unbound name with a control, outside WITH-MANAGE-CONFIG."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "quote is the finding's operative sentences, not its whole text"
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { review = "RV-294", finding = "F-4" }
+quote = '''
+Plan the fixture cutover before the phase's boundary tests: bind the actual fixture WM for manage and any direct unit-bearing step, use the existing running-WM fixture or explicit simulated WM-thread extent, and call the real press-work/keymap, post-to-manage, and activation-work paths for oracle/failed-start rows. Preserve raw post helpers for the non-unit input cases.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 binds *wm* in MANAGE-SENT, MANAGE-RECORDED and ADOPT-WINDOWS and enters oracle and failed-start rows through the production paths; VT-3 enters through ORRERY.WM::PRESS-WORK and is red with its CALL-UNIT removed."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "quote is the finding's operative sentences, not its whole text"
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { review = "RV-294", finding = "F-5" }
+quote = '''
+Use the existing manage-recorded/request fixture for a single sequence with a stale plan, two shown cells (failing first, healthy second requiring changed geometry), and changed focus requiring a real request; inject the gathering fault as well as the rule fault. Likewise force advance-folds off the old-entry reuse branch, prove one fresh empty entry and the healthy peer's fresh entry. Put these unit witnesses in an established unit file and use t/arrangement.lisp for integration/command propagation.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-5"]
+how = "VT-1 is the unit witness in t/cell.lisp (two shown cells, gathering and rule faults, advance-folds off its reuse branch); VT-2 in t/arrangement.lisp proves a failed command rolls back; EX-5 migrates the old evaluate-cell tests."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "quote is the finding's operative sentences, not its whole text; the rollback witness (PHASE-06/VT-2) proves EX-1"
+
+[[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-10"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-3"
+proves = ["PHASE-06/EX-5"]

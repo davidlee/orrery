@@ -57,3 +57,95 @@ F-5; RV-293 F-2). Grep of src/ on 2026-12-23, with each caller's caller:
 
 No caller sits outside a unit, a manage step or the two fallback loops.
 PHASE-06/EX-3 re-runs this grep on its tree and confirms it still holds.
+
+## Plan-time inventory: tests that witness a retired behaviour (RV-294 F-2)
+
+Made 2026-12-23 by reading t/ and each producer (a Sonnet subagent; seeds and
+the semantic-risk rows re-read by the planner). Line numbers are as of that
+date: the phase planner re-checks them. "Keep" means the test witnesses a real
+WARNING that stays one: command refusals (`membership.lisp:283,344,572`,
+`tiers.lisp:130-139`, `model/control.lisp:15`), exit_session unsupported
+(`wm.lisp:508`), seat v<2 (`bindings.lisp:196`), strip and accordion
+(`wm.lisp:984`, `animation.lisp:218`), `keymaps.lisp:57`. `warnings-from` and
+`command-warnings` (t/fixtures/wm.lisp:795,807) stay as that channel; a
+sibling reads the sink.
+
+Moved producers: `mailbox.lisp:25` and `bindings.lisp:118` (PHASE-01),
+`chrome.lisp:419` (PHASE-02), `cell.lisp:293` (PHASE-06).
+
+### PHASE-01
+
+- Helpers: `skipped-errors` (t/headless.lisp:1094) reads every log entry;
+  it becomes kind-aware (`:skipped`), with a sibling for `:contained`.
+  Callers: arrangement, bindings:53, chrome-headless:1129,1148,
+  modes-headless:231-234,275. `requests-sent` records the sink as
+  `(:contained label type)` (EX-8). `harness-defect` (t/properties.lisp:3262,
+  test :3783) finds a failed command by `(:warning … " failed: ")`: it reads
+  `:contained` records (extended in PHASE-02 and PHASE-06).
+  `signalling-warnings` (t/restore.lisp:23) and its users (:155, :1435,
+  :1446, :2138, :2154): the outer signalling WARNING handler, the adversary
+  against an escaping report, becomes a failing sink or stream (VT-2).
+  `manage-recorded`'s storage-condition `unwound-p` (t/fixtures/publish.lisp:44-56),
+  `exhausting-item` (t/restore.lisp:38).
+- Warning channel: t/mailbox.lisp:12 (seed), :126 (redo as a failing sink),
+  :159 (drop the vacuous muffle); t/seat.lisp:262, :273 (report text),
+  :455, :693 (null warnings no longer witness: pair with QUIET-P or a sink
+  count), :1428-1541 (`kinds` lists `:warning` → `:contained`);
+  t/restore.lisp:147, :1428, :1441, :2149 (keep their behavioural lines);
+  t/restore.lisp:192-237 (six tests of `report-guarded`/`call-guarded`, both
+  removed: re-aim at CALL-CONTAINED and the sink, keeping failing report,
+  runaway report, failing stream, no warning signalled, storage condition).
+- Error log: t/bindings.lisp:42-53 (seed; one `:contained` entry, the caller
+  still gets the STORAGE-CONDITION), :30; t/modes-headless.lisp:275 (no
+  `:skipped` entry). t/modes-headless.lisp:231 and t/arrangement.lisp:225-259
+  filter injected errors: they need the kind filter.
+- Serious condition escaping the drain: t/mailbox.lisp:86 (seed); planned
+  in EX-6: t/restore.lisp:44, :2601. Not planned until now, same family
+  (each posts `recurse-forever`): t/restore.lisp:60, :73, :568, :599-625,
+  :763 (with :848, :852), :1025, :1033.
+- Report-line text (the sink's line comes from condition-report):
+  t/restore.lisp:1335, :1418, :2155-2160; t/pads.lisp:1703; t/ticker.lisp
+  ~197-215, :330; t/subscribers.lisp:116-190; t/init-file.lisp:35, :108
+  (the condition's text, which condition-report keeps); t/slynk.lisp ~27.
+
+### PHASE-02
+
+- `contained-p` (t/chrome-applier.lisp:579, 11 callers: :628, 815, 835, 858,
+  877, 898, 925, 955, 977, 1000, 1056) counts `(:contained …)` records and
+  keeps its no-`:error`, no-`:manage-dirty` clauses. `warning-names-p` at
+  :629, :816 → the record names operation and key (the helper stays for
+  commands.lisp:1607, context.lisp:1225,1243).
+- t/chrome-headless.lisp:1065 `settling-swap`, :1113 `chrome-warnings`,
+  :1122 `check-fault-contained`, :1144 `inject`, test :1172: count log
+  entries of kind `:contained`; "no escape" reads `:skipped` only.
+- t/motion.lisp:353 `motion-warnings`: its chrome exclusion becomes moot; keep.
+
+### PHASE-04, PHASE-05
+
+No existing test found asserting that an already-sent request survives a
+failed unit. Unaffected: the `requests-sent :signals` tests
+(layer-shell:64,273, workspaces:78, zoom:101, seat:1177-1198,
+pads:1572,1602,1804). To check at PHASE-05: t/seat.lisp:273's leave-mode line
+(VT-1's row); the claim-callback tests t/pads.lisp:1703, ~1790 (the callback's
+own edits now roll back; the adoption is outside the unit); t/pads.lisp
+2975-3235 only if `run-command` (a test fixture, t/fixtures/wm.lisp:776)
+enters a unit.
+
+### PHASE-06
+
+- t/cell.lisp:460, :474 (replan warns) → the error leaves REPLAN, which has
+  emptied the stored plan; :742 (one warning per shown cell → one
+  `:contained` per shown cell); :538, :560, :1089, :1102 (evaluate-cell
+  warns and is empty → it signals); :1196, :1233 (first form). :496 keeps.
+- t/commands.lisp:918 (focus/group over a failing rule: now rolls back).
+- t/commands.lisp:2514, t/zoom.lisp:884: fixture `(warnings-from (fresh-plan
+  wm))` → it signals. The commands after it (focus-other-layer reads
+  `wm-tiers`; focus-window; toggle-floating tiling a float, which does not
+  reach `floated-box`) evaluate no plan, by reading: they keep their
+  behaviour. If one now rolls back, stop and `/consult`: it would remove a
+  recovery path from an unsendable float.
+- t/control.lisp:2011 (plan query warns → answers failed).
+- `calls-named :warning` from arrange: t/seat.lisp:2244, t/tiers.lisp:237,
+  :544, :567, t/drag-session.lisp:1471 (seed) → one `(:contained …)` per
+  failed cell.
+- t/properties.lisp:3451 docstring; `harness-defect` reads `:contained`.

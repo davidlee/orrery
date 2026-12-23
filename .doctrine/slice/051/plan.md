@@ -58,6 +58,19 @@ commitment beside the exit criteria that satisfy it.
   slots cannot change, so they are not imaged and the coverage test exempts
   them; sec-3 does not say this, and it is recorded as a realisation
   variance in the commitment ledger.
+- **Tests move with their producer (RV-294 F-2).** Each cutover that changes
+  a failure's channel migrates the tests witnessing the old channel in the
+  same phase: PHASE-01/EX-10, PHASE-02/EX-6, PHASE-06/EX-5. So every
+  intermediate gate stays meaningful. Each migrated assertion names a report
+  count of one kind, and the warnings that stay warnings keep their tests.
+  The line-level inventory is in notes.md; the phase planner re-checks it.
+- **DEFKEYMAP's first binding (PHASE-03/EX-5, RV-294 F-3).** DEFKEYMAP
+  today binds NAME with `defvar` before UPDATE-KEYMAP runs, so a hook in
+  UPDATE-KEYMAP would never see a first registration. The `defvar` loses its
+  value form and the owned writer makes the first binding.
+- **Fixtures open the real unit (PHASE-05/EX-5, RV-294 F-4).** The manage
+  and adoption fixtures bind `*wm*`, and the boundary rows enter through the
+  production entry points, not the tests' raw PRESS-WORK lambda or POST.
 
 ## Risks
 
