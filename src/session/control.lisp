@@ -163,12 +163,14 @@ when it is missing, else DIRECTORY-PROBLEM's text."
 ;;; The launcher's stale socket (SL-049, DEC-426). Only scripts/session calls
 ;;; this; START-CONTROL-SOCKET never removes a file.
 
-(defun stale-socket-p (socket-p owner user outcome)
+(defun stale-socket-p (socket-p owner user connect)
   "True when a file is a stale control socket: a socket (SOCKET-P) whose uid
-OWNER is USER, and whose non-blocking connect OUTCOME was :REFUSED, so that
-nothing listens on it. :AGAIN (a live server with a full backlog), :CONNECTED
-and :OTHER leave it."
-  (and socket-p (eql owner user) (eq outcome :refused)))
+OWNER is USER, and whose non-blocking connect was :REFUSED, so that nothing
+listens on it. CONNECT, a function of no arguments, makes the connect and
+answers its outcome (CONNECT-OUTCOME); it is called only for a socket of the
+user's own, since a connect to any other file proves nothing. :AGAIN (a live
+server with a full backlog), :CONNECTED and :OTHER leave it."
+  (and socket-p (eql owner user) (eq (funcall connect) :refused)))
 
 (defun connect-outcome (path)
   "What a non-blocking connect to the socket at PATH came to: :REFUSED when
@@ -198,10 +200,9 @@ removal; return true then."
            (socket-p (and status
                           (= (logand (sb-posix:stat-mode status) sb-posix:s-ifmt)
                              sb-posix:s-ifsock))))
-      ;; Connect to a socket only: a connect to any other file proves nothing.
       (when (and socket-p
                  (stale-socket-p socket-p (sb-posix:stat-uid status) (sb-posix:getuid)
-                                 (connect-outcome path))
+                                 (lambda () (connect-outcome path)))
                  (equal (list (sb-posix:stat-dev status) (sb-posix:stat-ino status))
                         (multiple-value-list (file-identity path)))
                  ;; A file gone meanwhile is no error: the launcher must not fail.

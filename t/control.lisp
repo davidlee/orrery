@@ -2190,12 +2190,17 @@ unnamed context."
 ;;; The launcher's stale socket (SL-049 PHASE-04)
 
 (test only-a-refused-own-socket-is-stale
+  ;; The connect is made only to a socket of the user's own (RV-287 F-1).
   (loop for socket-p in '(t nil)
         do (loop for own-p in '(t nil)
                  do (dolist (outcome '(:refused :again :connected :other))
-                      (is (eq (and socket-p own-p (eq outcome :refused))
-                              (stale-socket-p socket-p (if own-p 1000 0) 1000 outcome))
-                          "socket ~S own ~S outcome ~S" socket-p own-p outcome)))))
+                      (let ((connected nil))
+                        (is (eq (and socket-p own-p (eq outcome :refused))
+                                (stale-socket-p socket-p (if own-p 1000 0) 1000
+                                                (lambda () (setf connected t) outcome)))
+                            "socket ~S own ~S outcome ~S" socket-p own-p outcome)
+                        (is (eq (and socket-p own-p) connected)
+                            "socket ~S own ~S: connected ~S" socket-p own-p connected))))))
 
 (test the-launcher-removes-only-a-stale-socket
   (with-socket-path (path)
