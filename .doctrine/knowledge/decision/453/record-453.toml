@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 453
+slug = "window-claim-optional-placement"
+title = "A window claim names where its window goes, floats it only when given a box, carries attributes and a token, and may hold windows until their token arrives"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-287's claim fuses recognition with a pad's float and matches only at adoption. DEC-451 needs claims that place a window normally, tag it, and match it after adoption by activation token, while it waits hidden."
+choice = "A window claim keeps context, required, as where its window goes (a pad, or the context current at spawn); box becomes optional (a box floats the window there; NIL places it with place-in-context into context, focused only if that context is current); it gains attributes, validated when the claim is made (DEC-172) and written at match before placement, and token, an activation token or NIL. Held windows are WM state, a list of (window, deadline) written only by claims.lisp; a held window is adopted but not placed, an orphan. A pure function decides releases at the start of each manage sequence (token match, deadline, or no token claim pending); a held window something else attached meanwhile is dropped from the list. Each hold arms one SBCL one-shot timer (:thread t) that only calls send-manage-request. At adoption and at a token release the same order runs: write attributes, place, then the callback through the settle step. Pads keep their box, app-id matching, no token and no hold."
+alternatives = ["one optional placement object (context and box) replacing both slots", "claims with no context", "generalise the animation ticker into a wake service", "no wake: release at the next manage sequence after the deadline"]
+rationale = "Keeping context required means no claim lacks a destination, so stale-claim-p and the report need no new case, and the token release already needs the spawn's context. A box-or-NIL branch is the smallest change to admit-claimed-window. A timer that only wakes keeps all state and decisions on the WM thread (ADR-002) and the release decision pure (ADR-003)."
+consequences = ["DEC-287 is amended at reconcile: matching may follow adoption; a match floats the window only when the claim has a box", "add-window-claim takes context, box and the new slots by keyword; pad and test call sites change", "Cross-reference comments at the hold timer and src/session/ticker.lisp, with a unify-at-three instruction"]
+decided_by = "user (SL-052 design inq-2, 2026-12-24: 'yep' to (a), 'I think so' to (b) with the cross-reference condition, 'yes' to settling)"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"

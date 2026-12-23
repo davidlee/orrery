@@ -24,6 +24,23 @@
   test: the caller's `:match` if given, else pid descent; pass → tag and
   place now; fail → hold for the token. No token-disabling `:match`.
 
+### inq-2 — the claim
+
+- (a) (user, 2026-12-24, "yep"): `context` stays required and means where
+  the window goes (the pad, or the context current at spawn); `box` becomes
+  optional (NIL = `place-in-context` into `context`, focused only if it is
+  current); new slots `attributes` (validated at spawn, DEC-172; written at
+  match, before placement) and `token` (or NIL). Pads keep app-id matching.
+- (b) (user, 2026-12-24, "I think so"): held windows are WM state, a list
+  of (window, deadline) written only by `claims.lisp`; a held window is
+  adopted but unplaced (an orphan). A pure function decides releases at each
+  manage sequence; one that something else attached meanwhile is dropped.
+  Wake: one SBCL one-shot timer per hold (`:thread t`) that only calls
+  `send-manage-request`. Not generalising the ticker, on the user's
+  condition: comments at both self-wake sites (the timer and
+  `src/session/ticker.lisp`) name each other and say to unify them into one
+  wake service when a third case appears.
+
 ### inq-7 — river fork extension
 
 - (a) (user, 2026-12-24, "yeah"): orrery supplies its own token (a minted
