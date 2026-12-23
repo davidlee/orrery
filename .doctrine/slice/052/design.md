@@ -807,8 +807,13 @@ use of `orrery.wm`. The stranded-stop fixture
     which decides whether the saver writes (`src/session/saver.lisp:28`),
     both read it. So a change only to a held window's facts does not trigger
     a save, and a hold that ends does;
-  - `snapshot-equal` (`:1204`), which decides publication, also compares
-    `pending-hold-p` among the live facts, so the end of a hold is published.
+  - `snapshot-equal` (`:1204`), which decides publication, today relies on
+    `same-saved-state-p` for every window's saved facts. Once that reads
+    `saved-windows`, `snapshot-equal` must compare all of `snapshot-windows`
+    itself, with `window-entry-equal-p` as well as the live facts (title,
+    app id, and now `pending-hold-p`). Otherwise a change to a held window's
+    attributes would be published as no change, and its `window_changed`
+    event lost (DEC-304).
 
   After a restart, river announces the window again, restore finds no facts
   for it, and it is adopted as a new window. A window pending a hold is in no
@@ -855,8 +860,9 @@ order matters:
   the window; one processed after release does not;
 - a held window is in the live snapshot and its events, as any orphan, but
   not in the encoded restart image; a restart adopts it as new;
-- `same-saved-state-p` ignores a change only to a held window's facts and
-  sees a hold's end; `snapshot-equal` sees the end too;
+- a change only to a held window's attributes: `same-saved-state-p` true,
+  `snapshot-equal` false, and `window_changed` delivered; a hold's end is
+  seen by both;
 - a held window a command attached, while a fault aborted the release step
   before its turn: it is saved as attached, and its bound claim does not
   settle and is removed by the next sequence's `:drop`;
@@ -1195,16 +1201,23 @@ lands second adds these rows to the classification:
 
 | slot | class | reason |
 |---|---|---|
-| `window-claim` slots (all, including `attributes`, `token`, `token-expiry`, `hold-app-ids`) | owned, through the WM's claims list | the claims are owned state (invariant 2); a claim's slots are copies, never the caller's data (sec-04) |
-| WM `holds` | owned | orrery's decision about a window, like the claims |
+| WM `window-claims` (the list) | owned | the claims are owned state (invariant 2) |
+| `window-claim-window` | owned | the one mutable claim slot, as DEC-445 has it |
+| the other `window-claim` slots, old and new (`key`, `predicate`, `context`, `box`, `attributes`, `token`, `token-expiry`, `hold-app-ids`, `callback`, `deadline`) | excluded: immutable | read-only, set once at construction; the claim stores copies, never the caller's data (sec-04). SL-051's generated restore sets only mutable slots |
+| WM `holds` | owned | orrery's decision about a window. Entries are replaced, never changed in place, since the image restores by pointer |
 | WM `activations` | excluded: consumed input | river's events, appended as they arrive and consumed once by the release step |
 | window `pid` | excluded: river's truth | written only from `unreliable_pid` |
+| WM activation-manager proxy | excluded: machinery | a protocol object bound once at connect |
 | the hold timers | excluded: machinery | each only requests a manage sequence, and a late one is harmless |
 | `add_token` and the launch | not state: irreversible effects | sent at once (invariant 6); the token expires in river by itself |
 
 A rollback therefore removes a spawn's claim and any hold it started in the
 unit, and keeps the process, the token in river and the recorded activations.
-Adoption and release run in the manage sequence, outside any command unit.
+Adoption and release run in the manage sequence, outside any command unit. The
+rollback test ("a command that spawns with keywords and then fails",
+sec-05) and the classification check can only run on a checkout that has
+both SL-051's machinery and this slice. The plan orders that test after
+both have landed, whichever lands first.
 
 ### Tests by layer
 
@@ -1237,21 +1250,33 @@ stated through the `now` the adoption functions already take, not slept for
 (STD-004).
 
 **River tests**, in a new `t/spawn-headless.lisp` beside the existing
-`*-headless.lisp` files, against the pinned patched river:
+`*-headless.lisp` files, registered in the `orrery/integration` system
+(`orrery.asd:236`), against the pinned patched river. Each states its own
+`*activation-wait*` rather than reading the default (STD-001, POL-002).
 
-1. *The token path.* Spawn a client with `:attributes` and a `:match` that
-   always fails, so only the token can recognise it. Observe the window held:
-   adopted, in no context, hidden. Switch context meanwhile. Then let the
-   client activate, gated on an explicit signal sent after it has mapped.
-   Expect exactly one tag and one placement, in the spawn's context, with no
-   focus taken (the context is no longer current), and no protocol error.
-2. *Delay, bounded.* Same scenario, plus an unrelated client that never
-   activates. Expect it placed untagged once `*activation-wait*` passes,
-   observed through a passive signal (the `windows` event stream), not
-   through polling that would itself drive manage sequences.
+1. *The token mechanism.* Spawn a client with `:attributes` and a `:match`
+   that always fails, so only the token can recognise it. Observe the window
+   held: adopted, in no context, hidden. Switch context meanwhile. Then let
+   the client activate, gated on an explicit signal sent after it has
+   mapped. Expect exactly one tag and one placement, in the spawn's context,
+   with no focus taken (the context is no longer current), and no protocol
+   error. This proves the mechanism given post-map activation. It does not
+   prove that real clients activate after mapping (ASM-007, below).
+2. *The pid path, and a bounded hold.* Spawn an ordinary client (foot) with
+   `:attributes` and no `:match`. It descends from the spawned shell, so it
+   is tagged and placed at adoption, before any hold could end. That is the
+   end-to-end witness of `uiop:process-info-pid`, river's `unreliable_pid`,
+   `/proc` and the default predicate together. Then, with a token claim still
+   pending, start an unrelated client that never activates, so it is held.
+   From the moment it is held, nothing else runs: no command, no other
+   timer, no animation, and only passive observation of the `windows` event
+   stream. Expect it placed untagged once its hold's deadline passes. A
+   negative control with the hold timer disabled must fail, which shows the
+   release came from the hold's own wake and not from some other manage
+   sequence.
 
-Which client exercises the token path is settled at plan time. foot is the
-candidate if it honours `XDG_ACTIVATION_TOKEN`; otherwise a small test client.
+Which client drives test 1 (one whose activation can be gated) is settled at
+plan time: a small test client if foot cannot be gated.
 
 **Fork test.** `test/activation.py` (sec-02): forwarding of a WM token and a
 foreign token, the non-WM client, WM disconnect and rebind, expiry of an
@@ -1267,12 +1292,16 @@ are then found by tag, and `go-to-zmx-session` uses the designator instead of
 
 ### Assumption to validate
 
-ASM-007 (clients that honour a token send it only after mapping) is validated
-by river test 1, which observes the window held and mapped before the
-activation. At plan time, foot's (and if possible GTK's) activation timing is
-checked. The residual stays stated: a client that activates between its
-initial commit and its first configure finds its token unforwarded, and its
-window falls to the deadline, untagged.
+ASM-007 (clients that honour a token send it only after mapping) stays held
+until a real client is seen doing it. River test 1 cannot show that: it gates
+the activation itself. The witness is the acceptance by the user: an Emacs
+frame from `emacsclient -c`, spawned with attributes and no `:match`, tagged
+through the token path. Its pid is the daemon's, which the spawn did not
+start, and there is no `:match`, so only the token can have tagged it. The
+frame's being tagged is the witness. At plan time, foot's natural activation timing is probed as well.
+The residual stays stated: a client that activates between its initial
+commit and its first configure finds its token unforwarded, and its window
+falls to the deadline, untagged.
 
 ### Code impact
 
@@ -1291,7 +1320,7 @@ window falls to the deadline, untagged.
 | `src/session/ticker.lisp` | the cross-reference comment |
 | `src/commands/commands.lisp` | `window-resolver` |
 | `src/commands/pads.lisp` | `launch-into-pad` passes its box by keyword |
-| `src/packages.lisp`, `orrery.asd` | the new protocol system and file; exports |
+| `src/packages.lisp`, `orrery.asd` | the new protocol system and `process` file; `spawn-headless` in `orrery/integration`; exports |
 | `flake.nix` | river pinned to the fork's `activation-1` tag |
 | `scripts/perturb-defaults.lisp` | the `*activation-wait*` row |
 | `t/` | the tests above; `t/session-script.lisp`'s `process-alive-p`; the stranded-stop fixture's encapsulated name |
