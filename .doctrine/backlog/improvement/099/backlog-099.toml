@@ -5,10 +5,10 @@ id = 99
 slug = "atomic-commands"
 title = "Commands are atomic: snapshot the WM's cells, seats and context list before a command and put them back on unwind"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-07"
-updated = "2026-12-21"
+updated = "2026-12-23"
 tags = ["area:process", "area:tree", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
