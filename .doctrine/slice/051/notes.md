@@ -149,3 +149,39 @@ enters a unit.
   :544, :567, t/drag-session.lisp:1471 (seed) → one `(:contained …)` per
   failed cell.
 - t/properties.lisp:3451 docstring; `harness-defect` reads `:contained`.
+
+## Implementation run (2026-12-23, super-orchestrator seat)
+
+- **Where:** jj workspace `.worktrees/sl-051` (workspace name `sl-051`),
+  based on `a733ff78` (holds SL-051's planning commits; local `main` was at
+  `820a86b4`, behind them). All phase work and commits happen there. Commit
+  by explicit path (`jj commit -m … <paths>`); never touch the default
+  workspace or `.worktrees/sl-050`.
+- **Runtime state:** phase sheets (`.doctrine/state/slice/051/phases/`) and
+  `research/research.md` are gitignored; copied from the default workspace at
+  start. The workspace's copies are the live ones.
+- **Workers:** Claude subagents only (user ruling, this session): no quotient
+  pi. Sonnet `capsule-worker` for implementation by default, Opus for
+  judgement; every spawn states its reason.
+- **Host gate:** `nix develop -c just gate` (test, luau-test, lint), from the
+  workspace root. Integration/perturb: `nix develop -c just integration`,
+  `nix develop -c just perturb`.
+- **River runs are serialised with SL-050** (`.worktrees/sl-050`, Luau picker
+  work): both slices' integration and perturb runs drive river, and an
+  overlap makes timing-sensitive tests fail for the wrong reason. Before an
+  integration or perturb run, check no other `orrery/integration` or
+  `perturb-defaults` process is running (`pgrep -af 'perturb-defaults|orrery/integration'`);
+  if one is, wait for it. `just gate` (no river) may run alongside.
+- **Landing:** per phase, gate green, then move `main` to the phase's commit
+  only if `main` is an ancestor of it (fast-forward; other sessions advance
+  `main`). If it is not, rebase the workspace onto `main` first
+  (`jj log -r "X- & ~::main"` empty before the rebase), rerun the gate, then
+  move. Never move `stable`; the user runs `just promote`.
+- **Wire changes (PHASE-01):** a failed call answers "failed" for any serious
+  condition; the skipped-errors query gains a `kind` field. Read, not tested,
+  as having no effect on SL-050's picker.
+- **Ids:** before minting any doctrine id, check the kind's max id across
+  `heads(all())` (ids collide across jj workspaces).
+- **Halt:** after PHASE-06's implementation; no audit.
+
+## Autonomy log
