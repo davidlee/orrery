@@ -52,14 +52,6 @@
 
 ;;; Admitting a claimed window
 
-(defun claim-wm ()
-  "A WM with a seat that has the focus on a window of the current context, a
-context \"web\" that is not current, and an empty pad \"pad\"."
-  (destructuring-bind (a) (adopted-windows :a)
-    (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
-                 :contexts (list (list :name "web")) :pads '()
-                 :seats (list (make-seat :primary)))))
-
 (test a-claim-without-a-box-places-its-window-in-its-context
   (let* ((wm (claim-wm))
          (current (current-context wm)))
@@ -240,22 +232,6 @@ return the window. CALLBACK is the claim's."
         do (is (equal expected outcome)
                "at ~D with ~S: ~S, not ~S" now inputs outcome expected)))
 
-(defun seconds-of-time (n)
-  "N seconds in internal time units, for times stated by a test."
-  (* n internal-time-units-per-second))
-
-(defun held-window-claim (wm key &rest arguments
-                          &key (context (current-context wm)) &allow-other-keys)
-  "A claim in WM for CONTEXT under KEY, accepting app id \"notes\", with a token
-river accepts for 100 s unless ARGUMENTS, keywords of ADD-WINDOW-CLAIM, say
-otherwise."
-  (apply #'orrery.wm::add-window-claim
-         key (app-id-p "notes") context
-         (append (alexandria:remove-from-plist arguments :context)
-                 (list :token "token" :lifetime 100 :wm wm
-                       :token-expiry (+ (get-internal-real-time)
-                                        (seconds-of-time 100))))))
-
 (test a-claim-holds-a-window-only-while-its-token-could-still-take-it
   (let* ((wm (claim-wm))
          (window (arriving-window wm "Foot"))
@@ -356,48 +332,12 @@ otherwise."
 ;;; each test (STD-001), times are stated (STD-004), and the adoption fixtures
 ;;; record the wake's timer instead of arming it.
 
-(defun adopt-at (wm now &optional (seconds 0) &rest keys)
-  "ADOPT-WINDOWS of WM, SECONDS after NOW; KEYS are its other keywords."
-  (apply #'adopt-windows wm :now (+ now (seconds-of-time seconds)) keys))
-
-(defmacro with-claim-wm ((wm now) &body body)
-  "Run BODY with WM a CLAIM-WM that lets a window wait up to 10 s, and NOW the
-time its claims are made at."
-  `(let* ((orrery.wm:*activation-wait* 10)
-          (,wm (claim-wm))
-          (,now (get-internal-real-time)))
-     (declare (ignorable ,now))
-     ,@body))
-
-(defmacro with-held-window ((wm window now &optional (requests (gensym)))
-                            (&rest claim-arguments) &body body)
-  "Run BODY with WM a CLAIM-WM whose window WINDOW, of app id \"foot\" and id
-\"h\", was adopted at NOW and waits up to 10 s for the claim :NOTES, made with
-CLAIM-ARGUMENTS as HELD-WINDOW-CLAIM takes them. REQUESTS are the adoption's."
-  `(with-claim-wm (,wm ,now)
-     (held-window-claim ,wm :notes ,@claim-arguments)
-     (let* ((,window (arriving-window ,wm "foot" :id "h"))
-            (,requests (adopt-at ,wm ,now)))
-       (declare (ignorable ,requests))
-       ,@body)))
-
-(defun waiting-p (wm window)
-  (orrery.wm::pending-hold-p wm window))
-
-(defun placed-in-p (context window)
-  (cell-holds-window-p (context-cell context) window))
-
 (defun minimised-in-p (context window)
   (and (member window (cell-suppressed-windows (context-cell context))) t))
 
 (defun timer-delays (requests)
   "The delay of each wake REQUESTS armed."
   (mapcar #'third (calls-named :arm-timer requests)))
-
-(defmacro with-failing-placement ((&key (call 1)) &body body)
-  "Run BODY with the CALLth placement into a context signalling."
-  `(with-fault ('orrery.wm::place-in-context :call ,call :at :before)
-     ,@body))
 
 (test a-window-no-claim-accepts-waits-as-a-hidden-unfocused-orphan
   (with-held-window (wm window now requests) ()
@@ -637,32 +577,16 @@ was still waiting then."
     (is (= 1 (length ran)) "the callback ran ~D times" (length ran))))
 
 (test a-bound-window-a-command-attached-is-dropped-with-its-claim
-  ;; The first held window's placement fails after the second sent its token, so
-  ;; settlement runs while the attached second window still has its entry.
-  (let ((ran '()))
-    (with-claim-wm (wm now)
-      (held-window-claim wm :notes :callback (lambda (window) (push window ran)))
-      (let ((failing (arriving-window wm "foot"))
-            (attached (arriving-window wm "foot")))
-        (adopt-at wm now)
-        (send-activation wm attached)
-        (with-failing-placement ()
-          (is (calls-named :error (adopt-at wm now 10))
-              "fixture: no placement failed"))
-        (attach-to-context wm (wm-seat wm) (list attached) (find-context wm "web"))
-        (held-window-claim wm :other)
-        (with-failing-placement ()
-          (is (calls-named :error (adopt-at wm now 10))
-              "fixture: no placement failed"))
-        (is (null ran) "a claim settled for a window it did not place")
-        (is-true (orrery.wm::window-claim-pending-p :notes wm)
-                 "a claim with a hold entry stopped being pending")
-        (adopt-at wm now 11)
-        (is (null ran) "a dropped claim's callback ran")
-        (is (null (orrery.wm::window-claim-by-key :notes wm))
-            "the claim outlived the dropped window")
-        (is (placed-in-p (current-context wm) failing)
-            "the other held window was not released")))))
+  (with-attached-bound-window (wm failing attached now ran)
+    (is (null ran) "a claim settled for a window it did not place")
+    (is-true (orrery.wm::window-claim-pending-p :notes wm)
+             "a claim with a hold entry stopped being pending")
+    (adopt-at wm now 11)
+    (is (null ran) "a dropped claim's callback ran")
+    (is (null (orrery.wm::window-claim-by-key :notes wm))
+        "the claim outlived the dropped window")
+    (is (placed-in-p (current-context wm) failing)
+        "the other held window was not released")))
 
 (test a-bound-held-window-that-closes-is-swept-with-its-claim-without-the-callback
   (with-activated-held-window (wm window now ran)

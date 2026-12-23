@@ -539,6 +539,52 @@ pad's P, then A in the base, then the pad's Q, which closes."
       (is-true (thread-ended-p thread) "the WM thread has not ended")
       (is (null (wm-thread wm)) "the WM thread is still recorded"))))
 
+;;; A held window (SL-052): queries see it, the restart file does not
+
+(defun identify (&rest windows-and-names)
+  "Give each window of WINDOWS-AND-NAMES, alternately windows and names, the
+identifier river gives the window of that name."
+  (loop for (window name) on windows-and-names by #'cddr
+        do (setf (window-identifier window) (identifier-named name))))
+
+(test a-held-window-a-command-attached-is-saved-as-attached
+  (with-attached-bound-window (wm failing attached now ran)
+    (identify failing "f" attached "t")
+    (let ((snapshot (orrery.wm::state-snapshot wm)))
+      (flet ((pending-hold-p (window)
+               (live-window-facts-pending-hold-p
+                (cdr (assoc window (snapshot-windows snapshot))))))
+        (is-true (pending-hold-p failing) "fixture: nothing is pending a hold")
+        (is-false (pending-hold-p attached)
+                  "an attached window is pending a hold"))
+      (is (equal (list attached)
+                 (remove-if-not (lambda (window)
+                                  (member window (list failing attached)))
+                                (mapcar #'car (saved-windows snapshot))))
+          "the file does not hold just the attached window"))
+    (adopt-at wm now 11)
+    (is (null ran) "the bound claim settled")
+    (is (null (orrery.wm::window-claim-by-key :notes wm))
+        "the claim outlived the dropped window")))
+
+(test a-restart-adopts-a-held-window-as-new-and-keeps-an-orphan-an-orphan
+  (with-saved-wm (wm a b calls)
+    (let ((orrery.wm:*activation-wait* 10)
+          (held (arriving-window wm "foot" :id (funcall (wm-minter wm)))))
+      (identify held "h")
+      (held-window-claim wm :notes)
+      (adopt-at wm (get-internal-real-time))
+      (is-true (waiting-p wm held) "fixture: the window is not held")
+      (detach-from-context wm (list b) (current-context wm))
+      (multiple-value-bind (new windows) (restarted wm "h")
+        (destructuring-bind (a orphan held) windows
+          (declare (ignore a))
+          (with-manage-config (adopt-windows new))
+          (is (placed-in-p (current-context new) held)
+              "the held window was not adopted as new")
+          (is (equal (list orphan) (orrery.wm::orphans new))
+              "the deliberate orphan did not stay the only orphan"))))))
+
 ;;; Who has the keyboard, and the run
 
 (defun send-session-lock (wm locked)

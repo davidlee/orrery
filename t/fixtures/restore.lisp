@@ -185,15 +185,17 @@ with WITH-MANAGE-CONFIG."
         (restoring-wm saved names)
       (values wm windows (nth-value 1 (settled wm))))))
 
-(defun restarted (wm)
-  "A WM restored from the file WM's snapshot makes, with the windows that
-snapshot holds."
+(defun restarted (wm &rest unsaved)
+  "A WM restored from the file WM's snapshot makes, its windows those the file
+holds and those named UNSAVED, which river announces though the file has no
+facts for them: (values NEW WINDOWS), WINDOWS in that order."
   (let ((saved (round-trip (state-snapshot wm)))
         (prefix (length (identifier-named ""))))
-    (values (restored-wm saved
-                         (mapcar (lambda (facts)
+    (restored-wm saved
+                 (append (mapcar (lambda (facts)
                                    (subseq (window-facts-identifier facts) prefix))
-                                 (saved-state-windows saved))))))
+                                 (saved-state-windows saved))
+                         unsaved))))
 
 ;;; A file whose pinned context holds a tile
 

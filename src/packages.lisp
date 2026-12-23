@@ -339,6 +339,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-tree #:live-context-floating
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
+   #:live-window-facts-pending-hold-p #:saved-windows
    #:saved-state #:make-saved-state #:saved-state-p
    #:saved-state-contexts #:saved-state-windows #:saved-state-focus
    #:saved-state-pad

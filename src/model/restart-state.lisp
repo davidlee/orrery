@@ -88,12 +88,13 @@ seat's active keymap (see KEYMAP-FACT); and RUN, NIL or \(:started TIME :restore
 
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
   "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
-sent, strings or NIL when river sent none, and the size the client last
-reported, 0 until it reports one."
+sent, strings or NIL when river sent none, the size the client last reported, 0
+until it reports one, and PENDING-HOLD-P, true while it waits to be claimed."
   (title nil :read-only t)
   (app-id nil :read-only t)
   (width 0 :read-only t)
-  (height 0 :read-only t))
+  (height 0 :read-only t)
+  (pending-hold-p nil :read-only t))
 
 (defun keyboard-fact (window context-id windows &key locked-p layer-focus)
   "The keyboard fact for WINDOW, focused in CONTEXT-ID, among WINDOWS, the
@@ -481,7 +482,7 @@ for the problem."
                       :maximize-requested-p maximize)
                       nil))))))
 
-(defun saved-windows (forms ids)
+(defun decode-windows (forms ids)
   "The window-facts of FORMS, and a table from identifier to facts:
 \(values facts by-identifier problem). Every window id is registered in IDS."
   (if (not (alexandria:proper-list-p forms))
@@ -736,7 +737,7 @@ problem)."
         (values nil problem)
         (let ((ids (make-hash-table :test 'equal)))
           (multiple-value-bind (windows facts problem)
-              (saved-windows (getf form :windows) ids)
+              (decode-windows (getf form :windows) ids)
             (if problem
                 (values nil problem)
                 (multiple-value-bind (contexts problem)
@@ -820,6 +821,12 @@ a file whose format is not +RESTART-STATE-FORMAT+."
                       (getf (rest form) :session)))))))
 
 ;;; Encoding a snapshot: total, and it says what it leaves out
+
+(defun saved-windows (snapshot)
+  "SNAPSHOT's window entries less those pending a hold: the windows a state file
+keeps. A held window is in no context, so nothing else in the file names it."
+  (remove-if (lambda (entry) (live-window-facts-pending-hold-p (cdr entry)))
+             (snapshot-windows snapshot)))
 
 (defun window-facts-table (snapshot)
   "A table from each window of SNAPSHOT to its window-facts."
@@ -994,7 +1001,7 @@ trait."
                stream)
         (terpri stream)
         (prin1 (list :contexts (nreverse contexts)
-                     :windows (loop for entry in (snapshot-windows snapshot)
+                     :windows (loop for entry in (saved-windows snapshot)
                                     collect (encode-window-facts (cdr entry)))
                      :focus (encode-focus (snapshot-focus snapshot) facts)
                      :pad (snapshot-pad snapshot))
@@ -1108,9 +1115,10 @@ is gone is dropped. A container is as its rebuild left it, for SETTLED-ENTRY to 
                        resolve-rule resolve-window))
 
 ;;; Comparing snapshots: SAME-SAVED-STATE-P is what the saver checks, and
-;;; SNAPSHOT-EQUAL adds the live facts the publish point also checks. Trees,
-;;; floating lists and windows compare with EQ, since sharing is how the saver
-;;; knows nothing changed; facts compare by value.
+;;; SNAPSHOT-EQUAL adds what only the publish point checks: the live facts and
+;;; the windows the file leaves out. Trees, floating lists and windows compare
+;;; with EQ, since sharing is how the saver knows nothing changed; facts compare
+;;; by value.
 
 (defun pairwise-equal-p (test left right)
   "True when lists LEFT and RIGHT have the same length and TEST holds for each
@@ -1181,31 +1189,35 @@ every snapshot, so it is compared entry by entry, never with EQ."
 (defun same-saved-state-p (left right)
   "True when snapshots LEFT and RIGHT agree on everything a state file holds: the same
 contexts in the same order, each with its facts by value and its tree and
-floating list by EQ; the same windows in the same order, each by EQ with facts
-by value; the same focus entries in the same order; the same current pad,
+floating list by EQ; the same SAVED-WINDOWS in the same order, each by EQ with
+facts by value; the same focus entries in the same order; the same current pad,
 shown and holding the keyboard alike. Strings compare case-sensitively."
   (and (pairwise-equal-p #'live-context-equal-p
                         (snapshot-contexts left) (snapshot-contexts right))
        (pairwise-equal-p #'window-entry-equal-p
-                        (snapshot-windows left) (snapshot-windows right))
+                        (saved-windows left) (saved-windows right))
        (pairwise-equal-p #'focus-entry-equal-p
                         (snapshot-focus left) (snapshot-focus right))
        (equal (snapshot-pad left) (snapshot-pad right))))
 
 (defun window-entry-live-equal-p (one other)
-  "True when window entries ONE and OTHER, (window . live-window-facts), hold
-the same title and app id, strings compared case-sensitively."
+  "True when window entries ONE and OTHER, (window . live-window-facts), are
+WINDOW-ENTRY-EQUAL-P and agree on the live facts: title and app id, strings
+compared case-sensitively, and whether the window is pending a hold."
   (let ((left (cdr one))
         (right (cdr other)))
-    (and (equal (live-window-facts-title left) (live-window-facts-title right))
+    (and (window-entry-equal-p one other)
+         (equal (live-window-facts-title left) (live-window-facts-title right))
          (equal (live-window-facts-app-id left)
-                (live-window-facts-app-id right)))))
+                (live-window-facts-app-id right))
+         (eql (live-window-facts-pending-hold-p left)
+              (live-window-facts-pending-hold-p right)))))
 
 (defun snapshot-equal (left right)
   "True when snapshots LEFT and RIGHT are the same saved state and hold the
-same live facts: the same title and app id for each window, in the same order,
-and the same keyboard, keymap and run, plists compared with EQUAL. Strings
-compare case-sensitively."
+same windows, held ones included, in the same order with the same facts, saved
+and live, and the same keyboard, keymap and run, plists compared with EQUAL.
+Strings compare case-sensitively."
   (and (same-saved-state-p left right)
        (pairwise-equal-p #'window-entry-live-equal-p
                         (snapshot-windows left) (snapshot-windows right))

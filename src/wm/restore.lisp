@@ -332,8 +332,8 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
 (defun state-windows (wm)
   "The windows snapshot WM holds now, as ((window . live-window-facts) ...): the
 saved facts of each window river has identified and not closed, with its title,
-app id and the size the client last reported, a window still marked new being
-saved only when a cell holds it."
+app id, the size the client last reported and whether it is pending a hold, a
+window still marked new being listed only when a cell holds it."
   (loop for window in (wm-windows wm)
         when (and (not (window-closed-p window))
                   (window-identifier window)
@@ -355,7 +355,8 @@ saved only when a cell holds it."
                            :title (window-title window)
                            :app-id (window-app-id window)
                            :width width
-                           :height height)))))
+                           :height height
+                           :pending-hold-p (pending-hold-p wm window))))))
 
 (defun state-keyboard (wm windows)
   "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for
@@ -398,10 +399,10 @@ INSTANT-or-NIL)."
   "The state WM holds now, as a snapshot: one live context per context in WM's
 order, the sequence then the overlays, each with its role and ordinal (0 for an
 overlay) and the cell's tree and floating list by reference; the saved facts of
-each window river has identified and not closed, with its title and app id, a
-window still marked new being saved only when a cell holds it; the primary
-seat's stored history, each occurrence's cell replaced by its context's id;
-and the current pad, shown or not, with whether that seat's keyboard is in it;
+each window river has identified and not closed, with its title, app id and
+whether it is pending a hold, a window still marked new being listed only when a
+cell holds it; the primary seat's stored history, each occurrence's cell
+replaced by its context's id; and the current pad, shown or not, with whether that seat's keyboard is in it;
 the keyboard fact of the primary seat among those windows, and its keymap fact;
 and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The

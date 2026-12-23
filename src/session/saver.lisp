@@ -21,8 +21,9 @@ next write reads and clears."
 (defun saver-subscriber (saver)
   "A state subscriber that puts NEW into SAVER's handoff when OLD is NIL or NEW
 holds different saved facts, on the WM thread and with no I/O. A change only to
-a title, an app id, the keyboard or the run is skipped, which loses nothing:
-SAVER already has, or has written, a snapshot with the same saved facts."
+a title, an app id, a window pending a hold, the keyboard or the run is skipped,
+which loses nothing: SAVER already has, or has written, a snapshot with the same
+saved facts."
   (let ((handoff (saver-handoff saver)))
     (lambda (old new)
       (when (or (null old) (not (same-saved-state-p old new)))

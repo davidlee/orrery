@@ -1382,6 +1382,45 @@ the snapshot's tree."
         (is (tree-equal-p expected actual))
         (is (equal '(master-stack () x a) (tree-form actual)))))))
 
+;;; A held window (SL-052): in the snapshot and its events, not in the file
+
+(defun held-snapshot ()
+  "A snapshot with a tiled window A and a window H pending a hold."
+  (snapshot-of :contexts '((:tree (share-h () a)))
+               :windows '((h :pending-hold-p t))
+               :focus '((0 . a))))
+
+(test a-held-window-is-in-the-snapshot-and-its-events-but-not-in-the-file
+  (let ((snapshot (held-snapshot)))
+    (is (equal '("wh" "wa")
+               (mapcar (lambda (window) (getf window :id))
+                       (getf (rest (first (change-events nil snapshot)))
+                             :windows)))
+        "the events do not list the held window")
+    (is (equal '(a) (mapcar #'car (saved-windows snapshot))))
+    (is (equal '("a") (mapcar #'window-facts-identifier
+                              (saved-state-windows (round-trip snapshot))))
+        "the file holds the held window")))
+
+(test a-change-only-to-a-held-window-is-published-but-not-saved
+  (let ((base (held-snapshot)))
+    (loop for (fact value) in '((:attributes (("role" . "notes")))
+                                (:title "another title")
+                                (:app-id "another app"))
+          for changed = (with-event-window base 'h fact value)
+          do (is-true (same-saved-state-p base changed)
+                      "~A: the saved state differs" fact)
+             (is-true (same-saved-state-p changed base)
+                      "~A: the saved state differs the other way" fact)
+             (is-false (snapshot-equal base changed) "~A: equal" fact)
+             (is-false (snapshot-equal changed base)
+                       "~A: equal the other way" fact))))
+
+(test a-holds-end-is-both-published-and-saved
+  (let ((base (held-snapshot)))
+    (is-snapshots-unequal base "the hold's end"
+                          (with-event-window base 'h :pending-hold-p nil))))
+
 ;;; Comparing snapshots (PHASE-02)
 
 (defun is-snapshots-unequal (base description changed)

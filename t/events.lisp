@@ -1450,3 +1450,27 @@ facts, and equal or refused writes tell nothing."
                                             :attributes '(("k" . "v")))))
                  events)
           "the collected context closes with its old facts, no change first"))))
+
+(test a-held-windows-attribute-change-is-told-though-nothing-is-saved
+  "The publish point tells window_changed for a window pending a hold, which the
+restart file leaves out (SL-052)."
+  (with-held-window (wm window now) ()
+    (setf (window-identifier window) "river-h")
+    (multiple-value-bind (recorder calls) (publish-recorder)
+      (with-manage-config
+        (add-state-subscriber wm recorder)
+        (orrery.wm::publish-state wm)
+        (setf (orrery.wm::window-attributes window) '(("role" . "notes")))
+        (orrery.wm::publish-state wm))
+      (is (= 2 (call-count calls)) "the change was not published")
+      (destructuring-bind (old new) (first (last (funcall calls)))
+        (is-true (live-window-facts-pending-hold-p
+                  (cdr (assoc window (snapshot-windows new))))
+                 "fixture: the window is not pending a hold")
+        (is-true (same-saved-state-p old new) "the change would be saved")
+        (is (equal '((:window-changed (("role" . "notes"))))
+                   (mapcar (lambda (event)
+                             (list (first event)
+                                   (getf (getf (rest event) :window)
+                                         :attributes)))
+                           (change-events old new))))))))

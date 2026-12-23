@@ -208,15 +208,15 @@ windows come sorted by identifier, since the design fixes no order for them."
 (defun window-facts-of (window options)
   "The live-window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS
 \(:id :identifier :title :app-id :width :height :box :attributes
-:fullscreen-requested-p :maximize-requested-p) over defaults made from the
-symbol's name. A box is \(x y width height)."
+:fullscreen-requested-p :maximize-requested-p :pending-hold-p) over defaults
+made from the symbol's name. A box is \(x y width height)."
   (destructuring-bind (&key (identifier (string-downcase window))
                          (id (format nil "w~(~A~)" window))
                          (title (format nil "~(~A~) title" window))
                          (app-id (format nil "~(~A~) app" window))
                          (width 0) (height 0)
                          box attributes fullscreen-requested-p
-                         maximize-requested-p)
+                         maximize-requested-p pending-hold-p)
       options
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id
@@ -224,7 +224,8 @@ symbol's name. A box is \(x y width height)."
                             :box (and box (apply #'rect box))
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p
-                            :maximize-requested-p maximize-requested-p)))
+                            :maximize-requested-p maximize-requested-p
+                            :pending-hold-p pending-hold-p)))
 
 (defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :name
@@ -432,7 +433,7 @@ of each kind, and focus in more than one context."
 (defun facts-with (facts &rest overrides)
   "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
 :app-id :width :height :box :attributes :fullscreen-requested-p
-:maximize-requested-p)."
+:maximize-requested-p :pending-hold-p)."
   (destructuring-bind (&key (identifier (window-facts-identifier facts))
                          (id (window-facts-id facts))
                          (title (live-window-facts-title facts))
@@ -444,14 +445,17 @@ of each kind, and focus in more than one context."
                          (fullscreen-requested-p
                           (window-facts-fullscreen-requested-p facts))
                          (maximize-requested-p
-                          (window-facts-maximize-requested-p facts)))
+                          (window-facts-maximize-requested-p facts))
+                         (pending-hold-p
+                          (live-window-facts-pending-hold-p facts)))
       overrides
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id
                             :width width :height height :box box
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p
-                            :maximize-requested-p maximize-requested-p)))
+                            :maximize-requested-p maximize-requested-p
+                            :pending-hold-p pending-hold-p)))
 
 (defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
                                  (windows (snapshot-windows snapshot))

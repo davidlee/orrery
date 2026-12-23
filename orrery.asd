@@ -152,6 +152,7 @@
                              (:file "command-table")
                              (:file "queries")
                              (:file "attributes")
+                             (:file "claims")
                              (:file "restart-state")
                              (:file "events")
                              (:file "directories")
