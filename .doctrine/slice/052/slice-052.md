@@ -35,6 +35,13 @@ the loop is reachable from a spawn:
 - The user's config works around it: `config/projects.lisp:329` finds a zmx
   session's window by piping `orrery --json windows` through `jq` on its
   title.
+- Three `emacs-mode` bindings wait on this (user, 2026-12-23), not yet in
+  `~/.config/orrery/bindings.lisp`: `Super+e d` dired, `Super+e f`
+  `project-find-file`, `Super+e g` `consult-ripgrep`. Each wants an Emacs
+  frame tagged (e.g. with its project) when spawned, then found again by tag.
+  These frames come from `emacsclient -c`: the Emacs daemon makes the window,
+  so its pid is the daemon's and **pid descent never matches**. They are the
+  primary use case, not an edge.
 
 What the code already has (read 2026-12-23):
 
@@ -48,7 +55,7 @@ What the code already has (read 2026-12-23):
 
 ## Scope & Objectives
 
-1. **The window records its pid.** Handle `unreliable_pid`; store it on the
+1. **The window records its pid** (if design keeps pid matching). Handle `unreliable_pid`; store it on the
    window. A pure predicate decides "pid P descends from process R" from a
    pid→parent map; a thin edge reads `/proc`.
 2. **Claims separate recognition from placement.** A claim's placement
@@ -66,9 +73,12 @@ What the code already has (read 2026-12-23):
 - Window rules (IMP-033). This slice makes attributes present at placement so
   rules can read them later; it adds no rules.
 - Per-occurrence metadata on the child (IMP-069).
-- Reliable matching for single-instance apps whose server makes the window
-  (`footclient`, `emacsclient`, a running browser). They need `:match`; no
-  protocol signal reaches the WM (xdg-activation tokens do not).
+- Matching a window from a single-instance server that offers no way to set
+  the new window's title or app-id at launch (e.g. a running browser). Such a
+  launch needs `:match`. No protocol signal reaches the WM (xdg-activation
+  tokens do not).
+- The Emacs side of the three bindings: which frame runs `consult-ripgrep`
+  is config and Emacs work, built on this slice.
 - Context attributes at spawn (SL-048 already writes those).
 - ISS-013 (spawned clients inherit `LD_LIBRARY_PATH`), though it touches
   `spawn`.
@@ -88,6 +98,15 @@ What the code already has (read 2026-12-23):
 - **Open (design):** what `spawn` returns, and whether any caller uses the
   process handle it returns today (callers in `src/commands/` and the user's
   config ignore it, read 2026-12-23).
+- **Open (design), the main one:** how a spawn recognises its window.
+  Candidates: pid descent (ordinary apps; misses daemon-made windows); a
+  minted **title token** that `spawn` hands to the command and the claim
+  matches in the window's first title (`emacsclient -c -F
+  '((name . "TOKEN"))'`, `foot --title`, `ghostty --title`; needs the title
+  set before the first manage sequence, like ASM-006 for app-id); a caller
+  `:match` predicate. Which is the default, and how the token reaches the
+  command, are for design. Research: which launchers set a title or app-id
+  at launch, and whether river delivers the title before adoption.
 - **Open (design):** the claim key of an anonymous spawn: minted, or the
   caller's.
 - **Socket surface:** a new designator form widens REQ-020's interface.
