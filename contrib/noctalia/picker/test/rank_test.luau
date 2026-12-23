@@ -1,7 +1,7 @@
 local check = require("../../check")
 local rank = require("../lib/rank")
 
--- Items are { name, score }; a nil score is no match. The query is unused.
+-- Rank.top over items { name, score }; a nil score is no match. The query is unused.
 local function text(item)
   return item
 end

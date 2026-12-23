@@ -52,6 +52,9 @@ local LIST_PX = 736
 local PREVIEW_MIN_PX = 600
 local SETTLE_S = "0.12" -- the selection must rest this long before a capture
 
+-- Chords a request flag may claim; each is also captured in plugin.toml.
+local FLAG_CHORDS = { "ctrl+h", "ctrl+o" }
+
 local DEFAULTS = {
   window = {
     prompt = "Attach a window",
@@ -865,7 +868,7 @@ function onOpen(context)
   previewOf = nil
   setPreview(nil)
   local decoded, err = noctalia.json.decode(context or "")
-  request, problem = Request.merge(decoded, DEFAULTS)
+  request, problem = Request.merge(decoded, DEFAULTS, FLAG_CHORDS)
   if not request then
     problem = err and ("bad request: " .. tostring(err)) or problem
     render()

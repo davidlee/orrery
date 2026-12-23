@@ -18,7 +18,10 @@ local defaults = {
     action = {"orrery", "focus-window"},
     delete = {"orrery", "detach-window"},
   },
+  rows = { prompt = "Pick" },
 }
+
+local FLAG_CHORDS = {"ctrl+h", "ctrl+o"}
 
 local function copy(v)
   if type(v) ~= "table" then
@@ -31,11 +34,12 @@ local function copy(v)
   return t
 end
 
-local function isRefused(decoded)
-  local merged, problem = request.merge(decoded, defaults)
+local function isRefused(decoded, field)
+  local merged, problem = request.merge(decoded, defaults, FLAG_CHORDS)
   check.eq(merged, nil, "merged is nil")
   check.eq(type(problem), "string", "problem is a string")
   check.eq(string.sub(problem, 1, 13), "bad request: ", "problem prefix")
+  check.eq(string.find(problem, field, 1, true) ~= nil, true, "problem names " .. field .. ": " .. problem)
 end
 
 check.test("window-kind-merges-to-window-defaults", function()
@@ -91,45 +95,45 @@ check.test("preview-true-is-taken", function()
 end)
 
 check.test("a-string-source-is-refused", function()
-  isRefused({kind = "window", source = "orrery --json windows"})
+  isRefused({kind = "window", source = "orrery --json windows"}, "source")
 end)
 
 check.test("a-source-with-a-non-string-element-is-refused", function()
-  isRefused({kind = "window", source = {"orrery", 1}})
+  isRefused({kind = "window", source = {"orrery", 1}}, "source")
 end)
 
 check.test("a-source-with-gap-keys-or-map-keys-is-refused", function()
-  isRefused({kind = "window", source = {[1] = "orrery", [3] = "--json"}})
-  isRefused({kind = "window", source = {cmd = "orrery"}})
+  isRefused({kind = "window", source = {[1] = "orrery", [3] = "--json"}}, "source")
+  isRefused({kind = "window", source = {cmd = "orrery"}}, "source")
 end)
 
 check.test("an-action-that-is-not-an-array-of-strings-is-refused", function()
-  isRefused({kind = "window", action = "orrery attach-window"})
-  isRefused({kind = "window", action = {"orrery", false}})
+  isRefused({kind = "window", action = "orrery attach-window"}, "action")
+  isRefused({kind = "window", action = {"orrery", false}}, "action")
 end)
 
 check.test("an-unknown-kind-is-refused", function()
-  isRefused({kind = "bogus"})
-  isRefused({})
-  isRefused({kind = 5})
+  isRefused({kind = "bogus"}, "kind")
+  isRefused({}, "kind")
+  isRefused({kind = 5}, "kind")
 end)
 
 check.test("a-non-table-request-is-refused", function()
-  isRefused("window")
-  isRefused(42)
-  isRefused(nil)
-  isRefused(true)
+  isRefused("window", "request")
+  isRefused(42, "request")
+  isRefused(nil, "request")
+  isRefused(true, "request")
 end)
 
 check.test("a-non-boolean-preview-is-refused", function()
-  isRefused({kind = "window", preview = "yes"})
-  isRefused({kind = "window", preview = 1})
+  isRefused({kind = "window", preview = "yes"}, "preview")
+  isRefused({kind = "window", preview = 1}, "preview")
 end)
 
 check.test("a-non-array-delete-is-refused", function()
-  isRefused({kind = "window", delete = "orrery detach-window"})
-  isRefused({kind = "window", delete = {"orrery", 5}})
-  isRefused({kind = "window", delete = {orrery = "detach-window"}})
+  isRefused({kind = "window", delete = "orrery detach-window"}, "delete")
+  isRefused({kind = "window", delete = {"orrery", 5}}, "delete")
+  isRefused({kind = "window", delete = {orrery = "detach-window"}}, "delete")
 end)
 
 check.test("unknown-keys-are-ignored", function()
@@ -160,6 +164,96 @@ check.test("arguments-are-not-mutated", function()
   check.eq(merged.kind, "tree", "merged kind")
   check.eq(decoded, beforeDecoded, "request unchanged")
   check.eq(defaults, beforeDefaults, "defaults unchanged")
+end)
+
+local function rowsRequest(extra)
+  local r = {kind = "rows", source = {"orrery", "--json", "rows"}, action = {"orrery", "act"}}
+  for k, v in extra do
+    r[k] = v
+  end
+  return r
+end
+
+check.test("a-rows-request-merges-with-actions-flags-and-refresh", function()
+  local merged, problem = request.merge(rowsRequest({
+    actions = {"orrery", "actions"},
+    flags = {{key = "ctrl+h", arg = "--hidden", label = "Hidden"}, {key = "ctrl+o", arg = "--old", label = "Old", on = true}},
+    refresh = 5,
+  }), defaults, FLAG_CHORDS)
+  check.eq(problem, nil, "no problem")
+  check.eq(merged, {
+    kind = "rows",
+    prompt = "Pick",
+    source = {"orrery", "--json", "rows"},
+    action = {"orrery", "act"},
+    actions = {"orrery", "actions"},
+    flags = {
+      {key = "ctrl+h", arg = "--hidden", label = "Hidden", on = false},
+      {key = "ctrl+o", arg = "--old", label = "Old", on = true},
+    },
+    refresh = 5,
+  }, "merged request")
+end)
+
+check.test("bad-actions-are-refused", function()
+  isRefused(rowsRequest({actions = "orrery actions"}), "actions")
+  isRefused(rowsRequest({actions = {1, 2}}), "actions")
+  isRefused(rowsRequest({actions = {}}), "actions")
+end)
+
+check.test("an-empty-command-is-refused", function()
+  isRefused(rowsRequest({source = {}}), "source")
+  isRefused(rowsRequest({action = {}}), "action")
+end)
+
+check.test("an-empty-executable-is-refused", function()
+  isRefused(rowsRequest({source = {""}}), "source")
+  isRefused(rowsRequest({action = {""}}), "action")
+  isRefused(rowsRequest({delete = {""}}), "delete")
+  isRefused(rowsRequest({actions = {""}}), "actions")
+end)
+
+check.test("a-nul-in-a-later-element-is-refused-for-each-argv-field", function()
+  for _, field in {"source", "action", "delete", "actions"} do
+    isRefused(rowsRequest({[field] = {"orrery", "a\0b"}}), field)
+  end
+end)
+
+check.test("flags-missing-key-arg-or-label-are-refused", function()
+  isRefused(rowsRequest({flags = {{arg = "--a", label = "A"}}}), "flags")
+  isRefused(rowsRequest({flags = {{key = "ctrl+h", label = "A"}}}), "flags")
+  isRefused(rowsRequest({flags = {{key = "ctrl+h", arg = "--a"}}}), "flags")
+  isRefused(rowsRequest({flags = "ctrl+h"}), "flags")
+end)
+
+check.test("a-nul-in-a-flag-arg-is-refused", function()
+  isRefused(rowsRequest({flags = {{key = "ctrl+h", arg = "--a\0", label = "A"}}}), "flags")
+end)
+
+check.test("a-flag-key-twice-is-refused", function()
+  local f = {key = "ctrl+h", arg = "--a", label = "A"}
+  isRefused(rowsRequest({flags = {f, f}}), "flags")
+end)
+
+check.test("a-flag-key-outside-the-flag-chords-is-refused", function()
+  isRefused(rowsRequest({flags = {{key = "ctrl+x", arg = "--a", label = "A"}}}), "flags")
+  isRefused(rowsRequest({flags = {{key = "enter", arg = "--a", label = "A"}}}), "flags")
+end)
+
+check.test("a-non-boolean-flag-on-is-refused", function()
+  isRefused(rowsRequest({flags = {{key = "ctrl+h", arg = "--a", label = "A", on = "yes"}}}), "flags")
+end)
+
+check.test("a-nil-flagChords-admits-no-flag", function()
+  local merged = request.merge(rowsRequest({flags = {{key = "ctrl+h", arg = "--a", label = "A"}}}), defaults, nil)
+  check.eq(merged, nil, "refused")
+end)
+
+check.test("a-bad-refresh-is-refused", function()
+  isRefused(rowsRequest({refresh = 0}), "refresh")
+  isRefused(rowsRequest({refresh = 1.5}), "refresh")
+  isRefused(rowsRequest({refresh = "5"}), "refresh")
+  isRefused(rowsRequest({refresh = -2}), "refresh")
 end)
 
 check.done("request_test")

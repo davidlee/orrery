@@ -9,19 +9,67 @@ local function str(v)
   return nil
 end
 
-local function isStringArray(t)
+local function isArray(t)
   if type(t) ~= "table" then
     return false
   end
   local n = #t
   local count = 0
-  for k, v in t do
-    if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 or type(v) ~= "string" then
+  for k in t do
+    if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then
       return false
     end
     count += 1
   end
   return count == n
+end
+
+local function isArg(v)
+  return type(v) == "string" and not string.find(v, "\0", 1, true)
+end
+
+-- A non-empty argv whose executable is named and whose elements carry no NUL.
+local function isCommand(t)
+  if not isArray(t) or #t == 0 or t[1] == "" then
+    return false
+  end
+  for _, v in t do
+    if not isArg(v) then
+      return false
+    end
+  end
+  return true
+end
+
+local function isFlag(f, chords, seen)
+  if type(f) ~= "table" then
+    return false
+  end
+  local key = str(f.key)
+  if not (key and str(f.label) and str(f.arg) and isArg(f.arg)) or seen[key] then
+    return false
+  end
+  if f.on ~= nil and type(f.on) ~= "boolean" then
+    return false
+  end
+  seen[key] = true
+  return table.find(chords, key) ~= nil
+end
+
+-- Fresh flag tables, or nil when the list is not a valid flag array.
+local function mergeFlags(flags, chords)
+  if not isArray(flags) then
+    return nil
+  end
+  local seen = {}
+  local out = {}
+  for i, f in flags do
+    if not isFlag(f, chords, seen) then
+      return nil
+    end
+    out[i] = {key = f.key, arg = f.arg, label = f.label, on = f.on == true}
+  end
+  return out
 end
 
 local function pick(value, default)
@@ -36,7 +84,8 @@ local function refuse(what)
 end
 
 -- The request merged over its kind's defaults, or nil and a problem string.
-function M.merge(decoded, defaults)
+-- flagChords lists the chords a flag may claim; nil admits none.
+function M.merge(decoded, defaults, flagChords)
   if type(decoded) ~= "table" then
     return refuse("request is not a table")
   end
@@ -51,16 +100,29 @@ function M.merge(decoded, defaults)
     source = pick(decoded.source, base.source),
     action = pick(decoded.action, base.action),
     delete = pick(decoded.delete, base.delete),
+    actions = decoded.actions,
     preview = pick(decoded.preview, base.preview),
+    refresh = decoded.refresh,
   }
-  if not isStringArray(merged.source) then
-    return refuse("source is not an array of strings")
+  for _, field in {"source", "action"} do
+    if not isCommand(merged[field]) then
+      return refuse(field .. " is not a command")
+    end
   end
-  if not isStringArray(merged.action) then
-    return refuse("action is not an array of strings")
+  for _, field in {"delete", "actions"} do
+    if merged[field] ~= nil and not isCommand(merged[field]) then
+      return refuse(field .. " is not a command")
+    end
   end
-  if merged.delete ~= nil and not isStringArray(merged.delete) then
-    return refuse("delete is not an array of strings")
+  if decoded.flags ~= nil then
+    merged.flags = mergeFlags(decoded.flags, flagChords or {})
+    if not merged.flags then
+      return refuse("flags is not an array of {key, arg, label, on?} on free chords")
+    end
+  end
+  local r = merged.refresh
+  if r ~= nil and not (type(r) == "number" and r >= 1 and r % 1 == 0) then
+    return refuse("refresh is not a whole number of seconds, 1 or more")
   end
   if merged.preview ~= nil and type(merged.preview) ~= "boolean" then
     return refuse("preview is not a boolean")
