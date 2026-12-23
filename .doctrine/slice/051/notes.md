@@ -2,20 +2,14 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-06 completed, pre-audit · 117e9a0f (main; promoted)
+fresh-as-of: 2026-12-24 · audit (RV-298) concluded, slice to reconcile · see `## Audit (RV-298)`
 
 ### Produced
-- Design, plan and reviews (unchanged since 3aec87b0): DEC-441..450; ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
-- PHASE-01 — containment primitive and error log (f67dc4b1..7c8ea27d).
-- PHASE-02 — chrome cleanup keeps what it has not released (6c1fb40c..36586498).
-- PHASE-03 — the atomic scope (9e14f643..a7013d3d); its fixture name clash fixed in f4262cad.
-- PHASE-04 — effects across the commit (e4c63576..ab628a3f, rebased).
-- PHASE-05 — unit boundaries and the command oracle (3ba0b4ea..ddd6a430).
-- PHASE-06 — plan evaluation propagates (814802e2..6270ab43, rebased).
-- Per-phase detail: the "PHASE-0N result" sections; envelope decisions and audit items: `## Autonomy log`.
-- Minted: ISS-075 — test names collide across suites (FIRE-FAULT, FOCUSED-AFTER); proposes a duplicate-name check.
-- Friction observations: verify-vt keyword drift, postal send cap, landing ran the gate without perturb (2124272e).
-- Gate, integration and perturb green at 6270ab43; gate green at 117e9a0f; promoted by the user.
+- Design, plan and reviews: DEC-441..450; ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
+- PHASE-01..06: see the "PHASE-0N result" sections (commit ranges there).
+- Audit: RV-298 (12 findings, all terminal); its fix-now commit (F-2, F-3, F-6, F-10); RSK-006 body note (F-8).
+- Minted: ISS-075 (test-name collisions).
+- Friction observations: verify-vt keyword drift, postal send cap, landing ran the gate without perturb (2124272e); RV id collision across workspaces at audit (RV-297 held by SL-050's uncommitted audit; minted RV-298 past it with a placeholder directory).
 
 ### Learned
 - mem.fact.tests.error-log-spans-integration-tests — absolute error counts need a fresh log or a delta.
@@ -24,10 +18,9 @@ fresh-as-of: 2026-12-24 · PHASE-06 completed, pre-audit · 117e9a0f (main; prom
 - Existing mem_01a25ae3… (helper defined in two suites shadows until perturb) held true and was not enough on its own: ISS-075.
 
 ### Open
-- /audit SL-051 is next: start from `## Autonomy log` (deferred lines and the PHASE-06 "for audit" list in its result section).
-- RSK-006 — the runaway custom `:report` residual is accepted (user, 2026-12-24) and recorded against it at audit.
-- DEC-449 — ADR revisions listed for reconcile.
+- /reconcile SL-051 is next: RV-298 `## Reconciliation Brief` (design edits, the selector registry, the sec-11 REV set plus ADR-006 for F-3, records, DEC-441..450 settlement).
 - IMP-227 — manage-step containment, waiting for evidence.
+- ISS-075 — not this slice's.
 
 ## Further review passes
 Written 2026-12-23, after RV-289 concluded. No further design pass is needed.
@@ -349,6 +342,14 @@ enters a unit.
   log shows "The function #:RULE is undefined" from arrange after
   WITH-RULE-FUNCTIONS exits while the WM still holds the rule (teardown, now
   contained and labelled).
+
+## Audit (RV-298, 2026-12-24)
+
+- Surface: `.worktrees/sl-051` at main f5d328f5. Gate, integration, perturb green there, on SL-052's re-pinned river (evidence `audit-f5d328f5-*.log`).
+- Findings: F-1 aligned; F-2, F-3, F-6, F-10 fix-now; F-4, F-5, F-7 design-wrong (brief); F-8, F-9, F-11, F-12 tolerated.
+- F-3, user ruling (this session): a CALL-UNIT inside an open scope joins it whole, containment included.
+- Fixes, red then green: F-3 new t/scope.lisp test (red: the outer unit went on and committed); F-2 fold fallback at rest on its target, test reads CELL-FOLDED-PLAN (red under a stale-folds mutation); F-6 ISS-009 per condition over two stale shown cells (red with CALL-CONTAINED narrowed to ERROR); F-10 ASK/ASK-TABLE/ANSWERED-REPLY on one core in t/fixtures/queries.lisp. The stale-plan fixtures moved from t/cell.lisp to t/fixtures/plans.lisp.
+- Evidence for the fix commit: `audit-fixes-{gate,integration,perturb}.log`.
 
 ## Autonomy log
 - PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided

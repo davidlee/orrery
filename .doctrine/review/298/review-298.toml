@@ -1,0 +1,400 @@
+id    = 298
+slug  = "sl-051-audit-containment-conformance-against-design-and-plan"
+title = "SL-051 audit: containment conformance against design and plan"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-051 at main f5d328f5 in .worktrees/sl-051, then of its fix commit 0293a2ef. Examined against design.md (sec-1..sec-12), plan.toml (PHASE-01..06 EN/EX/VT), the commitment ledger (the 32 deferred rows: C-233/C-234 by a row-by-row test map of sec-10, C-173 and C-290..C-299 as named residuals, C-277..C-289 into the brief), the Autonomy log's deferred lines, DEC-441..450, ADR-006, ADR-002/003, POL-001/002 and STD-001..005. Ran gate, integration and perturb at f5d328f5 and at 0293a2ef (all green), verify-vt (all pass) and slice conformance (0 undelivered, 30 undeclared tests: F-7). The user's five named questions are F-1..F-5.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-051"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected a shipped command to witness rollback on a failed evaluation; observed only composed witnesses"
+detail = """
+Expected (sec-7, PHASE-06 EX-*): a command whose plan evaluation fails reaches its unit and is rolled back.
+Observed: t/arrangement.lisp:225 and t/commands.lisp:922 compose rename-current-context and focus-right in one call-in-wm unit, because no shipped command edits before it evaluates.
+Checked by reading every FRESH-PLAN / DISPLAY-PLAN caller at f5d328f5: neighbour-on and reach (commands.lisp:808, :923) read only; lift-box and leaving-box are reached from toggle-floating-in-context, float-from-embed, move-window-to-context and tiers.lisp's sendable-box, each evaluating before its edit. The one edit-then-move path, send-to-overlay (tiers.lisp:80-96), runs check-sendable first, which evaluates the same plan, and a floated single tile then takes move-window-to-context's floating-entry branch, which calls no leaving-box. install-drag (drag.lisp:227,233) evaluates before at-commit of op_start.
+Question for the audit: is the composed witness sufficient?
+"""
+disposition = "aligned"
+response = """
+Sufficient. PHASE-06's claim is that evaluation now propagates to the unit; the rollback mechanism itself is proven on real commands by PHASE-03's rollback tests and PHASE-05's oracle rows (detach-from-context, container move, context switch, keymap and style edits). The composed tests show the remaining link: a real command's failed evaluation reaches a real unit boundary and the unit rolls back (red with the edit moved outside the unit, PHASE-06 result). No shipped command edits before it evaluates (detail), so no non-composed witness exists to write. A future command that edits first is covered by the same mechanism.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Sufficient. PHASE-06's claim is that evaluation now propagates to the unit; the rollback mechanism itself is proven on real commands by PHASE-03's rollback tests and PHASE-05's oracle rows (detach-from-context, container move, context switch, keymap and style edits). The composed tests show the remaining link: a real command's failed evaluation reaches a real unit boundary and the unit rolls back (red with the edit moved outside the unit, PHASE-06 result). No shipped command edits before it evaluates (detail), so no non-composed witness exists to write. A future command that edits first is covered by the same mechanism.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected the ADVANCE-FOLDS fallback to be judged by what is drawn; observed a test of an entry slot that is never read"
+detail = """
+Expected (sec-7 table; STD-002): a cell whose fold evaluation fails gets "a fresh empty folded entry for that cell, never the older stale one", tested by behaviour.
+Observed: REDRAWN-CELL's on-failure (src/wm/wm.lisp:1076) answers (make-folded-cell :target target :plan (make-plan)) with no folds. The only reader of FOLDED-CELL-PLAN is CELL-FOLDED-PLAN (src/wm/tiers.lisp:30-36), and it reads it only while a fold moves; with no folds the entry never moves, so the cell is drawn from CELL-PLAN, its stored target. The empty PLAN is dead data. On the next render the entry is reused while the target is EQ (wm.lisp:1094), so the fold is not evaluated again until the stored plan changes; the cell is drawn at rest meanwhile.
+The test t/cell.lisp:1258 asserts the entry's shape (folded-cell-plan empty, folds NIL, not EQ the stale one), not what is drawn. The behaviour itself is right: a failed fold draws the cell at rest on its stored plan, never a stale frame.
+"""
+disposition = "fix-now"
+response = """
+Fix in code and test, design wording at reconcile. REDRAWN-CELL's fallback answers an entry at rest on TARGET: (make-folded-cell :target target :plan target), no folds, so the entry is coherent with what is drawn and holds no dead data; docstring to say so. The test re-aims at behaviour: after the failure, CELL-FOLDED-PLAN of the failing cell is its stored plan and the cell is not moving (CELL-FRAME-PLAN draws no stale frame), with a positive control that the stale moving entry would have drawn its stale plan. Sec-7's table row "a fresh empty folded entry" becomes "an entry at rest on the stored plan, no folds, never the older one" in the brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fix in code and test, design wording at reconcile. REDRAWN-CELL's fallback answers an entry at rest on TARGET: (make-folded-cell :target target :plan target), no folds, so the entry is coherent with what is drawn and holds no dead data; docstring to say so. The test re-aims at behaviour: after the failure, CELL-FOLDED-PLAN of the failing cell is its stored plan and the cell is not moving (CELL-FRAME-PLAN draws no stale frame), with a positive control that the stale moving entry would have drawn its stale plan. Sec-7's table row "a fresh empty folded entry" becomes "an entry at rest on the stored plan, no folds, never the older one" in the brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed in 0293a2ef: fallback at rest on TARGET; test advance-folds-draws-a-failing-cell-at-rest-on-its-stored-plan-never-the-stale-frame reads CELL-FOLDED-PLAN, red under a stale-folds mutation, green after."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected a CALL-UNIT inside an open scope to keep unit semantics; observed it joins the scope but still contains, so the outer unit commits the inner's partial edit"
+detail = """
+Expected (sec-1: "one atomic scope per unit and scopes do not nest"): code a unit runs joins that unit.
+Observed: CALL-UNIT (src/wm/scope.lisp:196) is CALL-CONTAINED around CALL-ATOMICALLY. Inside an open scope CALL-ATOMICALLY only funcalls (scope.lisp:171), so no rollback happens, yet the CALL-CONTAINED still stops the condition and returns NIL. The outer unit then goes on and commits with the inner's partial edit, and the failure is reported once as if it were the inner unit's.
+No src path reaches a CALL-UNIT inside a scope today: the seven sites (session.lisp:284,379; workspaces.lisp:127; claims.lisp:162; drag.lisp:535; seat.lisp:520; bindings.lisp:155,157) are entered from the drain, a river thunk or a manage step (callers read at f5d328f5). call-in-wm on the WM thread funcalls directly (session.lisp:360). CALL-UNIT is exported from orrery.wm (packages.lisp:383), so config could reach it.
+The invariant is stated nowhere: neither the design, ADR-006 nor CALL-UNIT's docstring.
+"""
+disposition = "fix-now"
+response = """
+User ruling, 2026-12-24 (this session): join fully. Inside an open scope CALL-UNIT calls its thunk with no containment of its own, so a failure reaches the outer unit, which contains it and rolls the whole unit back; the same as a same-thread call-in-wm. Code: CALL-UNIT tests *SCOPE* first; docstring states the rule. Test (t/scope.lisp): a CALL-UNIT inside an open unit whose thunk edits then signals: the outer unit rolls back both edits and one :contained report names the outer unit; red against the current CALL-UNIT (the outer commits the partial edit). Reconcile: sec-1's join sentence names CALL-UNIT; ADR-006's join rule likewise (REV row with the DEC-449 set).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling, 2026-12-24 (this session): join fully. Inside an open scope CALL-UNIT calls its thunk with no containment of its own, so a failure reaches the outer unit, which contains it and rolls the whole unit back; the same as a same-thread call-in-wm. Code: CALL-UNIT tests *SCOPE* first; docstring states the rule. Test (t/scope.lisp): a CALL-UNIT inside an open unit whose thunk edits then signals: the outer unit rolls back both edits and one :contained report names the outer unit; red against the current CALL-UNIT (the outer commits the partial edit). Reconcile: sec-1's join sentence names CALL-UNIT; ADR-006's join rule likewise (REV row with the DEC-449 set).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed in 0293a2ef per the user's ruling: a-unit-inside-an-open-unit-fails-the-outer-one-whole red before (outer went on, committed, inner reported), green after; neighbouring scope tests green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected the design to say a committed unit is never reported failed, or name the exception; observed an unnamed after-the-drain window"
+detail = """
+Expected (sec-2): "CALL-ATOMICALLY returns the body's values, so the unit's caller sees the committed outcome, never a failed unit."
+Observed: PHASE-04 closed the deferred-interrupt case with a final contained drain step (scope.lisp:186-187), but an interrupt that arrives after that step, in the instructions before WITHOUT-INTERRUPTS exits, is delivered at the exit inside CALL-UNIT's CALL-CONTAINED: the committed unit is reported failed (and a call-in-wm caller gets :error) though its state and effects are committed. The docstring at scope.lisp:166-167 states it; the design does not. Sec-12 names only the neighbouring window (C-292: between CALL-ATOMICALLY's return and call-in-wm's SETF, PHASE-05 VA-1 note).
+Both windows are a few instructions wide and need an interactive interrupt or a timer timeout aimed at the WM thread. Same class as RV-289 F-1, which the design ruled below the likely-case threshold.
+"""
+disposition = "design-wrong"
+response = """
+The code is as intended and its docstring states the window; the design overstates. Reconcile, per-slice direct edit: sec-2's "never a failed unit" gains the exception (an interrupt arriving after the effect phase's last drain step, before WITHOUT-INTERRUPTS exits, reports the committed unit failed), and sec-12's C-292 row widens to name both windows (after the drain, and between CALL-ATOMICALLY's return and call-in-wm's SETF), with RV-289 F-1's likely-case ruling. No code change: closing it would need the containment handler itself inside WITHOUT-INTERRUPTS, which is the design's one-handler-per-unit trade.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is as intended and its docstring states the window; the design overstates. Reconcile, per-slice direct edit: sec-2's "never a failed unit" gains the exception (an interrupt arriving after the effect phase's last drain step, before WITHOUT-INTERRUPTS exits, reports the committed unit failed), and sec-12's C-292 row widens to name both windows (after the drain, and between CALL-ATOMICALLY's return and call-in-wm's SETF), with RV-289 F-1's likely-case ruling. No code change: closing it would need the containment handler itself inside WITHOUT-INTERRUPTS, which is the design's one-handler-per-unit trade.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Expected the design's premise that read-only slots cannot change; observed window id written by restore"
+detail = """
+Expected (sec-2 "the macro never names a read-only slot"; variance on C-33 and C-262: "read-only slots ... cannot change, so nothing needs restoring").
+Observed: window id is :read-only (src/wm/wm.lisp:8) and exempt from the coverage check (t/scope.lisp:24), yet RESTORE-WINDOW-ID (wm.lisp:60-67, dated 2026-12-07, before the slice) writes it through SLOT-VALUE from INSTALL-RESTORE (restore.lisp:215).
+No rollback needs it: the writer asserts WINDOW-NEW-P (a window no one has seen adopted) and runs in SETTLE-RESTORE, a manage step outside every unit. It is a lifecycle write, the class sec-3's dash tag names. The premise is false for one slot; the outcome is right.
+"""
+disposition = "design-wrong"
+response = """
+Outcome right, premise wrong. Keep the slot :read-only: no SETF accessor exists, so no new writer can appear by accident, and the one SLOT-VALUE writer guards itself with WINDOW-NEW-P. Reconcile, per-slice direct edit: sec-2 § Owned slots says a read-only slot is in neither list "except window id, written once by INSTALL-RESTORE on a window not yet adopted, in a manage step outside every unit (lifecycle)". The C-33/C-262 variance is append-only history; the design edit is the record.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Outcome right, premise wrong. Keep the slot :read-only: no SETF accessor exists, so no new writer can appear by accident, and the one SLOT-VALUE writer guards itself with WINDOW-NEW-P. Reconcile, per-slice direct edit: sec-2 § Owned slots says a read-only slot is in neither list "except window id, written once by INSTALL-RESTORE on a window not yet adopted, in a manage step outside every unit (lifecycle)". The C-33/C-262 variance is append-only history; the design edit is the record.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Expected PHASE-01 EX-6's ISS-009 test to show arrange and focus sending real changes, for three conditions; observed an empty WM and the interrupt only at drain level"
+detail = """
+Expected (sec-10 § ISS-009; PHASE-01 EX-6, VT-4; C-commitment quoting sec-10 at commitment-ledger.toml:3728): "one MANAGE-RECORDED in which all three messages run, arrange and focus send real changes (not no-op fixtures), and nothing is stranded. The same holds for a non-ERROR SERIOUS-CONDITION and for sb-sys:interactive-interrupt".
+Observed: t/restore.lisp:50 an-item-after-one-that-exhausts-the-stack-still-runs runs one MANAGE-RECORDED over (make-test-wm): three messages run, one :contained record, no :manage-dirty, mailbox empty, unwound-p false. Nothing is arranged or focused, so the "real changes" clause is untested; unwound-p false implies the later steps were reached but not that they did anything. The non-ERROR condition and the interrupt are covered by t/mailbox.lisp:91 (drain-item-that-signals-a-serious-condition-loses-only-itself) on a bare mailbox, not in a MANAGE-RECORDED.
+The behaviour very likely holds (the drain returns normally; t/cell.lisp:1196's fixture shows arrange and focus sending real changes after a contained failure). The exit criterion as written is not met. Found by mapping sec-10's rows to tests (C-233); every other targeted row has a witness.
+"""
+disposition = "fix-now"
+response = """
+Test-only fix, as EX-6 states it. Extend the ISS-009 MANAGE-RECORDED test to a WM whose next sequence must arrange and focus (the stale-plan fixture t/cell.lisp uses, promoted to t/fixtures/ if a second file needs it, STD-003), and run it for three failing items: a real stack exhaustion, a non-ERROR serious condition (sb-ext:timeout) and sb-sys:interactive-interrupt. Each: all three messages run, one :contained record, the stale cell is replanned, the focus change is sent, nothing is stranded. Red check: with the drain's containment narrowed to ERROR the non-ERROR cases fail.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Test-only fix, as EX-6 states it. Extend the ISS-009 MANAGE-RECORDED test to a WM whose next sequence must arrange and focus (the stale-plan fixture t/cell.lisp uses, promoted to t/fixtures/ if a second file needs it, STD-003), and run it for three failing items: a real stack exhaustion, a non-ERROR serious condition (sb-ext:timeout) and sb-sys:interactive-interrupt. Each: all three messages run, one :contained record, the stale cell is replanned, the focus change is sent, nothing is stranded. Red check: with the drain's containment narrowed to ERROR the non-ERROR cases fail.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed in 0293a2ef: a-failed-item-costs-only-itself-and-the-sequence-arranges-and-focuses, 21 checks over three real conditions; red with CALL-CONTAINED narrowed to ERROR."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Expected conformance to declare every path the slice edits; observed 30 undeclared test paths"
+detail = """
+Expected: `doctrine slice conformance 51` reports no undeclared path, or each is dispositioned.
+Observed: 0 undelivered, 33 conformant, 30 undeclared, all under t/ (t/arrangement, bindings, cell, chrome-headless, commands, control, drag-session, float-boxes, headless, init-file, layers, modes-headless, pads, properties, seat, shutdown, slynk, stop, tier-visibility, tiers, workspaces, zoom; t/fixtures/mailbox, oracle (new), publish, queries, running-wm, stack, wm, workspaces (new)). They are the witness migrations of notes.md § Plan-time inventory (RV-294 F-2), PHASE-05's oracle and its fixtures, and PHASE-06's helper promotion. No src path is undeclared. Design sec-9's test list names only new and moved fixtures; `t/**` is a scope-relevant selector, not a design-target one.
+"""
+disposition = "design-wrong"
+response = """
+The edits are the planned witness migrations; the selector registry did not declare them. Reconcile: `doctrine slice selector add` the 30 test paths with intent design-target (the registry is what conformance reads), mirrored as one line in sec-9's Tests paragraph naming the migrated witnesses (notes.md § Plan-time inventory, PHASE-05's oracle fixtures, PHASE-06's helper promotion). Conformance then reads 0 undeclared.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The edits are the planned witness migrations; the selector registry did not declare them. Reconcile: `doctrine slice selector add` the 30 test paths with intent design-target (the registry is what conformance reads), mirrored as one line in sec-9's Tests paragraph naming the migrated witnesses (notes.md § Plan-time inventory, PHASE-05's oracle fixtures, PHASE-06's helper promotion). Conformance then reads 0 undeclared.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Expected a failure report to be safe in any state; observed a runaway custom :report during a stack-exhaustion unwind kills SBCL"
+detail = """
+Expected (DEC-444 as amended; sec-5 § Rendering, sec-12 row "A custom :report or PRINT-OBJECT runs when a failure is reported, after the restore").
+Observed (PHASE-01 T5 worker, Autonomy log): rendering a runaway custom :report in publish cleanup during a step's own stack-exhaustion unwind (guard page still down) kills SBCL. the-cleanup-survives-a-deep-report was split: the deep-list case under the default sink, the runaway :report under the recording sink as a named residual.
+The user ruled on 2026-12-24 (Autonomy log, restated in this session's brief): accepted as a residual, no type-only mechanism, recorded against RSK-006. Two coinciding bugs in a narrow window; the mechanism would need guard-page state SBCL 2.6.9 does not expose. Sec-12 does not name this case.
+"""
+disposition = "tolerated"
+response = """
+User ruling, 2026-12-24: accepted as a residual; no type-only rendering mechanism. Rationale: it needs two coinciding bugs (a step exhausting the stack and a runaway custom :report), and telling the guard page's state apart is not exposed by SBCL 2.6.9. Recorded against RSK-006 by this audit (dated note in its body). Reconcile also adds the case to sec-12's custom-:report row so the residual table is complete.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+User ruling, 2026-12-24: accepted as a residual; no type-only rendering mechanism. Rationale: it needs two coinciding bugs (a step exhausting the stack and a runaway custom :report), and telling the guard page's state apart is not exposed by SBCL 2.6.9. Recorded against RSK-006 by this audit (dated note in its body). Reconcile also adds the case to sec-12's custom-:report row so the residual table is complete.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Expected one rendering of a report, after any unwind; observed the skip hook renders before unwinding, and *print-circle* runs a custom :report twice"
+detail = """
+Expected (sec-5 § Rendering: condition-report renders once; a custom :report runs after the restore).
+Observed (PHASE-01 Autonomy log, review F-5): the skip-event hook renders condition-report inside the debugger hook, before any unwind; sec-4 keeps the hook "unchanged in shape" and condition-report's docstring was narrowed to say so. The hook serves only manage-step failures, where no unit and no restore is involved, so "after the restore" holds vacuously. Binding *print-circle* makes the printer's two passes call a custom :report twice per render.
+Custom reports are trusted extension code (DEC-444 amendment); a side-effecting one sees two calls.
+"""
+disposition = "tolerated"
+response = """
+The skip hook serves manage-step failures only, where no unit and no restore exist, so DEC-444's "after the restore" holds; condition-report's docstring says the hook renders before unwinding. The double call under *print-circle* is the printer's two-pass protocol; custom reports are trusted extension code (DEC-444 amendment) and a report with side effects is the author's to make idempotent. No change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+The skip hook serves manage-step failures only, where no unit and no restore exist, so DEC-444's "after the restore" holds; condition-report's docstring says the hook renders before unwinding. The double call under *print-circle* is the printer's two-pass protocol; custom reports are trusted extension code (DEC-444 amendment) and a report with side effects is the author's to make idempotent. No change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Expected one helper per idea (STD-003); observed ANSWERED-REPLY beside ASK/ASK-TABLE"
+detail = """
+Expected (STD-003, required): shared test support in t/fixtures/, one helper per idea.
+Observed: t/fixtures/queries.lisp:31 ANSWERED-REPLY (PHASE-06) parses ANSWER's reply to a request over a provider that gives one table. t/control-headless.lisp:11-17 ASK / ASK-TABLE do the same over a request line, file-local in the integration suite (15 uses). PHASE-06 left it for audit because moving them touches an integration file's load order. orrery/integration depends on orrery/tests (orrery.asd:244), so the helpers can live in t/fixtures/queries.lisp.
+"""
+disposition = "fix-now"
+response = """
+Move ASK and ASK-TABLE from t/control-headless.lisp into t/fixtures/queries.lisp (orrery/integration loads orrery/tests first, orrery.asd:244) and build ANSWERED-REPLY on ASK-TABLE's parse-over-a-table core, so one helper answers a request over one table. Check the moved names against ISS-075's collision class (no other ASK in orrery/tests) before moving. Gate and one integration run confirm.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Move ASK and ASK-TABLE from t/control-headless.lisp into t/fixtures/queries.lisp (orrery/integration loads orrery/tests first, orrery.asd:244) and build ANSWERED-REPLY on ASK-TABLE's parse-over-a-table core, so one helper answers a request over one table. Check the moved names against ISS-075's collision class (no other ASK in orrery/tests) before moving. Gate and one integration run confirm.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed in 0293a2ef: one core (ANSWERED) under ASK, ASK-TABLE, ANSWERED-REPLY in t/fixtures/queries.lisp; integration (216 tests) and perturb green, so no shadowing across suites."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Expected a test's injected rule to be gone before its session; observed sequences arranging with an unbound #:RULE during teardown"
+detail = """
+Expected: a river test's injected faults end with the test's own work.
+Observed: audit-f5d328f5-integration.log and phase-06-integration-2.log show "arranging a cell failed: The function #:RULE is undefined" (and the folds line) after A-COMMAND-WHOSE-EVALUATION-FAILS-IS-ROLLED-BACK-AND-THE-SESSION-LIVES and CLOSE-WITH-FAILING-RULE (t/arrangement.lisp). WITH-RULE-FUNCTIONS sits inside WITH-SESSION, so its function is unbound while the WM still holds the rule, until the session stops. Contained and test-local: no assertion reads it and the next test has a fresh session. Before PHASE-06 the same state warned through EVALUATE-CELL's handler.
+"""
+disposition = "tolerated"
+response = """
+Contained by design and local to the test's own session: no assertion reads it, the next test starts a fresh session, and the failure is labelled. It is a readable demonstration of the per-cell fallback. Reordering WITH-RULE-FUNCTIONS outside WITH-SESSION would remove the noise; it is not worth a river run on its own, and can ride the next change to t/arrangement.lisp.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Contained by design and local to the test's own session: no assertion reads it, the next test starts a fresh session, and the failure is labelled. It is a readable demonstration of the per-cell fallback. Reordering WITH-RULE-FUNCTIONS outside WITH-SESSION would remove the noise; it is not worth a river run on its own, and can ride the next change to t/arrangement.lisp.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "Expected the drop row to fail through a config rule; observed a fault at STORE-DROP"
+detail = """
+Expected (sec-10 row 9): "a config rule that signals during a drop: op_end is sent, and the drop's cells are as before".
+Observed: t/drag-session.lisp:55 faults STORE-DROP through the fault fixture; op_end and the unchanged cells are asserted. No test makes the rule (put-dropped -> insert-beside) itself signal. Also read, not tested: PHASE-02's without-interrupts transfer in DESTROY-WINDOW-CHROME (only its end state is), and SUBSCRIBE's queue close when a hand-over fails (control.lisp:370-384, unchanged by the slice).
+"""
+disposition = "tolerated"
+response = """
+DEC-450 allows faulting a named internal step; STORE-DROP is the drop's edit, inside the same drag-release unit a failing rule would reach, so the unit boundary and END-DRAG's cleanup are what the test proves. A rule that signals takes the same path. The transfer's interrupt window and SUBSCRIBE's queue close are read: one is two writes inside WITHOUT-INTERRUPTS, the other an unwind-protect unchanged by the slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+DEC-450 allows faulting a named internal step; STORE-DROP is the drop's edit, inside the same drag-release unit a failing rule would reach, so the unit boundary and END-DRAG's cleanup are what the test proves. A rule that signals takes the same path. The transfer's interrupt window and SUBSCRIBE's queue close are read: one is two writes inside WITHOUT-INTERRUPTS, the other an unwind-protect unchanged by the slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -24,3 +24,18 @@ Reviewer's suggested shape: on a failed cleanup, put the leftovers on
 makes the next render or teardown finish without releasing anything twice.
 Design § Applying operations (failure) is silent past "if that emit fails too,
 the surface is destroyed at once".
+
+## Note 2026-12-24 (SL-051 audit, RV-298 F-8): accepted residual
+
+A second double fault in a report's path, accepted by the user on
+2026-12-24 and recorded here at their direction. A runaway custom `:report`
+(or PRINT-OBJECT) rendered during a step's own stack-exhaustion unwind, while
+the guard page is still down, kills SBCL. DEC-444 as amended trusts custom
+reports and renders them in the sink. No type-only rendering mechanism: it
+needs two coinciding bugs, and SBCL 2.6.9 does not expose the guard page's
+state. The test `the-cleanup-survives-a-deep-report` keeps the deep-list case
+under the default sink; the runaway case runs under the recording sink as a
+named residual.
+
+The chrome destroy part of this risk changes at SL-051's reconcile (DEC-448:
+destroys retain on failure); the create and draw cleanup stays open.
