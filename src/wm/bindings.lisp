@@ -115,11 +115,8 @@ not take the mailbox worker down with it (IMP-012). See RUN-TARGET for the units
 
 (defun press-label (designator target)
   "The name of the unit TARGET, bound to DESIGNATOR, runs in: built on every press,
-so what it prints of TARGET is bounded."
-  (let ((*print-length* 8)
-        (*print-level* 3)
-        (*print-circle* nil))
-    (format nil "~A is bound to ~S" (key-string designator) target)))
+so it is one bounded line (BOUNDED-LINE)."
+  (bounded-line "~A is bound to ~S" (key-string designator) target))
 
 (defun press-binding (wm proxy)
   "The PRESS-WORK of a press of PROXY, a key's or a button's binding object, or

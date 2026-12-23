@@ -4055,3 +4055,17 @@ model's *BUTTONS* table."
         (is (equal '("XF86AudioMute") (bound)) "the lock left an unmarked key bound")
         (setf (wm-river-locked-p wm) nil)
         (is (equal '("Super+x" "XF86AudioMute") (bound)) "the unlock did not rebind")))))
+
+(test a-press-label-is-one-bounded-line-whatever-its-target-holds
+  ;; built on every press: a target with a long string or a deep list, under a
+  ;; caller's *print-readably*, still makes one short line naming the key
+  (let* ((long (list 'spawn (make-string 5000 :initial-element #\a)))
+         (deep (list 'run (reduce #'list (make-list 50 :initial-element 'x))))
+         (labels (let ((*print-readably* t))
+                   (mapcar (lambda (target)
+                             (orrery.wm::press-label (parse-key "Super+x") target))
+                           (list long deep)))))
+    (dolist (label labels)
+      (is (<= (length label) orrery.model::*report-length-limit*) "~D characters" (length label))
+      (is (eql 0 (search "Super+x is bound to" label)) "~S" (subseq label 0 40))
+      (is (not (find #\Newline label))))))

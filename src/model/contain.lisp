@@ -19,6 +19,19 @@ that fails, is silent: a report must not be the fault it reports."
 (defparameter *frame-limit* 40
   "The most frames a failure's backtrace names.")
 
+(defun bounded-line (control &rest arguments)
+  "CONTROL formatted with ARGUMENTS as one bounded line: printing bounded in length,
+depth and cycles, never readably, cut to *REPORT-LENGTH-LIMIT* characters, line
+breaks as spaces."
+  (let ((text (let ((*print-length* 20)
+                    (*print-level* 4)
+                    (*print-circle* t)
+                    (*print-readably* nil)
+                    (*print-pretty* nil))
+                (apply #'format nil control arguments))))
+    (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return)))
+                   (subseq text 0 (min (length text) *report-length-limit*)))))
+
 (defun condition-report (condition)
   "CONDITION as one bounded line of text, for the error log and stderr. A
 STORAGE-CONDITION is reported by its type alone, and so is a condition whose
@@ -29,14 +42,7 @@ unit that failed, and in the skip hook, where it skips, before any unwind."
     (if (typep condition 'storage-condition)
         (type-text)
         (handler-case
-            (let ((text (let ((*print-length* 20)
-                              (*print-level* 4)
-                              (*print-circle* t)
-                              (*print-readably* nil)
-                              (*print-pretty* nil))
-                          (princ-to-string condition))))
-              (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return)))
-                             (subseq text 0 (min (length text) *report-length-limit*))))
+            (bounded-line "~A" condition)
           (serious-condition () (type-text))))))
 
 (defun frame-names (&optional condition)

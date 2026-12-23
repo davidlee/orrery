@@ -226,7 +226,9 @@ teardown, after stop."
 (test an-unwound-stop-sequence-still-stops
   ;; ISS-021: the one sequence that marks the stop :requested is unwound
   ;; before it can send manage_dirty. Nothing else is queued, so only the
-  ;; stop's own re-request can carry the stop through.
+  ;; stop's own re-request can carry the stop through. The call is a unit, and
+  ;; the mark is made at its commit: the unwind is a later commit action, so it
+  ;; leaves the sequence after the mark, not the unit before it.
   (with-headless-river (display)
     (let ((wm (start-settled display)))
       (unwind-protect
@@ -234,7 +236,10 @@ teardown, after stop."
              (call-in-wm-outcome
               (lambda ()
                 (orrery::end-session wm)
-                (invoke-restart (find-restart 'orrery.river:skip-event))))
+                (at-commit "unwinding the stop's sequence"
+                                   (lambda ()
+                                     (invoke-restart
+                                      (find-restart 'orrery.river:skip-event))))))
              (await-wm-thread-end wm)
              (is (null *wm*) "orrery still counts as running: ~S" *wm*))
         (stop)))))
