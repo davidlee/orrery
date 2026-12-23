@@ -108,10 +108,11 @@ only the request. A mismatched pair draws an image wider than `pick`, or leaves
 
 ## The picker's request
 
-A request needs only `{"kind": …}`. It may override the kind's `prompt` (a
+A request for the five kinds above needs only `{"kind": …}`. It may override the kind's `prompt` (a
 string), `source`, `action` and `delete` (each an array of strings, an argv),
 and `preview` (a boolean). The action runs with the chosen item's `@id`
-appended, or the name typed on a row that makes a context; what it prints to stderr, such as orrery's refusal, is shown as a
+appended, or the name typed on a row that makes a context (the [rows kind](#the-rows-kind)
+appends the row's id as it is, without the `@`); what it prints to stderr, such as orrery's refusal, is shown as a
 notification. A malformed request shows its problem in the panel and runs nothing.
 
 | kind | prompt | source | action (Enter) | delete |
@@ -121,6 +122,135 @@ notification. A malformed request shows its problem in the panel and runs nothin
 | `send` | Send to context | `orrery --json contexts`, then `orrery --json pads` | its own: `move-to-context`, `carry-to-context`, `send-to-pad`, `carry-to-pad` (not the action) | — |
 | `embed` | Embed a context | `orrery --json contexts` | `orrery embed-context` | — |
 | `tree` | Focus a window | `orrery --json tree` | `orrery focus-window` | `orrery detach-window` |
+
+## The rows kind
+
+`{"kind": "rows"}` lists the rows any command prints and acts on them, so the
+content lives in your config, not in orrery. Only `prompt` has a default
+("Pick"): a rows request names at least `source` and `action`. Each argv field
+is an array of strings.
+
+| field | meaning |
+|---|---|
+| `prompt` | the header; default "Pick" |
+| `source` | prints a JSON array of rows. Run with the `arg` of every flag that is on appended |
+| `action` | run with the row's id appended, and the action's id after it when `actions` is set |
+| `actions` | optional. Run with the row's id appended; prints rows, one per action (`id` the action's id, `title` its label) |
+| `delete` | optional. Run with the row's id on Delete; the panel stays open and lists again |
+| `flags` | optional. `{"key", "arg", "label", "on"?}`: the chord (`ctrl+h` or `ctrl+o`) toggles `arg`, which is added to `source`. On when `on` is true, else off at each open; the hint line marks those on |
+| `refresh` | optional. A whole number of seconds, 1 or more: reruns the source that often while the list shows |
+
+The id goes on as the row gives it, not as `@id`. A request breaks the rules,
+and is refused with a problem naming the field, when an argv is not a non-empty
+array of strings whose first element is non-empty and which holds no NUL byte;
+when a flag lacks a part, repeats a key or names a key other than the two
+chords; or when `refresh` is not a whole number of 1 or more. The same checks
+apply to the other kinds' argvs.
+
+### A row
+
+A source (or `actions`) prints a JSON array of objects:
+
+| field | |
+|---|---|
+| `id` | required: a non-empty string, unique in its list. Handed to the argvs raw; the selection is kept by it |
+| `title` | the main text; default `id` |
+| `subtitle` | a second line |
+| `mark` | a short glyph, drawn first on the row |
+| `tag` | a short label on the right |
+| `match` | the text the query matches; default the title, subtitle and tag |
+| `inactive` | shown, not pickable |
+
+Other fields are ignored. A row whose `id` is missing, not a string, empty,
+holds a NUL byte or repeats an earlier one is shown inactive, tagged "bad id" or
+"duplicate id". The output must start with `[`: `{}` and `null` are problems,
+`[]` is an empty list. A `null` between rows shows as a bad row, but a `null`
+after the last row, or a list of only `null`s, cannot be seen once decoded and
+is dropped.
+
+### Keys
+
+| where | key | does |
+|---|---|---|
+| list | Enter | runs the row's first action (from `actions`), or `action` alone without `actions`, and closes; with no action to run it says so and stays |
+| list | Tab | opens the row's action list (needs `actions`) |
+| list | Delete | runs `delete` |
+| list | a flag's chord | toggles the flag and lists again, keeping the query and the selection |
+| action list | Enter | runs the chosen action and closes |
+| action list | Tab, Shift+Tab | back to the list, with its query and selection |
+
+In the action list the query filters the actions, and flags and Delete do
+nothing. Enter, Tab and Delete need an active selected row. A held key never
+toggles a flag or repeats Enter, Tab or Delete. While Enter looks up the
+actions, or a Delete runs, the input and the clicks are off; Escape still
+closes. The actions are fetched again on every Tab and Enter, never cached. A
+refresh keeps the query, the flags and the selection by id (else its position),
+pauses in the action list and runs at once on return; a failed one keeps the
+rows and shows the problem.
+
+The panel captures `ctrl+h` and `ctrl+o` in `plugin.toml`, and they never reach
+the query input, in any kind. If you rebind noctalia's Cancel to one of them,
+the host wins and the panel loses that flag. A flag chord wins over a Validate
+rebound to it.
+
+### Sources are commands
+
+Query bodies run on the window manager's thread, so a source that runs programs
+or reads many files is a command (a script), never a `defquery`; keep
+`defquery` for cheap, pure work such as a fixed list of actions. The opener
+reads what it needs on the WM thread (the project root, the scope) and writes it
+into the argvs, so a flag toggle or a refresh reruns the same argv and the root
+cannot change while the panel is open. The scripts are yours: they live in your
+config, not in orrery.
+
+### Limits
+
+- noctalia's `runAsync` times a command out after 5 s, and the picker passes no
+  timeout, so every command it runs is held to that: a source, `actions`,
+  `action` or `delete` that takes longer is killed and shows as a failure (a
+  fake Delete of 6 s did).
+- Output over 1 MiB is cut. The reply is then a problem and shows no rows, even
+  if the part kept would decode. A large repository's file list can pass the cap
+  (about 7,000 file rows; IMP-229 tracks it).
+- Every kind draws the top 80 matches; the status line counts all of them.
+- A reply that was queued before Escape can still run its action. Rarer: if
+  the panel is reopened before the script handles the close, that action's close
+  also closes the new panel. Slow `actions` lookups make it likelier.
+
+### Example
+
+A file picker: Ctrl+H adds `hidden` to the source, Tab lists the actions for
+the file, and `act-on-file` receives the root, the file and the action id.
+
+```lisp
+(defun json-object (&rest fields)
+  (let ((object (make-hash-table :test #'equal)))
+    (loop for (key value) on fields by #'cddr do (setf (gethash key object) value))
+    object))
+
+(defcommand find-project-file ()
+  (let ((root (my-project-root)))       ; read on the WM thread, before the panel opens
+    (call-in-wm #'leave-keymap)
+    (spawn (format nil "noctalia msg panel-open orrery/picker:pick ~A"
+                   (uiop:escape-shell-token
+                    (com.inuoe.jzon:stringify
+                     (json-object "kind" "rows" "prompt" "Find file"
+                                  "source" (vector "/home/me/.config/orrery/bin/project-files" root)
+                                  "flags" (vector (json-object "key" "ctrl+h" "arg" "hidden" "label" "hidden"))
+                                  "actions" #("orrery" "--json" "file-actions")
+                                  "action" (vector "orrery" "act-on-file" root))))))))
+```
+
+`my-project-root`, the `file-actions` query and the `act-on-file` command stand
+for your own config; the request is the point. Argvs are vectors, so jzon writes
+them as arrays. The same request from a shell:
+
+```sh
+noctalia msg panel-open orrery/picker:pick '{"kind":"rows","prompt":"Find file","source":["/path/project-files","/src/proj"],"flags":[{"key":"ctrl+h","arg":"hidden","label":"hidden"}],"actions":["orrery","--json","file-actions"],"action":["orrery","act-on-file","/src/proj"]}'
+```
+
+`project-files ROOT [hidden]` prints rows such as
+`{"id": "/src/proj/a.lisp", "title": "a.lisp"}`.
 
 ## Key help
 
