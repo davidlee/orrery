@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 451
+slug = "spawn-window-recognition"
+title = "A spawn recognises its window by caller match or pid descent at adoption, else holds it for its activation token up to *activation-wait*"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Spawn must tag the window it starts without per-app flags. pid descent misses daemon-made windows (emacsclient -c); xdg-activation tokens reach those but arrive after adoption (Emacs sends on raise after map, pgtkterm.c:415-430), and river drops them for windows today (Server.zig:527), so the user's river fork forwards them."
+choice = "A spawn given any keyword mints an xdg-activation token before launch, sets XDG_ACTIVATION_TOKEN in the child's environment, and makes one window claim; a spawn with no keywords is unchanged. At adoption the claim's test is the caller's :match predicate if given, else pid descent from the spawned process (river's unreliable_pid); a pass tags and places the window at once. A fail, while the claim is pending, holds every such new window as an orphan (configured, hidden; an optional app-id hint narrows the hold) until river forwards an activation carrying the spawn's token, or *activation-wait* (exported, default 0.5 s) passes. A token-matched window goes to the context current at spawn, focused only if that context is still current; a deadline-released window is adopted as normal at release."
+alternatives = ["pid descent only", "title token passed to the command (per-app flags)", "next new window within the lifetime", "app-id hint required to hold", "token tags after placement, no hold", "a :match that disables the token"]
+rationale = "The token is exact and app-agnostic, the only signal that reaches daemon-made windows; holding until it arrives keeps tag-before-placement. A hold can only delay, never mis-tag, so holding broadly is safe; the deadline bounds the delay. Only a token match carries the user's intent, so only it uses the spawn's context."
+consequences = ["Claims may match after adoption: DEC-287's 'Matching happens at adoption only' is amended", "The river fork gains an activation-forwarding extension (inq-7)", "New exported variable *activation-wait* with an STD-001 perturbation row", "Windows that arrive while a spawn waits may appear up to *activation-wait* late"]
+decided_by = "user (SL-052 design inq-1, 2026-12-23/24: 'yes' to each of (a)-(d))"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"
