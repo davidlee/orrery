@@ -5,8 +5,8 @@ id = 224
 slug = "minimise-an-embed-as-a-whole-double-click-its-bar-or-the-minimise-command-with-it-selected"
 title = "Minimise an embed as a whole: double-click its bar, or the minimise command with it selected"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-23"
 updated = "2026-12-23"
 tags = ["area:chrome", "area:contexts", "area:tree", "next", "quick", "scope:v1"]
@@ -20,3 +20,9 @@ tags = ["area:chrome", "area:contexts", "area:tree", "next", "quick", "scope:v1"
 needs    = []                   # item→item hard prerequisite
 after    = [{ to = "IDE-024", rank = 0 }]                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "governing ruling"
+target = "DEC-433"

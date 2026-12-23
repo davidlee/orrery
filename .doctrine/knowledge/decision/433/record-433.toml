@@ -1,0 +1,35 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 433
+slug = "a-containers-own-title-bar-takes-double-click-and-click-to-restore-as-a-windows-does-tabs-still-do"
+title = "Every bar that names an item takes double-click and click-to-restore: a container's title and each tab, as a window's title does"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-224 (minimise an embed by double-clicking its name bar). DEC-344 excluded the bars of containers from double-click, with no recorded reason; an embed's name bar is a container's bar."
+choice = "A double-click on the part of a bar that names an item minimises that item: a window's or a container's own title bar, and each tab of a shared tab bar. One click on a minimised item's bar or tab restores it. This covers an embed's name bar, whose subject is the embedded root. A folded strip still takes no double-click: its first press opens it, and the bar moves."
+alternatives = ["Embed name bars only: narrowest for IMP-224; leaves other container bars inconsistent", "Container bars but not tabs: DEC-344's tab exclusion kept"]
+rationale = "The user ruled that double-clicking a container bar should minimise it, saw no reason for DEC-344's exclusion, and asked that tabs do the same unless it proves an issue: double-click already shades an accordion's titles, and that has never been a problem."
+consequences = ["Watch tabs in use: a habitual double-click on an inactive tab activates then minimises it"]
+decided_by = "user"
+decided_on = "2026-12-23"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "replaces DEC-344's exclusion of container bars and tabs"
+target = "DEC-344"

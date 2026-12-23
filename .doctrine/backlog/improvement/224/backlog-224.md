@@ -39,3 +39,25 @@ Possibly mostly wiring and a test or two; try it live first.
 ## Relations
 
 `IDE-024`, `SL-043` (embeds prototype), `SL-036` (minimising), `IMP-223`.
+
+## Outcome, 2026-12-23
+
+Checks above, answered [read, tested]:
+
+1. An embed always has a name bar, even in a host that draws none
+   (`ordinary-title-request`, `src/model/plan.lisp`).
+2. Its press subject is the embedded root, a container. DEC-344 excluded
+   container bars and tabs from double-click (`bar-press-regions`,
+   `src/model/chrome.lisp`), so the gesture did nothing.
+3. The keyboard path already worked: `select-parent` from a window in the
+   embed selects the embed, and `minimise` folds the host's leaf.
+
+The user ruled (DEC-433) that every bar naming an item takes double-click
+and click-to-restore: a container's own title and each tab, as a window's
+title does. Folded strips stay excluded. The fix: a press region is a title
+unless its bar is a strip.
+
+Tests: `t/embeds.lisp` (double-click folds the embed and one click restores
+it; `minimise` with the embed selected folds it), `t/seat.lisp` (a
+container's open title; a tab now minimises), `t/chrome.lisp` (which press
+regions are titles).

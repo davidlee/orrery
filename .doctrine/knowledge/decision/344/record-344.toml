@@ -7,7 +7,7 @@ title = "Double-click minimises any window by its own title bar, tile or float; 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-23"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
