@@ -50,3 +50,44 @@ nor the services start. It reports warnings and dumps each keymap by the calls i
 keys make. It covers the first question above for loading only: no river, and
 no command is run. The script is in `.doctrine/state/rfc-008/`, which is not
 committed.
+
+## Sketch agreed and landed (2026-12-23)
+
+The user agreed the sketch on 2026-12-23, after the check was measured at about
+10 s: it runs on every promotion, `YOLO` included (`YOLO` still skips the suites).
+
+- `scripts/check-config [CONFIG-DIR]` (`just check-config`): starts the checkout
+  as the session WM through `scripts/session` on a headless river, with the
+  config linked in as `XDG_CONFIG_HOME/orrery`. River, the control socket, the
+  restart state and `XDG_CACHE_HOME` are in a temp directory (the config writes
+  `projects.json` under the cache; `common-lisp` links to the real fasl cache).
+  It waits for `config_loaded`, opens two foot windows, runs focus-right,
+  focus-left, focus-down, focus-up, focus-last and swap-last, and reads
+  `skipped-errors`.
+- It refuses when the init file fails or does not load in 120 s, a command
+  fails, or an event was skipped. It reports, without refusing, the warnings
+  printed after "orrery: managing", redefinitions included (the ISS-019
+  question).
+- Two queries serve what it reads: `run` (the run fact: `started`, `restored`,
+  `config_loaded`) and `skipped-errors` (the error log). They replace the
+  skip count first sketched: the log already held the skips. SPEC-001's
+  query list: REV-054.
+- `scripts/promote` always makes its scratch worktree and runs the check there
+  after the suites (or alone under `YOLO`). `just lint` shellchecks both scripts.
+
+Measured: 4 s to compile with an empty cache, about 7 s for the whole check.
+Against a config that redefines `plan-inputs` to signal (the 2026-12-17 shape),
+the check refuses at the first command, and the log shows the redefinition and
+the skipped events.
+
+The answers to the questions above:
+- Services: under `main`, `*wm*` is set, so the init file's guard starts none.
+  The config's own slynk block bound port 4008 whenever slynk was not loaded:
+  in the live session `ORRERY_SLYNK_PORT` (river's init) loads it first, so the
+  block was dead code there and failed under the check. Removed from
+  `~/.config/orrery/init.lisp` on 2026-12-23.
+- Detection: queries over the socket, not the log.
+- `YOLO`: runs the check.
+- Redefinitions: reported by name from the session's stderr.
+
+Left: REV-054 (user approval, then apply), and the first real promotion with it.
