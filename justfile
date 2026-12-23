@@ -44,7 +44,7 @@ style-independence: (perturb "style")
 # bin/orrery directly, not via the package's build: the gate runs in jails with
 # no nix daemon (CHR-021).
 lint:
-    shellcheck bin/orrery contrib/noctalia/picker/preview contrib/noctalia/keys/follow
+    shellcheck bin/orrery scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 
@@ -55,6 +55,12 @@ luau-test:
 # The end-of-phase gate (`doctrine check gate` runs it): unit tests, the Luau
 # tests and a zero-warning lint. `integration` needs river, so it stays outside.
 gate: test luau-test lint
+
+# Load the user's config (or CONFIG, a directory) into this checkout as the
+# session WM on a throwaway headless river, and fail when it does not run clean.
+# Promotion runs it on every candidate (IMP-179).
+check-config config="":
+    scripts/check-config {{config}}
 
 # Verify REV, then deploy it to main and stable. A bare promotion can only
 # advance the release. Repeating an already deployed revision skips the suites.

@@ -120,3 +120,28 @@ hook, as slynk does: :SKIPPED, or :DEBUGGER if the global hook got it."
                     (*error-output* (make-broadcast-stream)))
                 (call-with-wm-errors-skipped (lambda () (error "no event to skip"))))))
            :default :ended))))
+
+;;; The skipped-errors query (IMP-179): what the hook skipped, over the socket,
+;;; so a process outside orrery can tell a session that skips from one that does
+;;; not.
+
+(test the-skipped-errors-query-lists-the-log-oldest-first
+  (let ((log (make-error-log)))
+    (call-unhandled (lambda () (error "first")) :log log)
+    (call-unhandled (lambda () (error "second")) :log log)
+    (let* ((items (let ((*error-log* log)) (served-items (make-test-wm) "skipped-errors"))))
+      (is (equal '("first" "second")
+                 (mapcar (lambda (item) (item-field item "condition")) items)))
+      (is (every #'integerp (mapcar (lambda (item) (item-field item "time")) items))))
+    (is (null (let ((*error-log* (make-error-log)))
+                (served-items (make-test-wm) "skipped-errors")))
+        "a session that skipped nothing listed errors")))
+
+(test the-run-query-says-whether-the-init-file-has-loaded
+  "IMP-179: a check outside orrery waits on CONFIG-LOADED."
+  (let ((wm (make-test-wm)))
+    (flet ((run-item () (first (served-items wm "run"))))
+      (is (eq 'null (item-field (run-item) "config_loaded")))
+      (is (integerp (item-field (run-item) "started")))
+      (setf (wm-config-loaded wm) 1234)
+      (is (eql 1234 (item-field (run-item) "config_loaded"))))))

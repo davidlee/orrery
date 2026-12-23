@@ -477,7 +477,7 @@ mailbox and gate locks."))
    #:greet-window
    ;; the publish point: what a sequence hands its subscribers
    #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
-   #:state-snapshot #:publish-state
+   #:state-snapshot #:state-run #:publish-state
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context

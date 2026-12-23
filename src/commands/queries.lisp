@@ -338,3 +338,25 @@ designator last; the output's line ends in a bare @."
                        collect (plan-container-item entry visible-windows))
                (loop for (window . placement) in placed
                      collect (plan-window-item plan window placement))))))))))
+
+;;; The skipped-errors query (IMP-179): the errors the session debugger hook
+;;; skipped, for a check that a session ran clean, such as promotion's.
+
+(defquery skipped-errors ()
+  "The errors skipped in event handlers that the error log still holds, oldest
+first: when each was skipped, as a universal time, and what it said. The log
+keeps the newest few (see RECENT-ERRORS)."
+  (:fields (time :integer) (condition :string))
+  (:line time condition)
+  (mapcar (lambda (entry)
+            (list :time (skipped-error-time entry)
+                  :condition (princ-to-string (skipped-error-condition entry))))
+          (recent-errors)))
+
+(defquery run ()
+  "This run of orrery, as one item: when it started, whether it restored a saved
+state, and when the init file last loaded completely, null until it has. Times
+are milliseconds since the Unix epoch."
+  (:fields (started :integer) (restored :boolean) (config-loaded :integer))
+  (:line started restored config-loaded)
+  (list (state-run *wm*)))

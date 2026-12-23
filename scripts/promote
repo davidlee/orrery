@@ -5,8 +5,10 @@
 #
 # The default follows the workspace's committed line and only advances a
 # release. An explicit revision can replace a rewritten release. The gate and
-# integration run on the selected commit in a disposable worktree. Orrery loads
-# the promoted code on its next restart.
+# integration run on the selected commit in a disposable worktree, unless YOLO
+# is set; the config check (scripts/check-config: the user's config against
+# that commit, on a throwaway river) runs there always, being quick (IMP-179).
+# Orrery loads the promoted code on its next restart.
 set -eu
 
 rev=${1-@-}
@@ -75,11 +77,12 @@ else
 	set -- --allow-backwards
 fi
 
+scratch=$(mktemp -d "$root/.worktrees/promote.XXXXXX")
+git -C "$root" worktree add --detach "$scratch" "$commit"
 if [ -z "$yolo" ]; then
-	scratch=$(mktemp -d "$root/.worktrees/promote.XXXXXX")
-	git -C "$root" worktree add --detach "$scratch" "$commit"
 	(cd "$scratch" && just gate && just integration)
 fi
+"$scratch/scripts/check-config" || fail "the config does not run against $commit"
 
 [ "$(resolve main)" = "$main" ] && [ "$(resolve stable)" = "$stable" ] &&
 	[ "$(git -C "$stable_tree" rev-parse --verify HEAD)" = "$deployed" ] ||

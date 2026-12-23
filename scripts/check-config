@@ -1,0 +1,112 @@
+#!/bin/sh
+# Start this checkout as the session WM, with a config, on a throwaway headless
+# river; open two windows, run a few commands, and fail when the init file does
+# not load, an event is skipped, or a command fails (IMP-179). A deployment
+# check, not a test: the suites never read the user's config (STD-001), so
+# promotion runs this before it moves the bookmarks. Usage: check-config
+# [CONFIG-DIR] (default ${XDG_CONFIG_HOME:-$HOME/.config}/orrery). Needs river,
+# foot, sbcl, socat and jq on PATH, as the flake's shell has them.
+#
+# Kept apart from the live session: river, orrery's socket and restart state
+# live in a temp directory, and so does XDG_CACHE_HOME, which a config may write
+# (its common-lisp directory links to the real one, so the fasls stay warm).
+# Under MAIN the WM is already running, so an init file that guards its
+# services by *WM* starts none of them; one that starts slynk on a fixed port
+# fails here while the live session holds it (use ORRERY_SLYNK_PORT instead).
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+config=${1-${XDG_CONFIG_HOME:-$HOME/.config}/orrery}
+commands='focus-right focus-left focus-down focus-up focus-last swap-last'
+load_timeout=${CHECK_CONFIG_TIMEOUT:-120}
+
+fail() {
+	echo "check-config: $*" >&2
+	if [ -n "${tmp-}" ] && [ -f "$tmp/session.log" ]; then
+		echo "check-config: the session's log, from its start:" >&2
+		sed -n '/^orrery: managing/,$p' "$tmp/session.log" >&2
+	fi
+	exit 1
+}
+
+[ -f "$config/init.lisp" ] || fail "no init.lisp in $config"
+config=$(cd "$config" && pwd)
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/check-config.XXXXXX")
+pids=
+cleanup() {
+	# SIGKILL: foot ignores SIGTERM once its compositor is gone (ISS-028).
+	for pid in $pids; do kill -9 "$pid" 2>/dev/null || :; done
+	for pid in $pids; do wait "$pid" 2>/dev/null || :; done
+	rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+mkdir -m 700 "$tmp/runtime"
+mkdir "$tmp/config" "$tmp/cache" "$tmp/state"
+ln -s "$config" "$tmp/config/orrery"
+ln -s "${XDG_CACHE_HOME:-$HOME/.cache}/common-lisp" "$tmp/cache/common-lisp"
+socket=$tmp/runtime/orrery.sock
+
+env -u WAYLAND_DISPLAY -u DISPLAY -u ORRERY_SLYNK_PORT \
+	WLR_BACKENDS=headless WLR_RENDERER=pixman \
+	XDG_RUNTIME_DIR="$tmp/runtime" XDG_STATE_HOME="$tmp/state" \
+	river -no-xwayland -c "XDG_CONFIG_HOME='$tmp/config' XDG_CACHE_HOME='$tmp/cache' ORRERY_SOCKET='$socket' exec '$root/scripts/session'" \
+	>"$tmp/session.log" 2>&1 &
+river=$!
+pids=$river
+
+ask() {
+	ORRERY_SOCKET=$socket ORRERY_TIMEOUT=5 "$root/bin/orrery" "$@"
+}
+
+# Wait for one of: the init file loaded, its load failed, orrery or river gone.
+waited=0
+until [ "$(ask --json run 2>/dev/null | jq -r '.[0].config_loaded // empty')" ]; do
+	kill -0 "$river" 2>/dev/null || fail "river exited before the init file loaded"
+	if grep -q '^orrery: .*init.lisp failed:' "$tmp/session.log"; then
+		fail "the init file failed to load"
+	fi
+	grep -q '^orrery: the WM thread failed' "$tmp/session.log" &&
+		fail "the WM thread failed before the init file loaded"
+	[ "$waited" -lt "$((load_timeout * 2))" ] ||
+		fail "the init file did not load within ${load_timeout}s"
+	sleep 0.5
+	waited=$((waited + 1))
+done
+
+for path in "$tmp"/runtime/wayland-*; do
+	case $path in *.lock) ;; *) display=${path##*/} ;; esac
+done
+for title in check-config-a check-config-b; do
+	XDG_RUNTIME_DIR="$tmp/runtime" WAYLAND_DISPLAY=$display \
+		foot --title "$title" sleep 60 >/dev/null 2>&1 &
+	pids="$pids $!"
+done
+waited=0
+until [ "$(ask --json windows 2>/dev/null | jq length)" -ge 2 ] 2>/dev/null; do
+	[ "$waited" -lt 60 ] || fail "the two windows were not adopted within 30s"
+	sleep 0.5
+	waited=$((waited + 1))
+done
+
+for command in $commands; do
+	ask "$command" >/dev/null || fail "the command $command failed"
+done
+
+skipped=$(ask skipped-errors) || fail "the skipped-errors query failed"
+[ -z "$skipped" ] || fail "orrery skipped events:
+$skipped"
+
+# Reported, not refused: what the session printed after orrery loaded, while
+# the init file ran: redefinitions of names already defined (ISS-019) and
+# other warnings.
+notes=$(sed -n '/^orrery: managing/,$p' "$tmp/session.log" |
+	grep -A1 '^WARNING' | grep -v '^WARNING:\?$\|^--$' | sed 's/^ *//') || :
+if [ -n "$notes" ]; then
+	echo "check-config: the init file's warnings:"
+	printf '%s\n' "$notes" | sed 's/^/  /'
+fi
+echo "check-config: $config loads and runs clean against $root"
