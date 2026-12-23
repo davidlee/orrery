@@ -253,7 +253,7 @@
 - PHASE-03/VT-1, VT-2: keywords naming internal functions (admit-claimed-window, checked-merge-attributes, settle-adopted-claims, stale-claim-p) replaced by names the tests use. Why: the tests drive adoption, not those functions (STD-002). (decided)
 - PHASE-03: ADMIT-CLAIMED-WINDOW takes WM first; PLACE-ADOPTED (src/wm/wm.lisp) extracted, the normal placement shared by adoption, a claim with no box and PHASE-04's deadline release. Why: one placement, three callers. (decided)
 - PHASE-04/EX-5: the wake's SEND-MANAGE-REQUEST runs in CALL-CONTAINED. Why: an error in the timer's own thread would end the process; the ticker does the same. (decided)
-- PHASE-04/EX-5: ARM-TIMER, a thin function over MAKE-TIMER and SCHEDULE-TIMER, is the seam *ADOPTION-REQUESTS* records. Why: SBCL's functions are package-locked, and no unit test may start a real timer. VT-3's keywords follow: `:arm-timer`, and test names for `hold-window`; VT-6's `settle-adopted-claims` likewise (STD-002). (decided)
+- PHASE-04/EX-5: ARM-TIMER, a thin function over MAKE-TIMER and SCHEDULE-TIMER, is the seam *ADOPTION-REQUESTS* records. Why: SBCL's functions are package-locked, and no unit test may start a real timer. VT-3's keywords follow: `:arm-timer`, and test names for `hold-window` and `greet-window`; VT-6's `settle-adopted-claims` likewise (STD-002). (decided)
 - PHASE-04: ORPHANS filters ATTACHABLE-WINDOWS; WINDOW-ARGUMENT moved to t/fixtures/command-table.lisp (STD-003). (decided)
 - PHASE-04: the applier tests were written with the code, not seen red first; four mutations, each failing a claims test, stand in: no entry test in settlement, hold before greet, minimise flag cleared on a hold, :drop keeping the bound claim. (decided)
 
