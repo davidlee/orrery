@@ -276,6 +276,37 @@ enters a unit.
   made inside a scope. A failed op_start leaves WM-TILE-DRAG-SINCE-RENDER-P set
   (committed); the next sequence clears the :ending slot.
 
+### PHASE-05 result (2026-12-24)
+
+- Commits f4262cad (PHASE-03 fix: the fault fixture's FIRE-FAULT, replaced by
+  chrome-headless's in the shared image, is TRIP-FAULT), c845c036 (posted item,
+  press, call-in-wm, activation units; lifecycle posts plain; fixtures bind
+  *wm*), d18a65e3 (chrome press, claim callback, drag release units), 3b3aee65
+  (command oracle, t/fixtures/oracle.lisp), 91a31962 (BOUNDED-LINE press label;
+  unwound-stop test). Gate green (30673 checks, lint 0); `just integration`
+  green at 91a31962 (215 tests, 1594 checks; the first run at 3b3aee65 failed
+  AN-UNWOUND-STOP-SEQUENCE-STILL-STOPS, adapted); `just perturb` all: pass at
+  f4262cad and at 91a31962.
+- Red seen per worker: each boundary's tests red with that CALL-UNIT replaced by
+  CALL-CONTAINED (press target, post-to-manage item, call-in-wm, activation,
+  chrome press, claim callback, drag release); VT-4's oracle rows red per
+  boundary (12/35, 18/51, 14/35, 4/19 checks). The press label test red against
+  the old label (5051 characters). Controls green before (one-shot leave fault,
+  LAUNCH-INTO-PAD, subscriber, joins, non-unit thunk).
+- VA-1 read by an independent Opus reviewer: pass on every item, no must-fix;
+  the label should-fix done; notes in the Autonomy log for audit.
+- Oracle limits: writes with no call between them (store-keymap's two sets,
+  set-style's own-global and setf, enter-context's focus setf) are faulted as a
+  block around the edit call; clipboard, claim-retry and remembered-float
+  readers are unused (no row writes them); style publication is carried by a
+  companion rename, the snapshot holds no style.
+- For PHASE-06: every boundary is a unit, so a propagating evaluation failure
+  rolls back. Unexported fault targets must be package-qualified
+  ('orrery.wm::name) or with-fault interns a fresh symbol. Binding *wm* in the
+  manage fixtures makes set-style and call-in-wm-if-running inside a test manage
+  post and request a manage. `with-running-wm :global-style` runs the WM thread
+  with no *style* binding of its own.
+
 ## Autonomy log
 - PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided
 - PHASE-01 · signalling-warnings adversary swap moved from T3 to T4/T5, per producer · swapping before any producer reports to the sink would make those tests vacuous · decided
@@ -304,3 +335,10 @@ enters a unit.
 - PHASE-04 · VT-3's test_file fixed from t/drag.lisp to t/drag-session.lisp · t/drag.lisp is pure, the drag session fixtures live in drag-session · decided
 - PHASE-04 · the failed op_start's op_end runs in its own CALL-CONTAINED inside the cleanup · a failing op_end is reported on its own and does not replace the op_start failure · decided
 - PHASE-05 · VT keywords fixed in plan.toml to name what the tests contain: PHASE-01 VT-2, PHASE-02 VT-1, PHASE-03 VT-3/4/5, PHASE-04 VT-4 (tests unchanged) · verify-vt reported keyword misses for names the tests never used · decided
+- PHASE-05 · perturb on main 86dbf870 failed nine SCOPE tests: t/fixtures/faults.lisp's FIRE-FAULT (PHASE-03) and t/chrome-headless.lisp's FIRE-FAULT share orrery/tests, so loading the integration suite replaced the fixture's; fixed by renaming to TRIP-FAULT (f4262cad); perturb all: pass after. Not a shipped-default dependence; `just gate` cannot see it (unit suite alone) · seat priority · decided
+- PHASE-05 · PHASE-05 VT-1/2/3 test files moved from the plan's t/bindings.lisp, t/shutdown.lisp (integration suite) and t/drag.lisp (pure) to t/seat.lisp, t/scope.lisp and t/drag-session.lisp, keywords to the real test names · the behaviours are unit-testable (STD-005); the drag session fixtures live in drag-session · decided
+- PHASE-05 · press-work's label bounded by BOUNDED-LINE, extracted from CONDITION-REPORT (same print bounds, never readably, cut to *report-length-limit*) · closes PHASE-01's deferral and VA-1's should-fix; one bounding rule for report text and labels · decided
+- PHASE-05 · AN-UNWOUND-STOP-SEQUENCE-STILL-STOPS (t/shutdown.lisp) unwinds from a commit action after END-SESSION's mark · call-in-wm is a unit now, so its old unwind rolled the mark back (designed, PHASE-04 VT-4); the test keeps ISS-021's case, a marked stop whose sequence unwinds · decided
+- PHASE-05 · the workspaces test helpers (workspaces-sent, bar-view, published-wm, request-activation) moved to t/fixtures/workspaces.lisp · the oracle rows reuse them; STD-003 · decided
+- PHASE-05 · a second unit-suite name collision, FOCUSED-AFTER (t/pending-split.lisp, t/embeds.lisp), predates the slice · ISS-075 with a duplicate-definition check · deferred
+- PHASE-05 · VA-1 notes for audit: a CALL-UNIT site reached inside an open scope joins it and loses its own rollback (no src path today; state as an invariant); a spawn that succeeded in a unit that then fails leaves its process (ADR-006 item 6); act-on-presses' failures are now contained per press, not ending the sequence; an interrupt between CALL-UNIT's return and call-in-wm's SETF reports a committed call unwound; SUBSCRIBE's queue close on a failed hand-over is read, not tested · for audit · deferred

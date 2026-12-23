@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a35f-5293-7791-a4b5-213c20a22763"
+recorded_at = "2026-12-23T14:47:42.995383482Z"
+kind = "friction"
+summary = "test helper name collision between unit and integration suites is invisible to just gate"
+detail = "t/fixtures/faults.lisp FIRE-FAULT (1 arg) was silently redefined by t/chrome-headless.lisp FIRE-FAULT (3 args) in the shared orrery/tests package; only just perturb, which loads both suites in one image, ran the unit suite with the integration redefinition. SBCL's redefinition WARNING is buried in load noise. A lint or gate check for duplicate top-level definitions across t/ would catch it."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
