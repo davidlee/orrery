@@ -450,3 +450,5 @@ reach the panel whole: its output is cut at 1 MiB and shown as a problem.
 - 2026-12-24 · PHASE-05 · close-out after rebasing onto ddd6a430 (SL-051 TRIP-FAULT fix): gate green, perturb all pass (EX-3) · decided
 - 2026-12-24 · PHASE-05 · VH-1 blocker fixed in config: config-script built "~/…/project-files.lisp" (merge-pathnames borrowed .lisp; namestring kept ~), exit 127; now truename-based native path · missed because neither direct script runs nor check-config open a picker · decided (flag for audit)
 - 2026-12-24 · PHASE-05 · VH-1 observation: about 3 frames of resize stutter as the list grows on first load (designed growth) → IMP-230 opening-height field · deferred
+- 2026-12-24 · PHASE-05 · VH-1 observation: left/right never reach the query in any non-tree kind (pre-existing panel capture) → IMP-231 · deferred
+- 2026-12-24 · PHASE-05 · config at user request during VH-1: Emacs open prefers the context's frame (context-emacs-windows); hidden flag remembered (project-files state file, flags take ON); "leaf in a terminal at the root" action (ghostty --input) · decided
