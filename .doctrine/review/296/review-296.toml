@@ -264,12 +264,12 @@ note = "Verified sec-04:581-594 now qualifies the example by at least 0.5 s rema
 
 [[finding]]
 id = "F-10"
-status = "contested"
+status = "answered"
 severity = "minor"
 title = "Activation-2 pin has not been reconciled with DEC-452"
 detail = "The handback.md Outside sec-02 table explicitly flags DEC-452 and DEC-458. The new design sec-02:348-350 and scope item 1 name activation-2, flake.nix:70 pins 80493d1166bf366b6cdf15788def246e40d49fe0 (confirmed tag), but current doctrine show DEC-452 choice and consequences both explicitly prescribe activation-1. sec-07:1387-1397 has no reconciliation entry for DEC-452. DEC-458 also still describes the pinned wlroots as 0.20.2, while sec-02:281 names 0.20.3. Record the pin/version correction in the accepted decisions (or explicitly schedule the necessary superseding amendment through reconcile); the design should carry a single coherent governing fork revision."
 disposition = "fix-now"
-response = "Confirmed (DEC-452 choice and consequences name activation-1; DEC-458 context and body name wlroots 0.20.2). Repair is dated amendments to both, recorded on the user's assent. Held until a separate Codex review of the fork settles, since the tag may move again; the amendments will name the final tag."
+response = "Final fork tag activation-3 (27cfd29, on axis-bindings-4). Dated amendments recorded on user assent ('agree', 2026-12-24): DEC-452 names activation-3 and the add_token / dirty / failure behaviour; DEC-458 names wlroots 0.20.3."
 
 [[finding.turn]]
 act = "raise"
@@ -285,6 +285,12 @@ response = "Confirmed (DEC-452 choice and consequences name activation-1; DEC-45
 act = "contest"
 role = "raiser"
 note = "Current DEC-452 still names activation-1 in choice and consequences; DEC-458 still calls wlroots 0.20.2 the pinned version. The intended dated amendments are adequate in principle, pending user assent and final fork tag. Keep the finding open until the final tag and version are recorded consistently."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Final fork tag activation-3 (27cfd29, on axis-bindings-4). Dated amendments recorded on user assent ('agree', 2026-12-24): DEC-452 names activation-3 and the add_token / dirty / failure behaviour; DEC-458 names wlroots 0.20.3."
 
 [[finding]]
 id = "F-11"
