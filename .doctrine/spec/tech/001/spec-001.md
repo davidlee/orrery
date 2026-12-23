@@ -376,6 +376,13 @@ events: no eval, and no text run as code or passed to a shell.
   height tier id`. It serves nothing without a laid-out output, or with a
   warning when evaluation fails. Floats are served whatever the floats tier
   shows.
+  `run` (`started`, `restored`, `config_loaded`), one item for this run of
+  orrery: when it started, whether it restored a saved state, and when the init
+  file last loaded completely, null until it has; times in milliseconds since
+  the Unix epoch.
+  `skipped-errors` (`time`, `condition`), the errors skipped in event handlers
+  that the error log still holds (its newest 32), oldest first: when each was
+  skipped, as a universal time, and its report (REV-054, IMP-179).
   Encodings: a `:number` field is always a double, nil null; a `:params`
   field is an object of snake_case keys in plist order, each value by its own
   type (integer, other real as a double, string, `t` true, symbol its wire

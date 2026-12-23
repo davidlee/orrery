@@ -1,8 +1,8 @@
 id      = 54
 slug    = "spec-001-the-run-and-skipped-errors-queries-imp-179"
 title   = "SPEC-001: the run and skipped-errors queries (IMP-179)"
-status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-23"
 tags    = []
 
