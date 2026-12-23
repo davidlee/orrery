@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · audit (RV-298) concluded, slice to reconcile · see `## Audit (RV-298)`
+fresh-as-of: 2026-12-24 · audit (RV-298) concluded, slice at reconcile · c9bd8adc (main; not promoted)
 
 ### Produced
 - Design, plan and reviews: DEC-441..450; ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
