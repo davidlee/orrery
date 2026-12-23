@@ -299,4 +299,181 @@ check.test("destination-row-picks-the-row-for-the-item", function()
   check.eq(current.tag, "here", "and says why")
 end)
 
+-- A fake of noctalia.json.decode: the decoded value for known text, else
+-- nil and an error. [] and {} both decode to an empty table, null to a hole.
+local function fakeDecode(known)
+  return function(text)
+    local v = known[text]
+    if v == nil then
+      return nil, "parse error"
+    end
+    return v
+  end
+end
+
+local function sourceOf(text, value)
+  return rows.sourceItems(text, fakeDecode({ [text] = value }))
+end
+
+check.test("source-rows-text-not-a-list-is-a-problem", function()
+  for _, text in {"{}", "null", "\"\"", "\"x\"", "  {\"id\":\"a\"}", ""} do
+    local items, problem = sourceOf(text, {})
+    check.eq(items, nil, "no items for " .. text)
+    check.eq(type(problem), "string", "a problem for " .. text)
+  end
+end)
+
+check.test("source-rows-undecodable-text-carries-the-decode-error", function()
+  local items, problem = rows.sourceItems("[oops", fakeDecode({}))
+  check.eq(items, nil, "no items")
+  check.eq(string.find(problem, "parse error", 1, true) ~= nil, true, "the decode error")
+end)
+
+check.test("source-rows-empty-list-is-empty", function()
+  check.eq(sourceOf(" [] ", {}), {}, "empty")
+end)
+
+check.test("source-rows-interior-null-is-an-inactive-bad-row", function()
+  local items = sourceOf("[null,{}]", { [2] = { id = "a" } })
+  check.eq(#items, 2, "the row and a bad row")
+  check.eq(items[1].inactive, true, "the hole is inactive")
+  check.eq(items[1].tag, "bad row", "and says why")
+  check.eq(items[2].id, "a", "the row is kept")
+  check.eq(items[2].inactive, nil, "and active")
+end)
+
+check.test("source-rows-trailing-null-is-dropped", function()
+  local items = sourceOf("[{},null]", { { id = "a" } })
+  check.eq(#items, 1, "one row")
+end)
+
+check.test("source-rows-non-table-element-is-a-bad-row", function()
+  local items = sourceOf("[1]", { 1 })
+  check.eq(items[1].inactive, true, "inactive")
+  check.eq(items[1].tag, "bad row", "tagged")
+end)
+
+check.test("source-rows-bad-ids-are-inactive-and-tagged", function()
+  local items = sourceOf("[...]", { {}, { id = 7 }, { id = "" }, { id = "a\0b" }, { id = "ok" } })
+  for i = 1, 4 do
+    check.eq(items[i].inactive, true, "row " .. i .. " inactive")
+    check.eq(items[i].tag, "bad id", "row " .. i .. " tagged")
+    check.eq(items[i].id, nil, "row " .. i .. " has no id to hand on")
+  end
+  check.eq(items[5].inactive, nil, "a good id stays active")
+end)
+
+check.test("source-rows-duplicate-id-is-inactive-and-keeps-its-id", function()
+  local items = sourceOf("[...]", { { id = "a", tag = "mine" }, { id = "a", tag = "mine" } })
+  check.eq(items[1].inactive, nil, "the first is active")
+  check.eq(items[1].tag, "mine", "and keeps its tag")
+  check.eq(items[2].inactive, true, "the repeat is inactive")
+  check.eq(items[2].tag, "duplicate id", "tagged")
+  check.eq(items[2].id, "a", "and shares the id")
+end)
+
+check.test("source-rows-keep-contract-fields-only", function()
+  local items = sourceOf("[...]", {
+    { id = "a", title = "T", subtitle = "S", mark = "m", tag = "g", match = "x", inactive = true, extra = 1, title2 = "z" },
+  })
+  check.eq(items[1], { id = "a", title = "T", subtitle = "S", mark = "m", tag = "g", match = "x", inactive = true }, "item")
+end)
+
+check.test("source-rows-ignore-wrongly-typed-text-fields", function()
+  local items = sourceOf("[...]", { { id = "a", title = 3, subtitle = "", tag = {} } })
+  check.eq(items[1], { id = "a" }, "item")
+end)
+
+check.test("source-rows-row-defaults-title-to-id", function()
+  local r = rows.sourceRow({ id = "a/b" })
+  check.eq(r.title, "a/b", "title")
+  check.eq(r.subtitle, nil, "one line")
+  check.eq(r.badge, "", "badge")
+  check.eq(r.inactive, nil, "active")
+  check.eq(type(r.glyph), "string", "a default glyph")
+end)
+
+check.test("source-rows-row-shows-mark-subtitle-and-tag", function()
+  local r = rows.sourceRow({ id = "a", title = "T", subtitle = "S", mark = "star", tag = "g" })
+  check.eq(r.title, "T", "title")
+  check.eq(r.subtitle, "S", "subtitle")
+  check.eq(r.glyph, "star", "mark leads")
+  check.eq(r.tag, "g", "tag")
+end)
+
+check.test("source-rows-inactive-row-is-greyed", function()
+  local r = rows.sourceRow({ id = "a", inactive = true, tag = "bad id" })
+  check.eq(r.inactive, true, "inactive")
+  check.eq(r.muted, true, "muted")
+  check.eq(r.tag, "bad id", "tag")
+end)
+
+check.test("source-rows-row-without-id-has-a-placeholder-title", function()
+  check.eq(type(rows.sourceRow({ inactive = true, tag = "bad row" }).title), "string", "title")
+end)
+
+check.test("source-rows-text-prefers-match", function()
+  check.eq(rows.sourceText({ id = "a", title = "T", match = "m" }), "m", "match")
+end)
+
+check.test("source-rows-text-joins-title-subtitle-and-tag", function()
+  check.eq(rows.sourceText({ id = "a", title = "T", subtitle = "S", tag = "g" }), "T S g", "all")
+  check.eq(rows.sourceText({ id = "a", tag = "g" }), "a g", "title defaults to id, subtitle skipped")
+  check.eq(rows.sourceText({ id = "a" }), "a", "id only")
+end)
+
+-- Rows.reply: a host result as rows or a problem. stdoutTruncated and timedOut
+-- results are problems even when their text decodes.
+local ARGV = { "src", "--x" }
+local CAP = 1048576
+local goodRows = { { id = "a" }, { id = "b" } }
+
+local function replyOf(result)
+  return rows.reply(result, fakeDecode({ ["[ok]"] = goodRows, [("[" .. string.rep(" ", CAP - 1))] = goodRows }))
+end
+
+local function problemOf(result)
+  local items, problem = replyOf(result)
+  check.eq(items, nil, "no rows are applied")
+  check.eq(type(problem), "string", "a problem")
+  return problem
+end
+
+local function has(text, part)
+  return string.find(text, part, 1, true) ~= nil
+end
+
+check.test("source-rows-reply-start-failure-names-the-argv", function()
+  check.eq(problemOf({ started = false, argv = ARGV }), "could not start: src --x", "problem")
+end)
+
+check.test("source-rows-reply-non-zero-exit-says-stderr-or-code", function()
+  check.eq(problemOf({ exitCode = 2, stdout = "[ok]", stderr = " boom \n" }), "boom", "stderr")
+  check.eq(problemOf({ exitCode = 3, stdout = "[ok]", stderr = "" }), "exit 3", "code")
+end)
+
+check.test("source-rows-reply-timed-out-is-a-problem-even-when-the-text-decodes", function()
+  local p = problemOf({ exitCode = 0, stdout = "[ok]", stderr = "", timedOut = true })
+  check.eq(has(p, "timed out") and has(p, "4"), true, "names the timeout and byte count: " .. p)
+end)
+
+check.test("source-rows-reply-stdout-truncated-is-a-problem-even-when-the-text-decodes", function()
+  local text = "[" .. string.rep(" ", CAP - 1)
+  local p = problemOf({ exitCode = 0, stdout = text, stderr = "", stdoutTruncated = true })
+  check.eq(has(p, "cut") and has(p, tostring(CAP)), true, "names the cut and byte count: " .. p)
+end)
+
+check.test("source-rows-reply-exactly-the-cap-untruncated-gives-rows", function()
+  local text = "[" .. string.rep(" ", CAP - 1)
+  check.eq(#text, CAP, "the text is the cap")
+  local items = replyOf({ exitCode = 0, stdout = text, stderr = "", stdoutTruncated = false })
+  check.eq(#items, 2, "its rows")
+end)
+
+check.test("source-rows-reply-good-result-gives-rows", function()
+  local items = replyOf({ exitCode = 0, stdout = "[ok]", stderr = "" })
+  check.eq(#items, 2, "rows")
+  check.eq(items[1].id, "a", "first")
+end)
+
 check.done("rows_test")

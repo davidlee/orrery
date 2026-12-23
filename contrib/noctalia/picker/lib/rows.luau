@@ -239,4 +239,112 @@ function M.treeRow(item, ctx)
   return row
 end
 
+-- The text fields a source row may carry, kept when they are strings.
+local SOURCE_TEXT = { "title", "subtitle", "mark", "tag", "match" }
+
+-- Whether ID can be handed to a command: a string with something in it and no NUL.
+local function usableId(id)
+  return str(id) ~= nil and not string.find(id, "\0", 1, true)
+end
+
+-- The largest integer key of T (0 when none), since a decoded list with a
+-- hole in it has no reliable length.
+local function lastIndex(t)
+  local n = 0
+  for k in t do
+    if type(k) == "number" and k % 1 == 0 and k > n then
+      n = k
+    end
+  end
+  return n
+end
+
+-- The item for source element ROW: its contract fields, inactive and tagged
+-- when it cannot be used. SEEN holds the ids already taken.
+local function sourceItem(row, seen)
+  if type(row) ~= "table" then
+    return { inactive = true, tag = "bad row" }
+  end
+  local item = { inactive = row.inactive == true or nil }
+  for _, field in SOURCE_TEXT do
+    item[field] = str(row[field])
+  end
+  if not usableId(row.id) then
+    item.inactive, item.tag = true, "bad id"
+  else
+    item.id = row.id
+    if seen[row.id] then
+      item.inactive, item.tag = true, "duplicate id"
+    end
+    seen[row.id] = true
+  end
+  return item
+end
+
+-- The items of a source's STDOUT, read with DECODE (noctalia's decoder: the
+-- value, or nil and an error), or nil and a problem. The decoder maps [] and
+-- {} alike and null to a hole, so the shape is checked on the text. A null
+-- after the last row is not seen after decoding and is absent.
+function M.sourceItems(stdout, decode)
+  if string.match(stdout, "^%s*(.)") ~= "[" then
+    return nil, "output is not a JSON array"
+  end
+  local list, err = decode(stdout)
+  if type(list) ~= "table" then
+    return nil, tostring(err)
+  end
+  local out, seen = {}, {}
+  for i = 1, lastIndex(list) do
+    out[i] = sourceItem(list[i], seen)
+  end
+  return out
+end
+
+-- The row for source item ITEM; a row with no id shows a placeholder title.
+function M.sourceRow(item)
+  local row = {
+    glyph = item.mark or "note",
+    title = item.title or item.id or "(bad row)",
+    subtitle = item.subtitle,
+    tag = item.tag,
+    badge = "",
+  }
+  if item.inactive then
+    row.inactive, row.muted = true, true
+  end
+  return row
+end
+
+-- What a query matches in source item ITEM: its match, else title, subtitle and tag.
+function M.sourceText(item)
+  if item.match then
+    return item.match
+  end
+  local parts = {}
+  for _, part in { item.title or item.id or "", item.subtitle or "", item.tag or "" } do
+    if part ~= "" then
+      table.insert(parts, part)
+    end
+  end
+  return table.concat(parts, " ")
+end
+
+-- The items of a host RESULT of a source command (noctalia's runAsync result,
+-- or { started = false, argv = ARGV } when it could not start), or nil and a
+-- problem. A start failure, timedOut, stdoutTruncated or a failed exit is a
+-- problem before any decode, since a cut stream can still decode as a prefix.
+function M.reply(result, decode)
+  local stdout = result.stdout or ""
+  if result.started == false then
+    return nil, "could not start: " .. table.concat(result.argv, " ")
+  elseif result.timedOut then
+    return nil, "timed out after " .. #stdout .. " bytes of output"
+  elseif result.stdoutTruncated then
+    return nil, "output cut at " .. #stdout .. " bytes"
+  elseif result.exitCode ~= 0 then
+    return nil, str(string.match(result.stderr or "", "^%s*(.-)%s*$")) or ("exit " .. tostring(result.exitCode))
+  end
+  return M.sourceItems(stdout, decode)
+end
+
 return M

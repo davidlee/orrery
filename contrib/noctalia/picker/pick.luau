@@ -21,6 +21,10 @@
 -- in send, a pad). Ctrl+R on a context, in every kind that lists contexts, asks
 -- for its new name in place of the query: Enter renames it, Escape closes the
 -- panel. A line under the list says the kind's keys.
+--
+-- The rows kind lists any source: its SOURCE prints a JSON array of rows
+-- (lib/rows.luau), ranked and drawn as the other kinds are; Enter runs ACTION with
+-- the row's id appended, raw.
 
 local Tree = require("./lib/tree.luau")
 local Rows = require("./lib/rows.luau")
@@ -68,6 +72,7 @@ local DEFAULTS = {
     source = { "orrery", "--json", "contexts" },
     action = { "orrery", "embed-context" },
   },
+  rows = { prompt = "Pick" }, -- a request names its own source and action
   tree = {
     prompt = "Focus a window",
     source = { "orrery", "--json", "tree" },
@@ -167,8 +172,9 @@ end
 -- field the source does not serve is skipped. A view's START is the row
 -- selected while the query is empty.
 --
--- A kind may also have LOOKUP, a second query fetched on open for ROW to read;
--- LOAD, which turns the source's JSON into items; ROWS, which replaces the
+-- A kind may also have REPLY, which turns a command's host result into items or
+-- a problem in place of the JSON decode; LOOKUP, a second query fetched on open
+-- for ROW to read; LOAD, which turns the source's JSON into items; ROWS, which replaces the
 -- view and the fuzzy ranking; FIRST, the row ROWS selects first; and KEYS,
 -- handlers by chord for the selected item. A handler returns the item to
 -- select after it, or nil when the key does nothing there (then Enter picks,
@@ -299,6 +305,22 @@ local kinds = {
       end,
     },
   },
+}
+
+-- Any source's rows: the host result goes to Rows.reply whole, so a cut or
+-- timed-out reply is a problem, never a prefix of rows.
+kinds.rows = {
+  hint = "Enter pick",
+  reply = function(result)
+    return Rows.reply(result, noctalia.json.decode)
+  end,
+  text = Rows.sourceText,
+  row = Rows.sourceRow,
+  commands = function(item)
+    local argv = table.clone(request.action)
+    table.insert(argv, item.id)
+    return { argv }
+  end,
 }
 
 -- The contexts again, less the unnamed and the current. One embedded here already
@@ -680,26 +702,35 @@ local function loadItems(value)
   items = kind().load and kind().load(value) or value
 end
 
--- Run ARGV and hand its decoded JSON to TAKE, unless the panel has been opened again since.
+-- RESULT's decoded JSON, or nil and a problem.
+local function decodeReply(result)
+  if result.exitCode ~= 0 then
+    return nil, str(result.stderr) or ("exit " .. tostring(result.exitCode))
+  end
+  return noctalia.json.decode(result.stdout)
+end
+
+-- Run ARGV and hand its reply (the kind's REPLY, else the decoded JSON) to TAKE,
+-- unless the panel has been opened again since. A kind with a REPLY also hears
+-- of a command that could not start.
 local function fetch(argv, take)
   local open = opens
-  noctalia.runAsync(argv, function(result)
+  local reply = kind().reply or decodeReply
+  local function onResult(result)
     if open ~= opens then
       return
     end
-    local value, err = nil, nil
-    if result.exitCode ~= 0 then
-      err = str(result.stderr) or ("exit " .. tostring(result.exitCode))
-    else
-      value, err = noctalia.json.decode(result.stdout)
-    end
+    local value, err = reply(result)
     if value == nil then
       problem = table.concat({ table.concat(argv, " "), tostring(err) }, ": ")
     else
       take(value)
     end
     render()
-  end)
+  end
+  if not noctalia.runAsync(argv, onResult) and kind().reply then
+    onResult({ started = false, argv = argv })
+  end
 end
 
 local moves = { up = -1, down = 1, ["ctrl+p"] = -1, ["ctrl+n"] = 1 }
