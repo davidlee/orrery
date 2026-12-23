@@ -45,8 +45,51 @@ Choosing a row needs the window that shows the session.
   session opening a second terminal on it.
 - Whether the list refreshes while open, as `zp` does every 2 seconds.
 
+## Project scope (added 2026-12-23)
+
+A second form, on its own key, lists only the sessions of the current context's
+project. Every `zmx list` row carries `project=`, and the context's project is
+its `project` attribute (SL-048; `orrery --json project-association`), so this
+is a filter. Without a project it falls back to every session.
+
+## Config prototype (2026-12-23)
+
+`~/.config/orrery/projects.lisp`, bound in `project-mode`: `Super+a z` scoped to
+the project, `Super+a Shift+z` all sessions.
+
+```
+pick-zmx-session [all] ─▶ zmx list (parsed in Lisp) → filter → state order
+                          → noctalia dmenu → orrery go-to-zmx-session -
+go-to-zmx-session LINE ─▶ orrery --json windows | jq: title == NAME or starts "NAME "
+                          ├─ found → orrery focus-window @ID
+                          └─ none  → ghostty -e env -u ZMX_SESSION ZMX_SESSION_PREFIX= zmx attach NAME
+```
+
+Rows: `NAME MARK<TAB>DIR  CMD`, marks as zp's `ZP_LABEL_MARKS` (🔔 blocked,
+◐ working, ● done, ⊘ failed). The second step runs as a shell command over the
+socket because the facade does not export the `windows` query: a gap of the
+ISS-070 kind if the picker stays config-side.
+
+What it leaves out of `zp`: repos to start sessions in, Enter on unmatched text
+starting a new session, kill (Ctrl+X), open in a new window (Ctrl+O), the
+scrollback preview, live refresh (`ZP_REFRESH`), and pi's sessions, whose
+titles do not start with the name.
+
+## Facts about `zp` for the design
+
+- zmux packages upstream zmx-picker (`pkgs/zp`, 836 lines of bash).
+- `zp --candidates` prints the rows its fzf reloads from: `session<TAB>NAME<TAB>MARK<TAB>DISPLAY`,
+  DISPLAY ending in the session's labels (`project=… state=…`). A ready row
+  source for a panel, if the panel shells out to it.
+- `zp --print` prints the chosen start directory and session name,
+  NUL-terminated, instead of attaching.
+- `open_windows` attaches in a new window with `env -u ZMX_SESSION
+  ZMX_SESSION_PREFIX=`, so zmx does not switch the calling session's client.
+
 ## Related
 
 - IDE-020: agent state as a signal for windows.
 - IMP-139: picker ergonomics; its findings on what a noctalia panel can do.
 - zmux's IDE-006, in `~/dev/zmux`: the focus-or-open adapter.
+- IMP-225: the project file finder; asks the same "where does a picker kind
+  live" question.
