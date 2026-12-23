@@ -222,13 +222,19 @@ Every other slot of these types is **excluded**, with one reason:
 | E4 | a memo cache checked by EQ | cell shown, context derived-style |
 | E5 | monotonic issuance | the minter (DEC-085) |
 | E6 | consumed input | seat shell-interaction, interaction-instant, chrome-press |
-| E7 | machinery no unit writes | mailbox, gate, thread, handoffs, published-state, state-subscribers, the SL-049 stop machinery, the exit latch |
+| E7 | machinery with its own lifecycle, not rolled back | mailbox, gate, thread, handoffs, published-state, state-subscribers, the SL-049 stop machinery, the exit latch |
 | — | lifecycle, excluded for command units (DEC-445 item 3) | wm-windows, wm-seats, window new-p, pending-restore, restored-p, held-p, quiet-adoption-p, config-loaded |
 
 The invariant behind the exclusions: a unit may write an excluded slot only
 if the value is river's truth, is derived again by a later step, only grows,
-or records consumed input. The lifecycle rows get the dash tag; the coverage
-check accepts it as a reason.
+or records consumed input, or it is machinery (E7) with a lifecycle of its
+own. The one E7 slot a unit writes today is `wm-state-subscribers`: a socket
+subscription is a cross-thread `call-in-wm` that runs ADD-STATE-SUBSCRIBER
+(`src/session/control.lisp:362-389`, `src/wm/restore.lisp:340-351`). A
+rollback leaves the subscriber registered; its own lifecycle cleans up, as
+now: SUBSCRIBE closes the queue when the hand-over fails, and the next
+publish removes a subscriber whose queue is closed (RV-289 F-4). The
+lifecycle rows get the dash tag; the coverage check accepts it as a reason.
 
 The record types reached only through excluded slots (output,
 workspace-group, chrome surfaces) are not imaged, so they do not take part
@@ -244,11 +250,16 @@ item 4):
   (`src/session/keymaps.lisp:12-21`).
 
 Before its write, each writer calls `own-global` (SYMBOL). Inside an open
-scope, this records the symbol's current value the first time the scope
-sees that symbol. It also records that the symbol was unbound, if it was, so
-a rollback undoes a name's first registration. With no scope open,
-`own-global` does nothing. The restore writes the recorded values back, or
-makes the symbol unbound again. This is the one undo-on-write in the design,
+scope, this records the symbol's *global* value
+(`sb-ext:symbol-global-value`) the first time the scope sees that symbol. It
+also records that the symbol was unbound, if it was, so a rollback undoes a
+name's first registration. With no scope open, `own-global` does nothing.
+The restore writes the recorded global values back, or makes the symbol
+unbound again. Recording the global value, not the current one, keeps a
+rollback from writing a temporary dynamic binding into the session: if
+config LET-binds `*style*` and a SET-STYLE inside that binding fails, the
+setter wrote only the binding, the global value is unchanged, and restoring
+it changes nothing (RV-289 F-2). This is the one undo-on-write in the design,
 and it stays flat: one record list per scope.
 
 ### External effects that are not restored
@@ -666,7 +677,7 @@ context switch; a keymap edit and a style edit through CALL-IN-WM.
 |---|---|---|
 | 1 | a real key binding that signals: the one-shot leave is committed, the failure is reported once, the next press is healthy | DEC-441 prelude, DEC-444 |
 | 2 | cross-thread CALL-IN-WM, error and success: the waiting caller is not released before the commit and its actions (semaphores, STD-004); multiple values come back | DEC-441, DEC-443 item 4 |
-| 3 | a unit that binds a key or sets the style, then fails: the globals are restored, a first registration included | DEC-445 item 4 |
+| 3 | a unit that binds a key or sets the style, then fails: the globals are restored, a first registration included; the same inside a config LET-binding of `*style*` or a keymap variable leaves the global value as it was, seen at the next sequence by style and key lookup | DEC-445 item 4, RV-289 F-2 |
 | 4 | a non-local exit (throw, restart) rolls back; an interrupt and a timeout are contained and roll back | DEC-441 item 1, DEC-442 |
 | 5 | a failed restore ends the WM thread, and no publish reaches the saver | DEC-443 amendment |
 | 6 | an ordinary TYPE-ERROR's report; a report whose printing fails falls back to the type; a sink that fails; the query reads the stored report; exactly one log entry | DEC-444 |
@@ -734,13 +745,13 @@ By REV:
 | target | change |
 |---|---|
 | SPEC-001 § Failure containment | the table gains units and the one primitive; SERIOUS-CONDITION replaces `error`; cell evaluation's row moves to arrange and advance-folds; the chrome row loses "outside that boundary (IMP-040)"; RSK-003's stack-exhaustion sentence goes |
-| SPEC-001 § The WM thread and the mailbox | an item that fails is undone and loses only itself; `call-in-wm`'s caller is released after the unit's commit actions |
-| REQ-030 (SPEC-001 NF-002) | a message that signals any serious condition is undone, reported once through the error log, and the rest run |
+| SPEC-001 § The WM thread and the mailbox | an item that fails loses only itself and is reported; only an item that is a unit (sec-1's boundary table) has its owned state restored; `call-in-wm`'s caller is released after the unit's commit actions |
+| REQ-030 (SPEC-001 NF-002) | a message that signals any serious condition is reported once through the error log, and the later messages and the rest of the sequence run; a message that is a unit is also undone |
 | REQ-028 (SPEC-001 FR-002) | the caller gets any serious condition or `call-unwound`; a same-thread call joins the caller's unit; the outcome comes after the commit actions; a failed action is logged, not part of the outcome |
 | SPEC-001 § Control interface | `skipped-errors`: the condition field is the stored report, a `kind` field is added, and no printing happens at query time |
 | ADR-003 Negative consequences | partial application after an error is now tested at unit level; a note that the diagnostic sink is a callback set from above, so there is no upward compile-time dependency |
 | ADR-002 | a minimal cross-link in the sentence that says an error is signalled again in the caller, to ADR-006 |
-| SPEC-005 | command-authoring: a command is a unit; live keymap and style API contracts (owned globals); facade exports SKIPPED-ERROR-REPORT and SKIPPED-ERROR-KIND, and the pin list |
+| SPEC-005 | command-authoring: a command dispatched by a binding, the socket or `call-in-wm` runs as a unit and is undone when it fails; a command called inside a unit joins that unit; live keymap and style API contracts (owned globals); facade exports SKIPPED-ERROR-REPORT and SKIPPED-ERROR-KIND, and the pin list |
 
 Not by REV:
 
