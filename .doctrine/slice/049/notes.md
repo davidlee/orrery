@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · implementation run, PHASE-01..06 · b5ff7eb1 + PHASE-06 commit
+fresh-as-of: 2026-12-23 · PHASE-01..06 completed, rebased onto main and promoted · main/stable 87030c54 · next: /audit
 
 ### Produced
 - SL-049 scope — RFC-009 theme A1 cut to five items by the user (commit 21f860f1); objectives aligned to the decisions in review
@@ -16,7 +16,7 @@ fresh-as-of: 2026-12-23 · implementation run, PHASE-01..06 · b5ff7eb1 + PHASE-
 - DEC-422, DEC-428, DEC-429 — superseded by DEC-430 / DEC-431 (proportion review)
 - RV-284 — design review, concluded; RV-285, RV-286 — plan reviews, concluded
 - SL-049 plan — `plan.toml` (PHASE-01..06), `plan.md`, `commitment-ledger.toml` (C-01..C-87; variances on C-37, C-62)
-- Code — PHASE-01 d5aaa9d4, PHASE-02 b9c94692, PHASE-03 eb3719db, PHASE-04 840258be, PHASE-05 98ca944f
+- Code — PHASE-01 d0b9f53f, PHASE-02 37a28fe3, PHASE-03 93f3b64a, PHASE-04 3e7abff1, PHASE-05 503eddbb (ids after the rebase onto main cb15eafb; other notes sections cite pre-rebase ids: d5aaa9d4, b9c94692, eb3719db, 840258be, 98ca944f). Promoted 2026-12-23: main/stable 87030c54; gate, integration and perturb green on that tip
 - `~/.config/river/init` watcher (DEC-432 (2)); original at `~/.config/river/init.pre-sl-049`; not in the repo
 - CHR-053, CHR-054 — filed, out of scope
 
@@ -34,7 +34,7 @@ fresh-as-of: 2026-12-23 · implementation run, PHASE-01..06 · b5ff7eb1 + PHASE-
 ### Open
 - Reconcile deltas — § Governing deltas for reconcile (this file)
 - Autonomy-log lines flagged for audit — listed in that section
-- ISS-059 live check by the user after promotion (PHASE-06/EX-3; recorded on ISS-059)
+- ISS-059 live check by the user (PHASE-06/EX-3; recorded on ISS-059): promoted; needs an orrery restart and a new river session to take effect
 - CHR-053, CHR-054; friction: no single-test `just` recipe (observation, PHASE-02)
 
 ## Scoping observations (2026-12-23, read in code at 21f860f1)
