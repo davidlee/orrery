@@ -1,0 +1,35 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 4
+slug = "foot-activates-before-configure"
+title = "foot sends its activation token right after its initial commit, before its first configure"
+record_kind = "evidence"
+status = "captured"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+datum = "foot 1.28.0, spawned under orrery on the pinned headless river (activation-3) with XDG_ACTIVATION_TOKEN set and WAYLAND_DEBUG=1, sent xdg_activation_v1.activate immediately after its initial, bufferless wl_surface.commit and before it received its first xdg_toplevel/xdg_surface configure (14 ms later); it attached its first buffer only after acking that configure."
+provenance = "experiment"
+confidence = "high"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "disputes"
+target = "ASM-007"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "plan-time foot activation timing probe"
+target = "SL-052"
