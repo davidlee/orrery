@@ -526,8 +526,12 @@ propagate a failure:
   A command's failed evaluation reaches its unit and rolls the command back.
   It no longer goes on with an empty plan, under which `install-drag` could
   pass its zoom check and send op_start.
-- Outside a unit (a drag begun from a bar by a contained thunk), the failure
-  costs that thunk, through the drain.
+- Outside a unit, evaluation is reached by manage steps, which keep the
+  step rule, and by the arrange and fold loops, which fall back per cell
+  (below). A bar's drag (`press-chrome` → `press-bar-region` → `grab-bar` →
+  `install-drag`) runs inside the bar press's unit and rolls back with it.
+  `drag-step` reads the drag's stored plan and evaluates nothing. The plan
+  audits every other caller of FRESH-PLAN and DISPLAY-PLAN (RV-289 F-5).
 
 The fallback moves to the two loops that show plans:
 
@@ -687,7 +691,7 @@ context switch; a keymap edit and a style edit through CALL-IN-WM.
 | 10 | a failed op_start retires the drag and sends op_end; a later drag starts normally | DEC-446 amendment |
 | 11 | a failed unit sends no deferred request: the request fixture records whether a scope is open at each call; no close, op_start or post is recorded while a scope is open, and commit actions run with no scope open (an action that defers runs at once) | DEC-446 item 8, RV-289 F-1 |
 | 12 | a mailbox post from another thread during a unit that rolls back survives | DEC-445 E7 |
-| 13 | lock, release and drag completion stay live when a river input thunk signals | DEC-441 cut S2 |
+| 13 | a river input thunk that is not a unit (e.g. `drag-step`) signals: the failure costs only its message, it is reported once, and the later messages and the rest of the sequence run; no convergence is claimed for it (drag release is row 9) | DEC-441 cut S2, RV-289 F-5 |
 | 14 | chrome: a failure inside FREE-BUFFER after the wl_buffer release; the retained buffer's pool, mapping and fd are finished later; no live or raiseable orphan; a closed window's live strip moves to WM-UNMAPPED and is never in neither place; one failing raise does not stop the next | DEC-448 |
 | 15 | IMP-040: a destroy that signals for one surface; the others are destroyed, the failing one stays on WM-UNMAPPED, and a later render finishes it without a second release (extends `t/chrome-applier.lisp:980-1015`) | DEC-448 |
 | 16 | arrange: a rule that fails stores the empty plan and keeps the camera; send-focus runs; advance-folds gives a fresh empty entry | DEC-447 |

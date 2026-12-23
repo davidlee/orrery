@@ -98,14 +98,22 @@ response = "Accepted on evidence: a socket subscription is a cross-thread call-i
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Two draft descriptions still misclassify the agreed unit boundaries"
 detail = "In design sec-7:499-501, 'a drag begun from a bar by a contained thunk' is presented as an example of work outside a unit. But sec-1:62,65 and DEC-441 explicitly wrap bar presses and drag release edits in CALL-UNIT; press-chrome -> press-bar-region -> grab-bar -> install-drag is the bar's own transaction. Use an actual nonunit caller of evaluation, if one exists, or remove this example. In sec-10 row 13, 'lock, release and drag completion stay live when a river input thunk signals' could be read as the withdrawn general convergence obligation for S2; state precisely that nonunit input failure costs its message and remainder of sequence runs, with actual drag-release finalization separately covered by row 9. These are wording/test precision fixes, no new recovery mechanism."
+disposition = "fix-now"
+response = "Accepted on evidence: chrome-button (src/wm/seat.lisp:693) does not reach grab-bar; the only path is press-chrome -> press-bar-region -> grab-bar (seat.lisp:481-496,450-473), inside the bar press's unit. drag-step reads the stored drag plan (drag.lisp:274-312) and evaluates nothing. sec-7 now says evaluation outside a unit is reached by manage steps (step rule) and the arrange/fold loops (per-cell fallback), the bar's drag rolls back with its press, and the plan audits the other FRESH-PLAN/DISPLAY-PLAN callers. sec-10 row 13 now states only that a non-unit input thunk's failure costs its message, is reported once, and the sequence runs; no convergence is claimed; drag release is row 9."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence: chrome-button (src/wm/seat.lisp:693) does not reach grab-bar; the only path is press-chrome -> press-bar-region -> grab-bar (seat.lisp:481-496,450-473), inside the bar press's unit. drag-step reads the stored drag plan (drag.lisp:274-312) and evaluates nothing. sec-7 now says evaluation outside a unit is reached by manage steps (step rule) and the arrange/fold loops (per-cell fallback), the bar's drag rolls back with its press, and the plan audits the other FRESH-PLAN/DISPLAY-PLAN callers. sec-10 row 13 now states only that a non-unit input thunk's failure costs its message, is reported once, and the sequence runs; no convergence is claimed; drag release is row 9."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
