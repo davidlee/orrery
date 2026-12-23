@@ -82,7 +82,7 @@ The curated list, by group, as `src/packages.lisp` has it.
 
 | Group | Names |
 |---|---|
-| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` |
+| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` `skipped-error-report` `skipped-error-kind` |
 | Command authoring | `defcommand` `defquery` `refuse` |
 | Keymaps and modes | `bind` `bind-keys` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
 | Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-cross-rule` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` `*column-rule*` |
@@ -219,6 +219,12 @@ signals places the window by the built-in default and reports the error.
 key bindings and the control socket share (SPEC-001 § Control interface).
 Redefining a command republishes it.
 
+**Contract: a command is a unit** (ADR-006). A command dispatched by a
+binding, the control socket or `call-in-wm` runs as one unit: if it fails,
+the WM's owned state is put back, nothing it deferred is sent, and the
+failure is reported once. A command called inside a unit joins that unit.
+SPAWN, a direct `setf` of a setting and redefinitions are not undone.
+
 **Contract: a toggle is sugar** (DEC-243). Every command that changes state
 has a query and a setter as its primitives; a toggle or a cycle, where
 wanted, is composed from them, and a setter over several choices takes the
@@ -246,7 +252,9 @@ cancel, eat) and its documentation; `bind`, `bind-keys` and `unbind` edit a keym
 `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*` and the modes
 defined in the commands layer. `*keymap-names*` holds the variable of every
 keymap set, without its origin or a stability mark, and nothing lists it. Intended: keymaps are registered by `defkeymap`, and listed with
-their bindings (IMP-104).
+their bindings (IMP-104). `bind`, `bind-keys`, `unbind` and `defkeymap`
+inside a unit are undone with it: the keymap's global value, a first
+registration included, comes back.
 
 ### Context setups
 
@@ -260,8 +268,10 @@ apply while it is current and fall through to the global keymap.
 
 The style is one immutable value in `*style*`, replaced by `set-style` or by
 setting `*style*`; `*cursor-theme*` sits beside it. Its readers are public
-(DEC-293). Whether style has entries beyond the one value (named styles,
-per-context style) is open.
+(DEC-293). `set-style` inside a unit is undone with it: the global value of
+`*style*` comes back. A direct `setf` of `*style*` is not undone. Whether
+style has entries beyond the one value (named styles, per-context style) is
+open.
 
 `:bar-minimised` is a colour pair, fill and text colour, for every minimised
 bar and tab (DEC-346). Unset, a minimised bar uses `:bar-inactive` and a

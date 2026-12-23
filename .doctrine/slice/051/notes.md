@@ -2,12 +2,13 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · audit (RV-298) concluded, slice at reconcile · c9bd8adc (main; not promoted)
+fresh-as-of: 2026-12-24 · reconciled (REV-056 done), closing · fea3e818 (not promoted)
 
 ### Produced
-- Design, plan and reviews: DEC-441..450; ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
+- Design, plan and reviews: DEC-441..450 (accepted at reconcile); ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
 - PHASE-01..06: see the "PHASE-0N result" sections (commit ranges there).
-- Audit: RV-298 (12 findings, all terminal); its fix-now commit (F-2, F-3, F-6, F-10); RSK-006 body note (F-8).
+- Audit: RV-298 (13 findings, all terminal; F-13 raised at reconcile); fix-now commits 07024d0b (F-2, F-3, F-6, F-10) and fea3e818 (F-13); RSK-006 body note (F-8).
+- Reconcile: REV-056 (SPEC-001, SPEC-005, REQ-028, REQ-030, ADR-002, ADR-003, ADR-006); DEC-009 amendment; RSK-003, RSK-006 notes; IMP-040 corrected; 30 design-target selectors (F-7); RV-298 § Reconciliation Outcome.
 - Minted: ISS-075 (test-name collisions).
 - Friction observations: verify-vt keyword drift, postal send cap, landing ran the gate without perturb (2124272e); RV id collision across workspaces at audit (RV-297 held by SL-050's uncommitted audit; minted RV-298 past it with a placeholder directory).
 
@@ -16,11 +17,13 @@ fresh-as-of: 2026-12-24 · audit (RV-298) concluded, slice at reconcile · c9bd8
 - mem.fact.tests.with-fault-needs-qualified-symbol — a bare fault target never fires.
 - mem.fact.sbcl.condition-printing-runs-user-code — amended at PHASE-01 (DEC-444's rendering rule).
 - Existing mem_01a25ae3… (helper defined in two suites shadows until perturb) held true and was not enough on its own: ISS-075.
+- F-13 (a kind set written twice drifted; the recording sink hid the session sink's type check): consciously not a memory. The fix makes it structural (FAILURE-KIND, one definition, checked at CALL-CONTAINED).
+- The unit suite's varying check count is CHR-054, already open.
 
 ### Open
-- /reconcile SL-051 is next: RV-298 `## Reconciliation Brief` (design edits, the selector registry, the sec-11 REV set plus ADR-006 for F-3, records, DEC-441..450 settlement).
 - IMP-227 — manage-step containment, waiting for evidence.
 - ISS-075 — not this slice's.
+- Promotion (`just promote`) is the user's.
 
 ## Further review passes
 Written 2026-12-23, after RV-289 concluded. No further design pass is needed.

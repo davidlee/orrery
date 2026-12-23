@@ -3922,7 +3922,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 SPEC-001 row (§ Failure containment)"
 
 [[commitment]]
 id = "C-278"
@@ -3935,7 +3935,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 SPEC-001 row (§ The WM thread and the mailbox)"
 
 [[commitment]]
 id = "C-279"
@@ -3948,7 +3948,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 REQ-030 row"
 
 [[commitment]]
 id = "C-280"
@@ -3961,7 +3961,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 REQ-028 row"
 
 [[commitment]]
 id = "C-281"
@@ -3974,7 +3974,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 SPEC-001 row (§ Control interface; restore-failed kind per RV-298 F-13)"
 
 [[commitment]]
 id = "C-282"
@@ -3987,7 +3987,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 ADR-003 row"
 
 [[commitment]]
 id = "C-283"
@@ -4000,7 +4000,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 ADR-002 row"
 
 [[commitment]]
 id = "C-284"
@@ -4013,7 +4013,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REV-056 SPEC-005 row"
 
 [[commitment]]
 id = "C-285"
@@ -4028,7 +4028,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: DEC-009 body amendment, dated 2026-12-24"
 
 [[commitment]]
 id = "C-286"
@@ -4041,7 +4041,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: RSK-003 body note, dated 2026-12-24"
 
 [[commitment]]
 id = "C-287"
@@ -4054,7 +4054,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: RSK-006 body note, dated 2026-12-24"
 
 [[commitment]]
 id = "C-288"
@@ -4067,7 +4067,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: IMP-040 title and body corrected"
 
 [[commitment]]
 id = "C-289"
@@ -4080,7 +4080,7 @@ how = ""
 needs = []
 gated_by = []
 verdict = "deferred"
-note = "reconcile-stage"
+note = "reconcile-stage; landed 2026-12-24: REQ-021 left unchanged"
 
 # ---- sec-12
 

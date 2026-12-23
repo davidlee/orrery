@@ -1,4 +1,4 @@
-# IMP-040: Contain render's unhandled chrome steps: destroy-unmapped-chrome, raise-tab-bars, destroy-window-chrome
+# IMP-040: Contain render's unhandled chrome steps: destroy-unmapped-chrome, the raise list, destroy-window-chrome
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
@@ -10,7 +10,7 @@ From the scope:v1 status sweep: read-only pi workers checked the item
 against slices, commits and code. [read] marks a claim seen in the code;
 [inferred] marks one deduced.
 
-- **Out of date in the text below:** `raise-tab-bars` no longer exists (now `raise-operations`/`send-raise-operation`, wm.lisp:1078); both destroy functions live in src/wm/chrome.lisp, not wm.lisp.
+- **Corrected 2026-12-24 (SL-051 reconcile):** the text below predates a rename. `raise-tab-bars` is now render's raise list: `raise-operations`, sent by `send-raise-operations` and `send-raise-operation` (src/wm/wm.lisp:887-896). Both destroy functions live in src/wm/chrome.lisp (`destroy-unmapped-chrome` :218, `destroy-window-chrome` :242), not wm.lisp.
 
 
 Found by SL-005 PHASE-12's review (F-4); outside EX-1's wording (which covers

@@ -33,3 +33,9 @@ Residual, accepted:
   overflow skips its whole event rather than one rule or thunk: ISS-009.
 - A developer's REPL session (`orrery:start`, not `main`) still gets the
   debugger, by design.
+
+## Note 2026-12-24 (SL-051 reconcile, REV-056): residual retired
+
+SL-051 retires this risk's residual (ISS-009): every containment point now
+stops any serious condition (DEC-442), so a stack exhaustion costs only its
+message, and the rest of the sequence runs in the same sequence.

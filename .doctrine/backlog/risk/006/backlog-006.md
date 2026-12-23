@@ -39,3 +39,9 @@ named residual.
 
 The chrome destroy part of this risk changes at SL-051's reconcile (DEC-448:
 destroys retain on failure); the create and draw cleanup stays open.
+
+## Note 2026-12-24 (SL-051 reconcile, REV-056): destroys retain on failure
+
+SL-051 delivered DEC-448: a chrome surface that fails to destroy keeps what
+it has not released and stays listed, and each surface and each raise is its
+own containment point. The risk stays open for create and draw cleanup.

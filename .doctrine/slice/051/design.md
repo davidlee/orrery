@@ -24,9 +24,11 @@ Terms used throughout:
 
 There is one atomic scope per unit and scopes do not nest (DEC-441,
 amended). Code that a unit runs, including a DEFCOMMAND body and a
-same-thread `call-in-wm`, joins that unit's scope. If config code catches a
-failed inner call and goes on, it keeps that call's partial edit. That is a
-named limit, not a defect.
+same-thread `call-in-wm`, joins that unit's scope. A CALL-UNIT reached
+inside an open scope only calls its thunk, with no containment of its own:
+its failure fails the open unit whole, as a same-thread `call-in-wm` does.
+If config code catches a failed inner call and goes on, it keeps that call's
+partial edit. That is a named limit, not a defect.
 
 ```mermaid
 flowchart TB
@@ -108,6 +110,8 @@ CALL-ATOMICALLY thunk                         ; src/wm/scope.lisp
       (call-contained label
         (lambda () (with-local-interrupts (funcall action)))
         :kind :effect)
+    (call-contained "draining interrupts at a commit"
+      (lambda () (with-local-interrupts nil)) :kind :effect)
   (values-list values)
 ```
 
@@ -123,8 +127,12 @@ The model phase and the effect phase are separate:
   enabled, inside its own CALL-CONTAINED. A serious condition in an action,
   an interrupt included, is logged with kind `:effect` and the next action
   still runs. A pending interrupt cannot be delivered between the commit
-  and an action's handler. CALL-ATOMICALLY returns the body's values, so the
-  unit's caller sees the committed outcome, never a failed unit.
+  and an action's handler. A last contained step only enables interrupts,
+  so one pending since the commit is reported as an `:effect` failure
+  there. CALL-ATOMICALLY returns the body's values, so the unit's caller
+  sees the committed outcome. One exception: an interrupt arriving after
+  that last step, before WITHOUT-INTERRUPTS exits, is delivered at the exit
+  and reports the committed unit failed (sec-12).
 
 - **Rollback does not depend on the condition's type.** Any non-local exit
   (a condition caught further out, a throw, a restart, `call-unwound`) runs
@@ -150,7 +158,10 @@ function (a simple vector of the owned slots' values) and its restore
 function (writes them back through the slot accessors), and records the
 classification for the coverage check. EXCLUDED is a list of (SLOT REASON),
 each REASON one of DEC-445's tags E1..E7. There is no generic MOP loop: the
-macro never names a read-only slot or the minter.
+macro never names a read-only slot or the minter. A read-only slot is in
+neither list and is never imaged. One is written: window id, set once by
+INSTALL-RESTORE on a window not yet adopted, in a manage step outside every
+unit (lifecycle, sec-3's dash tag).
 
 Each declaration sits beside its type's definition, so a new slot is
 classified where it is added:
@@ -539,7 +550,7 @@ The fallback moves to the two loops that show plans:
 | loop | per item | fallback |
 |---|---|---|
 | ARRANGE (`src/wm/wm.lisp:780-786`) | each shown cell: CALL-CONTAINED around SHOWN-PLAN-INPUTS and REPLAN | store the empty plan, even when gathering failed before REPLAN ran; the committed camera is kept, as REPLAN keeps it now (`src/wm/cell.lisp:297-310`) |
-| ADVANCE-FOLDS (`src/wm/wm.lisp:1024-1042`) | each cell: CALL-CONTAINED around the input and CALL-WITH-FOLDS | a fresh empty folded entry for that cell, never the older stale one |
+| ADVANCE-FOLDS (`src/wm/wm.lisp:1024-1042`) | each cell: CALL-CONTAINED around the input and CALL-WITH-FOLDS | an entry at rest on the cell's stored plan, with no folds; never the older one |
 
 REQ-031 holds: arrange still stores, for every shown cell, a plan that names
 only live windows.
@@ -633,6 +644,12 @@ moves out), `t/restore.lisp`, `t/mailbox.lisp`, `t/skipping.lisp`,
 `t/chrome-applier.lisp`, `t/scope.lisp` (new),
 `t/fixtures/config-homes/overflow/orrery/init.lisp`.
 
+Witness migrations, declared design-target in the selector registry
+(RV-298 F-7): the tests notes.md § Plan-time inventory lists, PHASE-05's
+oracle and its fixtures (`t/fixtures/oracle.lisp` and
+`t/fixtures/workspaces.lisp`, new), and the helpers PHASE-06 and the audit
+fixes moved into `t/fixtures/`.
+
 Unchanged on purpose: DEFCOMMAND and the command table (no savepoint, cut
 S1); river's input thunks other than `drag-finish` and workspace activation;
 the restart-state and saver handlers (SPEC-004); the control socket's I/O
@@ -695,7 +712,7 @@ context switch; a keymap edit and a style edit through CALL-IN-WM.
 | 13 | a river input thunk that is not a unit (e.g. `drag-step`) signals: the failure costs only its message, it is reported once, and the later messages and the rest of the sequence run; no convergence is claimed for it (drag release is row 9) | DEC-441 cut S2, RV-289 F-5 |
 | 14 | chrome: a failure inside FREE-BUFFER after the wl_buffer release; the retained buffer's pool, mapping and fd are finished later; no live or raiseable orphan; a closed window's live strip moves to WM-UNMAPPED and is never in neither place; one failing raise does not stop the next | DEC-448 |
 | 15 | IMP-040: a destroy that signals for one surface; the others are destroyed, the failing one stays on WM-UNMAPPED, and a later render finishes it without a second release (extends `t/chrome-applier.lisp:980-1015`) | DEC-448 |
-| 16 | arrange: a rule that fails stores the empty plan and keeps the camera; send-focus runs; advance-folds gives a fresh empty entry | DEC-447 |
+| 16 | arrange: a rule that fails stores the empty plan and keeps the camera; send-focus runs; advance-folds gives an entry at rest on the cell's stored plan | DEC-447 |
 | 17 | coverage: every slot of every participating type is owned or excluded with a reason | DEC-443 item 6 |
 
 ### ISS-009
@@ -777,13 +794,13 @@ Named residuals, for the acceptance brief:
 |---|---|
 | A persistent fault in a non-message manage step skips the rest of every sequence, logged each time. A follow-up backlog item for step containment is offered. | DEC-447 |
 | A failed op_end send can strand the pointer until a restart. | DEC-446 amendment |
-| An interrupt delivered after CALL-ATOMICALLY returns, before CALL-IN-WM records the caller's outcome, reports a failed call although the unit committed. | RV-289 F-1 (below the likely-case threshold) |
+| An interrupt delivered in either of two windows, each a few instructions wide, reports a failed unit although it committed: after the effect phase's last drain step, before WITHOUT-INTERRUPTS exits; and after CALL-ATOMICALLY returns, before CALL-IN-WM records the caller's outcome. | RV-289 F-1, RV-298 F-4 (below the likely-case threshold) |
 | Config code that catches a failed inner call and goes on keeps that call's partial edit. | DEC-441 amendment |
 | River's input thunks other than a drag's drop are contained but not atomic: a half-done step stays. | DEC-441 amendment |
 | A persistent chrome destroy fault is retried, and reported, on every render. | DEC-448 item 5 |
 | A user cleanup that makes its own non-local exit during the abort's unwind can cancel the thread's end. MANAGE's cleanup still skips the publish, but the sequence's later steps may run. | DEC-443 amendment (no checks at other boundaries) |
 | External effects (SPAWN's process, a direct SETF of a setting, redefinitions, config loading, other threads' writes, rule traits, `*pads*`, `*command-table*`) are not undone. | DEC-445 item 4, DEC-446 item 3 |
-| A custom `:report` or PRINT-OBJECT runs when a failure is reported, after the restore. | DEC-444 amendment |
+| A custom `:report` or PRINT-OBJECT runs when a failure is reported, after the restore. A runaway one rendered during a step's own stack-exhaustion unwind can end SBCL; accepted. | DEC-444 amendment; RV-298 F-8, RSK-006 |
 
 Non-goals, from the slice: river's protocol limits (ISS-031, ISS-049,
 ISS-026); undo or redo for the user; taking back requests already sent;

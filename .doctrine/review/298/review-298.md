@@ -166,3 +166,57 @@ The sec-11 table, as written (commitments C-277..C-289; DEC-449 item 4):
 - DEC-441..DEC-450: still `proposed`; settle each as accepted, as amended.
 - IMP-099, ISS-009, IMP-040: started; resolve at close.
 - REQ-021 (PRD-001 NF-001): unchanged.
+
+## Reconciliation Outcome
+
+Reconciled 2026-12-24. The user agreed to the drafts ("yes"); drafts in
+`.doctrine/state/slice/051/reconcile-drafts.md`.
+
+### Direct edits applied
+
+- design.md sec-1 (F-3): an inner CALL-UNIT only calls its thunk; its
+  failure fails the open unit whole.
+- design.md sec-2 (F-4): the pseudocode gains the last drain step; "never a
+  failed unit" names its exception (an interrupt after that step).
+- design.md sec-2 § Owned slots (F-5): a read-only slot is never imaged;
+  window id's one lifecycle write is named.
+- design.md sec-7 (F-2): ADVANCE-FOLDS' fallback is an entry at rest on the
+  stored plan. The same drift in sec-10 row 16 was corrected with it.
+- design.md sec-9 (F-7): one line naming the witness migrations.
+- design.md sec-12 (F-4, F-8): the interrupt row names both windows; the
+  custom-`:report` row names the runaway case under stack exhaustion.
+- Selector registry (F-7): 30 test paths added as design-target.
+  `doctrine slice conformance 51`: 63 conformant, 0 undelivered,
+  0 undeclared.
+- commitment-ledger.toml: C-277..C-289 notes name where each landed.
+
+### Raised at reconcile
+
+- F-13 (minor, fix-now, verified): a failed restore's report was dropped by
+  the session sink, whose entry type lacked `:restore-failed`. Found while
+  inspecting SPEC-001 § Control interface for the REV; the user chose to fix
+  it now. Fixed in fea3e818 (FAILURE-KIND names the kinds once, at L1). Unit
+  test red, then green; gate green. The pass was concluded again.
+
+### REVs completed
+
+- REV-056 (`reconcile-sl-051`): done. Seven modify rows, landed by hand:
+  SPEC-001 (§ Failure containment, § The WM thread and the mailbox,
+  § Control interface), REQ-030, REQ-028, SPEC-005, ADR-006 (F-3's join
+  rule), ADR-003, ADR-002. Covers C-277..C-284 and F-3. Narrative in
+  revision-056.md.
+
+### Records (not by REV)
+
+- DEC-009: dated amendment (C-285). RSK-003: residual retired (C-286).
+  RSK-006: destroys retain on failure, stays open (C-287). IMP-040: title
+  and stale text corrected (C-288). REQ-021 unchanged (C-289).
+- DEC-441..DEC-450: accepted.
+
+### Withdrawn / tolerated
+
+- F-1 aligned; F-9, F-11, F-12 tolerated with rationale in their
+  dispositions; F-8 tolerated as a residual (RSK-006). No writes beyond
+  those above.
+
+Reconcile pass complete. Handoff to /close.

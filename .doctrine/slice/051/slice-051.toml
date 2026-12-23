@@ -154,6 +154,156 @@ intent = "design-target"
 selector = "t/fixtures/config-homes/overflow/orrery/init.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "t/arrangement.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/bindings.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/chrome-headless.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/control.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/mailbox.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/oracle.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/publish.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/queries.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/running-wm.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/stack.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/fixtures/workspaces.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/float-boxes.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/init-file.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/modes-headless.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/pads.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/seat.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/slynk.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/stop.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/tier-visibility.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/tiers.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/workspaces.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
+[[selector]]
+selector = "t/zoom.lisp"
+intent = "design-target"
+note = "witness migrations (RV-298 F-7): plan-time inventory, PHASE-05 oracle fixtures, PHASE-06 and audit helper promotions"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"

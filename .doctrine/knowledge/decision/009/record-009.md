@@ -10,3 +10,8 @@ Rejected: run in the handler (B) - commands sending manage-only requests would e
 Note 2026-12-15 (SPEC-006): the keymap-target bullet no longer holds. DEC-053
 (SL-006) delivered modes: a press on a keymap target enters that keymap as the
 seat's mode. The rest of this decision stands.
+
+
+Note 2026-12-24 (SL-051, ADR-006, REV-056): a press's one-shot prelude
+(`leave-mode`) commits as its own unit; its target then runs as a unit and
+is undone on failure. The press itself stays consumed.

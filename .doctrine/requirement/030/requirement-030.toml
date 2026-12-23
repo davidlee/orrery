@@ -11,10 +11,11 @@ kind = "quality"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A message that signals an error, or a plan evaluation that fails, is reported and skipped; the rest of the manage sequence still runs."
+description = "A message that signals any serious condition, or a cell whose plan evaluation fails, is reported once through the error log; the later messages and the rest of the manage sequence still run. A message that is a unit is also undone."
 tags = []
 acceptance_criteria = [
-  "Of three messages where the second signals an error, the first and third run and one warning names the failure.",
+  "Of three messages where the second signals a serious condition (an error, a stack exhaustion, an interactive interrupt), the first and third run in the same sequence, and one log entry names the failure.",
   "A rule that signals an error leaves the stored plan empty, is reported, and send focus still runs.",
   "Every protocol event dispatch offers a skip-event restart.",
+  "A message that is a unit and fails leaves the WM's owned state as it was.",
 ]

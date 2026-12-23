@@ -30,7 +30,9 @@ guarded function from another thread.
 Two objects coordinate with callers. The *mailbox* is a queue protected by a
 mutex. Each manage sequence drains it with `drain`: it runs the items present
 when it starts, in arrival order, one at a time, each leaving the mailbox as it
-starts, so an item that unwinds loses only itself. When an item's run leaves
+starts, so an item that fails loses only itself and is reported. An item
+that is a unit (ADR-006) also has the WM's owned state restored; any other
+item keeps what it did. When an item's run leaves
 abnormally with items still queued, the drain requests another sequence,
 unless the sequence started `:stopped`. The *gate* protects sends
 from other threads against connection teardown. Closing it waits for a sender
@@ -42,15 +44,18 @@ coordinates with orrery's own ticker thread and not with callers
   river schedules a manage sequence so orrery can lay out the windows again.
   `refresh` returns after the send.
 - An off-thread `call-in-wm` posts a message and requests a manage sequence.
-  It returns the function's values or signals the function's error in the
-  caller. Each message has a claim shared by the caller and the WM thread.
+  The function runs as a unit (ADR-006). It returns the function's values,
+  or signals again in the caller any serious condition the function
+  signalled. The caller is released after the unit's commit actions ran; an
+  action that fails is logged, not part of the outcome. Each message has a claim shared by the caller and the WM thread.
   If the caller claims it first on timeout, it abandons the function and
   receives `no-answer`. A pending call that sees the gate close
   receives `not-running`. Once the WM thread claims the message, the caller
   waits for its outcome (REQ-028). A function that leaves without returning
   or signalling, for example through `skip-event`, settles the call as
   `call-unwound` in the caller.
-- A `call-in-wm` made on the WM thread calls the function directly. Code that
+- A `call-in-wm` made on the WM thread calls the function directly; inside
+  a unit it joins that unit. Code that
   needs a manage sequence must already be in one on this path.
 
 Some facade readers, including `wm-windows` and `wm-area`, have no thread
@@ -228,12 +233,16 @@ Reloading a protocol system by itself replaces orrery's event methods
 | Where | Behaviour |
 |---|---|
 | Manage or render event handler | `unwind-protect` attempts the finishing request when control leaves the sequence body (REQ-029). |
-| Mailbox dispatch via `run-contained` | A message that signals an `error` produces a warning. Later messages still run (REQ-030). |
-| Cell evaluation | An `error` produces a warning and an empty plan. The manage sequence can proceed to send focus (REQ-030). |
+| A unit (ADR-006): a command, press, posted item, cross-thread call, claim callback, drop or workspace activation | CALL-UNIT. A unit that does not return normally leaves the WM's owned state as it was before it and sends nothing it deferred. Its failure is reported once, after the restore. A restore that fails ends the WM thread without publishing. |
+| Mailbox dispatch | Each message runs in CALL-CONTAINED, the one containment primitive. A message that signals any serious condition is reported once through the error log. Later messages and the rest of the sequence still run (REQ-030). |
+| Arrange and advance-folds | Each shown cell is contained. A failed evaluation is reported; arrange stores the empty plan and keeps the camera, and advance-folds draws the cell at rest on its stored plan. Send focus still runs (REQ-030). |
 | Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. Under `main`, the session debugger hook chooses it. |
-| Off-thread `call-in-wm` | A function's `error` is delivered to its caller. |
+| Off-thread `call-in-wm` | Any serious condition the function signals is delivered to its caller, after the unit's commit actions (REQ-028). |
 | The ticker | A condition is reported and ends the thread, which closes the motion handoff and asks for one last manage sequence, so a strip in mid-slide goes to rest. From then on strips jump. A river that stalls for about 5 s in mid-slide can cause this (ISS-049). |
-| Chrome operation | The chrome applier contains errors per operation. Some render and cleanup steps sit outside that boundary (IMP-040, RSK-006). |
+| Chrome | Each chrome operation, each raise and each surface's destroy is contained. A surface that fails to destroy keeps what it has not released and stays listed for the next render (RSK-006: create and draw cleanup stays open). |
+
+Every containment point reports through one sink, which the session sets:
+each failure is one `*error-log*` entry with its kind.
 
 The plan must refer only to live window proxies at each exit from
 `manage` (REQ-031). Reaping clears it before destroying window proxies.
@@ -249,8 +258,7 @@ and the event is skipped. Any other error ends the WM thread, and with it
 `main`, so river's init can start a fresh orrery; the restart state brings
 the arrangement back (SPEC-004). Other threads, and a WM started at the
 REPL, get the debugger, where a developer chooses a restart.
-Stack exhaustion in an unbounded rule can escape the evaluation handler
-(RSK-003). Warnings go to the WM thread's error output. The on-screen
+Warnings go to the WM thread's error output. The on-screen
 notice in PRD-001 REQ-021 is planned.
 
 ## Startup and shutdown
@@ -409,9 +417,12 @@ events: no eval, and no text run as code or passed to a shell.
   orrery: when it started, whether it restored a saved state, and when the init
   file last loaded completely, null until it has; times in milliseconds since
   the Unix epoch.
-  `skipped-errors` (`time`, `condition`), the errors skipped in event handlers
-  that the error log still holds (its newest 32), oldest first: when each was
-  skipped, as a universal time, and its report (REV-054, IMP-179).
+  `skipped-errors` (`time`, `kind`, `condition`), the failures the error log
+  still holds (its newest 32), oldest first: when each was logged, as a
+  universal time; its kind (`skipped` by the debugger hook, `contained` by a
+  containment point, `effect` for a failed commit action, `restore-failed`
+  for a rollback that failed); and its report, rendered when it was logged,
+  not at query time (REV-054, IMP-179, REV-056).
   Encodings: a `:number` field is always a double, nil null; a `:params`
   field is an object of snake_case keys in plist order, each value by its own
   type (integer, other real as a double, string, `t` true, symbol its wire
