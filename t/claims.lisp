@@ -910,12 +910,6 @@ was still waiting then."
 
 ;;; Minting a token.
 
-(defun offering-activation (wm)
-  "WM with the activation global bound, and the display SEND flushes."
-  (setf (slot-value wm 'orrery.wm::activation-manager) :activation-manager
-        (slot-value wm 'orrery.wm::display) :display)
-  wm)
-
 (defun mint-sent (wm &key results)
   "Mint a token of WM: (values what it answered, as a list, what it sent)."
   (let ((answers '()))

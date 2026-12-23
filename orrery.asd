@@ -153,6 +153,7 @@
                              (:file "queries")
                              (:file "attributes")
                              (:file "claims")
+                             (:file "launcher")
                              (:file "restart-state")
                              (:file "events")
                              (:file "directories")

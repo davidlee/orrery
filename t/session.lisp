@@ -476,3 +476,184 @@ being recorded as a request."
 
 (test bind-keys-refuses-an-unknown-row-option
   (signals error (macroexpand-1 (bind-keys-form '("Super+a" foo :lokced t)))))
+
+;;; SL-052 PHASE-07: SPAWN with a keyword claims the window it starts.
+
+(defun spawned-argv (&rest token)
+  "The argv SPAWN launches \"cmd\" with on a spawnable WM, with TOKEN, when
+given, in XDG_ACTIVATION_TOKEN."
+  (append '("env" "WAYLAND_DISPLAY=wayland-9")
+          (mapcar (lambda (token) (format nil "XDG_ACTIVATION_TOKEN=~A" token)) token)
+          '("sh" "-c" "cmd")))
+
+(defun claims (wm)
+  (orrery.wm::wm-window-claims wm))
+
+(defun only-claim (wm)
+  (is (= 1 (length (claims wm))) "~D claims" (length (claims wm)))
+  (first (claims wm)))
+
+(defun sent-token (requests)
+  "The token REQUESTS registered with river."
+  (third (first (calls-named :add-token requests))))
+
+(test spawn-with-no-keyword-launches-as-before-and-claims-nothing
+  (with-spawning-wm (wm)
+    ;; no WM thread is this one: a call into it would not return at once
+    (setf (wm-thread wm) nil)
+    (multiple-value-bind (requests process)
+        (spawn-sent (lambda () (spawn "cmd")))
+      (is (equal (list (list :launch (spawned-argv))) requests) "sent ~S" requests)
+      (is (eql *launched-pid* (uiop:process-info-pid process)))
+      (is (null (claims wm))))))
+
+(test spawn-with-any-keyword-supplied-claims-whatever-its-value
+  (dolist (keywords '((:lifetime 10) (:attributes nil) (:match nil) (:app-id nil)))
+    (with-spawning-wm (wm)
+      (let ((requests (spawn-sent (lambda () (apply #'spawn "cmd" keywords)))))
+        (is (= 1 (length (launched-argvs requests))) "~S sent ~S" keywords requests)
+        (is (= 1 (length (claims wm))) "~S claimed ~S" keywords (claims wm))))))
+
+(defun circular (&rest elements)
+  "ELEMENTS as a circular list."
+  (setf (cdr (last elements)) elements))
+
+(defun bad-spawns ()
+  "Rows (FRAGMENT COMMAND KEYWORDS): what SPAWN refuses, and the input its
+error names."
+  `(("command" 42 (:lifetime 10))
+    ("command" nil (:attributes nil))
+    ("attributes" "cmd" (:attributes "project"))
+    ("attributes" "cmd" (:attributes (("project" . 5))))
+    ("match" "cmd" (:match identity))
+    ("match" "cmd" (:match 42))
+    ("app-id" "cmd" (:app-id 5))
+    ("app-id" "cmd" (:app-id ("foot" 5)))
+    ("app-id" "cmd" (:app-id ("foot" . "kitty")))
+    ("app-id" "cmd" (:app-id ,(circular "foot")))
+    ("lifetime" "cmd" (:lifetime 0))
+    ("lifetime" "cmd" (:lifetime -1))
+    ("lifetime" "cmd" (:lifetime "10"))
+    ("lifetime" "cmd" (:lifetime nil))
+    ("lifetime" "cmd" (:lifetime ,sb-ext:double-float-positive-infinity))
+    ("lifetime" "cmd" (:lifetime ,sb-ext:single-float-positive-infinity))
+    ("lifetime" "cmd" (:lifetime ,(sb-kernel:make-double-float -524288 0))))) ; NaN
+
+(test spawn-refuses-a-bad-input-by-name-before-any-effect
+  (loop for (fragment command keywords) in (bad-spawns)
+        for row from 0
+        do (with-spawning-wm (wm)
+             (let ((requests (spawn-sent
+                              (lambda () (apply #'spawn command keywords)))))
+               (is (record-names-p :error requests
+                                   (list (format nil "orrery: spawn's ~A" fragment)))
+                   "row ~D (~A) recorded ~:W" row fragment (calls-named :error requests))
+               (is (equal '(:error) (kinds requests))
+                   "row ~D (~A) had effects: ~S" row fragment (kinds requests))
+               (is (null (claims wm)) "row ~D (~A) left a claim" row fragment)))))
+
+(test spawn-with-a-keyword-and-no-wm-running-signals-and-launches-nothing
+  (let ((*wm* nil))
+    (is (null (spawn-sent (lambda ()
+                            (signals not-running (spawn "cmd" :lifetime 10)))))
+        "something was sent")))
+
+(test spawn-registers-a-token-before-the-launch-that-carries-it
+  (with-spawning-wm (wm)
+    (let* ((requests (spawn-sent (lambda () (spawn "cmd" :lifetime 10))))
+           (token (sent-token requests)))
+      (is (equal '(:add-token :flush :launch) (kinds requests)) "sent ~S" requests)
+      (is (stringp token))
+      (is (equal (list (spawned-argv token)) (launched-argvs requests))))))
+
+(test spawn-without-the-activation-global-sets-no-token-and-holds-nothing
+  (with-spawning-wm (wm :activation nil)
+    (let* ((requests (spawn-sent (lambda () (spawn "cmd" :lifetime 10))))
+           (claim (only-claim wm)))
+      (is (equal (list (list :launch (spawned-argv))) requests) "sent ~S" requests)
+      (is (null (orrery.wm::window-claim-token claim)))
+      (is (null (orrery.wm::window-claim-token-expiry claim)))
+      (is (stringp (orrery.wm::window-claim-key claim))
+          "the key is ~S, not a minted id" (orrery.wm::window-claim-key claim))
+      (is (null (orrery.wm::holding-claims wm (arriving-window wm "foot")
+                                           (get-internal-real-time)))
+          "a window would wait for the claim"))))
+
+(test spawn-whose-launch-signals-installs-no-claim
+  (with-spawning-wm (wm)
+    (let ((requests (spawn-sent (lambda () (spawn "cmd" :lifetime 10))
+                                :signals '(:launch))))
+      (is (equal '(:add-token :flush :launch :error) (kinds requests))
+          "sent ~S" requests)
+      (is (null (claims wm))))))
+
+(test two-claimed-spawns-get-distinct-keys-from-a-repeating-generator
+  (with-spawning-wm (wm)
+    ;; Set once WM is built, so the ids it is built with take none of the script.
+    (setf (slot-value wm 'orrery.wm::minter)
+          (make-minter :generate (scripted-generator '("t1" "t1" "t2"))))
+    (spawn-sent (lambda ()
+                  (spawn "cmd" :lifetime 10)
+                  (spawn "cmd" :lifetime 10)))
+    (is (equal '("t1" "t2") (mapcar #'orrery.wm::window-claim-key (claims wm))))))
+
+(test spawn-from-another-thread-runs-on-the-wm-thread
+  (let ((wm (make-spawnable (make-test-wm)))
+        (launched-on nil))
+    (with-running-wm (wm)
+      (multiple-value-bind (requests process)
+          (spawn-sent (lambda () (spawn "cmd" :lifetime 10))
+                      :on-launch (lambda ()
+                                   (setf launched-on sb-thread:*current-thread*)))
+        (declare (ignore requests))
+        (is (eq (wm-thread wm) launched-on) "launched on ~S" launched-on)
+        (is-true process)
+        (is (= 1 (length (claims wm))))))))
+
+(test a-claimed-spawn-installs-the-claim-it-states
+  (with-spawning-wm (wm)
+    (let* ((before (get-internal-real-time))
+           (requests (spawn-sent (lambda ()
+                                   (spawn "cmd" :app-id "foo" :lifetime 30
+                                                :attributes '(("project" . "acme"))))))
+           (after (get-internal-real-time))
+           (claim (only-claim wm))
+           (lifetime (seconds-of-time 30))
+           (token-lifetime (seconds-of-time orrery.wm::+activation-token-lifetime+)))
+      (is (equal (sent-token requests) (orrery.wm::window-claim-key claim)))
+      (is (equal (sent-token requests) (orrery.wm::window-claim-token claim)))
+      (is (<= (+ before token-lifetime)
+              (orrery.wm::window-claim-token-expiry claim)
+              (+ after token-lifetime)))
+      (is (<= (+ before lifetime)
+              (orrery.wm::window-claim-deadline claim)
+              (+ after lifetime)))
+      (is (eq (current-context wm) (orrery.wm::window-claim-context claim)))
+      (is (null (orrery.wm::window-claim-box claim)))
+      (is (equal '(("project" . "acme")) (orrery.wm::window-claim-attributes claim)))
+      (is (equal '("foo") (orrery.wm::window-claim-hold-app-ids claim))))))
+
+(test a-claimed-spawn-given-a-match-recognises-its-window-by-it
+  (with-spawning-wm (wm)
+    (let ((match (app-id-p "foot")))
+      (spawn-sent (lambda () (spawn "cmd" :match match)))
+      (is (eq match (orrery.wm::window-claim-predicate (only-claim wm)))))))
+
+(defun window-of-pid (pid)
+  (let ((window (make-window :proxy :node)))
+    (setf (orrery.wm::window-pid window) pid)
+    window))
+
+(test a-claimed-spawn-with-no-match-recognises-its-window-by-descent
+  (with-spawning-wm (wm)
+    (spawn-sent (lambda () (spawn "cmd" :lifetime 10)))
+    (let ((recognises (orrery.wm::window-claim-predicate (only-claim wm))))
+      (call-with-definitions
+       ;; 5000 is the launched shell's child, 6000 no relation of it
+       (list (cons 'orrery.session::proc-parent
+                   (parent-table (cons 5000 *launched-pid*) (cons 6000 1))))
+       (lambda ()
+         (loop for (pid expected) in `((,*launched-pid* t) (5000 t) (6000 nil)
+                                       (1 nil) (nil nil))
+               do (is (eq expected (and (funcall recognises (window-of-pid pid)) t))
+                      "pid ~S" pid)))))))

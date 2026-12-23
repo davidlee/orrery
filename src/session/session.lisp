@@ -417,8 +417,90 @@ file cannot be read or parsed."
     (stat-parent-pid (uiop:read-file-string
                       (format nil "/proc/~D/stat" pid)))))
 
-(defun spawn (command)
-  "Run the shell COMMAND as a client of the managed river session."
+(defun launch-shell (wm command &optional token)
+  "Launch the shell COMMAND as a client of WM's river session, with TOKEN, when
+given, in XDG_ACTIVATION_TOKEN; return the process."
   (uiop:launch-program
-   (list* "env" (append (spawn-environment (wm-display-name (running-wm)))
-                         (list "sh" "-c" command)))))
+   (list* "env" (append (spawn-environment (wm-display-name wm))
+                        (when token
+                          (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
+                        (list "sh" "-c" command)))))
+
+(defun app-id-list (app-id)
+  "APP-ID with a string as a list of one, so one shape is checked and stored."
+  (if (stringp app-id) (list app-id) app-id))
+
+(defun claim-lifetime-p (lifetime)
+  "True when a claim can expire LIFETIME seconds from now. The deadline is
+computed here because an infinity passes PLUSP and fails only in that sum."
+  (ignore-errors
+   (and (realp lifetime) (plusp lifetime) (integerp (deadline-after lifetime)))))
+
+(defun check-spawn-inputs (command attributes match app-ids lifetime)
+  "Signal, naming the input, for what SPAWN cannot launch and claim with. Run
+before any effect. No value is printed: a circular one would never finish."
+  (flet ((check (ok input requirement)
+           (unless ok
+             (error "orrery: spawn's ~A ~A." input requirement))))
+    (check (stringp command) "command" "must be a string")
+    (let ((problem (nth-value 1 (checked-merge-attributes nil attributes))))
+      (check (not problem) "attributes"
+             (format nil "cannot be written: ~A" problem)))
+    (check (typep match '(or null function)) "match" "must be NIL or a function")
+    (check (and (alexandria:proper-list-p app-ids) (every #'stringp app-ids))
+           "app-id" "must be a string or a proper list of strings")
+    (check (claim-lifetime-p lifetime) "lifetime"
+           "must be a positive and finite number of seconds")))
+
+(defun spawn-claiming (wm command &key attributes match app-id lifetime)
+  "Launch COMMAND and claim its window for the current context of WM, as SPAWN
+describes. On the WM thread only: the claim is made before any window can be
+adopted. The token is registered before the launch, so river knows it when the
+client sends it."
+  (let ((app-ids (app-id-list app-id)))
+    (check-spawn-inputs command attributes match app-ids lifetime)
+    (multiple-value-bind (token expiry) (mint-activation-token wm)
+      (let* ((process (launch-shell wm command token))
+             (pid (uiop:process-info-pid process)))
+        (add-window-claim (or token (funcall (wm-minter wm)))
+                          (or match
+                              (lambda (window)
+                                (descends-from-p (window-pid window) pid
+                                                 #'proc-parent)))
+                          (current-context wm)
+                          :attributes attributes
+                          :token token :token-expiry expiry
+                          :hold-app-ids app-ids :lifetime lifetime :wm wm)
+        process))))
+
+(defun spawn (command &key (attributes nil attributes-p) (match nil match-p)
+                           (app-id nil app-id-p) (lifetime 10 lifetime-p))
+  "Run the shell COMMAND as a client of the managed river session, and return
+the launched process.
+
+With no keyword, that is all. With any keyword, SPAWN also claims the window
+the command opens. ATTRIBUTES, a native attribute patch (an alist of key to a
+string or list of strings), is written to the window before it is placed. The
+window goes to the context current at the spawn, and takes the focus only if
+that context is still current. The window is recognised by MATCH, a function
+of a window, if given, and otherwise by its process descending from the
+launched one. Failing that, it is recognised by the activation token SPAWN
+gives the command in XDG_ACTIVATION_TOKEN, if the client sends it back.
+APP-ID, a string or list of strings, narrows which new windows wait for the
+token. The claim ends after LIFETIME seconds.
+
+Best effort: a window that is not recognised in time is placed as usual,
+untagged. Called inside a command that then fails, the command's rollback
+drops the claim while the process runs on (ADR-006), so its window arrives
+untagged. pid descent can mis-tag a window when a pid is reused within the
+claim's lifetime.
+
+With a keyword, SPAWN runs on the WM thread and signals when orrery is not
+running."
+  (if (or attributes-p match-p app-id-p lifetime-p)
+      (call-in-wm
+       (lambda ()
+         (spawn-claiming (running-wm) command
+                         :attributes attributes :match match
+                         :app-id app-id :lifetime lifetime)))
+      (launch-shell (running-wm) command)))

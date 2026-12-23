@@ -1114,3 +1114,66 @@ DEFKEYMAP does."
              (is (eq keymap global-keymap) "the next sequence reads another keymap")
              (is (null (lookup global-keymap "Super+a")) "the key stayed bound")
              (is (null names) "the name stayed listed"))))))))
+
+;;;; SL-052 PHASE-07: a command that spawns and then fails keeps the launch and
+;;;; loses the claim (ADR-006 invariant 6).
+
+(defun spawn-claiming-command ()
+  (spawn "cmd" :attributes '(("project" . "acme"))))
+
+(defun spawn-then-fail-command ()
+  (spawn-claiming-command)
+  (error "orrery test: the command fails after the spawn"))
+
+(defmacro with-spawn-wm ((wm) &body body)
+  "Run BODY with WM a spawnable CLAIM-WM running as *WM* on this thread."
+  `(with-claim-wm (,wm now)
+     (make-spawnable ,wm)
+     (setf (wm-thread ,wm) sb-thread:*current-thread*)
+     (let ((*wm* ,wm))
+       ,@body)))
+
+(defun arrives-of-pid (wm pid)
+  "A window of PID that arrives in WM and goes through one manage sequence."
+  (let ((window (arriving-window wm "foot")))
+    (setf (orrery.wm::window-pid window) pid)
+    (manage-sent wm)
+    window))
+
+(test a-command-that-fails-after-a-spawn-keeps-the-launch-and-loses-the-claim
+  (let ((recorded nil))
+    (call-with-definitions
+     ;; the activations as the release step finds them, after the failed unit
+     (list (cons 'orrery.wm::bind-activations
+                 (lambda (old wm now)
+                   (setf recorded (copy-list (orrery.wm::wm-activations wm)))
+                   (funcall old wm now))))
+     (lambda ()
+       (with-spawn-wm (wm)
+         (let ((earlier (first (wm-windows wm))))
+           (send-activation wm earlier "earlier")
+           (multiple-value-bind (requests reports)
+               (spawn-sent (lambda () (press-bound-to wm 'spawn-then-fail-command)))
+             (is (= 1 (length reports)) "reported ~S" reports)
+             (is (equal '(:add-token :flush :launch) (kinds requests))
+                 "sent ~S" requests))
+           (is (equal (list (cons earlier "earlier")) recorded)
+               "the release step found ~S" recorded)
+           (is (null (orrery.wm::wm-window-claims wm)))
+           (is (null (orrery.wm::wm-holds wm)))
+           ;; neither the launched process's window nor a stranger's waits
+           (dolist (pid (list *launched-pid* nil))
+             (let ((window (arrives-of-pid wm pid)))
+               (is-true (placed-in-p (current-context wm) window))
+               (is (null (orrery.wm::window-attributes window))))))))
+     :wrapping t)))
+
+(test a-command-that-spawns-leaves-its-claim
+  (with-spawn-wm (wm)
+    (multiple-value-bind (requests reports)
+        (spawn-sent (lambda () (press-bound-to wm 'spawn-claiming-command)))
+      (is (null reports) "reported ~S" reports)
+      (is (equal '(:add-token :flush :launch) (kinds requests)) "sent ~S" requests))
+    (is (= 1 (length (orrery.wm::wm-window-claims wm))))
+    (is (equal '(("project" . "acme"))
+               (orrery.wm::window-attributes (arrives-of-pid wm *launched-pid*))))))

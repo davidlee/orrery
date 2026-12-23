@@ -13,6 +13,12 @@ context \"web\" that is not current, and an empty pad \"pad\"."
                  :contexts (list (list :name "web")) :pads '()
                  :seats (list (make-seat :primary)))))
 
+(defun offering-activation (wm)
+  "WM with the activation global bound, and the display SEND flushes."
+  (setf (slot-value wm 'orrery.wm::activation-manager) :activation-manager
+        (slot-value wm 'orrery.wm::display) :display)
+  wm)
+
 (defun seconds-of-time (n)
   "N seconds in internal time units, for times stated by a test."
   (* n internal-time-units-per-second))
