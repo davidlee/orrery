@@ -447,3 +447,4 @@ reach the panel whole: its output is cut at 1 MiB and shown as a problem.
 - 2026-12-24 · PHASE-05 · `pick-zmx-session` opens with `refresh` 2 without a project too · VH-1 expects a refreshing list; design names it only for the project case · decided (flag for audit)
 - 2026-12-24 · PHASE-05 · `file-actions` leads by extension via an optional EXTENSIONS list on `*file-actions*` entries · design says "chosen by extension", unspecified · decided
 - 2026-12-24 · PHASE-05 · `just perturb` red from SL-051 PHASE-03 SCOPE tests, not SL-050 · seat ruling: SL-051 PHASE-05 fixes; rerun after rebase · deferred
+- 2026-12-24 · PHASE-05 · close-out after rebasing onto ddd6a430 (SL-051 TRIP-FAULT fix): gate green, perturb all pass (EX-3) · decided
