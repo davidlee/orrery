@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · design drafting (run dr-01a2a251 rev 25) · 99f52eb8
+fresh-as-of: 2026-12-23 · design reviewing (run dr-01a2a251 rev 58), RV-289 done · 305018d7
 
 ### Produced
 - Research (gitignored runtime): `.doctrine/slice/051/research/research.md`, `research/raw/`.
@@ -20,8 +20,10 @@ fresh-as-of: 2026-12-23 · design drafting (run dr-01a2a251 rev 25) · 99f52eb8
 - Adversarial rounds only add mechanism; a proportionality pass against a likely-case threshold cut about half (user guidance, recorded as memory).
 
 ### Open
-- Drafting: design.md and the proposed ADR (DEC-449); `draft.selectors`; `drafting-ready`; materialise.
-- Residuals for the acceptance brief: DEC-447 (persistent step fault), DEC-446 amendment (failed op_end send), DEC-441 amendment (caught inner failure).
+- RV-289 — done; F-1..F-5 verified fix-now (rally f4412f8a ended by referee). The run reports it STALE (sections edited during review): next agent judges whether to re-run a pass or record against it.
+- Remaining review runbook: `review.scope`, `review.selectors`, `review.passes`; adversarial-lane `section-reviewed` (sec-1..12); user `review-disposed` and `design-accepted`.
+- ADR-006 — proposed; user accepts it by name, separately from the design (DEC-449).
+- Residuals for the acceptance brief: design sec-12 table (incl. RV-289 F-1 call-in-wm handoff, below threshold).
 - Offer at acceptance: backlog item for manage-step containment (DEC-447 option C).
-- Acceptance: two user acts, design and ADR, each by name (DEC-449).
+- Plan-stage notes: audit FRESH-PLAN/DISPLAY-PLAN callers (sec-7); measure image cost (DEC-443 item 7); init-file load now reports `:contained` (IMP-179 area, sec-4).
 - RSK-006 stays open (DEC-448).
