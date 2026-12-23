@@ -1005,7 +1005,12 @@ claim. And the pid is known before the claim's predicate can run.
    read before the request is sent, so the expiry is never later than
    river's, however long the send or the launch takes. That also rests on the
    token being new: river ignores a token it already holds, which would keep
-   its earlier expiry. The minter below never repeats one. Without the extension
+   its earlier expiry. The minter below never repeats one within a WM
+   session. After orrery restarts, its minter knows only the restored ids, so
+   a new token can, with odds of about one in 32^7 for each token still live,
+   equal one the previous session registered less than 30 s before. Such a
+   spawn's hold may then end at river's earlier expiry: the window is placed
+   untagged. The residual is accepted, not guarded. Without the extension
    it returns NIL, no token is set, and the claim holds nothing.
 
    The token comes from the WM's minter (`wm-minter`, `src/wm/wm.lisp:149`),
