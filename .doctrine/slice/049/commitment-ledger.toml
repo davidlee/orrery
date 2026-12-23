@@ -1082,3 +1082,12 @@ basis = "RV-286 F-4"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-62"
+class = "realisation"
+change = "The premise is false under bash, which reaps an exited background child before wait. The watcher kills by recorded pid only while /proc/PID/comm is still noctalia's; the residue (a reused pid that is another noctalia) is accepted. The premise is corrected at reconcile."
+basis = "RV-286 F-7; the user's ruling, 2026-12-23"
+phase = "plan"
+retires = false
+successor = ""

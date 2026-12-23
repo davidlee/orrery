@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · plan (design locked, run rev 51) · 4e94a917
+fresh-as-of: 2026-12-23 · plan drafted and reviewed (RV-285, RV-286) · 5f1ba04b
 
 ### Produced
 - SL-049 scope — RFC-009 theme A1 cut to five items by the user (commit 21f860f1); objectives aligned to the decisions in review
@@ -17,6 +17,8 @@ fresh-as-of: 2026-12-23 · plan (design locked, run rev 51) · 4e94a917
 - RV-284 — design review, F-1..F-5 fixed and verified, concluded
 - ISS-072 — filed; in and back out of scope (DEC-431)
 - ISS-059 — cause evidenced on the item
+- SL-049 plan — `plan.toml` (PHASE-01..06), `plan.md`, `commitment-ledger.toml` (C-01..C-87; variances on C-37, C-62)
+- RV-285 (plan: commitments) — concluded empty by the user's choice; RV-286 (plan: sequencing, raised by orrery.77) — F-1..F-9 disposed fix-now, awaiting verify
 
 ### Learned
 - SL-049 research C5 — ISS-059's cause: a surface created in the restart gap; river keeps mapped surfaces on WM disconnect
@@ -27,9 +29,9 @@ fresh-as-of: 2026-12-23 · plan (design locked, run rev 51) · 4e94a917
 - mem.fact.river.stop-inert-seats — `stop` makes every seat inert before the sequence finishes
 
 ### Open
-- Plan-level: R1's way to withhold sequences and its pending-saver observable; R4's after-signal observable; R7's test form; the src/model home of U1's decision (design § Verification, § Code impact)
-- Reconcile deltas — DEC-062 last-resort clause, DEC-121 launcher carve-out, SPEC-001 § Shutdown, IMP-082 premise, docs/control-socket.md:512 (design § Code impact)
-- ISS-059 live check by the user after promotion (DEC-432)
+- RV-286 raiser verify round (orrery.77)
+- Reconcile deltas — DEC-062 last-resort clause, DEC-121 launcher carve-out, SPEC-001 § Shutdown, IMP-082 premise, DEC-423 (4) check, docs/control-socket.md:512; plus design sec-6's pid premise (RV-286 F-7, C-62 variance) and the claim placement (RV-286 F-4, C-37 variance)
+- ISS-059 live check by the user after promotion (PHASE-06/EX-3)
 
 ## Scoping observations (2026-12-23, read in code at 21f860f1)
 

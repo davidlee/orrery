@@ -138,14 +138,22 @@ response = "Accepted: ISS-020's own path (end-session answered, join timed out, 
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The noctalia watcher cannot prove ownership from an unwaited shell PID"
 detail = """PHASE-05/EX-3 and VA-1 prescribe kill by the recorded pid then wait, relying on design sec-6's claim that the pid stays the child's until reaped. The shell can reap an asynchronous child before an explicit wait and cache its status. Reproduced with the repo environment's sh: `true & p=$!; while kill -0 "$p" 2>/dev/null; do :; done; wait "$p"` reaches the wait successfully after the pid ceased to exist. If noctalia exits early and that pid is reused before a later ready line or watcher EOF, the prescribed kill targets another process. A syntax check and ordinary successful restart cannot expose this. Require an ownership-preserving supervision mechanism, or explicitly settle the residual with the user, and add a scratch watcher test with an early-exiting child and restart/end-of-input events. This challenges the locked design premise as well as the proposed execution criterion."""
+disposition = "fix-now"
+response = """Verified: bash (this env's sh) reaps an exited background child before an explicit wait, and the wait still succeeds. Design sec-6's premise "the pid stays the child's until it is reaped" is false. User's ruling (2026-12-23): the watcher kills the recorded pid only while /proc/PID/comm is still noctalia's, and otherwise only starts a new one. The remaining residue (killing a reused pid that is another noctalia) is accepted. Recorded as a realisation variance in the commitment ledger; the premise is corrected at reconcile (DEC-432 / design sec-6). PHASE-05/EX-3 and VA-1 updated; the scratch run includes a fake noctalia that exits early."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Verified: bash (this env's sh) reaps an exited background child before an explicit wait, and the wait still succeeds. Design sec-6's premise "the pid stays the child's until it is reaped" is false. User's ruling (2026-12-23): the watcher kills the recorded pid only while /proc/PID/comm is still noctalia's, and otherwise only starts a new one. The remaining residue (killing a reused pid that is another noctalia) is accepted. Recorded as a realisation variance in the commitment ledger; the premise is corrected at reconcile (DEC-432 / design sec-6). PHASE-05/EX-3 and VA-1 updated; the scratch run includes a fake noctalia that exits early."""
 
 [[finding]]
 id = "F-8"
