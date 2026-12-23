@@ -250,6 +250,8 @@
 - PHASE-02: ATTACHABLE-WINDOWS (src/wm/wm.lisp) extracted, shared by WINDOW-BY-ID, the `windows` query and WINDOWS-WITH-ATTRIBUTE; touches src/commands/queries.lisp, outside the design's impact table. Why: a third copy of the filter. (decided)
 - PHASE-02: docs/control-socket.md gains a paragraph on `KEY=VALUE`, not in the design's impact table. Why: the user guide said a window argument is an `@id`. (decided)
 - PHASE-02/VT-3: keyword `window-resolver` replaced by `window-argument`. Why: the tests reach the resolver through the shipped window type and never name it. (decided)
+- PHASE-03/VT-1, VT-2: keywords naming internal functions (admit-claimed-window, checked-merge-attributes, settle-adopted-claims, stale-claim-p) replaced by names the tests use. Why: the tests drive adoption, not those functions (STD-002). (decided)
+- PHASE-03: ADMIT-CLAIMED-WINDOW takes WM first; PLACE-ADOPTED (src/wm/wm.lisp) extracted, the normal placement shared by adoption, a claim with no box and PHASE-04's deadline release. Why: one placement, three callers. (decided)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
