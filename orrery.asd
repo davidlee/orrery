@@ -131,7 +131,8 @@
                (:file "named-trees")
                (:module "fixtures"
                 :serial t
-                :components ((:file "globals")
+                :components ((:file "faults")
+                             (:file "globals")
                              (:file "waiting")
                              (:file "sides")
                              (:file "ids")

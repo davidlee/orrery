@@ -108,3 +108,304 @@ class slot when it has a writer."
     (restore-image image)
     (is (equal "later" (window-title window)))
     (is (= 40 (window-width window)))))
+
+;;;; The fault fixture's own checks: a trial that proves nothing must say so.
+
+(defvar *toy-writes* '()
+  "What TOY-OP has written, newest first.")
+
+(defun toy-step (value)
+  "A named internal step for the fixture's controls: returns VALUE."
+  value)
+
+(defun toy-op ()
+  "A write between two calls of the step: (:WRITTEN) after the first."
+  (toy-step :a)
+  (push :written *toy-writes*)
+  (toy-step :b))
+
+(defun toy-fault-problems (&rest keys)
+  "The problems of a fault at TOY-STEP with KEYS, its witness reading *TOY-WRITES*,
+after TOY-OP ran under it with the fault's own failure caught."
+  (let ((*toy-writes* '()))
+    (let ((fault (apply #'make-fault 'toy-step
+                        :witness (lambda () (copy-list *toy-writes*)) keys)))
+      (call-with-fault fault (lambda () (handler-case (toy-op) (injected-fault () nil))))
+      (fault-problems fault))))
+
+(test a-wrapping-definition-runs-the-one-it-replaces-and-gives-it-back
+  (let ((old #'toy-step))
+    (call-with-definitions
+     (list (cons 'toy-step (lambda (old value) (list :wrapped (funcall old value)))))
+     (lambda () (is (equal '(:wrapped 1) (toy-step 1))))
+     :wrapping t)
+    (is (eq old #'toy-step))
+    (is (eql 1 (toy-step 1)))))
+
+(test a-fault-after-the-first-write-proves-something
+  (is (null (toy-fault-problems :call 2 :at :before))))
+
+(test a-fault-at-a-step-the-trial-never-reaches-proves-nothing
+  (let ((problems (toy-fault-problems :call 3)))
+    (is (search "never called" (first problems)))
+    (is (search "fired 0 times" (second problems)))))
+
+(test a-fault-that-fires-twice-proves-nothing
+  (let ((problems (toy-fault-problems :repeat t :action (lambda ()))))
+    (is (= 1 (length problems)))
+    (is (search "fired 2 times" (first problems)))))
+
+(test a-fault-before-the-first-write-proves-nothing
+  (is (equal '("no edit was visible at the fault point")
+             (toy-fault-problems :call 1 :at :before))))
+
+;;;; The atomic scope: a unit that does not return normally leaves the WM's owned
+;;;; state as it was.
+
+(defun scope-fixture ()
+  "A fresh WM of two contexts: the first holds the windows :A and :B, :A in focus,
+the second :C."
+  (destructuring-bind (a b c) (adopted-windows :a :b :c)
+    (contexts-wm (list a b) (list :windows (list c) :name "other"))))
+
+(defun window-named (wm name)
+  "The window of WM whose proxy is NAME."
+  (find name (wm-windows wm) :key #'window-proxy))
+
+(defun rollback-trial (step write read)
+  "Run WRITE, a function of a fresh WM, in a unit that fails just after STEP, one
+of its steps, returns; assert on what READ, a function of the WM, reports: the
+fault fired once with an edit already made, the state is as before the unit, and
+the same WRITE in a unit that commits changes it (the control)."
+  (let* ((*wm* (scope-fixture))
+         (before (funcall read *wm*)))
+    (is-fault-sound
+     (with-fault (step :witness (lambda () (funcall read *wm*)))
+       (handler-case (call-atomically (lambda () (funcall write *wm*)))
+         (injected-fault () nil))))
+    (is (null *scope*))
+    (is (equal before (funcall read *wm*)) "~S left the state changed" step))
+  (let* ((*wm* (scope-fixture))
+         (before (funcall read *wm*)))
+    (call-atomically (lambda () (funcall write *wm*)))
+    (is (not (equal before (funcall read *wm*))) "~S changed nothing" step)))
+
+(defun attributes-of-a (wm)
+  "The attributes of the window :A of WM."
+  (window-attributes (window-named wm :a)))
+
+(defun write-attribute-to-a (wm)
+  "Give the window :A of WM an attribute, through its writer."
+  (write-window-attributes (window-named wm :a)
+                           (orrery.model::make-attribute-payload :map '(("k" . "v")))))
+
+(test a-failed-unit-puts-back-a-cells-tree
+  (rollback-trial 'edit-tree
+                  (lambda (wm)
+                    (edit-tree (presented-cell wm)
+                               (lambda (tree)
+                                 (tree-remove-windows tree (list (window-named wm :a))))))
+                  (lambda (wm) (cell-tree-form (presented-cell wm)))))
+
+(test a-failed-unit-puts-back-a-seats-focus-history
+  (rollback-trial 'take-focus
+                  (lambda (wm) (take-focus (wm-seat wm) (window-named wm :b) wm))
+                  (lambda (wm) (seat-history-names (wm-seat wm) (presented-cell wm)))))
+
+(test a-failed-unit-puts-back-the-context-list
+  (rollback-trial 'add-context
+                  (lambda (wm) (add-context wm))
+                  (lambda (wm) (mapcar #'context-id (all-contexts wm)))))
+
+(test a-failed-unit-puts-back-a-windows-attributes
+  (rollback-trial 'write-window-attributes
+                  #'write-attribute-to-a
+                  #'attributes-of-a))
+
+(test a-restore-keeps-the-identity-of-what-a-unit-changed
+  (let* ((*wm* (scope-fixture))
+         (cell (presented-cell *wm*))
+         (tree (cell-tree cell))
+         (window (window-named *wm* :a)))
+    (ignore-errors
+     (call-atomically (lambda ()
+                        (edit-tree cell (lambda (tree)
+                                          (tree-remove-windows tree (list window))))
+                        (write-attribute-to-a *wm*)
+                        (error "boom"))))
+    (is (eq tree (cell-tree cell)) "the cell holds the tree it held")
+    (is (null (window-attributes window)) "a reference held before sees the old value")
+    (is (eq window (window-named *wm* :a)))))
+
+(test a-context-made-in-a-failed-unit-is-gone-and-its-id-stays-issued
+  (let ((*wm* (scope-fixture))
+        (made nil))
+    (ignore-errors
+     (call-atomically (lambda ()
+                        (setf made (add-context *wm*))
+                        (error "boom"))))
+    (let ((later (add-context *wm*)))
+      (is (not (member made (all-contexts *wm*))) "the context is unreachable")
+      (is (not (equal (context-id made) (context-id later))) "its id was issued again"))))
+
+(defun scope-writer-wm ()
+  "A fresh WM and a function of no arguments that writes in it: it names its
+first context, through the real operation."
+  (let ((wm (scope-fixture)))
+    (values wm (lambda () (name-context wm (current-context wm) "renamed")))))
+
+(defun is-unit-rolled-back (wm outcome)
+  "Check that the unit that ended in OUTCOME left the first context of WM unnamed,
+and no scope open."
+  (is (null (first (context-names wm))) "~S left the context named" outcome)
+  (is (null *scope*)))
+
+(test a-throw-out-of-a-unit-rolls-back
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (is (eq :thrown (catch 'out
+                        (call-atomically (lambda () (funcall write) (throw 'out :thrown))))))
+      (is-unit-rolled-back wm :throw))))
+
+(test a-restart-out-of-a-unit-rolls-back
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (is (eq :restarted (restart-case
+                             (call-atomically (lambda ()
+                                                (funcall write)
+                                                (invoke-restart 'leave)))
+                           (leave () :restarted))))
+      (is-unit-rolled-back wm :restart))))
+
+(test a-timeout-in-a-unit-rolls-back
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (is (eq :timed-out
+              (handler-case
+                  (sb-ext:with-timeout 0.05
+                    (call-atomically (lambda ()
+                                       (funcall write)
+                                       (sb-thread:wait-on-semaphore
+                                        (sb-thread:make-semaphore)))))
+                (sb-ext:timeout () :timed-out))))
+      (is-unit-rolled-back wm :timeout))))
+
+(defun interrupted-unit-outcome (interruption)
+  "Run a unit that writes, in another thread, and deliver INTERRUPTION, a function
+of no arguments run in that thread, once the write is made and the unit waits.
+Return (values WM the thread's outcome): the interruption's own signal caught
+outside the unit, or :THROWN."
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let* ((written (sb-thread:make-semaphore))
+           (thread (sb-thread:make-thread
+                    (lambda ()
+                      (let ((*wm* wm))
+                        (catch 'out
+                          (handler-case
+                              (call-atomically
+                               (lambda ()
+                                 (funcall write)
+                                 (sb-thread:signal-semaphore written)
+                                 (sb-thread:wait-on-semaphore (sb-thread:make-semaphore))))
+                            (sb-sys:interactive-interrupt () :interrupted))))))))
+      (sb-thread:wait-on-semaphore written)
+      (sb-thread:interrupt-thread thread interruption)
+      (values wm (sb-thread:join-thread thread :timeout 10 :default :hung)))))
+
+(test an-interactive-interrupt-in-a-unit-rolls-back
+  (multiple-value-bind (wm outcome)
+      (interrupted-unit-outcome (lambda () (error 'sb-sys:interactive-interrupt)))
+    (is (eq :interrupted outcome))
+    (is-unit-rolled-back wm :interrupt)))
+
+(test an-unwind-delivered-into-a-unit-rolls-back
+  (multiple-value-bind (wm outcome)
+      (interrupted-unit-outcome (lambda () (throw 'out :thrown)))
+    (is (eq :thrown outcome))
+    (is-unit-rolled-back wm :unwind)))
+
+(test a-committed-unit-keeps-its-writes-and-returns-every-value
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (is (equal '(1 2 3)
+                 (multiple-value-list
+                  (call-atomically (lambda () (funcall write) (values 1 2 3)))))
+          "every value comes back")
+      (is (equal "renamed" (first (context-names wm))))
+      (is (null *scope*)))))
+
+(test a-joined-call-opens-no-scope-of-its-own
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm)
+          (images 0)
+          (inside nil))
+      (call-with-definitions
+       (list (cons 'wm-image (lambda (old wm) (incf images) (funcall old wm))))
+       (lambda ()
+         (call-atomically
+          (lambda ()
+            (setf inside *scope*)
+            ;; a failure the outer unit handles itself: no inner restore
+            (catch 'out
+              (call-atomically (lambda () (funcall write) (throw 'out nil))))
+            (is (eq inside *scope*) "the inner call left the scope open")
+            (is (equal "renamed" (first (context-names wm)))
+                "the inner write stands until the outer unit ends"))))
+       :wrapping t)
+      (is (= 1 images) "the image was read once")
+      (is (equal "renamed" (first (context-names wm))) "the outer unit committed"))))
+
+(test a-unit-opens-only-on-the-wms-thread
+  (let ((*wm* (scope-fixture)))
+    (setf (wm-thread *wm*) (sb-thread:make-thread (lambda ())))
+    (sb-thread:join-thread (wm-thread *wm*))
+    (signals error (call-atomically (lambda () 1)))))
+
+;;; call-unit: containment around the scope
+
+(defun report-timeline (thunk wm)
+  "The context names of WM at the moment each failure THUNK's containment points
+report is reported, oldest first."
+  (nth-value 1 (call-recording-reports
+                thunk (lambda (&rest report)
+                        (declare (ignore report))
+                        (first (context-names wm))))))
+
+(test a-failed-unit-is-reported-after-its-restore
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (is (equal '(nil)
+                 (report-timeline
+                  (lambda () (call-unit "a unit" (lambda () (funcall write) (error "boom"))))
+                  wm))
+          "the report saw the state already put back")
+      (is (equal '((:contained "a unit" simple-error))
+                 (mapcar #'butlast
+                         (nth-value 1 (contained-reports
+                          (lambda ()
+                            (call-unit "a unit" (lambda () (error "boom"))))))))))))
+
+(test a-unit-returns-its-values-and-passes-keys-to-containment
+  (let ((*wm* (scope-fixture)))
+    (is (equal '(1 2) (multiple-value-list (call-unit "a unit" (lambda () (values 1 2))))))
+    (is (eq :failed (call-unit "a unit" (lambda () (error "boom"))
+                               :on-failure (constantly :failed))))))
+
+(test a-post-from-another-thread-survives-a-rollback-and-runs
+  (let* ((*wm* (scope-fixture))
+         (box (wm-mailbox *wm*))
+         (ran '()))
+    (is-fault-sound
+     (with-fault ('write-window-attributes :witness (lambda () (attributes-of-a *wm*)))
+       (handler-case
+           (call-atomically
+            (lambda ()
+              (sb-thread:join-thread
+               (sb-thread:make-thread
+                (lambda () (post box (lambda () (push :ran ran))))))
+              (write-attribute-to-a *wm*)))
+         (injected-fault () nil))))
+    (is (null (attributes-of-a *wm*)) "the unit rolled back")
+    (is (null ran) "the post waits for the drain")
+    (drain box)
+    (is (equal '(:ran) ran) "the post survived and ran")))

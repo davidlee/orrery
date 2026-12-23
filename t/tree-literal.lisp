@@ -124,22 +124,6 @@ their old traits back."
                   collect `(cons ,symbol (make-rule-traits ,@initargs))))
     (lambda () ,@body)))
 
-(defun call-with-definitions (definitions thunk)
-  "Call THUNK with each (SYMBOL . FUNCTION) of DEFINITIONS installed as the
-global function of its symbol, then restore the old definition (or leave the
-symbol unbound if it had none)."
-  (let ((saved (loop for (symbol) in definitions
-                     collect (cons symbol (and (fboundp symbol)
-                                               (fdefinition symbol))))))
-    (unwind-protect
-         (progn (loop for (symbol . function) in definitions
-                      do (setf (fdefinition symbol) function))
-                (funcall thunk))
-      (loop for (symbol . old) in saved
-            do (if old
-                   (setf (fdefinition symbol) old)
-                   (fmakunbound symbol))))))
-
 (defmacro with-rule-functions (bindings &body body)
   "For the extent of BODY, give each symbol a rule function: BINDINGS are
 (SYMBOL-FORM FUNCTION-FORM). Works on WITH-RULES symbols and on global rules,

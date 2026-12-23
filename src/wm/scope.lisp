@@ -84,3 +84,45 @@ only writes: no ordinary mutator, no user code, nothing sent, nothing reported."
   (loop for (object . values) across image
         do (funcall (owned-restore (gethash (type-of object) *owned-types*))
                     object values)))
+
+;;; The scope: one unit of work that either completes or leaves no trace in what
+;;; the WM owns (DEC-443). This is the model phase; what a unit defers to its
+;;; commit is the effect phase, which runs after the binding of *SCOPE* is left.
+
+(declaim (ftype function check-wm-thread))
+
+(defvar *scope* nil
+  "The scope open on this thread, or NIL: the one a nested CALL-ATOMICALLY joins.")
+
+(defstruct (scope (:constructor make-scope (image)))
+  "An open scope: IMAGE, what WM-IMAGE read when it opened."
+  image)
+
+(defun call-atomically (thunk)
+  "Call THUNK as one unit of the WM's owned state and return its values. If THUNK
+leaves by any non-local exit (a condition caught further out, a throw, a restart,
+an interrupt), the state is put back (RESTORE-IMAGE) before the exit goes on.
+Inside an open scope it only calls THUNK: scopes do not nest. A scope opens only
+on the WM thread (CHECK-WM-THREAD); a WM no thread runs, as a test builds one, is
+every thread's. The body is interruptible; the restore, and the step from the
+body's return to the commit, run with interrupts disabled."
+  (if *scope*
+      (funcall thunk)
+      (let ((image (progn (check-wm-thread *wm*) (wm-image *wm*)))
+            (committed nil)
+            (results nil))
+        (sb-sys:without-interrupts
+          (let ((*scope* (make-scope image)))
+            (unwind-protect
+                 (progn
+                   (setf results (sb-sys:with-local-interrupts
+                                  (multiple-value-list (funcall thunk))))
+                   (setf committed t))
+              (unless committed
+                (restore-image image)))))
+        (values-list results))))
+
+(defun call-unit (what thunk &rest keys)
+  "CALL-CONTAINED, with KEYS, around CALL-ATOMICALLY of THUNK: the unit of
+DEC-441. A failed unit is reported to the sink after its restore."
+  (apply #'call-contained what (lambda () (call-atomically thunk)) keys))
