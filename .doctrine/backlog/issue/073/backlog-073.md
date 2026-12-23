@@ -20,6 +20,19 @@ tell the reader nothing.
 - The query lists an embed's windows under its home, not here, so the picker
   shows nothing inside the embed.
 
+## Evidence [read, live session 2026-12-23]
+
+`orrery --json tree` on the host `@xz6zfbs` serves the two rows seen:
+
+```
+{"kind":"embed","id":"z74bfj6","text":"  embed \"flakes\"  @z74bfj6  ×1.24","title":null,"app_id":null,...}
+{"kind":"embed","id":"v3hw4h8","text":"  embed \"orrery\"  @v3hw4h8  ×1.2","title":null,"app_id":null,...}
+```
+
+The user's comparison, `orrery tree` on `@v3hw4h8` (the "orrery" embed's
+home), lists a `run-h` root with seven windows, one in an accordion. That is
+what the picker row for the embed should open onto.
+
 ## Fix, proposed
 
 1. The query serves the embed's home name as a structured field (e.g.
@@ -28,8 +41,10 @@ tell the reader nothing.
 2. `treeRow` gets an `embed` branch: its own glyph, title the home's name
    (or "no context"), subtitle "embed".
 3. To settle: whether the picker expands an embed's tree inline (its windows,
-   indented under it), so choosing one focuses it. Likely yes: the picker is
-   for reaching windows. Nested embeds need the cycle guard IDE-024 already
+   indented under it), so choosing one focuses it. The user's comparison
+   points to yes: the picker is for reaching windows. The query (`tree` on
+   the host) or the client (one `tree` request per embed) could do it; the
+   query is simpler for every client. Nested embeds need the cycle guard IDE-024 already
    requires.
 
 ## Relations
