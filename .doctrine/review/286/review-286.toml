@@ -1,0 +1,189 @@
+id    = 286
+slug  = "sl-049-plan-review-sequencing"
+title = "SL-049 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Sequencing review of SL-049's locked design, six-phase plan and commitment-ledger needs against current session/WM code, ASDF registration, test fixtures, saver and subscriber lifecycle, justfile gates, river init and promotion ordering. The principal phase dependencies are in the right order. Nine findings cover same-phase executable verification, cleanup witnesses, timeout branch coverage, shutdown claim placement, readiness wiring, watcher ownership and the deferred live check. The shell reaping premise was falsified by a standalone sh probe; the suite, integration tests and live session were not run. Plan review only.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-049"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Phase exits do not execute the integration witnesses, and U1 has no registration criterion"
+detail = "PHASE-01/EX-5 and PHASE-02..05 exit criteria call just gate. justfile:43-49 explicitly excludes integration; R3, R2, R1/R4/R7, R5 wiring and R6 are in orrery/integration (orrery.asd:234-248). PHASE-06 perturb is the first explicitly mandated run of those suites, after main's exit semantics and launcher/readiness have changed. Also PHASE-01 creates src/model/stop.lisp and t/stop.lisp but neither is registered in the ASDF model or unit component lists (orrery.asd:52-65,190-231); VT keywords could exist in an unloaded test. Require same-phase ASDF/package registration and actual named integration witness runs (or integration suite) as exit/next-entry gates. Keep PHASE-06 as the full perturbation gate."
+disposition = "fix-now"
+response = "Verified: justfile gate runs the unit suite only; the new witnesses live in orrery/integration (orrery.asd:234-248). Fix: PHASE-01 registers src/model/stop.lisp (model components) and t/stop.lisp (unit components) in orrery.asd; every phase whose witnesses are integration tests runs those named tests (fresh nix develop) as an exit criterion beside just gate. PHASE-06 keeps the full perturb run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: justfile gate runs the unit suite only; the new witnesses live in orrery/integration (orrery.asd:234-248). Fix: PHASE-01 registers src/model/stop.lisp (model components) and t/stop.lisp (unit components) in orrery.asd; every phase whose witnesses are integration tests runs those named tests (fresh nix develop) as an exit criterion beside just gate. PHASE-06 keeps the full perturb run."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "R1 can pass with the saver cleanup omitted"
+detail = "PHASE-03/VT-1 and plan.md R1 deem a missing name before stop plus a present name after process exit proof of a final cleanup write. src/session/saver.lisp:79-89 coalesces for a delay counted from the first pending snapshot, not the rename. Even if the file lacks the name at the precondition, an older coalescing interval may expire a moment later, before the short stop deadline and main's exit. A mutant omitting stop-saver can then pass. Further, call-in-wm signals its done semaphore before manage publishes (session.lisp:327; wm.lisp:456-457), so the precondition does not prove the rename is in the saver handoff. Use a fixture-controlled saver delay or event-controlled write gate, observe the renamed publication, keep normal flushing withheld until cleanup closes the handoff, and require a mutation/negative control with final cleanup removed. No production seam is needed."
+disposition = "fix-now"
+response = "Accepted: the delay is counted from the first pending put (saver.lisp:80-86), and call-in-wm answers before publish-state (session.lisp:327, wm.lisp:456-457), so the precondition proves nothing. Fix, fixture-only: stranded-stop wraps write-restart-state to fail while a hold is set (the saver keeps the snapshot unwritten and retries, saver.lisp:60-86), sets the hold before the rename, and wraps stop-saver to clear the hold before calling the original. Only main's cleanup calling stop-saver can then write the rename, so a mutant without stop-saver leaves the file without the name. The timing precondition is dropped."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: the delay is counted from the first pending put (saver.lisp:80-86), and call-in-wm answers before publish-state (session.lisp:327, wm.lisp:456-457), so the precondition proves nothing. Fix, fixture-only: stranded-stop wraps write-restart-state to fail while a hold is set (the saver keeps the snapshot unwritten and retries, saver.lisp:60-86), sets the hold before the rename, and wraps stop-saver to clear the hold before calling the original. Only main's cleanup calling stop-saver can then write the rename, so a mutant without stop-saver leaves the file without the name. The timing precondition is dropped."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "R4 releases the stall before demonstrating the second SIGTERM has been delivered"
+detail = "PHASE-03/VT-2 and plan.md say send second SIGTERM and release finish-subscribers. Successful kill only reports signal submission, not handler execution or ignore disposition. Inference: a mutant restoring the original interrupt handler can pass if the second signal is delayed while cleanup sends the stopping line and exits. R4's design explicitly requires the signal land inside cleanup; its new observation only orders the second kill call before release. Keep the stall until a fixture/OS witness establishes the second SIGTERM was consumed or discarded under SIG_IGN (and fail if the child exits prematurely), or add a synchronized negative control that proves removing the ignore changes the result. Separately check both paths into cleanup, since VT-2 exercises the handler-first path only."
+disposition = "fix-now"
+response = "Accepted, proportionately. R4: after the second kill the test waits until /proc/PID/status shows SIGTERM neither pending (SigPnd, ShdPnd) nor in flight, and the process is still alive, before it releases the stall. The other path into the cleanup (natural cleanup, ignore at the cleanup's start) is covered by adding a SIGTERM to R7 while it is stalled, with the same /proc wait; R7 still exits 0. No separate mutation control."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted, proportionately. R4: after the second kill the test waits until /proc/PID/status shows SIGTERM neither pending (SigPnd, ShdPnd) nor in flight, and the process is still alive, before it releases the stall. The other path into the cleanup (natural cleanup, ignore at the cleanup's start) is covered by adding a SIGTERM to R7 while it is stalled, with the same /proc wait; R7 still exits 0. No separate mutation control."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "Natural-join-only shutdown claim misses exceptional cleanup entry"
+detail = "PHASE-03/EX-2 places the natural claim after the join returns, and EX-4 just ignores SIGTERM at cleanup entry. Current main has an unwind-protect around load-init-file, release-restore-hold and join (src/session/main.lisp:100-109); an ordinary error/non-local exit in any of those enters cleanup without returning through the join. Inference: while that cleanup is paused, a non-main request-process-exit interrupts main, takes the still-free claim and exits, unwinding the cleanup and potentially skipping stop-control-socket or its finish-subscribers. R7 exercises only completed stop. Make the cleanup entrance claim (or equivalent protected transition) cover every entry, with ignore-SIGTERM ordering explicit, and test abnormal body unwind followed by exit request. Clarify the design alongside this sequencing correction."
+disposition = "fix-now"
+response = """Partly accepted. Inference check: load-init-file reports failures through call-reporting-failure and release-restore-hold signals nothing, so the realistic non-natural entries into the cleanup are SIGTERM and the stranded-stop interrupt, both of which already hold the claim. The fix costs nothing, though: the cleanup's first step takes the claim if it is free (then ignores SIGTERM), instead of a step after the join. Every entry is covered, and the design's "before its cleanup begins" is kept in substance (a realisation variance, recorded in the commitment ledger). No abnormal-unwind test: the failure isn't realistic enough to warrant one."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Partly accepted. Inference check: load-init-file reports failures through call-reporting-failure and release-restore-hold signals nothing, so the realistic non-natural entries into the cleanup are SIGTERM and the stranded-stop interrupt, both of which already hold the claim. The fix costs nothing, though: the cleanup's first step takes the claim if it is free (then ignores SIGTERM), instead of a step after the join. Every entry is covered, and the design's "before its cleanup begins" is kept in substance (a realisation variance, recorded in the commitment ledger). No abnormal-unwind test: the failure isn't realistic enough to warrant one."""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "PHASE-05 has no explicit cutover through start-restored"
+detail = "EX-1 adds start :on-ready, EX-2 says main passes a function, but main calls start-restored, whose keyword list is only display and delay and which calls start with restore/hold/subscribers/on-restore-failed (src/session/main.lisp:61-82,97). The direct start VT-1 can pass without main wiring and R6 only catches it once the fresh process tests actually run. Add forwarding through start-restored, default NIL for its in-image callers, and preserve its restore/saver rollback behavior in the same phase. R6 should require the positive first process ready line from its own fresh log before launching the competitor, then verify refusal, not merely another launch failure."
+disposition = "fix-now"
+response = "Verified (main.lisp:61-82,97). PHASE-05/EX-2: start-restored forwards :on-ready (default NIL) to start, keeping its saver rollback; main passes the printer through it. R6 waits for the first process's ready line in its own log before launching the competitor, then shows the competitor refused (exit, no ready line)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified (main.lisp:61-82,97). PHASE-05/EX-2: start-restored forwards :on-ready (default NIL) to start, keeping its saver rollback; main passes the printer through it. R6 waits for the first process's ready line in its own log before launching the competitor, then shows the competitor refused (exit, no ready line)."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "Both timeout witnesses bypass the original timed-out join defect"
+detail = "Design sec-2 explicitly says R1/R2 both take the exhausted-deadline branch. PHASE-02/VT-1 SIGSTOPs river before stop, so call-in-wm itself spends the deadline, while PHASE-03/VT-1 suppresses callers' manage requests with the same effect. The historical defect is the opposite path: end-session answered, then join-thread timed out and stop cleared *wm* (session.lisp:280-284). A mutant handling no-answer correctly but clearing *wm* or returning :stopped after a timed-out join can pass both new tests. Add a PHASE-02 witness that gets a real end-session answer, then deterministically withholds the remainder of the stop sequences (e.g. a fixture gate on the leaving transition), asserts still-running and preserved WM identity after the join deadline, then releases the fault and proves recovery. Keep R2 for the separate no-answer path."
+disposition = "fix-now"
+response = "Accepted: ISS-020's own path (end-session answered, join timed out, *wm* cleared at session.lisp:280-284) needs its witness. PHASE-02 adds one in t/shutdown.lisp: a test state subscriber blocks the WM thread at publish-state once the WM is :leaving (the first stop sequence's exit), so stop's call-in-wm is answered and the join times out. stop signals still-running and *wm* stays the same WM. After the release, the stop completes and a second stop answers NIL (nothing running)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: ISS-020's own path (end-session answered, join timed out, *wm* cleared at session.lisp:280-284) needs its witness. PHASE-02 adds one in t/shutdown.lisp: a test state subscriber blocks the WM thread at publish-state once the WM is :leaving (the first stop sequence's exit), so stop's call-in-wm is answered and the join times out. stop signals still-running and *wm* stays the same WM. After the release, the stop completes and a second stop answers NIL (nothing running)."
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "major"
+title = "The noctalia watcher cannot prove ownership from an unwaited shell PID"
+detail = """PHASE-05/EX-3 and VA-1 prescribe kill by the recorded pid then wait, relying on design sec-6's claim that the pid stays the child's until reaped. The shell can reap an asynchronous child before an explicit wait and cache its status. Reproduced with the repo environment's sh: `true & p=$!; while kill -0 "$p" 2>/dev/null; do :; done; wait "$p"` reaches the wait successfully after the pid ceased to exist. If noctalia exits early and that pid is reused before a later ready line or watcher EOF, the prescribed kill targets another process. A syntax check and ordinary successful restart cannot expose this. Require an ownership-preserving supervision mechanism, or explicitly settle the residual with the user, and add a scratch watcher test with an early-exiting child and restart/end-of-input events. This challenges the locked design premise as well as the proposed execution criterion."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "A post-promotion human check is required before its own prerequisite can complete"
+detail = "PHASE-05/VH-1 requires a live check after promotion, but PHASE-06/EN-1 requires PHASE-05 complete. Execute skill step 13 requires VT/VA/VH satisfaction before marking phase done; plan.md says watcher takes effect at next river session and the user checks after promotion. scripts/promote:78-98 verifies and advances a committed release and advises the user to restart. No phase or handoff schedules promotion/new river session before VH-1, and completion of the slice includes the final perturbation/notes. Inference: executor either blocks before close-out waiting for a future user event or marks an unmet VH complete. Explicitly place the post-promotion live witness at the agreed lifecycle seam, with its prerequisite and outstanding status preserved; keep pre-promotion watcher verification in PHASE-05."
+disposition = "fix-now"
+response = "Accepted. PHASE-05 drops VH-1 (never materialised; the id is not reused) and keeps a pre-promotion VA: a scratch run of the watcher with a fake noctalia. PHASE-06 gains an exit criterion: ISS-059 records the live check as outstanding, with its prerequisite (promotion, then a new river session). The slice can close with ISS-059 open until the user checks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05 drops VH-1 (never materialised; the id is not reused) and keeps a pre-promotion VA: a scratch run of the watcher with a fake noctalia. PHASE-06 gains an exit criterion: ISS-059 records the live check as outstanding, with its prerequisite (promotion, then a new river session). The slice can close with ISS-059 open until the user checks."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "R2 needs a fixture-owned river handle and a guaranteed resume on failure"
+detail = "PHASE-02/VT-1 needs SIGSTOP and SIGCONT for the actual isolated headless river. t/headless.lisp:38-67 hides the process in call-with-headless-river and exposes only the display, and teardown sends TERM then waits. A suspended river will not handle TERM until resumed; a failed still-running assertion or unwind before SIGCONT can hang the suite. Extend the shared helper to provide the exact child handle, protect suspension with unconditional SIGCONT (and bounded cleanup), and ensure the fixture does not suspend the user's river. Require that extension in PHASE-02, before its witness."
+disposition = "fix-now"
+response = "Accepted. PHASE-02 extends the shared headless-river helper (t/headless.lisp, no copy) to expose its own river process, and a with-river-stopped helper that SIGSTOPs it and always SIGCONTs on unwind. Only the test's isolated river is ever signalled."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-02 extends the shared headless-river helper (t/headless.lisp, no copy) to expose its own river process, and a with-river-stopped helper that SIGSTOPs it and always SIGCONTs on unwind. Only the test's isolated river is ever signalled."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

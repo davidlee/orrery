@@ -756,8 +756,8 @@ kind = "implicit"
 source = { section = "sec-7", heading = "Verification" }
 quote = '''
 The tests follow STD-001 to STD-005. Pure decisions are tested as tables. A river test covers only what a unit test cannot show, and every wait is for an event, not a guessed time. No test reads the user's config. Fixtures go in `t/fixtures/`, and the session launch support in `t/headless.lisp` is extended rather than copied.'''
-satisfied_by = ["PHASE-06/EX-1"]
-how = "Test conduct, checked by phase-plan sheets and at audit; the gate (STD-001 check) runs at PHASE-06/EX-1."
+satisfied_by = ["PHASE-02/EX-7", "PHASE-06/EX-1"]
+how = "PHASE-02/EX-7 extends t/headless.lisp rather than copying; the rest is test conduct, checked by phase-plan sheets and at audit; the gate (STD-001 check) runs at PHASE-06/EX-1."
 verdict = "deferred"
 note = "Audit reads the new tests against STD-001..005."
 
@@ -879,8 +879,8 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Verification" }
 quote = '''
 **ISS-059** has no automated test (DEC-427). Its cause is evidenced on the item. After promotion, the user checks a first start and several restarts live: one owned noctalia each time, and the bar and wallpaper are back after `orrery quit`.'''
-satisfied_by = ["PHASE-05/EX-3"]
-how = "PHASE-05/VH-1 is the live check."
+satisfied_by = ["PHASE-06/EX-3"]
+how = "PHASE-06/EX-3 records the live check on ISS-059 as outstanding until after promotion (RV-286 F-8)."
 verdict = "proportionate"
 note = ""
 
@@ -1065,10 +1065,20 @@ proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-3"]
 
+
 [[proof]]
-criterion = "PHASE-05/VH-1"
-proves = ["PHASE-05/EX-3"]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-7"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[variance]]
+commitment = "C-37"
+class = "realisation"
+change = "The claim is taken at the cleanup's first step (if free) rather than in a separate step after the join, so every entry into the cleanup holds it; on the natural path this is still after the join returns and before any cleanup work."
+basis = "RV-286 F-4"
+phase = "plan"
+retires = false
+successor = ""

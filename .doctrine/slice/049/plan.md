@@ -45,22 +45,27 @@ order:   01 → 02 → 03 → 04 → 05 → 06
   made its change. SIGSTOPping river would also withhold sequences, but it
   would also freeze the session's view of the change it needs saved. The seam
   lives only in the fixture; production gains nothing for it.
-- **R1: the pending write.** The saver coalesces for 1 s. The fixture renames
-  a context, then records that the state file does not yet hold the new name,
-  then stops with a short timeout. A final file that holds the name shows the
-  saver was alive and wrote during `main`'s cleanup, the failure DEC-430's
-  probes found. If the precondition fails (the file already has the name), the
-  test fails as inconclusive rather than passing.
+- **R1: the pending write.** The fixture holds the saver's writes: while a
+  hold is set, `write-restart-state` fails, and the saver keeps its snapshot
+  unwritten and retries. The fixture clears the hold inside a wrapped
+  `stop-saver`. So only `main`'s cleanup calling `stop-saver` can write the
+  rename, and a final file that holds it shows the saver was alive and wrote
+  during the cleanup, the failure DEC-430's probes found. No timing window is
+  involved (RV-286 F-2).
 - **R4: the after-signal observable.** The fixture config home
   `stalls-cleanup` holds `finish-subscribers` until a cue and reports when it
-  is there. The test sends the second SIGTERM only after that report, then
-  releases the stall. The `stopping` line on the test's stream and the exit
-  can only come from the cleanup running on after the signal.
+  is there. The test sends the second SIGTERM only after that report, waits
+  until `/proc` shows the signal is no longer pending and the process is still
+  alive, then releases the stall. The `stopping` line on the test's stream and
+  the exit can only come from the cleanup running on after the signal
+  (RV-286 F-3).
 - **R7's form.** A fresh-process test on the same fixture: a completed stop
   starts the natural cleanup, and an exit request lands while it is stalled.
   The fixture queues a second interrupt behind the request to show the first
   has run before the stall is released, so the test waits for an event, not a
-  time (STD-004). SIGTERM cannot test this: the cleanup ignores it.
+  time (STD-004). The test also sends a SIGTERM during the stall, which covers the ignore at the
+  cleanup's start; it cannot stand in for the exit request, which the ignore
+  would hide.
 
 The fixture config homes reach orrery internals (`orrery.session::`) in the
 session's process. That is test support only, and each says what it reaches
@@ -71,5 +76,8 @@ in its header.
 - Each phase updates the docs its behaviour changes; PHASE-06 adds none.
 - The `~/.config/river/init` watcher (PHASE-05) works with the build before this
   slice too: today's `main` prints the ready line on every start. It takes
-  effect at the next river session; the user checks it after promotion.
+  effect at the next river session. PHASE-05 checks it on a scratch log; the
+  live check comes after promotion and stays open on ISS-059 (RV-286 F-8).
+- Each phase runs its own integration witnesses, since `just gate` runs the
+  unit suite only (RV-286 F-1).
 - ISS-072 (`quit` while sequences are withheld) stays out of scope.
