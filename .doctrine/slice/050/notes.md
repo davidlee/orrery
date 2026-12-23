@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · reconcile entered (RV-297 concluded) · main 4f3ff301
+fresh-as-of: 2026-12-24 · close (RV-297 reconciled) · main c7bf236e
 
 ### Produced
 - PHASE-01..05 done: row contract and rows kind; DEC-454 scale remedies (lean rows, `Rank.top`, two-callback reply); request fields and flag chords; `lib/flow.luau`; panel wiring; README. Code commits rrprmlvs, slrmptlr, yolxoylx, nstzmxxu, skulpxtw, mqxrntwp.
@@ -14,6 +14,8 @@ fresh-as-of: 2026-12-24 · reconcile entered (RV-297 concluded) · main 4f3ff301
 - Config (home repo): 1d0cdca4 (migration, visit-project string fix), 6b30d9cb (zmx-rows marks as Tabler names).
 - minted: DEC-454; IMP-229, IMP-230, IMP-231 (implementation run); IMP-233 (reload the project registry by command, from the audit).
 - Gate green after the audit fixes (30,678 checks, Luau all pass, lint 0). User hand check of the fixes and the outstanding VH items passed on the promoted build.
+- Reconcile (cae89feb): RV-297 `## Reconciliation Outcome`; design.md sec-1/2/3/5/7 to the code as built; rank selectors; commitment ledger C-96..C-117; DEC-435 amendment (mark rule). Design run left locked at rev 76 (adopt refuses at reconcile).
+- Spec coverage census: IMP-234 (tech spec for the noctalia plugins).
 
 ### Learned
 - mem.fact.noctalia.luau-host-cost: host cost follows Lua calls and loop iterations, not allocation.
@@ -23,7 +25,7 @@ fresh-as-of: 2026-12-24 · reconcile entered (RV-297 concluded) · main 4f3ff301
 - mem.pattern.noctalia.private-headless-session: used throughout.
 
 ### Open
-- Reconcile: RV-297's Reconciliation Brief (selectors, design run and commitment ledger, design sec-1/2/3/5/7 text). Ask the user about /spec-coverage-assessment (no tech spec covers the noctalia plugin).
+- IMP-234: tech spec for the noctalia plugins (`/spec-tech`).
 - F-8 tolerated: legacy `pendingId` consumed by whichever reply draws first; latent for a kind that orders by name.
 - Unconfirmed: noctalia keeps a panel's `capture_keys` from enable, so a promote that changes the manifest may need a plugin disable/enable.
 

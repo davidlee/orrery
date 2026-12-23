@@ -93,3 +93,12 @@ titles do not start with the name.
 - zmux's IDE-006, in `~/dev/zmux`: the focus-or-open adapter.
 - IMP-225: the project file finder; asks the same "where does a picker kind
   live" question.
+
+## Progress (2026-12-24, SL-050 close)
+
+SL-050 fulfils this in part. The zmx picker now runs on the shipped rows kind
+from config: `bin/zmx-rows`, `pick-zmx-session` with a 2 s refresh and an `all`
+flag on Ctrl+O, and the `zmx-actions` action list. What remains is
+config-side, so the item stays started. Finding a session's window still
+shells to `orrery --json windows` (ISS-074). Shipping the picker with orrery,
+if wanted, is a promotion.
