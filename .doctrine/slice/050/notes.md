@@ -88,3 +88,7 @@ Drafting obligations (from the review):
   1160-1185`; not rechecked). Peer sample: 3,823 files, 505-768 KB of JSON.
   Wants an early feasibility check at real scale, and defined behaviour for an
   oversized or truncated source.
+- Recheck (rev 22, peer): inquiry sufficient. Drafting: DEC-440 tickets are
+  unique per fetch (A→B→A flag toggles, Tab/back/Tab on one id), and a rows
+  result is never applied over an active action list; DEC-439's captured root
+  also serves the relative-path copy action.

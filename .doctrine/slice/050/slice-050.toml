@@ -16,7 +16,39 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "contrib/noctalia/README.md"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/lib/flow.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/lib/request.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/lib/rows.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/pick.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/plugin.toml"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/test/flow_test.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/test/request_test.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/test/rows_test.luau"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"

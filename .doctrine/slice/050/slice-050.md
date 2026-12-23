@@ -4,7 +4,7 @@
 
 orrery's noctalia picker (`contrib/noctalia/picker`) can list the rows of any
 command that prints JSON, not only orrery's own windows, contexts and tree.
-A config `defquery` feeds it, and a config `defcommand` acts on the chosen row.
+A config command (or script) feeds it, and a config `defcommand` acts on the chosen row.
 In one panel, the user can:
 
 - fuzzy-find a row and press Enter to run its default action;
@@ -57,10 +57,10 @@ What exists (evidence, `contrib/noctalia/picker/pick.luau`):
    contract: a value handed to actions, a title, optional subtitle and mark;
    what the query matches. The action gets the row's value, not `@id`.
 2. **Action list.** A request field naming an actions argv. Tab on a row runs
-   it with the row's value appended, shows the returned rows in the same panel,
-   and Escape returns to the list. Choosing one runs the action argv with the
-   row's value and the action's value. Whether Enter on the list runs the first
-   action or the request's `action` is a design question.
+   it with the row's value appended and shows the returned rows in the same
+   panel; Tab or Shift+Tab returns to the list (Escape closes the panel).
+   Choosing one runs the action argv with the row's value and the action's
+   value; Enter on the list runs the first action (DEC-434, DEC-436).
 3. **Flag keys.** A request field mapping a chord to an extra source argument;
    pressing it toggles the argument and lists the rows again. The chord must be
    in `capture_keys`.
@@ -71,14 +71,15 @@ What exists (evidence, `contrib/noctalia/picker/pick.luau`):
    fields and the row contract, with a config example.
 6. **Config prototypes move onto it** (config, not shipped; no tests per
    PRD-003): `find-project-file` / `act-on-file` and `pick-zmx-session` /
-   `go-to-zmx-session` in `~/.config/orrery/projects.lisp` use the rows kind,
-   with `defquery` sources. The rows carry absolute paths, which removes
-   IMP-225's stale-root gap.
+   `go-to-zmx-session` in `~/.config/orrery/projects.lisp` use the rows kind.
+   Sources that run programs are config scripts, not queries (DEC-439); the
+   opener writes the project root into the request, which removes IMP-225's
+   stale-root gap.
 
 ## Non-Goals
 
 - **Preview source** (zmx window capture or scrollback, file text or image):
-  the second slice.
+  the second slice (IMP-226).
 - **zmx or file content shipped in orrery.** No zmx query, no `project-files`
   query, no file actions in orrery's defaults.
 - **Promoting projects into orrery** (registry, roots): its own item.
@@ -96,21 +97,20 @@ Affected surface (coarse; design fixes the exact set):
   the refresh timer.
 - `contrib/noctalia/picker/lib/*.luau`: pure helpers (row reading, request
   merge for the new fields), with `test/*_test.luau`.
-- `contrib/noctalia/picker/plugin.toml`: `capture_keys` for flag chords and
-  Escape if the panel must see it.
+- `contrib/noctalia/picker/plugin.toml`: `capture_keys` gains `ctrl+h` and
+  `ctrl+a` (DEC-437), in both panels.
 - `contrib/noctalia/README.md`: the kind's documentation.
 - `~/.config/orrery/projects.lisp`: the prototypes, moved (config, unshipped).
 
 Risks and unknowns:
 
-- Which chords flag keys may use is fixed by `capture_keys` at manifest time;
-  a request cannot add one. Design must pick a fixed set or a convention.
-- Whether noctalia delivers Escape to the panel (to pop the action list)
-  rather than closing it. Unverified.
+- Settled in design: flag chords are a fixed set (DEC-437); Escape cannot be
+  captured, so going back is Tab (DEC-434).
 - Fuzzy ranking over ~3,700 rows (this repo's files with `.doctrine`): the
   panel shows at most `MAX_ROWS` (80) but scores every item per keystroke.
   Speed unmeasured.
-- A refresh arriving while the action list is open, or mid-query.
+- Overlapping fetches: settled by tickets (DEC-440).
+- runAsync's 1 MiB output cap and 25 ms callback budget at file scale (notes).
 
 Verification intent:
 
