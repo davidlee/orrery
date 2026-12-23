@@ -1,0 +1,452 @@
+id    = 287
+slug  = "sl-049-audit-conformance"
+title = "SL-049 audit: conformance"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-049 against design.md sec-1..sec-8, plan.toml, the commitment ledger's variances (C-37, C-62), DEC-062/121/423/424/425/426/430/431/432 and SPEC-001. Read the full source and test diff of d0b9f53f..503eddbb and the ~/.config/river/init watcher diff; checked each sec-7 witness (U1, U2, R1-R7) exists and tests behaviour; ran slice conformance; dispositioned every autonomy-log line flagged for audit; re-ran just gate, integration and perturb on the tip before and after F-1's fix (all green; doctrine check gate green). 13 findings: 1 fix-now (fixed, 818db97b), 8 design-wrong (in the reconciliation brief), 1 follow-up (RSK-016), 2 tolerated, 1 aligned. No blocker.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-049"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Stale-socket check connects before it checks the owner (sec-5 step 2 before 3)"
+detail = """
+Expected (design sec-5 steps 2-3, flowchart; DEC-426 (2)): lstat shows a socket owned by the user, and only then a non-blocking connect is made. The flowchart's "lstat: socket, ours?" -> no -> leave it, with no connect.
+Observed: src/session/control.lisp, remove-stale-control-socket:
+  (and socket-p (stale-socket-p socket-p (sb-posix:stat-uid status) (sb-posix:getuid) (connect-outcome path)) ...)
+connect-outcome is an argument, so it is evaluated for every socket, whatever its owner. A socket owned by another uid is connected to, then left. The outcome (file left) is correct; the side effect (a connect to someone else's endpoint) is what the design ordered away.
+Impact: low. path-directory-problem already demands a 0700 directory owned by the user, so a foreign socket there needs root. The divergence is from the design's stated order, and the fix is local.
+Tests: only-a-refused-own-socket-is-stale tables the pure predicate; nothing pins that no connect happens for a foreign owner or a non-socket.
+"""
+disposition = "fix-now"
+response = """
+Fixed in the workspace (uncommitted at the time of writing; committed with the audit). stale-socket-p now takes CONNECT, a function of no arguments, and calls it only for a socket owned by the user; remove-stale-control-socket passes (lambda () (connect-outcome path)). The table test only-a-refused-own-socket-is-stale gains a second check per row: the connect is made exactly when the file is the user's own socket. Red first (5 failures: "socket T own T: connected NIL" and the refused row), then green; the-launcher-removes-only-a-stale-socket still green. Full gates re-run.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in the workspace (uncommitted at the time of writing; committed with the audit). stale-socket-p now takes CONNECT, a function of no arguments, and calls it only for a socket owned by the user; remove-stale-control-socket passes (lambda () (connect-outcome path)). The table test only-a-refused-own-socket-is-stale gains a second check per row: the connect is made exactly when the file is the user's own socket. Red first (5 failures: "socket T own T: connected NIL" and the refused row), then green; the-launcher-removes-only-a-stale-socket still green. Full gates re-run.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix committed 818db97b; gate, integration, perturb green after it."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "SIGTERM before main's unwind-protect still skips the cleanup (start-up window)"
+detail = """
+Expected (sec-4, DEC-425): SIGTERM ends the process through main's cleanup.
+Observed: src/session/main.lisp, main. Two windows remain in which a SIGTERM skips the cleanup (saver's last write, socket file removal):
+- from process start until install-process-exit: SBCL's default handler applies (the autonomy log records this as "as today");
+- between install-process-exit's enable-interrupt and entering (sb-sys:without-interrupts (unwind-protect ...)): handle-sigterm runs exit-process on main's thread with no unwind-protect yet established. A few forms wide.
+Both are start-up only. Pre-existing for the first; new but microscopic for the second. A socket file left this way is now removed at the next launch (IMP-082 fix).
+"""
+disposition = "tolerated"
+response = """
+Tolerated. Both windows are at start-up, before load-init-file. The first is SBCL's default handler, unchanged from before the slice and logged as such (PHASE-03). The second is between enable-interrupt and entering without-interrupts: two forms. Closing it means installing the handler inside without-interrupts, which helps only a SIGTERM arriving in those microseconds. Cost of a hit: no final saver write (nothing has changed since the restore) and a socket file left, which the launcher now removes at the next start (IMP-082 fix). Not worth a change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. Both windows are at start-up, before load-init-file. The first is SBCL's default handler, unchanged from before the slice and logged as such (PHASE-03). The second is between enable-interrupt and entering without-interrupts: two forms. Closing it means installing the handler inside without-interrupts, which helps only a SIGTERM arriving in those microseconds. Cost of a hit: no final saver write (nothing has changed since the restore) and a socket file left, which the launcher now removes at the next start (IMP-082 fix). Not worth a change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Shutdown claim placement and without-interrupts differ from sec-4 and DEC-425 (3)"
+detail = """
+Expected:
+- design sec-4: "main's natural path takes the same claim after its join returns and before its cleanup begins";
+- DEC-425 (3): "enable-interrupt :ignore, not without-interrupts" (the rejected alternative: without-interrupts around the cleanup also defers SIGINT and interrupts aimed at main).
+Observed (src/session/main.lisp, main): the body and cleanup run inside sb-sys:without-interrupts; the body is re-enabled with with-local-interrupts; the cleanup's first two forms are (claim-shutdown) and (ignore-sigterm), deferred-interrupt protected, and the waits run under with-local-interrupts again. So the claim is taken as the cleanup's first step, and only the transition (claim + ignore) defers interrupts. This is commitment-ledger C-37's variance (RV-286 F-4).
+Assessment: the code is right and closes the window the design's wording leaves (an interrupt between join's return and the claim). DEC-425's intent holds: SIGTERM is ignored by enable-interrupt :ignore, and without-interrupts covers two forms, not the cleanup's waits. The canon text is what is wrong.
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. The code is right; canon is behind it. Reconciliation brief: design sec-4 (direct edit), "takes the same claim after its join returns and before its cleanup begins" -> "takes the claim as the cleanup's first step; main's body and cleanup run under without-interrupts, re-enabled for the body and the waits, so the transition (claim, ignore) cannot be interrupted"; DEC-425 (3) (REV): enable-interrupt :ignore stays the mechanism that ignores SIGTERM; without-interrupts guards only the transition into the cleanup, not its waits.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. The code is right; canon is behind it. Reconciliation brief: design sec-4 (direct edit), "takes the same claim after its join returns and before its cleanup begins" -> "takes the claim as the cleanup's first step; main's body and cleanup run under without-interrupts, re-enabled for the body and the waits, so the transition (claim, ignore) cannot be interrupted"; DEC-425 (3) (REV): enable-interrupt :ignore stays the mechanism that ignores SIGTERM; without-interrupts guards only the transition into the cleanup, not its waits.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "DEC-423 does not name the :exiting answer, and its worst case omits a started call"
+detail = """
+Expected: DEC-423 states stop's answers as implemented.
+Observed: DEC-423 choice (2) lists :stopped, :last-resort, NIL; its DEC-430 amendment says ":last-resort does not arise: under main the process exits". The code (src/session/session.lisp, stop / stranded-stop) and design sec-2 answer :exiting under main. DEC-423 never names :exiting.
+Also: the proportion amendment says "the worst case is :timeout". call-in-wm waits up to :timeout for the call to start, and a started call is waited for (DEC-121 (3)), so the worst case is :timeout plus end-session's run time (it sets one slot). Notes § Governing deltas records this observation.
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-423 (REV) gains :exiting as the answer under main (DEC-430), and its worst-case sentence becomes ":timeout, plus the run time of an end-session call that has started (it sets one slot)".
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-423 (REV) gains :exiting as the answer under main (DEC-430), and its worst-case sentence becomes ":timeout, plus the run time of an end-session call that has started (it sets one slot)".
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "DEC-432 (2) and design sec-6 rely on a pid that bash does not keep (C-62)"
+detail = """
+Expected (DEC-432 (2); design sec-6): the watcher "kills the noctalia it started (by recorded pid)"; "The pid stays the child's until it is reaped, so the watcher never signals another process."
+Observed (~/.config/river/init vs init.pre-sl-049): the shell reaps an exited background child before wait, so the pid alone does not prove ownership. The watcher signals only while /proc/PID/comm is noctalia or .noctalia-wrapp (PHASE-05 log), and its comment says why. This is commitment-ledger C-62's variance (RV-286 F-7). Residue: a reused pid that is another noctalia.
+The watcher otherwise matches DEC-432 (2): offset taken before the fork, tail -c +offset -F --pid=$$, restart on each ready line, kill at end of input. VA-1 (PHASE-05) exercised it with a fake noctalia. The live check is the user's (ISS-059).
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-432 (2) (REV) and design sec-6 (direct edit): the watcher signals its recorded pid only while /proc/PID/comm is noctalia's (noctalia or .noctalia-wrapp); a reused pid that is another noctalia is accepted residue. Drop sec-6's "the pid stays the child's until it is reaped".
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-432 (2) (REV) and design sec-6 (direct edit): the watcher signals its recorded pid only while /proc/PID/comm is noctalia's (noctalia or .noctalia-wrapp); a reused pid that is another noctalia is accepted residue. Drop sec-6's "the pid stays the child's until it is reaped".
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "SPEC-001 describes the old stop, SIGTERM and ready line"
+detail = """
+Expected: SPEC-001 (orrery WM process) states the shipped behaviour.
+Observed (doctrine show SPEC-001):
+- § Shutdown: "stop also waits for the WM thread, up to a separate join timeout"; "On the join-timeout path, stop can clear *wm* while the old WM thread is still active (RSK-009)"; "A second SIGTERM during this cleanup can cut it short (ISS-043)". The code has one deadline, the answers NIL/:stopped/:exiting/still-running, *wm* cleared only by tear-down, the stranded-stop exit under main, and SIGTERM ignored from the handler and the cleanup's start with one shutdown claim.
+- § Startup: main prints "orrery: managing" after start; now it is printed only once river answers the first sync, and only when not finished, not stopping, layer shell bound (DEC-432 (1)).
+- § Control interface: "orrery never removes a file it finds at the path" needs the launcher carve-out (DEC-426).
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: SPEC-001 (REV) § Shutdown, § Startup, § Control interface, as the finding lists and notes § Governing deltas spells out.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: SPEC-001 (REV) § Shutdown, § Startup, § Control interface, as the finding lists and notes § Governing deltas spells out.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "DEC-062 lacks the last-resort clause"
+detail = """
+Expected: DEC-062 ("every stop takes two manage sequences") admits the path the slice adds.
+Observed: under main, a stop that outlives its deadline ends the process (DEC-430), skipping the first phase: no eat cancel, no mode exits (design sec-4 "On the last-resort path"; DEC-430 consequences). DEC-062 still says every stop is two-phase.
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-062 (REV) gains the last-resort clause: under main, a stop that outlives its deadline ends the process (DEC-430), skipping the first phase, so river may eat one key across the restart.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-062 (REV) gains the last-resort clause: under main, a stop that outlives its deadline ends the process (DEC-430), skipping the first phase, so river may eat one key across the restart.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "DEC-121 (5) lacks the launcher-only stale-socket carve-out"
+detail = """
+Expected: DEC-121 states the socket rules as shipped.
+Observed: DEC-121 (5) "orrery never removes a file it finds at the path", and its 2026-12-06 amendment rejects the connect probe. scripts/session.lisp now calls remove-stale-control-socket before main (DEC-426 (1), (2)). orrery's own start still never removes a file, so (5) holds for start-control-socket; the carve-out and DEC-426 (4)'s residual (a manual second launcher in a live orrery's bind-to-listen moment) are not recorded on DEC-121.
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-121 (REV) amendment: point 5 holds for orrery's own start; the launcher alone removes a stale socket (DEC-426 (1), (2)); residual DEC-426 (4).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: DEC-121 (REV) amendment: point 5 holds for orrery's own start; the launcher alone removes a stale socket (DEC-426 (1), (2)); residual DEC-426 (4).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = """IMP-082's premise "the launcher runs once" is false"""
+detail = """
+Expected: IMP-082's body matches what the fix relies on.
+Observed: IMP-082 says "For the launcher, which runs once at session start, the residual may be acceptable". The init loop runs the launcher on every restart, serially (research F9); DEC-426 (5) corrects the premise to "the init loop is serial".
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: IMP-082's body: "the launcher runs once at session start" -> "the init loop is serial" (DEC-426 (5)). A backlog body edit, made at reconcile beside the item's resolution at close.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: IMP-082's body: "the launcher runs once at session start" -> "the init loop is serial" (DEC-426 (5)). A backlog body edit, made at reconcile beside the item's resolution at close.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Selector registry and design sec-8 do not match the delivered paths"
+detail = """
+Expected: slice conformance reports no undeclared or undelivered paths, and sec-8 mirrors the selectors.
+Observed (doctrine slice conformance 049):
+- undeclared: orrery.asd, src/model/stop.lisp, t/stop.lisp (U1's home: sec-8 left "src/model/ (a stop-decision function, placed by the plan)"), t/layer-shell.lisp (ready-p table), t/layers.lisp (facade export), t/restore.lisp, t/seat.lisp (tests rewritten to sec-3).
+- undelivered: src/model/mailbox.lisp and t/mailbox.lisp (the post-to-manage docstring lives in src/session/session.lisp; PHASE-01 autonomy log), t/session.lisp (no test there).
+All are explained: none is scope creep. The registry and sec-8 are stale.
+"""
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: selector registry (load-bearing): doctrine slice selector add 049 (design-target) orrery.asd, src/model/stop.lisp, t/stop.lisp, t/layer-shell.lisp, t/layers.lisp, t/restore.lisp, t/seat.lisp; doctrine slice selector rm 049 src/model/mailbox.lisp t/mailbox.lisp t/session.lisp. Mirror in design sec-8's table: the post-to-manage docstring row moves to src/session/session.lisp; the stop-decision row names src/model/stop.lisp and t/stop.lisp; the test row drops t/session.lisp and t/mailbox.lisp and names the rewritten t/restore.lisp, t/seat.lisp, t/layer-shell.lisp.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: selector registry (load-bearing): doctrine slice selector add 049 design-target for orrery.asd, src/model/stop.lisp, t/stop.lisp, t/layer-shell.lisp, t/layers.lisp, t/restore.lisp, t/seat.lisp; doctrine slice selector rm 049 src/model/mailbox.lisp t/session.lisp. (t/mailbox.lisp is not a selector of its own; it came through t/fixtures or design text, check with selector list.) Mirror in design sec-8's table: the post-to-manage docstring row moves to src/session/session.lisp, the stop decision row names src/model/stop.lisp and t/stop.lisp.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "t/mailbox.lisp is a selector of its own (selector list row 16); the brief entry drops the guess."
+disposition = "design-wrong"
+response = """
+design-wrong. Reconciliation brief: selector registry (load-bearing): doctrine slice selector add 049 (design-target) orrery.asd, src/model/stop.lisp, t/stop.lisp, t/layer-shell.lisp, t/layers.lisp, t/restore.lisp, t/seat.lisp; doctrine slice selector rm 049 src/model/mailbox.lisp t/mailbox.lisp t/session.lisp. Mirror in design sec-8's table: the post-to-manage docstring row moves to src/session/session.lisp; the stop-decision row names src/model/stop.lisp and t/stop.lisp; the test row drops t/session.lisp and t/mailbox.lisp and names the rewritten t/restore.lisp, t/seat.lisp, t/layer-shell.lisp.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "The ready line shares an unlocked stream with other threads"
+detail = """
+Expected (DEC-432): the watcher can rely on the "orrery: managing" line.
+Observed: announce-managing (src/session/main.lisp) writes the line from the WM thread to main's *error-output*. main's thread loads the init file in the same moment (load-init-file follows start-control-socket), and other threads (control socket reports, WM warnings) write the same stream. SBCL fd-streams take no lock, so a concurrent write can interleave characters and garble the line; the watcher's case '^orrery: managing'* then misses it, and noctalia is not restarted for that start (an ISS-059 recurrence).
+Pre-existing pattern: every session-log line is written this way; the slice makes one of them load-bearing. Probability low (the writes must overlap).
+"""
+disposition = "follow-up"
+response = """
+follow-up: RSK-016 (likelihood low, impact medium). The fix belongs to every session-log line, not just this one, so it is outside SL-049. Not a governance item.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+follow-up: RSK-016 (likelihood low, impact medium). The fix belongs to every session-log line, not just this one, so it is outside SL-049. Not a governance item.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "Red evidence deviates from strict TDD in three phases"
+detail = """
+Expected: each VT shown red by a failing assertion before the code.
+Observed (notes § Autonomy log): PHASE-02 VT-1/VT-2 red was the old stop crashing the image (ISS-020's hazard itself); PHASE-03 VT-1's hook-NIL negative control exists only as the red run on old main; PHASE-05's worker wrote code first and reached red by reverting.
+"""
+disposition = "tolerated"
+response = """
+Tolerated. Each VT was shown to fail against the code before the change and pass after it, which is what red is for: PHASE-02's crash is ISS-020's hazard itself (still-running did not exist to assert on); PHASE-03's hook-NIL control is pinned standing by R2 (PHASE-02, a-stop-that-cannot-finish-says-so); PHASE-05's revert-to-red is a valid demonstration that the tests discriminate. All three are logged in notes. No test change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. Each VT was shown to fail against the code before the change and pass after it, which is what red is for: PHASE-02's crash is ISS-020's hazard itself (still-running did not exist to assert on); PHASE-03's hook-NIL control is pinned standing by R2 (PHASE-02, a-stop-that-cannot-finish-says-so); PHASE-05's revert-to-red is a valid demonstration that the tests discriminate. All three are logged in notes. No test change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "Autonomy-log lines flagged for audit"
+detail = """
+Checked each flagged line against code and design:
+- PHASE-01: four tests rewritten to sec-3 (t/restore.lisp no-request-after-the-stop-is-sent, a-focus-not-yet-sent-is-not-published, an-edit-posted-once-the-stop-is-leaving-is-not-run; t/seat.lisp stopping-sequence-sends-only-stop). Each now asserts the new behaviour (nothing runs in a :leaving/:stopped sequence, the queue is left intact) and keeps its negative control (no request after stop; only stop reaches river).
+- PHASE-01: the :on-stranded guard (unless (eq phase :stopped)) removed: the drain now runs only in NIL/:requested sequences (wm.lisp manage), so it was dead.
+- PHASE-01: post-to-manage docstring in session.lisp (see the selector finding).
+- PHASE-02: docs/session.md documented :exiting before PHASE-03 set the hook; PHASE-03 landed before promotion, so no shipped state was wrong.
+- PHASE-03: *main-wm*, *main-thread*, *shutdown-claimed* are main's own, written once on main's thread; not REQ-027 data.
+- PHASE-04: one lstat for facts and identity, then file-identity before unlink: stronger than sec-5's wording.
+- PHASE-05: wm-on-ready slot instead of an argument through make-wm-thread: written at creation, read on the WM thread, like on-restore-failed.
+- PHASE-06: delta list widened to SPEC-001 § Startup and § Control interface: covered by the SPEC-001 finding.
+"""
+disposition = "aligned"
+response = """
+aligned. Each flagged decision was checked against the code: none departs from the design's intent. The two that alter canon are carried by F-3 (claim placement) and F-10 (docstring placement).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+aligned. Each flagged decision was checked against the code: none departs from the design's intent. The two that alter canon are carried by F-3 (claim placement) and F-10 (docstring placement).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
