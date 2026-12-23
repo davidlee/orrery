@@ -58,3 +58,17 @@ Corrects "Seen" above: noctalia *did* create a new bar and wallpaper, at
 This evidence stands in for a reproduction (user agreed, SL-049 inq-6). Fix:
 `~/.config/river/init` restarts noctalia after every "orrery: managing"
 (DEC-427), verified live by the user.
+
+## Live check outstanding (2026-12-23, SL-049 PHASE-06/EX-3)
+
+The fix is in place but not yet checked live. It is the user's check.
+
+- Prerequisite: promote SL-049, then start a new river session. The
+  watcher in `~/.config/river/init` (DEC-432 (2), edited in SL-049
+  PHASE-05; original at `~/.config/river/init.pre-sl-049`) takes effect
+  only at a river start. It follows "orrery: managing", which orrery now
+  prints only after river processed its binds (DEC-432 (1)).
+- Check: a first start and several restarts each leave exactly one
+  noctalia owned by the watcher, and after orrery quits the bar and
+  wallpaper come back (DEC-427; RV-286 F-8).
+- Until then this item stays open.

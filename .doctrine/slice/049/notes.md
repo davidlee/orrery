@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · plan drafted and reviewed (RV-285, RV-286) · 5f1ba04b
+fresh-as-of: 2026-12-23 · implementation run, PHASE-01..06 · b5ff7eb1 + PHASE-06 commit
 
 ### Produced
 - SL-049 scope — RFC-009 theme A1 cut to five items by the user (commit 21f860f1); objectives aligned to the decisions in review
@@ -14,11 +14,11 @@ fresh-as-of: 2026-12-23 · plan drafted and reviewed (RV-285, RV-286) · 5f1ba04
 - SL-049 design — `.doctrine/slice/049/design.md`, locked (run dr-01a29e75, rev 51)
 - DEC-423, DEC-424, DEC-425, DEC-426, DEC-427 (amended), DEC-430, DEC-431, DEC-432 — accepted, shape SL-049
 - DEC-422, DEC-428, DEC-429 — superseded by DEC-430 / DEC-431 (proportion review)
-- RV-284 — design review, F-1..F-5 fixed and verified, concluded
-- ISS-072 — filed; in and back out of scope (DEC-431)
-- ISS-059 — cause evidenced on the item
+- RV-284 — design review, concluded; RV-285, RV-286 — plan reviews, concluded
 - SL-049 plan — `plan.toml` (PHASE-01..06), `plan.md`, `commitment-ledger.toml` (C-01..C-87; variances on C-37, C-62)
-- RV-285 (plan: commitments) — concluded empty by the user's choice; RV-286 (plan: sequencing, raised by orrery.77) — F-1..F-9 disposed fix-now, awaiting verify
+- Code — PHASE-01 d5aaa9d4, PHASE-02 b9c94692, PHASE-03 eb3719db, PHASE-04 840258be, PHASE-05 98ca944f
+- `~/.config/river/init` watcher (DEC-432 (2)); original at `~/.config/river/init.pre-sl-049`; not in the repo
+- CHR-053, CHR-054 — filed, out of scope
 
 ### Learned
 - SL-049 research C5 — ISS-059's cause: a surface created in the restart gap; river keeps mapped surfaces on WM disconnect
@@ -27,11 +27,15 @@ fresh-as-of: 2026-12-23 · plan drafted and reviewed (RV-285, RV-286) · 5f1ba04
 - DEC-428 context — `wl_display.sync` from a non-WM thread races the binding's unsynchronised proxy table (`vendor/cl-wayland-client/core.lisp:32`)
 - mem.fact.orrery.layer-shell-startup-race — corrected (river keeps mapped surfaces on disconnect)
 - mem.fact.river.stop-inert-seats — `stop` makes every seat inert before the sequence finishes
+- PHASE-01 run — a hand-run sbcl inherits CL_SOURCE_REGISTRY from the main checkout; `just` recipes set the workspace's
+- PHASE-03 run — an unhandled error in a fixture thread exits 1 under the disabled debugger, so a red run can pass by accident
+- PHASE-05 log — noctalia's comm is `noctalia` or `.noctalia-wrapp` (nixpkgs wrapper)
 
 ### Open
-- RV-286 raiser verify round (orrery.77)
-- Reconcile deltas — DEC-062 last-resort clause, DEC-121 launcher carve-out, SPEC-001 § Shutdown, IMP-082 premise, DEC-423 (4) check, docs/control-socket.md:512; plus design sec-6's pid premise (RV-286 F-7, C-62 variance) and the claim placement (RV-286 F-4, C-37 variance)
-- ISS-059 live check by the user after promotion (PHASE-06/EX-3)
+- Reconcile deltas — § Governing deltas for reconcile (this file)
+- Autonomy-log lines flagged for audit — listed in that section
+- ISS-059 live check by the user after promotion (PHASE-06/EX-3; recorded on ISS-059)
+- CHR-053, CHR-054; friction: no single-test `just` recipe (observation, PHASE-02)
 
 ## Scoping observations (2026-12-23, read in code at 21f860f1)
 
@@ -128,6 +132,30 @@ plan by design; the plan's own review covers them.
 - PHASE-05 · added U-level table `ready-only-when-managing-with-layer-shell` (t/layer-shell.lisp, 16 rows over finished × stopping × layer shell) for `ready-p`, beyond the plan's VT-1/VT-2 · VT-2 covers only the refused branch end to end (STD-005) · decided
 - PHASE-05 · VT-2 also asserts the second process logged "refused window management", and bounds its exit wait · without it, a second process that never connected would pass "no ready line" · decided
 - PHASE-05 · EX-3: edited `~/.config/river/init` (outside the repo, not committed); original kept at `~/.config/river/init.pre-sl-049`. The comm check accepts `noctalia` and `.noctalia-wrapp`: the nixpkgs wrapper is a bash script (comm `noctalia`) that execs `.noctalia-wrapped` (comm truncated to 15 chars); noctalia's stdin is /dev/null, not the watcher's pipe. Not restarted, not loaded live; the live check is the user's after promotion (PHASE-06) · planned change; comm values observed on the running noctalia · decided
+- PHASE-06 · unit time: no test change; 10.5 s on two fresh gate runs, as at baseline, so PHASE-05's 15.6 s was a one-off · no regression to fix · decided
+- PHASE-06 · ISS-059 and IMP-082 set `started`, not resolved; ISS-059's body records the live check as outstanding · resolution is close's, after audit and the user's check · decided
+- PHASE-06 · delta list adds SPEC-001's § Startup ready line and § Control interface socket line, and names ISS-043, RSK-009, ISS-020 as possibly resolved · beyond sec-8's list; audit judges · decided (flag for audit)
+
+## Governing deltas for reconcile (PHASE-06/EX-2, 2026-12-23)
+<!-- what reconcile owes; this list does not edit governance -->
+Checked against design sec-8 ("Normative deltas, settled at reconcile") and the ledger variances.
+
+- **DEC-062**, choice ("Every stop takes two manage sequences"): add a last-resort clause. Under `main`, a stop that outlives its deadline ends the process (DEC-430); that exit skips the first phase, so no eat cancel and no mode exits.
+- **DEC-121**, choice (5) ("orrery never removes a file it finds at the path") and the stale-socket amendments: add the launcher-only carve-out (DEC-426 (1), (2)) and its residual (DEC-426 (4): a second launcher for the same display can unlink a live socket in its bind-to-listen moment; only a manual launch can, since the init loop is serial).
+- **SPEC-001 § Startup and shutdown / § Shutdown**:
+  - "When called from another thread, `stop` also waits for the WM thread, up to a separate join timeout" and "On the join-timeout path, `stop` can clear `*wm*` while the old WM thread is still active (RSK-009)": replace with one deadline, the answers (NIL, `:stopped`, `:exiting`; else a log line and `still-running`), and `*wm*` cleared only by tear-down (DEC-423, DEC-430).
+  - Add the last resort: under `main`, a stranded stop exits the process through main's cleanup (DEC-430; `*stranded-stop-hook*`).
+  - "A second SIGTERM during this cleanup can cut it short (ISS-043)": replace with SIGTERM ignored from the cleanup's first step, one shutdown claim shared by SIGTERM and the natural path (DEC-430, C-37).
+  - § Startup's `main` paragraph: the ready line "orrery: managing" is printed only once river processed this instance's binds, not finished, not stopping, layer shell bound (DEC-432 (1)).
+  - § Control interface, line "orrery never removes a file it finds at the path": the launcher carve-out, as DEC-121 above.
+- **IMP-082** body ("For the launcher, which runs once at session start, the residual may be acceptable"): the premise becomes "the init loop is serial" (DEC-426 (5); research F9: the launcher runs on every restart).
+- **DEC-423 (4)**: checked as recorded. `stop` (src/session/session.lisp, `stop`) takes one `deadline-after timeout`; `call-in-wm` waits up to `timeout` for the call to start and the join gets what is left. Observation: a started `end-session` call is waited for (DEC-121 (3)), so the worst case is `timeout` plus that call's run time.
+- **DEC-432 (2)** ("kills the noctalia it started (by recorded pid)") and design sec-6's pid premise ("The pid stays the child's until it is reaped"): false under bash (C-62 variance, RV-286 F-7). The watcher kills only while `/proc/PID/comm` is noctalia's (`noctalia` or `.noctalia-wrapp`, PHASE-05 log); a reused pid that is another noctalia is the accepted residue.
+- **Design sec-4 claim placement** (C-37 variances, RV-286 F-4): the claim is taken at the cleanup's first step, and the transition is interrupt-protected; the design text says "after its join returns and before its cleanup begins".
+- **docs/control-socket.md**: design sec-8 cites `:512`; it held no SIGTERM caveat at this base. The `stopping` row (now `:519`) gained the sentence. Line drift only.
+- **ADR-002, REQ-027**: unchanged (no new shared datum, no new path into the WM thread). Main's own records `*shutdown-claimed*`, `*main-thread*`, `*main-wm*` are not REQ-027 data (PHASE-03 VA-1).
+- **Possibly resolved by the slice, for audit to judge**: ISS-043 (second SIGTERM cuts the cleanup), RSK-009 (`stop` clears `*wm*` under a live thread), ISS-020, IMP-082, ISS-059 (pending the live check).
+- **Autonomy-log lines flagged for audit**: PHASE-01 (4-5 tests rewritten to sec-3; `post-to-manage` docstring placement; dead `:on-stranded` guard removed), PHASE-02 (docs/session.md `:exiting`; VT-1/VT-2 red as a crash), PHASE-03 (`*main-wm*`; VT-1 hook-NIL control as a red run only), PHASE-04 (one lstat plus `file-identity` re-read), PHASE-05 (`wm-on-ready` slot).
 
 ## PHASE-01 run (2026-12-23)
 - Worker: capsule-worker (Sonnet), 2 rounds. Round 1 stopped on 4 unit tests pinning the old drain-in-:leaving/:stopped behaviour (sheet STOP rule); ruled and re-briefed. VT-1 shown red against a NIL stub; VT-2 red on old code ("the WM thread is still alive"), green after.
@@ -159,3 +187,10 @@ plan by design; the plan's own review covers them.
 - Gate (orchestrator run): `just gate` 30122 checks 0 failed, lint 0 warnings (unit 15.6 s, advisory); `just integration` 215 tests, 1594 checks, 0 failed (15.3 s, fresh nix develop).
 - VA-1 (orchestrator, scratch run at the session scratchpad with a fake noctalia that logs start/TERM and can exit early): a line before the offset started nothing; each ready line restarted it (start A; term A, start B); one child alive at a time; B exited early and, at the next line, `/proc/B/comm` was read and no kill sent (sh -x trace), C started; at the harness's exit tail ended (--pid) and C got TERM. `sh -n`, `bash -n`, shellcheck clean.
 - Consumers of the old print: none in t/, scripts/, docs/; the river init's watcher is the only reader.
+
+## PHASE-06 run (2026-12-23)
+- No worker: gates, delta list and records by the orchestrator.
+- `just gate` twice, fresh nix develop: 30123 / 30124 checks, 0 failed, lint 0 warnings; unit 10.5 s both runs (advisory 5 s budget, as at baseline).
+- `just integration`: 215 tests, 1594 checks, 0 failed, 15.1 s. Then `just perturb` (POL-002): `all: pass`.
+- Unit time: PHASE-05's 15.6 s did not recur (10.5 s twice); a one-off, likely host load. No test change.
+- EX-3: ISS-059 records the live check as outstanding, with its prerequisite; ISS-059 and IMP-082 set to `started`. The check itself is the user's.
