@@ -1893,6 +1893,32 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (is (null (seat-shell-interaction seat)) "the press stayed recorded")
     (is (null (focus-sent wm)) "the press was acted on twice")))
 
+(test a-press-on-chrome-that-fails-is-undone-and-consumed-and-others-still-run
+  ;; PHASE-05 EX-1: each press is one unit, the interaction taken outside it. The
+  ;; failed press is reported once and rolled back, and is not acted on again; the
+  ;; other seat's interaction is consumed all the same.
+  (let* ((wm (click-wm))                        ; a b c, focused on c
+         (seat (first (wm-seats wm)))
+         (other (make-seat :other))
+         (cell (presented-cell wm))
+         (a (window-in wm 'a)))
+    (setf (wm-seats wm) (list seat other))
+    (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
+    (setf (seat-shell-interaction seat) :strip-role
+          (seat-shell-interaction other) :strip-role)
+    (let (fault)
+      (let ((texts (reported-text
+                    (lambda ()
+                      (setf fault (with-fault ('click-focus :witness (lambda () (focus-name wm)))
+                                    (run-command wm #'act-on-presses wm)))))))
+        (is-fault-sound fault)
+        (is (= 1 (length texts)) "expected one report, got ~S" texts))
+      (is (eq 'c (focus-name wm)) "the failed press's focus stayed")
+      (is (and (null (seat-shell-interaction seat)) (null (seat-shell-interaction other)))
+          "an interaction was left to run again")
+      (run-command wm #'act-on-presses wm)
+      (is (eq 'c (focus-name wm)) "the failed press ran again"))))
+
 (test a-press-on-a-floats-title-focuses-the-float-while-the-cell-holds-it
   (let* ((windows (windows-by-name 'a 'f))
          (wm (make-test-wm :tree (sublis windows '(share-h () a))

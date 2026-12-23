@@ -829,3 +829,52 @@ of a probe thunk and runs it where production code would."
         (arriving-window wm "claimed")
         (adopt-windows wm))))
    "ADOPT-WINDOWS opened no scope"))
+
+;;; What a unit does not undo, and where it does not open (DEC-441, DEC-287)
+
+(test a-subscriber-added-in-a-failed-unit-stays-registered
+  ;; The subscriber list is no owned state: a socket subscription whose call is
+  ;; put back leaves its subscriber to its own lifecycle (SUBSCRIBE closes the
+  ;; queue; the next publish removes a closed subscriber).
+  (let ((wm (scope-fixture))
+        (subscriber (lambda (&rest arguments) (declare (ignore arguments)) nil)))
+    (let ((*wm* wm))
+      (contained-reports
+       (lambda ()
+         (call-unit "a subscription"
+                    (lambda ()
+                      (add-state-subscriber wm subscriber)
+                      (error "orrery test: the unit fails after the add"))))))
+    (is (member subscriber (wm-state-subscribers wm) :test #'eq)
+        "the rollback removed the subscriber")))
+
+(test a-call-in-wm-on-the-wm-thread-joins-the-open-unit
+  ;; A same-thread call-in-wm opens no second scope: its write is put back with the
+  ;; outer unit's, and the image is read once.
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm)
+          (images 0))
+      (setf (wm-thread wm) sb-thread:*current-thread*)
+      (call-with-definitions
+       (list (cons 'wm-image (lambda (old wm) (incf images) (funcall old wm))))
+       (lambda ()
+         (contained-reports
+          (lambda ()
+            (call-unit "outer" (lambda ()
+                                 (call-in-wm write)
+                                 (error "orrery test: the outer unit fails"))))))
+       :wrapping t)
+      (is (= 1 images) "the joined call read an image of its own")
+      (is (null (first (context-names wm))) "the joined call's write was not put back"))))
+
+(test a-call-in-wm-with-no-wm-running-opens-no-scope-and-acts-at-once
+  ;; Off the WM thread there is no unit: the function runs here and a deferred
+  ;; action runs where it is deferred, not at a commit.
+  (let ((log '()))
+    (let ((*wm* nil))
+      (call-in-wm-if-running
+       (lambda ()
+         (push *scope* log)
+         (at-commit "an action" (lambda () (push :action log)))
+         (push :body log))))
+    (is (equal '(:body :action nil) log) "the order was ~S" log)))

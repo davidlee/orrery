@@ -38,6 +38,78 @@ run as one unit, with SIGNALS making requests fail as REQUESTS-SENT takes them."
       ;; the :ending slot clears with the next sequence, which then starts a drag
       (is (drag-p (grabbed wm seat)) "a later grab started no drag"))))
 
+;;; A release is one unit; its op_end is not part of it (DEC-441)
+
+(defun carried-over-bs-right ()
+  "A WM, and the seat that carries a over b's right third, ready to drop in the next
+sequence: (values WM SEAT). Run under WITH-DRAG-SESSION."
+  (let* ((wm (grab-ready-wm))
+         (seat (first (wm-seats wm))))
+    (setf (seat-pointer-position seat) '(100 . 300))
+    (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+    (moved-sent wm seat *over-b*)
+    (is-proposal (drag-proposal (seat-drag seat)) :beside (window-in wm 'b) :right
+                 (window-in wm 'b))
+    (values wm seat)))
+
+(test a-drop-that-fails-is-undone-and-reported-once-and-the-drag-still-ends
+  ;; PHASE-05 EX-1, VT-3: the drop edit is one unit and END-DRAG its cleanup, outside
+  ;; it, so the failure leaves the cells as they were, op_end goes out once and the
+  ;; seat's slot is :ending. The same release without the fault drops (control).
+  (with-drag-session
+    (multiple-value-bind (wm seat) (carried-over-bs-right)
+      (let ((before (proxy-form wm))
+            (sent nil))
+        (let ((fault (with-fault ('orrery.wm::store-drop :witness (lambda () (proxy-form wm)))
+                       (setf sent (manage-after-posting wm (lambda () (drag-finish seat)))))))
+          (is-fault-sound fault))
+        (is (equal before (proxy-form wm)) "the failed drop's edit stayed")
+        (is (= 1 (length (contained-in sent))) "reported ~S" (contained-in sent))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))
+    (multiple-value-bind (wm seat) (carried-over-bs-right)
+      (let ((before (proxy-form wm))
+            (sent (manage-after-posting wm (lambda () (drag-finish seat)))))
+        (is (not (equal before (proxy-form wm))) "control: the drop did not apply")
+        (is (null (contained-in sent)))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))))))
+
+(test a-command-that-starts-a-drag-and-fails-leaves-no-drag-and-sends-no-op-start
+  ;; PHASE-05 EX-1, VT-3: a press runs its target as one unit, so a command that
+  ;; starts a drag and then fails undoes the start, and its deferred op_start is
+  ;; dropped. A later press starts a drag normally.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm))))
+      (flet ((press-sent (command)
+               (let ((*root-keymap* (test-keymap "MouseRight" command)))
+                 (manage-after-posting wm (orrery.wm::press-work wm seat *grab-button*)))))
+        (let ((sent (press-sent (lambda () (drag-resize) (error "orrery test: start, then fail")))))
+          (is (= 1 (length (contained-in sent))) "reported ~S" (contained-in sent))
+          (is (null (seat-drag seat)) "the failed press left a drag: ~S" (seat-drag seat))
+          (is (null (calls-named :op-start-pointer sent)) "an op_start went out: ~S" sent))
+        (let ((sent (press-sent #'drag-resize)))
+          (is (drag-p (seat-drag seat)) "a later press started no drag")
+          (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent))))))))
+
+(test a-river-thunk-that-is-no-unit-and-fails-costs-only-its-message
+  ;; PHASE-05 EX-2: a step that signals is reported once and stays as far as it
+  ;; got (no unit puts it back); the next message of the sequence still runs.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (later nil))
+      (is (drag-p (grabbed wm seat)))
+      (let (sent)
+        (let ((fault (with-fault ('orrery.wm::drag-step-live :at :before)
+                       (setf sent (manage-after-posting wm
+                                                        (lambda () (drag-step seat 100 0))
+                                                        (lambda () (setf later t)))))))
+          (is (eql 1 (fault-fired fault)) "fixture: the step did not fail"))
+        (is (= 1 (length (contained-in sent))) "reported ~S" (contained-in sent))
+        (is-true later "the next message did not run")
+        (is (drag-p (seat-drag seat)) "the failed step ended the drag")))))
+
 ;;; Start guards
 
 (test a-button-press-over-a-tile-starts-a-resize-drag

@@ -496,6 +496,26 @@ has closed (WINDOW-CLOSED-P)."
             (append (proposal-windows proposal)
                     (and resolved (item-windows resolved))))))
 
+(defun release-drag-edits (seat drag instant)
+  "The edits SEAT's DRAG makes on its release at INSTANT: the click, or the drop
+or box write, as DRAG-FINISH describes. Run as one unit."
+  (when (and instant (click-of-drag-p drag))
+    (finish-click *wm* seat instant))
+  (when (drag-past-threshold-p drag)
+    (let ((proposal (drag-proposal drag))
+          (cell (drag-cell drag)))
+      (cond
+        ((null proposal))
+        ((eq :box (proposal-operation proposal))
+         (when (and (not (multiple-value-call #'placing-p (held-drag seat)))
+                    (drag-live-in-p *wm* drag))
+           (write-carried-box *wm* seat drag)))
+        ((and (display-as-rendered-p *wm*)
+              (cell-plan-current-p *wm* cell)
+              (drag-live-in-p *wm* drag)
+              (release-windows-open-p drag proposal))
+         (store-drop *wm* (drop-edits *wm* drag proposal)))))))
+
 (defun drag-finish (seat &optional instant)
   "Finish SEAT's drag on river's op_release, which arrived at INSTANT: a running
 drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
@@ -505,28 +525,15 @@ it is still the live box and live; a placing proposal stores its DROP-EDITS (STO
 release guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
 DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
 ITEM's current windows). A drop leaves the focus and selection where they were.
-Every path retires the seat's recorded chrome press and ends the drag, sending
-op_end."
+The click and drop edit are one CALL-UNIT; every path retires the seat's
+recorded chrome press and ends the drag, sending op_end, outside the unit and
+whether or not it failed."
   (setf (seat-chrome-press seat) nil)
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
-      (when (and instant (click-of-drag-p drag))
-        (finish-click *wm* seat instant))
-      (when (drag-past-threshold-p drag)
-        (let ((proposal (drag-proposal drag))
-              (cell (drag-cell drag)))
-          (cond
-            ((null proposal))
-            ((eq :box (proposal-operation proposal))
-             (when (and (not (multiple-value-call #'placing-p (held-drag seat)))
-                        (drag-live-in-p *wm* drag))
-               (write-carried-box *wm* seat drag)))
-            ((and (display-as-rendered-p *wm*)
-                  (cell-plan-current-p *wm* cell)
-                  (drag-live-in-p *wm* drag)
-                  (release-windows-open-p drag proposal))
-             (store-drop *wm* (drop-edits *wm* drag proposal))))))
-      (end-drag seat))))
+      (unwind-protect
+           (call-unit "a drag's release" (lambda () (release-drag-edits seat drag instant)))
+        (end-drag seat)))))
 
 (defun settle-drags (wm)
   "End each running drag of WM whose premises no longer hold, and each :resize

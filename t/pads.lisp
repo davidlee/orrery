@@ -1698,7 +1698,7 @@
           "the expired claim is still one of the WM's claims"))))
 
 (test a-callback-that-signals-is-reported-and-no-claim-stays-pending
-  ;; EX-4, EX-6: the callback runs through CALL-CONTAINED, so a serious condition
+  ;; EX-4, EX-6: the callback runs as a unit (CALL-UNIT), so a serious condition
   ;; it signals is reported and contained: the other callback runs, both windows
   ;; stay adopted, and neither claim is left pending.
   (let* ((wm (make-pad-wm :pads '()))
@@ -1742,6 +1742,35 @@
       ;; Adopting once more: a second report from any later step is caught.
       (is (null (contained-in (adopt-windows wm)))
           "a second adoption reported the contained failure again"))))
+
+(test a-callback-that-edits-and-signals-undoes-its-edit-and-not-the-adoption
+  ;; PHASE-05 EX-1: each callback is one unit, run after the adoption, so a
+  ;; failing callback's own edits roll back while the window stays adopted and
+  ;; placed, the other callback runs and no claim stays pending.
+  (let* ((wm (make-pad-wm :pads '()))
+         (first-pad (find-context wm "pad"))
+         (second-pad (ensure-pad "second" wm))
+         (names-before (context-names wm))
+         (ran '()))
+    (orrery.wm::add-window-claim
+     :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
+     :callback (lambda (window)
+                 (declare (ignore window))
+                 (rename-current-context wm)
+                 (error "the test's callback failed after an edit"))
+     :lifetime 100 :wm wm)
+    (orrery.wm::add-window-claim
+     :second (app-id-p "second") second-pad '(1/2 1/2 1/2 1/2)
+     :callback (lambda (window) (push window ran))
+     :lifetime 100 :wm wm)
+    (let ((one (arriving-window wm "first"))
+          (two (arriving-window wm "second")))
+      (is (= 1 (length (contained-in (adopt-windows wm)))) "not one report")
+      (is (equal names-before (context-names wm)) "the failed callback's edit stayed")
+      (is (floating-in-p first-pad one) "the adoption was undone with the callback")
+      (is (not (orrery.wm::window-new-p one)) "the window was left new")
+      (is (equal (list two) ran) "the other callback did not run: ~S" ran)
+      (is (null (orrery.wm::wm-window-claims wm)) "a claim is still one of the WM's claims"))))
 
 (test two-claim-callbacks-each-see-both-claims-settled-and-both-windows-adopted
   ;; F-5: the claims are removed before any callback runs, so no callback can
@@ -3009,6 +3038,33 @@ unwinds abnormally without signalling an error."))
             "the retrying toggle hid the pad")
         (is (= 2 calls) "the next showing toggle did not launch again (calls: ~D)"
             calls)
+        (is (orrery.wm:window-claim-pending-p (find-context wm "term") wm)
+            "the second launch left no claim pending")))))
+
+(test a-launch-in-a-failing-unit-leaves-no-claim-and-the-next-show-launches-again
+  ;; PHASE-05 EX-2, DEC-287: the spawn callback runs inside the unit; its failure
+  ;; drops the claim at once (the launch's own unwind) and the unit's rollback puts
+  ;; back the pad; the next showing launches again.
+  (let ((*pads* '())
+        (calls 0)
+        (scope-seen nil))
+    (define-pad "term" :app-id "pad-term"
+                :spawn (lambda ()
+                         (incf calls)
+                         (setf scope-seen (and *scope* t))
+                         (when (= calls 1) (error "orrery test: the launch failed"))))
+    (let ((wm (pad-command-wm)))
+      (flet ((toggle-in-a-unit ()
+               (reported-text
+                (lambda ()
+                  (run-command wm #'call-unit "a toggle"
+                               (lambda () (toggle-show-pad "term")))))))
+        (is (= 1 (length (toggle-in-a-unit))) "the failed launch was not reported once")
+        (is-true scope-seen "the spawn ran outside the unit")
+        (is (null (orrery.wm::wm-window-claims wm)) "a failed launch left a claim")
+        (is (null (find-context wm "term")) "the rolled-back unit left its pad")
+        (is (null (toggle-in-a-unit)))
+        (is (= 2 calls) "the next showing did not launch again")
         (is (orrery.wm:window-claim-pending-p (find-context wm "term") wm)
             "the second launch left no claim pending")))))
 

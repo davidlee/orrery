@@ -512,11 +512,14 @@ holds its window do nothing."
 sequence: the primary seat's press on chrome does what its bar says. A
 press another seat holds is dropped, its own focus being none of orrery's
 business, and the recording is consumed either way, so no press is acted on
-twice."
+twice. Each press is one CALL-UNIT: one that fails is reported and rolled back,
+and the others still run."
   (dolist (seat (wm-seats wm))
     (let ((role (shiftf (seat-shell-interaction seat) nil)))
       (when (and role (eq seat (primary-seat wm)))
-        (press-chrome wm seat role (seat-interaction-instant seat))))))
+        (call-unit "a press on chrome"
+                   (lambda ()
+                     (press-chrome wm seat role (seat-interaction-instant seat))))))))
 
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,

@@ -140,8 +140,8 @@ claims). Returns WINDOW."
 (defun settle-adopted-claims (wm)
   "Finish every claim of WM whose window the adoption completed: remove them all
 from WM's claims first, then call each one's callback once with its window,
-each through CALL-CONTAINED, so a failing callback is reported and contained
-and cannot stop the others or leave a claim pending. A settled claim whose
+each as one CALL-UNIT, so a failing callback is reported and rolled back and
+cannot stop the others or leave a claim pending. A settled claim whose
 window river closed first is removed without its callback: the window it names
 is gone. The callbacks run after the new marks clear, so none can make a window
 be adopted twice (design § Adoption with claims, DEC-287). Returns the claims
@@ -159,6 +159,6 @@ it settled."
         (let ((window (window-claim-window claim))
               (callback (window-claim-callback claim)))
           (when (and callback (not (window-closed-p window)))
-            (call-contained "a window claim's callback"
-                            (lambda () (funcall callback window)))))))
+            (call-unit "a window claim's callback"
+                        (lambda () (funcall callback window)))))))
     settled))
