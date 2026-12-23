@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · plan stage; plan PHASE-01..06 + commitment ledger committed; RV-293 concluded, RV-294 open · 07c643ef
+fresh-as-of: 2026-12-23 · ready; phases materialised; RV-293 and RV-294 concluded; PHASE-01 sheet planned, not started · 3aec87b0
 
 ### Produced
 - Research (gitignored runtime): `.doctrine/slice/051/research/research.md`, `research/raw/`.
@@ -12,10 +12,12 @@ fresh-as-of: 2026-12-23 · plan stage; plan PHASE-01..06 + commitment ledger com
 - DEC-450 — verification plan.
 - Proportionality cuts S1-S5 (user, 2026-12-23) — dated amendments + retitles on DEC-441, 443, 444, 445, 446, 450 (commit 99f52eb8).
 - Slice scope aligned to the decisions; `sufficiency-accepted` recorded (user "agreed"); run advanced to drafting.
-- Memory: `mem.fact.sbcl.condition-printing-runs-user-code`.
+- Memory: `mem.fact.sbcl.condition-printing-runs-user-code` (amended 2026-12-23 at PHASE-01 phase-plan: records DEC-444's cut-S4 rule).
 - Design locked (run dr-01a2a251 rev 63); ADR-006 accepted; IMP-227 backlogged (manage-step containment, waiting for evidence).
 - plan.toml PHASE-01..06, plan.md, commitment-ledger.toml (C-01..C-300, 3 realisation variances); plan-time FRESH-PLAN/DISPLAY-PLAN caller audit (section below).
 - RV-293 (plan review, commitments): F-1..F-6 verified, concluded.
+- RV-294 (plan review, sequencing): F-1..F-5 verified, concluded (27660d29, eb5d43ab); ledger C-301..C-304; plan-time test inventory (section below).
+- Phases materialised; slice `ready` (ddc814c1). PHASE-01 runtime sheet written (gitignored): tasks T1-T9, decisions D1 (say-guarded to L1), D2 (backtrace stays a string).
 
 ### Learned
 - Slice text corrections for reconcile: ISS-009 retry loop is `t/fixtures/config-homes/overflow/orrery/init.lisp:21-27` (scope now corrected); `raise-operations` is pure at `src/model/chrome.lisp:1430`.
@@ -23,10 +25,8 @@ fresh-as-of: 2026-12-23 · plan stage; plan PHASE-01..06 + commitment ledger com
 - Adversarial rounds only add mechanism; a proportionality pass against a likely-case threshold cut about half (user guidance, recorded as memory).
 
 ### Open
-- RV-294 (plan review, sequencing) — rally 3bd4a693 with orrery.81 (codex critic), referee doctrine-rv; the responder is this launch (orrery.82); after /clear the same launch keeps the rally. Integrate findings via /feedback, revise plan + ledger, commit.
-- Then: `doctrine slice phases 51`, `doctrine slice status 51 ready`, `/phase-plan` PHASE-01.
-- Research baseline drifted (design.md added, scope objective-1 sentence): restamp with `doctrine slice research 51 --restamp` after confirming nothing in research.md needs refresh.
-- RSK-006 stays open (DEC-448).
+- PHASE-01: sheet planned (`.doctrine/state/slice/051/phases/phase-01.md`); flip to in_progress and `/execute` when the user says go.
+- RSK-006 stays open (DEC-448). IMP-227 backlogged, waiting for evidence.
 
 ## Further review passes
 Written 2026-12-23, after RV-289 concluded. No further design pass is needed.
