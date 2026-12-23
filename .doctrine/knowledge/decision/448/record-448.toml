@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 448
+slug = "chrome-destroy-retains-on-failure"
+title = "A chrome surface that fails to destroy keeps what it has not released and stays listed; each surface and each raise is its own containment point"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 3 and its verification intent: a surface that fails to destroy is reported, every other surface is still destroyed, and the failing one is still listed. Today DESTROY-UNMAPPED-CHROME (src/wm/chrome.lisp:201) empties WM-UNMAPPED with SHIFTF before destroying, and DESTROY-WINDOW-CHROME (chrome.lisp:211) removes each strip from WM-CHROME or WM-UNMAPPED before destroying it, so one failure strands the rest. DESTROY-CHROME-SURFACE (chrome.lisp:187) takes the current buffer out of its slot before FREE-BUFFER runs; FREE-RETIRED (chrome.lisp:180) frees first and removes after. Render's raise list (SEND-RAISE-OPERATION, src/wm/wm.lisp:846; the former RAISE-TAB-BARS) runs with no handler."
+choice = "(1) DESTROY-WINDOW-CHROME first transfers the closed window's live strips from WM-CHROME onto WM-UNMAPPED, without unmapping; the list cell is allocated before the live entry is removed and the two ownership writes are protected from asynchronous interruption, so a strip is never in neither place and no partly destroyed surface stays live. (2) One per-surface loop destroys a fixed snapshot of candidates on WM-UNMAPPED: each surface is one L1 CALL-CONTAINED (DEC-444) whose thunk destroys the surface and then removes it from WM-UNMAPPED, so removal happens only on normal return. A failed surface keeps its remaining handles for the next render or teardown; no retry in the same pass. DESTROY-UNMAPPED-CHROME, DESTROY-WINDOW-CHROME (after its transfer) and DESTROY-ALL-CHROME share that loop over a selected subset. (3) RELEASING stays at-most-once for each primitive handle. DESTROY-CHROME-SURFACE keeps the current buffer in its slot until FREE-BUFFER returns, as FREE-RETIRED does. Per-surface order stays node, role, viewport, wl_surface, buffers; a surface's releases stop at its first failure. (4) Render's raise list: one CALL-CONTAINED per operation, :top included. APPLY-CHROME's HANDLER-CASE ERROR becomes CALL-CONTAINED (DEC-444's reclassing). Render's SEND-OPERATIONS keeps the ordinary manage-step rule (DEC-447). (5) The invariant is retained ownership and never repeating an attempted primitive handle. A persistent fault before a slot is cleared may fail and be reported on every render: no bound on retries or reports is promised. (6) Out of scope: reap's window and node destroys; teardown's containment as such (it only shares the loop); RSK-006's create and draw cleanup, which stays open."
+alternatives = ["Drop a surface from the list once each of its handles has been tried once (designer, round 9) — contradicts the slice's 'still listed' and 'not lost from the WM's lists'", "Retry a failed surface in the same pass — repeats work that just failed, with no new information, and can repeat a report in one render", "L2 CALL-UNIT around each destroy — its rollback would restore cleared handle slots and release them twice; render is not a unit (DEC-447)", "Contain the raise list's :raise-chrome only, leaving :top on the ordinary send rule — two rules in one step; a failed place_top costs stacking order only"]
+rationale = "Matches the slice's verification intent literally, and RSK-006's suggested repair (leftovers on WM-UNMAPPED, RELEASING finishes without releasing twice). The shape is already tested for a failed free: t/chrome-applier.lisp:980-1015 leaves the surface on WM-UNMAPPED and the next DESTROY-UNMAPPED-CHROME finishes it. L1 keeps release progress across a failure. One shared loop removes three parallel loops. Settled in the adversarial inquiry: critic orrery.81 contested the designer's round-9 proposal (rally 4477772c, round 10) with this alternative; designer accepted with L1 and the shared loop, critic added the protected transfer and the no-bound caveat (rally 67919c5c, rounds 1-2)."
+consequences = ["The IMP-040 test: a destroy that signals for one surface; the others are destroyed and the failing one stays on WM-UNMAPPED, then a later render finishes it without a second release (inq-10).", "RSK-006 stays open; its note gains that destroys now retain on failure.", "IMP-040's text (raise-tab-bars, wm.lisp) is corrected at reconcile."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

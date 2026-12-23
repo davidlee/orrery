@@ -59,23 +59,26 @@ debugger disabled). STD-002, STD-003 and STD-004 shape the tests.
 1. **A command is atomic over WM state (IMP-099).** A command that unwinds
    leaves the WM's cells, seats, context list and contexts as they were
    before it started, and the sequence publishes that state. The boundary is
-   where a command is dispatched: the mailbox message, `call-in-wm`, and
-   whatever else the design finds. What river has already been sent cannot
-   be taken back; the design says which commands send during the command, and
-   what happens to them.
+   where user-reachable work is dispatched, one scope per unit: a mailbox
+   message posted by a command or config, a key-binding or bar press, a
+   cross-thread `call-in-wm`, a claim callback, and a drag's drop (DEC-441).
+   What river has already been sent cannot be taken back: a unit holds close,
+   op_start, mailbox posts and the stop and exit latches until it commits;
+   `spawn` stays immediate (DEC-446).
 2. **A serious condition in one message costs only that message (ISS-009).**
    The rest of the batch and the rest of the manage sequence run. The failure
-   is reported once, through the error log, with its backtrace where that is
-   safe.
+   is reported once, through the error log, with a backtrace of frame names
+   (DEC-442, DEC-444).
 3. **Render's and reap's chrome steps are contained (IMP-040).** A surface
    that fails to destroy is reported; every other surface is still
-   destroyed; a surface not yet destroyed is not lost from the WM's lists.
-4. **One containment rule.** The design decides which conditions are
-   contained where, and whether `call-contained` and `call-guarded` become
-   one primitive. Today they differ in the condition type they catch and in
-   whether the report includes the condition's text.
-5. **Probably an ADR:** "a command is a transaction over WM state" (IMP-099's
-   own suggestion). The design decides.
+   destroyed; a surface not yet destroyed is not lost from the WM's lists,
+   and a later render finishes it. Each operation of render's raise list is
+   contained on its own (DEC-448).
+4. **One containment rule.** `call-contained` and `call-guarded` become one
+   primitive that stops any serious condition; handlers that judge their
+   input keep narrower types (DEC-442, DEC-444).
+5. **An ADR:** "A command is a transaction over WM state", proposed in the
+   design and accepted by the user by name (DEC-449).
 
 ## Non-Goals
 
@@ -87,6 +90,15 @@ debugger disabled). STD-002, STD-003 and STD-004 shape the tests.
   resolved).
 - A watchdog for a command that runs forever. An interrupt from the REPL is
   a serious condition and is in scope only in how it is contained.
+- Containment of each manage step as its own unit (DEC-447; offered as a
+  follow-up). A persistent fault in a non-message step still skips the rest
+  of every sequence, logged each time.
+- Rollback of river's own input handlers (drag steps, clicks, modifier
+  changes, the lock), apart from a drag's drop; they are contained and keep
+  their ordered steps (DEC-441).
+- Rollback of a command whose failure config code catches and goes past
+  (DEC-441).
+- RSK-006, chrome create and draw cleanup that fails part-way (DEC-448).
 
 ## Process
 
@@ -99,12 +111,14 @@ still the user's act.
 ## Verification intent
 
 - Fault injection: replace a step of a real command with one that signals,
-  at each point between its writes, and check that the published state
-  equals the state before the command. A property over many commands, if the
-  design makes that cheap.
+  before and after each of its writes, and check by independent behaviour
+  (not the published snapshot alone) that the state is as before the
+  command, with a positive control (DEC-450).
 - ISS-009: a message that overflows the stack, then a message after it in the
   same batch: the second runs, and the sequence arranges and sends focus.
-  Drop the retry loop in `t/session-script.lisp` that works around it.
+  Proven in one sequence at unit level; the river test drops the retry loop
+  in `t/fixtures/config-homes/overflow/orrery/init.lisp` that works around
+  it.
 - IMP-040: a destroy that signals for one surface; the others are destroyed
   and the failing one is still listed.
 - Unit tests at L1 where the state is a value; a river test only for what a

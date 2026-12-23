@@ -3,7 +3,7 @@ version = 1
 
 id = 445
 slug = "image-owns-decided-state"
-title = "An image owns what orrery decided about the session; each excluded slot carries a reason; live style and keymap edits are owned; a unit that consumes an input event converges on failure"
+title = "An image owns what orrery decided about the session; each excluded slot carries a reason; live style and keymap edits are owned"
 record_kind = "decision"
 status = "proposed"
 created = "2026-12-23"

@@ -3,7 +3,7 @@ version = 1
 
 id = 443
 slug = "image-and-restore-in-place"
-title = "An atomic scope images its owned slots on entry and restores them into the same objects, interrupt-safe, with a fatal path when the restore fails"
+title = "An atomic scope images its owned slots on entry and restores them into the same objects, interrupt-safe; a failed restore ends the WM thread without publishing"
 record_kind = "decision"
 status = "proposed"
 created = "2026-12-23"

@@ -3,7 +3,7 @@ version = 1
 
 id = 441
 slug = "atomic-scope-unwind-rule"
-title = "A failed unit of WM work is undone by an unwind rule, placed inside every handler that stops it and at every dispatch boundary"
+title = "A failed unit of user-reachable WM work is undone by an unwind rule, one scope per dispatched unit; drag release always ends the drag"
 record_kind = "decision"
 status = "proposed"
 created = "2026-12-23"

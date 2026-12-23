@@ -2,8 +2,7 @@
 
 ## Harvest
 
-fresh-as-of: design stage `inquiring`, run dr-01a2a251 revision 18, 2026-12-23
-(on top of pytwslrs).
+fresh-as-of: design stage `inquiring`, run dr-01a2a251 revision 23, 2026-12-23.
 
 ### Produced
 
@@ -37,35 +36,32 @@ fresh-as-of: design stage `inquiring`, run dr-01a2a251 revision 18, 2026-12-23
 
 ### Open
 
-- inq-8 (chrome, IMP-040): **contested, designer's turn** (rally 4477772c,
-  round 10/20, critic message 6a1fa0d4). Designer proposed (round 9):
-  pop-then-destroy per surface/strip; each destroy and each release
-  contained; at-most-once kept; no retry; raise list per operation; RSK-006
-  mitigated for create-chrome's cleanup. Critic contests items 1–3 on the
-  slice's verification intent ("the failing one is still listed") and
-  objective 3; its alternative: move a closed window's live strips from
-  WM-CHROME onto WM-UNMAPPED before touching handles; iterate a fixed
-  snapshot of candidates, one containment unit per surface; remove only on
-  normal return; a failed surface keeps its remaining handles for the next
-  render or teardown (no retry in the same pass); RELEASING stays
-  at-most-once for primitive handles; destroy-chrome-surface holds the current
-  buffer in its slot until FREE-BUFFER returns (as FREE-RETIRED does,
-  chrome.lisp:180-185); keep per-surface dependency order (role/viewport,
-  surface, buffers) and do not continue a surface's releases after one fails.
-  Precedent: RSK-006's own suggested repair; t/chrome-applier.lisp:980-1015.
-  Critic agrees: raise list per operation; reap's window destroys out of
-  scope; RSK-006 stays open, no create/draw repair claim. Designer's
-  inclination (unverified): accept — the slice text is literal.
-- inq-9 (governance / ADR), inq-10 (tests): not started.
+- inq-8 (ch### Open
+
+- Inquiry complete: inq-8..10 settled in rally 67919c5c (closed) as DEC-448
+  (chrome retains on failure), DEC-449 (new ADR "A command is a transaction
+  over WM state", accepted by the user by name; revisions at reconcile),
+  DEC-450 (verification: fault injection by independent behaviour, targeted
+  rows, unit-level same-sequence overflow).
+- Proportionality review (user, 2026-12-23): cuts S1-S5 taken, critic agreed
+  with three qualifications. Recorded as dated amendments, with retitles, to
+  DEC-441/443/444/445/446/450: no nested savepoints; river input thunks
+  contained but not atomic, except an atomic drop with END-DRAG in an
+  unconditional cleanup; failed restore ends the WM thread, with a local abort
+  status at MANAGE's cleanup so the saver never sees a partly restored state;
+  bounded printing for reports; no drag debt slot or socket effect
+  disposition, a failed op_start sends a best-effort op_end. Residuals: a
+  failed op_end send can strand the pointer; config that catches an inner
+  failure keeps its partial edit.
+- Slice scope updated against the decisions (inquire.scope discharged).
+- Next: the user's `sufficiency-accepted`, then drafting (designer alone),
+  including the ADR (`doctrine adr new`, proposed). Review: new rally,
+  referee doctrine-rv.
 - To offer the user at acceptance: a follow-up backlog item for manage-step
-  containment (DEC-447, option C); the residual DEC-447 names goes in the
-  acceptance brief.
-- DEC-446 item 5's original effect-failed *warning* is superseded by its
-  amendment.
+  containment (DEC-447 option C); the residuals above and DEC-447's go in the
+  acceptance brief; two acts, design and ADR, each by name.
 
-### Learned
-
-- Slice text corrections (for reconcile): the ISS-009 retry loop is in
+text corrections (for reconcile): the ISS-009 retry loop is in
   `t/fixtures/config-homes/overflow/orrery/init.lisp:21-27`, not
   `t/session-script.lisp`; `raise-operations` is pure at
   `src/model/chrome.lisp:1430`.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 449
+slug = "command-transaction-adr"
+title = "A new ADR, 'A command is a transaction over WM state', proposed in the design and accepted by the user by name; SPEC-001's contracts and the related records are revised at reconcile"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-051 objective 5 expects an ADR. DEC-441..448 shape SL-051 only, yet every later command, handler and WM slot must obey them. ADR-002 says who owns WM state and that an error in a CALL-IN-WM closure is signalled again in the caller (ADR-002 line 48); it does not say what a failed unit leaves. ADR-003's Negative consequence says partial application after an error is tested only through headless river. Stale texts [read]: SPEC-001 § Failure containment and § mailbox; REQ-030 (SPEC-001 NF-002: 'signals an error … one warning names the failure'); REQ-028 (SPEC-001 FR-002: 'signals its error again in the caller'); DEC-009 ('an error is reported and skipped'); RSK-003's accepted residual, which is ISS-009. REQ-021 (PRD-001 NF-001) still holds as written. DEC-199 is the same rule, local to restore."
+choice = "(1) A new ADR, titled 'A command is a transaction over WM state', drafted in this design (status proposed). It is accepted by the user as an act separate from the design acceptance, naming the ADR. (2) Its scope is qualified: it governs WM mutation dispatch (DEC-441's units); chrome cleanup, ordinary manage steps, judging predicates and off-WM SPAWN keep their own, deliberately different rules, which it names. (3) Its binding invariants are self-contained, not only cited: what a unit owns (the owned model and the supported runtime setters); savepoints and commit timing; what is excluded (consumed external facts, monotonic ids); void effects deferred to the commit; immediate irreversible actions and the outcome of an effect that fails after commit; a failed restore is fatal; non-transactional containment is separate. DEC-441..448 are cited for mechanism and evidence. (4) At reconcile, by REV: SPEC-001 § Failure containment and § mailbox and control; REQ-030 (one error-log report, serious conditions included); REQ-028 (the caller gets any serious condition or call-unwound; same-thread savepoint; the final outcome after commit effects and explicit effect disposition); the skipped-errors report and kind, with no arbitrary printing at query time; ADR-003's Negative consequence, plus a note on why the diagnostic sink is data or a callback with no upward compile-time dependency; a minimal clarification and cross-link in ADR-002's re-signal sentence. SPEC-005's command-authoring and live keymap/style API contracts, and the facade export and pin list if public accessors for KIND or REPORT are added. (5) Not by REV: DEC-009 gains a dated body amendment (a REV row cannot target a DEC); RSK-003 gains a note that SL-051 retires its residual. (6) REQ-021 is unchanged."
+alternatives = ["No ADR; the DECs and a SPEC-001 revision carry the rule — a slice-shaping DEC is evidence for later work, not binding, and the rule constrains every future command", "Amend ADR-002 with the transaction rule — widens an accepted ADR about threads and still needs the same user act", "An ADR stating 'every dispatch boundary is a unit' without qualification — false for chrome cleanup, ordinary steps, judging predicates and SPAWN"]
+rationale = "Only a new ADR makes the rule binding (tier 2) for later slices without widening an accepted one. Self-contained invariants keep the ADR readable without the slice's DECs. Settled in the adversarial inquiry, rally 67919c5c rounds 2-3: designer proposed A; critic orrery.81 agreed, corrected the REQ membership (REQ-030 and REQ-028 are SPEC-001's), added REQ-028, SPEC-005, the facade, ADR-002's cross-link and the ADR-003 sink note, and asked that the scope be qualified."
+consequences = ["The draft stage writes the ADR (doctrine adr new, status proposed) beside design.md.", "The acceptance brief asks the user for two acts: the design and the ADR, each by name.", "Reconcile carries the REV rows, the DEC-009 amendment and the RSK-003 note listed in the choice."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-051"

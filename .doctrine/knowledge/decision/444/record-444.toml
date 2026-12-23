@@ -3,7 +3,7 @@ version = 1
 
 id = 444
 slug = "one-containment-primitive-safe-report"
-title = "One containment primitive in two layers; a failure is reported once after the restore, from safe data only; callers settle with the outermost scope; poison is permanent"
+title = "One containment primitive in two layers; a failure is reported once after the restore, by bounded printing with a type fallback; commit actions are one flat list per unit"
 record_kind = "decision"
 status = "proposed"
 created = "2026-12-23"
