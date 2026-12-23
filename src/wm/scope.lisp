@@ -29,7 +29,7 @@ object) and write such a vector back (RESTORE, of the object and the vector)."
     (values (owned-owned declared) (owned-excluded declared))))
 
 (defmacro define-owned-slots (type &key owned excluded
-                                     (conc-name (format nil "~A-" type)))
+                                     (conc-name (concatenate 'string (symbol-name type) "-")))
   "Declare TYPE's classification, after its definition. OWNED lists the slots a
 rollback restores, read and written through their accessors, named CONC-NAME
 and the slot. EXCLUDED lists (SLOT REASON), each REASON one of
@@ -38,8 +38,10 @@ and the slot. EXCLUDED lists (SLOT REASON), each REASON one of
     (unless (member (second entry) +exclusion-reasons+)
       (error "orrery: ~S: ~S is not an exclusion reason (one of ~S)."
              type entry +exclusion-reasons+)))
-  (let ((accessors (mapcar (lambda (slot) (intern (format nil "~A~A" conc-name slot)))
-                           owned)))
+  (let ((accessors (mapcar (lambda (slot)
+                              (intern (concatenate 'string (string conc-name) (symbol-name slot))
+                                      (symbol-package type)))
+                            owned)))
     `(setf (gethash ',type *owned-types*)
            (make-owned-type
             :owned ',owned :excluded ',excluded
