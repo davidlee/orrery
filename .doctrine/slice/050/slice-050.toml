@@ -1,7 +1,7 @@
 id = 50
 slug = "picker-rows-kind"
 title = "Picker rows kind: any command's rows, flag keys, an action list per row, and refresh"
-status = "design"
+status = "ready"
 created = "2026-12-23"
 updated = "2026-12-23"
 tags = ["area:chrome", "area:control", "scope:post-v1"]
