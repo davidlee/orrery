@@ -1515,7 +1515,7 @@ satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-11"]
 how = "PHASE-04/EX-1 fixes the deadline at hold start; EX-11: a later claim does not extend it (VT-6); token take by a later claim in PHASE-05/VT-1"
 needs = ["C-113"]
 verdict = "proportionate"
-note = "\"claim made after the hold started does not extend the deadline\" has no stated exit wording beyond \"fixed when it starts\" and no named test"
+note = ""
 
 [[commitment]]
 id = "C-115"
@@ -1811,7 +1811,7 @@ how = "PHASE-03/EX-4 settles on placement; PHASE-04/EX-10 adds the no-hold-entry
 needs = ["C-113"]
 gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
-note = "3.4 says \"once PHASE-04 adds holds, it has no hold entry\" yet no PHASE-04 exit changes the test; the clause lands only by that forward reference"
+note = ""
 
 [[commitment]]
 id = "C-134"
@@ -1867,7 +1867,7 @@ satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-10"]
 how = "PHASE-04/EX-10: pending until it would settle (VT-6)"
 needs = ["C-113"]
 verdict = "proportionate"
-note = "same forward reference as C-133: the hold-entry part of \"would settle\" has no PHASE-04 exit"
+note = ""
 
 [[commitment]]
 id = "C-138"
@@ -3403,7 +3403,7 @@ recorded activation, a parent-lookup table, a fixed id generator.'''
 satisfied_by = ["PHASE-08/EN-2"]
 how = "fork test must pass first (PHASE-08/EN-2)"
 verdict = "deferred"
-note = "river fork: delivered at activation-3; composite: also lists unit test helpers, built in the VTs of PHASE-01/04/05/07; river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo"
+note = "river fork: delivered at activation-3; evidence: fork test at PHASE-08/EN-2 and VA-1; not built in this repo. Its test-helper half is C-303."
 
 [[commitment]]
 id = "C-264"
@@ -3920,7 +3920,7 @@ proves = ["PHASE-04/EX-2", "PHASE-04/EX-5", "PHASE-04/EX-6"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
-proves = ["PHASE-05/EX-4"]
+proves = ["PHASE-05/EX-4", "PHASE-04/EX-8", "PHASE-05/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
