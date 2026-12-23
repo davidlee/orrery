@@ -339,3 +339,120 @@ three edits.
     lifetime after the activation without a crash, and a second activation
     with the same token is rejected as unknown.
 
+<!-- doctrine:section sec-03 -->
+## The window's pid and descent
+
+A spawn given no `:match` recognises its window at adoption by asking whether
+the window's process is the spawned process or descends from it. River sends
+each window's pid as `unreliable_pid` (protocol v2), once, in the manage
+sequence that announces the window, before `manage_start`
+(`river/Window.zig:474-477`). orrery ignores it today. This section adds the
+pid to the window, one pure descent test, and one thin edge that reads
+`/proc` (DEC-457).
+
+### Current and target behaviour
+
+| | today | after |
+|---|---|---|
+| `river_window_v1.unreliable_pid` | no handler | written to the window's `pid` slot |
+| window struct (`src/wm/wm.lisp:10-33`) | no pid | `(pid nil)`: a positive integer, or NIL |
+| restart state (DEC-193) | per-window facts | unchanged: the pid is not saved |
+| a spawn's claim test | none | `:match`, else descent from the spawned pid |
+
+### The slot
+
+```lisp
+(pid nil)                        ; river's unreliable pid for the client: a
+                                 ; positive integer, or NIL when river sent
+                                 ; none or one <= 0; not saved (DEC-193)
+```
+
+The handler sits beside `identifier`'s (`src/river/river.lisp:126`):
+
+```lisp
+(defmethod river-window-v1-unreliable-pid ((proxy river-window-v1) pid)
+  (setf (window-pid (window-of proxy)) (and (plusp pid) pid)))
+```
+
+River's protocol calls the pid unreliable: "inherently racy due to PID
+reuse", not for "anything security sensitive", and possibly shared by several
+windows of one process (`river-window-management-v1.xml:1038-1050`). The
+argument is a signed int; orrery reads `0` or a negative value as none. The
+pid is river's truth about the window, so like the title and
+app-id it sits outside ADR-006's rollback. River sends it again to each newly
+connected WM, so a restarted orrery learns it without restart state. For an
+Xwayland window river reports the X client's pid (`river/Window.zig:1201`),
+which is 0 when the client sets no `_NET_WM_PID`; that window then never
+matches by descent.
+
+### The descent test (pure)
+
+A new file, `src/model/process.lisp`, holds two pure functions:
+
+```lisp
+(defun stat-fields (text)
+  "The fields of a /proc/PID/stat TEXT after the command, as strings: the
+state first, then the parent pid. The command is in parentheses and may itself
+hold spaces and parentheses, so the split is after the last ')'. NIL when TEXT
+has no ')'.")
+
+(defun descends-from-p (pid ancestor parent-of &key (limit 64))
+  "True when PID is ANCESTOR or descends from it: following PARENT-OF, a
+function of a pid to its parent's pid or NIL, from PID reaches ANCESTOR within
+LIMIT steps. False when PID or ANCESTOR is not a positive integer, when the
+walk reaches a pid it has seen, reaches 1 or a NIL parent, or runs out of
+steps.")
+```
+
+The walk reads only the window's own ancestry, a few lookups. Taking the
+parent lookup as an argument keeps the test pure (ADR-003) and testable
+without `/proc`. Each refusal ends the walk with false. So a malformed or
+racing `/proc` gives a miss, never a hang or a false match.
+
+### The edge
+
+`proc-parent`, in `orrery.session`, beside `spawn`:
+
+```lisp
+(defun proc-parent (pid)
+  "The parent pid of process PID, read from /proc/PID/stat, or NIL when the
+file cannot be read or parsed."
+  (ignore-errors
+    (let ((fields (stat-fields (uiop:read-file-string
+                                (format nil "/proc/~D/stat" pid)))))
+      (and fields (parse-integer (second fields))))))
+```
+
+It reads the whole file and lets `stat-fields` do the parsing. The test
+helper `process-alive-p` (`t/session-script.lisp:34`) does its own parse by
+hand today. It changes to `(string/= "Z" (first (stat-fields text)))`, so the
+two readers share one parser.
+
+### What it misses, by design
+
+Matching by pid is best effort, as the protocol cautions:
+
+- **Reparenting.** A launcher that forks the real client and exits leaves the
+  client reparented to init or a subreaper, so the walk never reaches the
+  spawned pid. The window then fails the test and falls to the token hold
+  (sec-04).
+- **Daemon-made windows.** `emacsclient -c` asks the daemon for a frame, so
+  the window's pid is the daemon's. The token is what recognises these.
+- **Several windows of one process.** A claim is one-shot, so only the first
+  window that passes takes the claim. Later windows of the same process are
+  placed as usual, untagged.
+- **pid reuse.** If the spawned process exits and its pid is reused by an
+  unrelated process whose window arrives within the claim's lifetime, the
+  window can be mis-tagged. This is accepted and documented in `spawn`'s
+  docstring; the claim's lifetime (10 s by default) bounds the window of
+  exposure.
+
+### Tests
+
+Unit tests over `descends-from-p` with a table lookup as PARENT-OF: the pid
+itself, a chain of three, a cycle, a pid or ancestor of 0 or less or NIL,
+a NIL parent, and the step limit. `stat-fields` over a command with spaces,
+with parentheses, and with a trailing newline. The handler: a window gets
+its pid, and 0 or a negative value gives NIL. No test reads `/proc` except
+`process-alive-p`'s existing callers.
+
