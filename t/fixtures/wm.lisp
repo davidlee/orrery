@@ -107,14 +107,20 @@ marks as a floating entry. The cell must not hold the windows. Return CELL."
 as for ADD-FLOATS."
   (add-floats (make-cell :tree (tree-of tree) :minter (counting-minter)) floating))
 
+(defmacro with-manage-rules (&body body)
+  "Run BODY with the globals a manage sequence reads, but not the style, bound to
+the tests' own values: the rules a new cell's root takes and the new-window
+policy (STD-001)."
+  `(let ((*rules* '(share-h share-v))
+         (*new-window-policy* :after-focused))
+     ,@body))
+
 (defmacro with-manage-config (&body body)
   "Run BODY with the globals a manage sequence, or an edit it follows, reads bound
-to the tests' own values: the rules a new cell's root takes, the new-window
-policy, and the style a plan is evaluated in (STD-001)."
-  `(let ((*rules* '(share-h share-v))
-         (*new-window-policy* :after-focused)
-         (*style* (make-style)))
-     ,@body))
+to the tests' own values: WITH-MANAGE-RULES' and the style a plan is evaluated in."
+  `(with-manage-rules
+     (let ((*style* (make-style)))
+       ,@body)))
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager (river-manager)) (xkb-bindings :xkb-bindings)

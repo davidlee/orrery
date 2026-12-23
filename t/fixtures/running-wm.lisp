@@ -43,14 +43,16 @@ value, the (KIND WHAT CONDITION-TYPE) of each report, oldest first)."
       (let ((value (funcall thunk)))
         (values value (reverse reports))))))
 
-(defun call-with-running-wm (wm function &key may-abort)
+(defun call-with-running-wm (wm function &key may-abort global-style)
   "Call FUNCTION with WM running without river: *WM* is WM and one thread
 stands for river and the WM thread, running one MANAGE of WM for each request
 for a sequence, under WITH-MANAGE-CONFIG's configuration and a test's root
 keymap. However FUNCTION leaves, WM's gate closes, as when RUN ends, and the
 thread ends before the stubs and *WM* are put back. A request for a sequence
 still unserved then is dropped. A thread that aborts itself, as a failed restore
-ends it, is a failure unless MAY-ABORT."
+ends it, is a failure unless MAY-ABORT. With GLOBAL-STYLE the thread reads the
+global *STYLE*, as the session's does, not a binding of its own: a style written
+there is the global one (set it with WITH-SAVED-STYLE)."
   (let ((asked (sb-thread:make-semaphore :name "orrery test manage"))
         (cursor-theme (theme-manage-runs-with wm))
         (error-output *error-output*))
@@ -63,15 +65,18 @@ ends it, is a failure unless MAY-ABORT."
                   (lambda ()
                     (let ((*cursor-theme* cursor-theme)
                           (*error-output* error-output))
-                      (with-manage-config
-                        (with-test-root ((test-keymap))
-                          (handler-case
-                              (loop
-                                (sb-thread:wait-on-semaphore asked)
-                                (unless (gate-open-p (wm-gate wm))
-                                  (return))
-                                (manage wm))
-                            (serious-condition (condition) condition))))))
+                      (flet ((serve ()
+                               (with-test-root ((test-keymap))
+                                 (handler-case
+                                     (loop
+                                       (sb-thread:wait-on-semaphore asked)
+                                       (unless (gate-open-p (wm-gate wm))
+                                         (return))
+                                       (manage wm))
+                                   (serious-condition (condition) condition)))))
+                        (if global-style
+                            (with-manage-rules (serve))
+                            (with-manage-config (serve))))))
                   :name "orrery test WM")))
            (setf (wm-thread wm) thread)
            (unwind-protect

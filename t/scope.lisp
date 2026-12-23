@@ -878,3 +878,218 @@ of a probe thunk and runs it where production code would."
          (at-commit "an action" (lambda () (push :action log)))
          (push :body log))))
     (is (equal '(:body :action nil) log) "the order was ~S" log)))
+
+;;;; The command oracle (EX-3): a command that fails part-way, entered through the
+;;;; boundary that makes it a unit, leaves what independent readers read as it was,
+;;;; whichever of its writes the fault falls before or after, and publishes nothing.
+
+(defun two-seat-moving-wm (&rest container-move-wm-keys)
+  "A CONTAINER-MOVE-WM of CONTAINER-MOVE-WM-KEYS with a second seat and an output
+a fresh plan is evaluated in, so the readers have two seats' focus and a geometry
+to read."
+  (let ((wm (apply #'container-move-wm :seats (list (make-seat :one) (make-seat :two))
+                   container-move-wm-keys)))
+    (push (sized-output 100 100) (wm-outputs wm))
+    wm))
+
+(defun detach-oracle-wm ()
+  "A two-seat WM whose source context tiles :a :b :c, :b the first seat's focus
+and :c before it the second's, with an insertion hint on :b; the destination
+context tiles :x and :b."
+  (let* ((wm (two-seat-moving-wm :source-tree '(share-h () :a :b :c)
+                                 :source-focus '(:a :b)
+                                 :destination-tree '(share-h () :x :b)
+                                 :destination-focus '(:x :b)))
+         (cell (presented-cell wm)))
+    (focus-in-order (second (wm-seats wm)) cell (registered-windows wm :c :b))
+    (set-hint cell (first (registered-windows wm :b)) :bottom)
+    wm))
+
+(defun press-bound-to (wm command)
+  "The reports one press of Super+x makes on the first seat of WM, with COMMAND
+bound to it in the root keymap: the press is posted and WM runs one sequence."
+  (let ((*root-keymap* (test-keymap "Super+x" command)))
+    (contained-in (manage-after-posting
+                   wm (orrery.wm::press-work wm (first (wm-seats wm)) (parse-key "Super+x"))))))
+
+(test detach-from-context-through-a-key-binding-is-all-or-nothing
+  ;; IMP-099: DETACH-WINDOW's writes, one after another: the stale plan and the hint,
+  ;; the cell's tree, every seat's occurrences, the sequence. The press runs its target
+  ;; as one unit, so a failure between any two puts them all back.
+  (check-command-oracle #'detach-oracle-wm
+                        (lambda (wm) (press-bound-to wm 'detach-window))
+                        '(orrery.wm::expect-departure orrery.wm::store-collections
+                          orrery.wm::forget-occurrences orrery.wm::tidy-contexts)
+                        :unwritten '((orrery.wm::expect-departure :before))))
+
+(defun move-oracle-wm ()
+  "A two-seat WM whose source context outlines the container of :b :c :d :g, the
+first seat on :b and the second on :c, and whose destination context tiles :x
+under an insertion hint on it."
+  (let ((wm (two-seat-moving-wm :source-focus '(:b)
+                                :destination-tree '(share-h () :x)
+                                :destination-focus '(:x))))
+    (focus-in-order (second (wm-seats wm)) (presented-cell wm) (registered-windows wm :g :c))
+    (set-hint (destination-cell wm) (first (registered-windows wm :x)) :bottom)
+    (select-up wm 1)))
+
+(defun reports-of-posted-item (wm item)
+  "The reports made when ITEM is posted to WM with POST-TO-MANAGE, as a command
+posts its work, and one sequence runs it."
+  (call-with-river-stubbed wm (lambda () (orrery.session:post-to-manage wm item)))
+  (contained-in (manage-sent wm)))
+
+(test the-container-move-through-a-posted-item-is-all-or-nothing
+  ;; RV-078 F-3: the moved windows stand in the destination's tree before they leave
+  ;; the source's, and a failure between the two must leave neither done.
+  (check-command-oracle #'move-oracle-wm
+                        (lambda (wm)
+                          (reports-of-posted-item wm (lambda () (move-to-next-context))))
+                        '(orrery.wm::entry-position orrery.wm::expect-departure
+                          orrery.wm::store-edited-trees orrery.wm::remember-windows
+                          orrery.wm::forget-cell-windows orrery.wm::tidy-contexts)
+                        :unwritten '((orrery.wm::entry-position :before))))
+
+(defun activation-oracle-wm ()
+  "A two-seat WM publishing its workspaces to a bar, whose current context tiles
+:a and :b, :b the first seat's focus and :a the second's, and whose context named
+\"web\" tiles :c, which both seats last had in focus. A third context follows."
+  (destructuring-bind (a b c) (adopted-windows :a :b :c)
+    (let* ((seats (list (make-seat :one) (make-seat :two)))
+           (wm (make-test-wm :workspace-manager :workspace-manager :seats seats
+                             :tree (list 'share-h nil a b) :focus (list a b)
+                             :contexts (list (list :name "web" :tree (list 'share-h nil c)
+                                                   :focus (list c))))))
+      (register-windows wm a b c)
+      (focus-in-order (second seats) (presented-cell wm) (list b a))
+      (focus-in-order (second seats) (context-cell (find-context wm "web")) (list c))
+      (let ((output (sized-output 100 100)))
+        (setf (output-proxy output) :output
+              (wm-outputs wm) (list output)))
+      wm)))
+
+(defun published-workspace (wm context-name)
+  "The proxy of the workspace WM's bar shows for the context named CONTEXT-NAME,
+after WM publishes its workspaces."
+  (first (find context-name (bar-view (workspaces-sent wm)) :key #'second :test #'equal)))
+
+(test a-context-switch-through-a-workspace-activation-is-all-or-nothing
+  ;; The bar's request runs as one unit (DEC-441): a failure between the writes of
+  ;; the switch puts back the sequence, both seats' keyboards and the focus they keep.
+  (let (web)
+    (check-command-oracle (lambda ()
+                            (let ((wm (activation-oracle-wm)))
+                              (setf web (published-workspace wm "web"))
+                              wm))
+                          (lambda (wm)
+                            (reports-made-by (lambda () (request-activation wm web))))
+                          '(orrery.wm::enter-context (orrery.wm::end-gesture 1)
+                            (orrery.wm::end-gesture 2) orrery.wm::tidy-contexts)
+                          :settle (lambda (wm) (let ((*wm* wm)) (publish-state wm)))
+                          :unwritten '((orrery.wm::enter-context :before)))))
+
+(defun keymap-readings (wm)
+  "What the first seat of WM, whose mode is *TEST-KEYMAP*, reads of it: what a
+press of Super+a would run, and the triggers reconciliation would bind."
+  (let ((keymap (orrery.wm::live-keymap wm (first (wm-seats wm)))))
+    (list (keymap-lookup keymap (parse-key "Super+a"))
+          (sort (mapcar #'key-string (orrery.wm::bindable-triggers wm keymap)) #'string<))))
+
+(defun keymap-oracle-wm ()
+  "A two-seat WM tiling :a :b :c whose first seat is in the mode *TEST-KEYMAP*,
+left empty and unlisted, as a session that has bound nothing."
+  (setf *test-keymap* (empty-keymap)
+        orrery.session::*keymap-names* '())
+  (let ((wm (two-seat-moving-wm :source-tree '(share-h () :a :b :c) :source-focus '(:a :b)
+                                :destination-tree '(share-h () :x))))
+    (setf (seat-keymap (first (wm-seats wm))) '*test-keymap*)
+    wm))
+
+(defun wm-thread-reports (wm thunk)
+  "The reports made when THUNK, called into the WM thread of WM from a helper
+thread, ends in a failure, as RUN-TRIAL's ENTER answers them."
+  (declare (ignore wm))
+  (reports-made-by (lambda () (call-in-wm-outcome thunk)) :global t))
+
+(test a-keymap-edit-through-call-in-wm-is-all-or-nothing
+  ;; The call is one unit on the WM thread: a failure after the bind puts back the
+  ;; keymap variable, its name in the list and what the seat would bind, with the
+  ;; context the call renamed.
+  (with-saved-values (*test-keymap* orrery.session::*keymap-names*)
+    (apply #'check-command-oracle #'keymap-oracle-wm
+           (lambda (wm)
+             (wm-thread-reports wm (lambda ()
+                                     (bind "Super+a" 'foo :keymap '*test-keymap*)
+                                     (rename-current-context wm))))
+           '(bind name-context)
+           :unwritten '((bind :before))
+           (on-wm-thread (lambda (wm) (append (oracle-readings wm) (keymap-readings wm)))))))
+
+(defun register-test-keymap (name)
+  "Register NAME, a symbol with no value, as a keymap binding Super+a, as a config's
+DEFKEYMAP does."
+  (eval (defkeymap-form name '("Super+a" foo))))
+
+(test a-first-registration-through-call-in-wm-is-undone-with-the-call
+  (let ((name (make-symbol "FRESH-KEYMAP")))
+    (with-saved-values (orrery.session::*keymap-names*)
+      (flet ((registered-p (wm)
+               (declare (ignore wm))
+               (list (boundp name) (member name orrery.session::*keymap-names*))))
+        (apply #'check-command-oracle #'keymap-oracle-wm
+               (lambda (wm)
+                 (wm-thread-reports wm (lambda ()
+                                         (register-test-keymap name)
+                                         (rename-current-context wm))))
+               '(register-test-keymap name-context)
+               :unwritten '((register-test-keymap :before))
+               (on-wm-thread (lambda (wm) (append (oracle-readings wm) (registered-p wm)))))))))
+
+(defun style-oracle-wm ()
+  "A two-seat WM tiling :a :b :c, under the zero style as the global style."
+  (setf *style* (make-style))
+  (two-seat-moving-wm :source-tree '(share-h () :a :b :c) :source-focus '(:a :b)
+                      :destination-tree '(share-h () :x)))
+
+(test a-style-edit-through-call-in-wm-is-all-or-nothing
+  ;; The WM thread here reads the global style (:GLOBAL-STYLE), as the session's
+  ;; does: a binding of its own would hide a style a rollback left written.
+  (with-saved-style
+    (apply #'check-command-oracle #'style-oracle-wm
+           (lambda (wm)
+             (wm-thread-reports wm (lambda ()
+                                     (set-style :inner-gap 9)
+                                     (rename-current-context wm))))
+           '(set-style name-context)
+           :unwritten '((set-style :before))
+           (on-wm-thread #'oracle-readings :global-style t))))
+
+(test a-failed-call-in-a-config-binding-leaves-the-global-style-and-keymap-for-the-next-sequence
+  ;; An init file edits through bindings of its own; the call that fails there must
+  ;; not write the global values, which the next sequence on the WM thread reads.
+  (with-saved-values (*style* *test-keymap* orrery.session::*keymap-names*)
+    (setf *style* (make-style)
+          *test-keymap* (empty-keymap)
+          orrery.session::*keymap-names* '())
+    (let ((style *style*)
+          (keymap *test-keymap*)
+          (wm (scope-fixture)))
+      (call-recording-global-reports
+       (lambda ()
+         (with-running-wm (wm)
+           (call-in-wm-outcome
+            (lambda ()
+              (let ((*style* (make-style :inner-gap 3))
+                    (*test-keymap* (test-keymap "Super+b" 'bar)))
+                (set-style :inner-gap 9)
+                (bind "Super+a" 'foo :keymap '*test-keymap*)
+                (error "orrery test: the call fails"))))
+           (destructuring-bind (global-style global-keymap names)
+               (call-in-wm (lambda ()
+                             (list (sb-ext:symbol-global-value '*style*)
+                                   *test-keymap*
+                                   orrery.session::*keymap-names*)))
+             (is (eq style global-style) "the global style was written")
+             (is (eq keymap global-keymap) "the next sequence reads another keymap")
+             (is (null (lookup global-keymap "Super+a")) "the key stayed bound")
+             (is (null names) "the name stayed listed"))))))))
