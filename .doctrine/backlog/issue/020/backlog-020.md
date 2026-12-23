@@ -53,3 +53,7 @@ manage_start is open. It may be a separate issue.
   listening on it (connect gets ECONNREFUSED).
 
 Related: RSK-009 (the same timed-out join, seen from tests).
+
+## Resolved by SL-049 (2026-12-23)
+
+Fixed by SL-049; audited in RV-287, reconciled in REV-055.

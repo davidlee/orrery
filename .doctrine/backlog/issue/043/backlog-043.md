@@ -22,3 +22,7 @@ can be lost. `main`'s cleanup is older than SL-033.
 
 **Possible repair.** Ignore SIGTERM once `main`'s cleanup has begun; its waits have bounds. That changes `main`'s shutdown, so it was not done
 in SL-033. `docs/control-socket.md` says that `stopping` can be missing when river ends.
+
+## Resolved by SL-049 (2026-12-23)
+
+Fixed by SL-049; audited in RV-287, reconciled in REV-055.

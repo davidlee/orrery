@@ -34,3 +34,7 @@ Found while reviewing SL-017:
 - **Tests.** Cover a recurring fault, and an unwind from the only queued item.
 
 Related: ISS-020, RSK-008, RSK-009; SL-017 § The publish point.
+
+## Resolved by SL-049 (2026-12-23)
+
+Fixed by SL-049; audited in RV-287, reconciled in REV-055.

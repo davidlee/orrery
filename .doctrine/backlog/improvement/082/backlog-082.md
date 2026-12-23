@@ -25,3 +25,7 @@ SL-049 reconcile; this said "runs once at session start".)
 ## Relations
 
 - Answers DEC-121's fourth-round offer; concerns REQ-020.
+
+## Resolved by SL-049 (2026-12-23)
+
+Fixed by SL-049; audited in RV-287, reconciled in REV-055.

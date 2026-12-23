@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · audit (RV-287 concluded) · 818db97b · next: /reconcile
+fresh-as-of: 2026-12-23 · close (done) · 8acb2d45
 
 ### Produced
 - SL-049 scope — RFC-009 theme A1 cut to five items by the user (commit 21f860f1); objectives aligned to the decisions in review
@@ -22,6 +22,8 @@ fresh-as-of: 2026-12-23 · audit (RV-287 concluded) · 818db97b · next: /reconc
 - RV-287 — audit ledger; synthesis and reconciliation brief in `.doctrine/review/287/review-287.md`
 - Audit fix 818db97b — stale-socket probe connects only to an own socket (RV-287 F-1)
 - RSK-016 — the ready line shares an unlocked stream (RV-287 F-11)
+- REV-055 — reconcile: SPEC-001; DEC-062, DEC-121, DEC-423, DEC-425, DEC-432 amended in their bodies
+- Resolved at close: ISS-020, ISS-021, ISS-043, IMP-082 (fixed); RSK-009 (mitigated)
 
 ### Learned
 - SL-049 research C5 — ISS-059's cause: a surface created in the restart gap; river keeps mapped surfaces on WM disconnect
@@ -35,11 +37,10 @@ fresh-as-of: 2026-12-23 · audit (RV-287 concluded) · 818db97b · next: /reconc
 - PHASE-05 log — noctalia's comm is `noctalia` or `.noctalia-wrapp` (nixpkgs wrapper)
 
 ### Open
-- RV-287 § Reconciliation Brief — what reconcile owes (supersedes this file's § Governing deltas as the list to work from; that section stays as its source)
-- ISS-059 live check by the user (PHASE-06/EX-3; recorded on ISS-059): needs an orrery restart and a new river session (the promoted 87030c54 suffices; 818db97b awaits the user's promote)
-- Possibly resolved, close's call: ISS-020, ISS-021, ISS-043, IMP-082, RSK-009
-- RSK-016; CHR-053, CHR-054; friction: no single-test `just` recipe (observation, PHASE-02)
-- Id allocation: the default workspace's chain holds ISS-074, IMP-225/226 and lacks CHR-053/054; ids minted on either chain can collide at rebase
+- ISS-059 — the user's live check (orrery restart + new river session); resolve after it
+- 818db97b — the audit fix awaits the user's promote
+- RSK-016; ISS-072; CHR-053, CHR-054; friction: no single-test `just` recipe (observation, PHASE-02)
+- Id allocation: the default workspace's chain holds ISS-074, IMP-225/226 and lacks CHR-053/054, RV-287, REV-055, RSK-016; ids minted on either chain can collide at rebase
 
 ## Scoping observations (2026-12-23, read in code at 21f860f1)
 

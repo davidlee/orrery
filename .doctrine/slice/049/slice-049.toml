@@ -1,7 +1,7 @@
 id = 49
 slug = "stop-and-restart-cleanly"
 title = "Stop cleanly, restart cleanly: the session ends whatever river does, and a restart leaves nothing broken"
-status = "reconcile"
+status = "done"
 created = "2026-12-22"
 updated = "2026-12-23"
 tags = ["area:process", "scope:v1"]

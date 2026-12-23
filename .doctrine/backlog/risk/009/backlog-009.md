@@ -17,3 +17,11 @@ wrong reason.
 SL-006's two-phase stop adds one manage round trip, well inside 5 s, so it
 does not widen the window. Options: fail loudly on a join timeout in tests, or
 have `stop` report the timeout so callers can refuse to restore.
+
+## Mitigated by SL-049 (2026-12-23)
+
+`stop` never clears `*wm*` now, and a stop whose deadline passes no longer
+returns quietly: outside `main` it signals `still-running` (DEC-423). A test
+whose stop times out therefore fails loudly instead of restoring under a live
+WM thread unnoticed. The restore can still run while the thread lives on that
+failing path, which is why this is mitigated, not fixed.
