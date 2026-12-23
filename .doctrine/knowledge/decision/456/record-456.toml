@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 456
+slug = "window-attribute-designator"
+title = "A window designator KEY=VALUE names the one window whose attribute matches; several or none are refused; the operator table can grow"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Windows carry attributes (IMP-084, DEC-172) but a window argument accepts only @ID (control.lisp:130), so a tagged window cannot be targeted; config/projects.lisp:329 resorts to jq over titles."
+choice = "A window argument also accepts an attribute designator, KEY OP VALUE, in the last tab-separated field (DEC-178): the longest run of attribute-key characters, an operator from a fixed table (only '=' now), then the value, checked with the attribute validators (DEC-172); an unknown operator is refused. It parses to (:attribute key op value) and one pure function, attribute-matches-p, decides a match: EQUAL, or membership for an array value. The candidates are the windows an @ID can name (attachable-p), orphans included. One match resolves to it; several are refused with the count; none is refused like an unknown @ID, with no fallback to the focused window. Config gets (windows-with-attribute key value &key (test #'string=)), on the WM thread, in WM order; cycling is written explicitly with cycle-after."
+alternatives = ["cycle-after among several matches, as raise-or-run does", "first match in WM order", "split on the first '=' with no operator table", "multi-key designators"]
+rationale = "A singular designator must name one window for every command that takes it; refusing ambiguity keeps scripts from acting on a focus-dependent target. Reading key characters then an operator reserves syntax for richer matching without changing existing meanings. One matching function keeps new operators local."
+consequences = ["DEC-178 gains the attribute form at reconcile", "REQ-020's acceptance gains targeting by attribute", "config/projects.lisp:329 migrates to the designator or helper"]
+decided_by = "user (SL-052 design inq-4, 2026-12-24: 'yes'), with the advisor agent's refuse-over-cycle argument"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"

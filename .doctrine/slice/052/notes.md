@@ -63,6 +63,21 @@
   be proposed a size (the one it would get at its destination), or it never
   maps and never activates.
 
+### inq-4 — attribute designator
+
+- (user, 2026-12-24, "yes"; advisor agent argued refuse-over-cycle, adopted):
+  grammar KEY OP VALUE in the last tab field (DEC-178): longest run of key
+  characters, an operator from a table (only `=` now; room for `^=` `$=`
+  `*=` `~=`), then the value; unknown operators refused, so later operators
+  never change an existing designator's meaning. Parsed to
+  `(:attribute key op value)`; one pure `attribute-matches-p` (EQUAL, or
+  membership for an array). Domain: `attachable-p` windows, orphans
+  included. One match: it; several: refused with the count; none: refused,
+  no fallback to the focused window. Lisp: `(windows-with-attribute key
+  value &key (test #'string=))` on the WM thread, WM order; cycling is
+  explicit in config with `cycle-after`; docstring says to pass window
+  objects to defcommands called from Lisp.
+
 ### inq-7 — river fork extension
 
 - (a) (user, 2026-12-24, "yeah"): orrery supplies its own token (a minted
