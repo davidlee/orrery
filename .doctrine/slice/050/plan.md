@@ -62,11 +62,10 @@ PHASE-02 request fields + chords ─────┼─▶ PHASE-03 flow ─▶ P
 
 ## Notes
 
-- Capturing `ctrl+h` and `ctrl+a` takes them from the query input in every
-  kind. DEC-437 accepted this. PHASE-04/EX-4 and the README say so
-  (RV-291 F-7). If the loss of Ctrl+A in the input proves costly, the chord
-  choice reopens DEC-437. It is not a plan matter.
-
+- The flag chords are `ctrl+h` and `ctrl+o`. The first choice, `ctrl+a`, took
+  select-all from the query input in every kind (RV-291 F-7). The user moved it
+  to `ctrl+o`, and DEC-437 was amended. noctalia's input binds neither chord.
+  The design run was reopened for the change (RV-292).
 - Test names in `VT` keywords are the names the workers must use. Keywords are
   substrings, so a test named `source-rows-trailing-null-is-dropped` satisfies
   `source-rows-`.

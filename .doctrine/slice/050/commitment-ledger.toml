@@ -4,11 +4,11 @@ schema = "commitment-ledger/1"
 
 [[extracted]]
 section = "sec-1"
-fingerprint = "90f1de3c3a7b"
+fingerprint = "7550fde52b96"
 
 [[extracted]]
 section = "sec-2"
-fingerprint = "7bd11a5d1c94"
+fingerprint = "32c6227a5604"
 
 [[extracted]]
 section = "sec-3"
@@ -20,15 +20,15 @@ fingerprint = "1f48e690b351"
 
 [[extracted]]
 section = "sec-5"
-fingerprint = "e9f265199dfe"
+fingerprint = "9443b3158e76"
 
 [[extracted]]
 section = "sec-6"
-fingerprint = "9f4d0bfa578c"
+fingerprint = "ae10f03c7e2d"
 
 [[extracted]]
 section = "sec-7"
-fingerprint = "ddb6b89e33a7"
+fingerprint = "8559ac9f3e74"
 
 # ---------------------------------------------------------------- sec-1
 
@@ -1071,6 +1071,63 @@ gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
 note = "PHASE-05/VH-2 repeats PHASE-04/VA-1 by hand, as the design asks (user session)."
 
+# ---------------------------------------------------------------- revision 58-69 successors
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `flags` | array, optional | `{key, arg, label, on?}`; `key` is one of the flag chords, `ctrl+h` or `ctrl+o`, never a chord the kind already uses | DEC-437 |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "flags validated against flagChords; pick.luau passes ctrl+h, ctrl+o; no admitted chord the kind uses."
+verdict = "proportionate"
+note = "Successor of C-08 (ctrl+a became ctrl+o)."
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+`plugin.toml` gains `ctrl+h` and `ctrl+o` in both panels (DEC-437); flags may use only those.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-4"]
+how = "capture_keys of both panels carry ctrl+h and ctrl+o; flags limited to them; Ctrl+H/Ctrl+O going to the panel in every kind is the accepted consequence (P04/EX-4)."
+verdict = "proportionate"
+note = "Successor of C-27."
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Under noctalia's default keybinds both are free, and a captured chord never reaches the query input, in any kind; noctalia's input binds neither. Capture yields to the configured Cancel binding, so a user who rebinds Cancel to a flag chord loses that flag to the host; a flag chord wins over a Validate rebound to it (DEC-437 amendments).'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-1"]
+how = "input binds neither chord (P04/EX-4); README documents the qualification (P05/EX-1)."
+verdict = "proportionate"
+note = "New in the revision. The Cancel-rebind and Validate-rebound caveats are in no exit; P05/EX-1 does not list them. Suggest naming them in P05/EX-1."
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`pick-zmx-session` reads the context's project. With none it lists every session and offers no `all` flag, as the prototype does. With one it passes `--project PROJECT` and opens with `"refresh": 2`, an `all` flag on `ctrl+o`, `"actions":["orrery","--json","zmx-actions"]` and `"action":["orrery","go-to-zmx-session"]`. `Super+a z` keeps the key; `Super+a Shift+z` retires, replaced by the flag.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 spells out pick-zmx-session: no project lists all without an all flag; with one --project, refresh 2, ctrl+o all flag, actions and action argvs; Super+a z kept; Shift+z retired."
+verdict = "proportionate"
+note = "Successor of C-76."
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| Panel by hand: happy path | VH | In the user's session, with the migrated config: the file picker lists, Ctrl+H shows hidden files, Tab shows actions, Enter opens in Emacs, the relative copy uses the captured root. The zmx picker shows marks, refreshes as a state changes, Ctrl+O widens to all, and Enter focuses or attaches. A context with no project: the file finder notifies, the zmx picker lists all. A project whose root or name has a space and an apostrophe. Mark shown as lead glyph and as badge, for the user's pick. The existing kinds work as before. |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-2", "PHASE-04/EX-4"]
+how = "PHASE-05/VH-1 matches the row (Ctrl+O widens to all)."
+verdict = "proportionate"
+note = "Successor of C-83."
+
 # ---------------------------------------------------------------- proofs
 
 [[proof]]
@@ -1160,3 +1217,39 @@ basis = "RV-290 F-4, RV-291 F-1"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-08"
+class = "intent"
+change = "the second flag chord is ctrl+o, not ctrl+a (and design text around it was restated); the row is restated as C-91"
+basis = "DEC-437 amendment 2026-12-23, user ruling; design run revisions 58-69, RV-292"
+phase = "plan"
+retires = true
+successor = "C-91"
+
+[[variance]]
+commitment = "C-27"
+class = "intent"
+change = "the second flag chord is ctrl+o, not ctrl+a (and design text around it was restated); the row is restated as C-92"
+basis = "DEC-437 amendment 2026-12-23, user ruling; design run revisions 58-69, RV-292"
+phase = "plan"
+retires = true
+successor = "C-92"
+
+[[variance]]
+commitment = "C-76"
+class = "intent"
+change = "the second flag chord is ctrl+o, not ctrl+a (and design text around it was restated); the row is restated as C-94"
+basis = "DEC-437 amendment 2026-12-23, user ruling; design run revisions 58-69, RV-292"
+phase = "plan"
+retires = true
+successor = "C-94"
+
+[[variance]]
+commitment = "C-83"
+class = "intent"
+change = "the second flag chord is ctrl+o, not ctrl+a (and design text around it was restated); the row is restated as C-95"
+basis = "DEC-437 amendment 2026-12-23, user ruling; design run revisions 58-69, RV-292"
+phase = "plan"
+retires = true
+successor = "C-95"

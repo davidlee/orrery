@@ -3,7 +3,7 @@ version = 1
 
 id = 437
 slug = "picker-flag-keys"
-title = "Picker flag keys: a request maps captured chords to source arguments that toggle; the plugin captures ctrl+h and ctrl+a"
+title = "Picker flag keys: a request maps captured chords to source arguments that toggle; the plugin captures ctrl+h and ctrl+o"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-23"
@@ -12,10 +12,10 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "The panel receives only the chords plugin.toml capture_keys lists, fixed at load and duplicated in both panels (plugin.toml:17,28); a captured chord never reaches the query input. IMP-225 wants a key that shows hidden files; IMP-211's project-or-all scope was two bindings in the prototype."
-choice = "A request field flags lists {key, arg, label, on?}. Pressing a flag's key toggles it; the source runs as source plus the args of the flags that are on, in declaration order, and the list reloads, keeping the query and the selection by id. Each open starts from the request (off unless on is true); flag state is not remembered between opens. The hint line shows each flag and marks those on. A flag whose key the manifest does not capture is a bad request; Request.merge takes the captured set. The plugin captures ctrl+h and ctrl+a, mnemonic letters added as uses appear."
-alternatives = ["A neutral range ctrl+1..ctrl+4: no clash with text editing, but not mnemonic", "Remember flag state between opens, as views are: more state for little gain"]
+choice = "A request field flags lists {key, arg, label, on?}. Pressing a flag's key toggles it; the source runs as source plus the args of the flags that are on, in declaration order, and the list reloads, keeping the query and the selection by id. Each open starts from the request (off unless on is true); flag state is not remembered between opens. The hint line shows each flag and marks those on. A flag whose key the manifest does not capture is a bad request; Request.merge takes the captured set. The plugin captures ctrl+h and ctrl+o (amended 2026-12-23 from ctrl+a), mnemonic letters added as uses appear, chosen from chords noctalia's input and keybinds leave free."
+alternatives = ["A neutral range ctrl+1..ctrl+4: no clash with text editing but not mnemonic", "Remember flag state between opens as views are: more state for little gain", "ctrl+a for all: the first choice; it took select-all and line-start from the query input in every kind", "ctrl+g for global: collides with the Emacs C-g quit reflex", "ctrl+t for total: transpose-chars", "ctrl+l for list all: weak mnemonic"]
 rationale    = ""
-consequences = ["Ctrl+H and Ctrl+A no longer reach the query input in any kind", "zmx's project and all scopes become one binding with an all flag"]
+consequences = ["Under noctalia's default keybinds Ctrl+H and Ctrl+O when the panel captures them (its script loaded with onKey; not during preedit) never reach the query input in any kind; noctalia's input binds neither so no editing is lost; a Cancel binding rebound to either takes it from the panel", "zmx's project and all scopes become one binding with an all flag on ctrl+o"]
 decided_by   = ""
 decided_on   = ""
 

@@ -98,7 +98,7 @@ Affected surface (coarse; design fixes the exact set):
 - `contrib/noctalia/picker/lib/*.luau`: pure helpers (row reading, request
   merge for the new fields), with `test/*_test.luau`.
 - `contrib/noctalia/picker/plugin.toml`: `capture_keys` gains `ctrl+h` and
-  `ctrl+a` (DEC-437), in both panels.
+  `ctrl+o` (DEC-437), in both panels.
 - `contrib/noctalia/README.md`: the kind's documentation.
 - `~/.config/orrery/projects.lisp`: the prototypes, moved (config, unshipped).
 

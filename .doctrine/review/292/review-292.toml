@@ -1,0 +1,129 @@
+id    = 292
+slug  = "design-review-of-sl-050"
+title = "design review of SL-050"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed SL-050's Ctrl+A to Ctrl+O amendment only, across all five changed design sections and both layers of DEC-437. Traced Ctrl+H and Ctrl+O in Noctalia 454e206eb's normal and readline Input paths, default keybinds, and panel capture before input dispatch, as well as both picker's manifest declarations and the shared kind/key dispatch. Source inference: both chords are free under defaults, and successfully captured events bypass input independent of picker kind. Both manifest additions are future work specified by the design. Raised the stale decision heading and the scope of the capture/binding guarantee. Static review only.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified F-1 from both rendered DEC-437 headings and the design chord references. Contested F-2 after tracing Cancel and Validate independently through Noctalia 454e206eb: the repair correctly qualifies defaults and identifies Cancel priority, but reverses Validate priority. Reviewed the revised decision and re-materialised sec-2; no additional findings. Static review."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Rechecked sec-2 and both DEC-437 layers against Noctalia 454e206eb. Cancel and Validate precedence are repaired. Contested F-2 only for the remaining unconditional input-bypass wording in the structured consequence. No new finding."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified the revised DEC-437 consequence against Noctalia 454e206eb and SL-050 sec-2. F-2 is resolved at design level."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-050"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "DEC-437 body heading still names Ctrl+A as the active flag chord"
+detail = """
+Expected DEC-437 to name Ctrl+H and Ctrl+O wherever it states the current decision. `doctrine show DEC-437` displays the corrected title, choice and consequences from `.doctrine/knowledge/decision/437/record-437.toml:6,15,18`, then a second title from `record-437.md:1` that still says the plugin captures Ctrl+H and Ctrl+A. The amendment at `record-437.md:8` makes the intended ruling clear, but the unqualified body heading contradicts it. Update the body heading to Ctrl+O and keep the historical Ctrl+A references in the amendment and alternatives. The five changed design sections agree on Ctrl+O (`.doctrine/slice/050/design.md:23,68,130,145,159`).
+"""
+disposition = "fix-now"
+response = """
+Repaired. DEC-437's body heading now names ctrl+h and ctrl+o; the historical ctrl+a stays in the amendment and alternatives.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. DEC-437's body heading now names ctrl+h and ctrl+o; the historical ctrl+a stays in the amendment and alternatives.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+`doctrine show DEC-437` now renders Ctrl+H and Ctrl+O in both headings. The body at `.doctrine/knowledge/decision/437/record-437.md:1` agrees with `record-437.toml:6,15,18` and `.doctrine/slice/050/design.md:23,68,130,145,159`. The remaining Ctrl+A references in the decision describe the superseded choice and its history.
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Sec-2 conflates manifest declaration with successful host capture"
+detail = """
+The chosen chords are free under Noctalia's defaults and an event the host actually captures never reaches the focused input. The new sentence directly follows the manifest requirement (`.doctrine/slice/050/design.md:68`), and DEC-437 states the unconditional consequence for both chords (`.doctrine/knowledge/decision/437/record-437.toml:18`). Noctalia's `src/shell/panel/plugin_panel.cpp:97-115` skips capture for preedit, an unavailable runtime or a missing onKey, and reserves the live Cancel binding. `src/shell/panel/panel_manager.cpp:2283-2306,2309-2329` gives a Cancel press to host dismissal and otherwise sends uncaptured events to the input dispatcher. `src/config/schema/config_schema_system.cpp:270-274` exposes Cancel and Validate as configurable bindings, and `src/app/application_services.cpp:923-925` gives Input the configured Validate matcher. Inference from these paths: rebinding Cancel to Ctrl+O makes that chord dismiss the picker instead of toggling all sessions, and the same applies to Ctrl+H. Rebinding Validate to either chord can also introduce an input binding that capture takes away (`lib/ui/controls/input.cpp:1264-1267,1625-1638`). Qualify the claims in sec-2 and DEC-437 to the default keybinds and successful host capture, with no change to the chosen chords.
+"""
+disposition = "fix-now"
+response = "Repaired: DEC-437's structured consequence now carries the successful-capture qualification (script loaded with onKey; not during preedit) beside the default-keybinds and Cancel clauses, matching sec-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Repaired. sec-2's sentence is qualified to noctalia's default keybinds: capture yields to the configured Cancel binding, and a Cancel or Validate binding rebound to a flag chord takes that flag from the panel. DEC-437's consequence and a second dated amendment say the same. The chords are unchanged.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The default-keybind qualification and the explicit Cancel exception are correct. The revision adds an incorrect Validate exception in `.doctrine/slice/050/design.md:68` and `.doctrine/knowledge/decision/437/record-437.toml:18` and `record-437.md:10`. Source inference at Noctalia 454e206eb: with an active picker, both chords listed, and a normal press, setting Validate alone to Ctrl+O (or Ctrl+H) still delivers the flag event to the picker. `lib/core/input/key_chord.cpp:209-214` excludes Ctrl chords from the printable-input reservation. `src/shell/panel/plugin_panel.cpp:97-115,130-133` reserves Cancel, checks the manifest and consumes the match without checking Validate. `src/shell/panel/panel_manager.cpp:2313-2329` returns on capture before input dispatch. The configured Validate matcher (`src/app/application_services.cpp:923-925`) is consulted downstream in `lib/ui/controls/input.cpp:1264,1625-1638`. Describe Cancel as taking precedence over capture and successful capture as taking precedence over input Validate. In the structured consequence, qualify the input-bypass statement to successful capture, as sec-2 now does. This is the same precedence issue as F-2, so it is recorded here without a duplicate finding.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired per the contest: only Cancel outranks capture. sec-2 now says a user who rebinds Cancel to a flag chord loses that flag to the host, and a flag chord wins over a Validate rebound to it. DEC-437's consequence and amendment say the same."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The re-disposition fixes Cancel and Validate precedence. `.doctrine/slice/050/design.md:68` and `.doctrine/knowledge/decision/437/record-437.md:10` now match Noctalia 454e206eb: `src/shell/panel/plugin_panel.cpp:106-115,130-133` reserves Cancel and consumes a manifest match, and `src/shell/panel/panel_manager.cpp:2313-2329` returns before Input can apply Validate. The remaining issue from the prior contest is confined to the structured consequence (`.doctrine/knowledge/decision/437/record-437.toml:18`, rendered by `doctrine show DEC-437`). It still says the two chords never reach input under default keybinds, omitting the successful-capture condition already present in sec-2 and DEC-437's context. Default keybinds do not imply successful capture: `plugin_panel.cpp:101-102` declines a preedit event and the manager forwards it to input. Concrete source inference: with Compose enabled and the standard en_US.UTF-8 table, Compose then Ctrl+O can produce an o preedit event with the Ctrl modifier while `<Multi_key> <o> <o>` is pending (`/run/current-system/sw/share/X11/locale/en_US.UTF-8/Compose:19`, `lib/wayland/wayland_seat.cpp:742-758,775-788`); `lib/ui/controls/input.cpp:1644-1658` accepts that preview. Qualify the structured consequence to successfully captured Ctrl+H and Ctrl+O. The key choices and repaired precedence are sound. Static review.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: DEC-437's structured consequence now carries the successful-capture qualification (script loaded with onKey; not during preedit) beside the default-keybinds and Cancel clauses, matching sec-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified by reading both layers with `doctrine show DEC-437`. The revised structured consequence (`.doctrine/knowledge/decision/437/record-437.toml:18`) conditions query bypass on successful panel capture and explicitly excludes preedit, matching `.doctrine/slice/050/design.md:68`. At Noctalia 454e206eb, `src/shell/panel/plugin_panel.cpp:97-115,130-133` declines capture for preedit or an unavailable onKey handler, reserves Cancel, and consumes a manifest match. `src/shell/panel/panel_manager.cpp:2313-2329` reaches focused input only if this capture path does not consume the event. The original preedit counterexample is now outside the guarantee; Cancel and Validate precedence still agree with the source. Static verification.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
