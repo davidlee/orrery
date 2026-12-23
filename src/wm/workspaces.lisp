@@ -117,11 +117,14 @@ sent."
 
 (defun activation-work (wm proxy)
   "Work for the WM thread when a bar asks to activate PROXY's workspace: switch
-to its context, if WM still has it. NIL when PROXY is no published workspace."
+to its context, if WM still has it, as one unit (DEC-441). NIL when PROXY is no
+published workspace."
   (let* ((group (wm-workspace-group wm))
          (entry (and group (find proxy (workspace-group-workspaces group) :key #'car))))
     (when entry
       (let ((context (workspace-spec-context (cdr entry))))
         (lambda ()
-          (when (find-context wm context)
-            (switch-to-context wm context)))))))
+          (call-unit "a workspace activation"
+                     (lambda ()
+                       (when (find-context wm context)
+                         (switch-to-context wm context)))))))))

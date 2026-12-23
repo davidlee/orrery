@@ -130,13 +130,26 @@ contexts are CONTEXTS (as MAKE-TEST-WM takes them)."
 posted, as the next manage sequence would."
   (let ((*wm* wm))
     (workspace:river-workspace-v1-activate-requested proxy))
-  (run-contained "a mailbox message" (take-all (wm-mailbox wm))))
+  (run-posted-work wm))
 
 (test activating-a-workspace-switches-to-its-context
   (let* ((wm (published-wm '(:name "web")))
          (web (find "web" (bar-view (workspaces-sent wm)) :key #'second :test #'equal)))
     (request-activation wm (first web))
     (is (eq (find-context wm "web") (current-context wm)))))
+
+(test a-failed-activation-leaves-the-current-context
+  ;; the switch is one unit: a failure after the context became current puts it back
+  (let* ((wm (published-wm '(:name "web")))
+         (web (find "web" (bar-view (workspaces-sent wm)) :key #'second :test #'equal))
+         (current (current-context wm))
+         (texts '()))
+    (is-fault-sound
+     (with-fault ('orrery.wm::tidy-contexts :at :before
+                                            :witness (lambda () (current-context wm)))
+       (setf texts (reported-text (lambda () (request-activation wm (first web)))))))
+    (is (= 1 (length texts)) "expected one report, got ~S" texts)
+    (is (eq current (current-context wm)) "the failed switch left another context current")))
 
 (test activating-an-unknown-workspace-changes-nothing
   (let* ((wm (published-wm '(:name "web")))

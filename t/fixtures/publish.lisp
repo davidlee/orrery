@@ -40,8 +40,9 @@ REQUESTS-SENT. MANAGE is unwound by stack exhaustion, as SKIP-EVENT does, or by
 an UNWINDING-ITEM, and the unwind is not recorded as a request; any other
 serious condition that escapes fails the test. AROUND is called with the thunk
 that runs MANAGE. *ERROR-OUTPUT* is ERROR-OUTPUT, a string stream, and the root
-keymap a test's."
-  (let ((*cursor-theme* (theme-manage-runs-with wm))
+keymap a test's. *WM* is WM, as on the WM thread."
+  (let ((*wm* wm)
+        (*cursor-theme* (theme-manage-runs-with wm))
         (*error-output* error-output)
         (unwound-p nil)
         (sent '()))

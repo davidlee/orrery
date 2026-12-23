@@ -778,6 +778,17 @@ name WINDOWS-BY-NAME gave it."
   (let ((*wm* wm))
     (apply command arguments)))
 
+(defun rename-current-context (wm)
+  "Name WM's current context \"renamed\", as an edit a unit may make and a rollback
+undo; read it back with CONTEXT-NAMES."
+  (name-context wm (current-context wm) "renamed"))
+
+(defun run-posted-work (wm)
+  "Run each message WM's mailbox holds, oldest first and each contained, with *WM*
+bound to WM as on the WM thread."
+  (let ((*wm* wm))
+    (run-contained "a mailbox message" (take-all (wm-mailbox wm)))))
+
 (defun make-focused-seat (proxy &rest history)
   "A seat whose focus history is HISTORY, most recent first, in *BARE-CELL*."
   (focus-in-order (make-seat proxy) *bare-cell* (reverse history)))

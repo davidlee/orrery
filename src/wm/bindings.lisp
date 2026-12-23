@@ -106,14 +106,20 @@ every seat's bindings; there are few, so no reverse table is kept."
 (defun press-work (wm seat designator)
   "Work for a press of DESIGNATOR on SEAT of WM: a thunk that runs the target it
 has now in the seat's LIVE-KEYMAP, or NIL when it has none. A target that
-signals a serious condition is stopped and reported once (CALL-CONTAINED),
-naming its designator and target, and does not escape the thunk: one broken
-binding must not take the mailbox worker down with it (IMP-012)."
+signals a serious condition is stopped and reported once (CALL-UNIT), naming its
+designator and target, and does not escape the thunk: one broken binding must
+not take the mailbox worker down with it (IMP-012). See RUN-TARGET for the units."
   (let ((target (keymap-lookup (live-keymap wm seat) designator)))
     (when target
-      (lambda ()
-        (call-contained (format nil "~A is bound to ~S" (key-string designator) target)
-                        (lambda () (run-target seat target designator)))))))
+      (lambda () (run-target seat target designator)))))
+
+(defun press-label (designator target)
+  "The name of the unit TARGET, bound to DESIGNATOR, runs in: built on every press,
+so what it prints of TARGET is bounded."
+  (let ((*print-length* 8)
+        (*print-level* 3)
+        (*print-circle* nil))
+    (format nil "~A is bound to ~S" (key-string designator) target)))
 
 (defun press-binding (wm proxy)
   "The PRESS-WORK of a press of PROXY, a key's or a button's binding object, or
@@ -144,14 +150,19 @@ The PRESS-WORK of the wheel scrolled when that makes a step (SCROLL-BY), or NIL.
   "Run TARGET for a press of DESIGNATOR on SEAT, unless SEAT
 has been removed since. TARGET runs with *SEAT* and *PRESS* bound. A one-shot
 mode ends first, so a command may enter another mode (DEC-054); a keymap target
-becomes SEAT's mode."
+becomes SEAT's mode. The end of a one-shot mode is one unit, and TARGET another,
+run only when the first committed: a target that fails leaves the mode ended and
+the WM as it was before the target (DEC-441)."
   (unless (seat-removed-p seat)
-    (when (leaves-on-command-p (seat-mode-keymap seat))
-      (leave-mode seat))
-    (ecase (target-kind target)
-      (:keymap (enter-mode seat target))
-      (:command (let ((*seat* seat) (*press* designator))
-                  (multiple-value-call #'apply (target-call target)))))))
+    (when (or (not (leaves-on-command-p (seat-mode-keymap seat)))
+              (call-unit "leaving a one-shot mode"
+                         (lambda () (leave-mode seat) t)))
+      (call-unit (press-label designator target)
+                 (lambda ()
+                   (ecase (target-kind target)
+                     (:keymap (enter-mode seat target))
+                     (:command (let ((*seat* seat) (*press* designator))
+                                 (multiple-value-call #'apply (target-call target))))))))))
 
 ;;; The bindings-seat: one river_xkb_bindings_seat_v1 per live seat, which
 ;;; eats unbound keys in a mode and reports watched modifiers. See design

@@ -31,6 +31,18 @@ and the display flush recorded; return the keywords recorded, oldest first."
                                        (push keyword sent)))
     (nreverse sent)))
 
+(defun call-recording-global-reports (thunk)
+  "Call THUNK with the global containment sink recording, as the WM thread reads
+it: that thread sees no binding of *REPORT-CONTAINED*. Return (values THUNK's
+value, the (KIND WHAT CONDITION-TYPE) of each report, oldest first)."
+  (let ((reports '()))
+    (with-saved-values (*report-contained*)
+      (setf *report-contained* (lambda (kind what condition frames)
+                                 (declare (ignore frames))
+                                 (push (list kind what (type-of condition)) reports)))
+      (let ((value (funcall thunk)))
+        (values value (reverse reports))))))
+
 (defun call-with-running-wm (wm function &key may-abort)
   "Call FUNCTION with WM running without river: *WM* is WM and one thread
 stands for river and the WM thread, running one MANAGE of WM for each request

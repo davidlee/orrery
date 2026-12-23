@@ -273,22 +273,24 @@ When WM has stopped, post and send nothing, and signal nothing. Answers NIL."
   nil)
 
 (defun post-to-manage (wm item)
-  "Post ITEM to WM's mailbox and request the manage sequence that runs it, by
-POST-NOW. Inside a unit on the WM thread both happen at its commit (AT-COMMIT),
-so a failed unit posts nothing; elsewhere at once. Posted rather than sent through
+  "Post ITEM to WM's mailbox, as one unit (CALL-UNIT), and request the manage
+sequence that runs it, by POST-NOW. A failed item leaves the WM as it was. Inside
+a unit on the WM thread both happen at its commit (AT-COMMIT), so a failed unit
+posts nothing; elsewhere at once. Posted rather than sent through
 CALL-IN-WM, whose caller may abandon the call: the item is not dropped, with one exception: the sequence that sends the stop
 (phase :LEAVING) drops what is still queued, and those callers get NOT-RUNNING
 when tear-down closes the gate. When WM has stopped, post and send nothing,
 and signal nothing. Answers NIL."
-  (at-commit "post to the manage sequence" (lambda () (post-now wm item)))
+  (let ((unit (lambda () (call-unit "a posted item" item))))
+    (at-commit "post to the manage sequence" (lambda () (post-now wm unit))))
   nil)
 
 (defun release-restore-hold (wm)
   "Release WM's restore hold: post one item that releases it and request the
 manage sequence that runs it, so windows are adopted and the saved state is
-applied. When WM has stopped, post and send nothing, and signal nothing.
-Answers NIL."
-  (post-to-manage wm (lambda () (release-restore wm))))
+applied. A lifecycle post: made at once by POST-NOW, even inside a unit. When WM
+has stopped, post and send nothing, and signal nothing. Answers NIL."
+  (post-now wm (lambda () (release-restore wm))))
 
 (defun refresh ()
   "Ask for one more manage sequence: every tree is evaluated into a plan and
@@ -351,7 +353,9 @@ returning or signalling, for example through a restart, gives the caller the
 error call-unwound.
 
 If the WM thread has not started FUNCTION within TIMEOUT seconds, or stops
-first, FUNCTION is abandoned: it never runs, and the caller gets an error."
+first, FUNCTION is abandoned: it never runs, and the caller gets an error. On the
+WM thread FUNCTION runs as one unit: an error puts back what it changed, and the
+caller hears of it after that. Called on the WM thread, it joins the open unit."
   (let ((wm (running-wm)))
     (if (eq sb-thread:*current-thread* (wm-thread wm))
         (funcall function)
@@ -366,11 +370,13 @@ first, FUNCTION is abandoned: it never runs, and the caller gets an error."
                   (lambda ()
                     (when (claim :running)
                       (unwind-protect
-                           ;; Any serious condition, stack exhaustion too: left
-                           ;; to skip-event on the WM thread, it would leave the
-                           ;; caller waiting forever. Reported here, once; the
-                           ;; caller gets it as its outcome, not a second report.
-                           (setf outcome (call-contained
+                           ;; One unit (DEC-441). Any serious condition, stack
+                           ;; exhaustion too: left to skip-event on the WM
+                           ;; thread, it would leave the caller waiting forever.
+                           ;; Reported here, once, after the restore; the caller
+                           ;; gets it as its outcome, not a second report. The
+                           ;; outcome is set after the commit actions ran.
+                           (setf outcome (call-unit
                                           "a call into the WM thread"
                                           (lambda ()
                                             (cons :values (multiple-value-list

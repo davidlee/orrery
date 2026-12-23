@@ -32,11 +32,11 @@ failure is reported, not signalled."
 
 (defun record-init-file-load (wm)
   "Record the present time as the one at which the init file last loaded
-completely, in the manage sequence this asks of WM; do nothing when WM is NIL or
-has stopped."
+completely, in the manage sequence this asks of WM (POST-NOW: a lifecycle post, made
+at once even inside a unit); do nothing when WM is NIL or has stopped."
   (when wm
     (let ((loaded (clock-instant)))
-      (post-to-manage wm (lambda () (setf (wm-config-loaded wm) loaded))))))
+      (post-now wm (lambda () (setf (wm-config-loaded wm) loaded))))))
 
 (defun load-init-file (&optional (path (init-file)))
   "Load PATH, if it exists, in CL-USER. A failure in it is reported (CALL-CONTAINED: the

@@ -204,7 +204,7 @@ FORM, once the seat has focused each of FOCUSED in order."
          (work (press-binding wm proxy)))
     (is (functionp work) "a bound key gave no work: ~S" work)
     (rebind-root-keymap "Super+x" (recorder :b log))
-    (when (functionp work) (funcall work))
+    (when (functionp work) (run-command wm work))
     (is (equal '(:a) (log-names log))
         "expected the target bound at press (A) to run once, ran ~S" (log-names log))
     (is (every (lambda (entry) (eq seat (cdr entry))) log)
@@ -250,7 +250,7 @@ FORM, once the seat has focused each of FOCUSED in order."
                     wm (lambda () (xkb-bindings:river-xkb-binding-v1-pressed proxy)))))
       (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
       (when (functionp message)
-        (funcall message)
+        (run-command wm message)
         (is (equal '(:a) (log-names log)) "the posted message ran ~S" (log-names log))
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
@@ -284,6 +284,69 @@ names the key and the target, and the press does not escape its thunk."
         "the report does not name the target: ~S" texts)
     (is (eq '*root-keymap* (seat-keymap seat)) "the failing press left a mode")))
 
+;;; A press is two units (DEC-441): the one-shot mode's leave, then the target, run
+;;; only once the leave committed. A target that fails undoes its own edits, not the
+;;; leave, and reports once with its key and target.
+
+(defun call-with-one-shot-presses (command-of body)
+  "Call BODY with a fresh WM, its seat and PRESS, a function of a key string that
+takes that key's press and answers the reports it made. The seat is in a one-shot
+mode whose Super+x runs the command COMMAND-OF makes of the WM; at root, Super+y
+runs a healthy one, which pushes :HEALTHY on the list PRESS's second value."
+  (let* ((healthy '())
+         (proxies (list (cons "Super+x" (fresh-binding-proxy))
+                        (cons "Super+y" (fresh-binding-proxy))))
+         (seat (seat-in-mode '*test-keymap*))
+         (wm (make-test-wm :seats (list seat))))
+    (dolist (entry proxies)
+      (hold-key seat (car entry) (cdr entry)))
+    (with-test-cancel-keys
+      (let ((*test-keymap* (test-keymap "Super+x" (funcall command-of wm)))
+            (*root-keymap* (test-keymap "Super+y" (lambda () (push :healthy healthy)))))
+        (funcall body wm seat
+                 (lambda (key)
+                   (values (reported-text (lambda ()
+                                            (run-press wm (cdr (assoc key proxies
+                                                                      :test #'string=)))))
+                           healthy)))))))
+
+(test a-failing-command-in-a-one-shot-mode-keeps-the-leave-and-undoes-its-edit
+  (call-with-one-shot-presses
+   (lambda (wm)
+     (lambda () (rename-current-context wm) (error "orrery test: edit then fail")))
+   (lambda (wm seat press)
+     (let ((texts (funcall press "Super+x")))
+       (is (= 1 (length texts)) "expected one report, got ~S" texts)
+       (is (search "Super+x" (first texts)) "the report does not name the key: ~S" texts)
+       (is (null (first (context-names wm))) "the failed command's edit stayed")
+       (is (eq '*root-keymap* (seat-keymap seat)) "the failed press undid the leave")
+       (multiple-value-bind (texts healthy) (funcall press "Super+y")
+         (is (null texts) "the next press reported ~S" texts)
+         (is (equal '(:healthy) healthy) "the next press did not run"))))))
+
+(test a-command-in-a-one-shot-mode-keeps-its-edit-and-the-leave
+  (call-with-one-shot-presses
+   (lambda (wm) (lambda () (rename-current-context wm)))
+   (lambda (wm seat press)
+     (is (null (funcall press "Super+x")))
+     (is (equal "renamed" (first (context-names wm))) "the committed edit was undone")
+     (is (eq '*root-keymap* (seat-keymap seat))))))
+
+(test a-failing-leave-mode-runs-no-command
+  (let ((ran nil))
+    (call-with-one-shot-presses
+     (lambda (wm) (declare (ignore wm)) (lambda () (setf ran t)))
+     (lambda (wm seat press)
+       (declare (ignore wm))
+       (let* ((texts nil)
+              (fault (with-fault ('orrery.wm::leave-mode :at :before)
+                       (setf texts (funcall press "Super+x")))))
+         (is (= 1 (fault-fired fault)) "the fault fired ~D times" (fault-fired fault))
+         (is (= 1 (length texts)) "expected one report, got ~S" texts)
+         (is (null ran) "the command ran after its mode's leave failed")
+         (is (eq '*test-keymap* (seat-keymap seat))
+             "the failed leave took effect"))))))
+
 ;;; Wheels (IMP-064): the two directions of an axis share one river binding, and
 ;;; what river says was scrolled becomes presses of one wheel or the other.
 
@@ -301,7 +364,7 @@ first seat holds, as river does, and run what the handlers posted."
   (let ((proxy (first (alexandria:hash-table-values
                        (seat-bindings (first (wm-seats wm)))))))
     (dolist (delta deltas)
-      (mapc #'funcall
+      (mapc (lambda (message) (run-command wm message))
             (posted-by-river
              wm (lambda ()
                   (if (eq delta :stop)
@@ -387,9 +450,10 @@ candidate, an occurrence, read as its window."
   seat)
 
 (defun run-press (wm proxy)
-  "Take the press of PROXY and run its work, as the mailbox would; return the
-work, NIL when the key had none."
-  (let ((work (press-binding wm proxy)))
+  "Take the press of PROXY and run its work, as the mailbox would, with *WM* WM
+as on the WM thread; return the work, NIL when the key had none."
+  (let ((work (press-binding wm proxy))
+        (*wm* wm))
     (when work (funcall work))
     work))
 
@@ -679,22 +743,26 @@ esac")
 (test fast-tap-in-one-batch
   ;; the release and the press arrive in one batch, the release first
   (with-test-cancel-keys
-    (let* ((enter (lambda ()
-                    (enter-mode (current-seat) '*test-release-keymap*
-                                (start-switch (history-in (seat-history (current-seat))
-                                                          *bare-cell*)))))
-           (*root-keymap* (test-keymap "Super+Tab" enter))
-           (proxy (fresh-binding-proxy))
-           (seat (hold-key (make-focused-seat :seat-proxy 'a 'b) "Super+Tab" proxy))
-           (wm (make-test-wm :seats (list seat))))
-      (setf (seat-watched seat) *super*)
-      (post (wm-mailbox wm) (lambda () (modifiers-changed seat 0)))
-      (post (wm-mailbox wm) (press-binding wm proxy))
-      (is (null (reported-text (lambda () (run-contained "a mailbox message" (take-all (wm-mailbox wm)))))))
-      (is (eq '*root-keymap* (seat-keymap seat)))
-      (is (null (seat-switch seat)))
-      (is (eq 'b (seat-focus seat *bare-cell*))
-          "the fast tap did not toggle to the previous window"))))
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((proxy (fresh-binding-proxy))
+             (seat (hold-key (make-seat :seat-proxy) "Super+Tab" proxy))
+             (wm (make-test-wm :tree (list 'share-h nil a b) :focus (list b a)
+                               :seats (list seat)))
+             (cell (presented-cell wm))
+             (enter (lambda ()
+                      (enter-mode (current-seat) '*test-release-keymap*
+                                  (start-switch (history-in (seat-history (current-seat))
+                                                            cell)))))
+             (*root-keymap* (test-keymap "Super+Tab" enter)))
+        (register-windows wm a b)
+        (setf (seat-watched seat) *super*)
+        (post (wm-mailbox wm) (lambda () (modifiers-changed seat 0)))
+        (post (wm-mailbox wm) (press-binding wm proxy))
+        (is (null (reported-text (lambda () (run-posted-work wm)))))
+        (is (eq '*root-keymap* (seat-keymap seat)))
+        (is (null (seat-switch seat)))
+        (is (eq b (seat-focus seat cell))
+            "the fast tap did not toggle to the previous window")))))
 
 (test enter-keymap-rejects-non-keymap
   (with-test-cancel-keys
@@ -1273,7 +1341,7 @@ makes requests fail, as for REQUESTS-SENT."
                     wm (lambda () (rwm:river-seat-v1-pointer-position proxy 123 321)))))
       (is (null (seat-pointer-position seat)) "the handler changed the seat")
       (when (functionp message)
-        (funcall message)
+        (run-command wm message)
         (is (equal '(123 . 321) (seat-pointer-position seat)))))
     ;; a proxy no seat holds posts nothing
     (is (null (posted-by-river
@@ -1570,7 +1638,7 @@ a fresh seat's binding object for it is pressed."
          (seat (seat-holding designator-string proxy))
          (wm (make-test-wm :seats (list seat)))
          (work (press-binding wm proxy)))
-    (when (functionp work) (funcall work))
+    (when (functionp work) (run-command wm work))
     (reverse seen)))
 
 (test a-button-press-binds-press-to-the-button
@@ -1584,12 +1652,15 @@ a fresh seat's binding object for it is pressed."
 (test press-is-nil-outside-a-press-and-restored-after-an-error
   (let* ((button (make-button 272 64))
          (seat (make-seat :seat-a))
+         (*wm* (make-test-wm :seats (list seat)))
          (seen '())
          (failing (lambda ()
                     (push *press* seen)
                     (error "orrery test: the target fails"))))
     (is (null *press*) "*press* is bound outside a press")
-    (signals error (orrery.wm::run-target seat failing button))
+    (is (= 1 (length (reported-text
+                      (lambda () (orrery.wm::run-target seat failing button)))))
+        "the failing target was not reported once")
     (is (equalp (list button) seen) "the target saw ~S" seen)
     (is (null *press*) "*press* stayed bound after an error: ~S" *press*)
     (orrery.wm::run-target seat (lambda () (push *press* seen)) (parse-key "Super+x"))
@@ -1611,7 +1682,7 @@ a fresh seat's binding object for it is pressed."
                     wm (lambda () (rwm:river-pointer-binding-v1-pressed proxy)))))
       (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
       (when (functionp message)
-        (funcall message)
+        (run-command wm message)
         (is (equal '(:a) (log-names log)) "the posted message ran ~S" (log-names log))
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
@@ -1772,7 +1843,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
                          (rwm:river-seat-v1-shell-surface-interaction proxy surface)))))
       (is (null (seat-shell-interaction seat)) "the handler acted on the WM thread")
       (when (functionp message)
-        (funcall message)
+        (run-command wm message)
         (is (eq surface (seat-shell-interaction seat)))))
     ;; a seat the WM does not hold posts nothing
     (is (null (posted-by-river
@@ -3774,7 +3845,7 @@ model's *BUTTONS* table."
       (is-true (seat-chrome-press seat)
                "wl-pointer-leave cleared chrome-press before its message ran")
       (when (functionp message)
-        (funcall message)
+        (run-command wm message)
         (is-false (seat-chrome-buttons seat)
                   "the leave message left chrome-buttons as ~S"
                   (seat-chrome-buttons seat))
@@ -3840,7 +3911,7 @@ model's *BUTTONS* table."
       (is-true (seat-chrome-press seat)
                "the handler cleared chrome-press before its message ran")
       (when (functionp message)
-        (funcall message)
+        (run-command wm message)
         (is-false (seat-chrome-buttons seat)
                   "the retire message left chrome-buttons as ~S"
                   (seat-chrome-buttons seat))

@@ -488,29 +488,27 @@ subscriber saw). The thread is joined."
   (with-manage-config
     (multiple-value-bind (wm a b calls) (saved-wm)
       (declare (ignore a b))
-      (let ((reports '())
-            (outcome nil))
-        ;; the WM thread sees only the global sink
-        (with-saved-values (*report-contained*)
-          (setf *report-contained* (lambda (kind what condition frames)
-                                     (declare (ignore frames))
-                                     (push (list kind what (type-of condition)) reports)))
-          (with-running-wm (wm :may-abort fail-restore)
-            (flet ((fail-the-unit ()
-                     (setf outcome
-                           (call-in-wm-outcome
+      (multiple-value-bind (outcome reports)
+          (call-recording-global-reports
+           (lambda ()
+             (with-running-wm (wm :may-abort fail-restore)
+               (flet ((fail-the-unit ()
+                        (call-in-wm-outcome
+                         (lambda ()
+                           (call-atomically
                             (lambda ()
-                              (call-atomically
-                               (lambda ()
-                                 (name-context wm (current-context wm) "renamed")
-                                 (error "boom"))))))))
-              (if fail-restore
-                  (is-fault-sound
-                   (with-fault ('restore-image :at :before
-                                               :witness (lambda () (first (context-names wm))))
-                     (fail-the-unit)))
-                  (fail-the-unit)))))
-        (values outcome (reverse reports) (call-count calls))))))
+                              (name-context wm (current-context wm) "renamed")
+                              (error "boom")))))))
+                 (if fail-restore
+                     (let (outcome)
+                       (is-fault-sound
+                        (with-fault ('restore-image :at :before
+                                                    :witness (lambda ()
+                                                               (first (context-names wm))))
+                          (setf outcome (fail-the-unit))))
+                       outcome)
+                     (fail-the-unit))))))
+        (values outcome reports (call-count calls))))))
 
 (test a-restore-that-signals-ends-the-wm-thread-and-publishes-nothing
   (multiple-value-bind (outcome reports published) (failed-unit-trial :fail-restore t)
@@ -525,6 +523,54 @@ subscriber saw). The thread is joined."
     (is (equal '((:contained "a call into the WM thread" simple-error)) reports)
         "reported ~S" reports)
     (is (= 1 published) "the sequence did not publish")))
+
+;;; A call into the WM thread is one unit (DEC-441): the caller hears of it, its
+;;; values or its error, only once it has committed or been put back, and its
+;;; commit actions have run.
+
+(test call-in-wm-puts-back-a-failed-calls-edit-before-the-caller-hears-the-error
+  (let ((wm (scope-fixture))
+        (name-the-caller-saw :unset))
+    (call-recording-global-reports
+     (lambda ()
+       (with-running-wm (wm)
+         (let ((outcome (call-in-wm-outcome
+                         (lambda () (rename-current-context wm) (error "boom")))))
+           (setf name-the-caller-saw (first (context-names wm)))
+           (is (typep outcome 'simple-error) "the caller got ~S" outcome)))))
+    (is (null name-the-caller-saw) "the failed call's edit was still there: ~S"
+        name-the-caller-saw)))
+
+(test call-in-wm-returns-multiple-values-and-keeps-a-committed-edit
+  (let ((wm (scope-fixture)))
+    (with-running-wm (wm)
+      (is (equal '(1 2 "renamed")
+                 (multiple-value-list
+                  (call-in-wm (lambda ()
+                                (rename-current-context wm)
+                                (values 1 2 (first (context-names wm)))))))))
+    (is (equal "renamed" (first (context-names wm))) "the committed edit was undone")))
+
+(test call-in-wm-runs-commit-actions-after-the-call-and-before-the-caller-returns
+  (let ((wm (scope-fixture))
+        (log '()))
+    (with-running-wm (wm)
+      (call-in-wm (lambda ()
+                    (at-commit "an action" (lambda () (push (if *scope* :in-scope :action) log)))
+                    (push :body log)))
+      (setf log (reverse log)))
+    (is (equal '(:body :action) log) "the order was ~S" log)))
+
+(test call-in-wm-runs-no-commit-action-of-a-failed-call
+  (let ((wm (scope-fixture))
+        (log '()))
+    (call-recording-global-reports
+     (lambda ()
+       (with-running-wm (wm)
+         (call-in-wm-outcome (lambda ()
+                               (at-commit "an action" (lambda () (push :action log)))
+                               (error "boom"))))))
+    (is (null log) "a failed call ran ~S" log)))
 
 ;;; Commit actions: what a unit defers runs after its commit, with no scope open.
 
@@ -634,6 +680,64 @@ the items left on the mailbox)."
       (is (equal '((:manage-dirty nil) (:flush nil)) sent))
       (is (= 1 (length queued)) "the committed unit posted ~S" queued))))
 
+;;; A posted item is its own unit when the mailbox runs it, whatever posted it.
+
+(defun context-name-after-posted-item (item-of)
+  "Post to the WM, with POST-TO-MANAGE, the item ITEM-OF makes of the function that
+names the WM's first context, drain its mailbox, and return (values that context's
+name, the WM's open scope after the drain)."
+  (multiple-value-bind (wm write) (scope-writer-wm)
+    (let ((*wm* wm))
+      (call-with-river-stubbed
+       wm (lambda () (orrery.session:post-to-manage wm (funcall item-of write))))
+      (contained-reports (lambda () (drain (wm-mailbox wm))))
+      (values (first (context-names wm)) *scope*))))
+
+(test a-posted-item-that-fails-leaves-the-wm-as-it-was
+  (multiple-value-bind (name scope)
+      (context-name-after-posted-item
+       (lambda (write) (lambda () (funcall write) (error "boom"))))
+    (is (null name) "the failed item left the context named ~S" name)
+    (is (null scope)))
+  (is (equal "renamed"
+             (context-name-after-posted-item (lambda (write) write)))
+      "the item that returns did not keep its edit"))
+
+(test a-posted-item-run-by-manage-puts-back-a-global-keymap
+  ;; The unit a posted item opens is inside MANAGE's *RESTORE-FAILED* binding, and
+  ;; its OWN-GLOBAL takes effect there, not only in a test's own unit.
+  (with-saved-values (*test-keymap* orrery.session::*keymap-names*)
+    (let ((before (empty-keymap)))
+      (setf *test-keymap* before
+            orrery.session::*keymap-names* '())
+      (flet ((manage-item (item)
+               (let ((wm (scope-fixture)))
+                 (call-with-river-stubbed
+                  wm (lambda () (orrery.session:post-to-manage wm item)))
+                 (manage-sent wm))))
+        (manage-item (lambda ()
+                       (orrery.session::store-keymap '*test-keymap* (empty-keymap))
+                       (error "boom")))
+        (is (eq before *test-keymap*) "the failed item left the keymap changed")
+        (is (null (keymap-names)) "the failed item left the name listed")
+        (manage-item (lambda ()
+                       (orrery.session::store-keymap '*test-keymap* (empty-keymap))))
+        (is (not (eq before *test-keymap*)) "the control: a committed item changes it")))))
+
+;;; The lifecycle posts are not part of a unit (DEC-441): made at once, even inside
+;;; a unit that then fails.
+
+(test the-lifecycle-posts-are-made-at-once-inside-a-failing-unit
+  (dolist (post (list #'orrery.session:release-restore-hold
+                      #'orrery.session::record-init-file-load))
+    (multiple-value-bind (sent queued)
+        (post-to-manage-in-unit (lambda ()
+                                  (funcall post *wm*)
+                                  (error "boom")))
+      (is (equal '(:manage-dirty :flush) (mapcar #'first sent))
+          "~S requested no manage sequence: ~S" post sent)
+      (is (= 1 (length queued)) "~S left ~S queued" post queued))))
+
 ;;; A commit action that fails is logged :effect, and the unit stays committed.
 
 (defun committed-unit-outcome (thunk)
@@ -692,3 +796,36 @@ fresh WM, with the sink recording. Return (values the unit's value, the
     (is (equal "renamed" name) "the committed unit was undone")
     (is (equal '((:effect "draining interrupts at a commit" sb-sys:interactive-interrupt))
                reports))))
+
+;;; The fixtures that run production code open its units (EX-5): a unit asked for
+;;; inside them finds *WM* bound, as it is on the WM thread.
+
+(defun scope-seen-from (run)
+  "Whether a CALL-ATOMICALLY made inside RUN opened a scope. RUN is a function
+of a probe thunk and runs it where production code would."
+  (let ((seen nil))
+    (funcall run (lambda ()
+                   (call-atomically (lambda () (setf seen (and *scope* t))))))
+    seen))
+
+(test the-manage-fixtures-run-a-mailbox-item-inside-a-scope-it-can-open
+  (flet ((mailbox-item-run-by (sent)
+           (scope-seen-from (lambda (probe)
+                              (let ((wm (scope-fixture)))
+                                (post-all wm probe)
+                                (funcall sent wm))))))
+    (is-true (mailbox-item-run-by #'manage-sent) "MANAGE-SENT opened no scope")
+    (is-true (mailbox-item-run-by #'manage-recorded) "MANAGE-RECORDED opened no scope")))
+
+(test the-adoption-fixture-runs-a-claims-callback-inside-a-scope-it-can-open
+  (is-true
+   (scope-seen-from
+    (lambda (probe)
+      (let ((wm (make-pad-wm :pads '())))
+        (orrery.wm::add-window-claim
+         :claim (app-id-p "claimed") (find-context wm "pad") '(0 0 1/2 1/2)
+         :callback (lambda (window) (declare (ignore window)) (funcall probe))
+         :lifetime 100 :wm wm)
+        (arriving-window wm "claimed")
+        (adopt-windows wm))))
+   "ADOPT-WINDOWS opened no scope"))

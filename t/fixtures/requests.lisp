@@ -178,8 +178,10 @@ perturbation run sets a theme (STD-001)."
 
 (defun manage-sent (wm &key signals)
   "Every request one MANAGE of WM sends, oldest first. SIGNALS makes requests
-fail, as for REQUESTS-SENT. The cursor theme is THEME-MANAGE-RUNS-WITH's."
-  (let ((*cursor-theme* (theme-manage-runs-with wm)))
+fail, as for REQUESTS-SENT. *WM* is WM, as on the WM thread, so a unit MANAGE opens
+finds it. The cursor theme is THEME-MANAGE-RUNS-WITH's."
+  (let ((*wm* wm)
+        (*cursor-theme* (theme-manage-runs-with wm)))
     (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals)))
 
 (defun kinds (requests)
@@ -292,13 +294,11 @@ chooses its size."
 
 (defun manage-after-posting (wm &rest thunks)
   "Post each of THUNKS to WM's mailbox, in order, as commands from other threads
-arrive, then run one MANAGE of WM with *WM* bound, as the WM thread does; return
-what MANAGE-SENT returns. The commands run in that manage's mailbox batch,
+arrive, then run one MANAGE of WM; return what MANAGE-SENT returns. The commands run in that manage's mailbox batch,
 before reap and adoption."
   (dolist (thunk thunks)
     (post (wm-mailbox wm) thunk))
-  (let ((*wm* wm))
-    (manage-sent wm)))
+  (manage-sent wm))
 
 (defun rendered (wm)
   "The requests one RENDER of WM sends, oldest first."
@@ -353,10 +353,12 @@ press on ROLE with the pointer AT (x . y), after the focus already sent is read.
   "The requests one ADOPT-NEW-WINDOWS of WM sends, oldest first, as REQUESTS-SENT
 records them; SIGNALS makes requests fail, as there. NOW, when given, is the
 adoption's clock, so a claim's deadline is the test's, not the machine's
-\(design § Adoption with claims)."
-  (requests-sent *adoption-requests*
-                 (lambda ()
-                   (if now
-                       (orrery.wm::adopt-new-windows wm :now now)
-                       (orrery.wm::adopt-new-windows wm)))
-                 :signals signals))
+\(design § Adoption with claims). *WM* is WM, so a unit a claim's callback opens
+finds it."
+  (let ((*wm* wm))
+    (requests-sent *adoption-requests*
+                   (lambda ()
+                     (if now
+                         (orrery.wm::adopt-new-windows wm :now now)
+                         (orrery.wm::adopt-new-windows wm)))
+                   :signals signals)))
