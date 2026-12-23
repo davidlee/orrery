@@ -347,4 +347,21 @@ function M.reply(result, decode)
   return M.sourceItems(stdout, decode)
 end
 
+-- Whether item lists A and B (A may be nil) draw and rank alike: the same
+-- length, and each pair equal in the fields sourceItems produces. One loop,
+-- the field reads written out (DEC-454).
+function M.same(a, b)
+  if a == nil or #a ~= #b then
+    return false
+  end
+  for i = 1, #a do
+    local x, y = a[i], b[i]
+    if x.id ~= y.id or x.title ~= y.title or x.subtitle ~= y.subtitle or x.mark ~= y.mark
+      or x.tag ~= y.tag or x.match ~= y.match or x.inactive ~= y.inactive then
+      return false
+    end
+  end
+  return true
+end
+
 return M

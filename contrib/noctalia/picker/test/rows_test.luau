@@ -476,4 +476,21 @@ check.test("source-rows-reply-good-result-gives-rows", function()
   check.eq(items[1].id, "a", "first")
 end)
 
+check.test("source-rows-same-compares-what-an-item-shows", function()
+  local function list(over)
+    local a = { id = "a", title = "A", subtitle = "s", mark = "m", tag = "t", match = "x" }
+    for k, v in (over or {}) do
+      a[k] = v
+    end
+    return { a, { id = "b" } }
+  end
+  check.eq(rows.same(list(), list()), true, "equal lists")
+  check.eq(rows.same(nil, list()), false, "no previous list")
+  check.eq(rows.same(list(), { { id = "a" } }), false, "length")
+  for _, field in { "id", "title", "subtitle", "mark", "tag", "match" } do
+    check.eq(rows.same(list(), list({ [field] = "other" })), false, field)
+  end
+  check.eq(rows.same(list(), list({ inactive = true })), false, "inactive")
+end)
+
 check.done("rows_test")

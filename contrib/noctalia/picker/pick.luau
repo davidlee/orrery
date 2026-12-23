@@ -23,13 +23,16 @@
 -- panel. A line under the list says the kind's keys.
 --
 -- The rows kind lists any source: its SOURCE prints a JSON array of rows
--- (lib/rows.luau), ranked and drawn as the other kinds are; Enter runs ACTION with
--- the row's id appended, raw.
+-- (lib/rows.luau), ranked and drawn as the other kinds are. Every decision of
+-- what a key does, which command runs and when a reply counts is lib/flow.luau's;
+-- this file turns host callbacks into its events, runs the effects it returns,
+-- ranks, moves the selection and draws what its view says.
 
 local Tree = require("./lib/tree.luau")
 local Rows = require("./lib/rows.luau")
 local Views = require("./lib/views.luau")
 local Rank = require("./lib/rank.luau")
+local Flow = require("./lib/flow.luau")
 local Request = require("./lib/request.luau")
 local Destinations = require("./lib/destinations.luau")
 
@@ -102,6 +105,9 @@ local pads = {} -- the send kind's pads, from its lookup
 local renaming, renameText -- the context Ctrl+R is renaming, and its new name so far
 local inputs = 0 -- counts the inputs shown; a new key gives an empty one
 local pendingId -- the id to select once the source arrives again
+local flow, view -- the rows kind's Flow state and its view; nil for every other kind
+local seedText = "" -- what the input starts with when it has a new key
+local growList -- whether the next render may make the list taller
 
 local function iconFor(appId)
   if not appId then
@@ -177,7 +183,8 @@ end
 -- selected while the query is empty.
 --
 -- A kind may also have REPLY, which turns a command's host result into items or
--- a problem in place of the JSON decode; LOOKUP, a second query fetched on open
+-- a problem in place of the JSON decode (the rows kind, which runs through
+-- lib/flow.luau and has no commands or keys here); LOOKUP, a second query fetched on open
 -- for ROW to read; LOAD, which turns the source's JSON into items; ROWS, which replaces the
 -- view and the fuzzy ranking; FIRST, the row ROWS selects first; and KEYS,
 -- handlers by chord for the selected item. A handler returns the item to
@@ -320,11 +327,6 @@ kinds.rows = {
   end,
   text = Rows.sourceText,
   row = Rows.sourceRow,
-  commands = function(item)
-    local argv = table.clone(request.action)
-    table.insert(argv, item.id)
-    return { argv }
-  end,
 }
 
 -- The contexts again, less the unnamed and the current. One embedded here already
@@ -461,17 +463,17 @@ local function visibleItems()
 end
 
 -- Run each of ARGVS in turn, showing what orrery says; stop at one that fails.
--- Then call AFTER, if any.
+-- Then call AFTER, if any, with whether all of them ran and, when not, why.
 local function runAll(argvs, after, index)
   index = index or 1
   local argv = argvs[index]
   if not argv then
     if after then
-      after()
+      after(true)
     end
     return
   end
-  noctalia.runAsync(argv, function(result)
+  local started = noctalia.runAsync(argv, function(result)
     local said = str(result.stderr)
     if said then
       noctalia.notifyError("orrery", said)
@@ -479,9 +481,12 @@ local function runAll(argvs, after, index)
     if result.exitCode == 0 then
       runAll(argvs, after, index + 1)
     elseif after then
-      after()
+      after(false, said or ("exit " .. tostring(result.exitCode)))
     end
   end)
+  if not started and after then
+    after(false, "could not start: " .. table.concat(argv, " "))
+  end
 end
 
 -- Run ARGV on ITEM, its designator appended, then call AFTER, if any.
@@ -507,6 +512,7 @@ local function choose(carry)
 end
 
 local press -- a chord on the selected row, defined with the keys below
+local step -- applies an event to the rows kind's flow and draws, defined with the flow below
 
 local function rowHeight(r)
   return r.subtitle and TWO_LINE_PX or ONE_LINE_PX
@@ -557,9 +563,13 @@ local function rowView(item, index)
     paddingV = 6,
     radius = 8,
     fill = r.inactive and "shadow/0.35" or on and "primary/0.25" or nil,
-    onClick = not r.inactive and function()
+    onClick = not r.inactive and (not flow or view.clicks) and function()
       selected = index
-      press("enter")
+      if flow then
+        step({ type = "key", chord = "enter", repeated = false, item = shown[index] })
+      else
+        press("enter")
+      end
     end or nil,
   }, cells)
 end
@@ -644,6 +654,19 @@ render = function()
   local count
   shown, count = visibleItems()
   local limit = math.min(#shown, MAX_ROWS)
+  if pendingId then
+    for index = 1, limit do
+      if shown[index].id == pendingId then
+        selected = index
+        break
+      end
+    end
+    pendingId = nil
+  end
+  if growList then
+    listPx = math.max(listPx or 0, listHeight(shown))
+    growList = nil
+  end
   selected = math.clamp(selected, math.min(1, limit), limit)
   selected = Views.active(shown, selected, 1) or Views.active(shown, selected, -1) or selected
   local rows = {}
@@ -670,13 +693,18 @@ render = function()
     -- A new key on each change of what the input is for, so it starts empty.
     ui.input({
       key = (renaming and "rename-" or "query-") .. inputs,
-      value = "",
+      value = seedText,
+      enabled = not flow or view.input,
       placeholder = renaming and "New name" or "Search",
       focus = true,
       flexGrow = 0,
       onChange = function(text)
         if renaming then
           renameText = text
+          return
+        end
+        if flow then
+          step({ type = "query", text = text }, resetSelection)
           return
         end
         query = text
@@ -689,7 +717,7 @@ render = function()
       ui.scroll({ key = "rows", flexGrow = 1, gap = ROW_GAP_PX, align = "stretch", revealKey = rowKey(selected) }, rows),
     })),
     ui.label({
-      text = renaming and "Enter rename · Esc close" or (kind() and kind().hint) or "",
+      text = renaming and "Enter rename · Esc close" or (flow and view.hint) or (kind() and kind().hint) or "",
       fontSize = 11,
       color = "on_surface_variant",
     }),
@@ -719,13 +747,23 @@ end
 
 -- Run ARGV and hand its reply (the kind's REPLY, else the decoded JSON) to TAKE,
 -- unless the panel has been opened again since. A kind with a REPLY also hears
--- of a command that could not start, and takes its reply in a second callback,
--- the first having decoded it.
+-- of a command that could not start, takes its reply in a second callback, the
+-- first having decoded it, and has TAKE told the problem as well as the value
+-- (nil), where the others have it shown, prefixed with ARGV, and draw.
 local function fetch(argv, take)
   local open = opens
-  local reply = kind().reply or decodeReply
-  local function finish(value, err)
+  local reply = kind().reply
+  local function onResult(result)
     if open ~= opens then
+      return
+    end
+    local value, err = (reply or decodeReply)(result)
+    if reply then
+      later(function()
+        if open == opens then
+          take(value, err)
+        end
+      end)
       return
     end
     if value == nil then
@@ -735,21 +773,85 @@ local function fetch(argv, take)
     end
     render()
   end
-  local function onResult(result)
-    if open ~= opens then
+  if not noctalia.runAsync(argv, onResult) and reply then
+    onResult({ started = false, argv = argv })
+  end
+end
+
+-- The rows kind: Flow's state moves by events, and each effect it asks for runs
+-- here. APPLY is an event and its effects; STEP also draws.
+local function sync()
+  view = Flow.view(flow)
+  items, query, problem = view.items, view.query, view.problem
+end
+
+local runEffect
+
+local function runEffects(effects)
+  for _, effect in effects do
+    runEffect(effect)
+  end
+end
+
+local function apply(event)
+  local effects
+  flow, effects = Flow.step(flow, event)
+  sync()
+  runEffects(effects)
+end
+
+-- PREP, if any, runs between the two: the query changing resets the selection.
+step = function(event, prep)
+  apply(event)
+  if prep then
+    prep()
+  end
+  render()
+end
+
+-- A reply to a fetch: Flow takes it for its ticket. Then, when it replaced the
+-- list the user is on with a different one, the selection stays on its row by
+-- id (else its place), and the list may grow, never shrink. In the action list
+-- the rows are only stored; its return selects the saved id. The same rows with
+-- the same problem change nothing drawn.
+local function onReply(effect, value, err)
+  local before, held, shownProblem = flow.rows, shown[selected], problem
+  apply({ type = "reply", slot = effect.slot, ticket = effect.ticket, items = value, problem = err })
+  if effect.slot == "rows" and flow.rows ~= before then
+    if not Rows.same(before, flow.rows) then
+      pendingId = view.mode ~= "actions" and held and held.id or nil
+    elseif problem == shownProblem then
       return
     end
-    local value, err = reply(result)
-    if kind().reply then
-      later(function()
-        finish(value, err)
-      end)
-    else
-      finish(value, err)
-    end
+    growList = true
   end
-  if not noctalia.runAsync(argv, onResult) and kind().reply then
-    onResult({ started = false, argv = argv })
+  render()
+end
+
+runEffect = function(effect)
+  local what = effect.type
+  if what == "fetch" then
+    fetch(effect.argv, function(value, err)
+      onReply(effect, value, err)
+    end)
+  elseif what == "run" and effect.ticket then
+    local open = opens
+    runAll({ effect.argv }, function(ok, why)
+      if open == opens then
+        step({ type = "done", slot = effect.slot, ticket = effect.ticket, ok = ok, problem = why })
+      end
+    end)
+  elseif what == "run" then
+    runAll({ effect.argv })
+  elseif what == "close" then
+    panel.close()
+  elseif what == "notify" then
+    noctalia.notify("orrery", effect.text)
+  elseif what == "seed" then
+    inputs += 1
+    seedText = effect.text
+  elseif what == "select" then
+    pendingId = effect.id
   end
 end
 
@@ -764,15 +866,6 @@ local function refetch()
   end
   fetch(request.source, function(value)
     loadItems(value)
-    if pendingId then
-      shown = visibleItems()
-      for index, item in ipairs(shown) do
-        if item.id == pendingId then
-          selected = index
-        end
-      end
-      pendingId = nil
-    end
   end)
 end
 
@@ -803,11 +896,11 @@ local function finishRename()
   local item, command = renaming, Destinations.renameCommand(renaming, renameText)
   renaming, renameText, query = nil, nil, ""
   inputs += 1
+  render()
   if command then
     pendingId = item.id
     runAll({ command }, refetch)
   end
-  render()
 end
 
 -- What a chord does when the kind's handler does not act.
@@ -840,24 +933,47 @@ press = function(chord)
   end
 end
 
-function onKey(chord, pressed)
+local function moveSelection(chord)
+  selected = Views.active(shown, selected + moves[chord], moves[chord]) or selected
+  render()
+end
+
+function onKey(chord, pressed, repeated)
   if not pressed then
     return
   end
-  if renaming then
+  if flow then
+    if not moves[chord] then
+      step({ type = "key", chord = chord, repeated = repeated == true or repeated == "true", item = shown[selected] })
+    elseif view.input then
+      moveSelection(chord)
+    end
+  elseif renaming then
     if chord == "enter" then
       finishRename()
     end
   elseif moves[chord] then
-    selected = Views.active(shown, selected + moves[chord], moves[chord]) or selected
-    render()
+    moveSelection(chord)
   else
     press(chord)
   end
 end
 
+function update()
+  if flow then
+    apply({ type = "tick" })
+  end
+end
+
+function onClose()
+  if flow then
+    apply({ type = "close" })
+  end
+end
+
 function onOpen(context)
   opens += 1
+  flow, view, seedText, growList = nil, nil, "", nil
   loadViewNames()
   items, shown, query, selected, problem = {}, {}, "", 1, nil
   windowsById, collapsed, listPx = {}, {}, nil
@@ -869,8 +985,21 @@ function onOpen(context)
   setPreview(nil)
   local decoded, err = noctalia.json.decode(context or "")
   request, problem = Request.merge(decoded, DEFAULTS, FLAG_CHORDS)
+  local refresh = request and request.kind == "rows" and request.refresh or nil
+  panel.setWantsSecondTicks(refresh ~= nil)
   if not request then
     problem = err and ("bad request: " .. tostring(err)) or problem
+    render()
+    return
+  end
+  if request.kind == "rows" then
+    local effects
+    flow, effects = Flow.open(request)
+    sync()
+    if refresh then
+      noctalia.setUpdateInterval(refresh * 1000)
+    end
+    runEffects(effects)
     render()
     return
   end
