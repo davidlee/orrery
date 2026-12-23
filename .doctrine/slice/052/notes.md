@@ -78,6 +78,24 @@
   explicit in config with `cycle-after`; docstring says to pass window
   objects to defcommands called from Lisp.
 
+### inq-5 — pid
+
+- (user, 2026-12-24, "yes"; advisor refinements adopted): window slot
+  `pid`, integer or NIL (river's signed pid <= 0 → NIL), transient, not in
+  restart state; river re-sends it per new WM. Pure `descends-from-p pid
+  ancestor parent-of`: true when pid is ancestor or a descendant; rejects
+  unknown/nonpositive pid or ancestor; bounded walk with cycle detection.
+  Edge `proc-parent`: whole `/proc/PID/stat`, split after the last `)`,
+  `parse-integer` the PPID; reuse `process-alive-p`'s parse
+  (`t/session-script.lisp`); any error is a miss. Misses: reparenting after
+  the launcher exits; Xwayland without `_NET_WM_PID`. pid reuse may
+  mis-tag: best effort, documented. ADR-006: `pid` is river truth, outside
+  rollback.
+- Held-window size (user, "yes"): propose 0x0 (the client chooses,
+  `river-window-management-v1.xml:457-459`; still a WM-requested size,
+  `river/Window.zig:647-656`, so river configures); placement sends the real
+  size. DEC-455 amended.
+
 ### inq-7 — river fork extension
 
 - (a) (user, 2026-12-24, "yeah"): orrery supplies its own token (a minted

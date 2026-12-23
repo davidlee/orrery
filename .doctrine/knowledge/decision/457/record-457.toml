@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 457
+slug = "window-pid-descent"
+title = "A window records river's unreliable pid; a pure bounded descent test over a parent lookup decides a spawn's match, best effort"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-451's adoption-time test for a spawn without :match is pid descent; orrery ignores river's unreliable_pid today."
+choice = "A window records river's unreliable_pid in a transient slot pid (an integer, or NIL for none or <= 0); it is not saved in restart state, as river re-sends it for each newly connected WM, and it is river truth outside ADR-006 rollback. A pure (descends-from-p pid ancestor parent-of) is true when pid is ancestor or descends from it through parent-of; it rejects unknown or nonpositive pid or ancestor, and bounds its walk with cycle detection. The edge (proc-parent pid) reads the whole /proc/PID/stat, splits after the last ')', parses the PPID, reusing process-alive-p's parse, and answers NIL on any error. Matching is best effort, as river's protocol cautions: reparenting after the launcher exits is a miss that falls to the token hold; pid reuse can mis-tag and is accepted and documented."
+alternatives = ["read a full pid-to-parent map from /proc", "store the pid in restart state", "treat pid reuse as impossible"]
+rationale = "Walking only the window's ancestry reads a few files; the parent lookup as an argument keeps the test pure (ADR-003) and testable without /proc. Strict input rejection and a bounded walk make a malformed or racing /proc a miss, never a hang or a false match by error."
+consequences = ["DEC-100's per-window state list gains pid at reconcile", "A held window is proposed 0x0 (DEC-455 amended)"]
+decided_by = "user (SL-052 design inq-5, 2026-12-24: 'yes'), advisor refinements"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"
