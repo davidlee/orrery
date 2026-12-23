@@ -1206,13 +1206,8 @@ under STRIP-STYLE: bind *STYLE* to it. (values WM F G)."
 (defun stale-the-pin-and-the-focus (wm f)
   "Make the plans WM last stored stale for the next arrange: move the pinned
 cell's float, and focus F in the base cell, which the sequence must tell river."
-  (let ((pinned (pinned-cell wm))
-        (seat (first (wm-seats wm))))
-    (orrery.wm::write-float-box wm pinned (pinned-window wm)
-                                (floating-box pinned (pinned-window wm))
-                                (lambda (box area style)
-                                  (declare (ignore box area style))
-                                  (rect 1/10 1/10 1/2 1/2)))
+  (let ((seat (first (wm-seats wm))))
+    (move-float wm (pinned-context wm) (pinned-window wm) '(1/10 1/10 1/2 1/2))
     (setf (seat-focus seat (presented-cell wm)) f)))
 
 (defun is-base-failed-and-the-rest-of-the-sequence-ran (wm f sent pinned-before)
@@ -1254,9 +1249,10 @@ STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
 (test inputs-failing-in-one-shown-cell-leave-the-others-and-the-sequence-whole
   (call-with-strip-over-pin-stale
    (lambda (wm f pinned-before)
-     (let ((sent '()))
-       (with-fault ('orrery.wm::shown-plan-inputs :at :before)
-         (setf sent (manage-recorded wm)))
+     (let* ((sent '())
+            (fault (with-fault ('orrery.wm::shown-plan-inputs :at :before)
+                     (setf sent (manage-recorded wm)))))
+       (is (= 1 (fault-fired fault)) "the fault fired ~D times, not once" (fault-fired fault))
        (is-base-failed-and-the-rest-of-the-sequence-ran wm f sent pinned-before)))))
 
 (test advance-folds-gives-a-failing-cell-a-fresh-empty-entry-never-the-stale-one

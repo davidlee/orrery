@@ -227,7 +227,9 @@ rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
 plan) under a root rule that fails: the failure reaches the command's unit, which
 rolls its edit back, so the next sequence finds it absent, and the WM keeps
 running. Before PHASE-06 of SL-051 a failed evaluation warned and answered an
-empty plan, so the command went on and its edit stayed."
+empty plan, so the command went on and its edit stayed. No shipped command edits
+before it evaluates, so the test composes an edit and a command in one CALL-IN-WM
+unit."
   (with-skipped-wm-errors
     (with-session ()
       (with-observer

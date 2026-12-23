@@ -233,6 +233,14 @@ PINNED-CELL."
   "The one window WM's pinned context holds, tiled or floating."
   (first (cell-windows (pinned-cell wm))))
 
+(defparameter *moved-box* '(1/8 1/8 1/3 1/3)
+  "A box that is not *FLOAT-BOX*: where a test moves a float.")
+
+(defun move-float (wm context window &optional (box *moved-box*))
+  "Move WINDOW's float in CONTEXT to BOX, a list of fractions, as a drag or a key does."
+  (write-float-box wm (context-cell context) window nil
+                   (constantly (apply #'rect box))))
+
 (defun pinned-p (wm window)
   "True when WM's pinned context holds WINDOW, floating or tiled."
   (and (cell-holds-window-p (pinned-cell wm) window) t))

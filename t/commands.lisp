@@ -921,12 +921,14 @@ bound to INVOKING, in a WM with SEATS."
                                   (error "orrery-test-rule-boom"))))
       (dolist (command '(focus-right group-right))
         (let* ((wm (command-wm (list root nil 'a 'b) 'a :area *plan-area*))
-               (before (cell-tree (presented-cell wm)))
-               (reports (run-command-in-unit wm command)))
+               (names (context-names wm))
+               (reports (run-command-in-unit wm (lambda ()
+                                                  (rename-current-context wm)
+                                                  (funcall command)))))
           (is (= 1 (length reports))
               "~S: the failing rule was not reported once: ~S" command reports)
-          (is (eq before (cell-tree (presented-cell wm))) "~S edited the tree" command)
-          (is (eq 'a (primary-focus wm)) "~S moved the focus" command))))))
+          (is (equal names (context-names wm))
+              "~S: the edit made before the failure stayed" command))))))
 
 ;;; cycle-root-rule and the target of cycle-rule
 

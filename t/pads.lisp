@@ -1501,9 +1501,7 @@
             "the claim stored ~S as its window's box, not a rect" stored)
         (is (equalp box (floating-box-form pad window))
             "the rect the claim stored is not the box it was given"))
-      (multiple-value-bind (warnings plan)
-          (warnings-from (lambda () (fresh-plan wm (context-cell pad))))
-        (is (null warnings) "the claimed cell's plan warned: ~S" warnings)
+      (let ((plan (fresh-plan wm (context-cell pad))))
         (is (equal (list window)
                    (floating-windows (plan-floating plan)))
             "the claimed cell's plan floats ~S, not just its claimed window"

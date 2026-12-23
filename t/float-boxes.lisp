@@ -5,14 +5,6 @@
 
 (def-suite* float-boxes :in :unit)
 
-(defparameter *moved-box* '(1/8 1/8 1/3 1/3)
-  "A box that is not *FLOAT-BOX*: where a test moves a float.")
-
-(defun move-float (wm context window &optional (box *moved-box*))
-  "Move WINDOW's float in CONTEXT to BOX, a list of fractions, as a drag or a key does."
-  (write-float-box wm (context-cell context) window nil
-                   (constantly (apply #'rect box))))
-
 (defun float-again (wm window context)
   "Float WINDOW, a tile of CONTEXT, there; return its box as a list."
   (toggle-floating-in-context wm (current-seat wm) (list window) context)
