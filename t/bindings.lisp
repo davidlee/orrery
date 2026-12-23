@@ -29,17 +29,19 @@
             (typed-text older) (typed-text newest))))))
 
 (test call-in-wm-resignals-error
-  (with-session ()
-    (let ((condition (handler-case
-                         (progn (call-in-wm (lambda () (error "boom"))) nil)
-                       (error (condition) condition))))
-      (is-true condition "call-in-wm did not signal the error in the caller")
-      (is (search "boom" (princ-to-string condition))
-          "the condition ~S does not mention boom" condition)
-      (is (eq :alive (in-wm :alive))
-          "the WM did not answer call-in-wm after the error")
-      (is (= 1 (length (contained-errors)))
-          "the failed call was not logged once: ~S" (contained-errors)))))
+  ;; WITH-SKIPPED-WM-ERRORS for its fresh error log: the count is this test's.
+  (with-skipped-wm-errors
+    (with-session ()
+      (let ((condition (handler-case
+                           (progn (call-in-wm (lambda () (error "boom"))) nil)
+                         (error (condition) condition))))
+        (is-true condition "call-in-wm did not signal the error in the caller")
+        (is (search "boom" (princ-to-string condition))
+            "the condition ~S does not mention boom" condition)
+        (is (eq :alive (in-wm :alive))
+            "the WM did not answer call-in-wm after the error")
+        (is (= 1 (length (contained-errors)))
+            "the failed call was not logged once: ~S" (contained-errors))))))
 
 (test call-in-wm-resignals-stack-exhaustion
   ;; Not an ERROR: before IMP-005's live check it escaped CALL-IN-WM's handler,
@@ -234,20 +236,22 @@ takes effect without waiting on the mailbox."
               "the unbound key still recorded: ~S" (recorded-seats)))))))
 
 (test failing-command-is-contained
-  (with-saved-root-keymap
-    (with-session (display)
-      (wait-for-seat)
-      (bind-and-wait "Super+e" 'failing-command)
-      (bind-and-wait "Super+x" 'record-seat)
-      (with-recordings
-        (press display "Super+e")
-        (press display "Super+x")
-        (is-true (await-recorded 1)
-                 "the press after the failing command recorded ~S" (recorded-seats))
-        (is (eq :alive (in-wm :alive))
-            "the WM did not answer after the failing command")
-        (is (= 1 (length (contained-errors)))
-            "the failing command was not logged once: ~S" (contained-errors))))))
+  ;; WITH-SKIPPED-WM-ERRORS for its fresh error log: the count is this test's.
+  (with-skipped-wm-errors
+    (with-saved-root-keymap
+      (with-session (display)
+        (wait-for-seat)
+        (bind-and-wait "Super+e" 'failing-command)
+        (bind-and-wait "Super+x" 'record-seat)
+        (with-recordings
+          (press display "Super+e")
+          (press display "Super+x")
+          (is-true (await-recorded 1)
+                   "the press after the failing command recorded ~S" (recorded-seats))
+          (is (eq :alive (in-wm :alive))
+              "the WM did not answer after the failing command")
+          (is (= 1 (length (contained-errors)))
+              "the failing command was not logged once: ~S" (contained-errors)))))))
 
 (test shift-binding-fires
   (with-saved-root-keymap
