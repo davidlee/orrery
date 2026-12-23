@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Independent repair readback of the rematerialised design and current scope/DEC-453. Replayed all nine original inconsistencies: F-1 through F-6 and F-8/F-9 verified at design level. F-7 contested because accepted DEC-453 retains the keyword-context consequence pending the user-authorised amendment. No code or runtime tests examined."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independent cold-reader review of SL-052 design sec-01 through sec-07, scope and accepted decisions, plus independent repair verification of all nine original findings. The dated DEC-453 amendment resolves the remaining signature contradiction. All findings verified at design level; code and runtime checks remain outside this pass."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
 
@@ -171,7 +176,7 @@ note = "Verified scope item 4 explicitly bounds waiting, and sec-04:617-626 stat
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "DEC-453 and sec-04 disagree on the claim constructor signature"
 detail = "DEC-453 consequences specifies that add-window-claim takes context, box and the new slots by keyword. sec-04 design.md:517-523 explicitly makes context a required positional argument, and :538-540 migrates only box to a keyword. sec-05 :973-978 describes the same caller without showing context syntax. Required context is compatible with either calling convention, but the two authoritative prescriptions give implementers different call sites. Align the constructor contract (including the DEC consequence or its amendment) with the intended minimal migration."
@@ -198,6 +203,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "DEC-453 amendment recorded on user assent ('yes', 2026-12-24): context stays positional and required; box and the new slots are keywords; replaces the consequence's context-by-keyword wording. sec-04 unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Current doctrine show DEC-453 now includes the dated SL-052 reviewing RV-296 F-7 amendment recording user assent, explicitly superseding the contrary consequence. It keeps context required and positional and box, attributes, token, token-expiry and hold-app-ids by keyword, exactly matching design sec-04:517-523 and the pad migration at :538-540. The original authority contradiction is resolved."
 
 [[finding]]
 id = "F-8"

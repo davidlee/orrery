@@ -199,6 +199,20 @@
   (`include/wlr/types/wlr_xdg_activation_v1.h:81-86`); the token string
   field is `WLR_PRIVATE` (`:38`).
 
+## Review passes (2026-12-24)
+
+- RV-295: early-feedback pass by the advisor agent during drafting, 78 rounds,
+  F-1..F-23 fixed and verified.
+- RV-296: the reviewing stage's pass, a cold read by a fresh-context agent of
+  design.md alone (cross-section coherence, standalone legibility, scope and
+  decision agreement), F-1..F-9 fixed and verified; DEC-453 amended for F-7.
+- No further pass needed. RV-295 attacked each section; RV-296 attacked the
+  whole document as a cold implementor reads it, after RV-295's fixes. A
+  third pass would re-read the same surfaces. What stays unproven is
+  empirical, not textual: ASM-007 and foot's natural activation timing,
+  which plan-time probes and the user's acceptance check settle (RV-295
+  F-21..F-23 carry the plan-time notes).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · design drafting (all 7 sections; run rev 62) · 31f2639d
