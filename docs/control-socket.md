@@ -263,6 +263,13 @@ absolute, at most 107 characters, and made of letters, digits and
 `/ . _ - + @`. If orrery can't set the socket up, it says why in river's log
 and runs without one.
 
+A crash can leave the socket file behind. `scripts/session`, which river runs
+as its init command, removes it before orrery starts, and only when the file is
+a socket of yours that refuses a connection, so nothing listens on it. Anything
+else is left where it is: a live socket, a file that isn't a socket, a file
+another user owns. orrery's own start never removes a file; it reports that the
+path exists and runs without a socket.
+
 **Request.**
 
 | key | type | meaning |

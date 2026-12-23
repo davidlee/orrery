@@ -546,3 +546,16 @@ ignores. A client's stream gets its stopping line last, and the process exits
       (is (equal "stopping" (car (last (read-event-names stream))))
           "the stream did not end with stopping"))
     (is (eql 0 (session-exit-code status-file)))))
+
+(test a-session-starts-over-a-stale-socket
+  ;; A crash left a socket file; the launcher removes it, so orrery's own start,
+  ;; which never removes a file, can bind (IMP-082).
+  (with-session-directory
+    (with-socket-path (socket)
+      (stale-socket-file socket)
+      (let* ((marker (merge-pathnames "init-ran" *session-directory*))
+             (river (launch-session "overflow" marker socket)))
+        (unwind-protect
+             (is-true (wait-for (lambda () (session-wm-answering-p socket)) :timeout 180)
+                      "the session did not answer on its control socket; see river.log")
+          (end-launched-session river socket))))))

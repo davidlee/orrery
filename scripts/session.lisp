@@ -17,4 +17,7 @@
                       :inherit-configuration)))
 
 (asdf:load-system "orrery")
+;; The launcher alone removes a socket file a crash left behind; orrery's own
+;; start never removes a file (DEC-426).
+(uiop:symbol-call '#:orrery.session '#:remove-stale-control-socket)
 (uiop:symbol-call '#:orrery '#:main)

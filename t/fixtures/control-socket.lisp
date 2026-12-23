@@ -89,6 +89,11 @@ caller closes it; the file stays until removed."
         (sb-bsd-sockets:socket-close socket)
         (error condition)))))
 
+(defun stale-socket-file (path)
+  "A socket file at PATH that nothing listens on: bound, then closed, never
+unlinked."
+  (sb-bsd-sockets:socket-close (make-bound-socket path)))
+
 (defun connect-socket (path)
   "A local stream socket connected to PATH. Signal an error when it cannot be."
   (let ((socket (make-instance 'sb-bsd-sockets:local-socket :type :stream)))

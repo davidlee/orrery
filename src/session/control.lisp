@@ -97,6 +97,12 @@ unset."
   (or (given-string orrery-socket)
       (runtime-file-path xdg-runtime-dir wayland-display "sock")))
 
+(defun environment-socket-path ()
+  "The control socket path the process's environment chooses (DEFAULT-SOCKET-PATH)."
+  (default-socket-path (uiop:getenv "ORRERY_SOCKET")
+                       (uiop:getenv "XDG_RUNTIME_DIR")
+                       (uiop:getenv "WAYLAND_DISPLAY")))
+
 (defun socket-path-problem (path)
   "What is wrong with PATH as a control socket's path, or NIL when nothing is:
 an absolute path of at most 107 characters, all of them in +SOCKET-PATH-LETTERS+.
@@ -153,6 +159,57 @@ when it is missing, else DIRECTORY-PROBLEM's text."
         (directory-problem (sb-posix:stat-uid status)
                            (sb-posix:stat-mode status)
                            (sb-posix:getuid)))))
+
+;;; The launcher's stale socket (SL-049, DEC-426). Only scripts/session calls
+;;; this; START-CONTROL-SOCKET never removes a file.
+
+(defun stale-socket-p (socket-p owner user outcome)
+  "True when a file is a stale control socket: a socket (SOCKET-P) whose uid
+OWNER is USER, and whose non-blocking connect OUTCOME was :REFUSED, so that
+nothing listens on it. :AGAIN (a live server with a full backlog), :CONNECTED
+and :OTHER leave it."
+  (and socket-p (eql owner user) (eq outcome :refused)))
+
+(defun connect-outcome (path)
+  "What a non-blocking connect to the socket at PATH came to: :REFUSED when
+nothing listens (ECONNREFUSED), :AGAIN when the listener's backlog is full
+(EAGAIN), :CONNECTED, or :OTHER. The probe is closed again."
+  (let ((probe (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
+    (unwind-protect
+         (handler-case (progn (setf (sb-bsd-sockets:non-blocking-mode probe) t)
+                              (sb-bsd-sockets:socket-connect probe path)
+                              :connected)
+           (sb-bsd-sockets:connection-refused-error () :refused)
+           ;; SBCL signals EAGAIN, and EINTR, as INTERRUPTED-ERROR; either
+           ;; leaves the file.
+           (sb-bsd-sockets:interrupted-error () :again)
+           (error () :other))
+      (sb-bsd-sockets:socket-close probe))))
+
+(defun remove-stale-control-socket (&key (path (environment-socket-path)))
+  "Remove the file at PATH, the control socket path the environment chooses, when
+a crash left it: a socket of the user's own that refuses a connection. Anything
+else is left, and so is a path or directory START-CONTROL-SOCKET would refuse. The
+file is removed only if it is still the file that was examined. Report the one
+removal; return true then."
+  (unless (or (socket-path-problem path) (path-directory-problem path))
+    (let* ((status (handler-case (sb-posix:lstat path)
+                     (sb-posix:syscall-error () nil)))
+           (socket-p (and status
+                          (= (logand (sb-posix:stat-mode status) sb-posix:s-ifmt)
+                             sb-posix:s-ifsock))))
+      ;; Connect to a socket only: a connect to any other file proves nothing.
+      (when (and socket-p
+                 (stale-socket-p socket-p (sb-posix:stat-uid status) (sb-posix:getuid)
+                                 (connect-outcome path))
+                 (equal (list (sb-posix:stat-dev status) (sb-posix:stat-ino status))
+                        (multiple-value-list (file-identity path)))
+                 ;; A file gone meanwhile is no error: the launcher must not fail.
+                 (handler-case (progn (sb-posix:unlink path) t)
+                   (sb-posix:syscall-error () nil)))
+        (report-control-socket "~A: removed a stale socket file, nothing listened on it"
+                               path)
+        t))))
 
 (defstruct control-server
   "A control socket server, and what its thread shares with its starter: the
@@ -502,9 +559,7 @@ may still run, or that a subscriber was still being written to."
       (and answered finished))))
 
 (defun start-control-socket
-    (&key (path (default-socket-path (uiop:getenv "ORRERY_SOCKET")
-                                     (uiop:getenv "XDG_RUNTIME_DIR")
-                                     (uiop:getenv "WAYLAND_DISPLAY")))
+    (&key (path (environment-socket-path))
           (table #'current-command-table))
   "Bind a control socket at PATH and start the thread that answers requests on
 it, with TABLE, a function of no arguments returning the table for a request

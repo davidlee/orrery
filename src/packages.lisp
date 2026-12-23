@@ -557,7 +557,8 @@ mailbox and gate locks."))
    #:*subscriber-limit* #:*queue-limit*
    #:*start-step-hook*
    #:default-socket-path #:socket-path-problem #:directory-problem
-   #:start-control-socket #:stop-control-socket
+   #:start-control-socket #:stop-control-socket #:remove-stale-control-socket
+   #:stale-socket-p #:connect-outcome #:environment-socket-path
    #:control-server #:make-control-server #:control-server-path
    #:control-server-device #:control-server-inode #:control-server-listener
    #:control-server-thread #:control-server-lock #:control-server-subscribers
