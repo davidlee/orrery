@@ -27,7 +27,8 @@ host H:  [ win-a | ->K ]          descend          K:  [ win-b | win-c ]
    selected in the host. With neither, refuse or do nothing.
 2. **Focus after descent.** Keep the focused window if it is in the embed;
    otherwise the home's last-focused window.
-3. **Nesting.** An embed inside the home: descend one level per press.
+3. **Nesting.** *Ruled by the user, 2026-12-23:* one level per press, down
+   and up.
 4. **Return.**
    - *MRU:* `last-context` already exists (`DEC-105`: goes only to a visited
      context), so descend-then-`last-context` returns with no new state.
@@ -42,8 +43,9 @@ host H:  [ win-a | ->K ]          descend          K:  [ win-b | win-c ]
    **Ruled by the user, 2026-12-23: ascend by structure.** Return goes to a
    context that embeds the current one; with several hosts, the most recently
    current. No stack.
-   Still to settle: the order among hosts never visited, and whether return
-   with no host refuses or falls back to `last-context`.
+   *Ruled, same day:* hosts never current are ordered by their position in
+   the context sequence, after the visited ones; with no host, return falls
+   back to `last-context`.
 5. **Return focus.** Back in the host, focus the window that was focused in
    the home, now shown through the leaf.
 
