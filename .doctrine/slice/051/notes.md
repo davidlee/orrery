@@ -182,6 +182,10 @@ enters a unit.
   as having no effect on SL-050's picker.
 - **Ids:** before minting any doctrine id, check the kind's max id across
   `heads(all())` (ids collide across jj workspaces).
+- **Postal:** SL-050's seat is `orrery.79@3573979-1798008764` (user, 2026-12-23).
+  Post a quiet message to it when a river run starts and finishes, and
+  before moving `main`. Baseline gate green at `a733ff78` (fasl caches are
+  keyed by checkout path, so gates in both workspaces don't collide).
 - **Halt:** after PHASE-06's implementation; no audit.
 
 ## Autonomy log
