@@ -81,6 +81,60 @@ Answers (values wm saver). The hold is released by RELEASE-RESTORE-HOLD."
                       :on-restore-failed set-aside))))
     (values wm saver)))
 
+(defvar *shutdown-claimed* nil
+  "True once one path has taken the right to end the process: CLAIM-SHUTDOWN.")
+
+(defvar *main-thread* nil
+  "The thread MAIN runs on, once it has installed the ways to end the process.")
+
+(defvar *main-wm* nil
+  "The WM MAIN manages: what the exit code reports, after *WM* is cleared.")
+
+(defun claim-shutdown ()
+  "Take the shutdown claim, by compare-and-swap. True for the one caller that
+took it; everyone after finds it taken, and leaves the ending to that path."
+  (null (sb-ext:compare-and-swap (symbol-value '*shutdown-claimed*) nil t)))
+
+(defun ignore-sigterm ()
+  "Ignore SIGTERM from now on: a second one cannot cut a shutdown short."
+  (sb-sys:enable-interrupt sb-unix:sigterm :ignore))
+
+(defun exit-code (wm)
+  "The process's exit code for WM: 0 when river finished with it, else 1, so
+that the init loop starts a fresh orrery."
+  (if (wm-finished-p wm) 0 1))
+
+(defun exit-process ()
+  "End the process, unless a path already has: take the shutdown claim, and exit
+with the code MAIN's WM gives. Called on MAIN's thread only, so that the exit
+unwinds MAIN's stack and runs its cleanup before any other thread is killed."
+  (when (claim-shutdown)
+    (sb-ext:exit :code (exit-code *main-wm*) :timeout 2)))
+
+(defun request-process-exit ()
+  "Ask for the process to end, as MAIN ends it: EXIT-PROCESS on MAIN's thread,
+here when this is that thread, by interrupt otherwise. Returns at once. This is
+*STRANDED-STOP-HOOK* and what SIGTERM calls; a no-op once the claim is taken."
+  (if (eq sb-thread:*current-thread* *main-thread*)
+      (exit-process)
+      (sb-thread:interrupt-thread *main-thread* #'exit-process)))
+
+(defun handle-sigterm (signal info context)
+  "SIGTERM's handler under MAIN: ignore any further SIGTERM, then request the
+process to end. It does not wrap SBCL's own, which would exit on whatever thread
+the signal reached."
+  (declare (ignore signal info context))
+  (ignore-sigterm)
+  (request-process-exit))
+
+(defun install-process-exit (wm)
+  "From MAIN's thread, make REQUEST-PROCESS-EXIT end the process for WM: record
+the thread and WM, make it the stranded-stop hook and SIGTERM's handler."
+  (setf *main-thread* sb-thread:*current-thread*
+        *main-wm* wm
+        *stranded-stop-hook* #'request-process-exit)
+  (sb-sys:enable-interrupt sb-unix:sigterm #'handle-sigterm))
+
 (defun main ()
   "Start slynk if ORRERY_SLYNK_PORT is set, then manage the river session on
 $WAYLAND_DISPLAY until river finishes with orrery, skipping errors in event
@@ -88,23 +142,34 @@ handlers, then exit. The WM starts held, restoring the saved state the session
 has, if any; the hold is released once the init file has loaded, so no window
 is adopted before then. The control socket starts after the WM and before the
 init file, so a command the init file defines is reachable at once, and stops
-once the WM thread has ended, or as MAIN unwinds (a SIGTERM, say), so the socket
-file goes either way. The saver stops before the socket. The exit tells river
-no window manager is running."
+once the WM thread has ended, or as MAIN unwinds, so the socket file goes either
+way. The saver stops before the socket. The exit tells river no window manager
+is running.
+
+MAIN alone ends the process (REQUEST-PROCESS-EXIT), so that this cleanup runs
+whichever way the end comes: river finishing, a SIGTERM, or a stop that
+outlived its deadline, which exits 1. The cleanup begins by taking the shutdown
+claim and ignoring SIGTERM, and the transition into it cannot be interrupted, so
+a request that arrives in or after it does nothing."
   (setf *skip-wm-errors* t)
   (start-slynk)
   (multiple-value-bind (path session) (restart-store)
     (multiple-value-bind (wm saver) (start-restored path session)
       (let ((server (call-reporting-failure "starting the control socket"
                                             #'start-control-socket)))
-        (unwind-protect
-             (progn
-               (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
-               (load-init-file)
-               (release-restore-hold wm)
-               (sb-thread:join-thread (wm-thread wm) :default nil))
-          (when saver
-            (stop-saver saver))
-          (when server
-            (stop-control-socket server)))
-        (sb-ext:exit :code (if (wm-finished-p wm) 0 1) :timeout 2)))))
+        (install-process-exit wm)
+        (sb-sys:without-interrupts
+          (unwind-protect
+               (sb-sys:with-local-interrupts
+                 (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
+                 (load-init-file)
+                 (release-restore-hold wm)
+                 (sb-thread:join-thread (wm-thread wm) :default nil))
+            (claim-shutdown)
+            (ignore-sigterm)
+            (sb-sys:with-local-interrupts
+              (when saver
+                (stop-saver saver))
+              (when server
+                (stop-control-socket server)))))
+        (sb-ext:exit :code (exit-code wm) :timeout 2)))))

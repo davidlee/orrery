@@ -112,24 +112,27 @@ temporary directory, deleted afterwards."
 WITH-ORRERY runs to keep recording windows' files across a restart."
   `(call-with-session-directory (lambda () ,@body)))
 
-(defun session-command (config-home marker socket)
+(defun session-command (config-home marker socket &key status-file)
   "The shell command that runs scripts/session with the fixture
 t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp as its init file, which
 writes to the file MARKER. orrery's control socket goes at SOCKET, never in the
-user's runtime directory (ISS-015)."
+user's runtime directory (ISS-015). Given STATUS-FILE, the command does not
+become the session, and writes its exit code there once it has ended."
   (flet ((path (relative)
            (uiop:native-namestring (asdf:system-relative-pathname "orrery" relative))))
-    (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' exec '~A'"
+    (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' ~:[exec ~;~]'~A'~@[; echo $? > '~A'~]"
             (path (format nil "t/fixtures/config-homes/~A/" config-home))
             (uiop:native-namestring marker)
             socket
-            (path "scripts/session"))))
+            (and status-file t)
+            (path "scripts/session")
+            (and status-file (uiop:native-namestring status-file)))))
 
-(defun launch-session (config-home marker socket)
+(defun launch-session (config-home marker socket &key status-file)
   "Launch a headless river whose init command runs scripts/session
 (SESSION-COMMAND), logging to river.log in *SESSION-DIRECTORY*. River's socket
 and orrery's state file go in *SESSION-DIRECTORY*'s runtime directory (ISS-022)."
-  (launch-headless-river (session-command config-home marker socket)
+  (launch-headless-river (session-command config-home marker socket :status-file status-file)
                          (merge-pathnames "river.log" *session-directory*)
                          :xdg-runtime-dir (runtime-directory-in *session-directory*)))
 

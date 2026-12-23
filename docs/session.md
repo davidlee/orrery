@@ -29,7 +29,10 @@ answers:
 - `nil`, when orrery was not running;
 - `:stopped`, when the thread ended within the deadline;
 - `:exiting`, when the deadline passed under `scripts/session`: the process
-  then exits, which ends the thread;
+  then exits, which ends the thread. This is the last resort. The exit goes
+  through the session's own cleanup, which saves the state, stops the control
+  socket and tells event streams `stopping`, and the exit code is 1, so the loop
+  in [Starting it](#starting-it) starts a fresh orrery;
 - otherwise it writes one line to `*error-output*` and signals
   `still-running`. The thread is still running and still holds river's one
   window manager binding, so a new orrery cannot start. `*wm*` stays set, so
@@ -37,6 +40,10 @@ answers:
 
 Called from a command, on the window manager thread, `stop` asks and returns at
 once.
+
+SIGTERM ends orrery the same way, with the same cleanup. Once one SIGTERM is
+being handled, or the cleanup has begun, further ones are ignored, so a second
+signal cannot cut the cleanup short.
 
 ## Attaching Emacs
 

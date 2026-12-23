@@ -430,3 +430,119 @@ declared contexts were never set up."
             (uiop:terminate-process second)
             (uiop:wait-process second))
           (end-launched-session river socket))))))
+
+;;; Ending the process under main (SL-049 PHASE-03). Each test runs a session
+;;; whose scripts/session is not exec'd, so that the exit code is the test's to
+;;; read, and drives it through files its fixture config home names for the
+;;; marker's (t/fixtures/config-homes/stranded-stop, stalls-cleanup).
+
+(defun marker-file (marker suffix)
+  "The path of the file the fixtures name for MARKER by SUFFIX."
+  (concatenate 'string (uiop:native-namestring marker) suffix))
+
+(defun touch-marker-file (marker suffix)
+  "Create the file named for MARKER by SUFFIX: the test's cue to the fixture."
+  (with-open-file (stream (marker-file marker suffix) :direction :output
+                                                      :if-exists :supersede)
+    (write-line "cue" stream)))
+
+(defun await-marker-file (marker suffix)
+  "Wait until the file named for MARKER by SUFFIX exists: the fixture's report."
+  (wait-for (lambda () (probe-file (marker-file marker suffix))) :timeout 60))
+
+(defun session-exit-code (status-file)
+  "The exit code of the session whose command writes STATUS-FILE, once it has
+ended: waited for."
+  (wait-for (lambda ()
+              (and (probe-file status-file)
+                   (parse-integer (uiop:read-file-string status-file) :junk-allowed t)))
+            :timeout 60))
+
+(defun sigterm-ignored-p (pid)
+  "True when process PID ignores SIGTERM: its bit is set in the SigIgn mask of
+/proc/PID/status."
+  (let ((line (find-if (lambda (line) (uiop:string-prefix-p "SigIgn:" line))
+                       (ignore-errors
+                        (uiop:read-file-lines (format nil "/proc/~D/status" pid))))))
+    (and line (logbitp (1- sb-unix:sigterm) (parse-integer line :start 7 :radix 16)))))
+
+(defun call-with-fixture-session (config-home function)
+  "Call FUNCTION with the marker, control socket path, orrery's pid and display
+name, and the status file of a session that runs the fixture CONFIG-HOME, after
+its init file has begun; end the session after. FUNCTION is not called when the
+init file never ran."
+  (with-session-directory
+    (with-socket-path (socket)
+      (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
+             (status-file (merge-pathnames "orrery-status" *session-directory*))
+             (river (launch-session config-home marker socket :status-file status-file)))
+        (unwind-protect
+             (destructuring-bind (&optional pid display-name) (wait-for-pid-and-display marker)
+               (if pid
+                   (funcall function marker socket pid display-name status-file)
+                   (is-true nil "the init file never ran; see river.log")))
+          (end-launched-session river socket))))))
+
+(defmacro with-fixture-session ((config-home marker socket pid display-name status-file)
+                                &body body)
+  "Run BODY as CALL-WITH-FIXTURE-SESSION describes, with its arguments bound."
+  `(call-with-fixture-session ,config-home
+                              (lambda (,marker ,socket ,pid ,display-name ,status-file)
+                                (declare (ignorable ,marker ,socket ,pid ,display-name
+                                                    ,status-file))
+                                ,@body)))
+
+(test a-stranded-stop-exits-through-mains-cleanup
+  "R1. A stop that outlives its deadline ends the process by way of main's
+cleanup: the saver's writes are held, and released only by stop-saver, which
+only main's cleanup calls here. Once the test cues it, a thread renames a
+context, waits for the saver to have tried to write the name, and stops orrery
+with no manage sequence to answer it. The process exits 1, its state file holds
+the name, and the socket file is gone."
+  (with-fixture-session ("stranded-stop" marker socket pid display-name status-file)
+    (let ((path (session-state-path display-name)))
+      (touch-marker-file marker ".cue")
+      (is (eql 1 (session-exit-code status-file))
+          "the process did not exit with code 1; see river.log")
+      (is (member "kept-by-the-cleanup" (file-context-names path) :test #'equal)
+          "the state file lacks the name: main's cleanup did not run")
+      (is (null (path-identity socket)) "the socket file is still there"))))
+
+(test a-second-sigterm-leaves-the-cleanup-to-finish
+  "R4. A SIGTERM makes main's cleanup begin, stalled in finish-subscribers by
+the fixture. The process then ignores SIGTERM: a second one does not cut the
+cleanup short. A client's stream gets its stopping line last, and the process
+exits 1, river's window manager not having finished."
+  (with-fixture-session ("stalls-cleanup" marker socket pid display-name status-file)
+    (with-socket-client (stream socket)
+      (ask-for-events stream '())
+      (is (equal "snapshot" (event-name (next-event stream :timeout 10))))
+      (sb-unix:unix-kill pid sb-unix:sigterm)
+      (is-true (await-marker-file marker ".in-cleanup") "the cleanup never began")
+      (is-true (sigterm-ignored-p pid) "the cleanup does not ignore SIGTERM")
+      (sb-unix:unix-kill pid sb-unix:sigterm)
+      (touch-marker-file marker ".release")
+      (is (equal "stopping" (car (last (read-event-names stream))))
+          "the stream did not end with stopping"))
+    (is (eql 1 (session-exit-code status-file)))))
+
+(test an-exit-request-leaves-a-natural-cleanup-to-finish
+  "R7. A quit ends the WM thread, and main's cleanup begins on its own, stalled
+by the fixture. A request for the process to end, from another thread, is then
+handled and does nothing; so is a SIGTERM, which the cleanup's start already
+ignores. A client's stream gets its stopping line last, and the process exits
+0, river's window manager having finished."
+  (with-fixture-session ("stalls-cleanup" marker socket pid display-name status-file)
+    (with-socket-client (stream socket)
+      (ask-for-events stream '())
+      (is (equal "snapshot" (event-name (next-event stream :timeout 10))))
+      (ignore-errors (socket-exchange socket (request-line "quit")))
+      (is-true (await-marker-file marker ".in-cleanup") "the cleanup never began")
+      (touch-marker-file marker ".request-exit")
+      (is-true (await-marker-file marker ".interrupted") "the exit request was not handled")
+      (is-true (sigterm-ignored-p pid) "the cleanup does not ignore SIGTERM")
+      (sb-unix:unix-kill pid sb-unix:sigterm)
+      (touch-marker-file marker ".release")
+      (is (equal "stopping" (car (last (read-event-names stream))))
+          "the stream did not end with stopping"))
+    (is (eql 0 (session-exit-code status-file)))))
