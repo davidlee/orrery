@@ -4,6 +4,10 @@ From the agent that worked in the river fork (`~/.local/src/river`), 2026-12-24.
 It covers what was delivered, what sec-02 of `design.md` must change to match it,
 and the bugs found in upstream river.
 
+**Updated the same day** for `activation-3`, after 5da8f7c2 folded the first version
+into the design. Only [this section](#changes-since-activation-2) and upstream bug 4
+are new for the design and its readers.
+
 **Needs action**
 
 1. Update sec-02 and the passages that depend on it ([below](#updates-to-designmd)).
@@ -12,27 +16,41 @@ and the bugs found in upstream river.
    LLM-written bug reports.
 3. Run orrery's own test suite against the new pin. That has not been done.
 
+## Changes since activation-2
+
+A second review pass found three more defects, all now fixed. `river_activation_v1`
+did not change: neither its XML nor its behaviour.
+
+| change | effect on orrery |
+|---|---|
+| A device that returns to its previous seat during a scroll gesture no longer resumes the old route | none: the axis-bindings XML already promised this |
+| Scrolling scaled to zero by a scroll factor of 0 is no longer sent to applications as a stop | none |
+| The test harness forces garbage collection while it waits, so an unreferenced proxy fails a test reliably | none |
+
+To update: wherever the design names the current tag as `activation-2`, it is now
+`activation-3`.
+
 ## Delivered
 
 | what | where |
 |---|---|
-| `river_activation_v1` | fork branch `activation`, 80493d1, tag `activation-2` |
-| axis-bindings fixes | fork branch `axis-bindings`, 986b9b5, tag `axis-bindings-3` |
-| orrery's pin | `flake.nix`, commit a7f740db, not pushed |
+| `river_activation_v1` | fork branch `activation`, 27cfd29, tag `activation-3` |
+| axis-bindings fixes | fork branch `axis-bindings`, ebd2f0f, tag `axis-bindings-4` |
+| orrery's pin | `flake.nix`, commit a3db884e, not pushed |
 
 `activation` is stacked on `axis-bindings`. `activation-1` (c7a36ec) is the version
-before an independent review of both extensions; `activation-2` has the fixes.
+before an independent review of both extensions. `activation-2` and `activation-3`
+have the fixes from its two passes.
 
 On the river that `nix build .#river` produces, `test/activation.py` passes 12/12
-and `test/axis_bindings.py` 23/23. The header of `test/headless.py`, the harness
+and `test/axis_bindings.py` 25/25. The header of `test/headless.py`, the harness
 they share, has the commands to run both.
 
 Not tested:
 
 - The paths where allocating the token tracker or arming its timer fails.
-- Scroll factors. Virtual pointers cannot be given one, so the fix for a factor
-  of 0 rests on reading the code.
-- Real input hardware.
+- Real input hardware. Tests that must configure an input device use the pointer of
+  a second river nested in the first.
 
 ## Updates to design.md
 
@@ -41,7 +59,7 @@ Line numbers are those of `design.md` at a7f740db.
 
 ### Changes of behaviour
 
-These came from the review, after sec-02 was written.
+These came from the first review pass, after sec-02 was written.
 
 | # | sec-02 says | the fork does | why |
 |---|---|---|---|
@@ -96,7 +114,7 @@ The requests, events and arguments are unchanged, and so is the version (1).
 | 241-243 | the event "can arrive between manage sequences" | It can also arrive during one. A further manage sequence then follows; `test/activation.py` checks this. |
 | 260 | "wlroots 0.20.2 as pinned" | 0.20.3. Its token code matches what sec-02 describes. |
 | 318 | `flake.nix:118` | `flake.nix:120` |
-| 326 | tag `activation-1` | tag `activation-2` |
+| 326 | tag `activation-1` | tag `activation-3` |
 | 328-340 | six test cases | Add those listed below. |
 
 The comment that sec-02 quotes for `activationRequested` (247-254) is in the code
@@ -116,7 +134,7 @@ Test cases beyond the six:
 | where | update |
 |---|---|
 | sec-07, "Fork test" (1299-1301) | the added test cases |
-| sec-07, code impact, `flake.nix` row (1342) | tag `activation-2`. The re-pin is already done. |
+| sec-07, code impact, `flake.nix` row (1342) | tag `activation-3`. The re-pin is already done. |
 | sec-07, "Outside this repository" (1346) | add `test/headless.py`, and the axis-bindings files if that work counts as part of this slice |
 | DEC-452 (the fork extension) | names tag `activation-1` |
 | DEC-458 (token expiry) | names wlroots 0.20.2 |
@@ -137,7 +155,8 @@ still holds for every event orrery receives.
 ## Bugs in upstream river
 
 All are in unmodified upstream `main` at 2ea74a2 and none comes from the fork. The
-fork does not fix them, because each fix would add to what every rebase must carry.
+fork does not fix the first three, because each fix would add to what every rebase
+must carry. It does fix the fourth, in a function it already changes.
 
 ### Policy: no LLM-generated reports
 
@@ -209,3 +228,17 @@ modifiers held.
 (`KeyboardGroup.zig:103-105`). Destroying the group frees only `pressed` (`:164`). Each
 group destroyed leaks 768 bytes. Creating and destroying ten virtual keyboards lost
 7,680 bytes in 10 blocks.
+
+### 4. A scroll factor of 0 sends applications a false end of scrolling
+
+**Severity:** low. **Evidence:** reproduced on the fork before its fix. Upstream has
+the same code on this path, but I did not run the case on stock upstream.
+
+`Cursor.queueAxis` multiplies the distance by the device's scroll factor, which may be
+0. The result is passed to wlroots, which sends an event without distance as
+`wl_pointer.axis_stop`. So moving the fingers with a factor of 0 tells the application
+that scrolling ended.
+
+**To reproduce:** set a pointer's scroll factor to 0 with
+`river_input_device_v1.set_scroll_factor`, then scroll with a finger source over a
+window. The application receives `axis_stop` for each movement.
