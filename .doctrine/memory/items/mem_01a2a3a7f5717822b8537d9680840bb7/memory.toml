@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2a3a7f5717822b8537d9680840bb7"
+memory_key = "mem.fact.tests.error-log-spans-integration-tests"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "The error log spans integration tests"
+summary = "The global *error-log* keeps entries across integration tests; an absolute count of contained or skipped errors needs WITH-SKIPPED-WM-ERRORS or a delta"
+created = "2026-12-23"
+updated = "2026-12-23"
+
+[scope]
+paths = ["t/"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "commit"
+commit = "117e9a0f2c6247b908663fd850e851d5c701c487"
+tree = "68a15699cacb96766246eb98f1fe4a5010264c6d"
+ref_name = ""
+checkout_state_id = ""
+base_commit = "117e9a0f2c6247b908663fd850e851d5c701c487"
+verified_sha = ""
+normalizer = ""
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-051"
+

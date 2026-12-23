@@ -2,31 +2,32 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-23 · ready; phases materialised; RV-293 and RV-294 concluded; PHASE-01 sheet planned, not started · 3aec87b0
+fresh-as-of: 2026-12-24 · PHASE-06 completed, pre-audit · 117e9a0f (main; promoted)
 
 ### Produced
-- Research (gitignored runtime): `.doctrine/slice/051/research/research.md`, `research/raw/`.
-- DEC-441..447 — inquiry rally 4477772c (commit 84f6411a).
-- DEC-448 — chrome destroys retain on failure (IMP-040).
-- DEC-449 — new ADR "A command is a transaction over WM state"; revisions listed for reconcile.
-- DEC-450 — verification plan.
-- Proportionality cuts S1-S5 (user, 2026-12-23) — dated amendments + retitles on DEC-441, 443, 444, 445, 446, 450 (commit 99f52eb8).
-- Slice scope aligned to the decisions; `sufficiency-accepted` recorded (user "agreed"); run advanced to drafting.
-- Memory: `mem.fact.sbcl.condition-printing-runs-user-code` (amended 2026-12-23 at PHASE-01 phase-plan: records DEC-444's cut-S4 rule).
-- Design locked (run dr-01a2a251 rev 63); ADR-006 accepted; IMP-227 backlogged (manage-step containment, waiting for evidence).
-- plan.toml PHASE-01..06, plan.md, commitment-ledger.toml (C-01..C-300, 3 realisation variances); plan-time FRESH-PLAN/DISPLAY-PLAN caller audit (section below).
-- RV-293 (plan review, commitments): F-1..F-6 verified, concluded.
-- RV-294 (plan review, sequencing): F-1..F-5 verified, concluded (27660d29, eb5d43ab); ledger C-301..C-304; plan-time test inventory (section below).
-- Phases materialised; slice `ready` (ddc814c1). PHASE-01 runtime sheet written (gitignored): tasks T1-T9, decisions D1 (say-guarded to L1), D2 (backtrace stays a string).
+- Design, plan and reviews (unchanged since 3aec87b0): DEC-441..450; ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
+- PHASE-01 — containment primitive and error log (f67dc4b1..7c8ea27d).
+- PHASE-02 — chrome cleanup keeps what it has not released (6c1fb40c..36586498).
+- PHASE-03 — the atomic scope (9e14f643..a7013d3d); its fixture name clash fixed in f4262cad.
+- PHASE-04 — effects across the commit (e4c63576..ab628a3f, rebased).
+- PHASE-05 — unit boundaries and the command oracle (3ba0b4ea..ddd6a430).
+- PHASE-06 — plan evaluation propagates (814802e2..6270ab43, rebased).
+- Per-phase detail: the "PHASE-0N result" sections; envelope decisions and audit items: `## Autonomy log`.
+- Minted: ISS-075 — test names collide across suites (FIRE-FAULT, FOCUSED-AFTER); proposes a duplicate-name check.
+- Friction observations: verify-vt keyword drift, postal send cap, landing ran the gate without perturb (2124272e).
+- Gate, integration and perturb green at 6270ab43; gate green at 117e9a0f; promoted by the user.
 
 ### Learned
-- Slice text corrections for reconcile: ISS-009 retry loop is `t/fixtures/config-homes/overflow/orrery/init.lisp:21-27` (scope now corrected); `raise-operations` is pure at `src/model/chrome.lisp:1430`.
-- Design-run mechanics: `needs` references existing nodes only; facet `consequences` is a list; inquiry runbook steps `inquire.knowledge` and `inquire.scope` need explicit discharges.
-- Adversarial rounds only add mechanism; a proportionality pass against a likely-case threshold cut about half (user guidance, recorded as memory).
+- mem.fact.tests.error-log-spans-integration-tests — absolute error counts need a fresh log or a delta.
+- mem.fact.tests.with-fault-needs-qualified-symbol — a bare fault target never fires.
+- mem.fact.sbcl.condition-printing-runs-user-code — amended at PHASE-01 (DEC-444's rendering rule).
+- Existing mem_01a25ae3… (helper defined in two suites shadows until perturb) held true and was not enough on its own: ISS-075.
 
 ### Open
-- PHASE-01: sheet planned (`.doctrine/state/slice/051/phases/phase-01.md`); flip to in_progress and `/execute` when the user says go.
-- RSK-006 stays open (DEC-448). IMP-227 backlogged, waiting for evidence.
+- /audit SL-051 is next: start from `## Autonomy log` (deferred lines and the PHASE-06 "for audit" list in its result section).
+- RSK-006 — the runaway custom `:report` residual is accepted (user, 2026-12-24) and recorded against it at audit.
+- DEC-449 — ADR revisions listed for reconcile.
+- IMP-227 — manage-step containment, waiting for evidence.
 
 ## Further review passes
 Written 2026-12-23, after RV-289 concluded. No further design pass is needed.

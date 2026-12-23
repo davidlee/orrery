@@ -1,0 +1,3 @@
+t/fixtures/faults.lisp redefines a named function for the fault's extent. Read in the test package `orrery/tests`, a bare symbol for an unexported function interns a new symbol there, so the fixture wraps a function nothing calls. The test then passes without the fault ever firing, which looks like containment working.
+
+How to apply: write the target as `'orrery.wm::name` (or the owning package), and keep a negative control (`is-fault-sound` / `fault-problems`) that fails if the fault did not fire. Found in SL-051 PHASE-05.

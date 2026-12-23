@@ -1,0 +1,3 @@
+The WM error log (`*error-log*`) is global, and integration tests share one image, so entries left by an earlier test are still there. A test that asserts an absolute count of `(contained-errors)` or `(skipped-errors)` passes or fails by test order. SL-051 PHASE-02 hit it: FAILING-COMMAND-IS-CONTAINED failed only when another test's contained "boom" ran first (fixed in t/bindings.lisp).
+
+How to apply: wrap the test body in WITH-SKIPPED-WM-ERRORS, which gives it a fresh log, or assert the change in count across the action.
