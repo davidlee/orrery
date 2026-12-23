@@ -215,13 +215,17 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design drafting (all 7 sections; run rev 62) · 31f2639d
+fresh-as-of: 2026-12-24 · design locked (run rev 86); slice at plan · 1fff3b0b
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
 - minted: DEC-451 — recognition; DEC-452 — river activation extension; DEC-453 — claim with optional placement and holds (amended: settle on placement; refused merge places untagged; send-manage-request moves to wm); DEC-455 — spawn interface (amended 0x0); DEC-456 — attribute designator; DEC-457 — window pid; DEC-458 — fork expires registered tokens
 - minted: ASM-007 — clients activate only after map (validation plan: real-client VH, RV-295 F-21)
 - minted: RV-295 — early design ledger (advisor raiser, designer responder); F-1..F-23 all disposed fix-now
+- minted: RV-296 — design review pass (cold read by advisor), F-1..F-11 fixed and verified, concluded
+- minted: ISS-076 — lost axis-binding stop
+- amended: DEC-452 (activation-3), DEC-453 (context positional), DEC-458 (wlroots 0.20.3)
+- design locked at run rev 86
 - design.md sec-01..sec-07 materialised; design-target selectors recorded
 - IMP-078 — body notes it is unblocked by DEC-452; linked related SL-052
 - research: `research/research.md` (gitignored) — governance, code map, river timing
@@ -233,9 +237,9 @@ fresh-as-of: 2026-12-24 · design drafting (all 7 sections; run rev 62) · 31f26
 - user's Claude memories: second-implementation-cross-reference; postal-wake-the-peer; design-apply-acceptance-records-design-accepted (updated: any stage; use checkpoint_act)
 
 ### Open
-- RV-295 — awaiting the advisor's verification of F-10, F-20..F-23 and its conclude
-- drafting→reviewing — runbook step draft.selectors still reported; user has not yet said sec-07 reads right
 - ASM-007 — held until the Emacs VH witness
-- unplanned fork work: commit a2166fdd (flake re-pin to activation-1) and river fork branch `activation` (3 commits) exist before design lock; not made by this session; user informed, no reply yet
+- river fork: activation-3 (27cfd29) on axis-bindings-4, pinned by a3db884e (not made by this session); orrery's suite not yet run on it; handback in `handback.md`
+- upstream river bugs (handback, 4) — user's call; river bans LLM-written reports
+- ISS-076 — lost axis-binding stop leaves partial scroll progress
 - DEC-287, DEC-178, REQ-020, DEC-100, IMP-084, DEC-336 — to amend at reconcile
-- plan-time: client for river test 1 (gateable); foot natural timing probe; SL-051 ordering for the rollback test and classification rows
+- plan-time: client for river test 1 (gateable); foot natural timing probe; SL-051 ordering for the rollback test and classification rows; RV-295 F-21..F-23 notes
