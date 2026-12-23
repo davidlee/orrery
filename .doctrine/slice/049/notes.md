@@ -108,3 +108,12 @@ plan by design; the plan's own review covers them.
 
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · rewrote 4-5 unit tests (t/restore.lisp `no-request-after-the-stop-is-sent`, `a-focus-not-yet-sent-is-not-published` stop case, `an-edit-in-the-stop-s-last-sequence-is-published`; t/seat.lisp `stopping-sequence-sends-only-stop`) to assert sec-3's new behaviour: a :leaving or :stopped sequence runs no message · they pinned the drain in those phases, which DEC-424 removes; each keeps its negative control (no request after stop; only stop reaches river) · decided (flag for audit)
+- PHASE-01 · CHR-053 opened: duplicate test helper `focused-after` (t/pending-split.lisp, t/embeds.lisp) seen in the gate log · out of scope · deferred
+- PHASE-01 · design sec-8 places the `post-to-manage` docstring in src/model/mailbox.lisp; it lives in src/session/session.lisp, edited there · line-ref drift, no contract change · decided (flag for audit)
+- PHASE-01 · the drain's `:on-stranded` lambda lost its `(unless (eq phase :stopped))` guard: the drain now runs only in NIL/:requested sequences, so the guard was dead; drain itself untouched · keeps EX-3's "unchanged" in substance · decided (flag for audit)
+
+## PHASE-01 run (2026-12-23)
+- Worker: capsule-worker (Sonnet), 2 rounds. Round 1 stopped on 4 unit tests pinning the old drain-in-:leaving/:stopped behaviour (sheet STOP rule); ruled and re-briefed. VT-1 shown red against a NIL stub; VT-2 red on old code ("the WM thread is still alive"), green after.
+- Gate (orchestrator run): `just gate` 30084 checks 0 failed, lint 0 warnings; `just integration` 207 tests, 1554 checks, 0 failed, 13.0 s. Unit suite reports "10.5 s, over its 5 s budget" (advisory; exit 0).
+- Gotcha: a hand-run sbcl / `nix develop -c bash` inherits CL_SOURCE_REGISTRY pointing at the main checkout; `just` recipes set it to the workspace.
