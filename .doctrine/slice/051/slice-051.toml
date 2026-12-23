@@ -1,7 +1,7 @@
 id = 51
 slug = "containment"
 title = "Containment: a failed command or step leaves WM state as it was, and the rest of the sequence runs"
-status = "proposed"
+status = "design"
 created = "2026-12-23"
 updated = "2026-12-23"
 tags = ["area:process", "scope:v1"]
