@@ -1091,3 +1091,12 @@ basis = "RV-286 F-7; the user's ruling, 2026-12-23"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-37"
+class = "realisation"
+change = "The transition into the cleanup is interrupt-protected (without-interrupts around the unwind-protect; the body and the cleanup's waits under with-local-interrupts), so an exit request that arrives before the cleanup's first step takes the claim is deferred until it has."
+basis = "RV-286 F-4 (contest)"
+phase = "plan"
+retires = false
+successor = ""

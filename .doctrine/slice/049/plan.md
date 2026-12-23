@@ -50,13 +50,14 @@ order:   01 → 02 → 03 → 04 → 05 → 06
   unwritten and retries. The fixture clears the hold inside a wrapped
   `stop-saver`. So only `main`'s cleanup calling `stop-saver` can write the
   rename, and a final file that holds it shows the saver was alive and wrote
-  during the cleanup, the failure DEC-430's probes found. No timing window is
+  during the cleanup, the failure DEC-430's probes found. Before stopping, the fixture waits for a held attempt that
+  carries the rename, so the rename has reached the saver. No timing window is
   involved (RV-286 F-2).
 - **R4: the after-signal observable.** The fixture config home
   `stalls-cleanup` holds `finish-subscribers` until a cue and reports when it
-  is there. The test sends the second SIGTERM only after that report, waits
-  until `/proc` shows the signal is no longer pending and the process is still
-  alive, then releases the stall. The `stopping` line on the test's stream and
+  is there. Once it has that report, the test checks
+  that `/proc/PID/status` shows SIGTERM ignored (SigIgn) before it sends the
+  second signal, then releases the stall. The `stopping` line on the test's stream and
   the exit can only come from the cleanup running on after the signal
   (RV-286 F-3).
 - **R7's form.** A fresh-process test on the same fixture: a completed stop
