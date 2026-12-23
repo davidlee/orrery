@@ -269,6 +269,30 @@ there only; its `lib/` is byte-identical to the tracked one. Source PHASE-01's
 margin). Provisional on PHASE-04/EX-8 and EX-9's recheck of the final panel.
 VA-1 part 2 (user's session) remains deferred (user ruling).
 
+## PHASE-01 VA-1 part 2: user's session (2026-12-24)
+
+The user opened the instrumented PHASE-01 picker (DEC-454 code; a copy of
+`rerun/noctalia` at `live/noctalia`) in their own session. The orrery plugin
+source pointed at the copy with their consent, and was restored to
+`.worktrees/stable/contrib/noctalia` afterwards, with both plugins re-enabled.
+The source was the 3,900-row snapshot (577,141 bytes). Log:
+`~/.cache/noctalia/noctalia.log` after line 6455.
+
+| callback | n | min / max (ms) | headless median (ms) |
+|---|---|---|---|
+| open, 1 (reply) | 16 | 8.9 / 12.0 | 9.8 |
+| open, 2 (apply, render) | 16 | 1.3 / 2.1 | 1.6 |
+| reload, 1 | 6 | 8.2 / 10.6 | 10.0 |
+| reload, 2 (compare, rank, find, render) | 6 | 12.1 / 12.7 | 12.3 |
+| query, broad (`e`, `p`, `c`) | many | 6.5 / 8.8 | 8.1 |
+| query, narrow | many | 5.0 / 6.4 | 5.4 |
+
+- The log has no "exceeded its CPU budget" or "disabled after" line.
+- Every reload kept its selection by id.
+- Verdict: within budget in the user's session. The largest callback is
+  12.7 ms. This confirms the headless result. VA-1 part 2 is done.
+- The user said it felt "pretty snappy" (2026-12-24).
+
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; items or `nil, problem` · clarifies sec-3's two-argument contract, keeps it · decided (flag for audit)
@@ -289,3 +313,4 @@ VA-1 part 2 (user's session) remains deferred (user ruling).
 - 2026-12-24 · PHASE-03 · Flow contract clarifications (phase sheet D1-D5): a row click is `key enter` with the clicked item; entering the action list seeds ""; Delete drops an outstanding rows ticket; `Flow.view` also returns `items` and `query`; Flow applies rows replies without comparing (the panel compares in its second callback) · keep sec-2/sec-3 contracts; no new event or effect kind · decided (flag for audit)
 - 2026-12-24 · PHASE-03 · fixed in verification: the worker's test builder defaulted `flags = {}`, masking a nil-iteration crash for requests without flags (Request.merge leaves `flags` nil); builder now matches merge (35 red), `flagsOf` guard added (green) · test helper shape matched to the real producer · decided
 - 2026-12-24 · PHASE-03 · Flow.step clones state on every applied event (shallow, expect cloned); Flow.view in PHASE-04 should be called once per render · cost is per event, not per row; no budget impact expected · decided
+- 2026-12-24 · PHASE-01 · VA-1 part 2 run in the user's session with consent (plugin source swapped to a snapshot, restored); within budget, max 12.7 ms · user act · decided
