@@ -1,0 +1,34 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 454
+slug = "picker-scale-remedies"
+title = "SL-050 rows kind fits noctalia's 25 ms callback budget by lean row code, top-80 ranking and a two-callback reload"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-050 PHASE-01 EX-5 measured the rows kind over budget in noctalia (open ~45 ms, reload ~64-83, broad query ~42; 25 ms per callback). The remedy spike traced the cost to noctalia's per-interrupt CPU-clock syscall: host cost follows Lua calls and loop iterations per row (~0.3 us per iteration, ~0.9 us per call)."
+choice = "(1) Lean Rows.sourceItems and sourceText in lib/rows.luau: the same checks in one loop, identical results. (2) Ranking keeps the top MAX_ROWS (80) matches instead of a full sort, in every kind; the match count is reported separately; on reload the selection is kept by id only if the row stays in the top 80, else by position. (3) Reload runs in two callbacks: the reply in one, then compare, rank, find and render after a runAsync hop. Amends design sec-3/sec-4; narrowing from the previous result is not adopted."
+alternatives = ["a source that caps its own rows (byte cap already bounds the count near 7100 rows)", "leaner rows without title (saves ~0.6 ms)", "narrowing from the previous result (first key unchanged; optional)", "runStream per-line source (changes the source contract)", "upstream noctalia clock-check throttling (outward reach)"]
+rationale = "At 3900 rows all three give every callback <= ~13 ms (open 12.7, narrow 6.1, broad 8.8, reload ~10.5 + ~10 est.), ~12 ms margin; open first crosses 25 ms near 9200 rows, beyond the 1 MiB cap (~7100 rows). Without the split, reload has ~3 ms margin and breaks near 4100 rows."
+consequences = ["PHASE-01 adopts (1)-(3) and reruns EX-5", "design sec-3/sec-4 text amended and flagged for audit", "ranking change touches every picker kind (shown rows already capped at 80)"]
+decided_by = "user (session reply 'yes', 2026-12-24, to the seat's proposal of remedies 1+2+3 without narrowing)"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "SL-050"

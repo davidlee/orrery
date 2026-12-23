@@ -1,0 +1,1 @@
+Evidence: SL-050 notes.md sections 'PHASE-01 scale check' and 'Scale remedy spike (2026-12-23)'; spike scratch under .doctrine/state/slice/050/spike/. Cause cited at noctalia luau_host.cpp:224, :2665, :3610.

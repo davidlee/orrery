@@ -127,6 +127,10 @@ design-level: the 25 ms callback budget and the 1 MiB output cap at file scale
   IMP-228 backlog file and one memory edit; not ours.
 - **Ids:** before minting any doctrine id here, check the kind's max id
   across `heads(all())` (memory: ids collide across jj workspaces).
+- **SL-051 coordination (postal, its seat `orrery.84`):** river runs (integration,
+  perturb) one at a time across workspaces: `pgrep -af 'perturb-defaults|orrery/integration'`
+  first, and post on postal at start and finish. Post before moving `main`;
+  fast-forward only. `just gate` may run in both workspaces at once.
 
 ## PHASE-01 scale check (EX-5, VA-1 part 1; 2026-12-23, headless)
 
@@ -242,3 +246,5 @@ most of the overhead for every plugin (outward; not pursued).
 - PHASE-01 · VA-1 part 2 (user session) not run · user ruling: deferred to the morning · deferred
 - PHASE-01 · scale check over budget on open, reload and broad query · EX-5 stop rule; no design adaptation · escalated
 - spike · measured remedies · EX-5 ruling pending · decided
+- 2026-12-24 · PHASE-01 · EX-5 remedy: user accepted remedies 1+2+3 (lean row code, top-80 ranking, two-callback reload), no narrowing; recorded as DEC-454; design sec-3/sec-4 to be amended and flagged for audit · escalated → user ruled
+- 2026-12-24 · seat · rebased the sl-050 chain onto the default chain (9a6c2f21, doctrine-only commits) so DEC-454 mints without colliding with SL-052's DEC-451..453 · decided
