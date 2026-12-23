@@ -214,6 +214,9 @@ caller-owned memory, shared memory, and statx."))
    #:stack-operations #:outline-operations
    #:drop-outlines #:drop-key
    #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
+   ;; containment: the one handler, its sink and what reports render
+   #:call-contained #:*report-contained* #:condition-report #:frame-names
+   #:say-guarded #:default-report
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
    ;; the handoff, from the WM thread to the saver or the ticker, and the change queue
@@ -580,8 +583,9 @@ mailbox and gate locks."))
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
+   #:skipped-error-report #:skipped-error-kind
    ;; test hooks: used only by the tests
-   #:call-unwound #:update-keymap #:skipping-debugger-hook
+   #:call-unwound #:update-keymap #:skipping-debugger-hook #:session-report
    #:call-with-wm-errors-skipped #:load-init-file
    #:with-definition-lock #:*definition-stage-hook*
    #:slynk-port #:start-slynk)
@@ -681,7 +685,7 @@ mailbox and gate locks."))
    #:not-running #:no-answer #:still-running
    #:start-control-socket #:stop-control-socket
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
-   #:skipped-error-time
+   #:skipped-error-time #:skipped-error-report #:skipped-error-kind
    ;; command authoring
    #:defcommand #:defquery #:refuse
    ;; keymaps

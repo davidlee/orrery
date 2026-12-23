@@ -49,6 +49,7 @@
                              (:file "drop")
                              (:file "neighbour")
                              (:file "direction")
+                             (:file "contain")
                              (:file "mailbox")
                              (:file "handoff")
                              (:file "stop")

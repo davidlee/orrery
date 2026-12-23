@@ -8,9 +8,16 @@
 ;;; is bound on the WM thread only: other threads, the REPL's included, get the
 ;;; debugger as usual.
 
-(defstruct (skipped-error (:constructor make-skipped-error (condition backtrace)))
+;;; The error log holds every failure the session stopped, not only the ones its
+;;; hook skipped: KIND says which point stopped it, and REPORT is the text
+;;; CONDITION-REPORT made when it happened, so reading the log runs no
+;;; report code.
+
+(defstruct (skipped-error (:constructor make-skipped-error (condition backtrace report kind)))
   (condition nil :read-only t)
   (backtrace "" :read-only t)
+  (report "" :read-only t)
+  (kind :skipped :read-only t :type (member :skipped :contained :effect))
   (time (get-universal-time) :read-only t))
 
 (defstruct (error-log (:constructor make-error-log (&key (capacity 32))))
@@ -33,9 +40,21 @@
   (sb-thread:with-mutex ((error-log-lock log))
     (reverse (error-log-entries log))))
 
-(defun backtrace-string ()
-  (with-output-to-string (stream)
-    (sb-debug:print-backtrace :stream stream :count 40)))
+(defun log-failure (kind condition frames)
+  "Log an entry of KIND for CONDITION and FRAMES, the names of the frames it
+was signalled in, one per line in the entry's backtrace. Answers the entry's
+report."
+  (let ((report (condition-report condition)))
+    (log-error *error-log* (make-skipped-error condition
+                                               (format nil "~{~A~^~%~}" frames)
+                                               report
+                                               kind))
+    report))
+
+(defun session-report (kind what condition frames)
+  "The session's sink for *REPORT-CONTAINED*: log the failure and say on stderr
+that WHAT failed."
+  (say-guarded "~A failed: ~A" what (log-failure kind condition frames)))
 
 (defun skipping-debugger-hook (fallback)
   "A hook for SB-EXT:*INVOKE-DEBUGGER-HOOK*: when a SKIP-EVENT restart is in
@@ -49,9 +68,8 @@ reach, record the condition and a backtrace in *ERROR-LOG*, report it on
              ;; exists to keep away from (SBCL binds the hook to NIL while it
              ;; runs).
              (handler-case
-                 (progn
-                   (log-error *error-log* (make-skipped-error condition (backtrace-string)))
-                   (format *error-output* "~&orrery: skipped an event: ~A~%" condition))
+                 (let ((report (log-failure :skipped condition (frame-names condition))))
+                   (format *error-output* "~&orrery: skipped an event: ~A~%" report))
                (serious-condition () nil))
              (invoke-restart restart))
             (fallback (funcall fallback condition hook))))))

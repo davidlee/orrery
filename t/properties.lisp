@@ -3260,10 +3260,10 @@ of its tree: membership, never the tree alone, so a pin reads as placed."
         (observation-memberships observation)))
 
 (defun harness-defect (requests)
-  "0. NIL, or the first recorded error, or warning of a command that signalled
-inside the mailbox (run-contained turns an error into a warning)."
+  "0. NIL, or the first recorded error, contained failure, or warning of a
+command that signalled inside the mailbox (a containment point reports it)."
   (find-if (lambda (request)
-             (or (eq :error (first request))
+             (or (member (first request) '(:error :contained))
                  (and (eq :warning (first request))
                       (search " failed: " (second request)))))
            requests))
@@ -3781,6 +3781,7 @@ blank, that satisfies every invariant, with OVERRIDES in place of its slots."
 
 (test the-harness-check-sees-an-error-and-a-failed-command
   (is (harness-defect '((:error "boom"))))
+  (is (harness-defect '((:contained "a step" simple-error))))
   (is (harness-defect '((:warning "orrery: #<FUNCTION> failed: nope"))))
   (is (null (harness-defect '((:warning "orrery: a refusal") (:show :p))))))
 

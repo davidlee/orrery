@@ -113,7 +113,9 @@ alist of KEYWORD and a function of the call's arguments, gives for its
 keyword, else NIL. A call that SIGNALS names is recorded, then signals an
 error: SIGNALS holds KEYWORD (every call) or (KEYWORD N) (the Nth call only).
 A warning THUNK signals is recorded as (:warning text) in sequence and
-muffled; an error it lets escape is recorded last as (:error text)."
+muffled; a failure a containment point stops is recorded as (:contained label
+condition-type), where it was reported, and nothing is written; an error it lets
+escape is recorded last as (:error text)."
   (let ((sent '())
         (counts (make-hash-table)))
     (flet ((recorder (keyword)
@@ -131,7 +133,11 @@ muffled; an error it lets escape is recorded last as (:error text)."
              (handler-bind ((warning (lambda (warning)
                                        (push (list :warning (princ-to-string warning)) sent)
                                        (muffle-warning warning))))
-               (funcall thunk))
+               (let ((*report-contained* (lambda (kind what condition frames)
+                                           (declare (ignore kind frames))
+                                           (push (list :contained what (type-of condition))
+                                                 sent))))
+                 (funcall thunk)))
            (error (condition) (push (list :error (princ-to-string condition)) sent))))))
     (nreverse sent)))
 
@@ -186,9 +192,10 @@ kind and the key it failed on."
     (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
 
 (defun quiet-p (calls)
-  "True when CALLS holds no report of a failure: no warning recorded, and no
-error let escape."
+  "True when CALLS holds no report of a failure: no warning recorded, no
+failure contained, and no error let escape."
   (and (null (calls-named :warning calls))
+       (null (calls-named :contained calls))
        (null (calls-named :error calls))))
 
 (defun zoom-calls (calls)

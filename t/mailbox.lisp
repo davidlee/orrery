@@ -213,3 +213,102 @@ an error on its Nth call. Return the count, and the error that escaped or NIL."
       (is (zerop calls)))
     (is (equal '(:a) ran))
     (is (equal (rest items) (queued-items box)))))
+
+;;; CALL-CONTAINED: the one containment point (DEC-444). It stops any serious
+;;; condition, and reports it once to the sink, after the unwind.
+
+(defun contained-reports (thunk)
+  "Call THUNK with the containment sink recording: (values THUNK's value, the
+reports), each (KIND WHAT CONDITION-TYPE FRAMES), oldest first."
+  (let ((reports '()))
+    (let ((*report-contained* (lambda (kind what condition frames)
+                                (push (list kind what (type-of condition) frames) reports))))
+      (values (funcall thunk) (nreverse reports)))))
+
+(test call-contained-returns-what-the-thunk-returns-and-reports-nothing
+  (multiple-value-bind (values reports)
+      (contained-reports (lambda () (multiple-value-list
+                                     (call-contained "a step" (lambda () (values 1 2))))))
+    (is (equal '(1 2) values))
+    (is (null reports))))
+
+(test call-contained-stops-an-error-and-reports-it-once
+  (multiple-value-bind (value reports)
+      (contained-reports (lambda ()
+                           (call-contained "a step" (lambda () (error "boom")))))
+    (is (null value))
+    (is (equal '((:contained "a step" simple-error)) (mapcar #'butlast reports)))
+    (is (plusp (length (fourth (first reports)))) "no frames were taken")))
+
+(test call-contained-stops-a-serious-condition-that-is-not-an-error
+  (dolist (condition '(sb-sys:interactive-interrupt sb-ext:timeout))
+    (multiple-value-bind (value reports)
+        (contained-reports (lambda ()
+                             (call-contained "a step" (lambda () (error condition)))))
+      (is (null value))
+      (is (equal (list condition) (mapcar #'third reports))))))
+
+(test call-contained-stops-stack-exhaustion-without-taking-frames
+  (multiple-value-bind (value reports)
+      (contained-reports (lambda ()
+                           (call-contained "a step" (lambda () (recurse-forever 0)))))
+    (is (null value))
+    (is (equal '(:contained "a step") (subseq (first reports) 0 2)))
+    (is (subtypep (third (first reports)) 'storage-condition))
+    (is (null (fourth (first reports))) "frames were taken on the exhausted stack")))
+
+(test call-contained-reports-after-the-unwind
+  (let ((events '()))
+    (let ((*report-contained* (lambda (&rest report)
+                                (declare (ignore report))
+                                (push :report events))))
+      (call-contained "a step" (lambda ()
+                                 (unwind-protect (error "boom")
+                                   (push :restore events)))))
+    (is (equal '(:restore :report) (reverse events)))))
+
+(test call-contained-answers-on-failure-with-the-condition
+  (is (equal '(:failed simple-error)
+             (contained-reports
+              (lambda ()
+                (call-contained "a step" (lambda () (error "boom"))
+                                :on-failure (lambda (condition)
+                                              (list :failed (type-of condition)))))))))
+
+(test call-contained-reports-under-the-kind-it-is-given
+  (is (equal '(:effect)
+             (mapcar #'first
+                     (nth-value 1 (contained-reports
+                                   (lambda ()
+                                     (call-contained "a step" (lambda () (error "boom"))
+                                                     :kind :effect))))))))
+
+(test call-contained-survives-a-sink-that-fails
+  (let ((*report-contained* (lambda (&rest report)
+                              (declare (ignore report))
+                              (error "the sink fails"))))
+    (is (null (call-contained "a step" (lambda () (error "boom")))))))
+
+(test condition-report-is-bounded-and-never-the-fault
+  (is (search "boom" (condition-report (make-condition 'simple-error
+                                                       :format-control "boom ~A"
+                                                       :format-arguments '(1)))))
+  (let ((report (condition-report (make-condition 'simple-error
+                                                  :format-control "~A"
+                                                  :format-arguments
+                                                  (list (format nil "a~%b~V,,,'xA" 5000 ""))))))
+    (is (not (find #\Newline report)))
+    (is (< (length report) 1000)))
+  (is (equal "STORAGE-CONDITION"
+             (condition-report (make-condition 'storage-condition))))
+  (is (equal "FAILING-REPORT" (condition-report (make-condition 'failing-report)))
+      "a report that signals is not the type")
+  (is (equal "RUNAWAY-REPORT" (condition-report (make-condition 'runaway-report)))
+      "a report that exhausts the stack is not the type"))
+
+(test requests-sent-records-a-contained-failure-and-quiet-p-sees-it
+  (let ((calls (requests-sent '() (lambda ()
+                                    (call-contained "a step" (lambda () (error "boom")))))))
+    (is (equal '((:contained "a step" simple-error)) calls))
+    (is-false (quiet-p calls)))
+  (is-true (quiet-p (requests-sent '() (lambda () (call-contained "a step" (lambda () 1)))))))

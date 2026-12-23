@@ -17,7 +17,7 @@
   (sb-thread:with-mutex ((mailbox-lock mailbox))
     (nreverse (shiftf (mailbox-messages mailbox) '()))))
 
-(defun call-contained (thunk)
+(defun warn-contained (thunk)
   "Call THUNK, reporting an error it signals as a warning: the mailbox's work,
 or a step that must not fail its caller."
   (handler-case (funcall thunk)
@@ -29,7 +29,7 @@ or a step that must not fail its caller."
 fail their caller. An error in one is reported as a warning and the rest still
 run."
   (dolist (thunk thunks)
-    (call-contained thunk)))
+    (warn-contained thunk)))
 
 (defun take-oldest (mailbox)
   "Remove and return the oldest posted message, or NIL when none is queued."
@@ -55,7 +55,7 @@ bookkeeping, outside any message, calls nothing."
           while message
           do (let ((returned-p nil))
                (unwind-protect
-                    (progn (call-contained message)
+                    (progn (warn-contained message)
                            (setf returned-p t))
                  (unless (or returned-p
                              (null on-stranded)

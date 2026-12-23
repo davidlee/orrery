@@ -344,13 +344,15 @@ designator last; the output's line ends in a bare @."
 
 (defquery skipped-errors ()
   "The errors skipped in event handlers that the error log still holds, oldest
-first: when each was skipped, as a universal time, and what it said. The log
-keeps the newest few (see RECENT-ERRORS)."
-  (:fields (time :integer) (condition :string))
-  (:line time condition)
+first: when each was logged, as a universal time, its kind (skipped, contained
+or effect) and what it said, the report made when it happened. The log keeps the
+newest few (see RECENT-ERRORS)."
+  (:fields (time :integer) (kind :string) (condition :string))
+  (:line time kind condition)
   (mapcar (lambda (entry)
             (list :time (skipped-error-time entry)
-                  :condition (princ-to-string (skipped-error-condition entry))))
+                  :kind (string-downcase (skipped-error-kind entry))
+                  :condition (skipped-error-report entry)))
           (recent-errors)))
 
 (defquery run ()

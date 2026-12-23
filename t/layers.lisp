@@ -195,7 +195,8 @@ reference in a higher layer's file, and files directly under src/, are not."
   '(start stop refresh call-in-wm spawn *wm* main not-running no-answer still-running
     start-control-socket stop-control-socket rule-params rule-params-key
     container-with-rule-params recent-errors skipped-error-condition
-    skipped-error-backtrace skipped-error-time defcommand defquery refuse bind
+    skipped-error-backtrace skipped-error-time skipped-error-report
+    skipped-error-kind defcommand defquery refuse bind
     bind-keys unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
     leave-keymap *cancel-keys* entered-keymap current-context find-context
     pinned-context checked-merge-attributes trailing-context sequence-context-p

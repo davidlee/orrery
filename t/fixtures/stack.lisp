@@ -14,6 +14,26 @@ exhaustion: a serious condition that is not an ERROR."))
   (declare (ignore char))
   (error 'storage-condition))
 
+;;; Conditions whose report misbehaves, for the tests of what renders one.
+
+(define-condition secretive (error) ()
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (write-string "SECRET-TEXT" stream)))
+  (:documentation "A condition whose report text is distinctive."))
+
+(define-condition runaway-report (error) ()
+  (:report (lambda (condition stream)
+             (declare (ignore condition stream))
+             (recurse-forever 0)))
+  (:documentation "A condition whose report exhausts the control stack."))
+
+(define-condition failing-report (error) ()
+  (:report (lambda (condition stream)
+             (declare (ignore condition stream))
+             (error "the report fails")))
+  (:documentation "A condition whose report signals."))
+
 (defun deeply-nested-list (depth)
   "A list nested DEPTH levels, ((( ... NIL ... ))), built without recursion:
 printing it, or any recursive walk, exhausts the control stack."

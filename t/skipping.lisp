@@ -30,6 +30,51 @@ first. Return :SKIPPED if the event was skipped, else THUNK's value."
     (is (plusp (length (skipped-error-backtrace (first (recent-errors log)))))
         "no backtrace was recorded")))
 
+(test a-skipped-error-is-logged-as-skipped-with-its-report-and-frames
+  (let* ((log (make-error-log))
+         (entry (progn (call-unhandled (lambda () (error "boom ~A" 1)) :log log)
+                       (first (recent-errors log)))))
+    (is (eq :skipped (skipped-error-kind entry)))
+    (is (equal "boom 1" (skipped-error-report entry)))
+    (is (search "CALL-UNHANDLED" (skipped-error-backtrace entry))
+        "the backtrace names no frame of the failing call")))
+
+(defun contained-into (log thunk)
+  "Call THUNK containing what it signals, with the session's sink logging into
+LOG, and what that wrote on stderr as a second value."
+  (let* ((*error-log* log)
+         (*report-contained* #'session-report)
+         (output (make-string-output-stream))
+         (value (let ((*error-output* output))
+                  (call-contained "a step" thunk))))
+    (values value (get-output-stream-string output))))
+
+(test a-contained-failure-is-logged-once-and-said-once
+  (let ((log (make-error-log)))
+    (multiple-value-bind (value said)
+        (contained-into log (lambda () (error 'type-error :datum 1 :expected-type 'string)))
+      (is (null value))
+      (is (= 1 (length (recent-errors log))))
+      (let ((entry (first (recent-errors log))))
+        (is (eq :contained (skipped-error-kind entry)))
+        (is (typep (skipped-error-condition entry) 'type-error))
+        (is (search "not of type" (skipped-error-report entry)))
+        (is (plusp (length (skipped-error-backtrace entry)))))
+      (is (= 1 (count #\Newline said)) "~S" said)
+      (is (search "a step failed" said)))))
+
+(test a-report-that-cannot-be-printed-is-logged-as-its-type
+  (let ((log (make-error-log)))
+    (contained-into log (lambda () (error 'failing-report)))
+    (is (equal '("FAILING-REPORT") (mapcar #'skipped-error-report (recent-errors log))))))
+
+(test a-stack-exhaustion-is-logged-without-frames
+  (let ((log (make-error-log)))
+    (contained-into log (lambda () (recurse-forever 0)))
+    (let ((entry (first (recent-errors log))))
+      (is (typep (skipped-error-condition entry) 'storage-condition))
+      (is (equal "" (skipped-error-backtrace entry))))))
+
 (test reports-a-skipped-error
   (let ((report (with-output-to-string (stream)
                   (call-unhandled (lambda () (error "a distinctive failure"))
@@ -132,10 +177,21 @@ hook, as slynk does: :SKIPPED, or :DEBUGGER if the global hook got it."
     (let* ((items (let ((*error-log* log)) (served-items (make-test-wm) "skipped-errors"))))
       (is (equal '("first" "second")
                  (mapcar (lambda (item) (item-field item "condition")) items)))
-      (is (every #'integerp (mapcar (lambda (item) (item-field item "time")) items))))
+      (is (every #'integerp (mapcar (lambda (item) (item-field item "time")) items)))
+      (is (equal '("skipped" "skipped")
+                 (mapcar (lambda (item) (item-field item "kind")) items))))
     (is (null (let ((*error-log* (make-error-log)))
                 (served-items (make-test-wm) "skipped-errors")))
         "a session that skipped nothing listed errors")))
+
+(test the-skipped-errors-query-serves-the-stored-report-and-kind
+  (let ((log (make-error-log)))
+    (contained-into log (lambda () (error 'failing-report)))
+    (let ((items (let ((*error-log* log)) (served-items (make-test-wm) "skipped-errors"))))
+      (is (equal '(("contained" "FAILING-REPORT"))
+                 (mapcar (lambda (item) (list (item-field item "kind")
+                                              (item-field item "condition")))
+                         items))))))
 
 (test the-run-query-says-whether-the-init-file-has-loaded
   "IMP-179: a check outside orrery waits on CONFIG-LOADED."

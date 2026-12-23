@@ -160,24 +160,6 @@ error."
 
 ;;; The guards: nothing escapes, and nothing printed is arbitrary code's text.
 
-(define-condition secretive (error) ()
-  (:report (lambda (condition stream)
-             (declare (ignore condition))
-             (write-string "SECRET-TEXT" stream)))
-  (:documentation "A condition whose report text is distinctive."))
-
-(define-condition runaway-report (error) ()
-  (:report (lambda (condition stream)
-             (declare (ignore condition stream))
-             (recurse-forever 0)))
-  (:documentation "A condition whose report exhausts the control stack."))
-
-(define-condition failing-report (error) ()
-  (:report (lambda (condition stream)
-             (declare (ignore condition stream))
-             (error "the report fails")))
-  (:documentation "A condition whose report signals."))
-
 (defun guard-report (what condition &key (around #'funcall))
   "The text REPORT-GUARDED writes for WHAT and CONDITION, AROUND (called with the
 thunk) wrapping it, and the serious condition that escaped it, or NIL, as two

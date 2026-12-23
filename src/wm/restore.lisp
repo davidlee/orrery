@@ -14,15 +14,6 @@ values are returned."
       (report-guarded what condition)
       nil)))
 
-(defun say-guarded (control &rest arguments)
-  "Say one line on stderr, prefixed orrery: and a space: CONTROL's text
-formatted with ARGUMENTS as FORMAT's ~? takes them. The report, or a stream
-that fails, is silent: a report must not be the fault it reports."
-  (handler-case
-      (let ((*print-pretty* nil))     ; no pprint dispatch: no user code
-        (format *error-output* "~&orrery: ~?~%" control arguments))
-    (serious-condition () nil)))
-
 (defun report-guarded (what condition)
   "Say on stderr that WHAT failed, naming CONDITION's type, never the
 condition's text, which is arbitrary code's and may signal, recurse or be a lie
