@@ -77,3 +77,16 @@ Constraining governance: ADR-002, ADR-003, REQ-027, REQ-028, REQ-032, DEC-062,
 DEC-121, DEC-197/203, DEC-204, DEC-298/303, ASM-003, STD-004, STD-005.
 Amendment candidates at reconcile: DEC-062, DEC-121, REQ-027, SPEC-001 § Shutdown,
 `docs/control-socket.md:512`.
+
+## Design review passes (2026-12-23)
+
+RV-284, one adversarial pass by orrery.73 (Codex) on design rev 40: F-1..F-3
+blockers (shutdown claim vs natural cleanup; non-positive join timeout; R4's
+oracle), F-4 minor (re-request accounting beside on-stranded), F-5 nit (cleanup
+bound row). All fixed and verified at rev 45; pass concluded.
+
+No further pass is needed. The pass covered every section against the code and
+the accepted decisions, and both mechanisms that are new to SBCL (exit on main's
+thread, the shutdown claim) were checked by probe. What a further pass would
+probe: R1's way of withholding sequences and R4's observable, both left to the
+plan by design; the plan's own review covers them.

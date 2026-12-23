@@ -10,13 +10,19 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "orrery.73 (Codex) adversarial pass on design rev 40: five findings, all fixed and verified at rev 45; no further findings."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-049"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "sec-4: natural cleanup bypasses the one-shutdown guard"
 detail = "Raised by orrery.73 (Codex), recorded by the orchestrator. A stop whose join timed out just before the WM ended can queue request-process-exit's interrupt while main is already in its natural cleanup; the interrupt's EXIT unwinds the running cleanup and skips its remaining steps. Reproduced in SBCL: 'natural cleanup entered' only, rc 1. Fix: main claims the same guard before natural cleanup; the queued exit action checks the claim when it runs, so a request arriving during cleanup is a no-op. Keep ignore-sigterm at the cleanup's start."
@@ -33,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-4 (rev 43): one shutdown claim, taken by the exit function when it runs on main's thread and by main's natural path before cleanup; a request during natural cleanup is a no-op. R7 added in sec-7."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orrery.73 (Codex) against design rev 45, 2026-12-23; SBCL replay of the revised ordering: late exit ignored, cleanup completed, rc 0."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "sec-2: the join's remaining time is non-positive in the withheld-sequences case"
 detail = "Raised by orrery.73 (Codex). When no-answer consumes the deadline, 'the join gets what is left' is zero or negative; SBCL rejects :timeout 0 and -1 (type error). Precedent: seconds-until (src/model/handoff.lisp:14-17), join-subscribers (src/session/subscribers.lisp:129-134). Fix: check whether the thread ended; join only while time remains; otherwise escalate or signal still-running. R1/R2 cover the exhausted-budget branch."
@@ -52,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-2 (rev 41): the stop checks the thread, joins only while time is left (seconds-until, as join-subscribers), else goes straight to the stranded path; R1 and R2 take the exhausted branch."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orrery.73 (Codex) against design rev 45, 2026-12-23."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "sec-7: R4's oracle can pass with the defect present"
 detail = "Raised by orrery.73 (Codex). main stops the saver before the socket (main.lisp:106-109), and stop-control-socket unlinks before finishing subscribers (control.lisp:485-491), so 'socket gone' and 'saver final write' may already hold when the second signal lands while a stalled subscriber stretches the cleanup. Fix: assert a cleanup action that had not happened when the signal arrived and must happen after it, e.g. the remaining subscriber-finish and exit completion shown to follow the signal."
@@ -71,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-7 (rev 44): R4's witness is a cleanup step after the signal (remaining subscriber finish and the exit, shown to follow it); socket-gone and saver-write noted as non-witnesses."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orrery.73 (Codex) against design rev 45, 2026-12-23."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-3: one-per-stop accounting overlaps the drain's on-stranded"
 detail = "Raised by orrery.73 (Codex). drain's :on-stranded requests independently when items remain queued (mailbox.lisp:41-64, wm.lisp:424-428); a NIL-start sequence that drains end-session then unwinds with work queued may request twice. River coalesces, so no liveness issue, but state that on-stranded stays as ordinary drain recovery, and build R3 with end-session already :requested and the unwind from the last queued item, so the old path cannot hide a missing new retry."
@@ -90,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-3 (rev 42): on-stranded stays as ordinary drain recovery, the bound counts only the stop's re-request; R3 starts with :requested set and unwinds on the last queued message."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orrery.73 (Codex) against design rev 45, 2026-12-23."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "sec-4: stop-control-socket's subscriber bound is one aggregate join floor"
 detail = "Raised by orrery.73 (Codex). finish-subscribers joins all subscribers within one join floor (default 2 s) after the accept join-bound (subscribers.lisp:126-155, control.lisp:442-455, :487-491), not 1 s per subscriber write. Correct the bound table row."
@@ -108,6 +134,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-4 (rev 43): the table row now gives the accept join-bound plus one aggregate join floor (default 2 s)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by orrery.73 (Codex) against design rev 45, 2026-12-23."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
