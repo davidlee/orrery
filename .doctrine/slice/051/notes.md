@@ -391,3 +391,4 @@ enters a unit.
 - PHASE-06 · answered-reply (t/fixtures/queries.lisp) partly duplicates ask/ask-table, file-local in t/control-headless.lisp (VA-3 note 3) · moving them touches an integration file's load order; left for audit · deferred
 - PHASE-06 · VT-2 red not run; argued by reading · a red integration run needs the old src on a shared river · decided
 - PHASE-06 · postal cap (3 per turn) blocked the "perturb finished" notice and the notices for the second integration/perturb run; pgrep checks still preceded each run · the cap counts the whole sub-orchestrator run as one turn · decided
+- PHASE-06 · VT-2 keywords fixed in plan.toml to the test name and `call-in-wm` (was `call-unit`) · the unit is entered through in-wm/call-in-wm; the test never names call-unit · decided
