@@ -96,3 +96,15 @@ the accepted decisions, and both mechanisms that are new to SBCL (exit on main's
 thread, the shutdown claim) were checked by probe. What a further pass would
 probe: R1's way of withholding sequences and R4's observable, both left to the
 plan by design; the plan's own review covers them.
+
+## Implementation run (2026-12-23, /super-orchestrator)
+
+- **Workspace:** jj workspace `sl-049` at `.worktrees/sl-049` (user ruling: a jj workspace, not the main worktree). Base: the SL-049 planning commits rebased onto main `56841ff8` (tip `99569fc9`). Commit with `jj commit <paths> -m …` from the workspace; never `git stash`/`git checkout`. Phase sheets are gitignored: regenerate with `doctrine slice phases SL-049` if missing.
+- **Workers (user ruling):** Claude subagents (`capsule-worker`, model `sonnet` or `opus`), not quotient pi. pi is for quick read-only research only.
+- **Host gate:** `nix develop -c just gate` (unit + luau + zero-warning lint), plus `nix develop -c just integration` for phases with river tests, run from the workspace. POL-002 `nix develop -c just perturb` at PHASE-06. Baseline at `99569fc9`: gate green (lint 0 warnings); integration 206 tests, 1551 checks, 0 failed (13.1 s).
+- **Line refs:** design and plan cite lines read at the pre-rebase base; main's RSK-007 change touched `src/wm/wm.lisp`, `src/session/keymaps.lisp`, `src/wm/bindings.lisp`. Re-locate by symbol.
+- **Outside the repo:** PHASE-05 EX-3 edits `~/.config/river/init` (planned). Keep a copy of the original at `~/.config/river/init.pre-sl-049` before editing; it takes effect at the next river start only.
+- **Other writers:** other sessions work in the default workspace and in other `.worktrees/*`; this workspace is ours alone.
+
+## Autonomy log
+<!-- phase · what · why · tier (decided / deferred / escalated) -->
