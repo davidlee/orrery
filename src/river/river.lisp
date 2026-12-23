@@ -34,8 +34,10 @@
     (announce-window *wm* proxy node)))
 
 (defun record-session-lock (locked-p)
-  "Record that river said the session is locked, when LOCKED-P, or unlocked. An
-unlock forgets every seat's sent focus: river cleared each seat's keyboard."
+  "Record that river said the session is locked, when LOCKED-P, or unlocked. A
+lock returns every seat to root, through the mailbox: a mode's keys are not live
+under a lock (RSK-007). An unlock forgets every seat's sent focus: river cleared
+each seat's keyboard."
   ;; Posts, unlike river_window_v1.closed: the drag session reads locked-p, and
   ;; the work belongs to the sequence the lock arrives in. What river does to the
   ;; keyboard does not wait for the mailbox.
@@ -43,7 +45,9 @@ unlock forgets every seat's sent focus: river cleared each seat's keyboard."
     (setf (wm-river-locked-p wm) locked-p)
     (unless locked-p
       (mapc #'forget-sent-focus (wm-seats wm)))
-    (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) locked-p)))))
+    (post (wm-mailbox wm) (lambda ()
+                            (setf (wm-locked-p wm) locked-p)
+                            (when locked-p (leave-every-mode wm))))))
 
 (defmethod river-window-manager-v1-session-locked ((manager river-window-manager-v1))
   (record-session-lock t))

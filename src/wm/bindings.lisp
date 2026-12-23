@@ -69,12 +69,21 @@ SCROLL-AXIS when it does not offer river_axis_bindings_v1, as stock river does n
         triggers
         (remove-if #'scroll-axis-p triggers))))
 
+(defun live-keymap (wm seat)
+  "The keymap SEAT's presses run in now: its active keymap, cut to the binds that
+stay live under a lock (KEYMAP-WHILE-LOCKED) while river says the session is
+locked. River's word, not WM-LOCKED-P, which follows through the mailbox: a press
+river sends after its lock event runs nothing unmarked (RSK-007)."
+  (let ((keymap (seat-active-keymap seat)))
+    (if (wm-river-locked-p wm) (keymap-while-locked keymap) keymap)))
+
 (defun reconcile-bindings (wm)
-  "Make each seat of WM hold exactly the binding objects its active keymap
-asks for. A seat with no keymap reconciles to the empty keymap."
+  "Make each seat of WM hold exactly the binding objects its LIVE-KEYMAP asks
+for: under a lock, only the marked keys are bound, so the others reach the lock
+screen. A seat with no keymap reconciles to the empty keymap."
   (dolist (seat (wm-seats wm))
     (let ((live (alexandria:hash-table-keys (seat-bindings seat)))
-          (desired (bindable-triggers wm (seat-active-keymap seat))))
+          (desired (bindable-triggers wm (live-keymap wm seat))))
       (loop for (op . trigger) in (binding-operations live desired)
             do (ecase op
                  (:destroy
@@ -94,14 +103,14 @@ every seat's bindings; there are few, so no reverse table is kept."
                  (return-from binding-of (values seat trigger))))
              (seat-bindings seat))))
 
-(defun press-work (seat designator)
-  "Work for a press of DESIGNATOR on SEAT: a thunk that runs the target it has now
-in the seat's active keymap, or NIL when it has none. A target that signals
+(defun press-work (wm seat designator)
+  "Work for a press of DESIGNATOR on SEAT of WM: a thunk that runs the target it
+has now in the seat's LIVE-KEYMAP, or NIL when it has none. A target that signals
 an error is reported as a warning naming its designator and target, and does
 not escape the thunk: one broken binding must not take the mailbox worker down
 with it (IMP-012). Only ERROR is caught, as in RUN-CONTAINED: a
 storage-condition is a spent heap, not a broken binding."
-  (let ((target (keymap-lookup (seat-active-keymap seat) designator)))
+  (let ((target (keymap-lookup (live-keymap wm seat) designator)))
     (when target
       (lambda ()
         (handler-case (run-target seat target designator)
@@ -113,7 +122,7 @@ storage-condition is a spent heap, not a broken binding."
   "The PRESS-WORK of a press of PROXY, a key's or a button's binding object, or
 NIL when no seat holds it."
   (multiple-value-bind (seat designator) (binding-of wm proxy)
-    (when seat (press-work seat designator))))
+    (when seat (press-work wm seat designator))))
 
 (defun scroll-binding (wm proxy value value120)
   "Note in PROXY, an AXIS-BINDING, that river reports VALUE and VALUE120 scrolled.
@@ -125,7 +134,7 @@ The PRESS-WORK of the wheel scrolled when that makes a step (SCROLL-BY), or NIL.
                      :threshold *scroll-threshold* :cooldown *scroll-cooldown*)
         (setf (axis-binding-scroll proxy) scroll)
         (when step
-          (press-work seat (scroll-axis-wheel axis step)))))))
+          (press-work wm seat (scroll-axis-wheel axis step)))))))
 
 (defun stop-scroll (proxy)
   "Note in PROXY, an AXIS-BINDING, that its scrolling has stopped."

@@ -368,6 +368,18 @@
         (funcall unlock)
         (is (not (wm-locked-p wm)))))))
 
+(test a-session-lock-leaves-every-mode
+  "RSK-007: a mode's keys are not live under a lock, so the lock ends it."
+  (with-test-root ((test-keymap))
+    (let* ((manager (make-instance 'rwm:river-window-manager-v1))
+           (seat (make-seat :seat))
+           (wm (make-test-wm :manager manager :seats (list seat))))
+      (setf (seat-keymap seat) '*test-sticky-keymap*)
+      (let ((lock (posted-message-of
+                   wm (lambda () (rwm:river-window-manager-v1-session-locked manager)))))
+        (when (functionp lock) (funcall lock))
+        (is (eq '*root-keymap* (seat-keymap seat)) "the lock left the seat in its mode")))))
+
 ;;; Placements and swaps by the carry (SL-012 PHASE-07, SL-040 PHASE-05). In
 ;;; grab-ready-wm's 1000 by 600 share-h, a is the left half and b the right;
 ;;; grabbed at *GRAB-POINT*, in a. Swaps are made with Alt held across a frame

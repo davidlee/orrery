@@ -344,3 +344,25 @@ TARGET). EXIT is an exit-rule designator."
                  (nil loose "c"))
                (loop for (heading target . keys) in (keymap-rows keymap)
                      collect (list* heading target (mapcar #'key-string keys)))))))
+
+;;; Binds that stay live under a session lock (RSK-007)
+
+(test a-binding-is-live-under-a-lock-only-when-marked
+  (let* ((marked (parse-key "XF86AudioMute"))
+         (plain (parse-key "Super+Return"))
+         (keymap (keymap-bind (keymap-bind (empty-keymap :exit :sticky) plain 'spawn)
+                              marked 'mute :locked t))
+         (locked (keymap-while-locked keymap)))
+    (is (equal (list marked) (keymap-keys locked)))
+    (is (eq 'mute (keymap-lookup locked marked)))
+    (is (equal (keymap-options keymap) (keymap-options locked))
+        "the filtered keymap lost its options")))
+
+(test a-binding-keeps-its-lock-mark-until-another-is-given
+  (let* ((key (parse-key "XF86AudioMute"))
+         (marked (keymap-bind (empty-keymap) key 'one :locked t)))
+    (flet ((live-p (keymap) (keymap-keys (keymap-while-locked keymap))))
+      (is-true (live-p (keymap-bind marked key 'two)) "a rebind dropped the mark")
+      (is (null (live-p (keymap-bind marked key 'two :locked nil))))
+      (is (null (live-p (keymap-bind (empty-keymap) key 'one)))
+          "a bind is live under a lock by default"))))

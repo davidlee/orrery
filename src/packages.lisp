@@ -235,6 +235,7 @@ caller-owned memory, shared memory, and statx."))
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-heading #:keymap-keys #:keymap-targets #:keymap-rows
+   #:keymap-while-locked
    #:keymap-triggers #:target-kind #:keymap-target-p
    #:target-call #:accepts-argument-count-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p #:keymap-through-p

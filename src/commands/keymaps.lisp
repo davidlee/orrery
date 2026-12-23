@@ -248,16 +248,16 @@
   ("Ctrl+Print" screenshot)
 
   "Media"
-  ("XF86AudioRaiseVolume" raise-volume)
-  ("XF86AudioLowerVolume" lower-volume)
-  ("XF86AudioMute" toggle-mute)
-  ("XF86AudioMicMute" toggle-mic-mute)
-  ("XF86AudioPlay" toggle-playback)
-  ("XF86AudioPause" toggle-playback)
-  ("XF86AudioPrev" previous-track)
-  ("XF86AudioNext" next-track)
-  ("XF86MonBrightnessUp" raise-brightness)
-  ("XF86MonBrightnessDown" lower-brightness)
+  ("XF86AudioRaiseVolume" raise-volume :locked t)
+  ("XF86AudioLowerVolume" lower-volume :locked t)
+  ("XF86AudioMute" toggle-mute :locked t)
+  ("XF86AudioMicMute" toggle-mic-mute :locked t)
+  ("XF86AudioPlay" toggle-playback :locked t)
+  ("XF86AudioPause" toggle-playback :locked t)
+  ("XF86AudioPrev" previous-track :locked t)
+  ("XF86AudioNext" next-track :locked t)
+  ("XF86MonBrightnessUp" raise-brightness :locked t)
+  ("XF86MonBrightnessDown" lower-brightness :locked t)
 
   "Session"
   ("Ctrl+Alt+Delete" open-session-panel)

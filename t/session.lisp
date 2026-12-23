@@ -407,3 +407,25 @@ being recorded as a request."
                 "bind-named for an absent name answered ~S" result)
       (is-false requests
                 "bind-named for an absent name sent ~S" requests))))
+
+;;; RSK-007: a row or a bind marked :locked stays live under a session lock.
+
+(defun live-under-a-lock (keymap)
+  "The key strings KEYMAP binds that stay live under a lock, in order."
+  (mapcar #'key-string (keymap-keys (keymap-while-locked keymap))))
+
+(test bind-keys-marks-a-row-live-under-a-lock
+  (with-fresh-test-keymap
+    (eval (bind-keys-form '("Super+a" foo)
+                          '("XF86AudioMute" "XF86AudioMicMute" bar :locked t)))
+    (is (equal '("XF86AudioMute" "XF86AudioMicMute")
+               (live-under-a-lock (symbol-value '*test-keymap*))))))
+
+(test bind-marks-its-keys-live-under-a-lock
+  (with-fresh-test-keymap
+    (bind "XF86AudioMute" 'foo :keymap '*test-keymap* :locked t)
+    (bind "Super+a" 'foo :keymap '*test-keymap*)
+    (is (equal '("XF86AudioMute") (live-under-a-lock (symbol-value '*test-keymap*))))))
+
+(test bind-keys-refuses-an-unknown-row-option
+  (signals error (macroexpand-1 (bind-keys-form '("Super+a" foo :lokced t)))))

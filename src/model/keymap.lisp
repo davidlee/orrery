@@ -10,8 +10,10 @@
 (defstruct (keymap (:constructor %make-keymap
                        (entries &key (exit :one-shot) (held 0)
                                      (cancel-p t) (eats-p t) through-p)))
-  "Keys, buttons and wheels with their targets, as a list of (KEY TARGET HEADING) in
-insertion order, HEADING the string KEY is listed under or NIL, with the options that
+  "Keys, buttons and wheels with their targets, as a list of (KEY TARGET HEADING
+LOCKED) in insertion order, HEADING the string KEY is listed under or NIL, LOCKED
+true when KEY stays live under a session lock (see KEYMAP-WHILE-LOCKED), with the
+options that
 say how the keymap behaves as a mode (DEC-054, DEC-056): ignored
 at root.
 
@@ -99,12 +101,13 @@ insertion order."
   (remove-duplicates (mapcar #'designator-trigger (keymap-keys keymap))
                      :test #'equalp :from-end t))
 
-(defun keymap-bind (keymap key target &key heading)
-  "A keymap like KEYMAP but with KEY bound to TARGET, under HEADING, a string.
+(defun keymap-bind (keymap key target &key heading (locked nil locked-p))
+  "A keymap like KEYMAP but with KEY bound to TARGET, under HEADING, a string, and
+live under a session lock when LOCKED.
 
-KEY's target is replaced in place when KEY is bound already, and its heading is
-kept unless HEADING is given; a new key is appended. KEYMAP itself is unchanged, and the new keymap keeps its options.
-TARGET must be of type TARGET."
+KEY's target is replaced in place when KEY is bound already, and its heading and
+LOCKED are kept unless given; a new key is appended. KEYMAP itself is unchanged,
+and the new keymap keeps its options. TARGET must be of type TARGET."
   (check-type target target)
   (let* ((entries (keymap-entries keymap))
          (bound (assoc key entries :test #'equalp)))
@@ -113,10 +116,16 @@ TARGET must be of type TARGET."
      (if bound
          (mapcar (lambda (entry)
                    (if (eq entry bound)
-                       (list key target (or heading (third bound)))
+                       (list key target (or heading (third bound))
+                             (if locked-p locked (fourth bound)))
                        entry))
                  entries)
-         (append entries (list (list key target heading)))))))
+         (append entries (list (list key target heading locked)))))))
+
+(defun keymap-while-locked (keymap)
+  "KEYMAP with only the binds that stay live under a session lock, those bound
+LOCKED (see KEYMAP-BIND), keeping its options (RSK-007)."
+  (keymap-with-entries keymap (remove-if-not #'fourth (keymap-entries keymap))))
 
 (defun keymap-unbind (keymap key)
   "A keymap like KEYMAP but with KEY unbound, keeping its options; KEYMAP itself

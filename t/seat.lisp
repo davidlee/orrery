@@ -3922,3 +3922,40 @@ model's *BUTTONS* table."
     (is (equal '(56 . 78) (chrome-pointer-position pointer))
         "wl-pointer-motion recorded position ~S, not (56 . 78)"
         (chrome-pointer-position pointer))))
+
+;;; The session lock (RSK-007): while river says the session is locked, a seat
+;;; binds only the keys marked :locked, and a press of any other gives no work.
+
+(test a-press-under-a-lock-runs-only-a-marked-bind
+  (let* ((log (make-log))
+         (*root-keymap* (keymap-bind (test-keymap "Super+x" (recorder :plain log))
+                                     (parse-key "XF86AudioMute") (recorder :marked log)
+                                     :locked t))
+         (plain (fresh-binding-proxy))
+         (marked (fresh-binding-proxy))
+         (seat (hold-key (seat-holding "Super+x" plain) "XF86AudioMute" marked))
+         (wm (make-test-wm :seats (list seat))))
+    (setf (wm-river-locked-p wm) t)
+    (is (null (run-press wm plain)) "a press of an unmarked bind gave work")
+    (run-press wm marked)
+    (is (equal '(:marked) (log-names log)))))
+
+(test a-locked-seat-binds-only-the-marked-keys
+  (with-test-root ((keymap-bind (test-keymap "Super+x" 'focus-next)
+                                (parse-key "XF86AudioMute") 'focus-next :locked t))
+    (let* ((seat (make-seat :seat-live))
+           (wm (make-test-wm :seats (list seat))))
+      (flet ((bound ()
+               (requests-sent *manage-requests*
+                              (lambda () (orrery.wm::reconcile-bindings wm))
+                              :results (list (cons :get-binding
+                                                   (lambda (bindings seat binding &rest key)
+                                                     (declare (ignore bindings seat key))
+                                                     binding))))
+               (sort (mapcar #'key-string (alexandria:hash-table-keys (seat-bindings seat)))
+                     #'string<)))
+        (is (equal '("Super+x" "XF86AudioMute") (bound)))
+        (setf (wm-river-locked-p wm) t)
+        (is (equal '("XF86AudioMute") (bound)) "the lock left an unmarked key bound")
+        (setf (wm-river-locked-p wm) nil)
+        (is (equal '("Super+x" "XF86AudioMute") (bound)) "the unlock did not rebind")))))

@@ -61,29 +61,30 @@ config may bind a command it defines later. A function is not checked."
   "KEYS, a key or a list of them, as a list."
   (if (listp keys) keys (list keys)))
 
-(defun bind-each (keymap keys target heading)
-  "KEYMAP with each key of KEYS, already parsed, bound to TARGET under HEADING, as
-for KEYMAP-BIND."
-  (reduce (lambda (keymap key) (keymap-bind keymap key target :heading heading)) keys
-          :initial-value keymap))
+(defun bind-each (keymap keys target heading &rest options)
+  "KEYMAP with each key of KEYS, already parsed, bound to TARGET under HEADING with
+OPTIONS, a plist such as (:locked t), as for KEYMAP-BIND."
+  (reduce (lambda (keymap key)
+            (apply #'keymap-bind keymap key target :heading heading options))
+          keys :initial-value keymap))
 
 (defun unbind-each (keymap keys)
   "KEYMAP without each key of KEYS, already parsed."
   (reduce #'keymap-unbind keys :initial-value keymap))
 
 (defun binds-adder (binds)
-  "A function from a keymap to that keymap with BINDS, each (KEYS TARGET HEADING),
-made in order. The keys are parsed and broken targets warned of here, in the thread
+  "A function from a keymap to that keymap with BINDS, each (KEYS TARGET HEADING
+. OPTIONS), made in order. The keys are parsed and broken targets warned of here, in the thread
 of whoever wrote them, not where the function is called (DEC-013)."
-  (let ((parsed (loop for (keys target heading) in binds
-                      collect (list (mapcar #'parse-key keys) target heading))))
+  (let ((parsed (loop for (keys . rest) in binds
+                      collect (cons (mapcar #'parse-key keys) rest))))
     (loop for (nil target) in parsed
           do (warn-broken-target target))
     (lambda (keymap)
       (reduce (lambda (keymap bind) (apply #'bind-each keymap bind)) parsed
               :initial-value keymap))))
 
-(defun bind (keys target &key (keymap '*root-keymap*) heading)
+(defun bind (keys target &key (keymap '*root-keymap*) heading (locked nil locked-p))
   "Bind KEYS to TARGET in the keymap variable KEYMAP. Return the new keymap.
 KEYS is a key, a string such as \"Super+Return\" (see PARSE-KEY for the syntax),
 or a list of them. Every key of a list is parsed before anything changes, so an
@@ -98,8 +99,13 @@ arguments, warns and is bound all the same.
 HEADING is a string, what the keys are listed under in a description of the
 keymap. Without one, a key keeps the heading it has.
 
+LOCKED true keeps the keys live while the session is locked, as media and
+brightness keys are; by default no bind is (RSK-007). Without it, a key keeps
+the mark it has.
+
 See BIND-KEYS for several targets at once."
-  (update-keymap keymap (binds-adder (list (list (key-list keys) target heading)))))
+  (update-keymap keymap (binds-adder (list (list* (key-list keys) target heading
+                                                   (and locked-p (list :locked locked)))))))
 
 (defun unbind (keys &key (keymap '*root-keymap*))
   "Remove KEYS from the keymap variable KEYMAP. Return the new keymap. KEYS is
@@ -108,15 +114,28 @@ parsed as for BIND, and parsed whole before anything changes."
     (update-keymap keymap (lambda (old) (unbind-each old parsed)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun row-options (row)
+    "ROW, a row of BIND-KEYS, split as two values: the row up to its first keyword,
+and the plist of options from there, each of (:locked). A target is never a
+keyword, so the split is unambiguous."
+    (let ((options (member-if #'keywordp row)))
+      (unless (and (evenp (length options))
+                   (loop for (option) on options by #'cddr
+                         always (member option '(:locked))))
+        (error "orrery: ~S does not end in row options: expected :locked VALUE." row))
+      (values (ldiff row options) options)))
+
   (defun bind-form (row heading)
-    "A form for the bind, as BINDS-ADDER takes it, that ROW, a (KEY... TARGET) row of
-BIND-KEYS, makes under HEADING."
-    (let ((keys (butlast row))
-          (target (first (last row))))
-      (unless (and keys (or (null (rest keys)) (every #'stringp keys)))
-        (error "orrery: ~S is not (KEY TARGET), nor (KEY... TARGET) with ~
+    "A form for the bind, as BINDS-ADDER takes it, that ROW, a (KEY... TARGET
+OPTION...) row of BIND-KEYS, makes under HEADING."
+    (multiple-value-bind (row options) (row-options row)
+      (let ((keys (butlast row))
+            (target (first (last row))))
+        (unless (and keys (or (null (rest keys)) (every #'stringp keys)))
+          (error "orrery: ~S is not (KEY TARGET), nor (KEY... TARGET) with ~
 every KEY a string." row))
-      `(list ',keys ,(if (evaluated-target-p target) target `',target) ,heading)))
+        `(list ',keys ,(if (evaluated-target-p target) target `',target) ,heading
+               ,@options))))
 
   (defun binds-form (rows)
     "A form for the binds that ROWS, the body of a BIND-KEYS, make: each is under the
@@ -131,7 +150,9 @@ last string before it."
 bindings and its mode options. Return the new keymap.
 
 Each row is (KEY TARGET), or a string: the heading the rows after it are listed
-under in a description of the keymap, up to the next string. A key bound already
+under in a description of the keymap, up to the next string. A row may end with
+:locked T, evaluated, to keep its keys live while the session is locked (see
+BIND); by default they are not. A key bound already
 keeps its heading when no string comes before its row.
 
 KEY is a string such as \"Super+Return\" (see PARSE-KEY for the syntax). Several
