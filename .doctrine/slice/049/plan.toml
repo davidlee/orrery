@@ -1,0 +1,134 @@
+# Implementation plan for SL-049 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-049"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Authored order is execution order. Ids are immutable; edits append.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Stop sequences that cannot strand the stop"
+objective = "manage carries a stop through to river stop whatever unwinds a sequence: the :leaving sequence sends stop first, leave-for-stop sends before it marks, and one bounded re-request covers an unwind that leaves the stop :requested (design sec-3; DEC-424, DEC-431; ISS-021)."
+entrance_criteria = [
+  { id = "EN-1", text = "Design locked (run dr-01a29e75). end-session, leave-for-stop and manage in src/wm/wm.lisp, and drain's :on-stranded in src/model/mailbox.lisp, are as design sec-3 cites them; if they have moved, reconcile the design first." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "manage acts on the phase read at the sequence's start, as design sec-3's table says: :leaving sends river stop and sets :stopped, and nothing else (no clear-ended-drags, no settle-restore, no drain); :requested runs leave-for-stop first, then the ordinary steps; NIL is as today, with leave-for-stop after the drain when a drained end-session marks :requested; :stopped does nothing. settle-keyboards and publish-state still run at every sequence's exit (DEC-204)." },
+  { id = "EX-2", text = "leave-for-stop sends manage_dirty, then sets :leaving. A send that fails leaves the WM :requested (DEC-431)." },
+  { id = "EX-3", text = "One re-request per stop. A pure decision in src/model/stop.lisp answers whether to request one more sequence: true only when the sequence ends :requested and this stop has not re-requested yet. manage's cleanup asks it and sends the request through call-guarded. One WM slot records the re-request of the stop end-session began; it is never cleared. The drain's :on-stranded request is unchanged, and the bound counts only the stop's own re-request." },
+  { id = "EX-4", text = "post-to-manage's docstring names its exception: a :leaving sequence drops what is still queued, and those callers get not-running when tear-down closes the gate." },
+  { id = "EX-5", text = "just gate green: unit tests, and lint at zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "U1: every (phase at the sequence's end, re-requested yet) pair; re-request only for :requested with none yet.", test_file = "t/stop.lisp", keywords = ["a-stop-re-requests-once-from-requested"], waived = false },
+  { id = "VT-2", expects = "R3, headless river: on the WM thread a message stops (end-session marks :requested) and then unwinds the sequence with a non-local exit that call-contained does not contain, so the drain's :on-stranded does not ask again (no message is left queued). With no further request from the test, the WM thread ends: only the stop's own re-request can have carried it. Red on today's code.", test_file = "t/shutdown.lisp", keywords = ["an-unwound-stop-sequence-still-stops"], waived = false },
+  { id = "VA-1", expects = "Read manage against design sec-3's table and DEC-424: the :leaving branch sends nothing after river stop; the re-request goes through call-guarded; the drain's :on-stranded is untouched. Read leave-for-stop: a failed send leaves :requested (EX-2). Read the post-to-manage docstring (EX-4)." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The stop's deadline and answers"
+objective = "stop waits one deadline across both stages, answers what happened, leaves *wm* to tear-down, and hands a stop that outlives its deadline to *stranded-stop-hook* or reports still-running (design sec-2; DEC-423, DEC-430; ISS-020)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete and gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "stop's :timeout (default 5 s) is one deadline across both stages (deadline-after, seconds-until). call-in-wm gets the whole timeout for end-session; stop then checks whether the WM thread has ended, and joins only while time is left (never with a timeout of zero or less). With no time left and the thread alive, it takes the stranded-stop path. The call-in-wm wait after :running stays unbounded." },
+  { id = "EX-2", text = "Called off the WM thread, stop answers NIL when nothing was running, :stopped when the WM thread ended within the deadline, :exiting when the deadline passed and *stranded-stop-hook* is set (it calls the hook), and otherwise writes one log line and signals still-running. Called on the WM thread, it posts end-session and returns without waiting, as today." },
+  { id = "EX-3", text = "still-running is a condition beside not-running and no-answer, exported from src/packages.lisp. Its report says the WM thread is still running and still holds river's one WM binding. A control-socket call that signals it answers failed." },
+  { id = "EX-4", text = "stop no longer clears *wm*: tear-down is its only clearer, apart from a start that fails before its thread runs. The comment above tear-down says so." },
+  { id = "EX-5", text = "*stranded-stop-hook* is defined in src/session/session.lisp, NIL by default; a REPL start leaves it NIL." },
+  { id = "EX-6", text = "docs/session.md describes stop's deadline and its answers. just gate green." },
+]
+verification = [
+  { id = "VT-1", expects = "R2, headless river SIGSTOPped: stop with a short timeout signals still-running within its deadline plus a small margin, writes its log line, and leaves *wm* set. A second stop, with *stranded-stop-hook* bound to a recorder, answers :exiting and calls it once. After SIGCONT, a third stop answers :stopped.", test_file = "t/shutdown.lisp", keywords = ["a-stop-that-cannot-finish-says-so", "still-running"], waived = false },
+  { id = "VA-1", expects = "Read stop: one deadline, no join with a non-positive timeout, no clearing of *wm*; the existing shutdown and session tests that call stop still pass." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Ending the process under main"
+objective = "main gains request-process-exit, its one way to end the process, used by SIGTERM and by a stranded stop; a claim keeps one path ending the process, and main's cleanup takes no second SIGTERM (design sec-4; DEC-425, DEC-430; ISS-043)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: stop answers :exiting through *stranded-stop-hook*." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "request-process-exit in src/session/main.lisp. A process-wide shutdown claim, taken by compare-and-swap, says which path ends the process. The function that calls sb-ext:exit takes the claim when it runs on main's thread, and does nothing if the claim is taken. On main's thread request-process-exit calls that function; on any other thread it interrupts main's recorded thread with it." },
+  { id = "EX-2", text = "main's natural path takes the same claim after its join returns and before its cleanup begins, so an exit request that arrives during the natural cleanup is a no-op (RV-284 F-1)." },
+  { id = "EX-3", text = "main installs its own SIGTERM handler with sb-sys:enable-interrupt. The handler calls ignore-sigterm (enable-interrupt sigterm :ignore), then request-process-exit. It does not wrap sb-unix::sigterm-handler." },
+  { id = "EX-4", text = "main's cleanup begins with ignore-sigterm, then stops the saver, then the control socket. main sets *stranded-stop-hook* to request-process-exit. The exit code stays (if (wm-finished-p wm) 0 1)." },
+  { id = "EX-5", text = "docs/session.md describes the last resort under main (the process exits; the init loop starts a fresh orrery) and SIGTERM during cleanup. docs/control-socket.md:512 is narrowed: a SIGTERM no longer cuts the stopping line short. just gate green." },
+]
+verification = [
+  { id = "VT-1", expects = "R1, fresh process (fixture config home stranded-stop): once the test cues it, a non-main thread in the session renames a context through call-in-wm, records that the state file does not yet hold the new name (the write is pending), suppresses callers' manage_dirty, and stops with a short timeout. The process exits 1; the state file holds the new name, and the socket file is gone.", test_file = "t/session-script.lisp", keywords = ["a-stranded-stop-exits-through-mains-cleanup", "stranded-stop"], waived = false },
+  { id = "VT-2", expects = "R4, fresh process (fixture config home stalls-cleanup, which holds finish-subscribers until a cue): the test holds an event stream, sends SIGTERM, waits for the fixture's report that the cleanup is in finish-subscribers, sends a second SIGTERM, then releases the stall. The stream still gets its stopping line, and the process exits 1: both follow the second signal.", test_file = "t/session-script.lisp", keywords = ["a-second-sigterm-leaves-the-cleanup-to-finish", "stalls-cleanup"], waived = false },
+  { id = "VT-3", expects = "R7, fresh process (stalls-cleanup): a completed stop starts the natural cleanup; while it is stalled, a non-main thread calls request-process-exit, and the fixture shows the interrupt has run (a second interrupt queued behind it reports). After the stall is released the stream gets its stopping line and the process exits 0.", test_file = "t/session-script.lisp", keywords = ["an-exit-request-leaves-a-natural-cleanup-to-finish"], waived = false },
+  { id = "VA-1", expects = "Read main against design sec-4: one claim shared by the natural path and request-process-exit; the ignore set inside the handler and at the cleanup's start; every wait in the cleanup bounded as design sec-4's table says. The shutdown claim is main's own, not WM state: no shared datum is added to REQ-027's list. The fixture config homes say in their headers which internals they reach and why." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "A stale socket at launch"
+objective = "The launcher removes a control socket file that a crash left behind, and nothing else; orrery's own start still never removes a file it finds (design sec-5; DEC-426; IMP-082)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete and gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A pure classification in src/session/control.lisp, of the lstat facts and the connect outcome: stale only for a socket owned by the user whose non-blocking connect is refused (ECONNREFUSED). EAGAIN, success, any other outcome, a non-socket and another owner all mean leave it." },
+  { id = "EX-2", text = "remove-stale-control-socket in src/session/control.lisp resolves the path with default-socket-path, leaves it alone when socket-path-problem or directory-problem finds a problem, records the file's identity (file-identity), lstats it, connects without blocking, and only when stale re-reads the identity and unlinks the file if it is unchanged, logging one line naming the file." },
+  { id = "EX-3", text = "scripts/session.lisp calls remove-stale-control-socket just before main. start-control-socket, REPL starts and tests' starts never call it." },
+  { id = "EX-4", text = "docs/control-socket.md describes the launcher's stale-socket rule. just gate green." },
+]
+verification = [
+  { id = "VT-1", expects = "U2: every (lstat facts, connect outcome) pair; unlink only for an own socket with ECONNREFUSED.", test_file = "t/control.lisp", keywords = ["only-a-refused-own-socket-is-stale"], waived = false },
+  { id = "VT-2", expects = "R5 in-image, on real files: a stale socket file is removed; a live listener and a regular file at the path are left with their identity unchanged.", test_file = "t/control.lisp", keywords = ["the-launcher-removes-only-a-stale-socket"], waived = false },
+  { id = "VT-3", expects = "R5's wiring, fresh process: with a stale socket file at the test's socket path, a launched session's control socket answers.", test_file = "t/session-script.lisp", keywords = ["a-session-starts-over-a-stale-socket"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Readiness, and noctalia across a restart"
+objective = "'orrery: managing' is printed once river has processed this instance's binds, and the river init restarts noctalia on each such line (design sec-6; DEC-427, DEC-432; ISS-059)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete and gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "start gains :on-ready, a function of the WM, or NIL. With one, the WM thread's first act is wl_display.sync, whose callback is a wl-callback subclass the WM thread owns. Its done method, in src/river/river.lisp, destroys it and calls on-ready only when the WM is not finished, not stopping, and has wm-layer-shell bound. With NIL no callback is made. The callback is created and dispatched on the WM thread only." },
+  { id = "EX-2", text = "main passes a function that prints and flushes 'orrery: managing …'; main's own print goes." },
+  { id = "EX-3", text = "~/.config/river/init (outside the repository): one watcher replaces the one-shot block. It records session.log's byte offset before forking and follows the log from it with tail -F --pid=$$; on each ready line it kills the noctalia it started, by its recorded pid, waits for it, starts a new one and records its pid; at end of input it kills its noctalia. A comment states the gap rule." },
+  { id = "EX-4", text = "just gate green." },
+]
+verification = [
+  { id = "VT-1", expects = "Headless river: a start with :on-ready calls it once, with layer shell bound.", test_file = "t/shutdown.lisp", keywords = ["on-ready-runs-once-river-has-the-binds"], waived = false },
+  { id = "VT-2", expects = "R6, fresh processes with a fixture config home and an isolated runtime directory: a launched session prints its ready line; a second session process against the same river is refused, exits, and its log has no ready line.", test_file = "t/session-script.lisp", keywords = ["a-refused-bind-is-never-ready"], waived = false },
+  { id = "VA-1", expects = "Read the init watcher against design sec-6: offset recorded before the fork, tail -F --pid=$$, kill by recorded pid then wait, kill at end of input; the gap rule commented. sh -n passes." },
+  { id = "VH-1", expects = "After promotion, the user checks live: a first start and several restarts each leave one owned noctalia, and the bar and wallpaper are back after orrery quit (DEC-427)." },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Close-out"
+objective = "End the slice green under both gates and hand the governing deltas to audit and reconcile."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-05 complete." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "just gate and just perturb green (POL-001, POL-002), in a fresh nix develop." },
+  { id = "EX-2", text = "The slice notes list the deltas reconcile owes, each with the passage it changes: DEC-062's last-resort clause (a process exit skips the first phase: no eat cancel or mode exits); DEC-121's launcher-only exception and its residual (DEC-426); SPEC-001 § Shutdown (stop's answers, the deadline, the last resort, SIGTERM); IMP-082's premise ('the init loop is serial'); DEC-423 (4) checked as recorded (one deadline); ADR-002 and REQ-027 unchanged." },
+]
+verification = [
+  { id = "VA-1", expects = "Read the gate and perturb output; check the notes' delta list against design sec-8." },
+]

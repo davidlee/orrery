@@ -1,0 +1,1074 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "a1713399e013"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "9d43622cb78b"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "a7d94a8bf45b"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "96dac0fe4976"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "fe996a7e4c4d"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "8af569db10ed"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "5a6348822c92"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "442a8f725374"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+**A stop that cannot finish ends the process, under `main` only.** It does not end the WM thread in place. A waiting stop that runs out its deadline asks `main` to exit; `main`'s cleanup runs, and the init loop starts a fresh orrery (DEC-430). Outside `main` the stop reports that the WM is still running (DEC-423).'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-1", "PHASE-03/EX-4"]
+how = "Deadline answers :exiting/still-running; request-process-exit ends main's thread via the hook."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+**The stop's own sequences do their stop work first.** One bounded re-request covers an unwind before it (DEC-424, DEC-431).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "The :leaving/:requested sequence order plus one bounded re-request."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+**A stopping process takes no second SIGTERM** (DEC-425). The SIGTERM handler and the stranded stop share one way to end the process.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-1"]
+how = "The handler and the stranded stop share request-process-exit; the cleanup ignores SIGTERM."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "implicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+The WM thread still owns all state. Other threads still reach it only by the mailbox and `manage_dirty` (ADR-002), and the design adds no shared datum to REQ-027's list.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Notes record ADR-002 and REQ-027 unchanged."
+verdict = "deferred"
+note = "Audit confirms no new WM-state shared datum; the process-wide claim and *stranded-stop-hook* are process-level, not WM state. No exit criterion bars a new shared datum."
+
+[[commitment]]
+id = "C-05"
+kind = "implicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+Decisions stay pure functions below thin appliers (ADR-003).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-04/EX-1"]
+how = "Re-request decision and staleness classification are pure functions."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "implicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+A stop started on the WM thread, and `quit`, still rely on river's sequences. Only a caller that waits can escalate (DEC-431). ISS-072 records `quit`'s gap; SIGTERM is its workaround.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "A stop on the WM thread posts and returns; quit is untouched."
+verdict = "weak"
+note = "Nothing states that quit and the on-WM-thread stop stay unchanged beyond the as-today clause in PHASE-02/EX-2."
+
+[[commitment]]
+id = "C-07"
+kind = "implicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+`stop` (`src/session/session.lisp:270-284`) keeps its two-phase ordinary path (DEC-062). The `:requested` sequence leaves every mode and sends the eat cancels; the `:leaving` sequence sends river `stop`. What changes is how long a stop waits, what it answers, and what it does when the WM thread outlives the wait.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-2"]
+how = "The ordinary two-phase path stays; :stopped answers when the thread ends in time."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+`stop`'s `:timeout` (default 5 s) is a single deadline across both stages, made with `deadline-after` and read with `seconds-until` (`src/model/handoff.lisp:10-17`). The worst case is the timeout itself, not twice it; this amends DEC-423 (4) as agreed in the proportion review. The steps:'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "One deadline via deadline-after and seconds-until."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+`call-in-wm` gets the whole timeout for `end-session`. When river withholds sequences, its `no-answer` uses up the deadline.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "call-in-wm gets the whole timeout."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+The stop then checks whether the WM thread has ended.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "The stop checks whether the thread ended after end-session."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+It joins only while time is left. SBCL refuses a timeout of zero or less, the rule `join-subscribers` already follows (`src/session/subscribers.lisp:126-134`).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "Join only while time is left, never with timeout <= 0."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+When no time is left and the thread lives, the stop goes straight to the stranded-stop path below.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "No time and thread alive takes the stranded-stop path."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "implicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+The `call-in-wm` wait after `:running` (`session.lisp:334-335`) stays unbounded: `end-session` only sets a slot, so once it has started, its answer comes at once.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states that the call-in-wm wait after :running stays unbounded."
+verdict = "proportionate"
+note = "Unchanged behaviour; PHASE-02/VA-1 reads stop."
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+|---|---|'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "NIL when nothing was running."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+| nothing was running | NIL |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = ":stopped when the thread ended within the deadline."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+| the WM thread ended within the deadline | `:stopped` |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-4"]
+how = ":exiting through the hook; main sets the hook."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+| the deadline passed under `main` | `:exiting`; the process exits (DEC-430) |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "One log line, then still-running."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+**`still-running`** is a new condition beside `not-running` and `no-answer`. Its report says that the WM thread is still running and still holds river's one WM binding. The control socket maps it to `failed`.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "New exported condition, report text, control socket answers failed."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+**Called on the WM thread**, `stop` posts `end-session` and returns without waiting, as today.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "On the WM thread stop posts and returns."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+**`*wm*` has one clearer.** `stop` no longer clears `*wm*` (today's `compare-and-swap` at `:284`). `tear-down` (`:160-179`), the WM thread's last step, is the only clearer, apart from a start that fails before its thread runs. So a stop that times out leaves `*wm*` set, and the REPL can still reach the WM (ISS-020).'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "stop no longer clears *wm*; tear-down is the only clearer."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+`session.lisp` comes before `main.lisp` in the load order, so `stop` does not call `main` directly. It reads a hook, `*stranded-stop-hook*`: NIL by default, and set by `main` to `request-process-exit`. When the deadline passes, `stop` calls the hook if there is one and answers `:exiting`; otherwise it logs the line and signals `still-running`.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-2", "PHASE-03/EX-4"]
+how = "Hook defined NIL in session.lisp, consulted by stop, set by main."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "implicit"
+source = { section = "sec-2", heading = "The stop and what it answers" }
+quote = '''
+A REPL start leaves the hook NIL.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 says a REPL start leaves it NIL."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+`manage` (`src/wm/wm.lisp:399-457`) reads the stop phase at its start and acts on it.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "manage acts on the phase read at the sequence's start."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+| `:leaving` | sends river `stop`, sets `:stopped`, and nothing else: no drag clearing, no restore, no drain |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "The :leaving sequence sends stop and nothing else."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+| `:requested` | runs `leave-for-stop` first, then the ordinary steps |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = ":requested runs leave-for-stop first."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+| NIL | as today. A drained `end-session` marks `:requested`, and `leave-for-stop` runs after the drain, in the same sequence |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "NIL as today; leave-for-stop after the drain."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+| `:stopped` | nothing |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = ":stopped does nothing."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+A `:leaving` sequence drops whatever is still queued. Those callers get `not-running` when `tear-down` closes the gate (`await`, `session.lisp`). The docstring of `post-to-manage`, which says a post is "never dropped", gains this exception.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "The :leaving sequence skips the drain; the docstring names the exception."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+**`leave-for-stop` sends first (DEC-431).** It sends `manage_dirty`, then sets `:leaving` (today the order is reversed, at `wm.lisp:395-397`). If the send fails, the WM stays `:requested`, and the rule below asks again.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "leave-for-stop sends before it sets :leaving."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+**One re-request per stop.** `manage`'s cleanup asks a pure decision, in the model layer, whether to request one more sequence. The rule: re-request when the sequence ends in `:requested` and this stop has not re-requested yet.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "Pure decision in src/model/stop.lisp, asked from manage's cleanup."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+The WM records the re-request in one slot, set by `end-session`'s stop and never cleared, so the bound is one per stop.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "One WM slot, never cleared."
+verdict = "proportionate"
+note = "Design says the slot is 'set by end-session's stop'; EX-3 does not say who sets it."
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+The request goes through `call-guarded`, as the drain's `:on-stranded` does.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "The request goes through call-guarded."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+The drain's `:on-stranded` request stays as ordinary drain recovery: it asks again whenever an unwind leaves messages queued, stop or not. The two requests can coincide, and river coalesces them. The one-per-stop bound counts only the stop's own re-request.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "The drain's :on-stranded request is unchanged; the bound counts only the stop's own."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+A fault that recurs past the bound leaves the stop stranded. A waiting caller then escalates by its deadline (DEC-430). A stop with no waiting caller waits for river (DEC-431).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "After the bound, the waiting caller takes the stranded-stop path at its deadline."
+needs = ["C-30"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "implicit"
+source = { section = "sec-3", heading = "Stop sequences that cannot strand the stop" }
+quote = '''
+`settle-keyboards` and `publish-state` still run at every sequence's exit (DEC-204).'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "settle-keyboards and publish-state still run at every sequence's exit (DEC-204)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+A process-wide flag, taken by compare-and-swap, says which path is ending the process. The function that calls `sb-ext:exit` takes the claim when it runs on `main`'s thread, and does nothing if the claim is already taken.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "The CAS claim in request-process-exit."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+`main`'s natural path takes the same claim after its join returns and before its cleanup begins. An exit request that arrives while the natural cleanup is running is therefore a no-op.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "The natural path takes the same claim before cleanup."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+**Which thread exits.** On `main`'s thread, `request-process-exit` calls that function directly. On any other thread it interrupts `main`'s recorded thread with it. Two requests make two interrupts; the second finds the claim taken.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "Direct call on main's thread, an interrupt from any other."
+needs = ["C-21"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+`main`'s exit code stays `(if (wm-finished-p wm) 0 1)`. A stranded stop therefore exits 1, and the init loop rebuilds its tools before the restart, as after any failure.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "The exit code is unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+`main` installs its own SIGTERM handler with `sb-sys:enable-interrupt`. The handler calls `ignore-sigterm` (`enable-interrupt sigterm :ignore`), then `request-process-exit`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "main installs the handler, which ignores then requests exit."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+The handler reproduces what SBCL's default `sb-unix::sigterm-handler` does (end the process through `exit`), routed through `request-process-exit` so that the exit runs on `main`'s thread. It does not wrap that SBCL internal.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "The handler does not wrap sb-unix::sigterm-handler."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+The ignore is set inside the handler, where SIGTERM is blocked, so a second signal cannot land while the first one unwinds.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "The ignore is the handler's first call."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+`main`'s cleanup also begins with `ignore-sigterm`. That covers the path on which river ends the WM thread with no signal.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "The cleanup begins with ignore-sigterm."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "implicit"
+source = { section = "sec-1", heading = "Shape of the change" }
+quote = '''
+main's cleanup: ignore SIGTERM, stop saver, stop control socket'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 states the same order."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "implicit"
+source = { section = "sec-4", heading = "Ending the process under main" }
+quote = '''
+**Every wait in the cleanup is bounded.**
+
+| wait | bound |
+|---|---|
+| `main`'s join on the WM thread (`main.lisp:105`) | unbounded; but it is the body, not the cleanup, and SIGTERM or a stranded stop unwinds it |
+| `stop-saver` | 2 s join (`saver.lisp:106`) |
+| `stop-control-socket` | its accept join-bound, then one join floor (default 2 s) for all subscribers together (`control.lisp:442-455`, `:487-491`; `subscribers.lisp:126-155`) |
+| `sb-ext:exit :timeout 2` | 2 s for the remaining threads, the WM thread among them |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "The bounds exist in code today (research F7, F11); EX-4 keeps the cleanup to saver then socket, and PHASE-03/VA-1 reads each bound against the table."
+verdict = "deferred"
+note = "The bounds already exist in saver.lisp, control.lisp and exit :timeout; the plan only reads them."
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+**`remove-stale-control-socket`**, in `src/session/control.lisp`, sits beside the path rule.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "The function lives in control.lisp."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+`scripts/session.lisp` calls it just before `main`. `start-control-socket`, REPL starts and tests' starts never call it, so DEC-121 point 5 holds for orrery's own start.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "Only the launcher calls it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+Resolves the path with `default-socket-path` and checks it with `socket-path-problem` and `directory-problem`, the server's own rules. A path or directory with a problem is left alone.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "Path rules decide whether to leave the file."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+Records the file's identity (`file-identity`: device and inode) and checks, with `lstat`, that it is a socket owned by the user.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-1"]
+how = "Identity recorded; lstat gives socket-and-owner facts."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+Makes a non-blocking connect to it:
+   - **ECONNREFUSED** means stale.
+   - **EAGAIN** (a live server with a full backlog) means live.
+   - **Any other outcome**, success included, means live or unknown.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "The pure classification: only a refused own socket is stale."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+Only when the socket is stale, re-reads the identity, and unlinks the file if it is unchanged. It logs one line naming the file.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "Unlink only when stale and the identity is unchanged; log one line."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+Anything else leaves the file, and orrery's start reports it as today.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "Anything else is left; orrery's start is untouched."
+verdict = "proportionate"
+note = "'Orrery's start reports it as today' has no criterion beyond EX-3's never-call rule."
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-5", heading = "A stale socket at launch" }
+quote = '''
+The classification is a pure function of the lstat facts and the connect outcome, tested as a table (U2). Only the syscalls are effectful.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "A pure classification, tested as a table."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+**The ready line means river has processed this instance's binds (DEC-432).**'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "The sync callback runs after river has processed the binds."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+**`start` gains `:on-ready`**, a function of the WM, or NIL. With one, the WM thread's first act is `wl_display.sync`.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "start gains :on-ready and the first act is wl_display.sync."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+**The callback is a `wl-callback` subclass that the WM thread owns.** Its `done` method destroys it and calls `on-ready` only when the WM is not finished (a refused bind is answered `unavailable` and marks it finished, `WindowManager.zig:118-122`, `river.lisp:16-18`), is not stopping, and has `wm-layer-shell` bound.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "A wl-callback subclass whose done method checks the three conditions."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+**`main` passes a function** that prints and flushes "orrery: managing …". `main`'s own print goes.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "main passes the printing function; its own print goes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+**A REPL start passes NIL**, so no callback is made. A process that exits before `done` leaves nothing to tidy.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "With NIL no callback is made."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+The callback is created and dispatched on the WM thread only, so no proxy crosses threads.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "Created and dispatched on the WM thread only."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+**One watcher in `~/.config/river/init`** replaces the one-shot block at `:49-56` (the user agreed to this change on 2026-12-23):'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "One watcher replaces the one-shot block."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+It records `session.log`'s byte offset before forking. It follows the log from that offset with `tail -F --pid=$$`, so a late attach misses no line and the watcher ends with init. A crashed river sends no SIGTERM (`init:81-88`).'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "Offset recorded before the fork; tail -F --pid=$$."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+On each ready line it kills the noctalia it started, by its recorded pid, waits for it, starts a new one and records the new pid. The pid stays the child's until it is reaped, so the watcher never signals another process.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "Kill by recorded pid, wait, restart, record the new pid."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+At end of input it kills its noctalia.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "Kill at end of input."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-6", heading = "Readiness, and noctalia across a restart" }
+quote = '''
+The comment states the gap rule.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "The comment states the gap rule."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "implicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+The tests follow STD-001 to STD-005. Pure decisions are tested as tables. A river test covers only what a unit test cannot show, and every wait is for an event, not a guessed time. No test reads the user's config. Fixtures go in `t/fixtures/`, and the session launch support in `t/headless.lisp` is extended rather than copied.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "Test conduct, checked by phase-plan sheets and at audit; the gate (STD-001 check) runs at PHASE-06/EX-1."
+verdict = "deferred"
+note = "Audit reads the new tests against STD-001..005."
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| U1, the re-request decision | every (phase at the sequence's end, re-requested yet) pair: re-request only for `:requested` with none yet |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "PHASE-01/VT-1 tests the decision over every pair."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| U2, staleness | every (lstat facts, connect outcome) pair: unlink only for an own socket with ECONNREFUSED; EAGAIN, success, other errors, a non-socket and another owner all leave the file |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "PHASE-04/VT-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R1, the last resort under `main` | in a fresh process (`t/session-script.lisp`), a non-main caller stops while manage sequences are withheld, with a saver write pending. The process exits with `main`'s cleanup completed: the state file holds the pending write, and the socket file is gone |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-4"]
+how = "PHASE-03/VT-1 (fresh process, state file and socket file)."
+needs = ["C-21"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R2, still-running outside `main` | with river SIGSTOPped, `stop` signals `still-running` within its deadline, writes its log line and leaves `*wm*` set. After SIGCONT, a second `stop` answers `:stopped` |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "PHASE-02/VT-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R3, an unwinding stop sequence | `end-session` has already marked `:requested`, and the last queued message unwinds the sequence with a non-error condition, so the drain's `:on-stranded` does not ask again. The stop still completes (`:stopped`), and only the stop's own re-request can have carried it |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "PHASE-01/VT-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R4, two SIGTERMs | the second SIGTERM lands inside the cleanup, while a stalled subscriber holds `finish-subscribers`. The witness is a cleanup step that had not happened when the signal was sent and must happen after it: the remaining subscriber finish and the exit, shown to follow the signal. A socket file already gone, or a saver write already made, proves nothing, because both come before `finish-subscribers` (`main.lisp:106-109`, `control.lisp:485-491`) |'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "PHASE-03/VT-2 (stalls-cleanup)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R7, an exit request during natural cleanup | under `main`, an exit request that arrives while the natural cleanup runs leaves the cleanup to complete |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "PHASE-03/VT-3."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R5, the launcher | a stale socket file is removed; a live listener and a regular file at the path are left alone |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "PHASE-04/VT-2 and VT-3."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+| R6, a refused bind | a second orrery against a river that has a WM prints no ready line |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "PHASE-05/VT-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+**R1 and R6** use the fixture config home and an isolated runtime directory, as `a-kill-recovers-recent-state` does.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "PHASE-03/VT-1 uses a fixture config home; PHASE-05/VT-2 does not say so."
+verdict = "weak"
+note = "R6's plan test names no fixture config home or isolated runtime directory."
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+**ISS-059** has no automated test (DEC-427). Its cause is evidenced on the item. After promotion, the user checks a first start and several restarts live: one owned noctalia each time, and the bar and wallpaper are back after `orrery quit`.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "PHASE-05/VH-1 is the live check."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+**The gate:** `just gate` (unit tests and lint at zero warnings, POL-001) and `just perturb` (the default-perturbation run, POL-002), both green.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "just gate and just perturb green in the close-out; each phase also ends on just gate."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+| `src/packages.lisp` | `still-running`, and exports the tests need |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "still-running is exported; no criterion covers 'exports the tests need'."
+verdict = "weak"
+note = "Exports for tests are not asserted."
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+| `docs/session.md`, `docs/control-socket.md` | stop's answers and deadline, the last resort, SIGTERM during cleanup (`:512` narrowed), the launcher's stale-socket rule |'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-03/EX-5", "PHASE-04/EX-4"]
+how = "Docs land in the phase that changes the behaviour."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+**DEC-062:** a last-resort clause. A process exit skips the first phase, so no eat cancel or mode exits.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "The notes list it for reconcile."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+**DEC-121:** the launcher-only exception and its residual (DEC-426).'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "The notes list it for reconcile."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+**SPEC-001 § Shutdown:** stop's answers, the deadline, the last resort and SIGTERM.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "The notes list it for reconcile."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+**IMP-082's premise:** "the init loop is serial".'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "The notes list it for reconcile."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+**DEC-423 (4):** one deadline, not one per stage, as recorded on the decision.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-02/EX-1"]
+how = "The notes check DEC-423 (4); PHASE-02/EX-1 builds one deadline."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+ADR-002 and REQ-027 need no change: no new shared datum, and no new path into the WM thread.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "The notes record ADR-002 and REQ-027 unchanged."
+verdict = "deferred"
+note = "Recorded in notes at PHASE-06; reconcile owns the check."
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+| `src/model/` (a stop-decision function, placed by the plan) | U1's pure re-request decision |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "src/model/stop.lisp."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-8", heading = "Code impact and governing deltas" }
+quote = '''
+| `src/river/river.lisp` | the ready callback's `done` method, beside the WM's other river handlers |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "The done method is in src/river/river.lisp."
+verdict = "proportionate"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VH-1"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
