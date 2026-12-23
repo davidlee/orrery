@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a41b-d3c1-78d2-a56c-e045b9a40902"
+recorded_at = "2026-12-23T18:13:36.833133265Z"
+kind = "friction"
+summary = "A phase's entrance criterion about a generated binding was asserted, not built"
+detail = "SL-052 PHASE-05/EN-2 said the river-activation-v1 system builds; the vendored generator failed on its childless destroy request. A plan-time load of the system would have shown it."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

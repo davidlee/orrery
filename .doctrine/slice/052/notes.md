@@ -256,6 +256,12 @@
 - PHASE-04/EX-5: ARM-TIMER, a thin function over MAKE-TIMER and SCHEDULE-TIMER, is the seam *ADOPTION-REQUESTS* records. Why: SBCL's functions are package-locked, and no unit test may start a real timer. VT-3's keywords follow: `:arm-timer`, and test names for `hold-window` and `greet-window`; VT-6's `settle-adopted-claims` likewise (STD-002). (decided)
 - PHASE-04: ORPHANS filters ATTACHABLE-WINDOWS; WINDOW-ARGUMENT moved to t/fixtures/command-table.lisp (STD-003). (decided)
 - PHASE-04: the applier tests were written with the code, not seen red first; four mutations, each failing a claims test, stand in: no entry test in settlement, hold before greet, minimise flag cleared on a hold, :drop keeping the bound claim. (decided)
+- PHASE-05/EX-1: vendored generator patched (vendor/README.md, change 8): it failed on an element with no children, as river_activation_v1's `destroy` is, so EN-2's build claim was false. Why: DEC-001 vendors the library to patch it. (decided)
+- PHASE-05: SECONDS-AFTER (src/model/handoff.lisp) is the one seconds-to-internal-time conversion, behind DEADLINE-AFTER, HOLD-DEADLINE, a claim's deadline and a token's expiry. Why: the shipped float wait made a float of the clock; a 0.5 s wait came out at 0.6 s after 30 days up. It signals on an infinite SECONDS. (decided)
+- PHASE-05/VT-1, VT-2, PHASE-04/VT-6: keywords renamed to names the tests use (send-activation, a-token-release). (decided)
+- PHASE-05: cold Opus review of the hold/release code, 126 mutants: 98 killed by the claims and pads tests, 8 by the wider suite, 20 survived. Four test gaps closed; the rest equivalent, or the timer below. (decided)
+- PHASE-05, for audit: on the held path, a placement that signals after its tree edit loses the claim's callback (the next sequence decides :drop); the direct path runs it. Design sec-04 says a dropped window's claim did not place it, which is untrue there. No ordinary cause is known; the docstring states it. (deferred)
+- PHASE-05, for PHASE-08: ARM-TIMER's body has no unit cover, as the fixtures replace it: a timer never scheduled, or given an absolute time, passes the unit suite. PHASE-08's river test of the wake must fail for both. (deferred)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
