@@ -10,6 +10,12 @@ raiser    = "commitments"
 responder = "planner"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Commitments review of SL-052 plan.toml and commitment-ledger.toml against design.md: quote fidelity, unquoted sentences, criterion wording, proof coverage, verdicts. 11 findings, all verified after repair."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
@@ -45,7 +51,7 @@ note = "Repair checked in plan.toml / commitment-ledger.toml at 9dab1fdc."
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-04/EX-8 and PHASE-05/EX-5: DROP-WINDOW-CLAIMS emptying HOLDS and ACTIVATIONS has no test"
 detail = """
@@ -77,6 +83,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Proof row PHASE-05/VT-1 now proves PHASE-05/EX-4, PHASE-04/EX-8 (holds emptied) and PHASE-05/EX-5 (activations emptied)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked."
+
 [[finding]]
 id = "F-3"
 status = "verified"
@@ -106,7 +117,7 @@ note = "Repair checked in plan.toml / commitment-ledger.toml at 9dab1fdc."
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-263 is deferred as a whole but carries an in-repo commitment (shared test helpers, STD-003)"
 detail = """
@@ -136,6 +147,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-3 now states the helper clause: the recording river collaborator, the recorded-activation helper, the fixed id generator and PHASE-01's parent-lookup table are each one helper in t/fixtures/ (STD-003). C-263's note no longer calls the row composite and points to C-303."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked."
 
 [[finding]]
 id = "F-5"
@@ -276,7 +292,7 @@ note = "Repair checked in plan.toml / commitment-ledger.toml at 9dab1fdc."
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Ledger how/note text is stale against the revised plan (C-092, C-114, C-133, C-137, C-168, C-253)"
 detail = """
@@ -305,6 +321,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Cleared the stale notes on C-114, C-133 and C-137 (the earlier edit missed them)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked."
 
 [[finding]]
 id = "F-11"
