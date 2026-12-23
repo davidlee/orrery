@@ -8,7 +8,7 @@ kind = "improvement"
 status = "triaged"
 resolution = ""
 created = "2026-12-06"
-updated = "2026-12-21"
+updated = "2026-12-23"
 tags = ["area:focus", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -29,3 +29,7 @@ target = "REQ-014"
 [[relation]]
 label = "related"
 target = "IMP-064"
+
+[[relation]]
+label = "related"
+target = "SL-052"

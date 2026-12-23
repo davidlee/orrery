@@ -24,6 +24,25 @@
   test: the caller's `:match` if given, else pid descent; pass → tag and
   place now; fail → hold for the token. No token-disabling `:match`.
 
+### inq-7 — river fork extension
+
+- (a) (user, 2026-12-24, "yeah"): orrery supplies its own token (a minted
+  nanoid) through an `add_token(string)` request on the fork's extension;
+  river passes it to `wlr_xdg_activation_v1_add_token`. No round trip;
+  `spawn` stays synchronous.
+- (b) (user, 2026-12-24, "yep"): protocol `river_activation_v1`, global
+  `river_activation_manager_v1` v1 (destroy; `add_token(token)`; event
+  `activation_requested(window: river_window_v1, token)`), blocklisted for
+  sandboxed clients as axis-bindings is. Forwards every window activation,
+  not only orrery's tokens. Sent at once from `handleRequestActivate` with a
+  manage wake-up, not queued into the window's `manageStart`: the user
+  accepts this compromise but requires the rationale (smaller rebase surface,
+  no `Window.zig` change) documented in the design and commented in the
+  river code. Names only the WM's own `river_window_v1`; drops otherwise.
+- IMP-078 (urgent focus) is unblocked by this extension: a foreign token's
+  activation is a window asking for attention. Kept out of SL-052's scope;
+  a seat/serial flag is left for a later protocol version if IMP-078 needs it.
+
 ## Evidence gathered in design
 
 - Activation timing: Emacs (local build) copies `XDG_ACTIVATION_TOKEN` from
@@ -40,3 +59,9 @@
 - Fork precedent: axis-bindings patch is additive (new XML, two modules,
   test; `build.zig` +3, `Server.zig` +5). Two upstream commits since the
   fork point.
+- wlroots (`~/.local/src/wlroots`): token timeout 30 s
+  (`types/wlr_xdg_activation_v1.c:369`); serial checked only when a seat is
+  set (`:112`); `wlr_xdg_activation_v1_add_token` and
+  `wlr_xdg_activation_token_v1_get_name` are public
+  (`include/wlr/types/wlr_xdg_activation_v1.h:81-86`); the token string
+  field is `WLR_PRIVATE` (`:38`).
