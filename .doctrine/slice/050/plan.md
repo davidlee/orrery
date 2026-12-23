@@ -72,4 +72,8 @@ PHASE-02 request fields + chords ─────┼─▶ PHASE-03 flow ─▶ P
 - The routed findings RV-288 F-9 and F-11 close after `slice phases`, against
   PHASE-01/VT-2, PHASE-01/VA-1, PHASE-03/VT-3 and PHASE-04/VA-2 (F-9), and PHASE-04/VA-1 and
   PHASE-05/VH-2 (F-11).
+- PHASE-01's scale check was over budget (EX-5). The user chose DEC-454's
+  remedies: lean row code, top-80 ranking in every kind, and a rows reply in
+  two callbacks. They added PHASE-01/EX-7 and VT-3 and PHASE-04/EX-9 (appended;
+  no id renumbered). Narrowing from the previous result was not adopted.
 - The commitment ledger is `commitment-ledger.toml`, beside this file.

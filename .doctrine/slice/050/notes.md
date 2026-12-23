@@ -238,6 +238,37 @@ put every callback under ~13 ms at 3,900 rows, bounded by the byte cap.
 Upstream, sampling the clock every N interrupts in noctalia's hook would cut
 most of the overhead for every plugin (outward; not pursued).
 
+## PHASE-01 scale check rerun on DEC-454 (EX-5, VA-1 part 1; 2026-12-24, headless)
+
+Same method as PHASE-01 and the spike: private headless noctalia session
+(HOME `/tmp/claude-1000/sl50r`, rebuilt), the working copy's `contrib/noctalia`
+copied to gitignored `.doctrine/state/slice/050/rerun/noctalia/` with `os.clock()`
+timing and the throwaway reload (query `pickluau`, selection on row 4) added
+there only; its `lib/` is byte-identical to the tracked one. Source PHASE-01's
+`rows-3900.json` snapshot (3,900 rows, 577,142 bytes). Log `rerun/noctalia.log`
+(`SL050R` lines), summary `rerun/sum.py`. Budget: 25 ms per callback.
+
+| callback | PHASE-01 (ms) | now: n, min / median / max (ms) | verdict |
+|---|---|---|---|
+| open, 1: `Rows.reply` | about 45 (one callback) | 31: 8.3 / 9.8 / 13.0 | within |
+| open, 2: apply, render | (in the above) | 31: 1.2 / 1.6 / 2.8 | within |
+| reload, 1: `Rows.reply` | about 83 summed (one callback) | 6: 8.5 / 10.0 / 11.9 | within |
+| reload, 2: compare, keep by id, rank, find, render | (in the above) | 6: 11.6 / 12.3 / 14.5 | within |
+| query narrow `pickluau` | 18.2 / 18.9 / 19.2 | 12: 5.0 / 5.4 / 7.7 | within |
+| query broad `e` | about 40 / 42 / 44 | 6: 7.7 / 8.1 / 9.1 | within |
+
+- No "exceeded its CPU budget" and no "disabled after" line in the log for the run.
+- The reload kept row 4 by id every time. Its second callback ranks twice (the
+  throwaway find, then `render`), so it overstates a once-ranking reload.
+- Narrow query samples are pooled: the queries typed before each reload count too.
+- 1 MiB: a 1,039,781-byte source (400 rows) listed all 400 (callbacks 6.7 and
+  1.65 ms); a 1,099,782-byte one showed `…/rerun/mib-over: output cut at 1048576 bytes`
+  and no rows (`rerun/over.png`). Within limits as designed.
+
+**Verdict: within budget (EX-5)**, the largest callback 14.5 ms (about 10 ms
+margin). Provisional on PHASE-04/EX-8 and EX-9's recheck of the final panel.
+VA-1 part 2 (user's session) remains deferred (user ruling).
+
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; items or `nil, problem` · clarifies sec-3's two-argument contract, keeps it · decided (flag for audit)
@@ -248,3 +279,7 @@ most of the overhead for every plugin (outward; not pursued).
 - spike · measured remedies · EX-5 ruling pending · decided
 - 2026-12-24 · PHASE-01 · EX-5 remedy: user accepted remedies 1+2+3 (lean row code, top-80 ranking, two-callback reload), no narrowing; recorded as DEC-454; design sec-3/sec-4 to be amended and flagged for audit · escalated → user ruled
 - 2026-12-24 · seat · rebased the sl-050 chain onto the default chain (9a6c2f21, doctrine-only commits) so DEC-454 mints without colliding with SL-052's DEC-451..453 · decided
+- 2026-12-24 · PHASE-01 · design.md sec-3, sec-4, sec-6 amended directly for DEC-454 (lean rows, `lib/rank.luau` top-80, two-callback rows reply, a `rank_test` VT row); the run was not reopened (user ruling via the seat: reconcile practice, past design) · decided (flag for audit/reconcile: design run snapshot rev 76 no longer matches design.md; commitment ledger not refreshed)
+- 2026-12-24 · PHASE-01 · plan appended PHASE-01/EX-7, VT-3 and PHASE-04/EX-9 (selection by id only within the top 80; both reply callbacks timed) · DEC-454 consequences; no id renumbered · decided
+- 2026-12-24 · PHASE-01 · every rows-kind reply (open, Delete or rename refetch) takes the two-callback path, not only a reload · one fetch path; the hop costs ~1 ms and 3-4 ms latency · decided (flag for audit)
+- 2026-12-24 · PHASE-01 · status line shows the match count from `Rank.top` (plus `more` matches and creation rows), equal to the old `#shown` · keeps every kind's status text unchanged under top-80 · decided

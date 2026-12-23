@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a324-10e4-7442-a785-4aaceae1cc66"
+recorded_at = "2026-12-23T13:42:59.556555884Z"
+kind = "friction"
+summary = "Private headless noctalia harness is not reusable across sessions"
+detail = """SL-050 EX-5 rerun: the scale/ and spike/sess scripts hard-code deleted /tmp HOMEs (sl50p, sl50s), so each run rewrites start.sh/inner.sh/env.sh; memory mem.pattern.noctalia.private-headless-session lacks the config.toml path-source form ([[plugins.source]] name, kind = "path", location, enabled = true). noctalia's log handle overwrites externally appended marker lines, so sample markers must be logged from the plugin."""
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
