@@ -20,17 +20,15 @@
           (contained-reports
            (lambda ()
              (run-contained
+              "a step"
               (list (lambda () (push :one ran))
                     signal
                     (lambda () (push :three ran))))))
         (declare (ignore value))
         ;; the earlier and later items ran, in order
         (is (equal '(:one :three) (reverse ran)))
-        ;; exactly one report, of the failing item, and the thunks are not
-        ;; only mailbox messages
-        (is (= 1 (length reports)))
-        (is (eq :contained (first (first reports))))
-        (is (not (search "mailbox" (second (first reports)))))))))
+        ;; exactly one report, of the failing item, under the step's label
+        (is (equal '((:contained "a step")) (mapcar (lambda (report) (subseq report 0 2)) reports)))))))
 
 (test concurrent-posts-are-not-lost
   (let ((box (make-mailbox)))

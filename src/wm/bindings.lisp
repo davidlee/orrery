@@ -201,6 +201,7 @@ clear it first, and a failed send is not tried again. Each seat is contained
 on its own (RUN-CONTAINED): a failed send is reported to the sink, and every
 other armed seat still gets its cancel."
   (run-contained
+   "a seat's eat cancel"
    (mapcar (lambda (seat)
              (lambda () (apply-xkb-state seat (seat-watched seat) nil)))
            (remove-if-not (lambda (seat)

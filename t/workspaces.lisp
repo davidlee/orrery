@@ -130,7 +130,7 @@ contexts are CONTEXTS (as MAKE-TEST-WM takes them)."
 posted, as the next manage sequence would."
   (let ((*wm* wm))
     (workspace:river-workspace-v1-activate-requested proxy))
-  (run-contained (take-all (wm-mailbox wm))))
+  (run-contained "a mailbox message" (take-all (wm-mailbox wm))))
 
 (test activating-a-workspace-switches-to-its-context
   (let* ((wm (published-wm '(:name "web")))

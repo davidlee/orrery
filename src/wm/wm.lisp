@@ -394,15 +394,13 @@ nothing."
   (river-window-manager-v1-manage-dirty (wm-manager wm)))
 
 (defun leave-for-stop (wm)
-  "Return every live seat to root and send the eat cancel each needs. An
+  "Return every live seat to root and send the eat cancel each needs. A
 failure in either is reported to the sink, never passed on: the stop goes ahead
 whatever fails. Then request the sequence that stops, and only after the
 send, mark WM :LEAVING. A failed send leaves WM :REQUESTED, and MANAGE's
 re-request of the stop asks again."
-  (flet ((leave-modes () (leave-every-mode wm))
-         (cancel () (cancel-eating wm)))
-    ;; Named, so a warning says which step failed.
-    (run-contained (list #'leave-modes #'cancel)))
+  (call-contained "leaving every mode for the stop" (lambda () (leave-every-mode wm)))
+  (call-contained "cancelling eating for the stop" (lambda () (cancel-eating wm)))
   (send-manage-dirty wm)
   (setf (wm-stopping wm) :leaving))
 
