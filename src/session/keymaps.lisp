@@ -1,24 +1,34 @@
 (in-package #:orrery.session)
 
-;;; Changing keymaps from the REPL. update-keymap is the one writer of keymap
-;;; variables; bind, bind-keys, unbind and defkeymap parse their keys first, in the
-;;; caller's thread, so an invalid key is an error at the REPL and nothing is
-;;; posted (DEC-013). See design § Changing keymaps from the REPL.
+;;; Changing keymaps from the REPL. store-keymap is the one writer of keymap
+;;; variables, through update-keymap or register-keymap; bind, bind-keys, unbind
+;;; and defkeymap parse their keys first, in the caller's thread, so an invalid
+;;; key is an error at the REPL and nothing is posted (DEC-013). See design § Changing keymaps from the REPL.
 
 (defvar *keymap-names* '()
-  "The variable of every keymap UPDATE-KEYMAP has set, the latest to be added first.
+  "The variable of every keymap STORE-KEYMAP has set, the latest to be added first.
 Written there alone.")
+
+(defun store-keymap (name keymap)
+  "Set NAME to KEYMAP, a keymap, and list NAME in *KEYMAP-NAMES*, the one place
+either is written. Both are owned by the unit it runs in (OWN-GLOBAL), the name's
+first registration included: it is unbound again after a rollback."
+  (check-type keymap keymap)
+  (own-global name)
+  (own-global '*keymap-names*)
+  (pushnew name *keymap-names*)
+  (setf (symbol-value name) keymap))
 
 (defun update-keymap (name function)
   "Set NAME's keymap to FUNCTION applied to it, and list NAME in *KEYMAP-NAMES*, on
 the WM thread when orrery is running, else directly. FUNCTION must return a
 keymap: anything else signals a TYPE-ERROR and leaves NAME as it was."
-  (flet ((update ()
-           (let ((new (funcall function (symbol-value name))))
-             (check-type new keymap)
-             (pushnew name *keymap-names*)
-             (setf (symbol-value name) new))))
-    (call-in-wm-if-running #'update)))
+  (call-in-wm-if-running
+   (lambda () (store-keymap name (funcall function (symbol-value name))))))
+
+(defun register-keymap (name keymap)
+  "As UPDATE-KEYMAP, setting NAME, which may be unbound, to KEYMAP."
+  (call-in-wm-if-running (lambda () (store-keymap name keymap))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun operator-name-p (name)
@@ -191,12 +201,12 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                          `',exit
                          exit)))
       `(progn
-         (defvar ,name (empty-keymap))
+         (defvar ,name)
          (let ((,keymap (funcall (binds-adder ,(binds-form rows))
                                  (empty-keymap :exit ,exit-form
                                                :cancel-p ,cancel :eats-p ,eat
                                                :through-p ,through))))
            ,@(when documentation-p
                `((setf (documentation ',name 'variable) ,documentation)))
-           (update-keymap ',name (constantly ,keymap)))
+           (register-keymap ',name ,keymap))
          ',name))))

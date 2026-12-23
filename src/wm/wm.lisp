@@ -447,7 +447,9 @@ while the WM is held (see RELEASE-RESTORE). A message that unwinds the drain
 asks for one more sequence for those it left queued. However the sequence
 ends, a stop it left :REQUESTED is asked for once more (RE-REQUEST-STOP-P),
 then it settles who has each seat's keyboard (SETTLE-KEYBOARDS) and publishes
-the state it leaves to WM's state subscribers (see PUBLISH-STATE).
+the state it leaves to WM's state subscribers (see PUBLISH-STATE), unless a
+rollback failed in it (*RESTORE-FAILED*): the thread is ending, and nothing
+sees the state it left.
 Of the ordinary steps, SETTLE-RESTORE runs before the drain, so every message
 and every step after it sees the restored state. ACT-ON-PRESSES runs right
 before ARRANGE, so a press on a bar focuses what it stands for in this
@@ -458,48 +460,50 @@ premises an earlier step broke ends in this sequence, and PROPOSE-DROPS runs
 right after it, storing each running carry's proposal and hint. A request to
 end the session goes after them all, so nothing orrery sends follows it (see
 REQUEST-EXIT)."
-  (unwind-protect
-      (flet ((leave-if-requested ()
-               (when (eq (wm-stopping wm) :requested)
-                 (leave-for-stop wm))))
-        (case (wm-stopping wm)           ; as it was before this sequence
-          (:leaving
-           (river-window-manager-v1-stop (wm-manager wm))
-           (setf (wm-stopping wm) :stopped))
-          (:stopped)
-          (t                              ; NIL or :REQUESTED
-           (leave-if-requested)
-           (clear-ended-drags wm)
-           (settle-restore wm)
-           (drain (wm-mailbox wm)
-                  :on-stranded (lambda ()
-                                 (call-contained "the drain's request"
-                                                 (lambda () (send-manage-dirty wm)))))
-           (leave-if-requested)
-           (reap-closed-windows wm)
-           (unless (wm-held-p wm)
-             (adopt-new-windows wm))
-           (tidy-contexts wm)
-           (reconcile-bindings wm)
-           (reconcile-cursor-themes wm)
-           (reconcile-layer-seats wm)
-           (reconcile-layer-outputs wm)
-           (reconcile-workspaces wm)
-           (act-on-presses wm)
-           (reconcile-xkb-seats wm)
-           (reap-removed-seats wm)
-           (write-carried-boxes wm)
-           (arrange wm)
-           (settle-drags wm)
-           (propose-drops wm)
-           (send-focus wm)
-           (when (wm-exit-requested wm)
-             (send-exit-session wm)))))
-    (when (re-request-stop-p (wm-stopping wm) (wm-stop-re-requested wm))
-      (setf (wm-stop-re-requested wm) t)
-      (call-contained "the stop's re-request" (lambda () (send-manage-dirty wm))))
-    (settle-keyboards wm)
-    (publish-state wm)))
+  (let ((*restore-failed* nil))
+    (unwind-protect
+        (flet ((leave-if-requested ()
+                 (when (eq (wm-stopping wm) :requested)
+                   (leave-for-stop wm))))
+          (case (wm-stopping wm)           ; as it was before this sequence
+            (:leaving
+             (river-window-manager-v1-stop (wm-manager wm))
+             (setf (wm-stopping wm) :stopped))
+            (:stopped)
+            (t                              ; NIL or :REQUESTED
+             (leave-if-requested)
+             (clear-ended-drags wm)
+             (settle-restore wm)
+             (drain (wm-mailbox wm)
+                    :on-stranded (lambda ()
+                                   (call-contained "the drain's request"
+                                                   (lambda () (send-manage-dirty wm)))))
+             (leave-if-requested)
+             (reap-closed-windows wm)
+             (unless (wm-held-p wm)
+               (adopt-new-windows wm))
+             (tidy-contexts wm)
+             (reconcile-bindings wm)
+             (reconcile-cursor-themes wm)
+             (reconcile-layer-seats wm)
+             (reconcile-layer-outputs wm)
+             (reconcile-workspaces wm)
+             (act-on-presses wm)
+             (reconcile-xkb-seats wm)
+             (reap-removed-seats wm)
+             (write-carried-boxes wm)
+             (arrange wm)
+             (settle-drags wm)
+             (propose-drops wm)
+             (send-focus wm)
+             (when (wm-exit-requested wm)
+               (send-exit-session wm)))))
+      (when (re-request-stop-p (wm-stopping wm) (wm-stop-re-requested wm))
+        (setf (wm-stop-re-requested wm) t)
+        (call-contained "the stop's re-request" (lambda () (send-manage-dirty wm))))
+      (unless *restore-failed*
+        (settle-keyboards wm)
+        (publish-state wm)))))
 
 ;;; Ending the session itself: river's own exit, which ends every client with it.
 

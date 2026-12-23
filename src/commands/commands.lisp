@@ -765,6 +765,7 @@ manage sequence. An invalid value signals here, and nothing is changed."
   ;; Validity depends on each value alone, so check it in the caller's thread.
   (apply #'style-with (make-style) changes)
   (flet ((update ()
+           (own-global '*style*)
            (setf *style* (apply #'style-with *style* changes))))
     (call-in-wm-if-running #'update)))
 

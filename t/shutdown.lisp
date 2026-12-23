@@ -118,18 +118,6 @@ finishing with it."
         (sb-thread:join-thread blocker)
         (stop)))))
 
-(defun call-in-wm-outcome (function)
-  "Call FUNCTION on the WM thread from a helper thread, bounded by a join
-timeout so a caller that is never answered fails the test instead of hanging
-the suite. Return the condition the call signalled, else :RETURNED; :HUNG if
-the caller was not answered in time."
-  (sb-thread:join-thread
-   (sb-thread:make-thread
-    (lambda ()
-      (handler-case (progn (call-in-wm function :timeout 10) :returned)
-        (error (condition) condition))))
-   :timeout 5 :default :hung))
-
 (test call-leaving-by-restart-fails-promptly
   ;; RV-047 F-2: a function that leaves the WM thread through a restart
   ;; (skip-event) neither returns nor signals; its caller must still hear.

@@ -31,13 +31,14 @@ and the display flush recorded; return the keywords recorded, oldest first."
                                        (push keyword sent)))
     (nreverse sent)))
 
-(defun call-with-running-wm (wm function)
+(defun call-with-running-wm (wm function &key may-abort)
   "Call FUNCTION with WM running without river: *WM* is WM and one thread
 stands for river and the WM thread, running one MANAGE of WM for each request
 for a sequence, under WITH-MANAGE-CONFIG's configuration and a test's root
 keymap. However FUNCTION leaves, WM's gate closes, as when RUN ends, and the
 thread ends before the stubs and *WM* are put back. A request for a sequence
-still unserved then is dropped."
+still unserved then is dropped. A thread that aborts itself, as a failed restore
+ends it, is a failure unless MAY-ABORT."
   (let ((asked (sb-thread:make-semaphore :name "orrery test manage"))
         (cursor-theme (theme-manage-runs-with wm))
         (error-output *error-output*))
@@ -68,18 +69,33 @@ still unserved then is dropped."
              (sb-thread:signal-semaphore asked)
              (let ((result (sb-thread:join-thread thread :timeout 10 :default :hung)))
                (setf (wm-thread wm) nil)
-               (cond ((eq result :hung)
+               (cond ((sb-thread:thread-alive-p thread)
                       (sb-thread:terminate-thread thread)
                       (fail "The WM thread did not end within 10 seconds."))
+                     ((and (eq result :hung) may-abort))
+                     ((eq result :hung)
+                      (fail "The WM thread aborted."))
                      (result
                       (fail "A serious condition escaped MANAGE: ~S" result)))))))
        :record (lambda (keyword)
                  (when (eq keyword :manage-dirty)
                    (sb-thread:signal-semaphore asked)))))))
 
-(defmacro with-running-wm ((wm) &body body)
-  "Run BODY with WM running as CALL-WITH-RUNNING-WM does."
-  `(call-with-running-wm ,wm (lambda () ,@body)))
+(defmacro with-running-wm ((wm &rest keys) &body body)
+  "Run BODY with WM running as CALL-WITH-RUNNING-WM does, with KEYS."
+  `(call-with-running-wm ,wm (lambda () ,@body) ,@keys))
+
+(defun call-in-wm-outcome (function)
+  "Call FUNCTION on the WM thread from a helper thread, bounded by a join
+timeout so a caller that is never answered fails the test instead of hanging
+the suite. Return the condition the call signalled, else :RETURNED; :HUNG if
+the caller was not answered in time."
+  (sb-thread:join-thread
+   (sb-thread:make-thread
+    (lambda ()
+      (handler-case (progn (call-in-wm function :timeout 10) :returned)
+        (error (condition) condition))))
+   :timeout 5 :default :hung))
 
 ;;; Holding the WM thread
 

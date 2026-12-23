@@ -89,37 +89,78 @@ only writes: no ordinary mutator, no user code, nothing sent, nothing reported."
 ;;; the WM owns (DEC-443). This is the model phase; what a unit defers to its
 ;;; commit is the effect phase, which runs after the binding of *SCOPE* is left.
 
-(declaim (ftype function check-wm-thread))
+(declaim (ftype function check-wm-thread)
+         (special *wm*))
 
 (defvar *scope* nil
   "The scope open on this thread, or NIL: the one a nested CALL-ATOMICALLY joins.")
 
 (defstruct (scope (:constructor make-scope (image)))
-  "An open scope: IMAGE, what WM-IMAGE read when it opened."
-  image)
+  "An open scope: IMAGE, what WM-IMAGE read when it opened, and GLOBALS, what
+OWN-GLOBAL recorded: a list of (SYMBOL . GLOBAL-VALUE), the newest first."
+  image
+  (globals '()))
+
+(defun own-global (symbol)
+  "Record SYMBOL's global value in the open scope, the first time the scope sees
+SYMBOL, so a rollback writes it back (DEC-445). Call it before a write to SYMBOL.
+It records the global value, not the one a dynamic binding gives, so a rollback
+never writes a config's temporary binding into the session; a symbol with no
+global value is recorded unbound, so the first registration of a name is undone
+too. With no scope open it does nothing."
+  (when *scope*
+    (unless (assoc symbol (scope-globals *scope*))
+      (push (cons symbol (handler-case (sb-ext:symbol-global-value symbol)
+                           (unbound-variable () (sb-kernel:make-unbound-marker))))
+            (scope-globals *scope*)))))
+
+(defun restore-scope (scope)
+  "Put back what SCOPE owns: RESTORE-IMAGE, then each recorded global value,
+newest record first. A recorded unbound marker, written as a global value, makes
+the symbol's global value unbound again and leaves any dynamic binding as it
+is, where MAKUNBOUND would unbind the binding. Only writes."
+  (restore-image (scope-image scope))
+  (loop for (symbol . value) in (scope-globals scope)
+        do (setf (sb-ext:symbol-global-value symbol) value)))
+
+(defvar *restore-failed* nil
+  "True once a rollback has signalled: the WM's state is not to be trusted and
+the WM thread is ending. MANAGE binds it to NIL for its own extent and its cleanup
+publishes nothing while it is set. It is stored in no slot.")
+
+(defun restore-or-end-thread (scope)
+  "RESTORE-SCOPE, contained: a restore that signals sets *RESTORE-FAILED*,
+reports once to the sink, and ends this thread as END-WM-THREAD does. River's
+init then starts a fresh orrery, which restores from the last saved state."
+  (unless (call-contained "restoring a failed unit"
+                          (lambda () (restore-scope scope) t)
+                          :kind :restore-failed)
+    (setf *restore-failed* t)
+    (sb-thread:abort-thread)))
 
 (defun call-atomically (thunk)
   "Call THUNK as one unit of the WM's owned state and return its values. If THUNK
 leaves by any non-local exit (a condition caught further out, a throw, a restart,
-an interrupt), the state is put back (RESTORE-IMAGE) before the exit goes on.
+an interrupt), the state is put back (RESTORE-SCOPE) before the exit goes on.
 Inside an open scope it only calls THUNK: scopes do not nest. A scope opens only
 on the WM thread (CHECK-WM-THREAD); a WM no thread runs, as a test builds one, is
 every thread's. The body is interruptible; the restore, and the step from the
-body's return to the commit, run with interrupts disabled."
+body's return to the commit, run with interrupts disabled. A restore that fails
+ends the thread (RESTORE-OR-END-THREAD)."
   (if *scope*
       (funcall thunk)
-      (let ((image (progn (check-wm-thread *wm*) (wm-image *wm*)))
+      (let ((scope (progn (check-wm-thread *wm*) (make-scope (wm-image *wm*))))
             (committed nil)
             (results nil))
         (sb-sys:without-interrupts
-          (let ((*scope* (make-scope image)))
+          (let ((*scope* scope))
             (unwind-protect
                  (progn
                    (setf results (sb-sys:with-local-interrupts
                                   (multiple-value-list (funcall thunk))))
                    (setf committed t))
               (unless committed
-                (restore-image image)))))
+                (restore-or-end-thread scope)))))
         (values-list results))))
 
 (defun call-unit (what thunk &rest keys)

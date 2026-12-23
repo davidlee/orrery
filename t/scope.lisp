@@ -409,3 +409,119 @@ report is reported, oldest first."
     (is (null ran) "the post waits for the drain")
     (drain box)
     (is (equal '(:ran) ran) "the post survived and ran")))
+
+;;; The owned globals: a unit that writes the style or a keymap variable and fails
+;;; leaves the global value as it was. These trials set and read the global value
+;;; itself, outside WITH-MANAGE-CONFIG, whose dynamic *STYLE* would hide a global
+;;; that was not restored.
+
+(defun attempt-unit (thunk &key fail)
+  "Run THUNK as a unit of a fresh WM that this thread runs, so the REPL API
+writes inline. With FAIL the unit then signals, and the signal is caught here."
+  (let ((*wm* (scope-fixture)))
+    (setf (wm-thread *wm*) sb-thread:*current-thread*)
+    (ignore-errors
+     (call-atomically (lambda ()
+                        (funcall thunk)
+                        (when fail (error "boom")))))))
+
+(defun keymap-names ()
+  "The keymap variables the REPL API has set."
+  orrery.session::*keymap-names*)
+
+(test a-failed-unit-puts-back-the-global-style
+  (with-saved-style
+    (setf *style* (make-style))
+    (let ((before *style*))
+      (attempt-unit (lambda () (set-style :inner-gap 9)) :fail t)
+      (is (eq before *style*) "the failed unit left the style changed")
+      (attempt-unit (lambda () (set-style :inner-gap 9)))
+      (is (= 9 (style-inner-gap *style*)) "the control: a committed unit changes it"))))
+
+(test a-failed-unit-puts-back-a-bound-key-and-the-keymap-names
+  (with-saved-values (*test-keymap* orrery.session::*keymap-names*)
+    (setf *test-keymap* (empty-keymap)
+          orrery.session::*keymap-names* '())
+    (flet ((bind-a () (bind "Super+a" 'foo :keymap '*test-keymap*)))
+      (attempt-unit #'bind-a :fail t)
+      (is (null (lookup *test-keymap* "Super+a")) "the key stayed bound")
+      (is (null (keymap-names)) "the name stayed listed")
+      (attempt-unit #'bind-a)
+      (is (eq 'foo (lookup *test-keymap* "Super+a")) "the control: a committed unit binds")
+      (is (equal '(*test-keymap*) (keymap-names))))))
+
+(test a-failed-first-registration-leaves-the-name-unbound
+  (with-saved-values (orrery.session::*keymap-names*)
+    (let ((name (make-symbol "FRESH-KEYMAP")))
+      (flet ((register () (eval (defkeymap-form name '("Super+a" foo)))))
+        (attempt-unit #'register :fail t)
+        (is (not (boundp name)) "the name was bound by a unit that failed")
+        (attempt-unit #'register)
+        (is (eq 'foo (lookup (symbol-value name) "Super+a"))
+            "the control: a committed unit registers the keymap")))))
+
+(test a-failed-unit-inside-a-config-binding-leaves-the-global-value
+  (with-saved-values (*style* *test-keymap*)
+    (setf *style* (make-style)
+          *test-keymap* (empty-keymap))
+    (let ((style *style*)
+          (keymap *test-keymap*))
+      (let ((*style* (make-style :inner-gap 3))
+            (*test-keymap* (test-keymap "Super+b" 'bar)))
+        (attempt-unit (lambda ()
+                        (set-style :inner-gap 9)
+                        (bind "Super+a" 'foo :keymap '*test-keymap*))
+                      :fail t))
+      (is (eq style *style*) "the global style was written")
+      (is (eq keymap *test-keymap*) "the global keymap was written")
+      (is (null (lookup *test-keymap* "Super+a")))
+      (is (null (lookup *test-keymap* "Super+b"))))))
+
+;;; A restore that fails ends the WM thread, and nothing is published from the
+;;; state it left.
+
+(defun failed-unit-trial (&key fail-restore)
+  "Run, on the WM thread of a running WM, a unit that renames the first context
+and fails; with FAIL-RESTORE the restore signals too. Answer (values the caller's
+outcome, the (KIND WHAT CONDITION-TYPE) of each report, the publishes the WM's
+subscriber saw). The thread is joined."
+  (with-manage-config
+    (multiple-value-bind (wm a b calls) (saved-wm)
+      (declare (ignore a b))
+      (let ((reports '())
+            (outcome nil))
+        ;; the WM thread sees only the global sink
+        (with-saved-values (*report-contained*)
+          (setf *report-contained* (lambda (kind what condition frames)
+                                     (declare (ignore frames))
+                                     (push (list kind what (type-of condition)) reports)))
+          (with-running-wm (wm :may-abort fail-restore)
+            (flet ((fail-the-unit ()
+                     (setf outcome
+                           (call-in-wm-outcome
+                            (lambda ()
+                              (call-atomically
+                               (lambda ()
+                                 (name-context wm (current-context wm) "renamed")
+                                 (error "boom"))))))))
+              (if fail-restore
+                  (is-fault-sound
+                   (with-fault ('restore-image :at :before
+                                               :witness (lambda () (first (context-names wm))))
+                     (fail-the-unit)))
+                  (fail-the-unit)))))
+        (values outcome (reverse reports) (call-count calls))))))
+
+(test a-restore-that-signals-ends-the-wm-thread-and-publishes-nothing
+  (multiple-value-bind (outcome reports published) (failed-unit-trial :fail-restore t)
+    (is (typep outcome 'call-unwound) "the waiting caller got ~S" outcome)
+    (is (equal '((:restore-failed "restoring a failed unit" injected-fault)) reports)
+        "reported ~S" reports)
+    (is (zerop published) "a subscriber saw the state the failed restore left")))
+
+(test a-restore-that-works-leaves-the-wm-thread-running-and-publishes
+  (multiple-value-bind (outcome reports published) (failed-unit-trial)
+    (is (typep outcome 'simple-error) "the caller got ~S" outcome)
+    (is (equal '((:contained "a call into the WM thread" simple-error)) reports)
+        "reported ~S" reports)
+    (is (= 1 published) "the sequence did not publish")))
