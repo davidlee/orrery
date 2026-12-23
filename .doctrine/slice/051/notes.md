@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · reconciled (REV-056 done), closing · fea3e818 (not promoted)
+fresh-as-of: 2026-12-24 · closed (done); IMP-099, ISS-009, IMP-040 resolved · fea3e818 (not promoted)
 
 ### Produced
 - Design, plan and reviews: DEC-441..450 (accepted at reconcile); ADR-006; RV-289, RV-293, RV-294; commitment-ledger C-01..C-304; IMP-227 backlogged.
