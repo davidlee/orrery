@@ -1,0 +1,127 @@
+# Implementation plan for SL-050 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-050"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Authored order is execution order. Ids are immutable; edits append.
+# Picker paths below are under contrib/noctalia/picker/ unless absolute.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Row contract and the scale check"
+objective = "The source row contract exists as pure code, a bare rows kind lists a real source, and the complete reply and query callbacks are timed at file scale against noctalia's 25 ms budget before anything else is built (design sec-3 lib/rows.luau, sec-4; DEC-435)."
+entrance_criteria = [
+  { id = "EN-1", text = "Design locked (run dr-01a2a220, rev 57). pick.luau's kinds table, fetch wrapper and DEFAULTS, lib/rows.luau and noctalia's runAsync result fields (stdoutTruncated, timedOut) are as design sec-3 and sec-4 cite them; if they have moved, reconcile the design first." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Rows.sourceItems(stdout, decode) reads raw output with the decoder passed in: output whose first non-space character is not [, or that does not decode, is a problem carrying the decode error; [] is an empty list; elements are read by index up to the largest index present, so an interior null is an inactive bad row, and a trailing null or an all-null list is dropped. A row whose id is missing, not a string, empty, holds NUL or repeats an earlier id is kept inactive and tagged bad id or duplicate id. Other fields are ignored." },
+  { id = "EX-2", text = "Rows.sourceRow(item) renders id, title (default id), subtitle, mark, tag and inactive as design sec-1's row table says; Rows.sourceText(item) is match, else title, subtitle and tag." },
+  { id = "EX-3", text = "Rows.reply(result, decode) turns a host result into items or a problem: a start failure, a non-zero exit, stdoutTruncated or timedOut is a problem before any decode, naming the cause and the byte count (a start failure reads could not start: ARGV); otherwise it is Rows.sourceItems. A decodable prefix marked stdoutTruncated is still a problem (RV-288 F-9)." },
+  { id = "EX-4", text = "pick.luau has a rows entry in DEFAULTS (prompt Pick) and in kinds whose load, text and row come from Rows; a request naming kind rows, a source and an action lists the source's rows and ranks them as other kinds do, drawing at most MAX_ROWS (80). Enter may do nothing yet. The existing kinds are unchanged." },
+  { id = "EX-5", text = "The scale result is recorded in the slice notes: the complete reply callback on open and after a reload, and the complete query callback for a broad and a narrow query, over a source of about 3,800 file rows (this repo with hidden files), each against 25 ms. If any is over budget, the phase stops and /consult reopens the design with the user, with sec-4's candidates. The timing instrumentation is removed before the phase ends." },
+  { id = "EX-6", text = "just gate green (unit, Luau tests, zero-warning lint)." },
+]
+verification = [
+  { id = "VT-1", expects = "rows_test: {} , null, text not starting with [ and text that does not decode are problems; [] is empty; [null, row] keeps the row and a bad row; [row, null] gives one row; bad, empty, non-string, NUL-holding and duplicate ids give inactive tagged rows; title and match defaults; other fields ignored.", test_file = "contrib/noctalia/picker/test/rows_test.luau", keywords = ["source-rows-", "sourceItems", "sourceRow", "sourceText", "duplicate id", "bad id"], waived = false },
+  { id = "VT-2", expects = "rows_test: Rows.reply fails a start failure, a non-zero exit, a timedOut result, and a stdoutTruncated result whose text decodes, applying no rows; a valid result of exactly the cap with stdoutTruncated false gives its rows. Negative control: the test is seen failing against a Rows.reply that checks only decode success (RV-288 F-9).", test_file = "contrib/noctalia/picker/test/rows_test.luau", keywords = ["Rows.reply", "stdoutTruncated", "timedOut"], waived = false },
+  { id = "VA-1", expects = "The scale check (EX-5), first in a private headless noctalia session on this machine (memory mem.pattern.noctalia.private-headless-session), then once in the user's session with the user opening the panel; timings read from the plugin's log. Results and verdict in notes.md." },
+  { id = "VA-2", expects = "Read pick.luau: the existing kinds' load, keys and render paths are untouched; the timing instrumentation is gone (EX-4, EX-5)." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Request fields and flag chords"
+objective = "Request.merge accepts and checks the rows kind's actions, flags and refresh, checks every argv of every kind, and the panels capture the two flag chords (design sec-1, sec-3 lib/request.luau; DEC-436, DEC-437, DEC-438)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete and gate green (the rows DEFAULTS entry exists)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Request.merge(decoded, defaults, flagChords): every argv field (source, action, actions, delete, and existing kinds' argvs) is a non-empty array of strings with a non-empty first element and no NUL in any element; a bad one refuses the request with a problem naming the field." },
+  { id = "EX-2", text = "flags is an array of {key, arg, label, on?} with non-empty strings, arg NUL-free, each key in flagChords and no key twice; refresh is an integer >= 1. A bad field refuses the request naming it. The existing kinds' merges are otherwise unchanged." },
+  { id = "EX-3", text = "plugin.toml adds ctrl+h and ctrl+a to both panels' capture_keys. pick.luau passes the flag chords (ctrl+h, ctrl+a) to Request.merge; no chord the kind already uses is admitted." },
+  { id = "EX-4", text = "just gate green." },
+]
+verification = [
+  { id = "VT-1", expects = "request_test: a rows request merges with actions, flags and refresh. Refused, each naming the field: bad actions; an empty argv, an empty executable, a NUL in any argv; flags with missing parts, a NUL in arg, a key twice, a key outside the flag chords including a captured but reserved chord (enter); refresh zero, fractional or not a number. Existing kinds' merges unchanged.", test_file = "contrib/noctalia/picker/test/request_test.luau", keywords = ["flagChords", "refresh", "flags", "actions", "ctrl+h", "enter"], waived = false },
+  { id = "VA-1", expects = "Read plugin.toml: both panels' capture_keys carry ctrl+h and ctrl+a and nothing else new (EX-3)." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The rows flow"
+objective = "lib/flow.luau holds the rows kind's modes, tickets and effects as a pure state machine, with every transition of the modes diagram and every race of sec-3 a literal-event test (design sec-2, sec-3 lib/flow.luau; DEC-434, DEC-436, DEC-438, DEC-440)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete and gate green: Request yields actions, flags and refresh, and Rows.reply yields items or a problem." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "lib/flow.luau requires nothing. Flow.open(request) and Flow.step(state, event) each return the new state and a list of effects. Events: key (chord, repeated, the selected item or none), query (text), reply (slot, ticket, items or problem), done (slot, ticket, ok), tick, close. Effects: fetch (slot, ticket, argv), run (slot, ticket or none, argv), close, notify (text), seed (query text), select (id). Argvs: a rows fetch is source plus the arg of each flag that is on, in flags order; an actions fetch is actions plus the row id; the run is action plus the row id, plus the action id when actions is set; Delete runs delete plus the row id. A flag toggle or a refresh reruns the request's own argvs, so the project captured at open cannot change." },
+  { id = "EX-2", text = "Modes and keys follow design sec-2's diagram and Keys paragraph: list, actions, busy (Enter's lookup), deleting, finished; Enter, Tab and Delete need an active selected item and otherwise do nothing; flags toggle and fetch also on an empty list; in the action list the query filters the actions, Enter runs the selected active action, Tab or Shift+Tab return (also from an empty list), and flags and Delete do nothing; while busy, deleting or finished every key, query and click event is ignored; a repeated key never toggles a flag or repeats Enter, Tab or Delete; every chord is consumed." },
+  { id = "EX-3", text = "Tickets: every fetch and every Delete run carries a fresh ticket per panel life; a reply or done applies only if its slot expects its ticket (the panel drops replies from before a reopen by its opens counter; Flow.open starts a fresh state); a fetch or a Delete that cannot start arrives as a failed reply or done, so busy and deleting always end, with the problem could not start: ARGV; a rows reply during the action list is stored and shows on return; Delete's rows fetch follows its done; flags and ticks are ignored while it runs; close invalidates every ticket and the flow issues an action's close once; committing an action moves to finished at once." },
+  { id = "EX-4", text = "Refresh: a tick fetches rows only in the list with no rows fetch out and nothing busy; return from the action list with refresh set fetches at once; a successful reply clears the last problem, and rows equal to those shown change nothing else; the query and the flags are kept, and the selection by id, else by position, clamped; a failed refresh keeps the rows and shows the problem." },
+  { id = "EX-5", text = "Query: Flow owns the rows query and, while the action list is shown, the saved list query and selected id; going back and leaving busy emit seed with the saved query. Flow.view(state) gives the mode, the hint line with the flags that are on marked, whether input and clicks are enabled (not while busy, deleting or finished), and the problem line." },
+  { id = "EX-6", text = "just gate green." },
+]
+verification = [
+  { id = "VT-1", expects = "flow_test, transitions and keys: each edge of the sec-2 modes diagram; Enter with an empty, inactive-first or failed actions reply returns to the list with a notice; a second Enter after commit runs nothing; a flag on an empty list fetches; Tab back from an empty action list; Delete in the action list does nothing; Enter, Tab and Delete with no selection, with an inactive selection, and with a query matching only an inactive duplicate do nothing; a repeated key never toggles a flag; keys, queries and clicks while busy or finished emit nothing; each effect's argv (flags on appended in order, row id, action id) is as EX-1 says; a refresh keeps query and flags; in the action list a query filters actions and Enter runs the selected one.", test_file = "contrib/noctalia/picker/test/flow_test.luau", keywords = ["Flow.open", "Flow.step", "repeated", "inactive duplicate", "empty action list", "argv", "busy"], waived = false },
+  { id = "VT-2", expects = "flow_test, races: A then B then A flag toggles apply only the last reply; Tab, back, Tab applies only the second actions reply; a refresh reply after a flag toggle is dropped; a rows reply during the action list shows on return; Enter then close in both orders (a reply processed before close runs its action; after close nothing runs); a slow Delete with a tick and a flag in between; close and reopen before a Delete is done; a fetch or a Delete that cannot start ends busy with a could not start problem.", test_file = "contrib/noctalia/picker/test/flow_test.luau", keywords = ["ticket", "close", "cannot start", "slow Delete"], waived = false },
+  { id = "VT-3", expects = "flow_test, refresh, truncation and view: a tick fetches only in the list with nothing out or busy; return from the action list with refresh set fetches at once; an identical successful reply after a failure clears the problem; a stdoutTruncated or timedOut host result passed through Rows.reply into a rows reply applies no rows, even when its text decodes (RV-288 F-9); the saved query is reseeded on return; Flow.view disables input and clicks while busy and finished, and marks the flags that are on.", test_file = "contrib/noctalia/picker/test/flow_test.luau", keywords = ["tick", "Rows.reply", "stdoutTruncated", "Flow.view", "seed"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "The panel"
+objective = "pick.luau drives the rows kind through Flow: one input dispatcher, one effect runner, tagged fetches, second ticks, list growth and query reseed; the wiring and the limits are shown in a real panel (design sec-2, sec-3 In pick.luau, sec-4 Defined behaviour; DEC-434 to DEC-440)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete and gate green: Flow.open, Flow.step and Flow.view exist and pass." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "For the rows kind, onKey, the row onClick and the input onChange call one dispatcher that passes the chord, the repeat flag and the selected item (or none) to Flow.step and consumes every event; nothing falls through to other kinds' defaults. Up, down, Ctrl+P and Ctrl+N move over active rows except while busy or finished. onClose feeds close." },
+  { id = "EX-2", text = "One effect runner: fetch through the fetch wrapper, extended to report a start failure (runAsync returning false), stdoutTruncated and timedOut via Rows.reply, and to tag replies with slot and ticket; run through runAll, reporting done for a ticketed run; close through panel.close(); notify; seed gives the input a fresh key from the inputs counter; select. The rows kind appends item.id raw; Destinations.designator stays with the orrery kinds." },
+  { id = "EX-3", text = "With refresh, onOpen calls panel.setWantsSecondTicks(true) and noctalia.setUpdateInterval(refresh * 1000), else turns second ticks off; ticks feed tick. While busy, deleting or finished the input renders enabled = false and rows have no onClick. listPx grows when a rows reply grows the list and never shrinks while open." },
+  { id = "EX-4", text = "The existing window, context, send, embed and tree kinds behave as before." },
+  { id = "EX-5", text = "just gate green." },
+  { id = "EX-6", text = "In a real panel the wiring and races hold as PHASE-04/VA-1 lists them, and a scratch build that bypasses the dispatcher is seen to fail them (RV-288 F-11). A list that opens empty grows when rows arrive; with refresh the list updates while open and polling stops on close." },
+  { id = "EX-7", text = "A real source just under 1 MiB lists; one over it shows the truncation problem and no rows (RV-288 F-9; design sec-6 feasibility row, placed here by F-9's constraint)." },
+]
+verification = [
+  { id = "VA-1", expects = "Wiring and races in a private headless noctalia session (keys by wtype), with a fake source and actions that sleep before replying and a harmless action that appends to a file: Tab and back from an empty action list restores a non-empty query and selection; typing and clicking during a slow Enter change nothing and the query is restored; slow Enter then Escape runs no action when the reply comes after onClose; a flag or tick reply never changes the action rows shown; Delete does nothing in the action list; ticks stop on close and a late reply does not restart polling; a source that first prints [] and then rows (through refresh) grows the list; a refresh source changes a row while open. Negative control: in a scratch build where the rows kind's onKey bypasses the dispatcher while a fetch is out, slow Enter then Escape is seen to run the action (RV-288 F-11). Observations in notes.md." },
+  { id = "VA-2", expects = "Limits in the same session: a real source just under 1 MiB lists; one over it shows the truncation problem naming the byte count and no rows (RV-288 F-9; design sec-6 feasibility row)." },
+  { id = "VA-3", expects = "Read pick.luau: one dispatcher and one effect runner for the rows kind; no rows-kind decision outside Flow; the orrery kinds' paths unchanged (EX-1, EX-2, EX-4)." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Docs, config migration and close-out"
+objective = "The README documents the rows kind, the two config prototypes move onto it, the user checks the panel by hand, and the slice ends with the gate and the default-perturbation run green (design sec-5, sec-6, sec-7; PRD-003, POL-002)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete and gate green." },
+  { id = "EN-2", text = "The user has promoted a build carrying PHASE-04 (just promote is the user's), so the config switch matches the running plugin (memory: config must match the promoted build)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "contrib/noctalia/README.md documents the rows kind: its request fields and defaults, the row contract (including that a trailing null cannot be seen and is dropped), the keys, that sources running programs are commands, never a defquery (DEC-439), the accepted close residue and its reopen form (DEC-440), and a config example." },
+  { id = "EX-2", text = "Config (unshipped, no tests, PRD-003): ~/.config/orrery/bin/project-files and bin/zmx-rows exist as design sec-5 says; find-project-file, file-actions, act-on-file, pick-zmx-session, zmx-actions and go-to-zmx-session in projects.lisp open and act through the rows kind, with requests built as Lisp objects and stringified by jzon, passed as one shell-quoted token; each opener leaves the keymap first and uses absolute script paths from the config directory; find-project-file with no project root notifies No project root for this context and opens nothing; Super+a Shift+z retires in bindings.lisp; the noctalia dmenu steps and *project-hidden-directories* are gone. Each reach into orrery internals is named as a gap." },
+  { id = "EX-3", text = "just gate green and just perturb green (POL-002), in a fresh nix develop." },
+  { id = "EX-4", text = "The user's hand checks pass: the happy path with the migrated config, and the wiring and races (design sec-6; RV-288 F-11)." },
+  { id = "EX-5", text = "No shipped Lisp changes: the slice's diff touches nothing under src/ or t/ (design sec-6)." },
+]
+verification = [
+  { id = "VH-1", expects = "Happy path in the user's session, migrated config: the file picker lists, Ctrl+H shows hidden files, Tab shows actions, Enter opens in Emacs, the relative copy uses the captured root; the zmx picker shows marks, refreshes as a state changes, Ctrl+A widens to all, Enter focuses or attaches; with no project the file finder notifies and the zmx picker lists all; a project whose root or name has a space and an apostrophe; mark shown as lead glyph and as badge, for the user's pick; the existing kinds work as before." },
+  { id = "VH-2", expects = "Wiring and races by hand, as PHASE-04/VA-1 lists them, with the same fake source and harmless action (RV-288 F-11; design sec-6, DEC-388's VH lane)." },
+  { id = "VA-1", expects = "Read the README section against design sec-1 to sec-4 and DEC-434 to DEC-440 (EX-1)." },
+  { id = "VA-2", expects = "jj diff over the slice's commits shows no path under src/ or t/ (EX-5); read the config against design sec-5 (EX-2)." },
+]

@@ -1,0 +1,1149 @@
+# Commitment ledger for SL-050 (design run dr-01a2a220, rev 57). Authored by extraction;
+# quotes are verbatim from design.md or, for review rows, the whole current response.
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "90f1de3c3a7b"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "7bd11a5d1c94"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "9f5481e8fbdf"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "1f48e690b351"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "e9f265199dfe"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "9f4d0bfa578c"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "ddb6b89e33a7"
+
+# ---------------------------------------------------------------- sec-1
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+The picker (`contrib/noctalia/picker`) gains one generic kind, `rows`, beside `window`, `context`, `send`, `embed` and `tree`.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "kinds table and DEFAULTS gain a rows entry; existing kinds unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+`rows` has defaults for `prompt` ("Pick") and nothing else, so a rows request names at least `source` and `action`.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "DEFAULTS rows entry is prompt Pick only; the request names source and action."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "implicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+A request still needs only its kind plus overrides (DEC-382)'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-4"]
+how = "a bare rows request lists a real source (P01); existing kinds behave as before (P04)."
+verdict = "proportionate"
+note = "Implicit: the Request.merge contract for existing kinds stays; P02/EX-2 also keeps their merges unchanged."
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `source` | argv | prints a JSON array of rows; run with the args of the flags that are on appended | DEC-435, DEC-437 |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "Rows fetch argv is source plus the arg of each flag on, in flags order (EX-1)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `action` | argv | run with the row id, and the action id when `actions` is set | DEC-436 |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-2"]
+how = "run argv is action plus row id plus action id when actions is set (EX-1); item.id appended raw (P04/EX-2)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `actions` | argv, optional | run with the row id appended; prints action rows | DEC-436 |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-2"]
+how = "actions fetch is actions plus the row id (EX-1); id appended raw (P04/EX-2)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `delete` | argv, optional | run with the row id on Delete; the panel stays open and lists again | DEC-436 |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "Delete runs a ticketed run effect, then fetches rows after done; the flow stays open."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `flags` | array, optional | `{key, arg, label, on?}`; `key` is one of the flag chords, `ctrl+h` or `ctrl+a`, never a chord the kind already uses | DEC-437 |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "flags validated against flagChords; pick.luau passes ctrl+h, ctrl+a; no admitted chord the kind uses."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `refresh` | integer seconds ≥ 1, optional | reruns the source while the list is shown | DEC-438 |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-04/EX-3", "PHASE-03/EX-4"]
+how = "validated integer >= 1; ticks rerun rows fetch only in the list."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `id` | yes: a non-empty string, unique in its list | nothing; it is the value handed to argvs, raw, and the selection is kept by it |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-2", "PHASE-03/EX-4"]
+how = "id checks in Rows.sourceItems; appended raw; selection kept by id on refresh."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `title` | no (default `id`) | title |
+| `subtitle` | no | subtitle (a two-line row) |
+| `mark` | no | lead glyph (the hand check also shows it as a badge; the user picks) |
+| `tag` | no | right-hand tag |
+| `match` | no (default title, subtitle and tag) | nothing; the text the query matches |
+| `inactive` | no | inactive row |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "Rows.sourceRow and Rows.sourceText render and match as the table says; badge pick is P05/VH-1."
+verdict = "proportionate"
+note = "The mark-as-badge half is a hand check only (C-83)."
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+Other fields are ignored.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "stated in EX-1; VT-1 covers it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+Every argv field must be a command noctalia can start: a non-empty array of strings whose first element is non-empty, with no NUL in any element (`luau_host.cpp:179-205`).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "Request.merge checks every argv field."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+A flag's `arg` and a row's `id` are non-empty and NUL-free, since each is appended to an argv. A request that breaks this is refused with a problem naming the field; a row that breaks it is shown inactive.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-01/EX-1"]
+how = "flag arg checked in Request.merge (refuse, name field); bad row id kept inactive in Rows.sourceItems."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+A source that runs programs or reads many files is a command, never a `defquery`, because query bodies run on the WM thread (DEC-439).'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "README states the rule; migrated sources are config scripts."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+The opener writes what it read (the project root, the scope) into the argvs, so a flag toggle or a refresh reruns the same argv and the project cannot change while the panel is open.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-05/EX-2"]
+how = "EX-1 says a toggle or refresh reruns the request argvs; P05/EX-2 covers the opener side."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------- sec-2
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+The rows kind has two modes, the list and the action list, and two busy states: one while Enter's lookup is out, one while a Delete runs (DEC-434, DEC-436, DEC-440). A finished state ends the flow when an action has been committed.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "modes list, actions, busy, deleting, finished."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+    [*] --> List: open (fetch rows)
+    List --> List: flag key (fetch rows, supersedes) / tick (fetch rows unless one is out)
+    List --> Actions: Tab on an active row (save query and selection; fetch actions for its id)
+    Actions --> List: Tab or Shift+Tab (drop the actions ticket; reseed the saved query; show stored rows; fetch rows if refresh is set)
+    List --> Busy: Enter on an active row, actions set (fetch actions for its id)
+    Busy --> Finished: reply, first action active (run action, close)
+    Busy --> List: reply empty, inactive first or failed (notify)
+    List --> Deleting: Delete on an active row, delete set (run delete)
+    Deleting --> List: delete done (fetch rows)
+    List --> Finished: Enter on an active row, no actions (run action, close)
+    Actions --> Finished: Enter on an active action (run action, close)
+    List --> [*]: close
+    Actions --> [*]: close
+    Busy --> [*]: close (pending lookup dropped)
+    Deleting --> [*]: close'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "EX-2 follows the diagram; VT-1 tests each edge."
+verdict = "proportionate"
+note = "EX-2 cites the diagram rather than restating edges; the proof is VT-1 'each edge'."
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+In the rows kind every captured chord and every row click goes to one dispatcher before the existing selection moves, kind handlers and defaults (`pick.luau:778-806`, `:540-543`).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "onKey, onClick and onChange call one dispatcher."
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+The dispatcher consumes every chord, including chords that do nothing in the current state and chords pressed with no row selected; nothing falls through to the other kinds' defaults.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-1"]
+how = "every chord is consumed (P03/EX-2); dispatcher consumes every event (P04/EX-1)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Up, down, Ctrl+P and Ctrl+N move the selection over active rows, as today, except while busy or finished.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "stated in EX-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+On the list: Enter runs the first action, or `action` alone when there is no `actions`; Tab opens the action list; Delete runs `delete`; a flag's chord toggles it.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "keys follow the Keys paragraph and diagram."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+These work on an empty list too where they need no row: a flag toggle and a refresh still fetch.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "flags toggle and fetch on an empty list; a tick fetches in the list."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Enter, Tab and Delete need an active selected row and otherwise do nothing; the dispatcher passes the selected item, or none, never an id alone, so an inactive duplicate never stands for the active row with its id.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-1", "PHASE-04/EX-1"]
+how = "key event carries the selected item or none; Flow ignores keys without an active item; dispatcher passes the item."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+In the action list: the query filters actions; Enter runs the selected active action; Tab or Shift+Tab goes back, also from an empty action list; flags and Delete do nothing.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 names query filter, Enter on the selected action, Tab/Shift+Tab, flags and Delete."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A repeated key event (plugin API 57's third `onKey` argument) never toggles a flag and never repeats Enter, Tab or Delete.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-1"]
+how = "stated in P03/EX-2; dispatcher passes the repeat flag (P04/EX-1)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+`plugin.toml` gains `ctrl+h` and `ctrl+a` in both panels (DEC-437); flags may use only those.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "capture_keys of both panels; flagChords restrict flags."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+While busy (Enter's lookup, or a Delete) and once finished, the panel renders the input with `enabled = false` and rows without `onClick` (`declarative-ui.mdx:69`), and the dispatcher ignores every chord and any input or click callback still queued.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-04/EX-3"]
+how = "EX-2 ignores key, query and click events in busy/deleting/finished; EX-5 and P04/EX-3 render disabled."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Leaving busy for the list reseeds the input with the list's query, so text the host took in meanwhile is discarded.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-2"]
+how = "leaving busy emits seed with the saved query; runner gives the input a fresh key."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Committing an action moves the flow to finished at once, so a second Enter, or a click queued before the host closes, cannot run a second action.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "committing moves to finished at once."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Every fetch, and every Delete run, is issued with a fresh ticket, a counter unique for the life of the panel; the state records the ticket each slot expects: `rows`, `actions`, `default`, `delete`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "fresh ticket per panel life; slot expects its ticket."
+verdict = "proportionate"
+note = "The slot named `default` is not defined elsewhere in the design."
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A reply applies only if its ticket is the one its slot expects and the panel has not been reopened (`opens`).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 names the opens counter and fresh state on reopen."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+So a flag toggle A, then B, then A again issues three rows tickets and only the last applies; Tab, back, Tab on one row issues two actions tickets and only the second applies; a refresh reply after a flag toggle is dropped.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "supersession by ticket; proved by VT-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A rows reply that arrives while the action list is shown is stored, not rendered, and shows on return.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "stated in EX-3."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Delete's rows fetch is issued only after its run reports done, so it sees the list after the deletion; flags and ticks are ignored while it runs.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "stated in EX-3."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+`onClose` is a flow event: it invalidates every ticket and marks the flow closed, and `opens` drops replies after a reopen.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-1"]
+how = "close invalidates tickets (P03/EX-3); opens drops replies after reopen (EX-3); onClose feeds close (P04/EX-1)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+an action runs only if its reply was processed before `onClose`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "close invalidates tickets; VT-2 tests both orders."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+That residue is accepted and documented in the README, with its rarer form: if the user reopens the panel before the script reaches `onClose`, that action's close also closes the new panel (`plugin_panel.cpp:399-402`).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "README documents the accepted close residue and its reopen form (DEC-440)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+The flow issues an action's close once.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "stated in EX-3."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+The wrapper turns that into an immediate failure for the ticket: a failed `reply` for a fetch, a failed `done` for a ticketed run such as Delete, so a busy state always ends. The problem line says "could not start: ARGV".'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-2", "PHASE-01/EX-3"]
+how = "EX-3: cannot-start arrives as failed reply/done with a could-not-start problem; runner reports it (P04/EX-2); Rows.reply names it (P01/EX-3)."
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+When the request has `refresh`, `onOpen` calls `panel.setWantsSecondTicks(true)` and `noctalia.setUpdateInterval(refresh * 1000)`; otherwise it turns second ticks off (DEC-438).'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "EX-3 states the calls; EX-6 and VA-1 exercise polling updates and stop on close."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A tick fetches rows only in the list, with no rows fetch out and nothing busy. Returning from the action list fetches at once, then ticks resume (DEC-438).'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "stated in EX-4."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A successful reply clears any problem the last failure showed; if its rows equal those shown, nothing else changes.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "stated in EX-4."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A refresh keeps the query, the flags and the selection by id; if the id is gone, the selection keeps its position, clamped.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 keeps query, flags and selection by id else position."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A failed refresh keeps the rows and shows the problem; the next tick retries.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "stated in EX-4."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Going back, or leaving busy, gives the input a fresh key seeded with the saved query, using the existing `inputs` counter'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-2"]
+how = "Flow emits seed with the saved query; the runner uses the inputs counter."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------- sec-3
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+decisions live in leaf `lib/*.luau` modules that require nothing and are tested under `luau`; `pick.luau` keeps the panel, keys, fetching and rendering, checked by hand.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1"]
+how = "flow.luau requires nothing; pick.luau keeps panel wiring; VA-3 checks no decision outside Flow."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Request.merge(decoded, defaults, flagChords)`: every argv is a non-empty string array with a non-empty first element and no NUL; `flags` is an array of `{key, arg, label, on?}` with non-empty strings, `arg` NUL-free, each `key` in `flagChords` and no key twice; `refresh` an integer ≥ 1. A bad field refuses the request with a problem naming it, as today. Existing kinds' argvs get the same check.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "EX-1 argv check incl. existing kinds; EX-2 flags and refresh; EX-3 flagChords passed."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Rows.sourceItems(stdout, decode)` takes the raw output and the decoder (noctalia's, passed in). Output whose first non-space character is not `[` is a problem;'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "stated in EX-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+Elements are read by index up to the largest index present, so a `null` between rows is a hole kept as an inactive "bad row". A `null` after the last row, or a list of only `null`s, cannot be seen after decoding and is dropped;'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "stated in EX-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+the README says so.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "README notes a trailing null is dropped."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+A row whose `id` is missing, not a string, empty, holds NUL, or was already seen is kept but made inactive, tagged "bad id" or "duplicate id".'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "stated in EX-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Rows.sourceRow(item)` maps the contract to the render fields; `Rows.sourceText(item)` is `match` or title, subtitle and tag.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "stated in EX-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Flow.open(request)` and `Flow.step(state, event)` each return the new state and a list of effects. Events: `key` (chord, repeated, the selected item or none), `query` (text), `reply` (slot, ticket, ok value or problem), `done` (slot, ticket, ok), `tick`, `close`. Effects: `fetch` (slot, ticket, argv), `run` (slot, ticket or none, argv), `close`, `notify` (text), `seed` (query text), `select` (id).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "event and effect sets in EX-1."
+verdict = "proportionate"
+note = "EX-1 words reply as (slot, ticket, items or problem): consistent with 'ok value'."
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Flow.view(state)` says what to render: the mode, the hint line with flags marked when on, whether input and clicks are enabled, the problem line.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "stated in EX-5."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Flow` owns the rows kind's query, the saved list query and selected id while the action list is shown, the flags, the tickets and the mode. It holds no time and no noctalia calls,'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-1"]
+how = "EX-5 query ownership; EX-1 requires nothing."
+verdict = "proportionate"
+note = "Flags, tickets and mode ownership are implied by EX-2/EX-3."
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+so each race in sec-2 is a test that feeds literal events: A→B→A toggles, Tab/back/Tab, a refresh reply after a flag toggle, a rows reply while the action list is shown, Enter then `close`, a slow Delete with a tick and a flag in between, `close` and reopen before a Delete is done, a fetch that cannot start, an identical successful reply after a failure, and a query matching only an inactive duplicate.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "VT-1/VT-2/VT-3 feed literal events for each race."
+verdict = "proportionate"
+note = "The 'fetch that cannot start' race has a test (VT-2) but no exit criterion states the behaviour (see C-40)."
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Flow` does not rank: the panel ranks over `Rows.sourceText` as today (`pick.luau:399-421`) and passes the selected item with each key; selection moves stay in the panel.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-1"]
+how = "panel ranks over Rows.sourceText (P01/EX-4); panel passes the selected item (P04/EX-1)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+In `pick.luau`, the rows entry of `kinds` supplies `text`, `row` and `load` from `Rows`.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "stated in EX-4."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+For the rows kind, `onKey`, the row `onClick` and the input's `onChange` call one dispatcher that feeds `Flow.step` and consumes the event (sec-2), and `onClose` feeds `close`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "stated in EX-1."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+One effect runner carries effects out: `fetch` through the existing `fetch` wrapper, extended to report start failures, `stdoutTruncated` and `timedOut`, and to tag replies with slot and ticket; `run` through `runAll`, reporting `done` for a ticketed run; `close` through `panel.close()`.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "stated in EX-2."
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+The rows kind appends `item.id` raw; `Destinations.designator` stays with the orrery kinds.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "stated in EX-2; orrery kinds unchanged."
+verdict = "proportionate"
+note = "Includes the implicit promise that existing kinds keep Destinations.designator."
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+The list height (`listPx`, fixed when the first reply arrives) is recomputed when a rows reply grows the list, so a list that opens empty can grow; it never shrinks while open, so the panel does not jump.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "EX-6 and VA-1 open empty then grow."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------- sec-4
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+The host charges each whole callback (`script_runtime.cpp:50-61`), so what must fit is the callback, not a stage of it: the reply callback decodes, builds items, compares with the rows shown, keeps the selection, ranks and renders up to 80 rows; the query callback ranks and renders.
+
+The first phase measures this in the user's session before the rest is built: a throwaway rows source at real scale, timing the complete reply callback on open and after a reload, and the complete query callback with broad and narrow matches, against the 25 ms budget.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "scale result recorded in notes; VA-1 runs it in a headless session then the user's."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+If either is over budget, the design reopens with the user (`/consult`), with these candidates: a source that caps its own rows, leaner rows (no `title` when it equals `id`), or ranking that narrows from the previous result while the query grows.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "phase stops and /consult reopens the design with sec-4's candidates."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+Either makes the reply a failure before any rows apply, since a cut stream can still decode as a valid prefix. The problem line names the cause and the byte count.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "Rows.reply: stdoutTruncated or timedOut is a problem before decode, naming cause and byte count."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+A reply that does not decode, or whose output does not start with `[` (sec-3), is a failure with the decode problem.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "EX-1 names the decode error problem; VT-1 covers non-decoding text."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+The rows kind draws at most `MAX_ROWS` (80) rows, as every kind does.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 states MAX_ROWS (80)."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------- sec-5 (config, unshipped)
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+The two prototypes in `~/.config/orrery/projects.lisp` move onto the rows kind. This is config: no tests, no governance (PRD-003). Its reaches are stated as gaps.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "stated in EX-2."
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = "Config, unshipped; proved by VH-1 only."
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+Each opener leaves the keymap first (`leave-keymap`, as today), builds the request as a Lisp object with vector argvs and serialises it with `com.inuoe.jzon:stringify` (a library orrery already loads; `project-registry.lisp:54-75` has the precedent), and spawns `noctalia msg panel-open orrery/picker:pick` with the JSON as one shell token (`shell-quote`). Script paths are absolute, from the config directory.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 adds leave-keymap and absolute script paths."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`bin/project-files ROOT [hidden]` (config script): `fd --type f` from ROOT (`--hidden --exclude .git` with `hidden`), printed as rows `{id: absolute path, title: path relative to ROOT}`. It replaces `*project-hidden-directories*`.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "script exists as sec-5 says; *project-hidden-directories* gone."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`find-project-file` reads the root on the WM thread. With no project root it notifies "No project root for this context" and opens nothing, as today.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 adds the no-root notify path."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`file-actions FILE` (`defquery`, pure): action rows from `*file-actions*`, chosen by the file's extension; the first is the default.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "file-actions named in EX-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`act-on-file ROOT FILE ACTION` runs the action. ROOT comes from the request, so "Copy relative path" uses the root captured at open (DEC-439).'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "act-on-file in EX-2; VH-1 checks the relative copy uses the captured root."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`bin/zmx-rows [--project PROJECT] [all]` (config script): `zmx list` as rows `{id: name, title: name, mark: state glyph, subtitle: directory and command, tag: project}`, in zmux's state order, filtered to PROJECT when given unless `all`.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "script exists as sec-5 says."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`pick-zmx-session` reads the context's project. With none it lists every session and offers no `all` flag, as the prototype does. With one it passes `--project PROJECT` and opens with `"refresh": 2`, an `all` flag on `ctrl+a`, `"actions":["orrery","--json","zmx-actions"]` and `"action":["orrery","go-to-zmx-session"]`. `Super+a z` keeps the key; `Super+a Shift+z` retires, replaced by the flag.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "pick-zmx-session in EX-2; Super+a Shift+z retired in bindings.lisp."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`zmx-actions NAME` (`defquery`, fixed rows): go to its window (else attach in a new terminal), attach in a new terminal, kill.
+- `go-to-zmx-session NAME ACTION` dispatches. Finding the window still shells to `orrery --json windows`, the facade gap ISS-074.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "both named in EX-2; reaches named as gaps."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+The `noctalia dmenu` steps retire with this.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "stated in EX-2."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------- sec-6
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| `test/request_test.luau` | VT | A rows request merges with its fields. Refused, each with a problem naming the field: a bad `actions`; an empty argv, an empty executable or a NUL in any argv; `flags` with missing parts, a NUL in `arg`, a key twice, or a key outside the flag chords (including a captured but reserved chord such as `enter`); `refresh` zero, fractional or not a number. The existing kinds' merges are unchanged. |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "PHASE-02/VT-1 matches the row."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| `test/rows_test.luau` | VT | Source rows render as the contract says, with defaults (`title` from `id`, the default match text). Output `{}`, `null` or text not starting with `[` is a problem; `[]` is an empty list; `[null, row]` keeps the valid row and shows a bad row; `[row, null]` gives the one row. A missing, empty, non-string, NUL-holding or duplicate id gives an inactive row with its tag. Other fields are ignored. |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "PHASE-01/VT-1 matches the row."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| `test/flow_test.luau` | VT | Each transition in the modes diagram, and each race in sec-3:'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "PHASE-03/VT-1..VT-3 split the transitions, races, refresh and view cases."
+verdict = "proportionate"
+note = "The flow_test row's case list is covered by VT-1..3; a stdoutTruncated/timedOut reply case is placed in VT-3 via Rows.reply (see C-89)."
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| Feasibility (phase 1) | VA | The complete reply callback (on open and after a reload) and the complete query callback (broad and narrow matches) timed at real scale (about 3,800 rows) in the user's session, against the 25 ms budget (sec-4). A source just under 1 MiB lists; one over it shows the truncation problem and no rows. |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-7"]
+how = "timings in P01/EX-5; the 1 MiB just-under/over check is PHASE-04/EX-7 (see variance)."
+verdict = "proportionate"
+note = "Moved by a realisation variance (phase = plan)."
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| Panel by hand: happy path | VH | In the user's session, with the migrated config: the file picker lists, Ctrl+H shows hidden files, Tab shows actions, Enter opens in Emacs, the relative copy uses the captured root. The zmx picker shows marks, refreshes as a state changes, Ctrl+A widens to all, and Enter focuses or attaches. A context with no project: the file finder notifies, the zmx picker lists all. A project whose root or name has a space and an apostrophe. Mark shown as lead glyph and as badge, for the user's pick. The existing kinds work as before. |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-2", "PHASE-04/EX-4"]
+how = "P05/VH-1 under EX-4; existing kinds unchanged (P04/EX-4)."
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| Panel by hand: wiring and races | VH | With a fake source and actions that sleep before replying, and a harmless action that appends to a file: Tab and back from an empty action list restores a non-empty query and selection; typing and clicking during a slow Enter lookup change nothing, and the query is restored after; slow Enter then Escape runs no action when the reply comes after `onClose`; a flag or a tick reply never changes the action rows shown; Delete does nothing in the action list; second ticks stop on close, and a late reply does not restart polling. |'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-05/EX-4"]
+how = "P04/EX-6 via VA-1 with negative control; repeated by hand under P05/EX-4 (VH-2)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+Tests are behaviour, not layout (STD-002), and time enters only as `tick` events (STD-004). Close-out runs `just gate` (unit, Luau, zero-warning lint) and `just perturb`, the default-perturbation run (POL-002). No shipped Lisp changes are expected.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5", "PHASE-03/EX-1"]
+how = "gate and perturb (P05/EX-3); no src/ or t/ change (P05/EX-5); tick is an event (P03/EX-1)."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------- sec-7
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and governing deltas" }
+quote = '''
+| `contrib/noctalia/README.md` | The rows kind: request fields, row contract, the WM-thread rule for sources, a config example. |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "stated in EX-1."
+verdict = "proportionate"
+note = "Sibling paths in the sec-7 table are covered by C-47..C-63."
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and governing deltas" }
+quote = '''
+The config switch waits until the user promotes the build (memory: config must match the promoted build).'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "PHASE-05/EN-2 gates the config switch on the user's promote."
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact and governing deltas" }
+quote = '''
+Reconcile should therefore ask the user about a spec coverage assessment (CLAUDE.md).'''
+satisfied_by = []
+how = "reconcile-time action, not a phase exit."
+verdict = "deferred"
+note = "Deferred to /reconcile; no phase exit applies."
+
+# ---------------------------------------------------------------- review rows
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { review = "RV-288", finding = "F-9" }
+quote = '''
+Route control. Repair stands in sec-4 (whole-callback scale gate; stdoutTruncated or timedOut fail the reply before rows apply; byte count diagnostic only) and sec-6 (flow_test row and feasibility row).
+Incorrect candidate the check must reject: a reply adapter that judges truncation by byte count or by decode success alone and ignores the host's stdoutTruncated and timedOut flags. Against it, a reply marked stdoutTruncated whose prefix decodes as a valid array must apply no rows and show the truncation problem; a timedOut reply likewise; and a valid reply of exactly the cap with stdoutTruncated false must list. The criterion asserts all three outcomes and is observed failing against the candidate.
+Placement constraint: the host phase must already have the reply adapter that reads the host result record, and a fake host or fake source able to set the flags independently of payload size; the real-source just-under and just-over 1 MiB row belongs with the feasibility check, after the rows kind renders.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-04/EX-7"]
+how = "Rows.reply with negative control (P01/EX-3, VT-2); whole-callback scale (P01/EX-5); real just-under/over row (P04/EX-7)."
+needs = ["C-49"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { review = "RV-288", finding = "F-11" }
+quote = '''
+Route control. Repair stands in sec-6: the VH wiring-and-races row with a fake delayed source and a harmless, observable action argv.
+Incorrect candidate the check must reject: a panel whose onKey, input onChange or row onClick bypass the flow dispatcher while a fetch is out, so a slow Enter followed by Escape still runs the action when its late reply arrives, or a flag or tick reply replaces the rows shown in the action list. The criterion asserts: Tab then back from an empty action list restores the saved non-empty query and selection; typing or clicking during a slow Enter changes nothing; slow Enter then Escape runs no action; flag and tick replies never alter action rows; Delete in the action list is ignored; ticks stop on close and a late reply does not restart polling. It is observed failing against the candidate, for instance by a deliberately unrouted handler in a scratch build.
+Placement constraint: the host phase must follow the pure flow module and the panel wiring of the rows kind, and needs a fake delayed source and actions script whose effects are observable without side effects; it runs in the existing VH lane (DEC-388).'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-05/EX-4"]
+how = "P04/EX-6 cites F-11 with the scratch-build negative control; by-hand repeat under P05/EX-4."
+needs = ["C-60", "C-61"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = "PHASE-05/VH-2 repeats PHASE-04/VA-1 by hand, as the design asks (user session)."
+
+# ---------------------------------------------------------------- proofs
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-6", "PHASE-04/EX-1", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-7", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VA-3"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VH-1"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VH-2"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-2"]
+
+# ---------------------------------------------------------------- variances
+
+[[variance]]
+commitment = "C-82"
+class = "realisation"
+change = "the just-under/over 1 MiB real-source check moves from the phase-1 feasibility check to PHASE-04/EX-7, the first phase whose rows kind renders through the host-flag adapter"
+basis = "RV-288 F-9 placement constraint"
+phase = "plan"
+retires = false
+successor = ""
