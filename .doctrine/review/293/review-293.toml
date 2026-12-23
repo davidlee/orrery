@@ -36,7 +36,7 @@ ref   = "SL-051"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Line-truncated quotes: C-175 is 'An empty'; others drop the clause the criterion must match"
 detail = """
@@ -69,9 +69,14 @@ response = """
 Accepted on evidence: 29 quotes start or end mid-sentence (C-175 is "An empty"). No phase has started, so the quotes are extended in place to whole sentences, swept over every row; rows that become identical are merged with a realisation variance naming the kept id.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked dedd625a: every quote is still verbatim in its section; the listed rows are now whole sentences (C-175 'An empty plan because a cell has no area stays normal.'; C-37, C-126, C-131, C-166, C-240 complete). Remaining non-terminal endings are table cells, pseudo-code and list items, which is correct."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Plan-time acts (C-182 caller audit, C-273 cost) moved to execution with no variance; the audit lands in the last phase"
 detail = """
@@ -106,9 +111,14 @@ response = """
 Accepted. The caller audit is done at plan time: notes.md section "Plan-time audit: callers of FRESH-PLAN and DISPLAY-PLAN" (every caller of the two functions is reached only from command or query code, so inside a unit; the plan query now answers failed instead of an empty plan). PHASE-06/EX-3 now re-runs the grep on its tree and confirms it. The cost cannot be measured before the scope exists: a realisation variance records that it is measured in PHASE-03 (EX-8).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "notes.md 'Plan-time audit' lists every caller; my grep of src/ finds the same sites (drag.lisp:210,216, membership.lisp:193,372, commands.lisp:807,922, queries.lisp:327) and no other. PHASE-06/EX-3 now re-checks it. The realisation variance on C-273 records the cost measurement in PHASE-03."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Unclaimed: a failing init file now logs a :contained entry (harvest plan-stage note); no row or criterion"
 detail = """
@@ -146,9 +156,14 @@ response = """
 Accepted. PHASE-01/EX-5 now says a failing init file logs one :contained entry through the session sink, with its stderr line from condition-report; a new implicit ledger row quotes sec-4's call-reporting-failure row and cites it.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-5 now states that a failing init file logs one :contained entry through the session sink, with its stderr line from condition-report. The new implicit row C-300 quotes the sec-4 call-reporting-failure row."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-05 oracle rows name no dispatch boundary, so VT-4's control is undefined; four boundaries rest on a read"
 detail = """
@@ -186,9 +201,14 @@ response = """
 Accepted. PHASE-05/EX-3 names each row's boundary: detach-from-context through a real key binding (press-work's target unit), SL-018's container move through a post-to-manage item, a context switch through a bar's workspace activation, the keymap and style edits through CALL-IN-WM. VT-4's control removes that named boundary's CALL-UNIT. The bar press and claim callback stay checked by reading (VA-1).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-3 names each row's boundary: press-work target, post-to-manage, activation-work, call-in-wm. VT-4's control removes that named CALL-UNIT. The bar press and the claim callback are left at VA-1, stated explicitly. Now four of seven boundaries have behavioural tests, plus drag-finish via VT-3."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-41 (owned values immutable or replaced whole) is load-bearing and unchecked; verdict should be weak"
 detail = """
@@ -224,9 +244,14 @@ response = """
 Accepted. PHASE-03/VA-1 now reads every writer of every owned slot and checks that it replaces the value whole; C-41 cites PHASE-03/EX-1 with that proof.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/VA-1 now reads every writer of every owned slot and checks that it replaces the value whole. C-41's how cites it. This is the read-only check asked for, with no runtime machinery."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Ledger nits: C-141 misses PHASE-04/EX-1; C-82 weak against an exit with no rollback; variance omits C-262; EX-3 fault positions excessive"
 detail = """
@@ -260,6 +285,11 @@ disposition = "fix-now"
 response = """
 Items 1-3 accepted: C-141 also cites PHASE-04/EX-1; C-82 is deferred as rationale evidenced by PHASE-01/VT-4; the coverage-check variance is added for C-262. Item 4 declined on evidence: the slice scope's verification intent (slice-051.md:116) says the fault is placed "before and after each of its writes", and DEC-450 keeps before-step and after-step injection. The command rows write two or three times each, so the cost is small; PHASE-05/EX-3 keeps the slice's wording.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Items 1-3 are in the ledger: C-141 cites PHASE-04/EX-1, C-82 is deferred as rationale, and a realisation variance covers C-262. I accept the decline of item 4 on the evidence: slice-051.md 'Verification intent' says 'before and after each of its writes' (DEC-450), which is scope, not plan elaboration, and the command rows write two or three times each, so the cost is small."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
