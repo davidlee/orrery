@@ -313,7 +313,7 @@ Also caught (the worker's run): the activation not recorded (test 1);
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · plan approved by review (RV-299, RV-300 concluded); slice ready
+fresh-as-of: 2026-12-24 · PHASE-01..PHASE-09 complete at ea5545d2; PHASE-10 waits for the user's promote and restart
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
@@ -340,6 +340,7 @@ fresh-as-of: 2026-12-24 · plan approved by review (RV-299, RV-300 concluded); s
 - user's Claude memories: second-implementation-cross-reference; postal-wake-the-peer; design-apply-acceptance-records-design-accepted (updated: any stage; use checkpoint_act)
 
 ### Open
+- for audit: Autonomy log, the two PHASE-05 "deferred" lines (the timer one was answered by PHASE-08; the lost-callback one stands, design sec-04 wording)
 - ASM-007 — held until the Emacs VH witness
 - river fork: activation-3 (27cfd29) on axis-bindings-4, pinned by a3db884e (not made by this session); orrery's suite not yet run on it; handback in `handback.md`
 - upstream river bugs (handback, 4) — user's call; river bans LLM-written reports
