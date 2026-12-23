@@ -206,6 +206,22 @@ enters a unit.
   an item can no longer unwind MANAGE through a serious condition, use
   `unwinding-item` (t/fixtures/publish.lisp).
 
+### PHASE-02 result (2026-12-24)
+
+- Commits 6c1fb40c4 (chrome), 63b29f935 (bindings test isolation). Gate green
+  (30249 checks, lint 0); `just integration` green on the rerun (215 tests,
+  1594 checks); the first run failed FAILING-COMMAND-IS-CONTAINED on a
+  "boom" another test left in the global error log.
+- Red seen by the orchestrator: the five new chrome-applier tests run against
+  the old chrome.lisp (and a non-containing raise loop) fail.
+- VA-1 read by the orchestrator (no spawn): CONTAINED-P counts one :contained
+  record and keeps its no-:error/no-:manage-dirty clauses; the two name checks
+  use CONTAINED-NAMES-P (shares RECORD-NAMES-P with WARNING-NAMES-P); the
+  headless kit counts :contained log entries, escape by :skipped; HARNESS-DEFECT
+  unchanged (its " failed: " clause stays for evaluate-cell until PHASE-06).
+- Residual for audit: the transfer's without-interrupts atomicity is read, not
+  tested (only the end state is).
+
 ## Autonomy log
 - PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided
 - PHASE-01 · signalling-warnings adversary swap moved from T3 to T4/T5, per producer · swapping before any producer reports to the sink would make those tests vacuous · decided
@@ -217,3 +233,6 @@ enters a unit.
 - PHASE-01 · press-work builds its "<key> is bound to <target>" label on every press, unbounded, outside containment (Opus review F-6) · PHASE-05 rewrites this site as a CALL-UNIT; fix the label there · deferred
 - PHASE-01 · the skip hook renders condition-report inside the debugger hook, before any unwind (review F-5); sec-4 keeps the hook "unchanged in shape"; condition-report's docstring narrowed to say so · for audit · deferred
 - PHASE-01 · `the-cleanup-survives-a-deep-report` split per review: the deep-list case under the default sink (bounded render survives the outer stack-exhaustion unwind), the runaway :report under the recording sink as a named residual · keeps the control where it can hold · decided
+- PHASE-02 · apply-chrome's label names the operation kind and the key's kind, not the key; raise and destroy labels are constant strings · a key holds window structures whose printing is unbounded, and labels are built for every operation, not only on failure · decided
+- PHASE-02 · the headless fault kit no longer checks that the report names the operation · the error log stores the condition, not WHAT; the label reaches stderr only, and the unit tests check it (CONTAINED-NAMES-P) · decided
+- PHASE-02 · call-in-wm-resignals-error and failing-command-is-contained (t/bindings.lisp, PHASE-01's) wrapped in WITH-SKIPPED-WM-ERRORS for a fresh error log · they counted the global log, which another test's contained "boom" reached under a different split order · decided
