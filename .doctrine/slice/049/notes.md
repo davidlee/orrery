@@ -115,6 +115,10 @@ plan by design; the plan's own review covers them.
 - PHASE-02 · t/layers.lisp `*facade-exports*` gains `still-running` (outside sec-8's path list) · `facade-exports-public-api` pins the facade; one-word adjacent change · decided
 - PHASE-02 · docs/session.md documents `:exiting` under scripts/session now; the hook is set only in PHASE-03 · the doc describes the slice's end state; PHASE-03 must land before promotion · decided (flag for audit)
 - PHASE-02 · VT-1/VT-2 red was shown as the old stop crashing the image (it cleared `*wm*` under a live WM thread: NO-APPLICABLE-METHOD on WM-MOTION-HANDOFF NIL), not as a clean assertion failure · the crash is ISS-020's hazard itself; still-running did not exist before · decided (flag for audit)
+- PHASE-03 · `install-process-exit` gathers main's thread, WM, hook and SIGTERM handler in one function, installed after the control socket starts (a SIGTERM before it keeps SBCL's default, as today) · sheet placed them inline; within "after start-restored, before the unwind-protect" · decided
+- PHASE-03 · `*main-wm*` records main's WM so the argumentless hook can compute `(if (wm-finished-p wm) 0 1)` · `*wm*` may be cleared or kept by stop; the claim and these two are main's own, not REQ-027 data · decided (flag for audit)
+- PHASE-03 · VT-1's "hook NIL" negative control is the red run on old main (state file lacked the name, socket file remained), not a standing test · a standing variant would need a fixture to clear the hook; R2 (PHASE-02) already pins the hookless answer · decided (flag for audit)
+- PHASE-03 · docs/control-socket.md `:512` held no SIGTERM caveat at this base; the `stopping` row gained a sentence that a SIGTERM, a second too, does not cut it short · line-ref drift · decided
 
 ## PHASE-01 run (2026-12-23)
 - Worker: capsule-worker (Sonnet), 2 rounds. Round 1 stopped on 4 unit tests pinning the old drain-in-:leaving/:stopped behaviour (sheet STOP rule); ruled and re-briefed. VT-1 shown red against a NIL stub; VT-2 red on old code ("the WM thread is still alive"), green after.
@@ -126,3 +130,10 @@ plan by design; the plan's own review covers them.
 - Gate (orchestrator run): `just gate` 30084 checks 0 failed, lint 0 warnings (unit 10.5 s, advisory); `just integration` 209 tests, 1570 checks, 0 failed, 14.5 s.
 - Note: unit check count varied 30083/30084 between two runs, 0 failed both; pre-existing variance, not investigated.
 - Friction: `just` has no single-test recipe; the worker used a scratch loader with the workspace's CL_SOURCE_REGISTRY.
+
+## PHASE-03 run (2026-12-23)
+- Worker: capsule-worker (Sonnet), 1 round, from the sheet's worked mechanism. Added in src/session/main.lisp `*shutdown-claimed*`, `*main-thread*`, `*main-wm*`, `claim-shutdown`, `ignore-sigterm`, `exit-code`, `exit-process`, `request-process-exit`, `handle-sigterm`, `install-process-exit`; main's body runs under `without-interrupts`/`with-local-interrupts`, the cleanup takes the claim and ignores SIGTERM first. Fixtures `stranded-stop`, `stalls-cleanup` (sb-int:encapsulate over orrery internals, named in headers). `session-command`/`launch-session` gain `:status-file` (not exec'd; writes `$?`). VT-1..3 in t/session-script.lisp, red on the old main (VT-1: name missing, socket left; VT-2: SigIgn and stopping fail; VT-3: no `.interrupted`).
+- Worker's catch: VT-1's first red run passed by accident (an unhandled error in the fixture thread exits 1 under the disabled debugger); the fixture now reports stop's error instead.
+- Gate (orchestrator run): `just gate` 30085 checks 0 failed, lint 0 warnings (unit 10.3 s, advisory); `just integration` 212 tests, 1584 checks, 0 failed.
+- Check-count variance (30083/30084/30085): not identified in a short look; CHR-054 records it.
+- VA-1 (orchestrator read): one claim shared by both paths; ignore in the handler and at cleanup start; cleanup waits unchanged (stop-saver 2 s, stop-control-socket bounds, exit :timeout 2); the claim, thread and WM records are main's own (no REQ-027 datum); fixture headers name their reaches.
