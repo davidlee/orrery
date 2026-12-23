@@ -22,7 +22,7 @@ ref   = "SL-051"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "Commit boundary must end the active scope before running effects and cannot turn a committed unit into a failed call"
 detail = "Expected DEC-443 item 4 and amended DEC-446 items 1/5: after normal body return the model is committed, all registered effects settle in order, and the caller sees the committed result. Observed design sec-2:94-107 binds *scope* before the protected region, marks committed with interrupts disabled, then leaves WITHOUT-INTERRUPTS and runs the effect loop; sec-6:410-425 says AT-COMMIT appends to any open scope. As written, an interrupt delivered as interrupts resume or between loop iterations exits through CALL-CONTAINED, which reports a failed unit/call despite committed model edits, silently omits remaining close/posts/stop actions, and returns erroneous outcome. Also no explicit end of the scope binding before the effect loop, making the failed op_start handler's END-DRAG technically run inside a scope (forbidden at sec-6:462-465) and any action that schedules another effect append to a list already being drained. Minimal correction: distinguish the protected commit transition from effect execution; close/detach the scope/list on commit before any effect (AT-COMMIT executes immediately thereafter); ensure an asynchronous serious condition in the committed phase is assigned to the appropriate effect/contained recovery and never reclassified as a failed model transaction or skips the caller's finalized outcome. No nested actions or new persistent state. Targeted row 8/11 should witness a condition at the commit-to-effects seam and a later action being reached, not just a fault inside the already-guarded action."
@@ -52,6 +52,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted for CALL-ATOMICALLY: sec-2 now keeps WITHOUT-INTERRUPTS from the commit through the effect phase, the scope binding ends inside it, and each action alone runs WITH-LOCAL-INTERRUPTS inside its own CALL-CONTAINED :effect. A pending interrupt cannot be delivered between the commit and an action's handler; the between-actions residual is gone. Row 8 witnesses an interrupt at the first action's entry and inside an action, later actions still running. Not taken: masking across the function boundary into CALL-IN-WM's outcome handoff. An interrupt delivered in that instant reports a failed call for a committed unit; it needs an interactive interrupt landing in a few instructions on the WM thread, which is below the user's likely-case threshold, so it is named in sec-12 as a residual (RV-289 F-1) rather than adding cross-function masking."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the original commit-to-effects falsifiers against sec-2:98-110 and row 8/11. The dynamic scope is left with interrupts still disabled, and each effect enables them only inside its own containment handler; therefore deferred actions cannot append to the committed list, a pending interrupt at the first effect is logged as :effect, and later actions run. The remaining interrupt window at re-enabling interrupts after all effects settle, before CALL-IN-WM records the outcome, is explicitly named in sec-12:780. It can give a misleading call outcome but does not lose model consistency or omit queued effects. Accept it as a narrow residual under the user’s likelihood threshold, to be identified in their acceptance brief; do not add cross-boundary masking solely for it. Verified at design level."
+
 [[finding]]
 id = "F-2"
 status = "verified"
@@ -78,7 +83,7 @@ note = "Re-read sec-3:252-263, ADR-006 invariant 2, and test row 3. Recording an
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "Reconciliation would reinstate the all-message and all-command atomicity explicitly cut by the user"
 detail = "Expected amended DEC-441 S1/S2: one image at a user mutation dispatch, callers inside it join it, river input messages generally contain without rollback; ADR-006 scope correctly narrows this. Observed design sec-11:719-725 prescribes SPEC-001 mailbox 'an item that fails is undone', REQ-030 'a message that signals any serious condition is undone', and SPEC-005 'a command is a unit'. These would create binding requirements directly contradicting design sec-1:25-29,77-85 and the user's proportionality cuts. A failing river drag-step retains ordered partial state by decision, and a nested command caught by config deliberately joins the enclosing scope. Correct the revision instructions (and DEC-009 press language at 729-730 if necessary): every serious condition in a message is reported and later messages/sequence continue; ONLY a failed atomic unit restores owned state; a command executing within a unit joins that unit. This is text-only and must be fixed before approval so the later reconciliation cannot silently expand scope."
@@ -105,6 +110,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted: the DEC-009 instruction contradicted DEC-441 item 5. sec-11 now says: a press's one-shot prelude commits on its own, its target runs as a unit and is undone on failure, and the press itself stays consumed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-read sec-11:752-765 against DEC-441 amended and item 5, DEC-054. SPEC-001 and REQ-030 now preserve nonunit containment, SPEC-005 preserves same-scope inner commands, DEC-009 expressly preserves the separately committed one-shot prelude and consumed press while the target unit rolls back. No scope expansion; verified at design level."
 
 [[finding]]
 id = "F-4"
