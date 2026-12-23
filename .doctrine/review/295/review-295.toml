@@ -16,7 +16,7 @@ ref   = "SL-052"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Validated claim attributes can still be refused on a held window"
 detail = "sec-01 design.md:122 asserts claim-time validation makes adoption unable to refuse attributes. DEC-453 deliberately makes a held window an adopted, unplaced orphan; attachable-p (src/wm/context.lisp:180-187) admits it, window-by-id (src/wm/wm.lisp:520-524) resolves it, and set-window-attributes can modify its record between hold and token release. E.g. an extension writes 32 distinct valid keys to a held window, then its matched claim brings one more distinct valid key. Both writes are individually valid, but write-window-attributes (wm.lisp:83-88) refuses the merged record under DEC-172. The new claim can therefore be consumed/placed untagged or strand its held window if release retries a merge that cannot fit. Specify conflict behavior explicitly, preserving DEC-172's merge/bounds contract and a finite release path, with a test that modifies a held orphan before token release. If another command is intended to end the hold before editing attributes, that needs an explicit design rule too."
@@ -33,9 +33,14 @@ role = "responder"
 disposition = "fix-now"
 response = "User chose option A on 2026-12-24. If writing the claim's attributes at release is refused under DEC-172, release warns, places the window untagged and settles the claim. DEC-172's merge contract is unchanged, and release always finishes. Recorded as an amendment to DEC-453. sec-01's DEC-172 row is corrected (run revision 32). sec-04 will state the rule, and sec-07 will carry the test: modify a held orphan before token release, then check it releases on time, untagged, with one warning."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "DEC-453 amendment and sec-01 DEC-172 row preserve the existing record, accept the refused claim merge as an untagged placement, warn and settle. This is a finite supported degradation with user assent. Retain the concrete held-orphan edit witness in sec-07."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Overview reverses settled spawn ordering and makes matching fallback ambiguous"
 detail = "sec-01 design.md:78-84 states caller :match 'or, failing that, with pid descent' and claims the window before launch. DEC-451 selects :match in place of PID descent when supplied, and DEC-455 registers/flushed token before launch but installs the claim afterward (once the PID is known), within a single WM-thread call. Correct these two statements and qualify holding by existence of an eligible live token claim (no hold on stock river, after expiry, or with no applicable app-id hint). The user impact at 14-17 should similarly distinguish successful recognition from ordinary untagged placement on deadline release."
@@ -51,6 +56,49 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-01 at run revision 30 (materialised at 31). Item 4 now says :match is used if given, and pid descent otherwise. A hold now needs a pending token claim it could belong to: river can still accept its token, and the window satisfies the app-id hint, if there is one. On stock river nothing is held. Item 5 now says the token is registered and flushed before launch, and the claim, with its pid, is installed after launch in the same WM-thread call, before any adoption. User impact now separates a recognised window (tagged, placed in the spawn's context) from an unrecognised one (placed normally, untagged). The DEC-172 governance row waits on F-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read current sec-01: explicit :match replaces PID descent, claims install after launch within WM call, hold requires eligible live token claim and stock river has none, and deadline release is ordinary untagged placement. Original contradictions are resolved."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Activation manager resource list has no destroy/inert-client lifecycle"
+detail = "sec-02 design.md:210-222 introduces a list of bound manager objects, ignores requests from non-active-WM clients, and searches the list to send events. XML also defines destroy as a destructor (:161). The guard as written encompasses destroy, so a non-WM client, or former WM after stop, could issue destroy that is ignored. AXIS's pinned AxisBindings.zig handles .destroy unconditionally and uses no retained resource list; the pinned WindowManager.zig inert handler likewise always destroys. Specify unconditional destroy handling plus removal from the list on the wayland resource destroy callback (including client disconnect), a null active-WM object check for add_token, and deterministic behavior for repeated binds by one active client. Otherwise a later activation or WM stop/rebind risks retained stale objects or dereferencing a freed resource. Add a targeted non-WM bind/destroy or disconnect/rebind witness alongside the existing authorization check."
+disposition = "fix-now"
+response = "Fixed in sec-02 (run revision 36). destroy is honoured for every client. Each object's resource destroy callback removes it from the list, and Wayland calls that callback on destroy and on disconnect. The active WM client is the client of server.wm.object, or none when that is null. add_token and the event apply only to that client's objects. A repeated bind by the active WM gets every event on each of its objects. Witness added to test/activation.py: a non-WM bind then destroy, and a WM disconnect then rebind, after which an activation reaches only the new WM."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-02 (run revision 36). destroy is honoured for every client. Each object's resource destroy callback removes it from the list, and Wayland calls that callback on destroy and on disconnect. The active WM client is the client of server.wm.object, or none when that is null. add_token and the event apply only to that client's objects. A repeated bind by the active WM gets every event on each of its objects. Witness added to test/activation.py: a non-WM bind then destroy, and a WM disconnect then rebind, after which an activation reaches only the new WM."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Tracker setup failure cannot rely on a destroy listener that was never installed"
+detail = "sec-02 design.md:259-264 routes timer/listener setup failure directly through Gone, where the destroy listener removes timer/listener and frees tracker. If the listener has not yet been installed, destroying the token cannot trigger that cleanup (and a partially armed timer could retain the token pointer). Specify a concrete setup sequence: allocate tracker; if allocation fails destroy the token directly; install its infallible destroy listener before creating/arming the optional timer; on timer creation or arm failure destroy the token and let the listener clean partially initialised tracker. This also makes all successful paths single-owner and keeps the expiry callback safe."
+disposition = "fix-now"
+response = "Fixed in sec-02 (run revision 36), as you proposed. The order is: allocate the tracker, and if that fails destroy the token directly. Next, install the destroy listener, which cannot fail. Last, create and arm the timer. If that step fails, destroy the token, and the listener frees the partial tracker. The state diagram now has a Listening state."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-02 (run revision 36), as you proposed. The order is: allocate the tracker, and if that fails destroy the token directly. Next, install the destroy listener, which cannot fail. Last, create and arm the timer. If that step fails, destroy the token, and the listener frees the partial tracker. The state diagram now has a Listening state."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

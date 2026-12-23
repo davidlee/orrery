@@ -207,25 +207,36 @@ One new module, `river/ActivationManager.zig`, modelled on
   `Server.zig` adds the field, calls `init`, and adds the global to
   `blocklist`, so sandboxed clients cannot bind it, as for axis bindings.
   `build.zig` adds the protocol in the same three places as axis bindings.
-- **Bound objects.** The module keeps a list of bound manager objects. The
-  one that matters at any moment is the one whose client is the active
-  window manager's (`server.wm.object`'s client). Requests from any other
-  client are ignored, as the axis-bindings seat check does.
-- **`add_token`.** Calls `wlr_xdg_activation_v1_add_token(server.xdg_activation,
-  token)`, then wraps the returned token in a tracker that owns expiry
-  (below).
+- **Bound objects.** The module keeps a list of bound manager objects. Each
+  object's resource destroy callback removes it from the list. Wayland calls
+  that callback for a `destroy` request and when the client disconnects, so
+  the list never holds a dead object. `destroy` is honoured for every client,
+  active WM or not, as `AxisBindings.zig` and the inert window-manager
+  handler do.
+- **Who counts as the window manager.** The *active WM client* is the client
+  of `server.wm.object` (`river/WindowManager.zig:29`), or none when that is
+  null, as between one WM leaving and the next binding. Only objects of the
+  active WM client take part: other clients' objects stay in the list, inert,
+  until they are destroyed. If the active WM client binds the manager more
+  than once, each of its objects receives every event, and `add_token` works
+  on any of them. orrery binds it once.
+- **`add_token`.** If the object's client is not the active WM client, it does
+  nothing. Otherwise it calls
+  `wlr_xdg_activation_v1_add_token(server.xdg_activation, token)` and hands
+  the token to a tracker that owns its expiry (below).
 - **`handleRequestActivate`** (`Server.zig`). For a `.window` surface it
   calls `ActivationManager.activationRequested(window, token_name)`. That
-  looks up the window's `object` (`river/Window.zig:161`), finds the bound
-  manager object of the same client, sends `activation_requested`, and calls
-  `server.wm.dirtyWindowing()` so a manage sequence follows. If either is
-  missing, it does nothing.
+  looks up the window's `object` (`river/Window.zig:161`). If that is null or
+  its client is not the active WM client, it does nothing. Otherwise it sends
+  `activation_requested` on each of that client's manager objects and calls
+  `server.wm.dirtyWindowing()` so a manage sequence follows.
 
 **Why the event is sent at once.** The window-management protocol sends a
 window's events inside a manage sequence, queued by `Window.manageStart`.
 Queueing `activation_requested` the same way would need a pending-activation
 field on `Window` and a send in `manageStart`. That is a change to
-`Window.zig`, the file upstream changes most, so every rebase would touch it.
+`Window.zig`, one of the files upstream changes most (33 commits this year,
+with `Server.zig`; `Seat.zig` has 40), so most rebases would touch it.
 Sending at once keeps the patch to the new module plus five lines in
 `Server.zig` and three in `build.zig`. It costs one guarantee: the event can
 arrive between manage sequences. orrery only records it then and acts in the
@@ -252,22 +263,34 @@ none. A token it registers is destroyed only when an activation uses it
 expiry, a spawn that matched by pid, failed to launch, or whose client never
 activated would leave its token in river for the session.
 
-The tracker owns one token's lifetime:
+The tracker owns one token's lifetime. It is set up in an order where every
+failure has one owner to clean up:
+
+1. Allocate the tracker. If that fails, destroy the token directly; no
+   listener exists yet.
+2. Add the tracker's listener to the token's `events.destroy`. Adding a
+   listener cannot fail, so from here on the listener is the one place that
+   tears the tracker down.
+3. Create the timer and arm it. If either fails, destroy the token. The
+   listener then frees the partly set-up tracker, removing the timer if one
+   was created.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Registered: add_token; timer armed, destroy listener added
-  [*] --> Gone: timer or listener setup fails, token destroyed at once
+  [*] --> Gone: tracker allocation fails, token destroyed directly
+  [*] --> Listening: tracker allocated, destroy listener added
+  Listening --> Registered: timer created and armed
+  Listening --> Gone: timer creation or arming fails, token destroyed
   Registered --> Gone: timer fires, token destroyed
   Registered --> Gone: activation uses token, wlroots destroys it
   Registered --> Gone: display shuts down, wlroots destroys it
-  Gone --> [*]: destroy listener removes timer and listener, frees tracker
+  Gone --> [*]: destroy listener removes timer (if any) and listener, frees tracker
 ```
 
-Every path out of `Registered` runs through the token's `destroy` signal, and
-the listener is the one place that tears the tracker down. So the tracker is
-freed exactly once whatever ends the token, and the timer never fires on a
-destroyed token. The timer uses `xdg_activation.token_timeout_msec`, the value
+Once the listener is installed, every path to `Gone` runs through the token's
+`destroy` signal. So the tracker is freed exactly once whatever ends the
+token, and the timer never fires on a destroyed token: the listener removes
+the timer before the tracker goes. The timer uses `xdg_activation.token_timeout_msec`, the value
 wlroots uses for its own tokens. The pinned zig-wlroots (0.20.3) exposes
 both the field and the token's `events.destroy` and `destroy`
 (`src/types/xdg_activation_v1.zig:18, 62, 75`).
@@ -306,8 +329,10 @@ three edits.
   - a token the WM added, used by a window's activation, reaches the WM as
     `activation_requested` with that window and token;
   - a token river minted for another client is forwarded too;
-  - a non-WM client's `add_token` registers nothing, and it receives no
-    events;
+  - a non-WM client's `add_token` registers nothing, it receives no events,
+    and its `destroy` is honoured;
+  - a WM that disconnects and a new WM that binds: an activation reaches the
+    new WM only, and river does not touch the old WM's destroyed object;
   - an unused WM token expires: after the lifetime, an activation with it is
     rejected as unknown;
   - a WM token used before expiry is destroyed once: river runs past the
