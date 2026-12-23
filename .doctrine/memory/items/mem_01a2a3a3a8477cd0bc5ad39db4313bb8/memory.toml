@@ -1,0 +1,50 @@
+memory_uid = "mem_01a2a3a3a8477cd0bc5ad39db4313bb8"
+memory_key = "mem.fact.noctalia.luau-host-cost"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "noctalia charges Luau by call and loop count, not by allocation"
+summary = "In noctalia's host each Luau interrupt makes a clock syscall: ~0.3 us per loop iteration, ~0.9 us per call, 10-100x the luau CLI; budget picker code by calls per row"
+created = "2026-12-23"
+updated = "2026-12-23"
+
+[scope]
+paths = ["contrib/noctalia"]
+globs = []
+commands = []
+tags = ["noctalia", "performance"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "commit"
+commit = "cb45bee32a7c6a6bfab3ff2a7552038fc319c6c9"
+tree = "9d13d085989df71482899af9f845a2e345839626"
+ref_name = ""
+checkout_state_id = ""
+base_commit = "cb45bee32a7c6a6bfab3ff2a7552038fc319c6c9"
+verified_sha = ""
+normalizer = ""
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "doc"
+ref = "SL-050"
+
+[[source]]
+kind = "doc"
+ref = "DEC-454"
+

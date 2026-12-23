@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2a3a3a8917332add77a097245b2a6"
+memory_key = "mem.fact.config.load-pathname-script-paths"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Config paths from *load-pathname* need truename and no borrowed type before exec"
+summary = "merge-pathnames of a script name onto *load-pathname* borrows .lisp, and loading via ~/ leaves a literal ~ in namestring; argv to exec then fails (exit 127)"
+created = "2026-12-23"
+updated = "2026-12-23"
+
+[scope]
+paths = ["config"]
+globs = []
+commands = []
+tags = ["config", "lisp"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "9d13d085989df71482899af9f845a2e345839626"
+ref_name = ""
+checkout_state_id = "15e8e0a2cfc208cedacc140e50072cebe4f8ff735fe406909fbcb227dac27d89"
+base_commit = "cb45bee32a7c6a6bfab3ff2a7552038fc319c6c9"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "doc"
+ref = "SL-050"
+
