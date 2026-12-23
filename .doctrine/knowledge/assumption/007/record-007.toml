@@ -1,0 +1,34 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 7
+slug = "activation-after-map"
+title = "Clients that honour an activation token send it only after their window has mapped"
+record_kind = "assumption"
+status = "held"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+claim = "A client that honours XDG_ACTIVATION_TOKEN sends xdg_activation_v1.activate only after its window has mapped, so after its first configure; river configures only on the WM's manage_finish, which orrery sends after add_token on the same connection, so the token is registered before it can be used (DEC-452, DEC-455)."
+confidence = "medium"
+basis = "observation"
+validation_plan = "SL-052 river test (inq-6 (1)): a held window maps before activation; check foot's and GTK's activation timing at plan time. Residual: a client activating between initial commit and first configure would find its token unregistered or no WM window, and fall to the deadline, untagged."
+validated_by    = ""
+validated_on    = ""
+invalidated_by  = ""
+invalidated_on  = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-052"

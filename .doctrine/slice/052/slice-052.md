@@ -55,76 +55,81 @@ What the code already has (read 2026-12-23):
 
 ## Scope & Objectives
 
-1. **The window records its pid** (if design keeps pid matching). Handle `unreliable_pid`; store it on the
-   window. A pure predicate decides "pid P descends from process R" from a
-   pid→parent map; a thin edge reads `/proc`.
-2. **Claims separate recognition from placement.** A claim's placement
-   becomes optional; with none, the window is adopted as any new window is.
-   A claim can carry attributes, written when it matches, before placement.
-   Pads keep their float placement through the same mechanism.
-3. **`spawn` takes keywords** (`:attributes`, `:match`, placement, lifetime)
-   and, when any is given, makes a claim whose default predicate is pid
-   descent from the spawned process. Without keywords it behaves as today.
-4. **A window designator by attribute**, for commands over the socket and in
-   Lisp, with a lookup helper. Migrate `config/projects.lisp:329` to it.
+Settled in design (DEC-451, DEC-452, DEC-453, DEC-455, DEC-456, DEC-457;
+ASM-007):
+
+1. **River fork extension** (DEC-452): `river_activation_v1` in the user's
+   river fork forwards every window activation to the WM and accepts
+   WM-supplied tokens (`add_token`). Branch `activation` on `axis-bindings`,
+   tag `activation-1`, re-pin `flake.nix`, headless `test/activation.py`.
+   The send-at-once compromise is documented in the design and commented in
+   the river code. orrery binds it optionally and runs without it.
+2. **The window records its pid** (DEC-457), with a pure bounded descent
+   test over a parent lookup and a thin `/proc` edge.
+3. **Claims separate recognition from placement** (DEC-453): `context` is
+   where the window goes, `box` optional, plus `attributes` and `token`;
+   held windows (orphans, proposed 0x0) are released by token, deadline or
+   no pending claim, decided purely at each manage sequence and woken by a
+   one-shot timer (cross-referenced with the ticker). Pads unchanged.
+4. **Recognition** (DEC-451): `:match` or pid descent at adoption; else
+   hold for the token up to `*activation-wait*` (0.5 s); token match goes
+   to the spawn's context, deadline release is normal adoption.
+5. **`spawn` takes keywords** (DEC-455): `(spawn command &key attributes
+   match app-id (lifetime 10))`; with any, all on the WM thread via
+   `call-in-wm`; returns the process as today.
+6. **A window designator by attribute** (DEC-456): `KEY=VALUE` (operator
+   table, `=` only), one match or refused; `windows-with-attribute` for
+   config. Migrate `config/projects.lisp:329`.
 
 ## Non-Goals
 
 - Window rules (IMP-033). This slice makes attributes present at placement so
   rules can read them later; it adds no rules.
+- Urgency (IMP-078). Unblocked by the extension, not built here.
 - Per-occurrence metadata on the child (IMP-069).
-- Matching a window from a single-instance server that offers no way to set
-  the new window's title or app-id at launch (e.g. a running browser). Such a
-  launch needs `:match`. No protocol signal reaches the WM (xdg-activation
-  tokens do not).
+- Windows whose client sends no activation token and does not descend from
+  the spawn (e.g. some single-instance servers): they need `:match`.
+- X11 `WM_HINTS` urgency or activation through Xwayland.
+- Matching operators beyond `=` (room reserved by DEC-456).
+- Pads using tokens or holds; `spawn` placement keywords.
 - The Emacs side of the three bindings: which frame runs `consult-ripgrep`
   is config and Emacs work, built on this slice.
 - Context attributes at spawn (SL-048 already writes those).
 - ISS-013 (spawned clients inherit `LD_LIBRARY_PATH`), though it touches
   `spawn`.
 
-## Risks, assumptions, open questions
+## Risks, assumptions
 
-- **ASM (to record):** a window's `unreliable_pid` is the spawned process or
-  a descendant for ordinary apps. Fails for Xwayland windows (pid is
-  probably Xwayland's) and for single-instance servers.
-- **Race:** `spawn` must add the claim before the window can arrive. Claims
-  are WM-thread state; `spawn` can run off-thread, so the claim goes in
-  through `call-in-wm-if-running` before the launch, then learns the pid.
-- **Open (design):** what an attribute designator means when it matches
-  several windows (first in a stable order, or refuse); its syntax on the
-  socket against DEC-112's successor and DEC-178 (designator in the last
-  tab-separated field).
-- **Open (design):** what `spawn` returns, and whether any caller uses the
-  process handle it returns today (callers in `src/commands/` and the user's
-  config ignore it, read 2026-12-23).
-- **Open (design), the main one:** how a spawn recognises its window.
-  Candidates: pid descent (ordinary apps; misses daemon-made windows); a
-  minted **title token** that `spawn` hands to the command and the claim
-  matches in the window's first title (`emacsclient -c -F
-  '((name . "TOKEN"))'`, `foot --title`, `ghostty --title`; needs the title
-  set before the first manage sequence, like ASM-006 for app-id); a caller
-  `:match` predicate. Which is the default, and how the token reaches the
-  command, are for design. Research: which launchers set a title or app-id
-  at launch, and whether river delivers the title before adoption.
-- **Open (design):** the claim key of an anonymous spawn: minted, or the
-  caller's.
-- **Socket surface:** a new designator form widens REQ-020's interface.
+- **ASM-007:** clients send their token only after mapping; residual risk:
+  a client activating between initial commit and first configure falls to
+  the deadline, untagged.
+- **pid matching is best effort** (DEC-457): reparenting misses; pid reuse
+  can mis-tag.
+- **Fork maintenance:** the extension lives on a permanently maintained
+  fork; an upstream equivalent replaces it through one seam (DEC-452).
+- **Delay:** windows arriving while a spawn waits may appear up to
+  `*activation-wait*` late.
+- **ADR-006:** a failing command that spawned keeps its process; the window
+  arrives untagged (DEC-455).
+- **Governance to amend at reconcile:** DEC-287, DEC-178, REQ-020, DEC-100,
+  IMP-084 prose.
 
 ## Verification / closure intent
 
-- Unit tests: pid descent over fixture maps; claim matching and settlement
-  with and without placement; attribute designator parsing and resolution.
-- A river test (STD-005: only where a unit test cannot show it): a spawned
-  client's window carries the given attributes and is placed normally; a pad
-  still floats.
-- `config/projects.lisp:329` uses the designator; POL-001 zero warnings;
-  POL-002 default-perturbation run green.
+The inq-6 plan in `notes.md` (user-accepted, strengthened by the advisor
+agent): unit tests for descent, stat parsing, designator, claims, hold
+decision, isolation and spawn lifecycle; two orrery river scenarios (token
+path with the adoption test forced to fail; deadline release observed
+passively) on the pinned patched river; the fork's headless test;
+acceptance by the user through the `Super+e d/f/g` bindings and
+`config/projects.lisp:329`; POL-001 zero warnings; POL-002 green with a row
+for `*activation-wait*`.
 
 ## Summary
 
-Make `spawn` able to tag the window it starts, by generalising window claims
-so placement is optional and matching defaults to the spawned process's pid;
-and let commands name a window by attribute.
+Make `spawn` able to tag the window it starts: recognise it by pid descent
+or a caller predicate at adoption, else hold it until the river fork
+forwards its activation token; generalise window claims so placement is
+optional; and let commands name a window by attribute.
 
 ## Follow-Ups

@@ -96,6 +96,32 @@
   `river/Window.zig:647-656`, so river configures); placement sends the real
   size. DEC-455 amended.
 
+### inq-6 — verification
+
+- (user, 2026-12-24, "yes"; advisor strengthening adopted). Unit: descent
+  fixtures (self, chain, cycle, <=0, cap); stat parse (spaces, parens,
+  newline); designator parse/match/resolve (one, several, none, orphans);
+  claims with NIL box (claim context; focus only if current), pads
+  unchanged; attributes before placement shown by a recording placement
+  collaborator; hold decision (token, deadline, none pending, attached
+  meanwhile), 0x0 proposal; isolation: two pending claims, wrong/foreign
+  token, held window closes, stale destination, claim expires before hold,
+  late/duplicate activation after release, app-id hint narrows without
+  weakening; spawn: validation before launch, no-keyword unchanged,
+  complete claimed spawn without the extension, cross-thread caller,
+  synchronous launch failure, ADR-006 rollback through a real failing
+  command (launch recorded, claim gone); `mint-activation-token` NIL when
+  unbound. River (orrery harness): (1) token path with adoption test forced
+  to fail, activation gated on an explicit post-map signal, held+hidden
+  observed before it, context switched meanwhile, then exactly one tag and
+  placement in the spawn context, no focus theft; (2) same scenario: an
+  unrelated window with no activation placed untagged on time, observed by
+  a passive signal, not polling that drives manage sequences; pinned
+  patched river, no protocol errors. Fork: `test/activation.py` (own and
+  foreign tokens forwarded). Acceptance (VH): `Super+e d/f/g` in config
+  after promote; `config/projects.lisp:329` migrated. POL-002 row for
+  `*activation-wait*`.
+
 ### inq-7 — river fork extension
 
 - (a) (user, 2026-12-24, "yeah"): orrery supplies its own token (a minted

@@ -54,6 +54,10 @@ intent = "scope-relevant"
 selector = "config/projects.lisp"
 intent = "scope-relevant"
 
+[[selector]]
+selector = "~/.local/src/river/**"
+intent = "scope-relevant"
+
 [[relation]]
 label = "references"
 role = "originates_from"
