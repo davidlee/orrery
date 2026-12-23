@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 436
+slug = "picker-rows-actions"
+title = "The picker rows kind's actions source returns rows; the request action runs with the row id and the action id appended"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-434 gives the rows kind an action list per row and makes Enter run the first action. The config prototype act-on-file FILE LABEL dispatches on a label. DEC-435 fixes the row contract."
+choice = "A request field actions (argv) is run with the selected row's id appended and prints a JSON array of rows in the DEC-435 contract (id = the action's id, title = its label). Choosing an action, or Enter on the list (the first action), runs the request action argv with the row id and the action id appended. Without actions, action gets the row id alone. delete, when set, gets the row id raw. actions is fetched on each Tab and each Enter, never cached. An empty action list shows No actions; Enter on the list then does nothing and the panel stays open."
+alternatives = ["Each action row carries its own argv (run): a second way to run things, and command lines in query data"]
+rationale    = ""
+consequences = ["Config writes one defcommand that dispatches on the action id (act-on-file, go-to-zmx-session)", "A fixed action list is a defquery that ignores its argument"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

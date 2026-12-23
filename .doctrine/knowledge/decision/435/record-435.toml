@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 435
+slug = "picker-rows-contract"
+title = "A picker rows-kind row is a JSON object: id (raw value), title, subtitle, mark, tag, match, inactive; other fields ignored"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The rows kind lists any command's JSON array, typically a config defquery via orrery --json NAME, whose rows are snake_case objects with :id as a raw string (src/model/control.lisp:439). The panel renders glyph/icon, title, subtitle, tag, badge and inactive (pick.luau:509-545); refetch keeps the selection by item.id."
+choice = "A source row is a JSON object. id (required): the value appended raw, without @, to the action, actions and delete argvs; the selection is kept by it. title (default id), subtitle, mark (a short state glyph, rendered as the row's lead glyph), tag (a short label on the right), match (the text the query matches; default title, subtitle and tag), inactive (shown, not pickable). Other fields are ignored. A row without id is shown inactive, not dropped."
+alternatives = ["mark as a badge on the right: to be compared with the lead glyph in the hand check; the field stays mark either way", "rows carry an app icon by name: left for later, additive"]
+rationale    = ""
+consequences = ["A defquery written for the picker needs no picker-specific encoding", "The hand check (VH) shows mark as lead glyph and as badge, and the user picks"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 439
+slug = "picker-sources-off-wm-thread"
+title = "A picker source that runs programs is a command, not a query; the opener captures the project root into the request"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A defquery body runs on the WM thread (src/session/control.lisp:55-71). Enumerating ~3,800 files with fd, or zmx list every 2 s, inside a query would stall the window manager. IMP-225's prototype resolved a relative path against the project current at the second step (stale root)."
+choice = "A rows source that runs programs or reads many files is a plain command (a config script such as bin/project-files ROOT or bin/zmx-rows PROJECT printing JSON rows), never a defquery. The config command that opens the picker reads what it needs on the WM thread (the project root, the scope) and writes it into the request's argvs, then spawns noctalia msg panel-open. Flag toggles and refreshes rerun the same argv, so the root cannot change while the panel is open. Flag args are bare positional words. Queries serve only pure, cheap work (file-actions, zmx-actions). The picker is unchanged by this; the README states the rule."
+alternatives = ["Enumerate in a defquery: stalls the WM thread", "Resolve the root when the action runs: a context change in between acts against another project"]
+rationale    = ""
+consequences = ["The source scripts are config, not shipped", "IMP-225's stale-root gap closes"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

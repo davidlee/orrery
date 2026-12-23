@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 437
+slug = "picker-flag-keys"
+title = "Picker flag keys: a request maps captured chords to source arguments that toggle; the plugin captures ctrl+h and ctrl+a"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The panel receives only the chords plugin.toml capture_keys lists, fixed at load and duplicated in both panels (plugin.toml:17,28); a captured chord never reaches the query input. IMP-225 wants a key that shows hidden files; IMP-211's project-or-all scope was two bindings in the prototype."
+choice = "A request field flags lists {key, arg, label, on?}. Pressing a flag's key toggles it; the source runs as source plus the args of the flags that are on, in declaration order, and the list reloads, keeping the query and the selection by id. Each open starts from the request (off unless on is true); flag state is not remembered between opens. The hint line shows each flag and marks those on. A flag whose key the manifest does not capture is a bad request; Request.merge takes the captured set. The plugin captures ctrl+h and ctrl+a, mnemonic letters added as uses appear."
+alternatives = ["A neutral range ctrl+1..ctrl+4: no clash with text editing, but not mnemonic", "Remember flag state between opens, as views are: more state for little gain"]
+rationale    = ""
+consequences = ["Ctrl+H and Ctrl+A no longer reach the query input in any kind", "zmx's project and all scopes become one binding with an all flag"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

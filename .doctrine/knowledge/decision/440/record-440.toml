@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 440
+slug = "picker-rows-fetch-tickets"
+title = "Picker rows kind fetches carry tickets; a reply applies only while its ticket is current; transitions live in a pure lib state machine"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The rows kind adds overlapping fetches: rows (open, flag toggle, refresh), actions (Tab), the default action (Enter). The only guard today is opens, which drops replies after a reopen (pick.luau:684-702). noctalia.runAsync may return false without calling back (luau_host.cpp:327-334)."
+choice = "Every fetch carries a ticket; a reply applies only while its ticket is current. Rows: the ticket captures the open and the flag set; a newer rows fetch supersedes an older (a flag toggle supersedes a refresh, whose late reply is dropped); a refresh tick is skipped while a rows fetch is in flight. Actions (Tab): captures the open and the row id at Tab; going back or a new Tab supersedes it; the action view shows a pending mark. Default (Enter): captures the open and the row id; the panel is busy, ignoring keys but Escape; the reply runs the first action if active and closes, else notifies No actions and stays on the list. Closing bumps opens, so nothing pending runs after dismissal. runAsync returning false is an immediate failed reply: the problem line says the command could not start. In the action view flags and Delete are ignored; autorepeat never toggles a flag or repeats Enter or Tab. The tickets and transitions are a pure lib module (event to new state plus effects), tested with literal replies; pick.luau carries out the effects."
+alternatives = ["Read the selection when a reply arrives: acts on a row the user moved to", "Allow keys while Enter's lookup is pending: a second Enter or Tab races the first"]
+rationale    = ""
+consequences = ["Each race is a unit test, without waits (STD-004)", "pick.luau becomes an effect runner for the rows kind"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

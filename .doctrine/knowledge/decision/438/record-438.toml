@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 438
+slug = "picker-rows-refresh"
+title = "Picker rows refresh is opt-in polling: refresh N reruns the source every N s, re-rendering only on change; no push for now"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-211 wants live zmx session states. zp polls too: fzf every(2) runs zmx list and reloads only when it differs. zmx has no watch or subscribe command; state is a label in each session daemon. A noctalia panel gets update() at noctalia.setUpdateInterval(ms) and onClose(); close stops the panel tick timer (plugin_panel.cpp:277). It also gets onIpc. The user: zmx sessions are few, so polling them is cheap; only a large source such as files would make polling matter, and that source does not need refresh."
+choice = "A request field refresh (a whole number of seconds, 1 or more: the host ticks once a second) turns on the panel's second ticks on open (panel.setWantsSecondTicks(true), plugin_panel.cpp:347-356) and throttles them with noctalia.setUpdateInterval(N * 1000); without refresh, ticks are turned off on open. Each update() reruns the source with the flags that are on, unless a fetch is in flight; the opens guard drops a reply after a reopen. The rows re-render only when they differ. A refresh keeps the query, the flags and the selection by id (else the same position, clamped). While the action list is open refresh pauses; returning to the list refreshes at once. A failed refresh keeps the rows and shows the problem; the next tick retries. No IPC push in this slice. Amended 2026-12-23 (peer review, verified): setUpdateInterval alone does not start a panel's update(); the second-tick switch does."
+alternatives = ["IPC push (onIpc refresh) as the main mechanism: needs zmux's state hooks to send it, and no current source needs it; additive later", "A chained sleep loop: update() is the panel's own timer and stops on close"]
+rationale    = ""
+consequences = ["The zmx request sets refresh 2; the file request sets none", "Whether update() stops while the panel is closed is a hand-check item"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

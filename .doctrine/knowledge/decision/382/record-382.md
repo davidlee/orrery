@@ -9,3 +9,6 @@ picker". Defaults may assume noctalia for something generic or for orrery's own
 plugin, so picker keys may ship. OQ-2 chose `Super+j` for
 contexts and `Super+Shift+t` for the tree (IMP-203). The window picker has no key of
 its own, since `paste-windows` opens it.
+
+
+Note 2026-12-23 (SL-050): a generic `rows` kind lists any command's JSON rows, under this decision's defaults-and-overrides rule. Its request contract is recorded beside this one: DEC-434 (keys), DEC-435 (row contract), DEC-436 (actions), DEC-437 (flag keys), DEC-438 (refresh), DEC-439 (sources off the WM thread), DEC-440 (fetch tickets).

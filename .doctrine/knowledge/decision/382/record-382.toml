@@ -7,7 +7,7 @@ title = "The noctalia picker plugin owns each kind's default prompt, source, act
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2026-12-23"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
@@ -31,3 +31,7 @@ superseded_by = []   # set on superseded predecessor (verb-written)
 [[relation]]
 label = "shapes"
 target = "SL-042"
+
+[[relation]]
+label = "shapes"
+target = "SL-050"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 434
+slug = "picker-rows-kind-keys"
+title = "The picker rows kind: Enter runs the row's first action, Tab opens its action list and goes back"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-050 adds a rows kind to the noctalia picker. The panel receives only plugin.toml capture_keys chords; noctalia keeps Cancel (Escape) for itself so a panel can always be dismissed (plugin_panel.cpp:104-108). Tab cycles views in other kinds; the rows kind has no views."
+choice = "In the rows kind: on the list, Enter runs the selected row's first action (fetched from the request's actions source), and Tab opens that row's action list in the same panel. In the action list, the query filters actions, Enter runs the chosen action and closes the panel, and Tab or Shift+Tab returns to the list with its query and selection restored. Escape closes the panel anywhere. A request with no actions source keeps the request action: Enter runs it, and Tab does nothing."
+alternatives = ["Enter runs the request action and the action list holds the others: the default is per picker, not per row, and lives apart from the list", "Escape returns from the action list: noctalia does not deliver Cancel to a panel"]
+rationale    = ""
+consequences = ["The actions source is the one place that says what a row offers, the default included", "Enter costs one fetch of the actions source when one is set"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-050"
