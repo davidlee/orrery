@@ -1,0 +1,27 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 230
+slug = "picker-rows-opening-height"
+title = "Picker rows kind: a request field for the list's opening height (open full, no resize as rows arrive)"
+kind = "improvement"
+status = "triaged"
+resolution = ""
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "SL-050"

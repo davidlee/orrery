@@ -448,3 +448,5 @@ reach the panel whole: its output is cut at 1 MiB and shown as a problem.
 - 2026-12-24 · PHASE-05 · `file-actions` leads by extension via an optional EXTENSIONS list on `*file-actions*` entries · design says "chosen by extension", unspecified · decided
 - 2026-12-24 · PHASE-05 · `just perturb` red from SL-051 PHASE-03 SCOPE tests, not SL-050 · seat ruling: SL-051 PHASE-05 fixes; rerun after rebase · deferred
 - 2026-12-24 · PHASE-05 · close-out after rebasing onto ddd6a430 (SL-051 TRIP-FAULT fix): gate green, perturb all pass (EX-3) · decided
+- 2026-12-24 · PHASE-05 · VH-1 blocker fixed in config: config-script built "~/…/project-files.lisp" (merge-pathnames borrowed .lisp; namestring kept ~), exit 127; now truename-based native path · missed because neither direct script runs nor check-config open a picker · decided (flag for audit)
+- 2026-12-24 · PHASE-05 · VH-1 observation: about 3 frames of resize stutter as the list grows on first load (designed growth) → IMP-230 opening-height field · deferred
