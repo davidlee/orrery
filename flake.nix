@@ -48,7 +48,7 @@
     # and river-activation-v1, which forwards window activations to orrery
     # (SL-052). orrery needs the protocols to build, not to run. The commit is
     # the head of the activation branch, stacked on axis-bindings, and is tagged
-    # activation-1, so a rebase of the branch cannot lose it. Its Zig
+    # activation-2, so a rebase of the branch cannot lose it. Its Zig
     # dependencies match 0.5.2's, so nixpkgs' zigDeps hash still holds. Re-pin
     # deliberately: rebase the fork, tag it, then change rev and hash.
     #
@@ -67,8 +67,8 @@
         src = pkgs.fetchFromCodeberg {
           owner = "davlee";
           repo = "river";
-          rev = "c7a36ecc575dffdf366e0394b745a0b7166cc862";
-          hash = "sha256-oiIYIvPDrB+9vAycL+p6/ljEYJLlCwV3wMQvWeLIkjg=";
+          rev = "80493d1166bf366b6cdf15788def246e40d49fe0";
+          hash = "sha256-IWfzp2wTYIL0J178sd39CBN9Ju/+cg2HVSs4O7xGtQI=";
         };
       };
 
