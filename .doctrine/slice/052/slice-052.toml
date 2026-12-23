@@ -1,0 +1,83 @@
+id = 52
+slug = "spawn-tags-its-window"
+title = "spawn tags the window it starts; commands target a window by attribute"
+status = "design"
+created = "2026-12-23"
+updated = "2026-12-23"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/wm/claims.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/river/river.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/control.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/pads.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/pads.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "config/projects.lisp"
+intent = "scope-relevant"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-228"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "a window designator by attribute widens the socket's argument grammar"
+target = "REQ-020"
+
+[[relation]]
+label = "related"
+target = "SL-030"
+
+[[relation]]
+label = "related"
+target = "IMP-084"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
