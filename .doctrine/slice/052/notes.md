@@ -264,6 +264,8 @@
 - PHASE-05, for PHASE-08: ARM-TIMER's body has no unit cover, as the fixtures replace it: a timer never scheduled, or given an absolute time, passes the unit suite. PHASE-08's river test of the wake must fail for both. (deferred)
 - PHASE-06: the decoder's internal SAVED-WINDOWS renamed DECODE-WINDOWS, freeing the name the design gives the filter; the claims test helpers moved to t/fixtures/claims.lisp (STD-003). (decided)
 - PHASE-06/EX-3: SNAPSHOT-EQUAL compares PENDING-HOLD-P as listed, but no test can isolate that: a changed flag also changes SAVED-WINDOWS, so SAME-SAVED-STATE-P already differs. (decided)
+- PHASE-07: the launcher fixture (t/fixtures/launcher.lisp, SPAWN-SENT) records the launch with REQUESTS-SENT, itself built on CALL-WITH-DEFINITIONS; its stand-in process comes from `sb-impl::make-process`, so that the real `uiop:process-info-pid` reads it. An SBCL upgrade may break that one line. (decided)
+- PHASE-07/VT-1, VT-2: keywords `recording` and `call-in-wm` replaced by `spawn-sent` and `with-running-wm`. Why: names the tests use (STD-002). (decided)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
