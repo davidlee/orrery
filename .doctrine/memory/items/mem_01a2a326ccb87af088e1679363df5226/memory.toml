@@ -1,0 +1,42 @@
+memory_uid = "mem_01a2a326ccb87af088e1679363df5226"
+memory_key = "mem.fact.doctrine.design-apply-needs-existing-node"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "design apply: a node's needs cannot name a node created in the same submission"
+summary = "Create the new inq- in one apply, add the needs edge in a second"
+created = "2026-12-23"
+updated = "2026-12-23"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine design apply"]
+tags = ["doctrine", "design"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "eddb0cb266ec3f83ab0a8a60bc592bbdb42665cb"
+ref_name = ""
+checkout_state_id = "c7b56d062ce6d75784472ef2f6464ae4a241ebb64d9768ea03f4851925abb858"
+base_commit = "bceda58074766c43c0e49a7c98b8b5bf4e98b5a5"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

@@ -170,3 +170,25 @@
   `wlr_xdg_activation_token_v1_get_name` are public
   (`include/wlr/types/wlr_xdg_activation_v1.h:81-86`); the token string
   field is `WLR_PRIVATE` (`:38`).
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-24 · design inquiring (complete; sufficiency-accepted pending) · bceda58
+
+### Produced
+- minted: IMP-228 — origin backlog item; SL-052 — this slice
+- minted: DEC-451 — recognition; DEC-452 — river activation extension; DEC-453 — claim with optional placement and holds; DEC-455 — spawn interface (amended 0x0); DEC-456 — attribute designator; DEC-457 — window pid
+- minted: ASM-007 — clients activate only after map
+- IMP-078 — body notes it is unblocked by DEC-452; linked related SL-052
+- research: `research/research.md` (gitignored) — governance, code map, river timing
+- all .doctrine changes committed separately from code (no code yet); last commit bceda58
+
+### Learned
+- mem.fact.river.configure-needs-wm-dimensions — no WM size request, no configure; 0x0 counts
+- mem.fact.doctrine.design-apply-needs-existing-node — create a node before another needs it
+- user's Claude memories: second-implementation-cross-reference; postal-wake-the-peer
+
+### Open
+- ASM-007 — pre-configure activation is the stated residual
+- DEC-287, DEC-178, REQ-020, DEC-100, IMP-084 — to amend at reconcile
+- plan-time: which client exercises the token path in the river test (foot if it honours XDG_ACTIVATION_TOKEN)
