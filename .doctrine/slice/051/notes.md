@@ -222,6 +222,35 @@ enters a unit.
 - Residual for audit: the transfer's without-interrupts atomicity is read, not
   tested (only the end state is).
 
+### PHASE-03 result (2026-12-24)
+
+- Commits 9e14f643 (owned slots, image, coverage), c79bbf70 (CALL-ATOMICALLY,
+  CALL-UNIT, fault fixture), e6509701 (own-global, DEFKEYMAP, failed restore),
+  3b14120f (accessor naming). Gate green (30354 checks, lint 0); `just
+  integration` green (215 tests, 1594 checks).
+- Red seen per worker: coverage test against an emptied declaration; 14 rollback
+  tests fail with the restore removed; VT-3's four tests before own-global; VT-4
+  fails with the guard removed and with MANAGE not skipping the publish.
+- VA-1 read by an independent Opus reviewer: every clause passes, no must/should
+  fix; notes logged below.
+- Cost (EX-8, VA-2; 1 seat, windows round-robin over contexts; SBCL timer,
+  approximate at the large count):
+
+  | counts | objects imaged | wm-image | restore-image | empty unit, commit / failed |
+  |---|---|---|---|---|
+  | 9 contexts, 10 windows (20000 iterations) | 34 | 1.45 us, 3797 B | 0.55 us, 0 B | 1.55 / 1.60 us |
+  | 50 contexts, 300 windows (2000 iterations) | 406 | 12.0 us, 36264 B | 6.0 us, 0 B | 9.5 / 17.5 us |
+
+- For PHASE-04: CALL-ATOMICALLY's scope struct holds IMAGE and GLOBALS; the
+  effect phase goes after the LET of *scope* is left, inside WITHOUT-INTERRUPTS.
+  VA-1 note 1: an interrupt deferred over the commit is delivered when
+  WITHOUT-INTERRUPTS exits, still inside CALL-UNIT's CALL-CONTAINED, so a
+  committed unit can be reported failed (state stays committed); the effect
+  phase should state how it handles this. Fixtures: `with-fault`/`make-fault`/
+  `is-fault-sound` and CALL-WITH-DEFINITIONS (`:wrapping`) in
+  t/fixtures/faults.lisp; `call-in-wm-outcome` and `with-running-wm ... :may-abort`
+  in t/fixtures/running-wm.lisp. Nothing in src/ opens a scope yet.
+
 ## Autonomy log
 - PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided
 - PHASE-01 · signalling-warnings adversary swap moved from T3 to T4/T5, per producer · swapping before any producer reports to the sink would make those tests vacuous · decided
@@ -236,3 +265,11 @@ enters a unit.
 - PHASE-02 · apply-chrome's label names the operation kind and the key's kind, not the key; raise and destroy labels are constant strings · a key holds window structures whose printing is unbounded, and labels are built for every operation, not only on failure · decided
 - PHASE-02 · the headless fault kit no longer checks that the report names the operation · the error log stores the condition, not WHAT; the label reaches stderr only, and the unit tests check it (CONTAINED-NAMES-P) · decided
 - PHASE-02 · call-in-wm-resignals-error and failing-command-is-contained (t/bindings.lisp, PHASE-01's) wrapped in WITH-SKIPPED-WM-ERRORS for a fresh error log · they counted the global log, which another test's contained "boom" reached under a different split order · decided
+- PHASE-03 · cell minter E5, wm thread/mailbox/gate/motion-handoff/stopping/stop-re-requested/exit-requested E7, read-only wm-chrome still named E3 · sec-3 names these by tag wording (the minter, SL-049 stop machinery, exit latch, chrome) · decided
+- PHASE-03 · a scope opens only on the WM thread via CHECK-WM-THREAD on opening (a WM with no thread passes) · enforces EX-3 without breaking hand-built test WMs · decided
+- PHASE-03 · own-global is called in STORE-KEYMAP just before the write, not before UPDATE-KEYMAP's read; DEFKEYMAP goes through REGISTER-KEYMAP (no read) · reading first would make BIND on an unbound name stop signalling; the record is the same. A new name whose keys are invalid now stays unbound (was bound to an empty keymap) · decided
+- PHASE-03 · a recorded unbound global is restored by writing sb-kernel:make-unbound-marker through (setf symbol-global-value) · makunbound would unbind the current dynamic binding · decided
+- PHASE-03 · with-running-wm gains :may-abort; an aborted WM thread now fails a test unless allowed · join-thread's :default could not tell abort from hang · decided
+- PHASE-03 · restore-or-end-thread reports, then sets the abort status (sec-2 lists status first) · call-contained reports before on-failure; only MANAGE's cleanup reads the status · decided
+- PHASE-03 · window id is :read-only and exempt from coverage, yet RESTORE-WINDOW-ID writes it through slot-value during INSTALL-RESTORE on unadopted windows (VA-1 note 2) · lifecycle write, harmless; EX-1's premise is false for this slot · for audit · deferred
+- PHASE-03 · a committed unit can be reported failed if an interrupt deferred over the commit is delivered at WITHOUT-INTERRUPTS' exit inside CALL-UNIT (VA-1 note 1) · effect-phase concern · for PHASE-04 · deferred
