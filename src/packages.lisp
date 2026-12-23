@@ -304,6 +304,8 @@ caller-owned memory, shared memory, and statx."))
    #:parse-request #:validate-request #:perform-call
    #:outcome-reply #:error-reply #:request-error-reply #:encode-reply
    #:snake-case #:encode-item #:item-line #:clean-line-text
+   ;; processes: a stat text and descent
+   #:stat-fields #:stat-parent-pid #:descends-from-p
    ;; attributes
    #:attribute-payload #:attribute-payload-map #:merge-attributes
    #:checked-merge-attributes #:copy-attribute-record #:attribute-payload-p
@@ -447,6 +449,7 @@ mailbox and gate locks."))
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-proposed-p #:window-zoom-requested-p
    #:window-attributes #:write-window-attributes #:window-identifier
+   #:window-pid
    ;; the float box edits a resize goes through, and the floor they keep
    #:resized-float-box #:stretched-float-box
    ;; the client requests orrery honours, and the state they record

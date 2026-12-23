@@ -33,11 +33,9 @@
 
 (defun process-alive-p (pid)
   "True while process PID exists and is not a zombie."
-  (let ((stat (probe-file (format nil "/proc/~D/stat" pid))))
-    (and stat
-         (let ((text (ignore-errors (uiop:read-file-string stat))))
-           (and text
-                (char/= #\Z (char text (+ 2 (position #\) text :from-end t)))))))))
+  (let ((text (ignore-errors
+                (uiop:read-file-string (format nil "/proc/~D/stat" pid)))))
+    (and text (stat-text-alive-p text))))
 
 (test session-script-exits-when-river-dies
   ;; Found when a nested river crashed: dispatch failed outside any event,

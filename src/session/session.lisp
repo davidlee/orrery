@@ -416,6 +416,13 @@ theme river does."
            (list (format nil "XCURSOR_THEME=~A" (car *cursor-theme*))
                  (format nil "XCURSOR_SIZE=~A" (cdr *cursor-theme*))))))
 
+(defun proc-parent (pid)
+  "The parent pid of process PID, read from /proc/PID/stat, or NIL when the
+file cannot be read or parsed."
+  (ignore-errors
+    (stat-parent-pid (uiop:read-file-string
+                      (format nil "/proc/~D/stat" pid)))))
+
 (defun spawn (command)
   "Run the shell COMMAND as a client of the managed river session."
   (uiop:launch-program

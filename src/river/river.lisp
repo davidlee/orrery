@@ -126,6 +126,13 @@ each seat's keyboard."
 (defmethod river-window-v1-identifier ((proxy river-window-v1) identifier)
   (setf (window-identifier (window-of proxy)) identifier))
 
+;;; River sends the client's pid the same way, and calls it unreliable: racy
+;;; through pid reuse, and possibly shared by several windows. 0 (an Xwayland
+;;; client that sets none) or a negative value is none.
+
+(defmethod river-window-v1-unreliable-pid ((proxy river-window-v1) pid)
+  (setf (window-pid (window-of proxy)) (and (plusp pid) pid)))
+
 (defmethod river-window-v1-title ((proxy river-window-v1) title)
   (setf (window-title (window-of proxy)) title))
 

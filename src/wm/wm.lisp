@@ -17,6 +17,9 @@
   (closed-p nil)
   (title nil)                      ; the last title river sent: a string or nil
   (app-id nil)                     ; the last app id river sent: a string or nil
+  (pid nil)                        ; river's unreliable pid for the client: a
+                                   ; positive integer, or NIL when river sent
+                                   ; none or one <= 0; not saved (DEC-193)
   (fullscreen-requested-p nil)     ; the client asked to be fullscreen
   (maximize-requested-p nil)       ; the client asked to be maximised
   (minimize-requested-p nil)       ; the client asked to be minimised before it
@@ -36,7 +39,7 @@
   :owned (attributes remembered-box)
   :excluded ((proxy :e1) (node :e1) (identifier :e1)
              (width :e2) (height :e2) (min-width :e2) (min-height :e2)
-             (closed-p :e2) (title :e2) (app-id :e2)
+             (closed-p :e2) (title :e2) (app-id :e2) (pid :e2)
              (fullscreen-requested-p :e2) (maximize-requested-p :e2)
              (minimize-requested-p :e2)
              (informed-zoom :e3) (proposed-p :e3)
