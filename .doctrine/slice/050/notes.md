@@ -293,6 +293,88 @@ The source was the 3,900-row snapshot (577,141 bytes). Log:
   12.7 ms. This confirms the headless result. VA-1 part 2 is done.
 - The user said it felt "pretty snappy" (2026-12-24).
 
+## PHASE-04 real panel (EX-6, EX-7, VA-1, VA-2; 2026-12-24, headless)
+
+Private headless noctalia session (HOME `/tmp/claude-1000/sl50r`), 01:04-01:13.
+The real build was a byte-identical copy of the working copy's
+`contrib/noctalia` (no instrumentation); two scratch builds for the negative
+controls. All under gitignored `.doctrine/state/slice/050/p04/`: fixtures
+`fx/` (a source with delay and hold knobs, sleeping actions, the harmless
+`act` appending to `fx/marker`, a sleeping `del`), screenshots `shots/`,
+`fx/calls.log` timestamps, `neg-a.diff`, `neg-b.diff`, `noctalia.log`.
+Keys by `wtype`. Builds switched by repointing the private config and
+`noctalia msg config-reload`.
+
+| witness (VA-1 / EX-6 clause) | result |
+|---|---|
+| Tab and back from an empty action list restores query `e` and the selection | pass |
+| typing and keys during a slow Enter change nothing; query restored; notice "no actions for …" | pass |
+| slow Enter, Escape before the reply: no action runs | pass (`actions` called, `act` not) |
+| a flag reply (held, released in the action list) never changes the action rows; shows on return | pass |
+| Delete and flags do nothing in the action list | pass |
+| a query filters the action rows; Enter runs the filtered, non-default action (`bravo zap` in the marker) | pass |
+| a query matching only an inactive duplicate leaves Enter, Tab and Delete inert; the active duplicate acts | pass |
+| a delayed successful Delete's reload waits for its completion (reload `src` 3 s after `del`) | pass |
+| close and reopen during a slow Delete, two Deletes: the old completion is dropped; reload follows the second | pass |
+| second ticks with `refresh: 1`: one fetch a second while open, none after close; a held reply released after close starts nothing | pass |
+| a list opening empty grows (161 → 402 px) and a shorter refresh does not shrink it | pass |
+| a refresh changes a row while open; selection kept by id; by position when removed; clamped | pass |
+| a list Delete that cannot start | not reachable: the host's `runAsync` returned true for a nonexistent, directory and non-executable argv (each exited 127; Deleting ended, "exit 127" notified). The false branch is witnessed in the timing run's scratch build (below) |
+| row clicks while busy | not witnessed (no pointer in the headless session); keys only. Left to PHASE-05/VH-2 |
+| VA-2/EX-7: `mib-under` (1,039,782 bytes) lists 400 of 400; `mib-over` (1,099,782) shows "output cut at 1048576 bytes", no rows | pass |
+
+Negative controls (EX-6), each seen to fail where the real build passes:
+
+- (a) rows replies applied straight to the rows shown (`onReply` sets
+  `items = value`): with `refresh: 1` and the tick's fetch held, Tab, then
+  the reply released: the action rows were replaced by the list rows. The
+  real build kept the 3 action rows. The held reply must differ from the
+  rows shown: an identical one is not drawn (the compare-equal path), so the
+  first attempt did not show the mutation and is not cited.
+- (b) `onClose` not feeding close: slow Enter, Escape, reply after close:
+  the marker gained `bravo open` after the reply. The real build: no marker.
+
+No "exceeded", "disabled after" or Luau error lines in the log.
+
+## PHASE-04 timing of the final panel (EX-8, EX-9, VA-4; 2026-12-24, headless)
+
+Same method as PHASE-01's rerun: private headless session, `os.clock()` per
+host callback in a gitignored copy (`.doctrine/state/slice/050/p04/timing/`,
+diff `instrumentation.diff`, log `noctalia.log`, summary `sum.out`); the
+tracked code carries none (VA-4). Source `rows-3900.json` (3,900 rows,
+577,141 bytes); for a refresh with differing rows it alternates with a
+variant with 5 titles changed. Budget 25 ms per callback.
+
+| callback | n | min / median / max (ms) | PHASE-01 rerun (ms) |
+|---|---|---|---|
+| open, 1: `Rows.reply` | 12 | 7.9 / 10.3 / 12.7 | 8.3 / 9.8 / 13.0 |
+| open, 2: Flow step, render | 12 | 1.2 / 1.6 / 2.2 | 1.2 / 1.6 / 2.8 |
+| refresh, rows differ, 1 (query `pickluau`, selection row 4) | 33 | 8.5 / 10.1 / 13.9 | reload 1: 8.5 / 10.0 / 11.9 |
+| refresh, rows differ, 2: step, compare, keep selection, rank once, render | 33 | 5.2 / 5.7 / 6.7 | reload 2 (ranked twice): 11.6 / 12.3 / 14.5 |
+| refresh, rows equal, 1 | 12 | 8.3 / 10.0 / 13.0 | - |
+| refresh, rows equal, 2 (compare, no render) | 12 | 1.7 / 1.9 / 2.3 | - |
+| tick (`update()`) | 44 | 0.06 / 0.08 / 0.12 | - |
+| query narrow `pickluau` | 20 (pooled) | 5.0 / 6.2 / 6.6 | 5.0 / 5.4 / 7.7 |
+| query broad `e` | 6 | 7.1 / 8.7 / 9.0 | 7.7 / 8.1 / 9.1 |
+
+Cap-bound extra: every file of the main checkout, 7,218 rows, 1,039,913
+bytes (just under the 1 MiB cap): open 1 15.7 / 18.3 / 19.9, open 2
+1.4 / 1.6 / 2.7, broad `e` 11.7 / 12.4 / 13.5 (n = 6). A larger repo cannot
+reach the panel whole: its output is cut at 1 MiB and shown as a problem.
+
+- No "exceeded its CPU budget" or "disabled after" line in either log.
+- The selection stayed on its row across refreshes (this fixture did not move
+  the row; keeping by id against a move is witnessed in the real-panel run).
+- **Verdict: within budget (EX-8).** Largest callback 13.9 ms at 3,900 rows,
+  19.9 ms at the cap.
+- A Delete that cannot start, through a scratch build whose `runAsync`
+  returns false for `/nonexistent/del` (`nostart/nostart.diff`): no
+  "Deleting…" stays, the notification "could not start: /nonexistent/del
+  alpha" (the argv with the row id appended) shows, and the list stays usable.
+- Friction: noctalia truncates its log on start, so `echo >> noctalia.log`
+  markers are lost (markers went to `marks.txt`); the `pgrep` check matches
+  its own shell line.
+
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; items or `nil, problem` · clarifies sec-3's two-argument contract, keeps it · decided (flag for audit)
@@ -314,3 +396,11 @@ The source was the 3,900-row snapshot (577,141 bytes). Log:
 - 2026-12-24 · PHASE-03 · fixed in verification: the worker's test builder defaulted `flags = {}`, masking a nil-iteration crash for requests without flags (Request.merge leaves `flags` nil); builder now matches merge (35 red), `flagsOf` guard added (green) · test helper shape matched to the real producer · decided
 - 2026-12-24 · PHASE-03 · Flow.step clones state on every applied event (shallow, expect cloned); Flow.view in PHASE-04 should be called once per render · cost is per event, not per row; no budget impact expected · decided
 - 2026-12-24 · PHASE-01 · VA-1 part 2 run in the user's session with consent (plugin source swapped to a snapshot, restored); within budget, max 12.7 ms · user act · decided
+- 2026-12-24 · PHASE-04 · rows reply keeps the selection by id in every mode but the action list (also while busy), not only the list · busy shows the rows, so a reply there should not move the selection by position · decided
+- 2026-12-24 · PHASE-04 · `render` consumes `pendingId` (search within the drawn rows), replacing `refetch`'s own search; `finishRename` renders before setting it · ranks once per callback; the legacy rename still lands on the renamed row · decided (flag for audit: EX-4 legacy path touched)
+- 2026-12-24 · PHASE-04 · `runAll`'s `after(ok, problem)` also runs on a start failure, for legacy callers too (a refetch that used to be skipped) · the brief's status-bearing completion; harmless re-list · decided
+- 2026-12-24 · PHASE-04 · a failed rows-kind Delete notifies twice (runAll's stderr toast and Flow's notify) · Flow's contract unchanged; cosmetic · deferred to PHASE-05 hand check
+- 2026-12-24 · PHASE-04 · VA-1 negative control (a) needs a held reply that differs from the rows shown · an identical reply is not drawn, so the mutation is invisible · decided (VA text clarification)
+- 2026-12-24 · PHASE-04 · "a Delete that cannot start" is unreachable through the host (runAsync starts any argv; exit 127); witnessed through a scratch build whose runAsync returns false · the branch exists for host refusals · decided
+- 2026-12-24 · PHASE-04 · row clicks while busy not witnessed headless (no pointer) · keys cover the same dispatcher; VH-2 covers clicks · deferred to PHASE-05
+- 2026-12-24 · PHASE-04 · no Opus review of the effect-runner seam: the orchestrator read the diff against Flow's effects, and the real-panel witnesses and negative controls exercise it · cost; evidence stronger than a read · decided
