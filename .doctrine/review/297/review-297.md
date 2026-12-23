@@ -112,3 +112,32 @@ config). Existing: IMP-226, IMP-229, IMP-230, IMP-231, ISS-074.
 ### Governance/spec (REV)
 - None required by a finding. DEC-434..440 and DEC-454 match the code as built. DEC-435 (row contract) could gain the `mark` rule (F-11); decisions amend by a dated knowledge edit, not a REV, so reconcile decides whether to append it.
 - Spec coverage: no tech spec covers the noctalia plugin (design sec-7). Per CLAUDE.md, reconcile asks the user about `/spec-coverage-assessment`.
+
+## Reconciliation Outcome
+
+The user agreed to every edit below on 2026-12-24.
+
+### Direct edits applied
+- **Selectors (F-2):** `lib/rank.luau` and `test/rank_test.luau` registered as design-target; mirrored in design sec-7. `slice conformance 050`: 11 conformant, 0 undelivered.
+- **design.md sec-1 (F-11):** `mark` is a Tabler icon name or a `U+XXXX` codepoint, default `note`; the "user picks" note dropped.
+- **design.md sec-2 (F-4, F-5, F-7):** Keys (row click is Enter; the action list starts an empty query), Busy and finished (callbacks queued before the busy render are dropped at the panel), Tickets (a Delete drops the rows ticket), Starting a command (a Delete's failure is notified once, not on the problem line), Refresh (selection by id in every mode but the action list).
+- **design.md sec-3 (F-4, F-6):** `Rows.reply` and `sourceItems` return items or nil and a problem, with the start-failure shape; `Flow.view` gives the items and the query; the list height grows on the first render that draws more rows.
+- **design.md sec-5 (F-9, F-11):** project-files remembers the hidden flag; file-actions extensions, the Emacs frame preference and the leaf action; zmx-rows marks are Tabler names; pick-zmx-session refreshes with or without a project.
+- **Design run (F-3):** left locked at rev 76. `design adopt` refuses on a locked run and says to edit design.md directly at reconcile, so design.md is the record from DEC-454 on; the run's review_pass (RV-292) stays stale by design.
+- **commitment-ledger.toml (F-3):** 13 rows whose quotes no longer matched design.md (four from DEC-454's post-lock edits, nine from this pass) retired by intent variances, each restated as a successor (C-96..C-108). New rows C-109..C-117: DEC-454's lean row code, `Rank.top`, top 80 in every kind, the two-callback reply and selection within the top 80; and this pass's additions (Delete drops the rows ticket, the Delete notice, the `Rows.reply` contract, the hidden-flag state file). Proof added: PHASE-01/VT-3 proves PHASE-01/EX-7. Every governing quote now matches design.md.
+- **notes.md:** Harvest stamped at reconcile entry (c6b9143d).
+
+### Knowledge
+- **DEC-435:** dated amendment (2026-12-24) records the `mark` rule (F-11) and the lead-glyph outcome.
+
+### REVs completed
+- None. No governance or spec item: DEC-434..440 and DEC-454 match the code as built.
+
+### Withdrawn / tolerated
+- F-8 tolerated (legacy `pendingId` consumed by the first reply that draws); risk recorded in the Synthesis and the harvest.
+- F-1, F-5, F-6, F-7 (code halves), F-11 (code half): fixed during audit; nothing to reconcile beyond the design text above.
+
+### Spec coverage
+- The user chose to run `/spec-coverage-assessment` for the noctalia plugin, which no tech spec covers (design sec-7).
+
+Reconcile pass complete; handoff to /close after the coverage assessment.

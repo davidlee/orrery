@@ -1253,3 +1253,356 @@ basis = "DEC-437 amendment 2026-12-23, user ruling; design run revisions 58-69, 
 phase = "plan"
 retires = true
 successor = "C-95"
+
+# ---------------------------------------------------------------- reconcile (RV-297)
+# design.md was edited after lock (DEC-454, user ruling) and at reconcile (RV-297 brief).
+# The design run stays locked at rev 76 (adopt refuses at reconcile), so no [[extracted]]
+# fingerprints are restamped: these quotes are checked against design.md directly.
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-1", heading = "The rows kind and its request" }
+quote = '''
+| `title` | no (default `id`) | title |
+| `subtitle` | no | subtitle (a two-line row) |
+| `mark` | no (default `note`) | lead glyph: a Tabler icon name or a `U+XXXX` codepoint; other text draws noctalia's missing-glyph skull |
+| `tag` | no | right-hand tag |
+| `match` | no (default title, subtitle and tag) | nothing; the text the query matches |
+| `inactive` | no | inactive row |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "rows.luau draws mark as the lead glyph, default note; the Tabler rule is the host's glyph lookup, met in config (zmx-rows)."
+note = "Successor of C-11."
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A row click is Enter on the clicked item. Entering the action list starts an empty query; in the action list the query filters actions; Enter runs the selected active action; Tab or Shift+Tab goes back, also from an empty action list; flags and Delete do nothing.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-1", "PHASE-04/EX-6"]
+how = "Flow's action-list entry seeds an empty query; the panel's onClick feeds Enter with the clicked item."
+note = "Successor of C-25."
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+While busy (Enter's lookup, or a Delete) and once finished, the panel renders the input with `enabled = false` and rows without `onClick` (`declarative-ui.mdx:69`), and the dispatcher ignores every chord; an input or click callback queued before the busy render is dropped at the panel (`clicksOn()`, `view.input`), so it moves nothing.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-04/EX-3"]
+how = "Flow.view disables input and clicks; pick.luau's clicksOn() and view.input drop callbacks queued before the busy render (audit fix)."
+note = "Successor of C-28."
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A refresh keeps the query and the flags. A rows reply keeps the selection by id in every mode but the action list (busy included); if the id is gone, the selection keeps its position, clamped.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-3", "PHASE-04/EX-9"]
+how = "Flow keeps the query and flags; the panel's second callback keeps the selection by id outside the action list."
+note = "Successor of C-44."
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Flow.view(state)` says what to render: the mode, the items and the query to rank and draw, the hint line with flags marked when on, whether input and clicks are enabled, the problem line.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "flow_test reads Flow.view's mode, items, query, hint, enablement and problem."
+note = "Successor of C-55."
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Flow` does not rank: the panel ranks over `Rows.sourceText` with `Rank.top` and passes the selected item with each key; selection moves stay in the panel.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-7", "PHASE-04/EX-1"]
+how = "The panel ranks with Rank.top over Rows.sourceText (DEC-454)."
+note = "Successor of C-58."
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+The list height (`listPx`) grows on the first render that draws more rows, so a list that opens empty can grow, and rows that arrive during the action list grow it on return; it never shrinks while open, so the panel does not jump.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "pick.luau grows listPx on the first render that draws more rows (audit fix)."
+note = "Successor of C-63."
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+The host charges each whole callback (`script_runtime.cpp:50-61`), so what must fit is the callback, not a stage of it: the reply callback decodes, builds items, compares with the rows shown, keeps the selection, ranks and renders up to 80 rows; the query callback ranks and renders. The rows kind splits a reply into two callbacks (sec-3, DEC-454).
+
+The first phase measures this in the user's session before the rest is built: a throwaway rows source at real scale, timing the complete reply callback on open and after a reload, and the complete query callback with broad and narrow matches, against the 25 ms budget.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7", "PHASE-04/EX-8"]
+how = "Timed at real scale before and after DEC-454's remedies; EX-8 times both callbacks."
+note = "Successor of C-64."
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-4", heading = "Limits and a feasibility check" }
+quote = '''
+Every kind ranks only its top `MAX_ROWS` (80) matches and draws them; the status line counts every match (DEC-454).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "Rank.top keeps the top 80 in every kind; the status line shows its count."
+note = "Successor of C-68."
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`file-actions FILE` (`defquery`, pure): action rows from `*file-actions*`. An entry may name extensions; entries for the file's extension lead, and the first row is the default. The Emacs action prefers the context's frame; "leaf in a terminal at the root" opens a terminal at ROOT prefilled with `leaf` and the relative path.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "projects.lisp *file-actions* and file-actions as built."
+note = "Successor of C-73."
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`bin/zmx-rows [--project PROJECT] [all]` (config script): `zmx list` as rows `{id: name, title: name, mark: the state's Tabler icon name, subtitle: directory and command, tag: project}`, in zmux's state order, filtered to PROJECT when given unless `all`.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "bin/zmx-rows emits Tabler names (audit fix)."
+note = "Successor of C-75."
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification and evidence" }
+quote = '''
+| Feasibility (phase 1) | VA | The complete reply callback (on open and after a reload) and the complete query callback (broad and narrow matches) timed at real scale (about 3,800 rows) in the user's session, against the 25 ms budget (sec-4); rerun on DEC-454's remedies, a rows reply timed as its two callbacks. A source just under 1 MiB lists; one over it shows the truncation problem and no rows. |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7", "PHASE-04/EX-7", "PHASE-04/EX-8"]
+how = "PHASE-01/EX-5 and EX-7 timed before and after the remedies; PHASE-04 rechecks on the final panel."
+note = "Successor of C-82."
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+`pick-zmx-session` reads the context's project and opens with `"refresh": 2` either way. With none it lists every session and offers no `all` flag, as the prototype does. With one it passes `--project PROJECT` and opens with an `all` flag on `ctrl+o`, `"actions":["orrery","--json","zmx-actions"]` and `"action":["orrery","go-to-zmx-session"]`. `Super+a z` keeps the key; `Super+a Shift+z` retires, replaced by the flag.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "projects.lisp pick-zmx-session passes :refresh 2 in both branches."
+note = "Successor of C-94."
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Rows.sourceItems` and `Rows.sourceText` read each row in one loop with the checks inlined: under noctalia's budget hook every Lua call and loop iteration costs about 1 µs, so calls per row, not allocation, set the cost (DEC-454).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "rows.luau reads each row in one loop with the checks inlined; EX-1 and EX-2 unchanged."
+note = "Added at reconcile: DEC-454."
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Rank.top(base, query, text, score, k)` returns the best `k` matches of `base`, score first and ties in base order, and the number of matches, in one pass that keeps a sorted window of `k` (DEC-454).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "lib/rank.luau; PHASE-01/VT-3 checks it against a full stable sort."
+note = "Added at reconcile: DEC-454."
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+Every kind keeps only its top `MAX_ROWS` (80) matches, the rows it can draw, and the status line shows the match count `Rank.top` returns (DEC-454).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "Every kind ranks with Rank.top; the status line shows its count."
+note = "Added at reconcile: DEC-454."
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+A rows reply runs in two host callbacks, since each has its own budget (DEC-454): the reply callback runs `Rows.reply` only; comparing with the rows shown, keeping the selection, ranking and rendering run in a second callback after a `noctalia.runAsync({"true"}, …)` hop (about 1 ms, landing 3-4 ms later), or at once when the hop cannot start.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-04/EX-9"]
+how = "Rows.reply in the host callback; apply, rank and render after the runAsync hop."
+note = "Added at reconcile: DEC-454."
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+The selection is kept by id only when its row is among the top 80 after ranking, else by position, clamped.'''
+satisfied_by = ["PHASE-04/EX-9"]
+how = "The second callback looks the id up in the ranked top 80."
+note = "Added at reconcile: DEC-454."
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+Starting a Delete drops an outstanding rows ticket.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "Flow clears the rows slot when it issues a Delete run."
+note = "Added at reconcile: RV-297 F-4 (as built)."
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-2", heading = "Modes, keys and fetches" }
+quote = '''
+A Delete's failure is reported once, by notification: the panel's stderr toast, or Flow's notice when nothing was shown. Its reload clears the problem line, so the problem line is not used for it.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "One notification per failed Delete (audit fix)."
+note = "Added at reconcile: RV-297 F-7 (as built)."
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-3", heading = "Pure modules and the panel" }
+quote = '''
+`Rows.reply(result, decode)` gives the items of a host result, or nil and a problem; a start failure reaches it as `{ started = false, argv = ARGV }`. `Rows.sourceItems` likewise returns items, or nil and a problem.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-04/EX-2"]
+how = "rows.luau M.reply and M.sourceItems return items, or nil and a problem."
+note = "Added at reconcile: RV-297 F-4 (as built)."
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-5", heading = "Config migration" }
+quote = '''
+It remembers the hidden flag's last state in a state file, and the opener starts the flag from it (`on`).'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "bin/project-files writes the state file; hidden-files-last-on-p reads it."
+note = "Added at reconcile: RV-297 F-9 (as built)."
+
+[[variance]]
+commitment = "C-11"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-96"
+basis = "RV-297 F-11; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-96"
+
+[[variance]]
+commitment = "C-25"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-97"
+basis = "RV-297 F-4; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-97"
+
+[[variance]]
+commitment = "C-28"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-98"
+basis = "RV-297 F-5; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-98"
+
+[[variance]]
+commitment = "C-44"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-99"
+basis = "RV-297 F-4; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-99"
+
+[[variance]]
+commitment = "C-55"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-100"
+basis = "RV-297 F-4; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-100"
+
+[[variance]]
+commitment = "C-58"
+class = "intent"
+change = "design.md restated at DEC-454; the row is restated as C-101"
+basis = "DEC-454 (post-lock design edit, user ruling); RV-297 F-3"
+phase = "reconcile"
+retires = true
+successor = "C-101"
+
+[[variance]]
+commitment = "C-63"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-102"
+basis = "RV-297 F-6; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-102"
+
+[[variance]]
+commitment = "C-64"
+class = "intent"
+change = "design.md restated at DEC-454; the row is restated as C-103"
+basis = "DEC-454 (post-lock design edit, user ruling); RV-297 F-3"
+phase = "reconcile"
+retires = true
+successor = "C-103"
+
+[[variance]]
+commitment = "C-68"
+class = "intent"
+change = "design.md restated at DEC-454; the row is restated as C-104"
+basis = "DEC-454 (post-lock design edit, user ruling); RV-297 F-3"
+phase = "reconcile"
+retires = true
+successor = "C-104"
+
+[[variance]]
+commitment = "C-73"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-105"
+basis = "RV-297 F-9; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-105"
+
+[[variance]]
+commitment = "C-75"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-106"
+basis = "RV-297 F-9, F-11; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-106"
+
+[[variance]]
+commitment = "C-82"
+class = "intent"
+change = "design.md restated at DEC-454; the row is restated as C-107"
+basis = "DEC-454 (post-lock design edit, user ruling); RV-297 F-3"
+phase = "reconcile"
+retires = true
+successor = "C-107"
+
+[[variance]]
+commitment = "C-94"
+class = "intent"
+change = "design.md restated at reconcile to match the code as built; the row is restated as C-108"
+basis = "RV-297 F-9; reconcile, user agreed 2026-12-24"
+phase = "reconcile"
+retires = true
+successor = "C-108"
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-7"]

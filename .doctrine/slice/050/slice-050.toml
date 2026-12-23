@@ -50,6 +50,14 @@ intent = "design-target"
 selector = "contrib/noctalia/picker/test/rows_test.luau"
 intent = "design-target"
 
+[[selector]]
+selector = "contrib/noctalia/picker/lib/rank.luau"
+intent = "design-target"
+
+[[selector]]
+selector = "contrib/noctalia/picker/test/rank_test.luau"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 degree = "full"
