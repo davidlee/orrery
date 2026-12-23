@@ -185,13 +185,20 @@ hook, as slynk does: :SKIPPED, or :DEBUGGER if the global hook got it."
         "a session that skipped nothing listed errors")))
 
 (test the-skipped-errors-query-serves-the-stored-report-and-kind
-  (let ((log (make-error-log)))
-    (contained-into log (lambda () (error 'failing-report)))
-    (let ((items (let ((*error-log* log)) (served-items (make-test-wm) "skipped-errors"))))
-      (is (equal '(("contained" "FAILING-REPORT"))
+  ;; VT-2: no report code runs when the query is read
+  (let ((log (make-error-log))
+        (*counted-reports* 0))
+    (contained-into log (lambda () (error 'counted-report)))
+    (let* ((rendered-when-logged *counted-reports*)
+           (items (let ((*error-log* log)) (served-items (make-test-wm) "skipped-errors"))))
+      (is (equal '(("contained" "counted text"))
                  (mapcar (lambda (item) (list (item-field item "kind")
                                               (item-field item "condition")))
-                         items))))))
+                         items)))
+      (is (plusp rendered-when-logged))
+      (is (= rendered-when-logged *counted-reports*)
+          "the query ran the report ~D more times"
+          (- *counted-reports* rendered-when-logged)))))
 
 (test the-run-query-says-whether-the-init-file-has-loaded
   "IMP-179: a check outside orrery waits on CONFIG-LOADED."

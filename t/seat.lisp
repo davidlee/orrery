@@ -452,7 +452,7 @@ work, NIL when the key had none."
            (proxy (fresh-binding-proxy))
            (seat (seat-holding "Super+m" proxy))
            (wm (make-test-wm :seats (list seat))))
-      (is (null (warnings-from (lambda () (run-press wm proxy)))))
+      (is (null (reported-text (lambda () (run-press wm proxy)))))
       (is (eq '*test-submap* (seat-keymap seat)))
       (is (zerop (length log)) "a keymap target ran ~S" (log-names log)))
     ;; a keymap target pressed in a sticky mode replaces that mode

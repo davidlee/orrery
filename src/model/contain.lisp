@@ -23,7 +23,8 @@ that fails, is silent: a report must not be the fault it reports."
   "CONDITION as one bounded line of text, for the error log and stderr. A
 STORAGE-CONDITION is reported by its type alone, and so is a condition whose
 printing signals. A custom :report or PRINT-OBJECT is trusted extension code;
-it runs here, after the restore of the unit that failed, never before."
+it runs where the report is made: at a containment point, after the unwind of the
+unit that failed, and in the skip hook, where it skips, before any unwind."
   (flet ((type-text () (princ-to-string (type-of condition))))
     (if (typep condition 'storage-condition)
         (type-text)
@@ -34,8 +35,8 @@ it runs here, after the restore of the unit that failed, never before."
                               (*print-readably* nil)
                               (*print-pretty* nil))
                           (princ-to-string condition))))
-              (substitute #\Space #\Newline
-                          (subseq text 0 (min (length text) *report-length-limit*))))
+              (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return)))
+                             (subseq text 0 (min (length text) *report-length-limit*))))
           (serious-condition () (type-text))))))
 
 (defun frame-names (&optional condition)

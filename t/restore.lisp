@@ -21,15 +21,6 @@ a step of MANAGE, replaced by FUNCTION."
   (lambda (thunk)
     (call-with-definitions (list (cons symbol function)) thunk)))
 
-(defun failing-sink (thunk)
-  "Call THUNK with a containment sink that signals: an AROUND for
-MANAGE-RECORDED, the adversary of a report that must not be the fault it
-reports."
-  (let ((*report-contained* (lambda (&rest report)
-                              (declare (ignore report))
-                              (error "the sink fails"))))
-    (funcall thunk)))
-
 (defun with-default-sink (thunk)
   "Call THUNK with the default containment sink, which writes a line on
 *ERROR-OUTPUT*: an AROUND for MANAGE-RECORDED, that records no report."
@@ -1481,23 +1472,35 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
           (is (named-in-p name (last-published calls))))))))
 
 (test the-cleanup-survives-a-deep-report
-  ;; the recording sink renders nothing: a report that exhausts the stack in the
-  ;; cleanup, with the guard page of the step's own exhaustion still down, would
-  ;; be fatal to the process
+  ;; under the default sink the report is rendered, bounded, in the cleanup after
+  ;; the step's own stack exhaustion, and the guard page is still down
   (with-saved-wm (wm a b calls :subscribers
-                     (list (signalling-subscriber (lambda () (error 'runaway-report)))
-                           (signalling-subscriber
+                     (list (signalling-subscriber
                             (lambda () (error "deep: ~S" (deeply-nested-list 400000))))))
+    (dotimes (round 2)
+      (post-all wm (renaming-item wm (format nil "round~D" round)))
+      (multiple-value-bind (sent unwound-p)
+          (manage-recorded wm :around (around-all #'with-default-sink (exhausting-step)))
+        (declare (ignore sent))
+        (is (eq t unwound-p) "stack exhaustion did not leave MANAGE")
+        (is (= (1+ round) (call-count calls))
+            "round ~D: the subscriber after the deep report did not run" round)))))
+
+(test the-cleanup-survives-a-runaway-report
+  ;; The recording sink renders nothing. Residual, not covered: a runaway custom
+  ;; :report rendered during an outer stack-exhaustion unwind is fatal to SBCL;
+  ;; DEC-444 treats :report as trusted extension code.
+  (with-saved-wm (wm a b calls :subscribers
+                     (list (signalling-subscriber (lambda () (error 'runaway-report)))))
     (dotimes (round 2)
       (post-all wm (renaming-item wm (format nil "round~D" round)))
       (multiple-value-bind (sent unwound-p)
           (manage-recorded wm :around (exhausting-step))
         (is (eq t unwound-p) "stack exhaustion did not leave MANAGE")
-        (is (equal '(("a state subscriber" runaway-report) ("a state subscriber" simple-error))
-                   (contained-in sent))
+        (is (equal '(("a state subscriber" runaway-report)) (contained-in sent))
             "round ~D: ~S" round sent)
         (is (= (1+ round) (call-count calls))
-            "round ~D: the subscriber after the deep reports did not run" round)))))
+            "round ~D: the subscriber after the runaway report did not run" round)))))
 
 (test render-publishes-nothing
   (with-saved-wm (wm a b calls)
@@ -2174,11 +2177,12 @@ that names no function, a macro, a special operator, and none at all."
         (is (member "cxa" (mapcar #'live-context-id (snapshot-contexts (last-published calls)))
                     :test #'equal))))))
 
-(test a-greeting-that-fails-is-reported-once-to-the-sink
+(test a-greeting-that-fails-is-reported-once-for-each-window-to-the-sink
   (with-restore (wm (a b) calls) (one-context-state "a" "b")
     (let ((sent (manage-recorded wm :signals '(:set-tiled))))
-      (is (equal '(("restart state: greeting a restored window" simple-error))
-                 (remove-duplicates (contained-in sent) :test #'equal))
+      (is (equal '(("restart state: greeting a restored window" simple-error)
+                   ("restart state: greeting a restored window" simple-error))
+                 (contained-in sent))
           "~S" sent))))
 
 (test a-greeting-that-fails-leaves-the-arrangement-installed-and-places-no-matched-window

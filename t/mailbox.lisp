@@ -142,10 +142,7 @@ one per call, oldest first."
     (post box (lambda () (error "boom")))
     (post box (noting-item :b (lambda (name) (push name ran))))
     (post box (noting-item :c (lambda (name) (push name ran))))
-    (let ((*report-contained* (lambda (&rest report)
-                                (declare (ignore report))
-                                (error "the sink fails"))))
-      (is (null (draining-with-stranded-count box))))
+    (failing-sink (lambda () (is (null (draining-with-stranded-count box)))))
     (is (equal '(:b :c) (reverse ran)))))
 
 (test drain-calls-no-on-stranded-when-none-remain
@@ -283,10 +280,8 @@ an error on its Nth call. Return the count, and the error that escaped or NIL."
                                                      :kind :effect))))))))
 
 (test call-contained-survives-a-sink-that-fails
-  (let ((*report-contained* (lambda (&rest report)
-                              (declare (ignore report))
-                              (error "the sink fails"))))
-    (is (null (call-contained "a step" (lambda () (error "boom")))))))
+  (failing-sink (lambda ()
+                  (is (null (call-contained "a step" (lambda () (error "boom"))))))))
 
 (test condition-report-is-bounded-and-never-the-fault
   (is (search "boom" (condition-report (make-condition 'simple-error
@@ -295,8 +290,9 @@ an error on its Nth call. Return the count, and the error that escaped or NIL."
   (let ((report (condition-report (make-condition 'simple-error
                                                   :format-control "~A"
                                                   :format-arguments
-                                                  (list (format nil "a~%b~V,,,'xA" 5000 ""))))))
+                                                  (list (format nil "a~%b~Cc~V,,,'xA" #\Return 5000 ""))))))
     (is (not (find #\Newline report)))
+    (is (not (find #\Return report)))
     (is (< (length report) 1000)))
   (is (equal "STORAGE-CONDITION"
              (condition-report (make-condition 'storage-condition))))

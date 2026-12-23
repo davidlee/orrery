@@ -1091,19 +1091,6 @@ a fresh, unbounded error log. Set globally, not bound: the WM thread reads them.
 Wrap it outside WITH-SESSION, so errors while orrery stops are skipped too."
   `(call-skipping-wm-errors (lambda () ,@body)))
 
-(defun logged-errors (kind)
-  "The conditions the error log holds under KIND, oldest first."
-  (mapcar #'skipped-error-condition
-          (remove kind (recent-errors) :key #'skipped-error-kind :test-not #'eq)))
-
-(defun skipped-errors ()
-  "The conditions the session's hook skipped so far, oldest first."
-  (logged-errors :skipped))
-
-(defun contained-errors ()
-  "The conditions a containment point stopped so far, oldest first."
-  (logged-errors :contained))
-
 ;;; A fault in the ordinary steps of a manage sequence, for tests that skip
 ;;; the errors it causes.
 

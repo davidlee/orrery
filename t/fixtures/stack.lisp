@@ -34,6 +34,16 @@ exhaustion: a serious condition that is not an ERROR."))
              (error "the report fails")))
   (:documentation "A condition whose report signals."))
 
+(defvar *counted-reports* 0
+  "How many times a COUNTED-REPORT condition's report has run.")
+
+(define-condition counted-report (error) ()
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (incf *counted-reports*)
+             (write-string "counted text" stream)))
+  (:documentation "A condition whose report counts its calls, in *COUNTED-REPORTS*."))
+
 (defun deeply-nested-list (depth)
   "A list nested DEPTH levels, ((( ... NIL ... ))), built without recursion:
 printing it, or any recursive walk, exhausts the control stack."

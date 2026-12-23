@@ -202,6 +202,28 @@ the step and the condition's report, as the stderr line gives them."
 stopped: (WHAT CONDITION-TYPE) for each, in order."
   (mapcar #'rest (calls-named :contained calls)))
 
+(defun failing-sink (thunk)
+  "Call THUNK with a containment sink that signals: an AROUND for
+MANAGE-RECORDED, the adversary of a report that must not be the fault it
+reports."
+  (let ((*report-contained* (lambda (&rest report)
+                              (declare (ignore report))
+                              (error "the sink fails"))))
+    (funcall thunk)))
+
+(defun logged-errors (kind)
+  "The conditions the error log holds under KIND, oldest first."
+  (mapcar #'skipped-error-condition
+          (remove kind (recent-errors) :key #'skipped-error-kind :test-not #'eq)))
+
+(defun skipped-errors ()
+  "The conditions the session's hook skipped so far, oldest first."
+  (logged-errors :skipped))
+
+(defun contained-errors ()
+  "The conditions a containment point stopped so far, oldest first."
+  (logged-errors :contained))
+
 (defun window-requests (window requests)
   "The requests of REQUESTS that name WINDOW, as REQUESTS-SENT records them:
 its proxy's, the :show, :hide and :clip ones, and its node's, the :position and

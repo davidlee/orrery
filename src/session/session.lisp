@@ -188,7 +188,7 @@ and the ticker ends."
                                                        (wm-manager wm)))))
     (wl-display-disconnect (wm-display wm))
     (when (eq wm (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))
-      (setf (symbol-value '*report-contained*) #'default-report))))
+      (setf (sb-ext:symbol-global-value '*report-contained*) #'default-report))))
 
 (defun run (wm)
   "The WM thread: with an on-ready function, ask river to answer first
@@ -234,7 +234,7 @@ before the error goes on, and START can be called again."
                      :minter (restored-minter restore))))
     (setf *wm* wm
           ;; global, not bound: every thread of the session reports through it
-          (symbol-value '*report-contained*) #'session-report)
+          (sb-ext:symbol-global-value '*report-contained*) #'session-report)
     (start-ticker wm)
     ;; On an error alone, not on any unwind: an interrupt can leave MAKE-WM-THREAD
     ;; with the thread running, and then the connection is the thread's to release.
