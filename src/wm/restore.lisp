@@ -1,25 +1,5 @@
 (in-package #:orrery.wm)
 
-;;; Guards: the WM thread runs work on another thread's behalf, and a fault in it
-;;; must not take the session down. A guarded call says on stderr what failed and
-;;; with what kind of condition, never the condition's text, which is arbitrary
-;;; code's and may signal, recurse or be a lie about what happened.
-
-(defun call-guarded (what function)
-  "Call FUNCTION on behalf of WHAT, a string naming the step. A serious condition
-it signals is reported and contained, and NIL returned; otherwise FUNCTION's
-values are returned."
-  (handler-case (funcall function)
-    (serious-condition (condition)
-      (report-guarded what condition)
-      nil)))
-
-(defun report-guarded (what condition)
-  "Say on stderr that WHAT failed, naming CONDITION's type, never the
-condition's text, which is arbitrary code's and may signal, recurse or be a lie
-about what happened. The report, or a stream that fails, is silent."
-  (say-guarded "~A failed: ~S" what (type-of condition)))
-
 ;;; Restore: a saved state applied at the start of a manage sequence.
 ;;; BUILD-RESTORE makes everything as new values and writes nothing but the
 ;;; minter, so a build that fails installs nothing; INSTALL-RESTORE writes what
@@ -271,8 +251,8 @@ leaves the restore :APPLYING for the rest of the process."
     ;; 9. greet each matched window: the arrangement is installed already, so
     ;; a greeting that fails is contained and reported.
     (dolist (entry matched)
-      (call-guarded "restart state: greeting a restored window"
-                    (lambda () (greet-window (car entry)))))
+      (call-contained "restart state: greeting a restored window"
+                      (lambda () (greet-window (car entry)))))
     ;; 10. the windows still marked new opened while no orrery ran: place them
     ;; without taking the restored focus.
     (setf (wm-quiet-adoption-p wm) t)))
@@ -300,7 +280,8 @@ is published in the meantime (see RESTORE-UNSETTLED-P)."
             (when mark (funcall mark)))
           (setf (wm-pending-restore wm) nil)
           ;; then the report, after the slot is clear
-          (report-guarded "restart state: restoring the saved state" condition))
+          (report-contained :contained "restart state: restoring the saved state"
+                            condition nil))
         (:no-error (built)
           ;; runs after the handler is gone: the install is outside it
           (install-restore wm built)
@@ -337,8 +318,8 @@ wait for a change. Runs on the WM thread, like every reader of WM state."
         (append (wm-state-subscribers wm) (list function)))
   (let ((last (wm-published-state wm)))
     (when last
-      (call-guarded "a state subscriber"
-                    (lambda () (funcall function nil last)))))
+      (call-contained "a state subscriber"
+                      (lambda () (funcall function nil last)))))
   function)
 
 (defun remove-state-subscriber (wm function)
@@ -463,10 +444,10 @@ publish point)."
   "Hand WM's state subscribers the old and the new snapshot, in the order they
 were added, when the state differs from the last one published; store the new
 one first. Does nothing while the restore is unsettled. Signals nothing: the
-whole publish, and each subscriber, runs in CALL-GUARDED, since it runs in
+whole publish, and each subscriber, runs in CALL-CONTAINED, since it runs in
 MANAGE's cleanup, where a condition would replace the one unwinding the
 sequence."
-  (call-guarded
+  (call-contained
    "publishing state"
    (lambda ()
      (unless (restore-unsettled-p wm)
@@ -475,5 +456,5 @@ sequence."
          (unless (and old (snapshot-equal old new))
            (setf (wm-published-state wm) new)
            (dolist (subscriber (wm-state-subscribers wm))
-             (call-guarded "a state subscriber"
-                           (lambda () (funcall subscriber old new))))))))))
+             (call-contained "a state subscriber"
+                             (lambda () (funcall subscriber old new))))))))))

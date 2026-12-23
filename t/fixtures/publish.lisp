@@ -25,16 +25,22 @@ non-interactive run turns into an abort."
   (handler-case (progn (funcall thunk) nil)
     (serious-condition (condition) condition)))
 
+(defun unwinding-item ()
+  "An item that unwinds the MANAGE of MANAGE-RECORDED: DRAIN contains every
+condition, so only a non-local exit leaves the sequence."
+  (leaving-item :manage-unwound))
+
 (defun manage-recorded (wm &key (functions *manage-requests*) results signals
                              (around #'funcall)
                              (error-output (make-string-output-stream)))
   "The requests one MANAGE of WM sends, oldest first, as MANAGE-SENT records them
 \(an escaping error last, as (:error text)), for FUNCTIONS with RESULTS, and
-whether stack exhaustion unwound MANAGE, as two values. SIGNALS makes requests
-fail, as for REQUESTS-SENT. Stack exhaustion unwinds MANAGE, as SKIP-EVENT does,
-and is not recorded as a request; any other serious condition that escapes fails
-the test. AROUND is called with the thunk that runs MANAGE. *ERROR-OUTPUT* is
-ERROR-OUTPUT, a string stream, and the root keymap a test's."
+whether MANAGE was unwound, as two values. SIGNALS makes requests fail, as for
+REQUESTS-SENT. MANAGE is unwound by stack exhaustion, as SKIP-EVENT does, or by
+an UNWINDING-ITEM, and the unwind is not recorded as a request; any other
+serious condition that escapes fails the test. AROUND is called with the thunk
+that runs MANAGE. *ERROR-OUTPUT* is ERROR-OUTPUT, a string stream, and the root
+keymap a test's."
   (let ((*cursor-theme* (theme-manage-runs-with wm))
         (*error-output* error-output)
         (unwound-p nil)
@@ -48,9 +54,11 @@ ERROR-OUTPUT, a string stream, and the root keymap a test's."
                              (lambda ()
                                (funcall around
                                         (lambda ()
-                                          (handler-case (manage wm)
-                                            (storage-condition ()
-                                              (setf unwound-p t))))))
+                                          (setf unwound-p t)
+                                          (catch :manage-unwound
+                                            (handler-case (progn (manage wm)
+                                                                 (setf unwound-p nil))
+                                              (storage-condition ()))))))
                              :results results :signals signals))))))
         (when stray
           (fail "a serious condition escaped MANAGE: ~S" stray))))

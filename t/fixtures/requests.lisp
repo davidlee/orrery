@@ -174,6 +174,11 @@ fail, as for REQUESTS-SENT. The cursor theme is THEME-MANAGE-RUNS-WITH's."
   "The calls of CALLS recorded under KEYWORD."
   (remove-if-not (lambda (call) (eq keyword (first call))) calls))
 
+(defun contained-in (calls)
+  "The failures CALLS, as REQUESTS-SENT records them, say a containment point
+stopped: (WHAT CONDITION-TYPE) for each, in order."
+  (mapcar #'rest (calls-named :contained calls)))
+
 (defun window-requests (window requests)
   "The requests of REQUESTS that name WINDOW, as REQUESTS-SENT records them:
 its proxy's, the :show, :hide and :clip ones, and its node's, the :position and

@@ -53,10 +53,6 @@ it is still in BOX, and how many items BOX holds."
                                          (length queued))))))
     item))
 
-(defun leaving-item (tag)
-  "An item that unwinds by throwing to TAG: no condition, no error."
-  (lambda () (throw tag nil)))
-
 (test drain-runs-oldest-first-one-at-a-time
   ;; each item leaves the mailbox as it starts, and the later ones are still there
   (let ((box (make-mailbox))
@@ -82,15 +78,32 @@ it is still in BOX, and how many items BOX holds."
     (drain box)
     (is (equal '(:a :c :d) (reverse ran)))))
 
-(test drain-item-that-signals-a-serious-condition-loses-only-itself
-  ;; not an error, so containment does not take it: it unwinds the drain
+(defun draining-past-a-failure (failure)
+  "Drain a box holding an item, FAILURE (a thunk), and a later item. Return the
+records of the later item's run (:later if it ran), and the calls REQUESTS-SENT
+records, as two values."
   (let* ((box (make-mailbox))
-         (later (list (lambda ()))))
-    (post box (lambda () (error 'storage-condition)))
-    (post box (first later))
-    (is (typep (handler-case (drain box) (storage-condition (condition) condition))
-               'storage-condition))
-    (is (equal later (queued-items box)))))
+         (ran '()))
+    (post box failure)
+    (post box (lambda () (push :later ran)))
+    (let ((calls (requests-sent '() (lambda () (drain box)))))
+      (values ran calls (queued-items box)))))
+
+(test drain-item-that-signals-a-serious-condition-loses-only-itself
+  ;; ISS-009: any serious condition, real ones, costs only its message
+  (dolist (failure (list (cons 'storage-condition (lambda () (error 'storage-condition)))
+                         (cons 'stack-exhausted (lambda () (recurse-forever 0)))
+                         (cons 'sb-ext:timeout (lambda () (error 'sb-ext:timeout)))
+                         (cons 'sb-sys:interactive-interrupt
+                               (lambda () (error 'sb-sys:interactive-interrupt)))
+                         (cons 'error-in-an-input-thunk
+                               (lambda () (error "a drag step fails")))))
+    (multiple-value-bind (ran calls left) (draining-past-a-failure (cdr failure))
+      (is (equal '(:later) ran) "the later item did not run after ~S" (car failure))
+      (is (null left))
+      (is (= 1 (length (calls-named :contained calls)))
+          "~S: expected exactly one contained report" (car failure))
+      (is (null (calls-named :error calls))))))
 
 (test drain-leaves-an-item-posted-meanwhile-for-the-next-drain
   (let* ((box (make-mailbox))
@@ -123,22 +136,18 @@ one per call, oldest first."
     (is (equal '(2) (draining-with-stranded-count
                      box (lambda (thunk) (catch :out (funcall thunk))))))))
 
-(test drain-calls-on-stranded-when-the-containment-report-escapes
-  ;; the item's error is contained, but the report warns, and an outer warning
-  ;; handler can signal past the containment
-  (let ((box (make-mailbox)))
+(test drain-calls-no-on-stranded-when-the-sink-fails
+  ;; the report is contained too: a sink that signals cannot strand the queue
+  (let ((box (make-mailbox))
+        (ran '()))
     (post box (lambda () (error "boom")))
-    (post box (lambda ()))
-    (post box (lambda ()))
-    (is (equal '(2)
-               (draining-with-stranded-count
-                box (lambda (thunk)
-                      (handler-case
-                          (handler-bind ((warning (lambda (warning)
-                                                    (declare (ignore warning))
-                                                    (error "the outer handler signals"))))
-                            (funcall thunk))
-                        (error () :escaped))))))))
+    (post box (noting-item :b (lambda (name) (push name ran))))
+    (post box (noting-item :c (lambda (name) (push name ran))))
+    (let ((*report-contained* (lambda (&rest report)
+                                (declare (ignore report))
+                                (error "the sink fails"))))
+      (is (null (draining-with-stranded-count box))))
+    (is (equal '(:b :c) (reverse ran)))))
 
 (test drain-calls-no-on-stranded-when-none-remain
   (let ((box (make-mailbox)))
@@ -161,10 +170,9 @@ one per call, oldest first."
         (ran '()))
     (post box (lambda () (error "boom")))
     (post box (noting-item :b (lambda (name) (push name ran))))
-    (is (null (draining-with-stranded-count
-               box (lambda (thunk)
-                     (handler-bind ((warning #'muffle-warning))
-                       (funcall thunk))))))
+    (let ((calls (requests-sent '() (lambda ()
+                                      (is (null (draining-with-stranded-count box)))))))
+      (is (equal '((:contained "a mailbox message" simple-error)) calls)))
     (is (equal '(:b) ran))))
 
 ;; The bookkeeping's one fault point is TAKE-OLDEST, made to fail on its Nth

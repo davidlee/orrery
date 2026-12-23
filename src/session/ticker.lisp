@@ -25,14 +25,14 @@ motion handoff and then asks for one last manage sequence, so that a strip stopp
 in mid-slide goes to rest. A thread that cannot be created is reported and closes
 the handoff too, and NIL is returned."
   (let ((handoff (wm-motion-handoff wm)))
-    (or (call-guarded "starting the ticker"
-                      (lambda ()
-                        (make-reporting-thread
-                         "orrery ticker"
-                         (lambda ()
-                           (unwind-protect
-                                (call-guarded "the ticker" (lambda () (run-ticker wm)))
-                             (handoff-close handoff)
-                             (call-guarded "the ticker's last request"
-                                           (lambda () (send-manage-request wm))))))))
+    (or (call-contained "starting the ticker"
+                        (lambda ()
+                          (make-reporting-thread
+                           "orrery ticker"
+                           (lambda ()
+                             (unwind-protect
+                                  (call-contained "the ticker" (lambda () (run-ticker wm)))
+                               (handoff-close handoff)
+                               (call-contained "the ticker's last request"
+                                               (lambda () (send-manage-request wm))))))))
         (progn (handoff-close handoff) nil))))

@@ -6,6 +6,10 @@
   "What MAILBOX holds, oldest first, left in place."
   (reverse (orrery.model::mailbox-messages mailbox)))
 
+(defun leaving-item (tag)
+  "An item that unwinds by throwing to TAG: no condition, no error."
+  (lambda () (throw tag nil)))
+
 (defun noting-item (name record)
   "An item that calls RECORD with NAME when it runs."
   (lambda () (funcall record name)))

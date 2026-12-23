@@ -90,19 +90,19 @@ the WM thread: no I/O, no wait but for QUEUE's lock, and no nonlocal exit."
 (defun release-subscriber (subscriber)
   "Give up all that SUBSCRIBER holds. A fault in one step is reported, and skips
 no other."
-  (call-guarded "closing a subscriber's queue"
-                (lambda ()
-                  (change-queue-close (subscriber-queue subscriber) :ended)))
+  (call-contained "closing a subscriber's queue"
+                  (lambda ()
+                    (change-queue-close (subscriber-queue subscriber) :ended)))
   ;; Before either descriptor is closed: stop may shut down the socket of any
   ;; subscriber listed, and a closed number can already belong to something else.
-  (call-guarded "removing a subscriber"
-                (lambda () (remove-subscriber subscriber)))
+  (call-contained "removing a subscriber"
+                  (lambda () (remove-subscriber subscriber)))
   ;; Aborted: a flush here would wait on a client that is not reading.
-  (call-guarded "closing a subscriber's stream"
-                (lambda () (close (subscriber-stream subscriber) :abort t)))
-  (call-guarded "closing a subscriber's socket"
-                (lambda ()
-                  (sb-bsd-sockets:socket-close (subscriber-socket subscriber)))))
+  (call-contained "closing a subscriber's stream"
+                  (lambda () (close (subscriber-stream subscriber) :abort t)))
+  (call-contained "closing a subscriber's socket"
+                  (lambda ()
+                    (sb-bsd-sockets:socket-close (subscriber-socket subscriber)))))
 
 (defun start-subscriber (subscriber)
   "Start SUBSCRIBER's thread and put SUBSCRIBER on its server's list; return it.
@@ -115,8 +115,8 @@ only the thread closes the stream and the socket. It reports to the stream that 
          "orrery subscriber"
          (lambda ()
            (unwind-protect
-                (call-guarded "an event stream"
-                              (lambda () (write-changes subscriber)))
+                (call-contained "an event stream"
+                                (lambda () (write-changes subscriber)))
              (release-subscriber subscriber)))))
   (push subscriber (control-server-subscribers (subscriber-server subscriber)))
   subscriber)

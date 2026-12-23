@@ -1660,12 +1660,11 @@
 
 (test a-claim-whose-predicate-signals-is-reported-and-another-window-is-adopted-normally
   ;; RV-167 F-2: a claim's predicate that signals counts as no match: the
-  ;; failure is reported through CALL-GUARDED, the window is adopted as any
+  ;; failure is reported through CALL-CONTAINED, the window is adopted as any
   ;; other, and the claim stays pending until its own deadline.
   (let* ((wm (make-pad-wm :pads '()))
          (pad (find-context wm "pad"))
-         (base (current-context wm))
-         (report (make-string-output-stream)))
+         (base (current-context wm)))
     (orrery.wm::add-window-claim
      :broken (lambda (window)
                (declare (ignore window))
@@ -1673,20 +1672,18 @@
      pad '(1/4 1/4 1/2 1/2)
      :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "editor")))
-      (let ((*error-output* report))
-        (adopt-windows wm))
+      (let ((reports (contained-in (adopt-windows wm))))
+        (is (= 1 (length reports)) "not one report: ~S" reports)
+        (is (search "window claim" (first (first reports)))
+            "the report does not name the claim: ~S" reports)
+        (is (eq 'simple-error (second (first reports)))
+            "the report does not name the failure: ~S" reports))
       (is (not (orrery.wm::window-new-p window))
           "the window was left new")
       (is (member window (cell-windows (context-cell base)))
           "the window did not land in the current context")
       (is (not (floating-in-p pad window))
           "the window floated in the pad of the signalling claim")
-      (let ((text (string-trim '(#\Newline #\Space)
-                                (get-output-stream-string report))))
-        (is (search "window claim" text)
-            "the report does not name the claim: ~S" text)
-        (is (search "SIMPLE-ERROR" text)
-            "the report does not name the failure: ~S" text))
       (is (orrery.wm::window-claim-pending-p :broken wm)
           "the signalling predicate's claim is not pending")
       (let ((claim (orrery.wm::window-claim-by-key :broken wm)))
@@ -1701,14 +1698,13 @@
           "the expired claim is still one of the WM's claims"))))
 
 (test a-callback-that-signals-is-reported-and-no-claim-stays-pending
-  ;; EX-4, EX-6: the callback runs through CALL-GUARDED, so a serious condition
+  ;; EX-4, EX-6: the callback runs through CALL-CONTAINED, so a serious condition
   ;; it signals is reported and contained: the other callback runs, both windows
   ;; stay adopted, and neither claim is left pending.
   (let* ((wm (make-pad-wm :pads '()))
          (first-pad (find-context wm "pad"))
          (second-pad (ensure-pad "second" wm))
-         (ran '())
-         (report (make-string-output-stream)))
+         (ran '()))
     (orrery.wm::add-window-claim
      :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
      :callback (lambda (window)
@@ -1721,8 +1717,12 @@
      :lifetime 100 :wm wm)
     (let ((one (arriving-window wm "first"))
           (two (arriving-window wm "second")))
-      (let ((*error-output* report))
-        (adopt-windows wm))
+      (let ((reports (contained-in (adopt-windows wm))))
+        (is (= 1 (length reports)) "not one report: ~S" reports)
+        (is (search "window claim" (first (first reports)))
+            "the report does not name the claim's callback: ~S" reports)
+        (is (eq 'simple-error (second (first reports)))
+            "the report does not name the failure: ~S" reports))
       (is (not (orrery.wm::window-new-p one))
           "the signalling callback's window was left new")
       (is (not (orrery.wm::window-new-p two))
@@ -1739,19 +1739,8 @@
                 "the second claim is still pending")
       (is (null (orrery.wm::wm-window-claims wm))
           "a claim is still one of the WM's claims")
-      (let ((text (string-trim '(#\Newline #\Space)
-                                (get-output-stream-string report))))
-        (is (null (find #\Newline text))
-            "the failure was reported more than once: ~S" text)
-        (is (search "window claim" text)
-            "the report does not name the claim's callback: ~S" text)
-        (is (search "SIMPLE-ERROR" text)
-            "the report does not name the failure: ~S" text))
-      ;; The report is asked for once more after the stream was read, so a
-      ;; second report from any later step is caught: there is none.
-      (let ((*error-output* report))
-        (adopt-windows wm))
-      (is (string= "" (get-output-stream-string report))
+      ;; Adopting once more: a second report from any later step is caught.
+      (is (null (contained-in (adopt-windows wm)))
           "a second adoption reported the contained failure again"))))
 
 (test two-claim-callbacks-each-see-both-claims-settled-and-both-windows-adopted

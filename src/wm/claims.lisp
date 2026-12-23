@@ -109,7 +109,7 @@ no match and is reported. NIL when no claim names it."
   (or (find window (wm-window-claims wm) :key #'window-claim-window :test #'eq)
       (let ((claim (find-if (lambda (claim)
                               (and (null (window-claim-window claim))
-                                   (call-guarded
+                                   (call-contained
                                     (format nil "the predicate of a window claim for ~S"
                                             (context-name (window-claim-context claim)))
                                     (lambda ()
@@ -151,6 +151,6 @@ it settled."
         (let ((window (window-claim-window claim))
               (callback (window-claim-callback claim)))
           (when (and callback (not (window-closed-p window)))
-            (call-guarded "a window claim's callback"
-                          (lambda () (funcall callback window)))))))
+            (call-contained "a window claim's callback"
+                            (lambda () (funcall callback window)))))))
     settled))

@@ -1,14 +1,15 @@
 (in-package #:orrery/tests)
 
-;;;; The manage sequence's drain and its guards, on a WM without river: an item
-;;;; that unwinds loses only itself, and the one request a stranded queue is
-;;;; owed is sent only where nothing orrery sends can follow it wrongly.
+;;;; The manage sequence's drain and its containment, on a WM without river: an
+;;;; item that fails or unwinds loses only itself, and the one request a stranded
+;;;; queue is owed is sent only where nothing orrery sends can follow it wrongly.
 
 (def-suite* restore :in :unit)
 
 (defun manage-reported (wm &rest keys)
   "As MANAGE-RECORDED with KEYS, with what MANAGE wrote on *ERROR-OUTPUT* as a
-second value: (values SENT REPORT UNWOUND-P)."
+second value: (values SENT REPORT UNWOUND-P). What it wrote is a restore's own
+notes; a failure a containment point stops goes to the sink, which SENT records."
   (let ((error-output (make-string-output-stream)))
     (multiple-value-bind (sent unwound-p)
         (apply #'manage-recorded wm :error-output error-output keys)
@@ -20,12 +21,19 @@ a step of MANAGE, replaced by FUNCTION."
   (lambda (thunk)
     (call-with-definitions (list (cons symbol function)) thunk)))
 
-(defun signalling-warnings (thunk)
-  "Call THUNK with an outer handler that signals an error for every warning: an
-AROUND for MANAGE-RECORDED."
-  (handler-bind ((warning (lambda (warning)
-                            (declare (ignore warning))
-                            (error "the outer handler signals"))))
+(defun failing-sink (thunk)
+  "Call THUNK with a containment sink that signals: an AROUND for
+MANAGE-RECORDED, the adversary of a report that must not be the fault it
+reports."
+  (let ((*report-contained* (lambda (&rest report)
+                              (declare (ignore report))
+                              (error "the sink fails"))))
+    (funcall thunk)))
+
+(defun with-default-sink (thunk)
+  "Call THUNK with the default containment sink, which writes a line on
+*ERROR-OUTPUT*: an AROUND for MANAGE-RECORDED, that records no report."
+  (let ((*report-contained* #'orrery.model:default-report))
     (funcall thunk)))
 
 (defun around-all (&rest arounds)
@@ -41,13 +49,37 @@ AROUND for MANAGE-RECORDED."
     (funcall record name)
     (recurse-forever 0)))
 
-(test an-item-after-one-that-unwinds-still-runs
+(defun unwinding-noting-item (record name)
+  "An item that calls RECORD with NAME, then unwinds the sequence."
+  (let ((unwind (unwinding-item)))
+    (lambda ()
+      (funcall record name)
+      (funcall unwind))))
+
+(test an-item-after-one-that-exhausts-the-stack-still-runs
+  ;; ISS-009: the drain contains it, reports it once, and the sequence goes on
   (let* ((wm (make-test-wm))
          (ran '())
          (record (lambda (name) (push name ran))))
     (post-all wm
               (noting-item :one record)
               (exhausting-item record :two)
+              (noting-item :three record))
+    (multiple-value-bind (sent unwound-p) (manage-recorded wm)
+      (is-false unwound-p)
+      (is (equal '(:one :two :three) (reverse ran)))
+      (is (= 1 (length (contained-in sent))))
+      (is (subtypep (second (first (contained-in sent))) 'storage-condition))
+      (is (null (calls-named :manage-dirty sent))))
+    (is (null (queued-items (wm-mailbox wm))))))
+
+(test an-item-after-one-that-unwinds-still-runs
+  (let* ((wm (make-test-wm))
+         (ran '())
+         (record (lambda (name) (push name ran))))
+    (post-all wm
+              (noting-item :one record)
+              (unwinding-noting-item record :two)
               (noting-item :three record))
     (is (equal '(:manage-dirty) (kinds (manage-recorded wm)))
         "the unwound drain did not ask for exactly one more sequence")
@@ -64,7 +96,7 @@ AROUND for MANAGE-RECORDED."
          (record (lambda (name) (push name ran))))
     (setf (wm-stopping wm) :stopped)
     (post-all wm
-              (exhausting-item record :one)
+              (unwinding-noting-item record :one)
               (noting-item :two record)
               (noting-item :three record))
     (is (null (manage-recorded wm)) "a sequence after the stop sent a request")
@@ -74,7 +106,7 @@ AROUND for MANAGE-RECORDED."
 (test an-unwind-that-leaves-nothing-queued-requests-nothing
   (let ((wm (make-test-wm))
         (ran '()))
-    (post-all wm (exhausting-item (lambda (name) (push name ran)) :only))
+    (post-all wm (unwinding-noting-item (lambda (name) (push name ran)) :only))
     (is (null (manage-recorded wm)))
     (is (equal '(:only) ran) "the item did not run")
     (is (null (queued-items (wm-mailbox wm))))))
@@ -123,10 +155,9 @@ error."
         (ran '()))
     (post-all wm (noting-item :one (lambda (name) (push name ran)))
               (lambda () (error "an item fails")))
-    (let ((sent (manage-recorded wm :around (lambda (thunk)
-                                              (handler-bind ((warning #'muffle-warning))
-                                                (funcall thunk))))))
+    (let ((sent (manage-recorded wm)))
       (is (equal '(:one) ran))
+      (is (equal '(("a mailbox message" simple-error)) (contained-in sent)))
       (is (null (calls-named :manage-dirty sent)) "~S" sent))))
 
 (test send-manage-dirty-asks-the-wm-s-manager-for-one-sequence
@@ -144,7 +175,9 @@ error."
       (is (eq :leaving (wm-stopping wm)))
       (is (= 1 (length (calls-named :manage-dirty sent))) "~S" (kinds sent)))))
 
-(test a-report-that-escapes-still-requests
+(test a-sink-that-fails-cannot-strand-the-queue
+  ;; the report is contained too: the items after the failing one still run,
+  ;; and nothing is owed a request
   (let* ((wm (make-test-wm))
          (ran '())
          (record (lambda (name) (push name ran))))
@@ -152,71 +185,80 @@ error."
               (lambda () (error "an item fails"))
               (noting-item :two record)
               (noting-item :three record))
-    (let ((sent (manage-recorded wm :around #'signalling-warnings)))
-      (is (= 1 (length (calls-named :manage-dirty sent))) "~S" (kinds sent))
-      (is (= 1 (length (calls-named :error sent))) "the report did not escape: ~S" sent))
-    (is (null ran))
-    (is (= 2 (length (queued-items (wm-mailbox wm)))))))
+    (let ((sent (manage-recorded wm :around #'failing-sink)))
+      (is (null (calls-named :manage-dirty sent)) "~S" sent)
+      (is (null (calls-named :error sent)) "~S" sent))
+    (is (equal '(:two :three) (reverse ran)))
+    (is (null (queued-items (wm-mailbox wm))))))
 
-;;; The guards: nothing escapes, and nothing printed is arbitrary code's text.
+;;; The default sink's report: nothing escapes, and the line is bounded.
 
-(defun guard-report (what condition &key (around #'funcall))
-  "The text REPORT-GUARDED writes for WHAT and CONDITION, AROUND (called with the
-thunk) wrapping it, and the serious condition that escaped it, or NIL, as two
-values."
+(defun contained-line (condition &key (around #'funcall))
+  "The line the default sink writes when CONDITION stops a step named \"a step\",
+AROUND (called with the thunk) wrapping it, and the serious condition that
+escaped it, or NIL, as two values."
   (let* ((stream (make-string-output-stream))
          (escape (escaped (lambda ()
                             (let ((*error-output* stream))
-                              (funcall around
-                                       (lambda () (report-guarded what condition))))))))
+                              (with-default-sink
+                                  (lambda ()
+                                    (funcall around
+                                             (lambda ()
+                                               (call-contained "a step"
+                                                               (lambda () (error condition))))))))))))
     (values (get-output-stream-string stream) escape)))
 
-(test report-guarded-names-what-and-type-never-the-text
-  (multiple-value-bind (text escape) (guard-report "a distinctive step" (make-condition 'secretive))
+(test the-default-sink-names-what-and-the-condition
+  (multiple-value-bind (text escape)
+      (contained-line (make-condition 'secretive))
     (is (null escape))
-    (is (search "a distinctive step" text))
-    (is (search "SECRETIVE" text))
-    (is (not (search "SECRET-TEXT" text)) "the condition's text was written: ~S" text)))
+    (is (search "a step" text))
+    (is (search "SECRET-TEXT" text))))
 
-(test report-guarded-survives-a-report-that-signals-or-recurses
+(test the-default-sink-survives-a-report-that-signals-or-recurses
   (dolist (type '(failing-report runaway-report))
-    (multiple-value-bind (text escape) (guard-report "a step" (make-condition type))
+    (multiple-value-bind (text escape) (contained-line (make-condition type))
       (is (null escape) "~S: ~S escaped" type escape)
       (is (search "a step" text))
       (is (search (symbol-name type) text)))))
 
-(test report-guarded-does-not-warn
+(test the-default-sink-does-not-warn
   (let ((warned '()))
     (multiple-value-bind (text escape)
-        (guard-report "a step" (make-condition 'secretive)
-                      :around (lambda (thunk)
-                                (handler-bind ((warning (lambda (warning)
-                                                          (push warning warned)
-                                                          (error "the outer handler signals"))))
-                                  (funcall thunk))))
+        (contained-line (make-condition 'secretive)
+                        :around (lambda (thunk)
+                                  (handler-bind ((warning (lambda (warning)
+                                                            (push warning warned)
+                                                            (error "the outer handler signals"))))
+                                    (funcall thunk))))
       (is (null escape) "an outer warning handler stopped the report: ~S" escape)
       (is (null warned))
-      (is (search "SECRETIVE" text)))))
+      (is (search "SECRET-TEXT" text)))))
 
-(test report-guarded-survives-a-stream-that-fails
+(test the-default-sink-survives-a-stream-that-fails
   (let ((escape (escaped (lambda ()
                            (let ((*error-output* (make-instance 'exhausted-stream)))
-                             (report-guarded "a step" (make-condition 'secretive)))))))
+                             (with-default-sink
+                                 (lambda ()
+                                   (call-contained "a step"
+                                                   (lambda ()
+                                                     (error (make-condition 'secretive)))))))))))
     (is (null escape) "~S escaped" escape)))
 
-(test call-guarded-contains-a-serious-condition-that-is-not-an-error
-  (let ((*error-output* (make-string-output-stream)))
-    (let ((escape (escaped (lambda ()
-                             (call-guarded "a step"
-                                           (lambda () (error 'storage-condition)))))))
-      (is (null escape) "~S escaped" escape))
-    (let ((text (get-output-stream-string *error-output*)))
-      (is (search "a step" text))
-      (is (search "STORAGE-CONDITION" text)))))
+(test the-default-sink-bounds-a-deeply-nested-report
+  (multiple-value-bind (text escape)
+      (contained-line (make-condition 'simple-error
+                                      :format-control "deep: ~S"
+                                      :format-arguments (list (deeply-nested-list 400000))))
+    (is (null escape) "~S escaped" escape)
+    (is (search "deep:" text))
+    (is (< (length text) 1000))))
 
-(test call-guarded-returns-what-the-function-returns
-  (is (equal '(1 2) (multiple-value-list
-                     (call-guarded "a step" (lambda () (values 1 2)))))))
+(test a-serious-condition-that-is-not-an-error-is-contained-and-reported
+  (multiple-value-bind (text escape) (contained-line 'storage-condition)
+    (is (null escape) "~S escaped" escape)
+    (is (search "a step" text))
+    (is (search "STORAGE-CONDITION" text))))
 
 ;;;; The publish point: every manage sequence, however it ends, hands the
 ;;;; subscribers the state it leaves, and nothing while a restore is unsettled.
@@ -551,10 +593,10 @@ bound as on the WM thread."
 (test a-lock-behind-an-unwound-item-is-in-the-next-snapshot
   (with-saved-wm (wm a b calls)
     (let ((id (context-id (current-context wm))))
-      (post-all wm (lambda () (recurse-forever 0)))
+      (post-all wm (unwinding-item))
       (send-session-lock wm t)
       (multiple-value-bind (sent unwound-p) (manage-recorded wm)
-        (is-true unwound-p "the item did not exhaust the stack")
+        (is-true unwound-p "the item did not unwind the sequence")
         (is (equal '(:manage-dirty) (kinds sent))
             "the unwound sequence sent ~S" (kinds sent))
         (is (= 1 (call-count calls))
@@ -601,7 +643,7 @@ bound as on the WM thread."
                             description when (published-keyboard calls))))
                  (is-sent-and-published "before" t 1 b)
                  (post-all wm (funcall move wm a))
-                 (when unwinds-p (post-all wm (lambda () (recurse-forever 0))))
+                 (when unwinds-p (post-all wm (unwinding-item)))
                  (when stops-p (setf (wm-stopping wm) :leaving))
                  (is-sent-and-published "the early end" nil (if stops-p 1 2) b around)
                  (unless stops-p
@@ -748,7 +790,7 @@ lock then ends in a sequence whose mailbox unwinds before orrery's own lock flag
 is cleared, with the surface still up."
   (send-session-lock wm t)
   (focus-under-surface wm window :exclusive)
-  (post-all wm (lambda () (recurse-forever 0)))
+  (post-all wm (unwinding-item))
   (send-session-lock wm nil)
   (manage-recorded wm)
   (is (wm-locked-p wm) "the sequence did not unwind before the unlock"))
@@ -1005,7 +1047,7 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
   (with-saved-wm (wm a b calls)
     (manage-recorded wm)
     (post-all wm (focusing-item wm b) (renaming-item wm "work")
-              (lambda () (recurse-forever 0)))
+              (unwinding-item))
     (manage-recorded wm)
     (is (= 2 (call-count calls)) "the unwound sequence did not publish once")
     (is (equal (keyboard-literal :window b :context (context-id (current-context wm)))
@@ -1016,7 +1058,7 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
   (with-saved-wm (wm a b calls)
     (manage-recorded wm)
     (send-session-lock wm t)
-    (post-all wm (focusing-item wm a) (lambda () (recurse-forever 0)))
+    (post-all wm (focusing-item wm a) (unwinding-item))
     (manage-recorded wm)
     (is (equal (keyboard-literal :window nil :locked t
                                  :context (context-id (current-context wm)))
@@ -1317,12 +1359,10 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
 (test a-failing-subscriber-is-contained
   (with-saved-wm (wm a b calls :subscribers
                      (list (signalling-subscriber (lambda () (error "a subscriber fails")))))
-    (multiple-value-bind (sent report) (manage-reported wm)
+    (let ((sent (manage-recorded wm)))
       (is (null (calls-named :error sent)) "the failing subscriber stopped the sequence: ~S" sent)
       (is (= 1 (call-count calls)) "the subscriber after the failing one did not run")
-      (is (search "a state subscriber" report))
-      (is (search "SIMPLE-ERROR" report))
-      (is (not (search "a subscriber fails" report)) "the condition's text was written"))))
+      (is (equal '(("a state subscriber" simple-error)) (contained-in sent))))))
 
 (test a-wm-made-with-a-restore-failure-function-keeps-it
   (let ((function (lambda () :failed)))
@@ -1401,63 +1441,61 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
   (with-saved-wm (wm a b calls)
     (setf (wm-stopping wm) :stopped)
     (push :not-a-window (wm-windows wm))
-    (multiple-value-bind (sent report) (manage-reported wm)
-      (is (null sent) "the sequence did not end as it would have: ~S" sent)
+    (let ((sent (manage-recorded wm)))
+      (is (equal '(:contained) (kinds sent))
+          "the sequence did not end as it would have: ~S" sent)
       (is (null (funcall calls)))
       (is (null (wm-published-state wm)))
-      (is (= 1 (count #\Newline report)) "not one line: ~S" report)
-      (is (search "publishing state" report))
-      (is (search "TYPE-ERROR" report)))))
+      (is (equal '(("publishing state" type-error)) (contained-in sent))))))
 
 (test the-step-s-condition-survives-a-failing-publish
   (with-saved-wm (wm a b calls :subscribers
                      (list (signalling-subscriber (lambda () (error 'storage-condition)))))
     (post-all wm (renaming-item wm "kept"))
-    (multiple-value-bind (sent report)
-        (manage-reported wm :around (around-all #'signalling-warnings (failing-step)))
+    (let ((sent (manage-recorded wm :around (failing-step))))
       (is (search "the step failed" (or (step-error-text sent) ""))
           "the condition that left MANAGE is not the step's: ~S" sent)
       (is (= 1 (call-count calls)) "the subscriber after the failing one did not run")
-      (is (search "STORAGE-CONDITION" report)))))
+      (is (equal '(("a state subscriber" storage-condition)) (contained-in sent))))))
 
-(test an-outer-warning-handler-cannot-break-the-publish
+(test a-sink-that-fails-cannot-break-the-publish
   (with-saved-wm (wm a b calls :subscribers
                      (list (signalling-subscriber (lambda () (error "a subscriber fails")))))
     (post-all wm (renaming-item wm "kept"))
-    (multiple-value-bind (sent report)
-        (manage-reported wm :around (around-all #'signalling-warnings (failing-step)))
+    (let ((sent (manage-recorded wm :around (around-all #'failing-sink (failing-step)))))
       (is (search "the step failed" (or (step-error-text sent) ""))
           "the condition that left MANAGE is not the step's: ~S" sent)
       (is (= 1 (call-count calls)) "the second subscriber did not run")
-      (is (named-in-p "kept" (last-published calls)))
-      (is (search "a state subscriber" report)))))
+      (is (named-in-p "kept" (last-published calls))))))
 
 (test a-publish-after-stack-exhaustion
   (with-saved-wm (wm a b calls)
     (dotimes (round 2)
       (let ((name (format nil "round~D" round)))
         (post-all wm (renaming-item wm name))
-        (multiple-value-bind (sent report unwound-p)
-            (manage-reported wm :around (exhausting-step))
-          (declare (ignore sent))
+        (multiple-value-bind (sent unwound-p)
+            (manage-recorded wm :around (exhausting-step))
           (is (eq t unwound-p) "stack exhaustion did not leave MANAGE")
-          (is (not (search "orrery:" report)) "the publish reported: ~S" report)
+          (is-true (quiet-p sent) "the publish reported: ~S" sent)
           (is (= (1+ round) (call-count calls)))
           (is (named-in-p name (last-published calls))))))))
 
 (test the-cleanup-survives-a-deep-report
+  ;; the recording sink renders nothing: a report that exhausts the stack in the
+  ;; cleanup, with the guard page of the step's own exhaustion still down, would
+  ;; be fatal to the process
   (with-saved-wm (wm a b calls :subscribers
                      (list (signalling-subscriber (lambda () (error 'runaway-report)))
                            (signalling-subscriber
                             (lambda () (error "deep: ~S" (deeply-nested-list 400000))))))
     (dotimes (round 2)
       (post-all wm (renaming-item wm (format nil "round~D" round)))
-      (multiple-value-bind (sent report unwound-p)
-          (manage-reported wm :around (exhausting-step))
-        (declare (ignore sent))
+      (multiple-value-bind (sent unwound-p)
+          (manage-recorded wm :around (exhausting-step))
         (is (eq t unwound-p) "stack exhaustion did not leave MANAGE")
-        (is (search "RUNAWAY-REPORT" report) "round ~D: ~S" round report)
-        (is (search "SIMPLE-ERROR" report) "round ~D: ~S" round report)
+        (is (equal '(("a state subscriber" runaway-report) ("a state subscriber" simple-error))
+                   (contained-in sent))
+            "round ~D: ~S" round sent)
         (is (= (1+ round) (call-count calls))
             "round ~D: the subscriber after the deep reports did not run" round)))))
 
@@ -2089,21 +2127,16 @@ that names no function, a macro, a special operator, and none at all."
     (with-restore (wm (a) calls :on-restore-failed (lambda () (incf marks)))
         (one-context-state "a")
       (let ((constructed (context-id (current-context wm))))
-        (multiple-value-bind (sent report)
-            (manage-reported wm :around (replacing-step 'orrery.wm::build-restore
-                                                        (erroring-function "the build")))
-          (declare (ignore sent))
+        (let ((sent (manage-recorded wm :around (replacing-step 'orrery.wm::build-restore
+                                                                (erroring-function "the build")))))
           (is (= 1 marks) "on-restore-failed was not called exactly once")
           (is (null (wm-pending-restore wm)))
           (is (equal constructed (context-id (current-context wm))))
           (is (null (context-by-id wm "cxa")) "a saved context was installed")
           (is (cell-holds-window-p (presented-cell wm) a))
           (is (eq a (primary-focus wm)) "the window was not adopted with the focus")
-          (let ((lines (restart-lines report)))
-            (is (= 1 (length lines)) "~S" report)
-            (is (search "restoring the saved state" (first lines)))
-            (is (search "SIMPLE-ERROR" (first lines)))
-            (is (not (search "the build" report)) "the condition's text was written")))))))
+          (is (equal '(("restart state: restoring the saved state" simple-error))
+                     (contained-in sent))))))))
 
 (test on-restore-failed-is-called-before-any-subscriber-sees-a-snapshot
   (let ((events '())
@@ -2117,7 +2150,7 @@ that names no function, a macro, a special operator, and none at all."
                                            (push (list :publish) events))))
         (one-context-state "a")
       (setf (first holder) wm)
-      (manage-reported wm :around (around-all #'signalling-warnings
+      (manage-recorded wm :around (around-all #'failing-sink
                                               (replacing-step 'orrery.wm::build-restore
                                                               (erroring-function "the build"))))
       (let ((events (reverse events)))
@@ -2128,23 +2161,25 @@ that names no function, a macro, a special operator, and none at all."
         (is (< (position :mark events :key #'first)
                (position :publish events :key #'first)))))))
 
-(test a-greeting-that-fails-under-a-signalling-warning-handler-is-not-a-failed-restore
+(test a-greeting-that-fails-under-a-failing-sink-is-not-a-failed-restore
   (let ((marks '()))
     (with-restore (wm (a b) calls :on-restore-failed (lambda () (push :mark marks)))
         (one-context-state "a" "b")
-      (multiple-value-bind (sent report)
-          (manage-reported wm :around #'signalling-warnings :signals '(:set-tiled))
+      (let ((sent (manage-recorded wm :around #'failing-sink :signals '(:set-tiled))))
         (is (null (calls-named :error sent)) "the failure left MANAGE: ~S" sent)
         (is (null marks) "on-restore-failed was called")
         (is (null (wm-pending-restore wm)))
         (is (context-by-id wm "cxa") "the arrangement was not installed")
         (is (= 1 (call-count calls)))
         (is (member "cxa" (mapcar #'live-context-id (snapshot-contexts (last-published calls)))
-                    :test #'equal))
-        (let ((lines (restart-lines report)))
-          (is (some (lambda (line) (search "greeting a restored window" line)) lines)
-              "~S" report)
-          (is (some (lambda (line) (search "SIMPLE-ERROR" line)) lines)))))))
+                    :test #'equal))))))
+
+(test a-greeting-that-fails-is-reported-once-to-the-sink
+  (with-restore (wm (a b) calls) (one-context-state "a" "b")
+    (let ((sent (manage-recorded wm :signals '(:set-tiled))))
+      (is (equal '(("restart state: greeting a restored window" simple-error))
+                 (remove-duplicates (contained-in sent) :test #'equal))
+          "~S" sent))))
 
 (test a-greeting-that-fails-leaves-the-arrangement-installed-and-places-no-matched-window
   (with-restore (wm (a b) calls) (one-context-state "a" "b")
@@ -2586,13 +2621,13 @@ otherwise."
       (let ((saved (wm-pending-restore wm))
             (ran '())
             (releases 0))
-        (post-all wm (exhausting-item (lambda (name) (push name ran)) :exhausting)
+        (post-all wm (unwinding-noting-item (lambda (name) (push name ran)) :unwinding)
                   (let ((release (releasing-item wm)))
                     (lambda () (incf releases) (funcall release))))
         (multiple-value-bind (sent unwound-p) (manage-recorded wm :around around)
           (declare (ignore sent))
           (is-true unwound-p "the first sequence did not unwind")
-          (is (equal '(:exhausting) ran))
+          (is (equal '(:unwinding) ran))
           (is (wm-held-p wm) "the release ran behind an item that unwound")
           (is (and (typep saved 'saved-state) (eq saved (wm-pending-restore wm))))
           (is (zerop (funcall builds)))
@@ -2605,6 +2640,20 @@ otherwise."
         (is (every (lambda (window) (cell-holds-window-p (presented-cell wm) window)) (list a b g))
             "adoption did not follow the restore")
         (is (= 1 (call-count calls)))))))
+
+(test a-release-behind-an-item-that-exhausts-the-stack-applies-in-the-same-sequence
+  ;; ISS-009: the drain contains the item, so the release behind it runs now
+  (with-restore (wm (a b g) calls :held-p t) (one-context-state "a" "b")
+    (multiple-value-bind (around builds) (counting-builds)
+      (post-all wm (exhausting-item (lambda (name) (declare (ignore name))) :exhausting)
+                (releasing-item wm))
+      (multiple-value-bind (sent unwound-p) (manage-recorded wm :around around)
+        (is-false unwound-p)
+        (is (= 1 (length (contained-in sent))))
+        (is (not (wm-held-p wm)))
+        (is (= 1 (funcall builds)) "the restore did not apply exactly once")
+        (is (every (lambda (window) (cell-holds-window-p (presented-cell wm) window))
+                   (list a b g)))))))
 
 ;;; A rule the user's own init file declared (SL-024, EX-4): the prototype
 ;;; ACCORDION lived in a package of the user's, so a v0 save names it

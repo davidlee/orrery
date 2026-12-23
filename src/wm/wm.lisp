@@ -359,9 +359,8 @@ send is not repeated."
 
 ;;; Manage sequence: window management state.
 
-;; CALL-GUARDED and PUBLISH-STATE are defined in restore.lisp, after this file;
-;; declaring them here keeps the calls below free of undefined-function warnings.
-(declaim (ftype (function (t t) t) call-guarded))
+;; PUBLISH-STATE is defined in restore.lisp, after this file; declaring it here
+;; keeps the calls below free of undefined-function warnings.
 (declaim (ftype (function (t) t) publish-state))
 (declaim (ftype (function (t) t) settle-restore))
 
@@ -445,8 +444,8 @@ REQUEST-EXIT)."
            (settle-restore wm)
            (drain (wm-mailbox wm)
                   :on-stranded (lambda ()
-                                 (call-guarded "the drain's request"
-                                               (lambda () (send-manage-dirty wm)))))
+                                 (call-contained "the drain's request"
+                                                 (lambda () (send-manage-dirty wm)))))
            (leave-if-requested)
            (reap-closed-windows wm)
            (unless (wm-held-p wm)
@@ -469,7 +468,7 @@ REQUEST-EXIT)."
              (send-exit-session wm)))))
     (when (re-request-stop-p (wm-stopping wm) (wm-stop-re-requested wm))
       (setf (wm-stop-re-requested wm) t)
-      (call-guarded "the stop's re-request" (lambda () (send-manage-dirty wm))))
+      (call-contained "the stop's re-request" (lambda () (send-manage-dirty wm))))
     (settle-keyboards wm)
     (publish-state wm)))
 

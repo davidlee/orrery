@@ -215,7 +215,7 @@ caller-owned memory, shared memory, and statx."))
    #:drop-outlines #:drop-key
    #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
    ;; containment: the one handler, its sink and what reports render
-   #:call-contained #:*report-contained* #:condition-report #:frame-names
+   #:call-contained #:*report-contained* #:report-contained #:condition-report #:frame-names
    #:say-guarded #:default-report
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
@@ -476,7 +476,7 @@ mailbox and gate locks."))
    #:end-session #:request-exit #:send-exit-session #:version-at-least-p
    #:release-proxy #:exit-session-supported-p #:exit-session-unsupported-text
    ;; the manage sequence's own request, and its guards
-   #:send-manage-dirty #:call-guarded #:report-guarded
+   #:send-manage-dirty
    ;; the restore: what a saved state asks of the WM
    #:settle-restore #:release-restore #:build-restore #:install-restore
    #:greet-window

@@ -43,10 +43,10 @@ run."
   "Run every message MAILBOX holds when DRAIN is called, oldest first, one at a
 time. Each leaves the mailbox as it starts, so no message runs twice and one
 posted meanwhile waits for the next drain; a message that unwinds loses only
-itself. An error is reported as a warning and the rest still run; any other
-serious condition, or a non-local exit, unwinds DRAIN. When that leaves
-messages queued, ON-STRANDED, the request the caller guards, is called once,
-since the work now waits for the next manage sequence. A fault in DRAIN's own
+itself. Any serious condition a message signals is stopped and reported once
+(CALL-CONTAINED) and the rest still run; a non-local exit still unwinds DRAIN.
+When that leaves messages queued, ON-STRANDED, the request the caller guards, is
+called once, since the work now waits for the next manage sequence. A fault in DRAIN's own
 bookkeeping, outside any message, calls nothing."
   (let ((queued (sb-thread:with-mutex ((mailbox-lock mailbox))
                   (length (mailbox-messages mailbox)))))
@@ -55,7 +55,7 @@ bookkeeping, outside any message, calls nothing."
           while message
           do (let ((returned-p nil))
                (unwind-protect
-                    (progn (warn-contained message)
+                    (progn (call-contained "a mailbox message" message)
                            (setf returned-p t))
                  (unless (or returned-p
                              (null on-stranded)
