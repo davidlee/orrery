@@ -10,7 +10,7 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = true
+concluded = false
 
 [[review.turn]]
 act = "conclude"
@@ -27,7 +27,10 @@ severity = "blocker"
 title = "sec-3: key-handler contract cannot drive the rows flow on an empty list or consume a handled no-op"
 detail = "Design sec-3 lines 82–86 routes every rows chord through a kind keys table. Existing pick.luau:780–789 calls a handler only if shown[selected] exists and treats a truthy returned target as the only indication that it handled the chord; otherwise it falls through to defaults. On an empty rows list Ctrl+H cannot load hidden-only files, Tab cannot return from an empty action menu, and Delete in action mode can fall through to deleteSelected. The movement path bypasses handlers entirely (792–805) and mouse Enter goes directly to press (540–543). Specify a rows-mode dispatcher at the common input seam, before default movement/handler fallback, with explicit consumption including no-ops and selection absence; use it for click as well. Add empty-list flag, empty action-list back, and ignored Delete witnesses."
 disposition = "fix-now"
-response = "Verified pick.luau:778-806, 540-543. sec-2 'One input seam' and sec-3: the rows kind routes onKey, row onClick and input onChange through one dispatcher ahead of moves/handlers/defaults; every chord consumed, including no-ops and no selection. Witnesses: flag on empty list, Tab back from empty action list, Delete ignored in action list (sec-6 VT and VH)."
+response = """
+Verified pick.luau:778-806, 540-543. sec-2 'One input seam' and sec-3: the rows kind routes onKey, row onClick and input onChange through one dispatcher ahead of moves/handlers/defaults; every chord consumed, including no-ops and no selection. Witnesses: flag on empty list, Tab back from empty action list, Delete ignored in action list (sec-6 VT and VH).
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -44,6 +47,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-2 lines 66–68 and sec-3 line 95 route all rows keys/clicks through a consuming dispatcher before existing paths, even no selection. Sec-6 lines 143,146 cover the empty flag, empty-action-list back and ignored Delete. Original falsifiers now specified."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified pick.luau:778-806, 540-543. sec-2 'One input seam' and sec-3: the rows kind routes onKey, row onClick and input onChange through one dispatcher ahead of moves/handlers/defaults; every chord consumed, including no-ops and no selection. Witnesses: flag on empty list, Tab back from empty action list, Delete ignored in action list (sec-6 VT and VH).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-2"
 status = "verified"
@@ -51,7 +72,10 @@ severity = "blocker"
 title = "sec-3: Flow interface omits dismissal and query state required by its promised transitions"
 detail = "Design sec-2 lines 50,63,69–71 and sec-3 lines 82–84 require retaining/restoring list query and selection, discarding pending default on close, and testing those races with literal events. The listed events key(chord,repeated,selected id), reply and tick contain neither close nor input/query updates. Escape is reserved by host, so never reaches onKey (plugin_panel.cpp:104–108). Existing ui.input onChange independently changes query and render (pick.luau:650–664); Flow.open/step cannot know the query to seed, nor observe cancellation after host dismissal. Specify the ownership and boundary data for saved query/selection (including typing and current selection during poll), plus an explicit close event or equivalent external invalidation tested at the actual seam. The VT at sec-6 line 134 needs to exercise that contract, not a synthetic Escape key the panel never receives."
 disposition = "fix-now"
-response = "Verified plugin_panel.cpp:104-108, pick.luau:650-664. sec-3 Flow gains query and close events; Flow owns the rows query, saved list query and selected id; seed effect on return. onClose feeds close. VT uses close, not a synthetic Escape."
+response = """
+Verified plugin_panel.cpp:104-108, pick.luau:650-664. sec-3 Flow gains query and close events; Flow owns the rows query, saved list query and selected id; seed effect on return. onClose feeds close. VT uses close, not a synthetic Escape.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -68,6 +92,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-2 lines 74,80, sec-3 lines 91–95 add explicit close/query, ownership of saved list query/selection, seed and select effects; onClose supplies the real event. Sec-6 line 143 uses close, not synthetic Escape. The original missing contract is repaired."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified plugin_panel.cpp:104-108, pick.luau:650-664. sec-3 Flow gains query and close events; Flow owns the rows query, saved list query and selected id; seed effect on return. onClose feeds close. VT uses close, not a synthetic Escape.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-3"
 status = "verified"
@@ -75,7 +117,10 @@ severity = "major"
 title = "sec-3: Delete cannot enforce run-then-refetch with the specified effects"
 detail = "Sec-2 line 48 and sec-1 line 22 promise Delete runs the selected row's command and then relists. Sec-3 line 82 lists run(argv) without slot/ticket or completion, while line 86 carries it out using runAll (pick.luau:445–465 is asynchronous). If fetch is emitted alongside run, fetch can observe the pre-deletion list; if deferred in the panel, a late delete callback after reopening may refetch the newer request. Specify a guarded completion event/continuation and the intended behavior while deletion is outstanding; refresh plus Delete must preserve latest-source ordering. Test a slow delete, refresh/flag interleaving, and close/reopen before completion."
 disposition = "fix-now"
-response = "Contest accepted. sec-2 'Starting a command': a start failure is an immediate failure for its ticket, a failed done for a ticketed run (Delete), so a busy state always ends. VT added (sec-6 flow_test)."
+response = """
+Contest accepted. sec-2 'Starting a command': a start failure is an immediate failure for its ticket, a failed done for a ticketed run (Delete), so a busy state always ends. VT added (sec-6 flow_test).
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -103,6 +148,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 50 sec-2:76 spells out immediate failed done for a refused ticketed run, including Delete, and exits busy; sec-6:143 explicitly witnesses that false-start path. The refused-launch/no callback counterexample is addressed alongside ordered refetch and guarded completion already verified in the first repair."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted. sec-2 'Starting a command': a start failure is an immediate failure for its ticket, a failed done for a ticketed run (Delete), so a busy state always ends. VT added (sec-6 flow_test).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-4"
 status = "verified"
@@ -110,7 +173,10 @@ severity = "major"
 title = "sec-1/sec-3: accepted flag chords can collide with core interactions"
 detail = "The request contract at design lines 23 and 80 accepts any captured chord, and the key contract line 61 independently assigns Enter, Tab, moves and Delete their ordinary operations. plugin.toml lines 17,28 capture all these, so {key:'enter',arg:'hidden',label:'hidden'} passes validation but has two incompatible meanings. Restrict flags to the additive flag chords ctrl+h and ctrl+a (or state an explicit precedence and preserve access to all required interactions). Test a captured-but-reserved chord."
 disposition = "fix-now"
-response = "sec-1 and sec-3: flags may use only the flag chords (ctrl+h, ctrl+a), passed to Request.merge as flagChords. VT: captured-but-reserved chord (enter) refused."
+response = """
+sec-1 and sec-3: flags may use only the flag chords (ctrl+h, ctrl+a), passed to Request.merge as flagChords. VT: captured-but-reserved chord (enter) refused.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -127,6 +193,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-1 line 23, sec-2 line 68 and sec-3 line 89 restrict flags to ctrl+h/ctrl+a, with captured-but-reserved Enter refusal at sec-6 line 141. Colliding key eliminated."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+sec-1 and sec-3: flags may use only the flag chords (ctrl+h, ctrl+a), passed to Request.merge as flagChords. VT: captured-but-reserved chord (enter) refused.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-5"
 status = "verified"
@@ -134,7 +218,10 @@ severity = "major"
 title = "sec-1/sec-3: argv validation does not ensure a command can be submitted"
 detail = '''Design lines 30,80–81 define id as a nonempty string and argv as a string array, so id 'a\u0000b', an empty actions array, or [''] are accepted. noctalia processArgsFromLua explicitly raises for an empty argv, empty executable or NUL in any argument (luau_host.cpp:179–205); the false-return handling at design line 67 never sees those errors. An empty actions array becomes [row.id] when appended and may attempt to execute a filename instead of the requested command. Validate command vectors and appended arguments at the row/request boundary (including NUL in flag arguments); malformed input should produce a problem/inactive row rather than throw or reinterpret data as executable. Include malformed examples in request/rows VT.'''
 disposition = "fix-now"
-response = "Verified luau_host.cpp:179-205. sec-1/sec-3: argv = non-empty string array, non-empty first element, no NUL; flag arg and row id NUL-free and non-empty; requests refused, rows inactive. VT covers empty argv, empty executable, NUL."
+response = """
+Verified luau_host.cpp:179-205. sec-1/sec-3: argv = non-empty string array, non-empty first element, no NUL; flag arg and row id NUL-free and non-empty; requests refused, rows inactive. VT covers empty argv, empty executable, NUL.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -151,6 +238,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-1 line 38 and sec-3 89–90 require nonempty argv/executable and NUL-free values including flags and ids, with refusal/inactive behavior. Sec-6 lines 141–142 exercise all original counterexamples."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified luau_host.cpp:179-205. sec-1/sec-3: argv = non-empty string array, non-empty first element, no NUL; flag arg and row id NUL-free and non-empty; requests refused, rows inactive. VT covers empty argv, empty executable, NUL.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-6"
 status = "verified"
@@ -158,7 +263,10 @@ severity = "major"
 title = "sec-2/sec-3: busy-state guarantee ignores uncaptured text input and pointer actions"
 detail = "Design line 61 promises every key except Escape does nothing while busy; line 82's Flow key events and line 86's keys table cannot enforce this against focused text input. noctalia docs/user/plugins/development/declarative-ui.mdx:143,318 say the host owns text and printable keys go directly to input. The current onChange handler updates/reranks immediately (pick.luau:650–664); clicking also invokes press('enter') (540–543). Define an actual busy UI boundary (disable input, ignore stale input/click callbacks, preserve captured selection) or explicitly narrow the promise. Include a hand witness for typing and clicking while a delayed default lookup is pending."
 disposition = "fix-now"
-response = "Verified declarative-ui.mdx:69,318 (ui.input has enabled). sec-2 Busy and finished: input rendered enabled=false, no onClick, queued callbacks ignored, query reseeded on leaving busy. VH: typing and clicking during a slow Enter."
+response = """
+Verified declarative-ui.mdx:69,318 (ui.input has enabled). sec-2 Busy and finished: input rendered enabled=false, no onClick, queued callbacks ignored, query reseeded on leaving busy. VH: typing and clicking during a slow Enter.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -175,6 +283,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-2 line 70 explicitly disables host input/clicks, consumes queued callbacks and reseeds input on return; sec-6 lines 143,146 witness busy UI and slow lookup typing/clicking. Original pure key-only gap is addressed."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified declarative-ui.mdx:69,318 (ui.input has enabled). sec-2 Busy and finished: input rendered enabled=false, no onClick, queued callbacks ignored, query reseeded on leaving busy. VH: typing and clicking during a slow Enter.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-7"
 status = "verified"
@@ -182,7 +308,10 @@ severity = "major"
 title = "sec-3: decoded JSON shape cannot meet the non-array refusal as specified"
 detail = "Design lines 26,81,133 require a JSON array and say non-arrays yield a problem. Noctalia jsonToLua maps both JSON [] and {} to indistinguishable empty Lua tables; null becomes nil and null array elements create holes (luau_host.cpp:1900–1937). A pure Rows.sourceItems(value) cannot distinguish these cases. State the representable boundary explicitly, or validate top-level array shape at raw stdout before decoding and define sparse/null row handling. Test actual decoder examples including {}, [], [null, valid row]."
 disposition = "fix-now"
-response = "Contest accepted. sec-3 narrows the claim: index read to the largest index present keeps an interior null as a bad row; a trailing null or an all-null list cannot be seen after decode and is dropped, stated in the README. VT: [row, null] gives one row."
+response = """
+Contest accepted. sec-3 narrows the claim: index read to the largest index present keeps an interior null as a bad row; a trailing null or an all-null list cannot be seen after decode and is dropped, stated in the README. VT: [row, null] gives one row.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -210,6 +339,24 @@ act = "verify"
 role = "raiser"
 note = "Rev 50 sec-3:90 now matches jsonToLua's representable array shape: interior holes stay inactive, trailing and all-null entries are dropped with the limitation in README. Sec-6:142 exercises [null,row] versus [row,null]; all-null follows the same empty-index rule. The earlier unimplementable claim has been narrowed."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted. sec-3 narrows the claim: index read to the largest index present keeps an interior null as a bad row; a trailing null or an all-null list cannot be seen after decode and is dropped, stated in the README. VT: [row, null] gives one row.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-8"
 status = "verified"
@@ -217,7 +364,10 @@ severity = "major"
 title = "sec-2: dismissal guarantee exceeds the ordering noctalia exposes"
 detail = "Design lines 58,63 say Escape drops the pending default lookup and nothing pending runs after dismissal. The host sets m_open=false and only enqueues onClose for the off-thread worker (plugin_panel.cpp:273–286). A command result already queued or executing on the worker (script_runtime.cpp:561–569,775–782) can run an action after the host visibly closes, before Lua processes onClose. A close patch from that action can also close a newly opened panel (plugin_panel.cpp:399–402). Define the linearization point in terms of processed script events and immediately mark the flow terminal when committing an action, including repeated Enter or mouse input before the host close completes. If guaranteeing physical-dismissal cancellation is required it needs a host-provided generation/fence; otherwise document the residual ordering explicitly and test both event orders."
 disposition = "fix-now"
-response = "DEC-440 amended with the user's assent (2026-12-23): an action runs only if its reply is processed before onClose; the queued-at-dismissal residue and the reopen case are stated, removal needs a host open generation, not asked for. sec-2 Close matches; sec-6 flow_test witnesses Enter then close in both orders."
+response = """
+DEC-440 amended with the user's assent (2026-12-23): an action runs only if its reply is processed before onClose; the queued-at-dismissal residue and the reopen case are stated, removal needs a host open generation, not asked for. sec-2 Close matches; sec-6 flow_test witnesses Enter then close in both orders.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -245,14 +395,37 @@ act = "verify"
 role = "raiser"
 note = "Read accepted DEC-440 via doctrine show: its choice now explicitly adopts script event order and documents physical-close/reopen residue, with dated user-assent amendment. Rev 50 sec-2:70,74 aligns; sec-6:143 requires both reply-before-close and close-before-reply and second Enter after commit. Original normative and ordering issue closed."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+DEC-440 amended with the user's assent (2026-12-23): an action runs only if its reply is processed before onClose; the queued-at-dismissal residue and the reopen case are stated, removal needs a host open generation, not asked for. sec-2 Close matches; sec-6 flow_test witnesses Enter then close in both orders.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-9"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "sec-4: check the actual callback budget and truncation result instead of isolated stages"
 detail = "Design lines 93–104 and sec-6 line 135 time decode and ranking separately. The real callback combines decode, normalization, equality/selection, ranking and up to 80 rendered rows (pick.luau:623–675,684–702); each individual stage could fit 25 ms while the callback fails. Host charges the whole callback (script_runtime.cpp:50–61; luau_host.cpp:3541). Measure complete open/reply and query-change callbacks with realistic payload and broad matches, plus re-filter after a source reload. The host also supplies stdoutTruncated and timedOut (luau_host.cpp:3534–3539); byte count == cap is neither necessary evidence of malformed JSON nor proof of truncation. A valid JSON prefix followed by truncated whitespace can decode successfully. Treat stdoutTruncated as failed before applying any rows, and show count as diagnostic. Test a valid response exactly at the cap and a truncated response with decodable prefix."
 disposition = "fix-now"
-response = "Contest accepted. sec-6: flow_test covers a stdoutTruncated or timedOut reply that decodes yet applies no rows; the feasibility row adds a source just under 1 MiB (lists) and one over it (truncation problem, no rows)."
+response = """
+Route control. Repair stands in sec-4 (whole-callback scale gate; stdoutTruncated or timedOut fail the reply before rows apply; byte count diagnostic only) and sec-6 (flow_test row and feasibility row).
+Incorrect candidate the check must reject: a reply adapter that judges truncation by byte count or by decode success alone and ignores the host's stdoutTruncated and timedOut flags. Against it, a reply marked stdoutTruncated whose prefix decodes as a valid array must apply no rows and show the truncation problem; a timedOut reply likewise; and a valid reply of exactly the cap with stdoutTruncated false must list. The criterion asserts all three outcomes and is observed failing against the candidate.
+Placement constraint: the host phase must already have the reply adapter that reads the host result record, and a fake host or fake source able to set the flags independently of payload size; the real-source just-under and just-over 1 MiB row belongs with the feasibility check, after the rows kind renders.
+"""
+route = "control"
 
 [[finding.turn]]
 act = "raise"
@@ -280,6 +453,22 @@ act = "verify"
 role = "raiser"
 note = "Rev 50 sec-6:143 requires a decodable reply marked stdoutTruncated or timedOut to fail without applying rows; sec-6:144 requires real sources just under/over cap to distinguish success and truncation. Together with sec-4:105–111 complete callback scale gate and actual host result flags, these exercise the original false-positive truncation and budgeting concerns."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Route control. Repair stands in sec-4 (whole-callback scale gate; stdoutTruncated or timedOut fail the reply before rows apply; byte count diagnostic only) and sec-6 (flow_test row and feasibility row).
+Incorrect candidate the check must reject: a reply adapter that judges truncation by byte count or by decode success alone and ignores the host's stdoutTruncated and timedOut flags. Against it, a reply marked stdoutTruncated whose prefix decodes as a valid array must apply no rows and show the truncation problem; a timedOut reply likewise; and a valid reply of exactly the cap with stdoutTruncated false must list. The criterion asserts all three outcomes and is observed failing against the candidate.
+Placement constraint: the host phase must already have the reply adapter that reads the host result record, and a fake host or fake source able to set the flags independently of payload size; the real-source just-under and just-over 1 MiB row belongs with the feasibility check, after the rows kind renders.
+"""
+
 [[finding]]
 id = "F-10"
 status = "verified"
@@ -287,7 +476,10 @@ severity = "major"
 title = "sec-5: no-project scope and opener argument serialization are unspecified"
 detail = "Existing pick-zmx-session intentionally lists all when current-project-id is NIL (projects.lisp:297–307); file finder reports no root and leaves the keymap before launching (237–245). Design lines 109–123 requires a PROJECT argument and a string JSON request but provides no encoding for absent project and no no-root path, keymap exit or shell quoting. The existing reusable project-json-object helper plus vector argv values is available (project-registry.lisp:54–75); spawn takes shell text and shell-quote exists (projects.lisp:77–81). Specify all-scope semantics when there is no associated project, no-root handling, absolute script path, leaving keymap and quoting serialized JSON as one shell token. Include a hand check for a project root/name with spaces/apostrophe and a context with no project."
 disposition = "fix-now"
-response = "Verified projects.lisp:237-245, 297-307. sec-5: openers leave the keymap, build a Lisp object with vector argvs, stringify with jzon, pass JSON as one shell-quoted token, absolute script paths; no root: notify and open nothing; no project: zmx lists all, no all flag (zmx-rows --project optional). VH: root/name with space and apostrophe, context with no project."
+response = """
+Verified projects.lisp:237-245, 297-307. sec-5: openers leave the keymap, build a Lisp object with vector argvs, stringify with jzon, pass JSON as one shell-quoted token, absolute script paths; no root: notify and open nothing; no project: zmx lists all, no all flag (zmx-rows --project optional). VH: root/name with space and apostrophe, context with no project.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -304,14 +496,37 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-5 lines 118,123,129–130 covers absolute scripts, vector argv JSON shell-quoted once, leave keymap, no root and no project. Sec-6 line 145 exercises missing project and spaces/apostrophes. Existing project-json-object and shell-quote support the route."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified projects.lisp:237-245, 297-307. sec-5: openers leave the keymap, build a Lisp object with vector argvs, stringify with jzon, pass JSON as one shell-quoted token, absolute script paths; no root: notify and open nothing; no project: zmx lists all, no all flag (zmx-rows --project optional). VH: root/name with space and apostrophe, context with no project.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-11"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "sec-6: verification misses key host integration cases with destructive actions and supersession"
 detail = "The panel VH at design 136 only checks happy-path list, Tab then Enter, flags, refresh and old kinds. The pure flow tests at 134 cannot demonstrate that actual onKey, input seeding, mouse callbacks and asynchronous host replies are wired to flow. In particular verify Tab/back from an empty action list restores a nonempty query and selection, slow Enter then Escape causes no subsequent action in the defined event order, flag or timer reply cannot change visible action rows, and Delete is ignored while viewing actions. A fake delayed JSON/action source and observable harmless action argv suffices for these host witnesses, in the existing VH lane under DEC-388; also distinguish refresh stops on close from polling that restarts due to late callbacks."
 disposition = "fix-now"
-response = "sec-6 adds a VH 'wiring and races' row with a fake delayed source and harmless action: empty action list back, typing/click during slow Enter, slow Enter then Escape, flag/tick replies never alter action rows, Delete ignored in action list, ticks stop on close and late replies do not restart polling."
+response = """
+Route control. Repair stands in sec-6: the VH wiring-and-races row with a fake delayed source and a harmless, observable action argv.
+Incorrect candidate the check must reject: a panel whose onKey, input onChange or row onClick bypass the flow dispatcher while a fetch is out, so a slow Enter followed by Escape still runs the action when its late reply arrives, or a flag or tick reply replaces the rows shown in the action list. The criterion asserts: Tab then back from an empty action list restores the saved non-empty query and selection; typing or clicking during a slow Enter changes nothing; slow Enter then Escape runs no action; flag and tick replies never alter action rows; Delete in the action list is ignored; ticks stop on close and a late reply does not restart polling. It is observed failing against the candidate, for instance by a deliberately unrouted handler in a scratch build.
+Placement constraint: the host phase must follow the pure flow module and the panel wiring of the rows kind, and needs a fake delayed source and actions script whose effects are observable without side effects; it runs in the existing VH lane (DEC-388).
+"""
+route = "control"
 
 [[finding.turn]]
 act = "raise"
@@ -328,6 +543,22 @@ act = "verify"
 role = "raiser"
 note = "Rev 46 sec-6 line 146 adds a delayed fake source/actions and harmless observable action witness covering empty action list restoration, slow Enter type/click/cancel, stale rows while action view shown, ignored Delete and tick stop. Original integration witness now specified."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Route control. Repair stands in sec-6: the VH wiring-and-races row with a fake delayed source and a harmless, observable action argv.
+Incorrect candidate the check must reject: a panel whose onKey, input onChange or row onClick bypass the flow dispatcher while a fetch is out, so a slow Enter followed by Escape still runs the action when its late reply arrives, or a flag or tick reply replaces the rows shown in the action list. The criterion asserts: Tab then back from an empty action list restores the saved non-empty query and selection; typing or clicking during a slow Enter changes nothing; slow Enter then Escape runs no action; flag and tick replies never alter action rows; Delete in the action list is ignored; ticks stop on close and a late reply does not restart polling. It is observed failing against the candidate, for instance by a deliberately unrouted handler in a scratch build.
+Placement constraint: the host phase must follow the pure flow module and the panel wiring of the rows kind, and needs a fake delayed source and actions script whose effects are observable without side effects; it runs in the existing VH lane (DEC-388).
+"""
+
 [[finding]]
 id = "F-12"
 status = "verified"
@@ -335,7 +566,10 @@ severity = "major"
 title = "sec-3: selected id alone loses the inactivity of the selected row"
 detail = "Design lines 30–36,81 allow inactive rows with valid IDs and retain duplicate IDs as inactive. Flow's only selection input is selected id (82–84), so it cannot distinguish the first active row from an inactive duplicate with the same id. If filtering leaves only the duplicate or all matches are inactive, the present render path can retain an inactive selected index (pick.luau:623–627, Views.active returns nil at views.luau:39–44); old choose explicitly checks item.inactive (476–479). Rows flow must receive only a validated active visible selection (or an explicit absent selection); never resolve a selected inactive duplicate's ID to the first active row for Enter, Tab or Delete. Test a query matching only an inactive duplicate, all-inactive and no-match lists."
 disposition = "fix-now"
-response = "Verified pick.luau:476-479, views.luau:39-44. sec-2/sec-3: the dispatcher passes the selected item or none, never an id alone; Enter/Tab/Delete need an active selected row. VT: no selection, inactive selection, query matching only an inactive duplicate."
+response = """
+Verified pick.luau:476-479, views.luau:39-44. sec-2/sec-3: the dispatcher passes the selected item or none, never an id alone; Enter/Tab/Delete need an active selected row. VT: no selection, inactive selection, query matching only an inactive duplicate.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -351,6 +585,24 @@ response = "Verified pick.luau:476-479, views.luau:39-44. sec-2/sec-3: the dispa
 act = "verify"
 role = "raiser"
 note = "Rev 46 sec-2 line 68 passes item or none and strictly requires an active selected row for Tab, Enter and Delete. Sec-6 line 143 exercises no selection, inactive selection and filtered inactive duplicate, closing original ID re-resolution path."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified pick.luau:476-479, views.luau:39-44. sec-2/sec-3: the dispatcher passes the selected item or none, never an id alone; Enter/Tab/Delete need an active selected row. VT: no selection, inactive selection, query matching only an inactive duplicate.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 [[finding]]
 id = "F-13"
@@ -407,7 +659,10 @@ severity = "major"
 title = "sec-2: action-list return loses the accepted immediate refresh"
 detail = "Repair revision 46 changed the Actions→List edge (design line 52) to show stored rows on back, and refresh line 78 only describes periodic ticks. DEC-438 explicitly requires returning to the list to refresh at once; prior revision 35s edge included fetch rows if refresh is set. If the last rows were fetched before a long action-list session, returning can show stale session state until the next periodic tick. Restore the immediate refresh on return when refresh is configured, respecting the one-current-rows-fetch rule (if one is already outstanding decide whether it suffices or supersede). Add a literal back transition witness. This is a regression of the repaired flow section, not a request for extra polling."
 disposition = "fix-now"
-response = "Verified regression against DEC-438. sec-2 diagram edge and Refresh paragraph restore it: return from the action list fetches rows at once when refresh is set, then ticks resume. VT added."
+response = """
+Verified regression against DEC-438. sec-2 diagram edge and Refresh paragraph restore it: return from the action list fetches rows at once when refresh is set, then ticks resume. VT added.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -423,6 +678,24 @@ response = "Verified regression against DEC-438. sec-2 diagram edge and Refresh 
 act = "verify"
 role = "raiser"
 note = "Rev 50 sec-2:52,78 restores immediate fetch when returning from actions with refresh set; sec-2:72 generic fresh-ticket supersession applies if an older rows fetch remains outstanding, and sec-6:143 witnesses the return transition. DEC-438's requirement is restored."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened to route: design-review ledgers now require a route on every severe finding (route axis, provisional); the repair stands and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified regression against DEC-438. sec-2 diagram edge and Refresh paragraph restore it: return from the action list fetches rows at once when refresh is set, then ticks resume. VT added.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
