@@ -380,9 +380,14 @@ check.test("a failed Delete notifies, then seeds and reloads", function()
   local _, out = Flow.step(s2, doneOf(fx[1], false, "denied"))
   check.eq(types(out), { "notify", "seed", "fetch" }, "notify, seed, fetch")
   check.eq(out[1].text, "denied", "the problem")
-  local s3, fx3 = Flow.step(s, key("delete", A))
-  local _, out3 = Flow.step(s3, doneOf(fx3[1], false))
-  check.eq(out3[1].text, "delete failed", "the default text")
+end)
+
+-- The panel has already shown what the command printed, so it passes no problem.
+check.test("a failed Delete already reported notifies nothing more, then seeds and reloads", function()
+  local s = listed(request({ delete = { "del" } }))
+  local s2, fx = Flow.step(s, key("delete", A))
+  local _, out = Flow.step(s2, doneOf(fx[1], false))
+  check.eq(types(out), { "seed", "fetch" }, "seed, fetch")
 end)
 
 -- Busy, deleting, finished -----------------------------------------------------

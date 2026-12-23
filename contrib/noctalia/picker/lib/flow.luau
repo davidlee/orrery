@@ -187,10 +187,11 @@ local function onReply(s, ev)
   return handler and handler(s, ev) or {}
 end
 
+-- A failed run with no problem was already reported by the panel.
 local function onDone(s, ev)
   local effects = {}
-  if not ev.ok then
-    table.insert(effects, { type = "notify", text = ev.problem or "delete failed" })
+  if not ev.ok and ev.problem then
+    table.insert(effects, { type = "notify", text = ev.problem })
   end
   effects = toList(s, effects)
   table.insert(effects, fetchRows(s))

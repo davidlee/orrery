@@ -107,7 +107,7 @@ local inputs = 0 -- counts the inputs shown; a new key gives an empty one
 local pendingId -- the id to select once the source arrives again
 local flow, view -- the rows kind's Flow state and its view; nil for every other kind
 local seedText = "" -- what the input starts with when it has a new key
-local growList -- whether the next render may make the list taller
+local growList -- whether the next render of the rows may make the list taller
 
 local function iconFor(appId)
   if not appId then
@@ -463,7 +463,8 @@ local function visibleItems()
 end
 
 -- Run each of ARGVS in turn, showing what orrery says; stop at one that fails.
--- Then call AFTER, if any, with whether all of them ran and, when not, why.
+-- Then call AFTER, if any, with whether all of them ran and, when not, why,
+-- and whether that was shown already.
 local function runAll(argvs, after, index)
   index = index or 1
   local argv = argvs[index]
@@ -481,7 +482,7 @@ local function runAll(argvs, after, index)
     if result.exitCode == 0 then
       runAll(argvs, after, index + 1)
     elseif after then
-      after(false, said or ("exit " .. tostring(result.exitCode)))
+      after(false, said or ("exit " .. tostring(result.exitCode)), said ~= nil)
     end
   end)
   if not started and after then
@@ -532,6 +533,11 @@ local function rowKey(index)
   return "row-" .. index .. (index == selected and "|sel" or "")
 end
 
+-- Whether rows take clicks: always, but in the rows kind only while Flow allows.
+local function clicksOn()
+  return not flow or view.clicks
+end
+
 local function rowView(item, index)
   local r = kind().row(item)
   local on = index == selected
@@ -563,7 +569,10 @@ local function rowView(item, index)
     paddingV = 6,
     radius = 8,
     fill = r.inactive and "shadow/0.35" or on and "primary/0.25" or nil,
-    onClick = not r.inactive and (not flow or view.clicks) and function()
+    onClick = not r.inactive and clicksOn() and function()
+      if not clicksOn() then
+        return -- queued before the busy render
+      end
       selected = index
       if flow then
         step({ type = "key", chord = "enter", repeated = false, item = shown[index] })
@@ -663,7 +672,7 @@ render = function()
     end
     pendingId = nil
   end
-  if growList then
+  if growList and not (flow and view.mode == "actions") then
     listPx = math.max(listPx or 0, listHeight(shown))
     growList = nil
   end
@@ -704,7 +713,9 @@ render = function()
           return
         end
         if flow then
-          step({ type = "query", text = text }, resetSelection)
+          if view.input then -- else queued before the busy render
+            step({ type = "query", text = text }, resetSelection)
+          end
           return
         end
         query = text
@@ -836,9 +847,9 @@ runEffect = function(effect)
     end)
   elseif what == "run" and effect.ticket then
     local open = opens
-    runAll({ effect.argv }, function(ok, why)
+    runAll({ effect.argv }, function(ok, why, shown)
       if open == opens then
-        step({ type = "done", slot = effect.slot, ticket = effect.ticket, ok = ok, problem = why })
+        step({ type = "done", slot = effect.slot, ticket = effect.ticket, ok = ok, problem = not shown and why or nil })
       end
     end)
   elseif what == "run" then
