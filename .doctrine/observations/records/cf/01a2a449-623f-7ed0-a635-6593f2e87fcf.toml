@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a449-623f-7ed0-a635-6593f2e87fcf"
+recorded_at = "2026-12-23T19:03:22.431290686Z"
+kind = "friction"
+summary = "A Sonnet worker flagged a concurrency hazard but assumed it away"
+detail = "SL-052 PHASE-08: the vendored proxy table was an unlocked hash table shared by all connections' threads. The worker listed it as friction and claimed its client avoided it; one integration run in about eight crashed on it. Fixed in vendor with two failing unit tests first."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

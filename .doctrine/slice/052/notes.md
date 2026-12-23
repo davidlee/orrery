@@ -245,6 +245,44 @@
   half (waits on the user's fork posture). No river fork change or re-pin.
 - Spawns run in the background: end the turn and wait for the notification.
 
+## Fork test on the pinned river (PHASE-08/EN-2, VA-1; 2026-12-24)
+
+`test/activation.py` exported from tag `activation-3` (27cfd29) by `git
+archive`, run as `test/headless.py`'s header says against the dev shell's river,
+`/nix/store/94mz3gixrw0abz7jpzly8klajn7dz1p5-river-0.6.0-dev/bin/river`
+(`0.6.0-dev +xwayland`; flake.nix pins rev 27cfd29). Exit 0, 65 s:
+
+```text
+ok   test_wm_token_reaches_wm
+ok   test_activation_during_manage_sequence_causes_another
+ok   test_token_added_twice_is_used_once
+ok   test_empty_token_is_ignored
+ok   test_undelivered_activation_causes_no_manage_sequence
+ok   test_foreign_token_reaches_wm
+ok   test_other_clients_are_ignored
+ok   test_destroy_is_honoured_for_other_clients
+ok   test_activation_reaches_new_wm_only
+ok   test_unused_wm_token_expires
+ok   test_used_wm_token_is_destroyed_once
+ok   test_river_exits_cleanly_with_a_pending_token
+12/12 passed
+```
+
+## Mutations of the river tests (PHASE-08/EX-3; 2026-12-24)
+
+In a private copy with its own ASDF cache; unmutated, the four tests pass (38
+checks). "Test 2" is the bounded hold; "control" its negative control.
+
+| fault | test 2 | control |
+|---|---|---|
+| the wake's timer is made, never scheduled | no release within 10 s | no wake fired |
+| the raw absolute deadline is the delay | no release within 10 s | no wake fired |
+| the absolute deadline, in seconds, is the delay | delay above the wait | no wake fired |
+| the wake's manage request is dropped | no release within 10 s | no wake fired |
+
+Also caught (the worker's run): the activation not recorded (test 1);
+`proc-parent` always NIL, and the claim's pid 1 or NIL (test 2, foot half).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase, what, why, tier (decided / deferred / escalated) -->
 - PHASE-02: ATTACHABLE-WINDOWS (src/wm/wm.lisp) extracted, shared by WINDOW-BY-ID, the `windows` query and WINDOWS-WITH-ATTRIBUTE; touches src/commands/queries.lisp, outside the design's impact table. Why: a third copy of the filter. (decided)
@@ -266,6 +304,10 @@
 - PHASE-06/EX-3: SNAPSHOT-EQUAL compares PENDING-HOLD-P as listed, but no test can isolate that: a changed flag also changes SAVED-WINDOWS, so SAME-SAVED-STATE-P already differs. (decided)
 - PHASE-07: the launcher fixture (t/fixtures/launcher.lisp, SPAWN-SENT) records the launch with REQUESTS-SENT, itself built on CALL-WITH-DEFINITIONS; its stand-in process comes from `sb-impl::make-process`, so that the real `uiop:process-info-pid` reads it. An SBCL upgrade may break that one line. (decided)
 - PHASE-07/VT-1, VT-2: keywords `recording` and `call-in-wm` replaced by `spawn-sent` and `with-running-wm`. Why: names the tests use (STD-002). (decided)
+- PHASE-08: vendored proxy table synchronized, and a proxy forgotten before its pointer is freed (vendor/README.md, change 9; t/proxies.lisp, red first). Why: one integration run in several lost a WM proxy ("No wayland-proxy found for pointer") when the in-process client registered objects on another thread; the pointer and bar fixtures shared the hazard. DEC-001 vendors the library to patch it. Eight integration runs in a row green after. (decided)
+- PHASE-08/EX-3: test 2 also checks the delay given to ARM-TIMER. Why: SBCL's clock starts with the image, so an absolute deadline in seconds is only a few seconds in a young test image, and the release alone would not show it. (decided)
+- PHASE-08: FACT moved from t/events-headless.lisp to t/fixtures/subscribers.lisp (STD-003). (decided)
+- PHASE-04/VT-2: keyword `*activation-wait*` replaced by `with-held-window`. Why: PHASE-06 moved the helper that names the variable to t/fixtures/claims.lisp. (decided)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
