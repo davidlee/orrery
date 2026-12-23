@@ -17,8 +17,10 @@ The hazard that kept this out of SL-011 (design § The socket server): if
 the running orrery's socket. The fix has to tell a stale file from a live one,
 for example by removing the file only when a connect is refused. orrery itself
 rejected a connect probe because it cannot prove the file is dead against
-another process of the same user. For the launcher, which runs once at
-session start, the residual may be acceptable. Settle that in the sketch.
+another process of the same user. The launcher does not run once: the
+init loop runs it at every start and restart, serially, so only a manual
+launch can race a live orrery. DEC-426 accepts that residual. (Corrected at
+SL-049 reconcile; this said "runs once at session start".)
 
 ## Relations
 

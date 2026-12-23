@@ -39,19 +39,11 @@ selector = "t/**"
 intent = "scope-relevant"
 
 [[selector]]
-selector = "src/model/mailbox.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/river/river.lisp"
 intent = "design-target"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/session.lisp"
 intent = "design-target"
 
 [[selector]]
@@ -71,10 +63,6 @@ selector = "t/control.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/mailbox.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "t/fixtures/**"
 intent = "design-target"
 
@@ -84,6 +72,34 @@ intent = "design-target"
 
 [[selector]]
 selector = "docs/control-socket.md"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/stop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/stop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layer-shell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/seat.lisp"
 intent = "design-target"
 
 [[relation]]

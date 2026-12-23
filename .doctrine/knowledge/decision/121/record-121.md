@@ -85,3 +85,6 @@ Note 2026-12-06 (SL-011 reconcile, RV-059 F-3; user agreed to this note): point 
 Note 2026-12-06 (after SL-011 close; user: "I'd say so"): the open offer is answered yes. `scripts/session` should remove a stale socket left by a crash; IMP-082 carries it, including the hazard of a second launcher run in a live session.
 
 Note 2026-12-16 (SL-033 reconcile, RV-199; user agreed): "one connection at a time" holds for request and reply only. An accepted `subscribe` is handed to a thread of its own, at most 16 at once, and the accepting thread goes on serving (DEC-303).
+
+
+Note 2026-12-23 (SL-049 reconcile, RV-287 F-8; user agreed): the fourth round's "scripts/session does not remove it" is superseded by DEC-426. `scripts/session` removes a stale file before `main`: one that lstat shows is a socket of the user's own and whose non-blocking connect is refused. orrery's own start still never removes a file. Accepted residual: a second launcher for the same display and runtime directory could unlink a live orrery's socket between its bind and its listen; the init loop is serial, so only a manual launch can.

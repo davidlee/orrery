@@ -272,6 +272,12 @@ releases the hold (`release-restore-hold`). The saver is stopped after the
 WM thread ends, before the control socket. SPEC-004 states the store, the
 read and its degraded cases, the hold and the restore.
 
+The WM thread's first act is `wl_display.sync`. When river answers it,
+`main`'s `:on-ready` prints and flushes "orrery: managing <display>", only if
+the WM is not finished, not stopping and has the layer shell bound (DEC-432).
+The line therefore means river has processed this instance's binds; a refused
+bind prints none. A REPL start passes no `:on-ready` and makes no sync.
+
 ### Shutdown
 
 `stop` calls `end-session` through `call-in-wm`. `end-session` records the
@@ -281,14 +287,21 @@ request once. The normal shutdown takes two manage sequences (DEC-062). The
 still reaches the stop. Under a session script that loops, the exit that
 follows is a restart.
 
-1. After the mailbox batch, leave every mode, try to cancel outstanding key
-   eating, and ask river for another manage sequence. The ordinary manage
-   steps still run. river applies any cancellation sent at this sequence's
-   `manage_finish`.
-2. After the next mailbox batch, send river's `stop` and skip the ordinary
-   steps. The event handler sends `manage_finish`. Sending the stop in a
+1. In the sequence after `end-session`, leave every mode and try to cancel
+   outstanding key eating, then ask river for another manage sequence, and
+   only then mark the stop `:leaving`. A sequence that starts with the stop
+   requested does this first; one in which a mailbox message requested it
+   does it after the batch. The ordinary manage steps still run. river
+   applies any cancellation sent at this sequence's `manage_finish`.
+2. The next sequence sends river's `stop` first and does nothing else: no
+   drag clearing, no restore, no mailbox batch, no ordinary step. Messages
+   still queued are dropped; their callers get `not-running` when the gate
+   closes. The event handler sends `manage_finish`. Sending the stop in a
    separate sequence lets the cancellation take effect before river makes
    its seat objects inert.
+
+A sequence that ends with the stop still requested (an unwind kept step 1
+from asking) asks river for one more, once per stop (DEC-424, DEC-431).
 
 When river reports `finished`, or refuses window management with
 `unavailable`, the dispatch loop ends. The WM thread closes the gate and the
@@ -296,17 +309,33 @@ motion handoff, which ends the ticker. It then cleans up chrome, releases the
 globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
 
-When `main` unwinds, it stops the saver, which writes the newest snapshot
-it holds; a publish after that is lost (DEC-203, SPEC-004 § Saving). It
-stops the control socket last, which ends each event stream (§ Control
-interface). A second SIGTERM during this cleanup can cut it short (ISS-043).
+`main` alone ends the process, through `request-process-exit`. On `main`'s
+thread it exits; from any other thread it interrupts `main`'s thread to exit,
+so the exit unwinds `main` and runs its cleanup before other threads are
+ended. The first caller takes the one shutdown claim; a request after it does
+nothing (DEC-430). SIGTERM's handler, which `main` installs, ignores further
+SIGTERMs and requests the exit (DEC-425). The exit code is 0 when river
+finished with the WM, else 1, so the init loop starts a fresh orrery.
 
-When called from another thread, `stop` also waits for the WM thread, up
-to a separate join timeout. A stop called on the WM thread returns without
-joining and asks for no sequence, so from a key press the stop waits for the
-next one; `quit` does not. On the join-timeout path, `stop` can clear `*wm*`
-while the old WM
-thread is still active (RSK-009).
+`main`'s cleanup begins by taking the claim and ignoring SIGTERM; the step
+into it cannot be interrupted. It then stops the saver, which writes the
+newest snapshot it holds; a publish after that is lost (DEC-203, SPEC-004
+§ Saving). It stops the control socket last, which ends each event stream
+(§ Control interface). Every wait in the cleanup is bounded, except a saver
+write that hangs in the kernel (DEC-425).
+
+Called from another thread, `stop` waits for the WM thread `:timeout`
+seconds in all (default 5): the call to `end-session` takes what it needs and
+the join the rest (DEC-423). It answers NIL when nothing was running and
+`:stopped` when the thread ended in time. When the deadline passes under
+`main`, it calls `*stranded-stop-hook*` (`request-process-exit`) and answers
+`:exiting`: the process exits through `main`'s cleanup, which skips step 1,
+so river may eat one key across the restart (DEC-430). Elsewhere it writes
+one log line and signals `still-running`. `stop` never clears `*wm*`; only
+tear-down does. A stop called on the WM thread returns without joining and
+asks for no sequence, so from a key press the stop waits for the next one;
+`quit` does not. Neither escalates when river withholds sequences (DEC-431,
+ISS-072).
 
 ## Control interface
 
@@ -436,7 +465,9 @@ events: no eval, and no text run as code or passed to a shell.
   socket. Path `$ORRERY_SOCKET`, else
   `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`; parent owned by the user,
   mode 0700; socket mode 0600. orrery never removes a file it finds at the
-  path. One thread serves one request at a time: read (1 s deadline),
+  path. The launcher, `scripts/session`, alone removes a stale one before
+  `main`: a socket of the user's own that refuses a connection (DEC-426). One
+  thread serves one request at a time: read (1 s deadline),
   parse and validate, `call-in-wm`, write (1 s deadline), close. It hands an
   accepted subscription to a thread of its own and goes on. Stop ends
   admission, unlinks the path if it is still the file this server bound, and

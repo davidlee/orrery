@@ -143,3 +143,34 @@ failed, perturb all pass (POL-002).
 ### Backlog body (with close's resolution)
 - IMP-082 (F-9): replace "the launcher runs once at session start" with "the
   init loop is serial" (DEC-426 (5)).
+
+## Reconciliation Outcome
+
+User agreed to the drafts on 2026-12-23 ("yes").
+
+### Direct edits applied
+- design.md sec-4: the claim is the cleanup's first step; the step into the
+  cleanup cannot be interrupted (F-3).
+- design.md sec-6: the watcher's kill is checked against `/proc/PID/comm`;
+  reused-pid residue added (F-5).
+- Selector registry: added `orrery.asd`, `src/model/stop.lisp`,
+  `t/stop.lisp`, `t/layer-shell.lisp`, `t/layers.lisp`, `t/restore.lisp`,
+  `t/seat.lisp`; removed `src/model/mailbox.lisp`, `t/mailbox.lisp`,
+  `t/session.lisp`. `slice conformance 049`: 24 conformant, 0 undeclared,
+  0 undelivered. design.md sec-8 table mirrors it (F-10).
+- IMP-082 body: premise corrected to "the init loop is serial" (F-9).
+
+### REVs completed
+- REV-055 (`reconcile-sl-049`): done. SPEC-001 § Startup and shutdown,
+  § Shutdown and § Control interface landed by hand (F-6).
+- Decisions are not REV targets; amended in their bodies with
+  `knowledge edit --body-mode append` and recorded in REV-055's narrative:
+  DEC-062 (F-7), DEC-121 (F-8), DEC-423 (F-4), DEC-425 (F-3), DEC-432 (F-5).
+
+### Withdrawn / tolerated / elsewhere
+- F-1: fixed in code (818db97b) during audit.
+- F-2, F-12: tolerated; rationale in their dispositions.
+- F-11: follow-up, RSK-016.
+- F-13: aligned.
+
+Reconcile pass complete; handoff to /close.

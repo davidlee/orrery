@@ -7,7 +7,7 @@ title = "Once orrery is stopping, SIGTERM is ignored: set in main's own SIGTERM 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-22"
-updated = "2026-12-22"
+updated = "2026-12-23"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

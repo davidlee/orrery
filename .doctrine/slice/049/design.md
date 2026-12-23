@@ -98,7 +98,7 @@ stateDiagram-v2
 `main` (`src/session/main.lisp:84-110`) gains one way to end the process, used by both SIGTERM and a stranded stop, and its cleanup becomes immune to a second SIGTERM.
 
 **`request-process-exit`** (in `main.lisp`) ends the process by unwinding `main`'s own thread:
-- **One shutdown claim.** A process-wide flag, taken by compare-and-swap, says which path is ending the process. The function that calls `sb-ext:exit` takes the claim when it runs on `main`'s thread, and does nothing if the claim is already taken. `main`'s natural path takes the same claim after its join returns and before its cleanup begins. An exit request that arrives while the natural cleanup is running is therefore a no-op. Without the claim, the queued exit would unwind the running cleanup and skip its last steps (orrery.73 reproduced this, RV-284 F-1).
+- **One shutdown claim.** A process-wide flag, taken by compare-and-swap, says which path is ending the process. The function that calls `sb-ext:exit` takes the claim when it runs on `main`'s thread, and does nothing if the claim is already taken. `main`'s natural path takes the same claim as its cleanup's first step. `main`'s body and cleanup run under `without-interrupts`, with interrupts re-enabled for the body and for the cleanup's waits, so nothing can interrupt between the join's return and the claim. An exit request that arrives while the natural cleanup is running is therefore a no-op. Without the claim, the queued exit would unwind the running cleanup and skip its last steps (orrery.73 reproduced this, RV-284 F-1).
 - **Which thread exits.** On `main`'s thread, `request-process-exit` calls that function directly. On any other thread it interrupts `main`'s recorded thread with it. Two requests make two interrupts; the second finds the claim taken.
 - **Why `main`'s thread.** `exit` called on a non-main thread terminates the other threads first and bounds them by `:timeout`. In a probe, that killed the worker and cut `main`'s cleanup short. Interrupting `main`'s thread ran the cleanup to completion, with the other threads alive, and then exited (SBCL 2.6.9, 3 of 3 and 1 of 1 runs; orrery.73 found the same).
 - **Exit code.** `main`'s exit code stays `(if (wm-finished-p wm) 0 1)`. A stranded stop therefore exits 1, and the init loop rebuilds its tools before the restart, as after any failure.
@@ -181,13 +181,14 @@ Instead:
 
 **One watcher in `~/.config/river/init`** replaces the one-shot block at `:49-56` (the user agreed to this change on 2026-12-23):
 - It records `session.log`'s byte offset before forking. It follows the log from that offset with `tail -F --pid=$$`, so a late attach misses no line and the watcher ends with init. A crashed river sends no SIGTERM (`init:81-88`).
-- On each ready line it kills the noctalia it started, by its recorded pid, waits for it, starts a new one and records the new pid. The pid stays the child's until it is reaped, so the watcher never signals another process.
+- On each ready line it kills the noctalia it started, waits for it, starts a new one and records the new pid. The shell can reap an exited child before `wait`, so the recorded pid alone does not prove the process is the watcher's: it is signalled only while `/proc/PID/comm` is noctalia's (`noctalia`, or `.noctalia-wrapp` after the nixpkgs wrapper's exec).
 - At end of input it kills its noctalia.
 - The comment states the gap rule.
 
 **Accepted residue:**
 - A late line from an orrery that has already died may start a noctalia that river closes. The next real ready line heals it.
 - A noctalia that ignores SIGTERM is not handled.
+- A reused pid that is another noctalia is signalled.
 - Each restart flickers the bar.
 
 <!-- doctrine:section sec-7 -->
@@ -222,16 +223,16 @@ The tests follow STD-001 to STD-005. Pure decisions are tested as tables. A rive
 
 | path | intent |
 |---|---|
-| `src/session/session.lisp` | `stop`'s single deadline, answers, `still-running` and `*stranded-stop-hook*`; no clearing of `*wm*`; `start`'s `:on-ready` and the ready callback's first sync |
+| `src/session/session.lisp` | `stop`'s single deadline, answers, `still-running` and `*stranded-stop-hook*`; no clearing of `*wm*`; `start`'s `:on-ready` and the ready callback's first sync; the `post-to-manage` docstring's stop exception |
 | `src/session/main.lisp` | `request-process-exit` with its one-shutdown flag, `ignore-sigterm`, the SIGTERM handler, the cleanup's first step, the hook, and the ready line through `:on-ready` |
 | `src/wm/wm.lisp` | `manage`'s phase order, the `:leaving` sequence's stop first, `leave-for-stop`'s swap, the cleanup's re-request |
-| `src/model/mailbox.lisp` | the `post-to-manage` docstring's stop exception |
 | `src/river/river.lisp` | the ready callback's `done` method, beside the WM's other river handlers |
-| `src/model/` (a stop-decision function, placed by the plan) | U1's pure re-request decision |
+| `src/model/stop.lisp`, `orrery.asd` | U1's pure re-request decision, `re-request-stop-p`, and its place in the load order |
 | `src/session/control.lisp` | `remove-stale-control-socket` and its pure classification |
 | `src/packages.lisp` | `still-running`, and exports the tests need |
 | `scripts/session.lisp` | calls `remove-stale-control-socket` before `main` |
-| `t/session.lisp`, `t/shutdown.lisp`, `t/headless.lisp`, `t/session-script.lisp`, `t/control.lisp`, `t/mailbox.lisp`, `t/fixtures/` | U1, U2 and R1 to R6, with the shared launch support |
+| `t/stop.lisp`, `t/shutdown.lisp`, `t/headless.lisp`, `t/session-script.lisp`, `t/control.lisp`, `t/layer-shell.lisp`, `t/fixtures/` | U1, U2 and R1 to R7, and the `ready-p` table, with the shared launch support |
+| `t/restore.lisp`, `t/seat.lisp`, `t/layers.lisp` | tests that pinned the drain in a `:leaving` or `:stopped` sequence, rewritten to sec-3; the facade's export list gains `still-running` |
 | `docs/session.md`, `docs/control-socket.md` | stop's answers and deadline, the last resort, SIGTERM during cleanup (`:512` narrowed), the launcher's stale-socket rule |
 
 **Outside the repository:** `~/.config/river/init`'s noctalia watcher (DEC-432). The user agreed to change it, and it takes effect at the next river session.
