@@ -102,3 +102,31 @@ design-level: the 25 ms callback budget and the 1 MiB output cap at file scale
 (phase 1 feasibility gate, sec-4), and the event-order residue on dismissal
 (DEC-440, accepted). A later pass would probe the implemented effect runner in
 `pick.luau` against `lib/flow`'s effects (the hand-checked seam), at code review.
+
+## Implementation run (2026-12-23, super-orchestrator seat)
+
+- **Where:** jj workspace `.worktrees/sl-050` (workspace name `sl-050`), based
+  on `3aec87b`. All phase work and commits happen there. Commit by explicit
+  path (`jj commit -m … <paths>`); never touch the default workspace.
+- **Workers:** Claude subagents only (user ruling, this session): no quotient
+  pi. Sonnet `capsule-worker` for implementation by default, Opus for
+  judgement; every spawn states its reason.
+- **Host gate:** `nix develop -c just gate` (test, luau-test, lint), run from
+  the workspace root. Integration/perturb: `nix develop -c just integration`,
+  `nix develop -c just perturb`, one at a time (both drive river).
+- **PHASE-01/VA-1 ruling (user, 2026-12-23):** run the scale check in a private
+  headless noctalia session (memory `mem.pattern.noctalia.private-headless-session`).
+  The second part, in the user's own session, is deferred to the morning and
+  does not block PHASE-02..04. If the headless check is over budget, stop and
+  escalate (EX-5).
+- **Halt:** after PHASE-04. PHASE-05 needs the user's promote (EN-2).
+- **Landing ruling (user):** after PHASE-04 with the gate green, the seat
+  rebases onto the current `main`, reruns the gate, and moves `main` only if
+  it is an ancestor of the head. The user runs `just promote`.
+- **Other writers:** the default workspace has another session's uncommitted
+  IMP-228 backlog file and one memory edit; not ours.
+- **Ids:** before minting any doctrine id here, check the kind's max id
+  across `heads(all())` (memory: ids collide across jj workspaces).
+
+## Autonomy log
+<!-- phase · what · why · tier (decided / deferred / escalated) -->
