@@ -1,0 +1,17 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a3a2-087f-7cc1-8698-5cc3b9a60a3f"
+recorded_at = "2026-12-23T16:00:34.943514187Z"
+kind = "friction"
+summary = "super-orchestrator landing ran only the gate; a cross-suite test-name collision (FIRE-FAULT) reached main and was caught only by another slice's perturb run. Landing should run perturb too when the slice touches t/."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
