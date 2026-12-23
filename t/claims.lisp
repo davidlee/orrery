@@ -244,13 +244,14 @@ return the window. CALLBACK is the claim's."
   "N seconds in internal time units, for times stated by a test."
   (* n internal-time-units-per-second))
 
-(defun held-window-claim (wm key &rest arguments)
-  "A claim in WM for the current context under KEY, accepting app id \"notes\",
-with a token river accepts for 100 s unless ARGUMENTS, keywords of
-ADD-WINDOW-CLAIM, say otherwise."
+(defun held-window-claim (wm key &rest arguments
+                          &key (context (current-context wm)) &allow-other-keys)
+  "A claim in WM for CONTEXT under KEY, accepting app id \"notes\", with a token
+river accepts for 100 s unless ARGUMENTS, keywords of ADD-WINDOW-CLAIM, say
+otherwise."
   (apply #'orrery.wm::add-window-claim
-         key (app-id-p "notes") (current-context wm)
-         (append arguments
+         key (app-id-p "notes") context
+         (append (alexandria:remove-from-plist arguments :context)
                  (list :token "token" :lifetime 100 :wm wm
                        :token-expiry (+ (get-internal-real-time)
                                         (seconds-of-time 100))))))
@@ -279,14 +280,16 @@ ADD-WINDOW-CLAIM, say otherwise."
   (let* ((wm (claim-wm))
          (window (arriving-window wm "foot"))
          (now (get-internal-real-time))
+         (gone (find-context wm "web"))
          (bound (held-window-claim wm :bound))
          (orphaned (held-window-claim wm :orphaned))
          (live (held-window-claim wm :live)))
+    (remove-context wm gone)
     (setf (orrery.wm::window-claim-window bound) (arriving-window wm "notes"))
     (setf (orrery.wm::wm-window-claims wm)
           (list bound
                 (orrery.wm::make-window-claim
-                 :key :gone :context (orrery.wm::make-window-claim)
+                 :key :gone :context gone
                  :token "token" :deadline (orrery.wm::window-claim-deadline orphaned)
                  :token-expiry (orrery.wm::window-claim-token-expiry orphaned))
                 live))
@@ -335,3 +338,326 @@ ADD-WINDOW-CLAIM, say otherwise."
     (orrery.wm::drop-window-claims wm)
     (is-false (orrery.wm::pending-hold-p wm window)
               "a hold outlived the claims")))
+
+;;; Held windows: waiting through adoption, and release. The wait is bound by
+;;; each test (STD-001), times are stated (STD-004), and the adoption fixtures
+;;; record the wake's timer instead of arming it.
+
+(defun adopt-at (wm now &optional (seconds 0) &rest keys)
+  "ADOPT-WINDOWS of WM, SECONDS after NOW; KEYS are its other keywords."
+  (apply #'adopt-windows wm :now (+ now (seconds-of-time seconds)) keys))
+
+(defmacro with-claim-wm ((wm now) &body body)
+  "Run BODY with WM a CLAIM-WM that lets a window wait up to 10 s, and NOW the
+time its claims are made at."
+  `(let* ((orrery.wm:*activation-wait* 10)
+          (,wm (claim-wm))
+          (,now (get-internal-real-time)))
+     (declare (ignorable ,now))
+     ,@body))
+
+(defmacro with-held-window ((wm window now &optional (requests (gensym)))
+                            (&rest claim-arguments) &body body)
+  "Run BODY with WM a CLAIM-WM whose window WINDOW, of app id \"foot\" and id
+\"h\", was adopted at NOW and waits up to 10 s for the claim :NOTES, made with
+CLAIM-ARGUMENTS as HELD-WINDOW-CLAIM takes them. REQUESTS are the adoption's."
+  `(with-claim-wm (,wm ,now)
+     (held-window-claim ,wm :notes ,@claim-arguments)
+     (let* ((,window (arriving-window ,wm "foot" :id "h"))
+            (,requests (adopt-at ,wm ,now)))
+       (declare (ignorable ,requests))
+       ,@body)))
+
+(defun waiting-p (wm window)
+  (orrery.wm::pending-hold-p wm window))
+
+(defun placed-in-p (context window)
+  (cell-holds-window-p (context-cell context) window))
+
+(defun minimised-in-p (context window)
+  (and (member window (cell-suppressed-windows (context-cell context))) t))
+
+(defun timer-delays (requests)
+  "The delay of each wake REQUESTS armed."
+  (mapcar #'third (calls-named :arm-timer requests)))
+
+(defun bind-claim (wm key window)
+  "Bind WM's claim under KEY to WINDOW, as an activation with its token will."
+  (setf (orrery.wm::window-claim-window (orrery.wm::window-claim-by-key key wm))
+        window))
+
+(defmacro with-failing-placement ((&key (call 1)) &body body)
+  "Run BODY with the CALLth placement into a context signalling."
+  `(with-fault ('orrery.wm::place-in-context :call ,call :at :before)
+     ,@body))
+
+(test a-window-no-claim-accepts-waits-as-a-hidden-unfocused-orphan
+  (with-held-window (wm window now requests) ()
+    (is-true (waiting-p wm window) "the window does not wait")
+    (is (member window (orrery.wm::orphans wm)) "a held window is not an orphan")
+    (is (not (eq window (primary-focus wm))) "a held window took the focus")
+    (is (= 1 (length (calls-named :set-tiled (window-requests window requests))))
+        "the held window was not greeted: ~S" requests)
+    (is (member (window-proxy window) (first-proposals (arranged wm)))
+        "the held window was not proposed 0 x 0")
+    (is-true (hidden-p (rendered wm) window) "the held window is not hidden")
+    (destructuring-bind (&optional delay &rest more) (timer-delays requests)
+      (is (null more) "one hold armed more than one wake")
+      (is (and delay (< 9 delay) (<= delay 10))
+          "the wake is ~A s away, not the wait" delay))))
+
+(test a-held-window-is-placed-as-any-window-once-its-deadline-passes
+  (with-held-window (wm window now) ()
+    (adopt-at wm now 9)
+    (is-true (waiting-p wm window) "the hold ended before its deadline")
+    (adopt-at wm now 10)
+    (is (placed-in-p (current-context wm) window)
+        "the released window is not in the current context")
+    (is (eq window (primary-focus wm)) "the released window has not the focus")
+    (is (null (orrery.wm::wm-holds wm)) "the entry outlived the release")
+    (is-true (orrery.wm::window-claim-pending-p :notes wm)
+             "the claim that waited is no longer pending")))
+
+(test a-hold-ends-when-no-claim-is-left-that-could-take-the-window
+  (flet ((waits-at (seconds wm window now)
+           (adopt-at wm now seconds)
+           (waiting-p wm window)))
+    (with-held-window (wm window now) (:lifetime 3)
+      (is-true (waits-at 2 wm window now) "a lone claim's hold ended early")
+      (is-false (waits-at 4 wm window now)
+                "a hold outlasted its only claim's effective end"))
+    (with-held-window (wm window now) ()
+      (orrery.wm::remove-window-claim :notes wm)
+      (is-false (waits-at 1 wm window now) "a hold outlived every claim"))
+    (with-claim-wm (wm now)
+      (let ((web (find-context wm "web")))
+        (held-window-claim wm :short :lifetime 3)
+        (held-window-claim wm :long :context web)
+        (let* ((window (arriving-window wm "foot"))
+               (requests (adopt-at wm now)))
+          (is (= 1 (length (orrery.wm::wm-holds wm)))
+              "two claims did not hold the window once")
+          (is (= 1 (length (timer-delays requests))) "two claims armed two wakes")
+          (is-true (waits-at 4 wm window now)
+                   "one claim's early end cut short a hold another justifies")
+          (remove-context wm web)
+          (is-false (waits-at 5 wm window now)
+                    "a claim whose context went still held the window")
+          (is (placed-in-p (current-context wm) window)
+              "the window was not placed normally"))))))
+
+(test a-claim-made-after-a-hold-started-does-not-extend-it
+  (with-held-window (wm window now) (:lifetime 3)
+    (held-window-claim wm :later)
+    (adopt-at wm now 4)
+    (is-false (waiting-p wm window) "a later claim extended the hold")))
+
+(test an-app-id-hint-narrows-which-windows-wait-and-not-which-the-claim-takes
+  (with-held-window (wm window now) (:hold-app-ids '("term"))
+    (is-false (waiting-p wm window) "a window of no hinted app waits"))
+  (with-held-window (wm window now) (:hold-app-ids '("foot"))
+    (is-true (waiting-p wm window) "a window of a hinted app does not wait")
+    (let ((claim (orrery.wm::window-claim-by-key :notes wm)))
+      (is (null (orrery.wm::window-claim-window claim))
+          "the hint let the claim take a window its predicate refuses"))))
+
+(test a-second-window-a-claim-accepts-is-placed-as-usual
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :notes :context web)
+      (let ((first (arriving-window wm "notes"))
+            (second (arriving-window wm "notes")))
+        (adopt-at wm now)
+        (is (placed-in-p web first) "the claim did not take the first window")
+        (is (placed-in-p (current-context wm) second)
+            "the second window was not placed as usual")))))
+
+(test a-hold-whose-greet-fails-leaves-no-entry-and-the-retry-holds-once
+  ;; GREET-WINDOW's first request fails, before HOLD-WINDOW is reached.
+  (with-claim-wm (wm now)
+    (held-window-claim wm :notes)
+    (let* ((window (arriving-window wm "foot"))
+           (failed (adopt-at wm now 0 :signals '((:set-tiled 1)))))
+      (is (null (orrery.wm::wm-holds wm)) "a hold began before the greet")
+      (is (null (timer-delays failed)) "a wake was armed before the greet")
+      (let ((retried (adopt-at wm now)))
+        (is (= 1 (length (orrery.wm::wm-holds wm))) "the retry did not hold once")
+        (is (= 1 (length (timer-delays retried))) "the retry armed ~S" retried))
+      (is-true (waiting-p wm window) "the retried window does not wait"))))
+
+(test a-window-whose-wake-cannot-be-armed-is-placed-at-once
+  ;; A MAKE-TIMER or SCHEDULE-TIMER that fails must not leave a window waiting
+  ;; with nothing to release it.
+  (with-claim-wm (wm now)
+    (held-window-claim wm :notes)
+    (let ((window (arriving-window wm "foot")))
+      (act-on-minimise wm window)
+      (let ((requests (adopt-at wm now 0 :signals '(:arm-timer))))
+        (is (warning-names-p requests "cannot wait") "~S" requests))
+      (is (placed-in-p (current-context wm) window) "the window was not placed")
+      (is (null (orrery.wm::wm-holds wm)) "an entry exists without its wake")
+      (is-true (minimised-in-p (current-context wm) window)
+               "the request to be minimised was not honoured")
+      (is-false (orrery.wm::window-minimize-requested-p window)
+                "the request to be minimised was kept"))))
+
+(test a-release-whose-placement-fails-keeps-the-entry-for-the-next-sequence
+  (with-held-window (wm window now) ()
+    (with-failing-placement ()
+      (is (calls-named :error (adopt-at wm now 10)) "fixture: no placement failed"))
+    (is-true (waiting-p wm window) "a failed release dropped the entry")
+    (adopt-at wm now 11)
+    (is (placed-in-p (current-context wm) window)
+        "the next sequence did not place the window")))
+
+(test a-held-window-asking-to-be-minimised-is-released-minimised
+  (dolist (when-asked '(:before :during))
+    (with-claim-wm (wm now)
+      (held-window-claim wm :notes)
+      (let ((focused (primary-focus wm))
+            (window (arriving-window wm "foot")))
+        (when (eq when-asked :before)
+          (act-on-minimise wm window))
+        (adopt-at wm now)
+        (when (eq when-asked :during)
+          (act-on-minimise wm window))
+        (is-true (orrery.wm::window-minimize-requested-p window)
+                 "asked ~A the hold: the request was lost" when-asked)
+        (adopt-at wm now 10)
+        (is-true (minimised-in-p (current-context wm) window)
+                 "asked ~A the hold: released unminimised" when-asked)
+        (is (eq focused (primary-focus wm))
+            "asked ~A the hold: the minimised window took the focus" when-asked)
+        (is-false (orrery.wm::window-minimize-requested-p window)
+                  "asked ~A the hold: the request outlived the release"
+                  when-asked)))))
+
+(test the-wake-asks-for-the-sequence-that-releases-the-window
+  (with-held-window (wm window now requests) ()
+    (let* ((wake (second (first (calls-named :arm-timer requests))))
+           (asked (requests-sent
+                   '((:send-manage-request . orrery.wm::send-manage-request))
+                   wake)))
+      (is (equal (list (list :send-manage-request wm)) asked)
+          "the wake did ~S" asked)
+      (is (equal '(:contained)
+                 (mapcar #'first
+                         (remove :send-manage-request
+                                 (requests-sent
+                                  '((:send-manage-request
+                                     . orrery.wm::send-manage-request))
+                                  wake :signals '(:send-manage-request))
+                                 :key #'first)))
+          "a failing wake was not contained"))
+    (adopt-at wm now 10)
+    (is (placed-in-p (current-context wm) window)
+        "the wake's sequence did not release the window")))
+
+(test a-deadline-already-passed-still-arms-a-short-wake
+  (with-claim-wm (wm now)
+    (held-window-claim wm :notes)
+    (arriving-window wm "foot")
+    (is (equal '(0.001) (timer-delays (adopt-at wm now -1000)))
+        "a passed deadline did not arm the shortest wake")))
+
+(test a-held-window-is-reached-by-its-id-and-its-attributes
+  (with-held-window (wm window now) ()
+    (setf (window-attributes window) (list (cons "project" "held")))
+    (dolist (designator '("@h" "project=held"))
+      (let ((outcome (window-argument wm designator)))
+        (is (eq window (second outcome))
+            "~S did not reach the held window: ~S" designator outcome)))
+    (is (equal (list window) (windows-with-attribute "project" "held" :wm wm))
+        "the held window is not listed by its attribute")))
+
+(test a-held-window-a-command-attaches-or-river-closes-is-dropped
+  (with-held-window (wm window now) ()
+    (attach-to-context wm (wm-seat wm) (list window) (find-context wm "web"))
+    (adopt-at wm now 1)
+    (is (null (orrery.wm::wm-holds wm)) "an attached window is still listed")
+    (is (not (placed-in-p (current-context wm) window))
+        "an attached window was placed again")
+    (let ((other (arriving-window wm "notes")))
+      (adopt-at wm now 2)
+      (is (placed-in-p (current-context wm) other)
+          "the unbound claim did not take a later window")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "the claim that took the later window did not settle")))
+  (with-held-window (wm window now) ()
+    (act-on-minimise wm window)
+    (setf (window-closed-p window) t)
+    (adopt-at wm now 1)
+    (is (null (orrery.wm::wm-holds wm)) "a closed window is still listed")
+    (is-false (orrery.wm::window-minimize-requested-p window)
+              "a dropped hold kept the request to be minimised")))
+
+;;; A held window with a claim bound to it. SETTLE-ADOPTED-CLAIMS runs as each
+;;; adoption ends.
+
+(defmacro with-bound-held-window ((wm window now ran) &body body)
+  "WITH-HELD-WINDOW for a claim of the context \"web\", then bound to WINDOW.
+RAN collects, for each call of its callback, the window and whether it was still
+waiting then."
+  `(let ((,ran '()))
+     (with-held-window (,wm ,window ,now)
+         (:context (find-context ,wm "web")
+          :callback (lambda (window)
+                      (push (list window (waiting-p ,wm window)) ,ran)))
+       (bind-claim ,wm :notes ,window)
+       ,@body)))
+
+(test a-held-window-bound-to-a-claim-is-admitted-by-it-and-settles
+  (with-bound-held-window (wm window now ran)
+    ;; past the deadline: the bound claim comes first
+    (adopt-at wm now 10)
+    (is (placed-in-p (find-context wm "web") window)
+        "the window is not in its claim's context")
+    (is (equal (list (list window nil)) ran)
+        "the callback did not run once, after the hold ended: ~S" ran)
+    (is (null (orrery.wm::wm-holds wm)) "the entry outlived the admission")))
+
+(test a-bound-held-window-whose-placement-fails-settles-only-on-the-retry
+  (with-bound-held-window (wm window now ran)
+    (with-failing-placement ()
+      (is (calls-named :error (adopt-at wm now 1)) "fixture: no placement failed"))
+    (is (null ran) "a claim settled for a placement that failed")
+    (is-true (waiting-p wm window) "a failed admission dropped the entry")
+    (is-true (orrery.wm::window-claim-pending-p :notes wm)
+             "a bound claim stopped being pending before it settled")
+    (adopt-at wm now 2)
+    (is (placed-in-p (find-context wm "web") window) "the retry did not admit")
+    (is (= 1 (length ran)) "the callback ran ~D times" (length ran))))
+
+(test a-bound-window-a-command-attached-is-dropped-with-its-claim
+  ;; Another held window's placement fails first, so settlement runs while the
+  ;; attached window still has its entry.
+  (let ((ran '()))
+    (with-claim-wm (wm now)
+      (held-window-claim wm :notes :callback (lambda (window) (push window ran)))
+      (let ((failing (arriving-window wm "foot"))
+            (attached (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (bind-claim wm :notes attached)
+        (attach-to-context wm (wm-seat wm) (list attached) (find-context wm "web"))
+        (held-window-claim wm :other)
+        (with-failing-placement ()
+          (is (calls-named :error (adopt-at wm now 10))
+              "fixture: no placement failed"))
+        (is (null ran) "a claim settled for a window it did not place")
+        (is-true (orrery.wm::window-claim-pending-p :notes wm)
+                 "a claim with a hold entry stopped being pending")
+        (adopt-at wm now 11)
+        (is (null ran) "a dropped claim's callback ran")
+        (is (null (orrery.wm::window-claim-by-key :notes wm))
+            "the claim outlived the dropped window")
+        (is (placed-in-p (current-context wm) failing)
+            "the other held window was not released")))))
+
+(test a-bound-held-window-that-closes-loses-its-claim-without-the-callback
+  (with-bound-held-window (wm window now ran)
+    (setf (window-closed-p window) t)
+    (adopt-at wm now 1)
+    (is (null ran) "a callback ran for a closed window")
+    (is (null (orrery.wm::wm-holds wm)) "the entry outlived the window")
+    (is (null (orrery.wm::window-claim-by-key :notes wm))
+        "the claim outlived the window")))

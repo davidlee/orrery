@@ -195,10 +195,8 @@ before the next reap."
   "WM's windows that are attachable and in no context: alive and hidden until
 an attach. A window river announced and orrery has not yet adopted is not an
 orphan."
-  (remove-if-not (lambda (window)
-                   (and (attachable-p wm window)
-                        (null (window-contexts wm window))))
-                 (wm-windows wm)))
+  (remove-if (lambda (window) (window-contexts wm window))
+             (attachable-windows wm)))
 
 ;;; What kind of context one is, and the checks on it
 

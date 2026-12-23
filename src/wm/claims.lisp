@@ -6,7 +6,8 @@
 ;;; written first, and a callback runs once it is adopted. Claiming the window
 ;;; before it is placed keeps a pad's launch from disturbing the workspace
 ;;; (DEC-287), and the claim is generic, not pad-specific (DEC-453). Only this
-;;; file writes WM-WINDOW-CLAIMS and WM-HOLDS. See design § The claim, § Adoption with claims.
+;;; file writes WM-WINDOW-CLAIMS and WM-HOLDS. See design § The claim,
+;;; § Adoption with claims.
 
 (defstruct window-claim
   "A pending admission of one new window."
@@ -103,14 +104,19 @@ WM's (F-13)."
   (or (claim-expired-p claim now)
       (stale-claim-p wm claim)))
 
+(defun hold-entry (wm window)
+  "WINDOW's entry in WM's hold list, or NIL."
+  (assoc window (wm-holds wm) :test #'eq))
+
 (defun claim-settles-p (wm claim)
   "True when CLAIM's adoption is complete in WM, so it would settle: it is bound
-to a window that a context holds and that is no longer new (design §
-Settlement)."
+to a window that a context holds, that is no longer new and that has no hold
+entry (design § Settlement)."
   (let ((window (window-claim-window claim)))
     (and window
          (window-contexts wm window)
-         (not (window-new-p window)))))
+         (not (window-new-p window))
+         (not (hold-entry wm window)))))
 
 (defun window-claim-pending-p (key &optional (wm *wm*))
   "True when a claim under KEY waits for a window: not abandoned, and not one
@@ -137,7 +143,7 @@ window is new, so no dead claim outlives the sequence that could clear it
 (defun pending-hold-p (wm window)
   "True when WINDOW of WM still waits: it has a hold entry, is open and is in no
 context."
-  (and (assoc window (wm-holds wm) :test #'eq)
+  (and (hold-entry wm window)
        (not (window-closed-p window))
        (not (window-contexts wm window))))
 
@@ -180,7 +186,73 @@ has passed or no holding claim is left (HOLDING-P false); else :KEEP."
         ((or (<= deadline now) (not holding-p)) :release)
         (t :keep)))
 
-;;; Adoption: the claim a window takes, and what becomes of the claim
+;; One self-wake per hold. The second such mechanism, beside the animation
+;; ticker (src/session/ticker.lisp): at a third case, unify them into one
+;; wake service (SL-052 design, "The wake"; DEC-453).
+(defun arm-timer (function delay)
+  "Call FUNCTION once, DELAY seconds from now, in a thread of its own."
+  (sb-ext:schedule-timer (sb-ext:make-timer function :thread t) delay))
+
+(defun arm-wake (wm deadline)
+  "Ask WM for a manage sequence at DEADLINE, an internal real time, or at once
+when it has passed. The timer's thread only asks: every decision is made on the
+WM thread. It is never cancelled: a sequence with nothing to release is
+harmless."
+  (arm-timer (lambda ()
+               (call-contained "a held window's wake"
+                               (lambda () (send-manage-request wm))))
+             (max 0.001 (seconds-until deadline))))
+
+(defun hold-window (wm window deadline)
+  "Make WINDOW, new and in no context, wait until DEADLINE to be claimed: arm
+the wake, then enter it in WM's hold list, and return true. When no wake can be
+armed, so it might wait for ever, warn, place it in the current context at once
+and return NIL."
+  (let ((problem (handler-case (progn (arm-wake wm deadline) nil)
+                   (error (condition) condition))))
+    (cond (problem
+           (warn "orrery: window ~A (~S) cannot wait for a window claim, so it ~
+                  is placed now: ~A." (window-id window) (window-label window)
+                 problem)
+           (place-adopted wm window (current-context wm))
+           nil)
+          (t
+           (setf (wm-holds wm) (append (wm-holds wm) (list (cons window deadline))))
+           t))))
+
+;;; Release: each adoption decides the waiting windows again
+
+(defun release-held-window (wm window deadline now)
+  "Do what HOLD-OUTCOME says of WINDOW, waiting until DEADLINE, at NOW. A window
+that no longer waits leaves the hold list and its request to be minimised is
+forgotten. A claim bound to a window that was not placed by it is removed
+without its callback. A placement that signals changes neither."
+  (let* ((claim (find window (wm-window-claims wm)
+                      :key #'window-claim-window :test #'eq))
+         (outcome (hold-outcome
+                   deadline now
+                   :closed-p (window-closed-p window)
+                   :placed-p (and (window-contexts wm window) t)
+                   :bound-claim claim
+                   :holding-p (and (holding-claims wm window now) t))))
+    (unless (eq outcome :keep)
+      (case outcome
+        (:drop (when claim
+                 (remove-window-claim (window-claim-key claim) wm)))
+        (:release (place-adopted wm window (current-context wm)))
+        (t (admit-claimed-window wm (second outcome) window)))
+      (setf (wm-holds wm) (remove window (wm-holds wm) :key #'car :test #'eq)
+            (window-minimize-requested-p window) nil))))
+
+(defun release-held-windows (wm now)
+  "Decide each window of WM's hold list at NOW (RELEASE-HELD-WINDOW), oldest
+first. A placement that signals keeps its entry, so the next adoption retries
+it."
+  (loop for (window . deadline) in (wm-holds wm)
+        do (release-held-window wm window deadline now)))
+
+;;; Adoption: where a new window goes, the claim it takes, and what becomes of
+;;; the claim
 
 (defun window-claim-for (wm window)
   "The claim that adopts WINDOW: the one already bound to it, else the oldest
@@ -231,6 +303,21 @@ it as PLACE-ADOPTED does (design § Adoption with claims). Returns WINDOW."
                       (child window 1 (adoption-marks window) nil box))
         (place-adopted wm window context)))
   window)
+
+(defun place-new-window (wm window now)
+  "Place WINDOW, new and in no context, by the claim that names it, else in the
+current context, and return NIL. But when no claim names it and some claim would
+make it wait at NOW, place nothing and return the internal real time its wait
+ends."
+  (let (claim claims)
+    (cond ((setf claim (window-claim-for wm window))
+           (admit-claimed-window wm claim window)
+           nil)
+          ((setf claims (holding-claims wm window now))
+           (hold-deadline now *activation-wait* claims))
+          (t
+           (place-adopted wm window (current-context wm))
+           nil))))
 
 (defun settle-adopted-claims (wm)
   "Finish every claim of WM that CLAIM-SETTLES-P answers true for: remove them all

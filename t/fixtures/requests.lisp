@@ -46,8 +46,11 @@ REQUESTS-SENT records them under.")
   (append *render-requests*
           '((:set-tiled . rwm:river-window-v1-set-tiled)
             (:use-ssd . rwm:river-window-v1-use-ssd)
-            (:set-capabilities . rwm:river-window-v1-set-capabilities)))
-  "*RENDER-REQUESTS* and the three a window gets when it is adopted.")
+            (:set-capabilities . rwm:river-window-v1-set-capabilities)
+            (:arm-timer . orrery.wm::arm-timer)))
+  "*RENDER-REQUESTS*, the three a window gets when it is adopted, and the timer a
+held window's wake arms: no unit test may arm a real one, whose thread would send
+to a display that is not there.")
 
 (defparameter *layer-output-requests*
   '((:get-layer-output . layer-shell:river-layer-shell-v1-get-output)

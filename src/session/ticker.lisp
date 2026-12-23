@@ -7,6 +7,10 @@
 ;;;
 ;;; Animation is optional, so its failure must not harm the session: a closed
 ;;; handoff means that nothing slides, and the ticker closes it as it ends.
+;;;
+;;; The WM's other self-wake is the timer of a held window (ARM-WAKE,
+;;; src/wm/claims.lisp): at a third case, unify them into one wake service
+;;; (SL-052 design, "The wake"; DEC-453).
 
 (defun run-ticker (wm)
   "Ask for a manage sequence at once when WM's motion handoff fills, and then at

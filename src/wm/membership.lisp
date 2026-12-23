@@ -51,13 +51,14 @@ every caller that restores goes through."
 
 (defun client-minimises (wm window)
   "Act on the request of WINDOW's client to be minimised: minimise the occurrence
-in the cell that shows it (SHOWING-CELL), that one alone. Before WINDOW's adoption
-there is none, and the request waits for it (ADOPTION-MARKS). Otherwise it is
-ignored, as for a window of another context or a float in a hidden layer, and never
-kept."
+in the cell that shows it (SHOWING-CELL), that one alone. Before WINDOW is first
+placed there is none, and while it is new or waits to be claimed (PENDING-HOLD-P)
+the request is kept for that placement (ADOPTION-MARKS). Otherwise it is ignored,
+as for a window of another context or a float in a hidden layer, and never kept."
   (let ((cell (showing-cell window wm)))
     (cond (cell (minimise-item wm cell window))
-          ((window-new-p window) (setf (window-minimize-requested-p window) t)))))
+          ((or (window-new-p window) (pending-hold-p wm window))
+           (setf (window-minimize-requested-p window) t)))))
 
 (defun adoption-marks (window)
   "The marks of the occurrence that WINDOW's adoption makes: minimised when its client

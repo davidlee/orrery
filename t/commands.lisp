@@ -5062,21 +5062,6 @@ DESIGNATOR with PATCH: what it returned and the text of each refusal it warned."
 ;;; A window argument by attribute (SL-052 PHASE-02): the shipped window type's
 ;;; resolver, WINDOW-RESOLVER, and the helper it calls
 
-(defun window-argument (wm designator)
-  "PERFORM-CALL's outcome for a command that answers its argument, given
-DESIGNATOR, a window object or text parsed as a request's is, through the
-shipped window parameter type, with *WM* bound to WM."
-  (let* ((type (shipped-type "window"))
-         (entry (make-entry :name 'window-probe :kind :command :function #'identity
-                            :parameters (list (make-parameter
-                                               'window (type-name type)))))
-         (table (table-add-entry (table-add-type (make-table) type) entry))
-         (value (if (stringp designator)
-                    (funcall (type-parse type) designator)
-                    designator))
-         (*wm* wm))
-    (perform-call (make-call :entry entry :arguments (list value)) table)))
-
 (defun ids-of (windows)
   (mapcar #'window-id windows))
 

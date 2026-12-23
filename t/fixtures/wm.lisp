@@ -1065,16 +1065,17 @@ return WM."
 ;;; Window claims (SL-030): a window river announced and orrery has not adopted
 ;;; yet, the predicate that claims it, the box it took, and the pad's claim.
 
-(defun arriving-window (wm app-id &key proxy node)
+(defun arriving-window (wm app-id &key proxy node id)
   "A window river announced to WM: new, in no cell, at the end of WM's windows,
 whose app id is APP-ID, a string. PROXY and NODE name it, by default keywords
 made from APP-ID and how many windows WM already had, so one test may announce
-several for one app id."
+several for one app id. ID, a string, is its orrery id, when a test names it."
   (let* ((count (length (wm-windows wm)))
          (window (make-window (or proxy (intern (format nil "~A-PROXY-~D" app-id count)
                                                 :keyword))
                               (or node (intern (format nil "~A-NODE-~D" app-id count)
-                                               :keyword)))))
+                                               :keyword))
+                              id)))
     (setf (orrery.wm::window-app-id window) app-id)
     (setf (wm-windows wm) (append (wm-windows wm) (list window)))
     window))
