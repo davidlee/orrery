@@ -262,6 +262,8 @@
 - PHASE-05: cold Opus review of the hold/release code, 126 mutants: 98 killed by the claims and pads tests, 8 by the wider suite, 20 survived. Four test gaps closed; the rest equivalent, or the timer below. (decided)
 - PHASE-05, for audit: on the held path, a placement that signals after its tree edit loses the claim's callback (the next sequence decides :drop); the direct path runs it. Design sec-04 says a dropped window's claim did not place it, which is untrue there. No ordinary cause is known; the docstring states it. (deferred)
 - PHASE-05, for PHASE-08: ARM-TIMER's body has no unit cover, as the fixtures replace it: a timer never scheduled, or given an absolute time, passes the unit suite. PHASE-08's river test of the wake must fail for both. (deferred)
+- PHASE-06: the decoder's internal SAVED-WINDOWS renamed DECODE-WINDOWS, freeing the name the design gives the filter; the claims test helpers moved to t/fixtures/claims.lisp (STD-003). (decided)
+- PHASE-06/EX-3: SNAPSHOT-EQUAL compares PENDING-HOLD-P as listed, but no test can isolate that: a changed flag also changes SAVED-WINDOWS, so SAME-SAVED-STATE-P already differs. (decided)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
