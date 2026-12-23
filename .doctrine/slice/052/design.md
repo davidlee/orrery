@@ -311,7 +311,7 @@ one binding.
 | binding of `river_activation_manager_v1` | session (`session.lisp`, beside axis bindings) | `:if-absent nil`, with a comment: optional; without it no token is minted and nothing is held |
 | `river-activation-manager-v1-activation-requested` method | river (`river.lisp`) | calls `window-activation-requested` with the window of the proxy; nothing else |
 | `(window-activation-requested wm window token)` | wm | records the token for the next manage sequence (sec-04) |
-| `(mint-activation-token wm)` | wm | NIL when the global is unbound; else a fresh nanoid sent with `add_token`, and its registration time |
+| `(mint-activation-token wm)` | wm | NIL when the global is unbound; else a token from the WM's minter, sent with `add_token`, and its expiry, from a clock read before the send (sec-05) |
 | `+activation-token-lifetime+` | wm | the mirrored 30 s |
 
 The Lisp binding is generated from the XML that the pinned river installs in
@@ -524,7 +524,17 @@ What changes from today:
 
 It signals, storing nothing, when a given box fails `box-problem`, or when
 `(checked-merge-attributes nil attributes)` reports a problem (DEC-172). So no
-claim holds attributes that could not be written to a fresh window.
+claim holds attributes that could not be written to a fresh window. The check
+only validates: the claim stores the patch itself, so a deletion entry (a key
+to NIL) survives and still deletes that key if a held window's record gained
+it meanwhile.
+
+The claim stores copies. `attributes` is copied with
+`copy-attribute-record`, which copies every cons, key and value string and
+keeps deletion entries, and `hold-app-ids` with `copy-list` of copied
+strings. A caller that changes its own data after the claim is made, on any
+thread, cannot change the claim. Claims are owned state under ADR-006, and
+this keeps the state the unit captures independent of the caller's data.
 `launch-into-pad` (`src/commands/pads.lisp:100`) passes its box by keyword;
 the test call sites (`t/pads.lisp`, `t/fixtures/wm.lisp:1042`,
 `t/restore.lisp:2920`, `t/tier-visibility.lisp:715`) change the same way.
@@ -606,10 +616,14 @@ processed after the sequence that released the window does not.
 The release step works in two passes, so that a fault cannot lose a
 single-use token:
 
-1. **Bind.** For each recorded activation: if its window is held and an
-   unmatched, unabandoned claim carries its token, bind that claim to the
-   window. Then drop the activation from the list, matched or not. Binding is
-   a slot write that cannot fail. An activation for a window that is not held
+1. **Bind.** For each recorded activation, in the order received: bind the
+   claim that carries its token to its window, when all of these hold. The
+   window is in the hold list, open, and in no context. No claim is already
+   bound to it. The claim is unmatched and not abandoned. Then drop the
+   activation from the list, matched or not. So a window binds at most one
+   claim, the first whose token it sent, and a window a command attached or
+   river closed since its activation binds none. Binding is a slot write that
+   cannot fail. An activation for a window that is not held
    (foreign tokens, a late duplicate, a token whose claim has gone) is dropped
    here. IMP-078 may later act on foreign tokens.
 2. **Decide and place.** Each held window is decided and placed (below). If
@@ -631,7 +645,11 @@ command is dropped first, and a bound claim comes before the deadline. The
 applier, `release-held-windows`, gathers each input from WM state, calls
 `hold-outcome`, and acts:
 
-- `:drop` removes the entry and clears the minimise flag.
+- `:drop` removes the entry and clears the minimise flag. If a claim is bound
+  to the window, `:drop` removes that claim too, without its callback. The
+  window left the hold some other way (a command attached it, or it closed),
+  so the claim did not place it. Its attributes may never have been written,
+  if an earlier placement fault unwound the pass before this window's turn.
 - `(:claim claim)` admits the window as an adoption match does (below), then
   removes the entry.
 - `:release` places the window normally, then removes the entry.
@@ -706,10 +724,9 @@ if placement then failed. The "not new" test stays for the direct path. If
 `greet-window` signals after a direct placement, the window stays new, and
 the claim waits for the retried adoption instead of settling early.
 
-A bound window that something else attached, after its claim's placement
-failed, is in a context, so its claim settles. Its attributes were written
-before the placement was tried. Only pad claims have callbacks, and pads
-never hold, so no callback runs for a placement it did not make.
+A bound held window that something else attached never settles its claim.
+The release step runs before settlement in the same sequence, and its `:drop`
+removes the claim first. A claim settles only for a placement it made.
 
 **A bound window that closes.** `stale-claim-p` (`claims.lisp:66-75`) today
 treats a bound claim as stale only when its window closed while still new. A
@@ -766,13 +783,16 @@ use of `orrery.wm`. The stranded-stop fixture
   `drop-window-claims` empties the hold list and the activations with the
   claims, so nothing stale survives it.
 - **Restart.** `state-windows` (`src/wm/restore.lisp:360-384`) saves every
-  identified, open window whose new mark is clear, orphans included. A held
-  window would be saved as an orphan and, after a restart, restored as one:
-  hidden until someone attaches it. So `state-windows` also skips windows in
-  the hold list. After a restart, river announces the window again, restore
-  finds no facts for it, and it is adopted as a new window. Deliberate
-  orphans are not held, so they still restore as orphans. Live queries and
-  events are unchanged.
+  identified, open window whose new mark is clear, orphans included. Its
+  snapshot feeds both the saver and the control events (DEC-304;
+  `src/model/events.lisp:107, 441, 457`), so the hold must not change it: a
+  held window stays visible to queries and events, as any orphan is. Only the
+  restart image leaves it out. A held window's live facts carry `held-p`, and
+  `encode-restart-state` (`src/model/restart-state.lisp:973`) skips entries
+  with it. After a restart, river announces the window again, restore finds no
+  facts for it, and it is adopted as a new window. A held window is in no
+  context and no focus history, so nothing else in the image names it.
+  Deliberate orphans are not held, so they still restore as orphans.
 - **Pads.** A pad's claim has a box and no token, so it never holds, and its
   adoption path is unchanged apart from the settle and stale tests.
 
@@ -812,8 +832,15 @@ order matters:
   that cannot be armed: the window is placed normally at once;
 - an activation processed in the same sequence as the hold's deadline tags
   the window; one processed after release does not;
-- a held window is not in the restart snapshot, and a restart adopts it as
-  new.
+- a held window is in the live snapshot and its events, as any orphan, but
+  not in the encoded restart image; a restart adopts it as new;
+- two activations with different valid tokens for one held window bind only
+  the first claim; an activation queued for a window that a command then
+  attached, or that closed, binds nothing; a bound window attached after an
+  earlier placement fault removes its claim without settling it;
+- a caller mutating its attribute alist or app-id list after the claim is made
+  does not change the claim; a deletion entry in the patch deletes a key the
+  held window gained meanwhile.
 
 <!-- doctrine:section sec-05 -->
 ## `spawn`
@@ -829,7 +856,8 @@ window it starts (DEC-455, with its amendment to propose 0x0).
 ### The interface
 
 ```lisp
-(defun spawn (command &key attributes match app-id (lifetime 10))
+(defun spawn (command &key (attributes nil attributes-p) (match nil match-p)
+                           (app-id nil app-id-p) (lifetime 10 lifetime-p))
   "Run the shell COMMAND as a client of the managed river session, and return
 the launched process.
 
@@ -854,8 +882,11 @@ With a keyword, SPAWN runs on the WM thread and signals when orrery is not
 running.")
 ```
 
-No keyword: the body is today's, unchanged. Its environment, its process and
-its errors stay the same.
+"Any keyword" means any keyword supplied, whatever its value: the
+supplied-p variables decide, so `(spawn command :lifetime 10)` and
+`(spawn command :attributes nil)` claim. No keyword supplied: the body is
+today's, unchanged. Its environment, its process and its errors stay the
+same.
 
 ### With a keyword: one call on the WM thread
 
@@ -883,14 +914,26 @@ claim. And the pid is known before the claim's predicate can run.
    - `attributes`: `(checked-merge-attributes nil attributes)` reports no
      problem (DEC-172);
    - `match`: NIL or a function;
-   - `app-id`: NIL, a string, or a list of strings;
-   - `lifetime`: a positive real.
-2. **Token.** `(mint-activation-token wm)` returns a fresh nanoid and its
-   expiry, `now + +activation-token-lifetime+`, after sending `add_token` and
-   flushing (sec-02). The expiry is fixed here, before the launch, so it is
-   never later than river's own. Without the extension it returns NIL, no
-   token is set, and the claim holds nothing. The claim's key is the token,
-   or a fresh nanoid when there is none.
+   - `app-id`: NIL, a string, or a proper list of strings;
+   - `lifetime`: a positive real whose deadline, in internal time units,
+     computes to an integer. The deadline arithmetic runs here, before
+     launch: SBCL's positive infinity passes `plusp` but fails `round`, and
+     that must not fail after the launch;
+   - `command`: a string.
+2. **Token.** `(mint-activation-token wm)` reads the clock, then mints a
+   token, sends `add_token` and flushes (sec-02). It returns the token and its
+   expiry, the clock reading plus `+activation-token-lifetime+`. The clock is
+   read before the request is sent, so the expiry is never later than
+   river's, however long the send or the launch takes. Without the extension
+   it returns NIL, no token is set, and the claim holds nothing.
+
+   The token comes from the WM's minter (`wm-minter`, `src/wm/wm.lisp:149`),
+   which never returns an id twice (`make-minter`, `src/model/ids.lisp:21`).
+   So two pending claims never share a key, and `add-window-claim` never
+   silently replaces one. A raw `nanoid` gives no such promise. The claim's
+   key is the token, or a minted id when there is none. A seven-character id
+   is ample against guessing: a token only lets a window be recognised as a
+   spawn's, and it lives 30 seconds.
 3. **Launch.** `uiop:launch-program` with `spawn-environment`, plus
    `XDG_ACTIVATION_TOKEN=token` when there is a token. If the launch signals,
    `spawn` signals and installs no claim. A registered token then expires in
@@ -927,8 +970,15 @@ no special case inside a command.
 
 ### Tests
 
-- Validation before launch: a bad attribute patch, `match`, `app-id` or
-  `lifetime` signals and launches nothing (a recording launcher).
+- Validation before launch: a bad attribute patch, `match`, `app-id`,
+  `lifetime` (infinity included) or command signals and launches nothing (a
+  recording launcher).
+- An explicit default or NIL keyword (`:lifetime 10`, `:attributes nil`)
+  still claims.
+- The token's expiry is computed from a clock read before `add_token` is
+  sent, shown with a recording river collaborator that delays the flush.
+- Two claimed spawns get distinct keys, even when the id generator repeats
+  (a fixed generator given to the minter).
 - No keyword: the launched command and environment are as today.
 - A claimed spawn without the extension: no token in the environment, and
   the claim holds nothing.

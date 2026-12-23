@@ -136,7 +136,7 @@ note = "Sec-03 now rejects invalid intermediate parents before lookup, has a pur
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Draining activations as a batch loses later valid one-shot tokens on an earlier fault"
 detail = "sec-04 'Recording an activation' empties WM activations at start of release; 'The release decision' iterates held windows and a signaling placement unwinds the manage step (ADR-006 ordinary steps). Two held windows A and B have valid distinct activation events already queued. A binds its claim, but placement signals; B's event was drained without binding B. wlroots consumes that single-use token on activation; B cannot resend it and later falls to normal untagged placement. Preserve each event until its held window has been adjudicated/bound, or bind all eligible matches before running fault-prone placement. Drop irrelevant/stale events explicitly. Test two queued valid tokens with first placement fault and second still taggable after retry."
@@ -153,9 +153,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-04 (run revision 44). The release step now runs in two passes. Pass 1, which cannot fail, binds each matching activation's claim to its held window, then drops every activation. Pass 2 decides and places. A placement fault leaves the bindings in place, and hold-outcome retries each bound window through its bound claim. Test added: two queued valid activations with the first placement signalling, and the second still tagged."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Two-pass bind-before-place retains both distinct windows' token matches when first placement unwinds; the original batch-loss falsifier is covered by a test. I will raise a separate binding-uniqueness/eligibility issue introduced by this prepass."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Earliest token expiry truncates unrelated live claims' holds"
 detail = "sec-04 'Held windows' computes hold deadline as min(now+wait, EARLIEST token-expiry). Suppose two holding claims A and B, both match the hold hint, A expires in 0.1s, B in 10s; the new window belongs to B and activates at 0.2s, inside the accepted 0.5s hold. The formula releases at 0.1s solely because A expired, despite B's still-valid token. DEC-451/458 hold while applicable token claim is pending. Cap by the latest effective eligibility end (min(claim deadline, token expiry) per currently eligible claim) and the hold's wait; distinguish claim expiry from a wake that actually has to happen. A lone claim whose lifetime ends before its token/hold also needs its effective expiry reflected in the timer if release is promised at that time. State fixed deadline behavior if new claims arrive later; include multi-claim staggered expiry and short lifetime witnesses."
@@ -172,9 +177,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-04 (run revision 44). The deadline is now min(now + wait, the latest effective end among the holding claims), where a claim's effective end is min(its deadline, its token-expiry). The deadline is fixed when the hold starts. A later claim does not extend it but can still take the window by activation. Tests added: staggered claims, and a lone claim with a short lifetime."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Hold deadline now uses latest of per-claim min(claim deadline, token expiry), capped by wait. Fixed new-claim semantics and short-lifetime/staggered tests address original timing failures."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A held window loses its pre-placement minimise intent"
 detail = "sec-04 adoption pseudocode greets and clears minimise-requested for every new window, including a held orphan; later :claim/:release places it without the saved adoption marks. DEC-336 explicitly requires a pre-adoption minimisation request to mark the new occurrence before it renders or takes focus. src/wm/membership.lisp:62 adoption-marks reads window-minimize-requested-p; existing wm.lisp:592-603 uses those marks for normal/pad placement and suppresses focus before clearing the flag. A client requests minimise at first commit, is held, then activates; it will now be opened or focused despite its request. Retain the one-shot intent until first actual placement, pass marks and suppress focus on claim and ordinary release, consume after placement as before. Address a manual attach that terminates the hold and requests during the held interval consistently. Test initial minimise on both token and deadline release."
@@ -191,9 +201,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-04 (run revision 44). A hold keeps minimise-requested. The minimise handler (membership.lisp:55-60) now records the flag for a held window as well as a new one. Both release placements pass adoption-marks, :follow t, and the quiet-adoption and marks focus rule. The flag is cleared after placement or when the hold is dropped. Test added: a window minimised before or during its hold is placed minimised and unfocused, on token release and on deadline release."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Retains one-shot minimise flag through hold, records requests during it, passes adoption marks and suppresses focus for both claim and normal release, consumes on placement or explicit manual hold termination. Original minimize failures covered."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Bound held-window closure requires a new stale-claim predicate"
 detail = "sec-04 changes settlement to require window in a context and not new, but says bound closed claim is removed as today and doesn't amend stale-claim-p. Current claims.lisp:66-75 only sweeps a closed bound window if window-new-p; claim-expired-p (61-65) only expires unmatched claims. A held window is already not new, binds a valid token, placement signals leaving it orphan, and then closes before retry. Reap drops it; hold-outcome drops entry; settlement cannot remove the claim (no context); stale test fails, unmatched expiry fails. Retained claim/window survives indefinitely. Sweep closed bound claims regardless of new mark and explicitly handle external attachment of a bound retry (do not incorrectly settle callback as if claim placed it in destination). Test close after token binding plus failed placement."
@@ -210,6 +225,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-04 (run revision 44). stale-claim-p now treats a claim as stale when its bound window has closed, whatever the window's new mark. If something else attaches a bound window after its claim's placement failed, the claim settles, because its window is in a context and its attributes were already written. Only pad claims have callbacks, and pads never hold. Test added: a token binds a claim, its placement fails, the window closes, and the claim is swept."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Sweep now drops closed bound windows irrespective of new-p; explicit treatment of manual attachment and close-after-failed-release test fixes retained closed claim. Prepass introduces another case where bound could precede any attempt; raised separately."
+
 [[finding]]
 id = "F-10"
 status = "answered"
@@ -217,7 +237,7 @@ severity = "major"
 title = "Held restart facts are persisted as durable orphans despite the transient hold"
 detail = "sec-04 'Install and restart' says held windows are not in restart state, but src/wm/restore.lisp:360-384 state-windows includes every identified nonclosed window with new-p false, even orphans. A hold clears new-p, manage publishes and saver writes it as an unattached saved window. Crash/restart during a hold: restore matches its facts (restore.lisp:84-89, 180-217), install clears new-p (269-275), no held entry or context exists, ordinary adoption skips it forever. Define whether user accepts a hidden orphan requiring manual attach after restart, or preserve normal-arrival recovery by excluding/transiently marking pending holds specifically for restart persistence without accidentally changing live query/event semantics. Existing deliberate orphans must still restore as orphans. Add a witnessed restart/snapshot scenario; merely clearing the hold list cannot achieve finite release."
 disposition = "fix-now"
-response = "Fixed in sec-04 (run revision 44). state-windows skips windows in the held list. After a restart, restore has no facts for such a window, so it is adopted as new. Deliberate orphans are never held, so they still restore as orphans, and live queries and events are unchanged. Test added: a held window is absent from the snapshot, and a restart adopts it as new."
+response = "The contest is right: state-windows feeds both the saver and the events (DEC-304). Revised in sec-04 (run revision 50). state-windows is unchanged, so a held window stays in the live snapshot, the queries and the events like any orphan. Its live facts carry held-p, and encode-restart-state (restart-state.lisp:973) skips those entries. A held window is in no context and no focus history, so nothing else in the image refers to it. The test now checks both the live snapshot with its events and the encoded image."
 
 [[finding.turn]]
 act = "raise"
@@ -229,9 +249,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-04 (run revision 44). state-windows skips windows in the held list. After a restart, restore has no facts for such a window, so it is adopted as new. Deliberate orphans are never held, so they still restore as orphans, and live queries and events are unchanged. Test added: a held window is absent from the snapshot, and a restart adopts it as new."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Restart omission fixes the stranded-orphan scenario, but the disposition explicitly claims live events are unchanged. state-windows feeds state-snapshot (restore.lisp:437), then publish-state (483-488) supplies the same immutable snapshot to saver and control event subscribers. DEC-304 promises snapshot all windows as in windows query; events.lisp:107,441,457 derive opened/closed from snapshot-windows. Excluding a held but attachable window here delays/masks window_opened and attribute changes while windows/orphans queries still expose it. It can also make open/close of a short-lived held window invisible. Exclude solely on the persistence projection (e.g. carry transient hold status in live snapshot, filter when encoding restart state), or explicitly accept and reconcile changed event semantics with the user. Test both live snapshot/event witness and restart image."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The contest is right: state-windows feeds both the saver and the events (DEC-304). Revised in sec-04 (run revision 50). state-windows is unchanged, so a held window stays in the live snapshot, the queries and the events like any orphan. Its live facts carry held-p, and encode-restart-state (restart-state.lisp:973) skips those entries. A held window is in no context and no focus history, so nothing else in the image refers to it. The test now checks both the live snapshot with its events and the encoded image."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Hold creation must be retry-safe across greet and wake failures"
 detail = "sec-04 pseudocode places/holds, then greets and clears new marks, but hold-window adds its entry and timer before greet. If greet-window signals, new-p remains true (existing direct-path behavior); the next manage runs release-held-windows over a window it assumes is an adopted orphan, then the new-window loop can hold the same still-new window again, replace deadline, arm a second timer, or attempt release before successful adoption. Pseudocode also narrows the whole new-window loop to 'in no context', which would skip greet retry for an already-placed direct arrival; today only placement is guarded by absence of context (wm.lisp:585-603). Make hold creation idempotent across retries, define eligibility/ordering of release vs incomplete greeting, and guarantee there cannot be an unarmed held entry if timer setup fails (seconds-until may be <=0; schedule can fail). Add tests for hold greet failure and successful retry, and failed wake setup leaving finite ordinary placement."
@@ -248,9 +279,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fixed in sec-04 (run revision 44). The pseudocode guards only placement with "unless a context holds it", as today. The hold entry is added after greet-window succeeds, so a failed greet leaves the window new with no entry, and the next sequence decides again. hold-window arms the timer first, with max 0.001 seconds, and adds the entry only if arming worked. If arming fails, it warns and places the window normally at once. Tests added for both cases.'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "New-window loop now guards placement only, adds hold after successful greet, arms before storing, and falls back to ordinary placement on wake setup failure. Both retry and wake tests noted."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Specify time precedence when activation and expiry cross a manage boundary"
 detail = "sec-04 records only (window . token), empties before adjudication, and hold-outcome chooses activation before deadline, while sweep-window-claims drops claims before release. A token received before the hold/claim expires but processed after deadline can be treated differently depending on which deadline elapsed; conversely a token received after the hold deadline but before delayed timer-driven manage may still tag. DEC-451/458 describe bounded waiting. State whether acceptance cutoff is arrival, event receipt or manage processing (and what happens exactly at the cutoff); if receipt, store receipt time and adjudicate valid events before expiry sweep, while a late token cannot win. This is a drafting choice that needs explicit consistency and a boundary test."
@@ -266,6 +302,106 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed in sec-04 (run revision 44). The cutoff is the first manage sequence that processes the activation. In that sequence the claim sweep runs first, so a claim that expired before then no longer counts. For a held window, an activation then wins over the hold's deadline. A token processed after the sequence that released the window does not tag it. Boundary test added: an activation in the same sequence as the deadline tags, and one after the release does not."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Processing-time cutoff is now explicit: sweep before bind, same-sequence activation beats hold cutoff, after release is discarded. Boundary tests document accepted order."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "Activation prepass can bind a held window to several claims or bind one that a command already placed"
+detail = "Revised sec-04 Bind pass tests only that window is held and claim unmatched/unabandoned. Window W can receive A and B's distinct valid activation tokens in one interval (e.g. daemon uses another token on same existing surface); both claims bind to W before placement, hold-outcome selects one bound claim, settlement sees both bound/in context/not new and retires both. Also mailbox drain/reap happen before release (wm.lisp:445-453); W can be attached or closed while still listed, and binding pass consumes its token claim before :drop. Guard prebinding with window open, unplaced, and no claim already bound to W; choose first eligible activation order. An earlier placement fault may leave later W bound but attributes not yet attempted. If W is manually attached before retry, the settlement paragraph's claim 'its attributes were written before placement was tried' is false; define whether drop unbinds/cancels that claim or intentionally consumes it without attributes, and avoid duplicate callbacks. Witness two tokens for one held W, queued activation + manual attach or close, and later bound W manually attached after earlier release fault."
+disposition = "fix-now"
+response = "Fixed in sec-04 (run revision 50). The bind pass runs in the order activations were received, and binds only when the window is in the hold list, open, in no context and has no claim bound yet, and the claim is unmatched and not abandoned. So the first token wins and the window binds at most one claim. :drop removes a bound claim without its callback, and the settlement text now says a claim settles only for a placement it made. The release step runs before settlement, so an attached bound window never settles. Tests added for all three witnesses."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-04 (run revision 50). The bind pass runs in the order activations were received, and binds only when the window is in the hold list, open, in no context and has no claim bound yet, and the claim is unmatched and not abandoned. So the first token wins and the window binds at most one claim. :drop removes a bound claim without its callback, and the settlement text now says a claim settles only for a placement it made. The release step runs before settlement, so an attached bound window never settles. Tests added for all three witnesses."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "major"
+title = "Delayed claim retains caller-owned mutable attribute/app-id data"
+detail = "sec-04 add-window-claim validates `(checked-merge-attributes nil attributes)`, sec-05 validates then passes attributes/app-id to the claim. Neither specifies retaining an immutable copy. Lisp caller can keep the native alist, string values and app-id list and mutate them after SPAWN returns, including off WM thread; this changes a pending claim outside WM ownership and invalidates validation/ADR-006's immutable pointer image. Validate and snapshot accepted data before irreversible launch; claim must store independent copies (including key/value strings and list structure, and app-id strings/list). Preserve NIL-valued deletion entries of native attribute patches, since normalising via checked-merge with NIL removes them and a held window can later receive a key that the claim should delete. Existing copy-attribute-record can copy the shape, provided deletion entries survive. Test mutation of source data after claim creation plus deletion from an externally edited held orphan."
+disposition = "fix-now"
+response = "Fixed in sec-04 (run revision 50). add-window-claim validates with checked-merge-attributes but stores the patch itself, copied with copy-attribute-record, which keeps deletion entries. It stores hold-app-ids as copied strings in a fresh list. Tests added: a caller that mutates its own data after the claim is made, and a deletion entry that removes a key the held window gained meanwhile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-04 (run revision 50). add-window-claim validates with checked-merge-attributes but stores the patch itself, copied with copy-attribute-record, which keeps deletion entries. It stores hold-app-ids as copied strings in a fresh list. Tests added: a caller that mutates its own data after the claim is made, and a deletion entry that removes a key the held window gained meanwhile."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "Explicit default keywords and invalid lifetime computation lack validation witnesses"
+detail = "sec-05 differentiates any supplied keyword from no keyword, but the displayed lambda list has no supplied-p parameters and no implementation mechanism named. `(spawn cmd :lifetime 10)` and `(spawn cmd :attributes nil)` must still take the claim path. Specify supplied-p detection, test an explicit NIL and explicit default. Also preflight lifetime's actual conversion to internal-time ticks before launch (a positive real such as positive infinity on SBCL passes plusp yet ROUND in add-window-claim can fail after launch); proper-list/string checking for app-id and command string before token registration belong to the same validation boundary. Lifetime ticks can be computed before launch and applied to post-launch claim clock."
+disposition = "fix-now"
+response = "Fixed in sec-05 (run revision 51). spawn's lambda list has supplied-p variables, and any supplied keyword takes the claim path. Validation, before the token and the launch, now covers app-id as a proper list of strings, command as a string, and lifetime's deadline arithmetic, so infinity is refused before launch. Tests added: an explicit default or NIL keyword still claims, and infinity is refused."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-05 (run revision 51). spawn's lambda list has supplied-p variables, and any supplied keyword takes the claim path. Validation, before the token and the launch, now covers app-id as a proper list of strings, command as a string, and lifetime's deadline arithmetic, so infinity is refused before launch. Tests added: an explicit default or NIL keyword still claims, and infinity is refused."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "minor"
+title = "Token expiry origin must precede registration request, not just launch"
+detail = "sec-05 step 2 says mint returns `now + TTL` after sending add_token and flushing, then concludes because expiry is before launch it cannot be later than river's. River may process the request while flush returns or before the WM samples time; the mirrored deadline then exceeds actual token TTL by that lag. Take the monotonic timestamp before enqueueing/sending add_token and derive fixed absolute expiry from it (conservative), independent of post-launch claim lifetime. Test recording registration time before a deliberately delayed flush/launch."
+disposition = "fix-now"
+response = "Fixed in sec-05 (run revision 51). mint-activation-token reads the clock before it sends add_token, and the expiry is that reading plus the lifetime. sec-02's seam table matches. Test added: a recording river collaborator that delays the flush."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-05 (run revision 51). mint-activation-token reads the clock before it sends add_token, and the expiry is that reading plus the lifetime. sec-02's seam table matches. Test added: a recording river collaborator that delays the flush."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "minor"
+title = "Raw nanoid does not establish claim-key uniqueness"
+detail = "sec-02 and sec-05 describe a fresh nanoid for the token or unextended key; DEC-455 says key is unique. src/model/ids.lisp:13-19 nanoid draws a random seven-character string without uniqueness checks; make-minter :21-32 supplies uniqueness, and wm-minter is already available/monotonic. If same nanoid is generated twice while claims pending, add-window-claim replaces the old under the same key (claims.lisp:39-45), and wlroots add_token accepts duplicate name without checking. Reuse the WM's existing minter or specify another collision-safe minting mechanism with adequate token entropy and a deterministic collision test; avoid silently replacing a claim."
+disposition = "fix-now"
+response = "Fixed in sec-05 and sec-02 (run revisions 49 and 51). Tokens and tokenless keys come from wm-minter, which never returns an id twice (make-minter). The length stays at seven characters: a token only lets a window be recognised, and it lives 30 s, so guessing gains nothing in practice. Test added: a fixed generator that repeats still yields distinct keys."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-05 and sec-02 (run revisions 49 and 51). Tokens and tokenless keys come from wm-minter, which never returns an id twice (make-minter). The length stays at seven characters: a token only lets a window be recognised, and it lives 30 s, so guessing gains nothing in practice. Test added: a fixed generator that repeats still yields distinct keys."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
