@@ -23,8 +23,8 @@
           "a claim made with ~S was stored" arguments))))
 
 (test a-caller-changing-its-data-after-the-claim-is-made-does-not-change-the-claim
-  ;; The hold app ids have no behaviour to observe until windows are held, so
-  ;; they are read from the claim.
+  ;; The claim's own copy of the hold app ids is read from it: which windows they
+  ;; hold is stated by the hold tests.
   (let* ((wm (make-pad-wm :pads '()))
          (role (copy-seq "editor"))
          (tag (copy-seq "one"))
@@ -313,6 +313,16 @@ otherwise."
         do (is (= (seconds-of-time expected) deadline)
                "waiting ~A for claims ending ~S: ~A, not ~A" wait ends
                (/ deadline internal-time-units-per-second) expected)))
+
+(test a-hold-is-exact-however-long-the-clock-has-run
+  ;; A float wait, as shipped, must not make a float of the time it starts at.
+  (let* ((now (+ (seconds-of-time (* 30 24 3600)) 100001))
+         (claim (orrery.wm::make-window-claim
+                 :deadline (+ now (seconds-of-time 10))
+                 :token-expiry (+ now (seconds-of-time 10))))
+         (deadline (orrery.wm::hold-deadline now 0.5 (list claim))))
+    (is (= (+ now (seconds-of-time 1/2)) deadline)
+        "half a second from ~D is ~D" now deadline)))
 
 (test pending-hold-p-is-true-only-of-a-listed-open-window-in-no-context
   (let* ((wm (claim-wm))
@@ -815,6 +825,63 @@ was still waiting then."
       (send-activation wm window "later")
       (adopt-at wm now 1)
       (is (placed-in-p web window) "the later claim did not take the window"))))
+
+(test releasing-one-held-window-leaves-the-other-waiting
+  (dolist (sender '(:first :second))
+    (with-claim-wm (wm now)
+      (held-window-claim wm :a :context (find-context wm "web") :token "a")
+      (held-window-claim wm :b :token "b")
+      (let* ((first (arriving-window wm "foot"))
+             (second (arriving-window wm "foot"))
+             (sent (if (eq sender :first) first second))
+             (left (if (eq sender :first) second first)))
+        (adopt-at wm now)
+        (send-activation wm sent "a")
+        (adopt-at wm now 1)
+        (is-true (waiting-p wm left)
+                 "the ~A window's release ended the other's hold" sender)
+        (adopt-at wm now 10)
+        (is (placed-in-p (current-context wm) left)
+            "after the ~A window's release the other was not placed" sender)))))
+
+(test a-bound-claim-does-not-expire-before-its-placement-is-retried
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :notes :context web :lifetime 3)
+      (let ((window (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm window)
+        (with-failing-placement ()
+          (is (calls-named :error (adopt-at wm now 1))
+              "fixture: no placement failed"))
+        (adopt-at wm now 5)
+        (is (placed-in-p web window)
+            "the retry past the claim's deadline lost the claim")))))
+
+(test a-bound-window-whose-claims-context-goes-before-the-retry-is-released
+  (with-claim-wm (wm now)
+    (let ((web (find-context wm "web")))
+      (held-window-claim wm :notes :context web)
+      (let ((window (arriving-window wm "foot")))
+        (adopt-at wm now)
+        (send-activation wm window)
+        (with-failing-placement ()
+          (is (calls-named :error (adopt-at wm now 1))
+              "fixture: no placement failed"))
+        (remove-context wm web)
+        (adopt-at wm now 10)
+        (is (placed-in-p (current-context wm) window)
+            "the window was not released to the current context")))))
+
+(test a-held-windows-token-outranks-a-new-window-the-claim-would-accept
+  (with-held-window (wm window now) (:context (find-context wm "web"))
+    (send-activation wm window)
+    (let ((new (arriving-window wm "notes")))
+      (adopt-at wm now 1)
+      (is (placed-in-p (find-context wm "web") window)
+          "the token's window lost its claim")
+      (is (not (placed-in-p (find-context wm "web") new))
+          "the new window took the claim"))))
 
 ;;; A token release: ADMIT-CLAIMED-WINDOW places a window that was held.
 

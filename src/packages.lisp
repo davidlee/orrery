@@ -220,7 +220,7 @@ caller-owned memory, shared memory, and statx."))
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
    ;; the handoff, from the WM thread to the saver or the ticker, and the change queue
-   #:deadline-after #:seconds-until
+   #:seconds-after #:deadline-after #:seconds-until
    #:make-handoff #:handoff-value #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close
    ;; the stop's one re-request

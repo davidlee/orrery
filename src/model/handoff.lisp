@@ -7,9 +7,15 @@
 
 (in-package #:orrery.model)
 
+(defun seconds-after (instant seconds)
+  "The internal real time SECONDS after INSTANT, itself an internal real time,
+to the nearest unit. Exact however long the clock has run: a float SECONDS is
+taken as the rational it is, so INSTANT is never made a float."
+  (+ instant (round (* (rational seconds) internal-time-units-per-second))))
+
 (defun deadline-after (seconds)
   "The internal real time SECONDS from now."
-  (+ (get-internal-real-time) (* seconds internal-time-units-per-second)))
+  (seconds-after (get-internal-real-time) seconds))
 
 (defun seconds-until (deadline)
   "Seconds until the internal real time DEADLINE: not positive once it has passed.

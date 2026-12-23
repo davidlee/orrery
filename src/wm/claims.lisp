@@ -66,8 +66,7 @@ claim."
                 :token token :token-expiry token-expiry
                 :hold-app-ids (mapcar #'copy-seq hold-app-ids)
                 :callback callback
-                :deadline (round (+ (get-internal-real-time)
-                                    (* lifetime internal-time-units-per-second))))))
+                :deadline (deadline-after lifetime))))
     (setf (wm-window-claims wm)
           (append (remove key (wm-window-claims wm)
                           :key #'window-claim-key :test #'equal)
@@ -155,8 +154,7 @@ clock before the send. NIL when river offers no activation global, or WM has
 stopped."
   (let ((manager (wm-activation-manager wm)))
     (when manager
-      (let ((expiry (+ (get-internal-real-time)
-                       (* +activation-token-lifetime+ internal-time-units-per-second)))
+      (let ((expiry (deadline-after +activation-token-lifetime+))
             (token (funcall (wm-minter wm))))
         (when (send wm (lambda ()
                          (river-activation-manager-v1-add-token manager token)))
@@ -202,7 +200,7 @@ claim accepts."
 or sooner when by then none of CLAIMS, the holding claims and at least one, could
 take the window. A claim ends at its deadline or its token's expiry, whichever is
 first; the wait ends no later than the last of them (DEC-458)."
-  (min (round (+ now (* wait internal-time-units-per-second)))
+  (min (seconds-after now wait)
        (loop for claim in claims
              maximize (min (window-claim-deadline claim)
                            (window-claim-token-expiry claim)))))
@@ -277,8 +275,10 @@ Binding is a slot write, so a placement that signals later loses no token."
 (defun release-held-window (wm window deadline now)
   "Do what HOLD-OUTCOME says of WINDOW, waiting until DEADLINE, at NOW. A window
 that no longer waits leaves the hold list and its request to be minimised is
-forgotten. A claim bound to a window that was not placed by it is removed
-without its callback. A placement that signals changes neither."
+forgotten. A claim bound to a window that already has a context, or has closed,
+is removed without its callback; that includes one whose own placement signalled
+after the window reached its context. A placement that signals changes neither
+the list nor the claim."
   (let* ((claim (claim-bound-to wm window))
          (outcome (hold-outcome
                    deadline now
