@@ -12,7 +12,7 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/mailbox.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/**"
@@ -24,15 +24,135 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/session/session.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/session/skipping.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/contain.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/scope.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/claims.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/workspaces.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/main.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/ticker.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/subscribers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/keymaps.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/faults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/requests.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree-literal.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/mailbox.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/skipping.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/scope.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/config-homes/overflow/orrery/init.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

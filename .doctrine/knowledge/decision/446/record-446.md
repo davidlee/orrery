@@ -10,3 +10,7 @@ Amendment 2026-12-23 (SL-051 inquiry, round 9; critic orrery.81): item 5's effec
 
 
 Amendment 2026-12-23 (SL-051 proportionality review; user ruling, critic orrery.81 agreed, rally 67919c5c round 5): Cuts S1, S2, S5. Item 1: op_end is sent at once from END-DRAG (DRAG-FINISH is not a unit, DEC-441 amendment); close, op_start, posts and the two latches are still deferred to the unit's commit. Item 4 is replaced: a failed op_start, in its existing failure handler, retires the local drag and sends a best-effort op_end (idempotent; river ignores it when no operation runs); no owed-op_end slot, no refusal of new drags, no retry state. Residual, named: a failed op_end send can strand the pointer until restart. Item 5 and the earlier amendment's per-effect disposition in the socket reply are withdrawn: a commit action that fails is logged once (kind :effect) and the caller sees the committed outcome. Item 6 is withdrawn with nesting.
+
+
+
+Amendment 2026-12-23 (SL-051 drafting; follows the proportionality cuts recorded on DEC-441, 443, 444, 446): Item 3: no DEFCOMMAND savepoint exists (DEC-441 amendment), so the clause about one being taken only on the WM thread is moot; off the WM thread no scope is open and deferred effects run at once.
