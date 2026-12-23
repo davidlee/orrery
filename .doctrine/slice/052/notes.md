@@ -229,7 +229,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design locked (run rev 86); slice at plan · 1fff3b0b
+fresh-as-of: 2026-12-24 · plan approved by review (RV-299, RV-300 concluded); slice ready
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
@@ -240,6 +240,11 @@ fresh-as-of: 2026-12-24 · design locked (run rev 86); slice at plan · 1fff3b0b
 - minted: ISS-076 — lost axis-binding stop
 - amended: DEC-452 (activation-3), DEC-453 (context positional), DEC-458 (wlroots 0.20.3)
 - design locked at run rev 86
+- plan: plan.toml (PHASE-01..PHASE-10), plan.md, commitment-ledger.toml (303 rows, 1 variance)
+- minted: EVD-004 — foot activates before configure (disputes ASM-007)
+- minted: IMP-232 — early activations reach the WM (fork queueing + orrery bind-at-adoption)
+- minted: RV-299 — plan review, sequencing (orrery.87, Codex), 13 verified, concluded
+- minted: RV-300 — plan review, commitments (Sonnet), 11 verified, concluded
 - design.md sec-01..sec-07 materialised; design-target selectors recorded
 - IMP-078 — body notes it is unblocked by DEC-452; linked related SL-052
 - research: `research/research.md` (gitignored) — governance, code map, river timing
@@ -256,4 +261,6 @@ fresh-as-of: 2026-12-24 · design locked (run rev 86); slice at plan · 1fff3b0b
 - upstream river bugs (handback, 4) — user's call; river bans LLM-written reports
 - ISS-076 — lost axis-binding stop leaves partial scroll progress
 - DEC-287, DEC-178, REQ-020, DEC-100, IMP-084, DEC-336 — to amend at reconcile
-- plan-time: client for river test 1 (gateable); foot natural timing probe; SL-051 ordering for the rollback test and classification rows; RV-295 F-21..F-23 notes
+- plan-time items settled (plan.md, Plan-time findings): in-process Lisp client for river test 1; foot probe (EVD-004); SL-051 landed first, so rows per phase and the rollback test in PHASE-07; suites green on activation-3
+- fork comment on activationRequested to follow the design's wording at the next re-pin (outside this plan)
+- IMP-232 fork half waits on the user's fork posture

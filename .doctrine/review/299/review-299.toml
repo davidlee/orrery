@@ -29,12 +29,17 @@ act = "conclude"
 role = "raiser"
 note = "Independently replayed all twelve original falsifiers against the revised plan and commitment ledger and current source/ASDF/test runner. Ten plan repairs verified; F-1 remains contested for the relocated pure test file mismatch, F-5 for the dependency placement and fixture VT keyword mismatch. Raised F-13 for stale citations after the Phase 10 split. No runtime or implementation test run. Review awaits planner."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed F-1, F-5 and F-13 against main b86843b2: unit stat witness and shared helper correctly placed, protocol package dependencies available to the standalone unit package load, fixture observation reaches its test file, and all moved acceptance references resolve. All 13 findings verified at plan level; no implementation or runtime suites executed."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 has an integration VT but exits on a unit-only run"
 detail = """
@@ -65,6 +70,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-4: process-alive-p decides with STAT-TEXT-ALIVE-P, a pure stat-text helper in t/fixtures/ loaded by orrery/tests; VT-3 now points at t/process.lisp with keyword stat-text-alive-p (running alive, Z not, unparsable not alive); process-alive-p's integration callers stay under EX-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-01/EX-4 makes process-alive-p call the same pure stat-text-alive-p helper registered via orrery/tests; VT-3 now targets t/process.lisp and stat-text-alive-p with running, zombie and unparsable witnesses. EX-6 requires the unit component after its fixture, EX-5 both actual suites. The file, execution gate and direct guard witness now align.
+"""
 
 [[finding]]
 id = "F-2"
@@ -152,7 +164,7 @@ PHASE-05/VT-6 names the actual CONNECT entry in t/session.lisp, controlled regis
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08 activating fixture needs explicit protocol and dispatch prerequisites"
 detail = """
@@ -183,6 +195,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-08/EX-1: the xdg-shell and xdg-activation protocol dependencies go on orrery/tests, with the nicknames in t/package.lisp, as the pointer and bar protocols are. VT-3 keyword is now just activating-client: the consuming test observes the fixture's report; the handshake lives only in the fixture."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-08/EX-1 now places the generated dependencies on orrery/tests, the owner of t/package.lisp, so standalone unit load can resolve the nicknames. VT-3 targets the fixture's observed outcome through activating-client in t/spawn-headless.lisp; the configure handler remains in its own fixture. Previous handshake, ordering, cleanup and gate repairs remain present.
+"""
 
 [[finding]]
 id = "F-6"
@@ -382,7 +401,7 @@ PHASE-09 now completes code/docs/all-suite/perturbation evidence before user pro
 
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Moved acceptance witness leaves stale PHASE-09 references in rationale and ledger notes"
 detail = """
@@ -400,6 +419,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Replaced every PHASE-09/VH-1 reference in plan.md and commitment-ledger.toml with PHASE-10/VH-1; grep finds no PHASE-09/VH, EX-3 or VA-1 left."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Re-grep plan.md and commitment-ledger.toml found no stale PHASE-09/VH, EX-3 or VA-1 references. The three original citations now point to PHASE-10/VH-1 and a fresh structured-reference check found no unresolved satisfied_by, gated_by or proof targets.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
