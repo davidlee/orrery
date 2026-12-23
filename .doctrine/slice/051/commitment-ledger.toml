@@ -284,7 +284,8 @@ quote = '''
 The scope ends at the commit.** The binding of `*scope*` is left before
   the first commit action runs. An action that defers another effect, or the
   failed op_start's `end-drag`, therefore runs with no scope open:
-  `at-commit` calls it at once, and nothing is appended to the list being'''
+  `at-commit` calls it at once, and nothing is appended to the list being
+  run.'''
 satisfied_by = ["PHASE-04/EX-1"]
 how = "EX-1 effect phase: *scope* unbound before the first action, interrupts disabled through it, each action contained as :effect."
 needs = []
@@ -577,6 +578,7 @@ id = "C-37"
 kind = "explicit"
 source = { section = "sec-2", heading = "A failed restore ends the WM thread" }
 quote = '''
+A waiting
 cross-thread caller is released by `call-in-wm`'s own `unwind-protect` with
 `call-unwound`.'''
 satisfied_by = ["PHASE-03/EX-6"]
@@ -640,11 +642,11 @@ quote = '''
 Every owned value is an
 immutable value or a list replaced whole, so its image is one pointer.'''
 satisfied_by = ["PHASE-03/EX-1"]
-how = "EX-1 fixes owned sets; immutability of values is a property of those slots, checked by VT-2's behaviour readers."
+how = "EX-1 fixes the owned sets; PHASE-03/VA-1 now reads every owned slot's writers to confirm each value is replaced whole."
 needs = []
 gated_by = []
 verdict = "proportionate"
-note = "invariant of the owned slots, not a separate EX"
+note = ""
 
 [[commitment]]
 id = "C-42"
@@ -862,6 +864,7 @@ id = "C-58"
 kind = "explicit"
 source = { section = "sec-3", heading = "What a unit owns" }
 quote = '''
+A
 rollback leaves the subscriber registered; its own lifecycle cleans up, as
 now: SUBSCRIBE closes the queue when the hand-over fails, and the next
 publish removes a subscriber whose queue is closed (RV-289 F-4).'''
@@ -877,6 +880,7 @@ id = "C-59"
 kind = "explicit"
 source = { section = "sec-3", heading = "What a unit owns" }
 quote = '''
+The
 lifecycle rows get the dash tag; the coverage check accepts it as a reason.'''
 satisfied_by = ["PHASE-03/EX-1"]
 how = "EX-1: the lifecycle dash tag is accepted as a reason; named slots get it."
@@ -918,7 +922,8 @@ id = "C-62"
 kind = "explicit"
 source = { section = "sec-3", heading = "Two owned globals" }
 quote = '''
-- UPDATE-KEYMAP's keymap symbol value and its `*keymap-names*` entry'''
+- UPDATE-KEYMAP's keymap symbol value and its `*keymap-names*` entry
+  (`src/session/keymaps.lisp:12-21`).'''
 satisfied_by = ["PHASE-03/EX-5"]
 how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
 needs = []
@@ -931,7 +936,9 @@ id = "C-63"
 kind = "explicit"
 source = { section = "sec-3", heading = "Two owned globals" }
 quote = '''
-Before its write, each writer calls `own-global` (SYMBOL). Inside an open'''
+Before its write, each writer calls `own-global` (SYMBOL). Inside an open
+scope, this records the symbol's *global* value
+(`sb-ext:symbol-global-value`) the first time the scope sees that symbol.'''
 satisfied_by = ["PHASE-03/EX-5"]
 how = "EX-5: own-global called before the writes, records the global value or unbound, flat list, restore writes back."
 needs = []
@@ -959,6 +966,7 @@ id = "C-65"
 kind = "explicit"
 source = { section = "sec-3", heading = "Two owned globals" }
 quote = '''
+It
 also records that the symbol was unbound, if it was, so a rollback undoes a
 name's first registration.'''
 satisfied_by = ["PHASE-03/EX-5"]
@@ -1209,19 +1217,20 @@ quote = '''
 Rollback releases the
 failed unit's work, which gives a storage condition its best chance of
 recovery.'''
-satisfied_by = ["PHASE-01/EX-6"]
-how = "EX-6 real stack overflow case."
+satisfied_by = []
+how = "rationale; no work"
 needs = []
 gated_by = []
-verdict = "weak"
-note = "rationale stated as a claim; evidenced only by the ISS-009 stack-overflow tests"
+verdict = "deferred"
+note = "rationale; evidenced by PHASE-01/VT-4"
 
 [[commitment]]
 id = "C-83"
 kind = "explicit"
 source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
 quote = '''
-Containing an interrupt is the user's escape from a looping'''
+Containing an interrupt is the user's escape from a looping
+command.'''
 satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-6"]
 how = "EX-1 stops any serious condition; EX-6 tests interrupts with real conditions."
 needs = []
@@ -1234,7 +1243,7 @@ id = "C-84"
 kind = "implicit"
 source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
 quote = '''
-Recovery from a signalled heap exhaustion is best effort. A'''
+Recovery from a signalled heap exhaustion is best effort.'''
 satisfied_by = []
 how = ""
 needs = []
@@ -1247,6 +1256,7 @@ id = "C-85"
 kind = "implicit"
 source = { section = "sec-4", heading = "What a containment point stops (DEC-442)" }
 quote = '''
+A
 developer at the REPL loses the debugger for an interrupt inside a unit, as
 for an ERROR today.'''
 satisfied_by = []
@@ -1290,7 +1300,8 @@ id = "C-88"
 kind = "explicit"
 source = { section = "sec-4", heading = "Every handler in src/, classed" }
 quote = '''
-**preview** (keeps its own policy). This design adds two classes'''
+**preview** (keeps its own policy). This design adds two classes
+for handlers that are not about WM work:'''
 satisfied_by = ["PHASE-01/EX-5"]
 how = "EX-5 classifies every handler of the table as the class says."
 needs = []
@@ -1793,7 +1804,8 @@ id = "C-126"
 kind = "explicit"
 source = { section = "sec-5", heading = "The sink" }
 quote = '''
-- The session's sink logs an entry in `*error-log*` and writes one stderr'''
+- The session's sink logs an entry in `*error-log*` and writes one stderr
+  line.'''
 satisfied_by = ["PHASE-01/EX-2"]
 how = "EX-2 gives the sink: global value, default, session sink, report guard, L1 knows nothing of the session."
 needs = []
@@ -1863,7 +1875,8 @@ id = "C-131"
 kind = "explicit"
 source = { section = "sec-5", heading = "Rendering" }
 quote = '''
-- If rendering signals, the report is the condition's type with the step'''
+- If rendering signals, the report is the condition's type with the step
+  label.'''
 satisfied_by = ["PHASE-01/EX-3"]
 how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
 needs = []
@@ -1904,6 +1917,7 @@ id = "C-134"
 kind = "explicit"
 source = { section = "sec-5", heading = "Rendering" }
 quote = '''
+The `skip-event`
 hook, `reply-from-wm`'s failed reply and the sink all use `condition-report`.'''
 satisfied_by = ["PHASE-01/EX-3"]
 how = "EX-3 gives condition-report, frame-names, and the hook's use of them."
@@ -2001,8 +2015,8 @@ kind = "explicit"
 source = { section = "sec-5", heading = "Error-log entries" }
 quote = '''
 | KIND | `:skipped` (the skip hook), `:contained` (a containment point), `:effect` (a commit action that failed after commit) |'''
-satisfied_by = ["PHASE-01/EX-4"]
-how = "EX-4: REPORT and KIND slots, accessors, exports, skipped-errors query."
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-1"]
+how = "PHASE-01/EX-4 adds the KIND slot (:effect reserved); PHASE-04/EX-1 first makes an :effect entry."
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2357,7 +2371,8 @@ id = "C-166"
 kind = "explicit"
 source = { section = "sec-6", heading = "Drag dispositions" }
 quote = '''
-`end-drag` sets the seat's drag to `:ending` after the restore,'''
+`end-drag` sets the seat's drag to `:ending` after the restore,
+  and sends op_end at once.'''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "EX-1: end-drag sets the seat's drag to :ending after the restore and sends op_end at once."
 needs = []
@@ -2478,7 +2493,7 @@ id = "C-174"
 kind = "explicit"
 source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
 quote = '''
-EVALUATE-CELL (`src/wm/cell.lisp:287-295`) loses its ERROR handler. An empty'''
+EVALUATE-CELL (`src/wm/cell.lisp:287-295`) loses its ERROR handler.'''
 satisfied_by = ["PHASE-06/EX-1"]
 how = "EX-1: no ERROR handler, empty plan stays normal, propagation, install-drag cannot send op_start."
 needs = []
@@ -2491,7 +2506,8 @@ id = "C-175"
 kind = "implicit"
 source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
 quote = '''
-An empty'''
+An empty
+plan because a cell has no area stays normal.'''
 satisfied_by = ["PHASE-06/EX-1"]
 how = "EX-1: no ERROR handler, empty plan stays normal, propagation, install-drag cannot send op_start."
 needs = []
@@ -2574,7 +2590,7 @@ id = "C-181"
 kind = "implicit"
 source = { section = "sec-7", heading = "Plan evaluation propagates (DEC-442)" }
 quote = '''
-`drag-step` reads the drag's stored plan and evaluates nothing. The plan'''
+`drag-step` reads the drag's stored plan and evaluates nothing.'''
 satisfied_by = ["PHASE-06/EX-1"]
 how = "EX-1: drag-step reads the drag's stored plan and evaluates nothing."
 needs = []
@@ -2590,7 +2606,7 @@ quote = '''
 The plan
   audits every other caller of FRESH-PLAN and DISPLAY-PLAN (RV-289 F-5).'''
 satisfied_by = ["PHASE-06/EX-3"]
-how = "EX-3 audits every other caller and sorts it as unit, step or loop."
+how = "audited at plan time in notes.md (Plan-time audit: callers of FRESH-PLAN and DISPLAY-PLAN) and re-checked by PHASE-06/EX-3."
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3232,7 +3248,7 @@ kind = "implicit"
 source = { section = "sec-9", heading = "Code impact" }
 quote = '''
 Unchanged on purpose: DEFCOMMAND and the command table (no savepoint, cut
-S1)'''
+S1);'''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "EX-2: DEFCOMMAND unchanged; other river thunks stay contained only."
 needs = []
@@ -3258,7 +3274,7 @@ id = "C-231"
 kind = "implicit"
 source = { section = "sec-9", heading = "Code impact" }
 quote = '''
-the restart-state and saver handlers (SPEC-004); the control socket's I/O'''
+the restart-state and saver handlers (SPEC-004);'''
 satisfied_by = ["PHASE-01/EX-5"]
 how = "EX-5: every unchanged row of sec-4 stays unchanged."
 needs = []
@@ -3385,7 +3401,8 @@ id = "C-240"
 kind = "explicit"
 source = { section = "sec-10", heading = "The fault fixture" }
 quote = '''
-- observes that the edits made before the fault were really made before the'''
+- observes that the edits made before the fault were really made before the
+  rollback;'''
 satisfied_by = ["PHASE-03/EX-7"]
 how = "EX-7 gives the fault fixture and trial properties."
 needs = []
@@ -3429,7 +3446,7 @@ id = "C-243"
 kind = "explicit"
 source = { section = "sec-10", heading = "The oracle" }
 quote = '''
-Subscriber publication is read too. The oracle is never the last'''
+Subscriber publication is read too.'''
 satisfied_by = ["PHASE-05/EX-3"]
 how = "EX-3 gives the oracle readers, publication, no snapshot-only, the five command rows."
 needs = []
@@ -3767,6 +3784,7 @@ id = "C-268"
 kind = "explicit"
 source = { section = "sec-10", heading = "ISS-009" }
 quote = '''
+The
 river test claims no same-sequence continuation.'''
 satisfied_by = ["PHASE-01/EX-7"]
 how = "EX-7 river overflow test."
@@ -4324,3 +4342,35 @@ successor = ""
 [[proof]]
 criterion = "PHASE-03/VT-6"
 proves = ["PHASE-03/EX-7"]
+
+# ---- added at plan review (RV-293 F-3)
+
+[[commitment]]
+id = "C-300"
+kind = "implicit"
+source = { section = "sec-4", heading = "Every handler in src/, classed" }
+quote = '''
+| `session/main.lisp:12` `call-reporting-failure` | SERIOUS, prints text | containment (startup) | replaced by CALL-CONTAINED; same contract: values, or NIL after a report |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 replaces call-reporting-failure with CALL-CONTAINED with its contract and states the init-file report goes through the sink."
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "entails: a failing init file now logs one :contained entry through the session sink; stderr text from condition-report"
+[[variance]]
+commitment = "C-262"
+class = "realisation"
+change = "read-only slots are exempt from the coverage test and named by no declaration; they cannot change, so nothing needs restoring. Slots sec-3 covers only by a tag's wording are classified by name in PHASE-03/EX-1 (anchor check 2026-12-23)."
+basis = "plan-stage anchor check, 2026-12-23"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-273"
+class = "realisation"
+change = "measured during PHASE-03 (EX-8) rather than before execution: the cost needs the scope implemented"
+basis = "RV-293 F-2"
+phase = "plan"
+retires = false
+successor = ""

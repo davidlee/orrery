@@ -8,9 +8,258 @@ title = "SL-051 plan review: commitments"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "commitments"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Commitments pass over SL-051's plan.
+Read: design.md (sec-1..12, run dr-01a2a251 rev 63), commitment-ledger.toml (299 rows, 29 proofs, 1 variance) and plan.toml/plan.md (PHASE-01..06).
+Mechanical checks:
+- every quote is a verbatim substring of its section;
+- every satisfied_by, gated_by and proof criterion exists;
+- every non-deferred row is satisfied;
+- every satisfying exit is proved, and every VT/VA proves something;
+- the only exits that meet no commitment are the six gate exits (policy).
+Read by hand: each row's criterion wording against the full design sentence, and verdicts and proportionality.
+Spot checks in the source: the read-only slots (claims, context, window), the call-in-wm and post-to-manage paths, load-init-file's order after START, clicks replaced whole.
+No blocker. No criterion contradicts the design.
+Variance C-33 judged realisation, entailed by C-24.
+Findings: F-1..F-5 minor, F-6 nit.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-051"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "Line-truncated quotes: C-175 is 'An empty'; others drop the clause the criterion must match"
+detail = """
+Commitments: C-17, C-37, C-63, C-83, C-84, C-85, C-126, C-131, C-134, C-166, C-174, C-175, C-181, C-231, C-232, C-240, C-243 (sec-1..sec-10).
+
+Every quote is a verbatim substring of design.md (checked mechanically), but these were cut at a line wrap, not at a sentence end. Each one ends or starts mid-sentence, and some lose the clause a criterion must match. Examples:
+- C-175: the whole quote is "An empty". The commitment, "An empty plan because a cell has no area stays normal" (sec-7), is not in the row at all. It appears only in PHASE-06/EX-1's wording.
+- C-126 stops at "writes one stderr" (drops "line"). C-131 stops at "with the step" (drops "label"). C-240 stops at "made before the" (drops "rollback"). C-83 stops at "from a looping" (drops "command"). C-17 stops at "the list being" (drops "run.").
+- C-37 starts at "cross-thread caller is released", which drops "A waiting". C-134 starts at "hook," and drops "The skip-event". C-84 and C-85 split one sentence across two rows.
+- C-166 drops "and sends op_end at once", which PHASE-05/EX-1 claims.
+
+I checked each satisfying criterion's wording against the full design sentence, and none is wrong: EX-2 says "one stderr line", EX-3 says "with the step label", and EX-7 says "before the rollback". The defect is in the ledger. A later reader, or the audit, comparing criterion to quote cannot do it from these rows, which is the check the ledger exists for.
+
+Smallest correction: no phase has started, so treat this as an extraction fix, not a variance. Extend each listed quote to its full sentence or sentences, and merge C-174 with C-175 and C-84 with C-85, or give each its own whole sentence.
+"""
+disposition = "fix-now"
+response = """
+Accepted on evidence: 29 quotes start or end mid-sentence (C-175 is "An empty"). No phase has started, so the quotes are extended in place to whole sentences, swept over every row; rows that become identical are merged with a realisation variance naming the kept id.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted on evidence: 29 quotes start or end mid-sentence (C-175 is "An empty"). No phase has started, so the quotes are extended in place to whole sentences, swept over every row; rows that become identical are merged with a realisation variance naming the kept id.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "Plan-time acts (C-182 caller audit, C-273 cost) moved to execution with no variance; the audit lands in the last phase"
+detail = """
+Commitments:
+- C-182 (sec-7): "The plan audits every other caller of FRESH-PLAN and DISPLAY-PLAN (RV-289 F-5)."
+- C-273 (sec-10): "The plan records the measured cost of one unit's image and of a rollback, at typical and at large context and window counts (DEC-443 item 7, ...)."
+
+Plan criteria: PHASE-06/EX-3 ("Every caller of FRESH-PLAN and DISPLAY-PLAN not named in sec-7 is listed in the slice notes ...; any caller outside all three is a /consult") and PHASE-03/EX-8 (cost recorded in the slice notes).
+
+What is wrong: the design assigns both acts to the plan. The harvest's Open section (notes.md) lists them as "Plan-stage notes". The plan moves both into execution but records no variance, and both rows read "proportionate".
+
+The audit is the one that matters. RV-289 F-5 asked for it so that removing EVALUATE-CELL's handler is known to be safe for every caller. Placed in PHASE-06/EX-3, the last phase, a caller that runs outside a unit, a manage step and the two loops would surface only after five phases are built. That turns a planning input into a late /consult. The audit is a grep and a read of each call site.
+
+Smallest correction:
+- Do the caller audit now. Record it in notes.md, one line per caller with its class, and have PHASE-06/EX-3 re-check it against the tree at the phase.
+- For the cost, add a realisation variance on C-273: it can be measured only once wm-image exists, so PHASE-03 is the earliest point. Basis: the plan.
+"""
+disposition = "fix-now"
+response = """
+Accepted. The caller audit is done at plan time: notes.md section "Plan-time audit: callers of FRESH-PLAN and DISPLAY-PLAN" (every caller of the two functions is reached only from command or query code, so inside a unit; the plan query now answers failed instead of an empty plan). PHASE-06/EX-3 now re-runs the grep on its tree and confirms it. The cost cannot be measured before the scope exists: a realisation variance records that it is measured in PHASE-03 (EX-8).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The caller audit is done at plan time: notes.md section "Plan-time audit: callers of FRESH-PLAN and DISPLAY-PLAN" (every caller of the two functions is reached only from command or query code, so inside a unit; the plan query now answers failed instead of an empty plan). PHASE-06/EX-3 now re-runs the grep on its tree and confirms it. The cost cannot be measured before the scope exists: a realisation variance records that it is measured in PHASE-03 (EX-8).
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Unclaimed: a failing init file now logs a :contained entry (harvest plan-stage note); no row or criterion"
+detail = """
+Unclaimed implicit commitment. The harvest's Open section lists, among the plan-stage notes: "init-file load now reports :contained (IMP-179 area, sec-4)". No ledger row or criterion takes it up.
+
+Design source, sec-4: "| session/main.lisp:12 call-reporting-failure | SERIOUS, prints text | containment (startup) | replaced by CALL-CONTAINED; same contract: values, or NIL after a report |". sec-5 adds: "The session's sink logs an entry in *error-log* and writes one stderr line."
+
+Evidence, src/session/main.lisp:
+- MAIN calls start-restored before load-init-file, so the session's sink is set when the init file loads on the main thread.
+- After PHASE-01, a failing init file therefore adds a :contained entry to *error-log*, which skipped-errors shows.
+- Its stderr text changes from "orrery: <path> failed: <condition>" to the sink's line.
+- The docstrings of load-init-file, start-slynk and call-reporting-failure promise a report on *ERROR-OUTPUT*.
+
+The design accepts this ("same contract"), so it is not a violation. But it is a user-visible behaviour change in the IMP-179 area. PHASE-01/EX-5 says only "call-reporting-failure is replaced by CALL-CONTAINED with its contract", and no VT exercises any of the three callers.
+
+Smallest correction:
+- Add one implicit row quoting the sec-4 call-reporting-failure row.
+- Add one clause to PHASE-01/EX-5: a failing init file is reported once through the sink as :contained, labelled with its path; NIL is answered, so record-init-file-load is not posted; the callers' docstrings say where the report goes.
+- Optionally add one expects line to PHASE-01/VT-2. No new machinery is needed.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-01/EX-5 now says a failing init file logs one :contained entry through the session sink, with its stderr line from condition-report; a new implicit ledger row quotes sec-4's call-reporting-failure row and cites it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-01/EX-5 now says a failing init file logs one :contained entry through the session sink, with its stderr line from condition-report; a new implicit ledger row quotes sec-4's call-reporting-failure row and cites it.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "PHASE-05 oracle rows name no dispatch boundary, so VT-4's control is undefined; four boundaries rest on a read"
+detail = """
+Commitments C-06, C-08, C-10, C-12 (sec-1's boundary table: post-to-manage, act-on-presses, settle-adopted-claims, activation-work) and C-245 (the oracle's command rows).
+
+Plan:
+- PHASE-05/EX-3 lists the five oracle commands and their readers.
+- PHASE-05/VT-4: "The command oracle rows of EX-3, each with its positive control, red first against a tree with that boundary's CALL-UNIT removed."
+
+What is wrong:
+- Neither EX-3 nor VT-4 says which boundary dispatches each command row. So "that boundary's CALL-UNIT" is undefined for detach-from-context, the container move and the context switch. Only the keymap and style edits are tied to a boundary (CALL-IN-WM).
+- Of the seven boundaries, behavioural proof exists only for press-work (VT-1), cross-thread call-in-wm (VT-2) and drag-finish (VT-3).
+- post-to-manage, the bar press, the claim callback and workspace activation rest on PHASE-05/VA-1, a read.
+- The ledger marks all of C-06..C-12 proportionate.
+
+Smallest correction:
+- In EX-3 and VT-4, name each command row's dispatch so that the red-first control is defined. For example: the context switch through activation-work, detach-from-context through post-to-manage, and the container move through a key press.
+- This puts two more boundaries under a behavioural test at no extra row count.
+- Leave the bar press and the claim callback at VA-1, and say so in the ledger: their rollback adds nothing beyond CALL-UNIT. The E6 point in C-08 is carried by the coverage test's classification. I do not ask for new rows.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EX-3 names each row's boundary: detach-from-context through a real key binding (press-work's target unit), SL-018's container move through a post-to-manage item, a context switch through a bar's workspace activation, the keymap and style edits through CALL-IN-WM. VT-4's control removes that named boundary's CALL-UNIT. The bar press and claim callback stay checked by reading (VA-1).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EX-3 names each row's boundary: detach-from-context through a real key binding (press-work's target unit), SL-018's container move through a post-to-manage item, a context switch through a bar's workspace activation, the keymap and style edits through CALL-IN-WM. VT-4's control removes that named boundary's CALL-UNIT. The bar press and claim callback stay checked by reading (VA-1).
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "C-41 (owned values immutable or replaced whole) is load-bearing and unchecked; verdict should be weak"
+detail = """
+Commitment C-41 (sec-3): "Every owned value is an immutable value or a list replaced whole, so its image is one pointer."
+
+Ledger: satisfied_by PHASE-03/EX-1, how "immutability of values is a property of those slots, checked by VT-2's behaviour readers", verdict proportionate.
+
+What is wrong:
+- This is the invariant that makes a pointer-copy image a correct restore. A unit that mutates an owned value in place (a push onto a shared structure, a setf of a struct field, a gethash write) would leave the image pointing at the mutated object, and the rollback would silently restore nothing.
+- PHASE-03/EX-1 fixes which slots are owned, not what their values are.
+- PHASE-03/VT-2 exercises four slot classes: a cell's tree, a seat's focus history, the context list and a window's attributes. It cannot show that the other owned slots hold immutable values, for example the seat's keymap, gesture and clicks, the context's style-changes and extension-record, and the WM's overlays and copied-windows.
+- PHASE-03/VA-1 checks only that the sets match the tables.
+- The verdict is weak, not proportionate.
+
+A spot check found clicks replaced whole (src/model/gesture.lisp make-clicks). So the design is probably right today. The gap is that nothing checks it.
+
+Smallest correction: one clause in PHASE-03/VA-1. For each owned slot, read its writers and confirm that the value is replaced whole and never mutated in place (no push, delete, nconc, setf of a sub-place or setf gethash on the value). Record any exception as a /consult. Do not ask for a runtime check.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/VA-1 now reads every writer of every owned slot and checks that it replaces the value whole; C-41 cites PHASE-03/EX-1 with that proof.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/VA-1 now reads every writer of every owned slot and checks that it replaces the value whole; C-41 cites PHASE-03/EX-1 with that proof.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "nit"
+title = "Ledger nits: C-141 misses PHASE-04/EX-1; C-82 weak against an exit with no rollback; variance omits C-262; EX-3 fault positions excessive"
+detail = """
+Four small items, bundled.
+
+1. C-141 (sec-5, KIND ":effect (a commit action that failed after commit)") is satisfied only by PHASE-01/EX-4, which explicitly reserves :effect for PHASE-04. PHASE-04/EX-1 is where an entry of kind :effect is first made. Add PHASE-04/EX-1 to C-141's satisfied_by.
+
+2. C-82 (sec-4, "Rollback releases the failed unit's work, which gives a storage condition its best chance of recovery") is marked weak and satisfied by PHASE-01/EX-6. PHASE-01 has no rollback, so that exit cannot evidence it. It is rationale, not a checkable commitment. Mark it deferred with a no-work note, as C-84/C-85 are, rather than weak against an exit that cannot meet it.
+
+3. The one variance (C-33, read-only slots exempt from the coverage test). I judge it realisation, not intent:
+   - C-24 already says "the macro never names a read-only slot", so a coverage test without the exemption would contradict C-24.
+   - Every slot listed as read-only is a defstruct :read-only slot (src/wm/claims.lisp:13-18, src/wm/context.lisp:35,44,45, src/wm/wm.lisp:8).
+   - The one that refers to a mutable record, context cell, is imaged through "each context and its cell".
+   But C-262 (row 17, "every slot of every participating type is owned or excluded with a reason") carries the same wording as C-33, and the variance does not name it. Add C-262 to the variance's change text, or append a second realisation variance on C-262 with the same basis.
+
+4. Proportionality, the other way. PHASE-05/EX-3 asks for "each fault before and after each of the command's writes" for five commands, each trial with its own positive control and edits-before-the-fault observation. sec-10 does not ask for every write position. One fault after the command's last write (the most edits to undo) and one between its first two writes would falsify the decision. Every-write enumeration adds test mass without a new failure class. Consider cutting it to those two positions per row.
+"""
+disposition = "fix-now"
+response = """
+Items 1-3 accepted: C-141 also cites PHASE-04/EX-1; C-82 is deferred as rationale evidenced by PHASE-01/VT-4; the coverage-check variance is added for C-262. Item 4 declined on evidence: the slice scope's verification intent (slice-051.md:116) says the fault is placed "before and after each of its writes", and DEC-450 keeps before-step and after-step injection. The command rows write two or three times each, so the cost is small; PHASE-05/EX-3 keeps the slice's wording.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Items 1-3 accepted: C-141 also cites PHASE-04/EX-1; C-82 is deferred as rationale evidenced by PHASE-01/VT-4; the coverage-check variance is added for C-262. Item 4 declined on evidence: the slice scope's verification intent (slice-051.md:116) says the fault is placed "before and after each of its writes", and DEC-450 keeps before-step and after-step injection. The command rows write two or three times each, so the cost is small; PHASE-05/EX-3 keeps the slice's wording.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

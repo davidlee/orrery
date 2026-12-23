@@ -36,3 +36,23 @@ what a design review cannot settle: the interrupt masking around the commit
 (sec-2), the cost of reading the image per unit (DEC-443 item 7), and the
 slot coverage check (sec-3). Those belong to the plan's criteria and the
 audit.
+
+## Plan-time audit: callers of FRESH-PLAN and DISPLAY-PLAN
+Design sec-7 asks the plan to audit the callers it does not name (RV-289
+F-5; RV-293 F-2). Grep of src/ on 2026-12-23, with each caller's caller:
+
+- `src/wm/drag.lisp:210,216` install-drag: named in sec-7 (inside a unit,
+  or a bar press's unit).
+- `src/wm/membership.lisp:193` lift-box, `:372` leaving-box: named. Reached
+  from toggle-floating-in-context, float-from-embed, move-window-to-context
+  and tiers.lisp's sendable-box/check-sendable; those are reached only from
+  commands (toggle-selection-floating, transfer-window, send-to-overlay,
+  send-selection-to-pad). Inside a unit.
+- `src/commands/commands.lisp:807` neighbour-on (from the focus and group
+  commands), `:922` reach (a command): inside a unit.
+- `src/commands/queries.lisp:327` the `plan` query: runs through the
+  socket's call-in-wm, so inside a unit. Behaviour change: a query whose
+  evaluation fails now answers `failed` instead of an empty plan.
+
+No caller sits outside a unit, a manage step or the two fallback loops.
+PHASE-06/EX-3 re-runs this grep on its tree and confirms it still holds.
