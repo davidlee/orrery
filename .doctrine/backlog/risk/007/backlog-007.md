@@ -46,3 +46,27 @@ commands, and decide whether queries still answer.
 The user's umbriel config allows media, volume and brightness keys under a
 lock (`allow_when_locked`). IMP-070 adds them to the default keymap; the
 allow-list should admit them by default.
+
+## Landed (2026-12-23): binds marked :locked
+
+Commit a48de957 ("Binds stay live under a session lock only when marked :locked").
+
+- Syntax: a `bind-keys` or `defkeymap` row may end with `:locked t`; `bind`
+  takes `:locked`. Off by default. A rebind keeps the mark unless it gives one,
+  as with headings. The keymap entry is (KEY TARGET HEADING LOCKED).
+- `keymap-while-locked` (`src/model/keymap.lisp`) cuts a keymap to its marked
+  binds. `live-keymap` (`src/wm/bindings.lisp`) applies it while
+  `wm-river-locked-p` holds, river's word as the event arrives.
+- Reconcile binds only the live keymap's triggers, so an unmarked key is
+  unbound under a lock and reaches the lock screen. The press path looks up in
+  the same keymap, so a press already in flight runs nothing unmarked.
+- A lock returns every seat to root (`record-session-lock`'s posted message),
+  so a mode's keys, and its eating, end with the lock.
+- The shipped Media rows (volume, mute, playback, brightness) are marked.
+- Tests: `t/keymap.lisp`, `t/seat.lisp`, `t/session.lisp`, `t/drag-session.lisp`
+  (lock leaves modes). Unit 30073 checks and integration 206 tests green; lint 0.
+
+Left:
+- The control socket: split to RSK-015 (user, 2026-12-23: later).
+- Verify under a nested river with a locker (VH: by the user): Super+Return
+  does nothing, a volume key works, typing reaches the locker.
