@@ -188,4 +188,32 @@ enters a unit.
   keyed by checkout path, so gates in both workspaces don't collide).
 - **Halt:** after PHASE-06's implementation; no audit.
 
+### PHASE-01 result (2026-12-24)
+
+- Commits f67dc4b11..e0bcde5a7 (five). Gate green (30225 checks, lint 0);
+  `just integration` green twice (215 tests, 1598 checks).
+- VA-1/VA-3 read by an independent Opus reviewer; its must-fix findings
+  (sink set through symbol-value, a vacuous no-warning check, a "once" test
+  with remove-duplicates, a query test that could not tell stored from
+  re-rendered) fixed in e0bcde5a7.
+- Residuals for audit: a runaway custom :report rendered during an outer
+  stack-exhaustion unwind kills SBCL (test split, runaway case under the
+  recording sink); the skip hook renders before any unwind; `*print-circle*`
+  makes a custom :report run twice per render (two-pass printing).
+- For PHASE-02: shared sink fixtures live in t/fixtures/requests.lisp
+  (`contained-reports`, `reported-text`, `contained-in`, `failing-sink`,
+  `skipped-errors`/`contained-errors`); `run-contained` takes a WHAT label;
+  an item can no longer unwind MANAGE through a serious condition, use
+  `unwinding-item` (t/fixtures/publish.lisp).
+
 ## Autonomy log
+- PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided
+- PHASE-01 · signalling-warnings adversary swap moved from T3 to T4/T5, per producer · swapping before any producer reports to the sink would make those tests vacuous · decided
+- PHASE-01 · no unit test that START sets and teardown resets the global sink; `just integration` is its check · needs the headless session · decided
+- PHASE-01 · claim predicate moved to call-contained in T5 (forced by deleting call-guarded); T7 makes it judging (ERROR only) · keeps the gate green between tasks · decided
+- PHASE-01 · `the-cleanup-survives-a-deep-report` now uses the recording sink: per the T5 worker, rendering a runaway custom :report in publish cleanup during a step's own stack-exhaustion unwind (guard page still down) kills SBCL. A consequence of DEC-444's amendment (custom :report is trusted, rendered by the sink), not a choice; the negative control no longer exercises rendering in that state · forced design drift, for audit; human to decide whether the sink should render type-only during an outer unwind · deferred
+- PHASE-01 · `record-init-file-load` keeps its current post; the plain internal post C-222 names arrives with POST-TO-MANAGE's at-commit split (later phase) · no plain post exists yet to use · deferred
+- PHASE-01 · RUN-CONTAINED takes a WHAT label; leave-for-stop contains its two steps by name · the report named a printed closure (`#<FUNCTION (LAMBDA () :IN CANCEL-EATING)>`), seen in the integration log · decided
+- PHASE-01 · press-work builds its "<key> is bound to <target>" label on every press, unbounded, outside containment (Opus review F-6) · PHASE-05 rewrites this site as a CALL-UNIT; fix the label there · deferred
+- PHASE-01 · the skip hook renders condition-report inside the debugger hook, before any unwind (review F-5); sec-4 keeps the hook "unchanged in shape"; condition-report's docstring narrowed to say so · for audit · deferred
+- PHASE-01 · `the-cleanup-survives-a-deep-report` split per review: the deep-list case under the default sink (bounded render survives the outer stack-exhaustion unwind), the runaway :report under the recording sink as a named residual · keeps the control where it can hold · decided

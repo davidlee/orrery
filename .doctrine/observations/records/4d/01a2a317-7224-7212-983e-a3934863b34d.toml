@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a317-7224-7212-983e-a3934863b34d"
+recorded_at = "2026-12-23T13:29:12.484736059Z"
+kind = "friction"
+summary = "orchestrator brief told a read-only reviewer to run 'doctrine slice plan SL-051' to read criteria"
+detail = "slice plan is a create verb; it refused only because plan.toml existed. Readers should use 'doctrine show SL-051' or plan.toml. SL-051 PHASE-01."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
