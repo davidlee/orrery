@@ -128,5 +128,44 @@ design-level: the 25 ms callback budget and the 1 MiB output cap at file scale
 - **Ids:** before minting any doctrine id here, check the kind's max id
   across `heads(all())` (memory: ids collide across jj workspaces).
 
+## PHASE-01 scale check (EX-5, VA-1 part 1; 2026-12-23, headless)
+
+Private headless noctalia session (memory `mem.pattern.noctalia.private-headless-session`),
+code at change `rrprmlvs`; instrumentation only in a gitignored copy
+(`.doctrine/state/slice/050/scale/`, log `noctalia.log`), so the repo's `pick.luau`
+never carried it (VA-2). Timer `os.clock()` (thread CPU, as the host charges).
+Source: this workspace's files with hidden, 3,909 rows, 578,232 bytes.
+
+A callback over 25 ms is aborted before it can log, so totals over budget are
+sums of the same work split into chained host callbacks (throwaway).
+
+| measure | samples | ms (min / median / max) | verdict |
+|---|---|---|---|
+| reply on open (`Rows.reply`: decode 4.4 + items 39.0; rest 1.6) | 34 | about 38 / 45 / 47 | **over** |
+| reply after reload (query `pickluau`, selection row 4: reply 43.6, compare 1.7, rank to find id 19.2, render 19.1) | 6 | about 83 summed (about 64 ranking once) | **over** |
+| query, narrow `pickluau` (real `onChange`, direct) | 10 | 18.2 / 18.9 / 19.2 | within, tight |
+| query, broad `e` (score 17.2 + sort 22.0 + build 1.8 + rows 1.4) | 6 | about 40 / 42 / 44 | **over** |
+
+- The direct open callback on 3,909 rows aborted ("exceeded its CPU budget");
+  the log holds 14 such errors and two "plugin panel disabled after repeated
+  timeouts". Broad keystrokes aborted: `p` (997 matches) about half the time, `e` always.
+- Item building is linear, about 10 ms per 1,000 rows: the open callback took
+  7.5, 14.0 and 24.9 ms at 500, 1,000 and 2,000 rows.
+- 1 MiB: a 1,039,781-byte source (400 rows) listed 400 rows (10.9 ms); a
+  1,099,782-byte one showed `…/mib-over: output cut at 1048576 bytes` and no rows
+  (log and `over.png`). Within limits as designed.
+
+**Verdict: over budget (EX-5).** The phase stops; the design reopens with the
+user (/consult) with sec-4's candidates. Measured costs to weigh them: item
+building (~39 ms at 3,900 rows) is the largest single cost, then the sort on a
+broad query (~22 ms), then the fuzzy-score loop (~17 ms). A source capping its
+own rows bounds all three; leaner rows cut only part of item building; narrowing
+the ranking does not touch open or reload. VA-1 part 2 (user session) deferred.
+
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; items or `nil, problem` · clarifies sec-3's two-argument contract, keeps it · decided (flag for audit)
+- PHASE-01 · rows kind Enter runs ACTION with the raw row id (kind `commands`), not `@id` via `act` · EX-4 allows Enter to do nothing, but the inherited default would have passed `@id`, contradicting sec-3 · decided
+- PHASE-01 · scale instrumentation lived only in a gitignored copy of `contrib/noctalia` · keeps VA-2 true without removing code · decided
+- PHASE-01 · VA-1 part 2 (user session) not run · user ruling: deferred to the morning · deferred
+- PHASE-01 · scale check over budget on open, reload and broad query · EX-5 stop rule; no design adaptation · escalated
