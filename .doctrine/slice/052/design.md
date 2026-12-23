@@ -11,10 +11,12 @@ attributes in the same call:
        :attributes '(("project" . "acme")))
 ```
 
-The window gets its attributes before it is placed. A window rule could read
-them at placement, though this slice adds no rules. The window goes where any
-new window goes: into the context that was current when the spawn ran, with
-the usual focus rule. Later, a command or a script names the window by
+When orrery recognises the window as the spawn's, it writes the attributes
+before it places the window. A window rule could read them at placement,
+though this slice adds no rules. A recognised window goes to the context that
+was current when the spawn ran, and takes focus only if that context is still
+current. A window orrery does not recognise in time is placed as any new
+window is, untagged. Later, a command or a script names the window by
 attribute, not by a title guess or an id it never learned:
 
 ```
@@ -76,12 +78,16 @@ Six pieces change:
    carries a box. It can carry attributes and a token, and it can hold new
    windows hidden until the token arrives.
 4. **Recognition** (DEC-451). At adoption, the claim tests a window with the
-   caller's `:match` predicate or, failing that, with pid descent. A window
-   that fails is held, as an orphan, until its token arrives or
-   `*activation-wait*` (0.5 s) passes.
+   caller's `:match` predicate if one was given, and otherwise with pid
+   descent. A window that fails the test is held, as an orphan, while a
+   token claim it could belong to is pending: one whose token river can
+   still accept and whose app-id hint, if any, the window satisfies. The hold
+   ends when the token arrives or `*activation-wait*` (0.5 s) passes. On
+   stock river there are no tokens, so nothing is held.
 5. **`spawn` takes keywords** (DEC-455): `attributes`, `match`, `app-id`,
-   `lifetime`. With any of them, it runs on the WM thread and claims the
-   window before it launches.
+   `lifetime`. With any of them, it runs in one call on the WM thread: it
+   registers the token and flushes before the launch, then installs the
+   claim, which knows the launched pid, before any window can be adopted.
 6. **A window argument accepts `KEY=VALUE`** (DEC-456). It names the one
    window whose attribute matches, or it is refused.
 

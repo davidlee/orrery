@@ -8,9 +8,41 @@ title = "SL-052 design: early critical feedback during drafting"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "advisor"
 responder = "designer"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "Validated claim attributes can still be refused on a held window"
+detail = "sec-01 design.md:122 asserts claim-time validation makes adoption unable to refuse attributes. DEC-453 deliberately makes a held window an adopted, unplaced orphan; attachable-p (src/wm/context.lisp:180-187) admits it, window-by-id (src/wm/wm.lisp:520-524) resolves it, and set-window-attributes can modify its record between hold and token release. E.g. an extension writes 32 distinct valid keys to a held window, then its matched claim brings one more distinct valid key. Both writes are individually valid, but write-window-attributes (wm.lisp:83-88) refuses the merged record under DEC-172. The new claim can therefore be consumed/placed untagged or strand its held window if release retries a merge that cannot fit. Specify conflict behavior explicitly, preserving DEC-172's merge/bounds contract and a finite release path, with a test that modifies a held orphan before token release. If another command is intended to end the hold before editing attributes, that needs an explicit design rule too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "Overview reverses settled spawn ordering and makes matching fallback ambiguous"
+detail = "sec-01 design.md:78-84 states caller :match 'or, failing that, with pid descent' and claims the window before launch. DEC-451 selects :match in place of PID descent when supplied, and DEC-455 registers/flushed token before launch but installs the claim afterward (once the PID is known), within a single WM-thread call. Correct these two statements and qualify holding by existence of an eligible live token claim (no hold on stock river, after expiry, or with no applicable app-id hint). The user impact at 14-17 should similarly distinguish successful recognition from ordinary untagged placement on deadline release."
+disposition = "fix-now"
+response = "Fixed in sec-01 at run revision 30 (materialised at 31). Item 4 now says :match is used if given, and pid descent otherwise. A hold now needs a pending token claim it could belong to: river can still accept its token, and the window satisfies the app-id hint, if there is one. On stock river nothing is held. Item 5 now says the token is registered and flushed before launch, and the claim, with its pid, is installed after launch in the same WM-thread call, before any adoption. User impact now separates a recognised window (tagged, placed in the spawn's context) from an unrecognised one (placed normally, untagged). The DEC-172 governance row waits on F-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in sec-01 at run revision 30 (materialised at 31). Item 4 now says :match is used if given, and pid descent otherwise. A hold now needs a pending token claim it could belong to: river can still accept its token, and the window satisfies the app-id hint, if there is one. On stock river nothing is held. Item 5 now says the token is registered and flushed before launch, and the claim, with its pid, is installed after launch in the same WM-thread call, before any adoption. User impact now separates a recognised window (tagged, placed in the spawn's context) from an unrecognised one (placed normally, untagged). The DEC-172 governance row waits on F-1."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
