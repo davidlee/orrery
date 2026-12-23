@@ -16,8 +16,10 @@ guess or an id it never learned:
 orrery focus-window 'zmx=notes'
 ```
 
-The window is placed as any new window is, unless the spawn asks for a
-placement (as a pad's launch does).
+A recognised window goes to the context that was current when the spawn ran,
+and takes focus only if that context is still current. A window orrery does
+not recognise in time is placed as any new window is, untagged. `spawn` takes
+no placement keywords; a pad's launch keeps its own placement.
 
 ## Context
 
@@ -76,8 +78,8 @@ DEC-458; ASM-007):
    its minimise request until placed (DEC-336), and the restart snapshot
    records it as held. Pads unchanged in behaviour.
 4. **Recognition** (DEC-451): `:match` or pid descent at adoption; else
-   hold for the token up to `*activation-wait*` (0.5 s); a claim's token
-   counts only until the earlier of its deadline and the token TTL; token
+   hold for the token up to `*activation-wait*` (0.5 s); a hold waits
+   no longer than the earlier of the claim's deadline and the token TTL; token
    match goes to the spawn's context, deadline release is normal adoption.
 5. **`spawn` takes keywords** (DEC-455): `(spawn command &key attributes
    match app-id (lifetime 10))`; with any, all on the WM thread via

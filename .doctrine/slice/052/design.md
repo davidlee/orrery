@@ -102,7 +102,7 @@ token and no hold.
 - `spawn`'s keywords.
 - The attribute designator and `windows-with-attribute`.
 - Migrating `config/projects.lisp:329`, which finds a zmx window with `jq`
-  over titles, to the designator.
+  over titles, to finding it by attribute with `windows-with-attribute`.
 
 ### Out of scope
 
@@ -590,7 +590,8 @@ waiting past every claim's effective end buys nothing (DEC-458). One claim
 ending early does not cut short a hold another claim still justifies. A claim
 made after the hold started does not extend the deadline. It can still take
 the window by activation before the deadline. With the default 0.5 s wait,
-10 s lifetime and 30 s token lifetime, the wait always decides.
+10 s lifetime and 30 s token lifetime, the wait decides for any window that
+arrives at least 0.5 s before its holding claims end.
 
 A window is **pending a hold** when it has an entry in the hold list, is
 open, and is in no context. `pending-hold-p` is the one test for it. An entry
@@ -616,6 +617,10 @@ the WM's `activations` list. River follows the event with a manage sequence.
 An activation is decided in the first manage sequence that processes it,
 which is the acceptance cutoff. In that sequence, the claim sweep runs first.
 So a claim that expired before then is gone, and its token no longer counts.
+A claim's `token-expiry` bounds only how long a hold waits. An activation
+river forwarded carries a token river accepted, so the bind pass does not
+test `token-expiry`: a live claim binds it even when the sequence that
+processes it runs after the local expiry.
 Then, for a held window, an activation wins over the hold's deadline, so a
 token processed in the same sequence as the deadline still tags. A token
 processed after the sequence that released the window does not.
@@ -687,8 +692,8 @@ for each new, open window:
     elif holding claims:   decide to hold; deadline from the rule above
     else:                  place-in-context (current context, usual focus)
   greet-window
-  if decided to hold:      hold-window window deadline   ; after the greet
-  else:                    clear minimise-requested
+  held := decided to hold and hold-window window deadline   ; after the greet
+  unless held:             clear minimise-requested
   clear new mark
 finally: settle-adopted-claims
 ```
@@ -698,9 +703,11 @@ signals, the window stays new with no entry. The next sequence decides again
 from scratch, and a claim that now accepts it may take it. So a hold is never
 created twice, and a new window is never in the hold list.
 
-`hold-window` arms the wake first and adds the entry only if arming worked.
-If the timer cannot be made or scheduled, it reports a warning and the window
-is placed normally at once. No entry can exist without its wake.
+`hold-window` arms the wake first and adds the entry only if arming worked,
+and returns true when the window is held. If the timer cannot be made or
+scheduled, it reports a warning, places the window normally at once with
+`adoption-marks`, and returns NIL, so the loop clears the minimise flag as for
+any placed window. No entry can exist without its wake.
 
 `admit-claimed-window` serves both an adoption match and a token release:
 
@@ -832,7 +839,15 @@ order matters:
   current; a pad's claim still floats at its box;
 - attributes are on the window when placement runs;
 - `hold-outcome` over each input: closed, placed meanwhile, bound claim,
-  activation, deadline passed, no holding claim left, keep;
+  deadline passed, no holding claim left, keep;
+- the bind pass: an activation binds the first live claim whose token its
+  held window sent; every activation is dropped, matched or not; a window
+  attached or closed since its activation binds none; an activation recorded
+  before its claim's `token-expiry` and processed after it still binds while
+  the claim is live;
+- a hold whose timer cannot be armed: one warning, the window placed
+  normally at once, no hold entry, its minimise request honoured and the flag
+  cleared;
 - a held window is an orphan, hidden, proposed 0x0, and not focused;
 - isolation: two pending claims; a wrong or foreign token; a held window that
   closes; a claim whose context goes while it holds; a claim that expires
@@ -946,7 +961,9 @@ claim. And the pid is known before the claim's predicate can run.
    - `attributes`: `(checked-merge-attributes nil attributes)` reports no
      problem (DEC-172);
    - `match`: NIL or a function;
-   - `app-id`: NIL, a string, or a proper list of strings;
+   - `app-id`: NIL, a string, or a proper list of strings. It is normalised
+     here to NIL or a list, a string becoming a one-element list, so the
+     claim and its hold test see one representation;
    - `lifetime`: a positive real whose deadline, in internal time units,
      computes to an integer. The deadline arithmetic runs here, before
      launch: SBCL's positive infinity passes `plusp` but fails `round`, and
@@ -974,8 +991,8 @@ claim. And the pid is known before the claim's predicate can run.
    - predicate: `match`, else `(lambda (window) (descends-from-p (window-pid
      window) pid #'proc-parent))`, PID being the launched process's;
    - context: `(current-context wm)`; no box;
-   - `:attributes`, `:token`, `:token-expiry`, `:hold-app-ids app-id`,
-     `:lifetime`.
+   - `:attributes`, `:token`, `:token-expiry`, `:hold-app-ids` the
+     normalised app-id list, `:lifetime`.
 5. Return the process.
 
 The pid is `uiop:process-info-pid` of the launched process: `sh`, run by
@@ -1065,7 +1082,7 @@ parses as key `project`, operator `=`, value `acme`, and `a=b=c` as key `a`,
 value `b=c`.
 
 ```lisp
-(defparameter *attribute-operators* '(("=" . :equal))
+(defparameter *attribute-operators* '(("=" . string=))
   "The operators an attribute designator may use, longest first when more are
 added, and the test each names.")
 
@@ -1101,13 +1118,14 @@ passes (funcall TEST VALUE stored) for the stored string, or for one of the
 stored strings when it is an array.")
 ```
 
-The operator table maps `=` to `#'string=`, and the resolver passes that as
-TEST. The helper below passes its own TEST to the same function, so the
+The operator table maps each operator to the name of its test: `=` to
+`string=`. The parsed designator carries the operator string, and the resolver
+looks up its test in the table and passes it as TEST. The helper below passes its own TEST to the same function, so the
 string and array cases behave the same everywhere. The argument order is
 fixed: the value asked for first, the stored string second.
 
-One pure function decides every match, so a new operator adds one clause
-here and one table entry. Matching is case-sensitive, as attribute values
+One pure function decides every match, so a new operator adds one table
+entry naming its test, and no clause here. Matching is case-sensitive, as attribute values
 are.
 
 ### Resolving
@@ -1287,8 +1305,8 @@ unused token, single destroy of a used token.
 
 **Acceptance by the user (VH).** After promote: the three `emacs-mode`
 bindings (`Super+e d/f/g`) in the user's config spawn tagged Emacs frames that
-are then found by tag, and `go-to-zmx-session` uses the designator instead of
-`jq`.
+are then found by tag, and `go-to-zmx-session` finds its window by attribute
+(`windows-with-attribute`) instead of `jq`.
 
 ### Assumption to validate
 
