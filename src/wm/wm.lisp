@@ -814,10 +814,16 @@ each tier of the display at rest (TARGET-TIERS), propose each of its plan's
 windows' size and tell its client of the zoom it is now in, when that changed,
 recording it once sent. Last, propose 0 x 0 to each adopted window never sent a
 size, as one minimised or hidden since it arrived: river neither starts nor closes a window before.
-Every shown cell is replanned, an empty one too, so no stale plan is drawn."
+Every shown cell is replanned, an empty one too, so no stale plan is drawn: a cell
+whose evaluation fails, its inputs included, is reported and given the empty plan,
+and keeps its camera, the others still arranged."
   (let ((output (laid-out-output wm)))
     (dolist (cell (shown-cells wm))
-      (replan cell (shown-plan-inputs wm cell)))
+      (call-contained "arranging a cell"
+                      (lambda () (replan cell (shown-plan-inputs wm cell)))
+                      :on-failure (lambda (condition)
+                                    (declare (ignore condition))
+                                    (clear-plan cell))))
     ;; the target tiers: a client's size is its place at rest, never a frame's
     (dolist (tier (target-tiers wm))
       (let ((plan (tier-plan tier)))
@@ -1056,12 +1062,28 @@ they drew."
   (some (lambda (entry) (drawn-fold-motions (cdr entry)))
         (folded-cell-folds folded)))
 
+(defun redrawn-cell (wm cell target last-folds instant)
+  "A folded cell for CELL, evaluated again against TARGET under LAST-FOLDS, the folds
+last drawn in it, at INSTANT. A failing evaluation, its inputs included, is
+reported and answers an entry of the empty plan with no folds: never the older
+entry, whose plan CELL no longer shows."
+  (call-contained "evaluating a cell's folds"
+                  (lambda ()
+                    (multiple-value-bind (plan folds)
+                        (call-with-folds
+                         last-folds instant
+                         (lambda () (evaluate-cell (shown-plan-inputs wm cell))))
+                      (make-folded-cell :target target :folds folds :plan plan)))
+                  :on-failure (lambda (condition)
+                                (declare (ignore condition))
+                                (make-folded-cell :target target :plan (make-plan)))))
+
 (defun advance-folds (wm instant)
   "Replace WM's drawn folds with those of the render under way, each shown cell's
 following the folds last drawn in it, at INSTANT of the motion clock: the one
 writer of WM-DRAWN-FOLDS. A cell whose target plan is the one last drawn against,
 with no fold moving, keeps its entry; any other is evaluated again under its folds
-\(CALL-WITH-FOLDS). With the motion handoff closed nothing folds."
+\(REDRAWN-CELL). With the motion handoff closed nothing folds."
   (let ((possible-p (not (handoff-wait-closed (wm-motion-handoff wm) 0)))
         (last-drawn (wm-drawn-folds wm)))
     (setf (wm-drawn-folds wm)
@@ -1072,14 +1094,10 @@ with no fold moving, keeps its entry; any other is evaluated again under its fol
                               (if (and last (eq target (folded-cell-target last))
                                        (not (folded-cell-moving-p last)))
                                   last
-                                  (multiple-value-bind (plan folds)
-                                      (call-with-folds
-                                       (and last possible-p (folded-cell-folds last))
-                                       instant
-                                       (lambda ()
-                                         (evaluate-cell (shown-plan-inputs wm cell))))
-                                    (make-folded-cell :target target :folds folds
-                                                      :plan plan))))))))
+                                  (redrawn-cell wm cell target
+                                                (and last possible-p
+                                                     (folded-cell-folds last))
+                                                instant)))))))
 
 (defun advance-strips (wm instant)
   "Replace WM's drawn strips with those of the render under way, each following the

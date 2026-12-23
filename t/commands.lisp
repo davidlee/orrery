@@ -914,18 +914,19 @@ bound to INVOKING, in a WM with SEATS."
   (is-focus-after 'b (named-form :flat-row) 'b 'focus-right :area nil)
   (is-command-noop (named-form :flat-row) 'b 'group-right :area nil))
 
-(test focus-and-group-do-nothing-when-a-rule-fails
+(test focus-and-group-roll-back-when-a-rule-fails
   (with-rules ((root))
     (with-rule-functions ((root (lambda (children params rect active)
                                   (declare (ignore children params rect active))
                                   (error "orrery-test-rule-boom"))))
-      (let* ((form (list root nil 'a 'b))
-             (warnings (warnings-from
-                        (lambda ()
-                          (is-focus-after 'a form 'a 'focus-right)
-                          (is-command-noop form 'a 'group-right
-                                           :area *plan-area*)))))
-        (is (plusp (length warnings)) "the failing rule did not warn")))))
+      (dolist (command '(focus-right group-right))
+        (let* ((wm (command-wm (list root nil 'a 'b) 'a :area *plan-area*))
+               (before (cell-tree (presented-cell wm)))
+               (reports (run-command-in-unit wm command)))
+          (is (= 1 (length reports))
+              "~S: the failing rule was not reported once: ~S" command reports)
+          (is (eq before (cell-tree (presented-cell wm))) "~S edited the tree" command)
+          (is (eq 'a (primary-focus wm)) "~S moved the focus" command))))))
 
 ;;; cycle-root-rule and the target of cycle-rule
 
@@ -2507,12 +2508,12 @@ first."
 
 (test focus-other-layer-reaches-an-unsendable-float-while-the-plan-is-empty
   ;; the float's box is ten million times the area wide: its tile overflows 32
-  ;; bits, and the cell's plan is empty while it floats
+  ;; bits, and the cell's plan fails while it floats
   (let ((*style* (bare-float-style)))
     (destructuring-bind (a w) (adopted-windows :a :w)
       (let ((wm (floatable-wm (list a) :floating (list (list w '(0 0 10000000 1) '()))
                                        :focus (list w a))))
-        (is-true (warnings-from (lambda () (fresh-plan wm))) "fixture: the float is unsendable")
+        (is-true (error-text #'fresh-plan wm) "fixture: the float is unsendable")
         (is (eq a (primary-focus wm)) "fixture: the tile is focused")
         (is (null (command-warnings wm #'focus-other-layer)))
         (is (eq w (primary-focus wm)))))))

@@ -1565,7 +1565,7 @@ third, the tile being (250 150 500 300)."
             ((boom (lambda (&rest arguments)
                      (declare (ignore arguments))
                      (error "orrery-test-base-cell-boom"))))
-          (is-true (calls-named :warning (manage-after-posting wm))
+          (is-true (calls-named :contained (manage-after-posting wm))
                    "fixture: the base cell's evaluation did not fail")
           (press-and-release-sent wm seat *grab-point*)
           (is (equal (list pin pinned)

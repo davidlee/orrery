@@ -878,14 +878,11 @@ width height)."
 
 (test an-unsendable-float-is-tiled-by-focusing-it-and-toggling
   ;; the box is 10 million times the area wide: its tile overflows 32 bits, and
-  ;; the cell's plan is empty while it floats
+  ;; the cell's plan fails while it floats
   (let ((*style* (bare-float-style)))
     (destructuring-bind (w) (adopted-windows :w)
-      (let* ((wm (floatable-wm '() :floating (list (list w '(0 0 10000000 1) '()))))
-             (plan nil))
-        (is-true (warnings-from (lambda () (setf plan (fresh-plan wm))))
-                 "fixture: the float is unsendable")
-        (is (null (plan-windows plan)) "fixture: the plan is empty")
+      (let ((wm (floatable-wm '() :floating (list (list w '(0 0 10000000 1) '())))))
+        (is-true (error-text #'fresh-plan wm) "fixture: the float is unsendable")
         (is (null (primary-focus wm)) "fixture: no focus in the cell")
         (is (null (command-warnings wm #'focus-window w)))
         (run-command wm #'toggle-floating)

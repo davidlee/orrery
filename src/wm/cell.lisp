@@ -290,22 +290,22 @@ tile, and WINDOWS have left the tiles."
       (setf (cell-%hint cell) nil))))
 
 (defun evaluate-cell (inputs)
-  "The SHOWN-PLAN of INPUTS, a cell's PLAN-INPUTS. The empty plan without an area,
-or after warning when evaluation fails. Stores nothing."
+  "The SHOWN-PLAN of INPUTS, a cell's PLAN-INPUTS: the empty plan when they have
+no area, which is no failure. A failing evaluation signals. Stores nothing."
   (if (plan-inputs-area inputs)
-      (handler-case (shown-plan inputs)
-        (error (condition)
-          (warn "orrery: evaluating the layout failed: ~A" condition)
-          (make-plan)))
+      (shown-plan inputs)
       (make-plan)))
+
+(defun clear-plan (cell)
+  "Store the empty plan in CELL and return it; CELL keeps its camera."
+  (setf (cell-%plan cell) (make-plan)))
 
 (defun replan (cell inputs)
   "Store in CELL and return the plan EVALUATE-CELL makes of INPUTS, CELL's
 PLAN-INPUTS. The stored plan is emptied first, so a condition that escapes
-evaluation leaves it empty. Then, when the plan has a camera, it is stored in the
-cell: a failed evaluation answers the empty plan, whose camera is nil, so the cell
-keeps the camera it had."
-  (setf (cell-%plan cell) (make-plan))
+evaluation leaves it empty and the camera the cell had. Then, when the plan has
+a camera, it is stored in the cell."
+  (clear-plan cell)
   (let* ((plan (evaluate-cell inputs))
          (shown-camera (plan-camera plan)))
     (when shown-camera
@@ -315,7 +315,7 @@ keeps the camera it had."
 (defun expect-departure (cell windows)
   "Drop CELL's stale plan and clear its hint when the hint's target is among
 WINDOWS, which are about to leave its tiles."
-  (setf (cell-%plan cell) (make-plan))
+  (clear-plan cell)
   (clear-hint cell windows))
 
 (defun cell-remove-windows (cell windows)

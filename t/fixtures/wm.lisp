@@ -784,6 +784,15 @@ name WINDOWS-BY-NAME gave it."
   (let ((*wm* wm))
     (apply command arguments)))
 
+(defun run-command-in-unit (wm command &rest arguments)
+  "As RUN-COMMAND, inside the unit a key press runs a command in: a failure
+rolls the command back and is reported, not signalled. Return the reports of the
+failures stopped (CONTAINED-REPORTS)."
+  (nth-value 1 (contained-reports
+                (lambda ()
+                  (call-unit "a command"
+                             (lambda () (apply #'run-command wm command arguments)))))))
+
 (defun rename-current-context (wm)
   "Name WM's current context \"renamed\", as an edit a unit may make and a rollback
 undo; read it back with CONTEXT-NAMES."

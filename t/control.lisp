@@ -2034,9 +2034,9 @@ unnamed context."
         (is (equal '() items))
         (is (equal '() warnings))))))
 
-(test plan-serves-nothing-and-warns-when-evaluation-fails
-  ;; rejects: serving output/area items after evaluate-cell's empty plan, or
-  ;; swallowing the evaluation warning instead of putting it on the reply.
+(test plan-replies-failed-when-evaluation-fails
+  ;; rejects: serving output/area items after an empty plan, or answering a
+  ;; failed evaluation with anything but the call's failure.
   (with-zero-style
     (let* ((a (identified-window "a"))
            (wm (make-test-wm :minter (string-minter)
@@ -2047,13 +2047,10 @@ unnamed context."
           (('run-h (lambda (&rest arguments)
                      (declare (ignore arguments))
                      (error "orrery-test-rule-boom"))))
-        (multiple-value-bind (items warnings)
-            (served-items wm "plan")
-          (is (equal '() items))
-          (is (some (lambda (warning)
-                      (search "evaluating the layout failed" warning))
-                    warnings)
-              "the reply carried no evaluation warning: ~S" warnings))))))
+        (let ((reply (answered-reply wm "plan")))
+          (is (equal "failed" (gethash "err" reply)))
+          (is (search "orrery-test-rule-boom" (gethash "message" reply))
+              "the reply does not name the failure: ~S" reply))))))
 
 (test a-plan-line-ends-in-its-designator
   ;; rejects: omitting the designator from the output line, putting a value

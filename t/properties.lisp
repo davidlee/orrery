@@ -3260,12 +3260,9 @@ of its tree: membership, never the tree alone, so a pin reads as placed."
         (observation-memberships observation)))
 
 (defun harness-defect (requests)
-  "0. NIL, or the first recorded error, contained failure, or warning of a
-command that signalled inside the mailbox (a containment point reports it)."
-  (find-if (lambda (request)
-             (or (member (first request) '(:error :contained))
-                 (and (eq :warning (first request))
-                      (search " failed: " (second request)))))
+  "0. NIL, or the first recorded error or contained failure of a command that
+signalled inside the mailbox (a containment point reports it)."
+  (find-if (lambda (request) (member (first request) '(:error :contained)))
            requests))
 
 (defun orphan-defect (observation live step)
@@ -3448,8 +3445,8 @@ which needs what BEFORE drew."
 (defun keyboard-defect (observation)
   "12. 'The primary seat's keyboard is on a window its tier's plan shows, unless
 evaluating that tier failed': a keyboard window W in cell C is drawn by a tier
-whose cell is C. A failed evaluation warns 'evaluating the layout failed', which
-invariant 0 reports, and is not this check's to name."
+whose cell is C. A failed evaluation is a contained failure, which invariant 0
+reports, and is not this check's to name."
   (let ((window (observation-keyboard-window observation))
         (cell (observation-keyboard-cell observation)))
     (when (and window
@@ -3782,7 +3779,6 @@ blank, that satisfies every invariant, with OVERRIDES in place of its slots."
 (test the-harness-check-sees-an-error-and-a-failed-command
   (is (harness-defect '((:error "boom"))))
   (is (harness-defect '((:contained "a step" simple-error))))
-  (is (harness-defect '((:warning "orrery: #<FUNCTION> failed: nope"))))
   (is (null (harness-defect '((:warning "orrery: a refusal") (:show :p))))))
 
 (test invariant-9-sees-a-window-proposed-dimensions-twice

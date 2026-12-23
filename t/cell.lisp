@@ -434,19 +434,17 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
 
 (defun replanned-with (rule-function &key (area *replan-area*))
   "Replan, twice, a cell holding a stale plan and a one-rule tree over (a b)
-whose rule is RULE-FUNCTION, in AREA. Return the warnings of each replan, and
-the cell."
+whose rule is RULE-FUNCTION, in AREA. Return the text of the error each replan
+signals, or NIL, and the cell."
   (with-rules ((root))
     (let ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
                            :plan (stale-plan)
                            :minter (counting-minter))))
       (with-rule-functions ((root rule-function))
-        (flet ((replan-warnings ()
-                 (warnings-from
-                  (lambda ()
-                    (replan cell (cell-inputs cell area))))))
-          (let ((first (replan-warnings)))
-            (values first (replan-warnings) cell)))))))
+        (flet ((replan-error ()
+                 (error-text (lambda () (replan cell (cell-inputs cell area))))))
+          (let ((first (replan-error)))
+            (values first (replan-error) cell)))))))
 
 (test replan-stores-and-returns-the-plan-of-the-tree-in-the-area
   (let* ((cell (make-cell :tree (tree-of '(share-h () a b))
@@ -458,27 +456,24 @@ the cell."
     (is-plan '((a 0 0 50 50) (b 50 0 50 50)) plan)
     (is (eq style (plan-style plan)))))
 
-(test replan-with-a-failing-rule-warns-and-empties-the-plan
+(test replan-with-a-failing-rule-signals-and-leaves-the-plan-empty
   (multiple-value-bind (first second cell)
       (replanned-with (lambda (children params rect active)
                         (declare (ignore children params rect active))
                         (error "orrery-test-rule-boom")))
-    (is (= 1 (length first)) "expected one warning, got ~S" first)
-    (is (search "orrery-test-rule-boom" (first first))
-        "the warning does not name the condition: ~S" first)
-    (is (= 1 (length second))
-        "a second replan should warn again, got ~S" second)
+    (is (search "orrery-test-rule-boom" first)
+        "the replan did not signal the rule's condition: ~S" first)
+    (is (search "orrery-test-rule-boom" second)
+        "a second replan should signal again, got ~S" second)
     (is (null (plan-windows (cell-plan cell))))))
 
-(test replan-of-a-share-rule-with-no-axis-warns-and-empties-the-plan
-  ;; the rule signals; the evaluator contains it like any rule failure
+(test replan-of-a-share-rule-with-no-axis-signals-and-leaves-the-plan-empty
+  ;; the rule signals, as any rule failure does
   (with-rule-traits (('share-h :transparent-p t))
     (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan)
-                            :minter (counting-minter)))
-           (warnings (warnings-from
-                      (lambda ()
-                        (replan cell (cell-inputs cell *replan-area*))))))
-      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+                            :minter (counting-minter))))
+      (is-true (error-text (lambda () (replan cell (cell-inputs cell *replan-area*))))
+               "the share rule with no axis did not signal")
       (is (null (plan-windows (cell-plan cell)))))))
 
 (test replan-without-an-area-empties-the-plan-and-calls-no-rule
@@ -489,8 +484,8 @@ the cell."
                           (incf calls)
                           '())
                         :area nil)
-      (is (null first) "warned without an area: ~S" first)
-      (is (null second) "warned without an area: ~S" second)
+      (is (null first) "signalled without an area: ~S" first)
+      (is (null second) "signalled without an area: ~S" second)
       (is (null (plan-windows (cell-plan cell))))
       (is (zerop calls) "the rule ran ~D time~:P without an area" calls))))
 
@@ -535,30 +530,22 @@ the cell."
     (is (null warnings) "evaluate-cell without an area warned: ~S" warnings)
     (is (eq stale (cell-plan cell)))))
 
-(test evaluate-cell-with-a-failing-rule-warns-and-is-empty
+(test evaluate-cell-with-a-failing-rule-signals-and-stores-nothing
   (with-rules ((root))
     (let* ((stale (stale-plan))
-           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale :minter (counting-minter)))
-           (plan :unset))
+           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale :minter (counting-minter))))
       (with-rule-functions ((root (lambda (children params rect active)
                                     (declare (ignore children params rect active))
                                     (error "orrery-test-rule-boom"))))
-        (let ((warnings (warnings-from
-                         (lambda ()
-                           (setf plan (evaluate-cell (cell-inputs cell *replan-area*)))))))
-          (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
-          (is (search "orrery-test-rule-boom" (first warnings)))))
-      (is (plan-p plan))
-      (is (null (plan-windows plan)))
-      (is (null (plan-containers plan)))
+        (is (search "orrery-test-rule-boom"
+                    (error-text #'evaluate-cell (cell-inputs cell *replan-area*)))))
       (is (eq stale (cell-plan cell))))))
 
 ;; a reserve result that cannot be used fails like a rule's
-(test evaluate-cell-with-an-invalid-reserve-warns-and-is-empty
+(test evaluate-cell-with-an-invalid-reserve-signals-and-stores-nothing
   (with-rules ((root :reserve reserve) (reserve))
     (let* ((stale (stale-plan))
-           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale :minter (counting-minter)))
-           (plan :unset))
+           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale :minter (counting-minter))))
       (with-rule-functions ((reserve (lambda (params rect style)
                                        (declare (ignore params style))
                                        ;; a single value: no content
@@ -569,15 +556,8 @@ the cell."
                                               (declare (ignore child))
                                               (placement rect))
                                             children))))
-        (let ((warnings (warnings-from
-                         (lambda ()
-                           (setf plan (evaluate-cell (cell-inputs cell *replan-area*)))))))
-          (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
-          (is (search "ROOT" (first warnings))
-              "the warning does not name the rule: ~S" warnings)))
-      (is (plan-p plan))
-      (is (null (plan-windows plan)))
-      (is (null (plan-containers plan)))
+        (let ((text (error-text #'evaluate-cell (cell-inputs cell *replan-area*))))
+          (is (search "ROOT" text) "the condition does not name the rule: ~S" text)))
       (is (eq stale (cell-plan cell))))))
 
 ;;; plan-inputs and fresh-plan
@@ -739,15 +719,15 @@ of this file uses symbols: arranging records each window's informed zoom."
 
 ;;; A style that is not a style
 
-(test arrange-warns-and-stores-the-empty-plan-when-the-style-is-not-a-style
+(test arrange-reports-and-stores-the-empty-plan-when-the-style-is-not-a-style
   (let* ((wm (make-test-wm :tree '(master-stack () a b)
                            :plan (stale-plan)
                            :area '(0 0 800 600)))
          (not-a-style :not-a-style)
-         (warnings (let ((*style* not-a-style))
-                     (warnings-from (lambda () (arrange wm))))))
-    (is (= (length (shown-cells wm)) (length warnings))
-        "expected one warning per shown cell, got ~S" warnings)
+         (reports (let ((*style* not-a-style))
+                    (nth-value 1 (contained-reports (lambda () (arrange wm)))))))
+    (is (= (length (shown-cells wm)) (length reports))
+        "expected one contained failure per shown cell, got ~S" reports)
     (let ((plan (cell-plan (presented-cell wm)))
           (empty (make-plan)))
       (is (and (null (plan-windows plan))
@@ -1083,40 +1063,30 @@ cell half is placed (11 11 382 578).")
       (is (null (plan-windows plan)))
       (is (null (plan-placement plan f))))))
 
-(test evaluate-cell-with-a-failing-rule-warns-and-has-no-entry-for-a-float
+(test evaluate-cell-with-a-failing-rule-signals-and-answers-no-entry-for-a-float
   (with-rules ((root))
     (destructuring-bind (f) (adopted-windows :f)
-      (let ((cell (cell-with-floats (list root nil 'a 'b) (floats-in-box f)))
-            (plan :unset))
+      (let ((cell (cell-with-floats (list root nil 'a 'b) (floats-in-box f))))
         (with-rule-functions ((root (lambda (children params rect active)
                                       (declare (ignore children params rect active))
                                       (error "orrery-test-rule-boom"))))
-          (let ((warnings (warnings-from
-                           (lambda ()
-                             (setf plan (evaluate-cell (cell-inputs cell *replan-area*
-                                                                    :style *floating-cell-style*)))))))
-            (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)))
-        (is (null (plan-windows plan)))
-        (is (null (plan-placement plan f)))))))
+          (is-true (error-text #'evaluate-cell
+                               (cell-inputs cell *replan-area* :style *floating-cell-style*))
+                   "a failing rule did not signal"))))))
 
-(test evaluate-cell-with-an-unsendable-float-warns-and-is-the-empty-plan
+(test evaluate-cell-with-an-unsendable-float-signals
   ;; the tree is empty, so no rule can be the cause; the same cell in an
   ;; ordinary area gives the float's entry
   (destructuring-bind (f) (adopted-windows :f)
-    (let ((cell (cell-with-floats '(share-h ()) (floats-in-box f)))
-          (plan :unset))
+    (let ((cell (cell-with-floats '(share-h ()) (floats-in-box f))))
       (is (plan-placement (evaluate-cell (cell-inputs cell *replan-area*
                                                       :style *floating-cell-style*))
                           f)
           "fixture: the float has an entry in an ordinary area")
-      (let ((warnings (warnings-from
-                       (lambda ()
-                         (setf plan (evaluate-cell (cell-inputs cell (rect 0 0 5000000000 600)
-                                                                :style *floating-cell-style*)))))))
-        (is (= 1 (length warnings)) "expected one warning, got ~S" warnings))
-      (is (null (plan-windows plan)))
-      (is (null (plan-placement plan f)))
-      (is (null (arrange-operations plan)) "a :propose was made"))))
+      (is-true (error-text #'evaluate-cell
+                           (cell-inputs cell (rect 0 0 5000000000 600)
+                                        :style *floating-cell-style*))
+               "an unsendable float did not signal"))))
 
 (test the-clamp-is-recomputed-for-each-area-and-the-stored-box-is-kept
   ;; box (1 1/4 1/2 1/2) hangs off the right edge. In (0 30 1920 1050) the
@@ -1208,15 +1178,11 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
          (first (replan cell (plan-inputs wm))))
     (is (equalp (camera-at 649) (plan-camera first)))
     (setf (seat-focus (first (wm-seats wm)) cell) 'f)
-    (let ((warnings
-            (warnings-from
-             (lambda ()
-               (with-rule-functions
-                   (('run-h (lambda (&rest arguments)
-                              (declare (ignore arguments))
-                              (error "orrery-test-rule-boom"))))
-                 (replan cell (plan-inputs wm)))))))
-      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+    (with-rule-functions
+        (('run-h (lambda (&rest arguments)
+                   (declare (ignore arguments))
+                   (error "orrery-test-rule-boom"))))
+      (is-true (error-text #'replan cell (plan-inputs wm)) "the failing rule did not signal")
       (is (null (plan-windows (cell-plan cell))) "the failed plan is not empty"))
     (is (equalp (camera-at 649) (cell-camera cell))
         "a failed evaluation reset the cell's camera")
@@ -1226,30 +1192,119 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
       (is (equal '(338 17 306 566) (window-form again 'f)))
       (is (equalp (camera-at 649) (cell-camera cell))))))
 
+;;; A cell that fails among the shown cells (SL-051 PHASE-06)
+
+(defun strip-over-pin-wm ()
+  "A WM whose base cell is the six columns of STRIP-WM, real windows, focused on
+g, over the pinned cell that floats :p: two shown cells, the base first. Read
+under STRIP-STYLE: bind *STYLE* to it. (values WM F G)."
+  (destructuring-bind (a b e f g h) (adopted-windows :a :b :e :f :g :h)
+    (values (make-pinned-wm :tree (list 'run-h '(:width 1/3 :margin 16) a b e f g h)
+                            :focus (list g) :area (rect-form *strip-area*))
+            f g)))
+
+(defun stale-the-pin-and-the-focus (wm f)
+  "Make the plans WM last stored stale for the next arrange: move the pinned
+cell's float, and focus F in the base cell, which the sequence must tell river."
+  (let ((pinned (pinned-cell wm))
+        (seat (first (wm-seats wm))))
+    (orrery.wm::write-float-box wm pinned (pinned-window wm)
+                                (floating-box pinned (pinned-window wm))
+                                (lambda (box area style)
+                                  (declare (ignore box area style))
+                                  (rect 1/10 1/10 1/2 1/2)))
+    (setf (seat-focus seat (presented-cell wm)) f)))
+
+(defun is-base-failed-and-the-rest-of-the-sequence-ran (wm f sent pinned-before)
+  "Check what a MANAGE of WM that SENT its requests did after its base cell failed
+in arrange: one failure contained, the base plan empty with its camera kept, the
+pinned plan fresh, and the focus on F sent."
+  (let ((base (presented-cell wm))
+        (pinned (pinned-cell wm)))
+    (is (= 1 (length (contained-in sent)))
+        "expected one contained failure, got ~S" (calls-named :contained sent))
+    (is (null (plan-windows (cell-plan base))) "the failed cell kept a plan")
+    (is (equalp (camera-at 649) (cell-camera base)) "the failed cell lost its camera")
+    (is-true (orrery.wm::cell-plan-current-p wm pinned) "the pinned plan is stale")
+    (is (not (eq pinned-before (cell-plan pinned))) "the pinned cell was not replanned")
+    (is (member (window-proxy f) (mapcar #'third (calls-named :focus sent)))
+        "the focus change was not sent: ~S" (kinds sent))))
+
+(defun call-with-strip-over-pin-stale (thunk)
+  "Call THUNK with WM, F and the pinned cell's plan before, for a WM as
+STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
+  (let ((*style* (strip-style)))
+    (multiple-value-bind (wm f) (strip-over-pin-wm)
+      (arranged wm)
+      (is (equalp (camera-at 649) (cell-camera (presented-cell wm)))
+          "fixture: the base camera did not follow g")
+      (let ((pinned-before (cell-plan (pinned-cell wm))))
+        (stale-the-pin-and-the-focus wm f)
+        (funcall thunk wm f pinned-before)))))
+
+(test a-rule-failing-in-one-shown-cell-leaves-the-others-and-the-sequence-whole
+  (call-with-strip-over-pin-stale
+   (lambda (wm f pinned-before)
+     (let ((sent (with-rule-functions (('run-h (lambda (&rest arguments)
+                                                 (declare (ignore arguments))
+                                                 (error "orrery-test-rule-boom"))))
+                   (manage-recorded wm))))
+       (is-base-failed-and-the-rest-of-the-sequence-ran wm f sent pinned-before)))))
+
+(test inputs-failing-in-one-shown-cell-leave-the-others-and-the-sequence-whole
+  (call-with-strip-over-pin-stale
+   (lambda (wm f pinned-before)
+     (let ((sent '()))
+       (with-fault ('orrery.wm::shown-plan-inputs :at :before)
+         (setf sent (manage-recorded wm)))
+       (is-base-failed-and-the-rest-of-the-sequence-ran wm f sent pinned-before)))))
+
+(test advance-folds-gives-a-failing-cell-a-fresh-empty-entry-never-the-stale-one
+  (call-with-strip-over-pin-stale
+   (lambda (wm f pinned-before)
+     (declare (ignore f pinned-before))
+     (let* ((base (presented-cell wm))
+            (pinned (pinned-cell wm))
+            (stale (orrery.wm::make-folded-cell :target :drawn-before :plan (stale-plan)))
+            (entry (lambda (cell) (cdr (assoc cell (orrery.wm::wm-drawn-folds wm))))))
+       (setf (orrery.wm::wm-drawn-folds wm) (list (cons base stale) (cons pinned stale)))
+       (let ((reports (nth-value 1
+                                 (contained-reports
+                                  (lambda ()
+                                    (with-rule-functions (('run-h (lambda (&rest arguments)
+                                                                    (declare (ignore arguments))
+                                                                    (error "orrery-test-rule-boom"))))
+                                      (orrery.wm::advance-folds wm 0)))))))
+         (is (= 1 (length reports)) "expected one contained failure, got ~S" reports))
+       (is (not (eq stale (funcall entry base))) "the failing cell kept the stale entry")
+       (is (null (plan-windows (orrery.wm::folded-cell-plan (funcall entry base)))))
+       (is (null (orrery.wm::folded-cell-folds (funcall entry base))))
+       (is (not (eq stale (funcall entry pinned))) "the healthy cell kept the stale entry")
+       (is (plan-windows (orrery.wm::folded-cell-plan (funcall entry pinned)))
+           "the healthy cell's entry is empty")))))
+
 ;; Widths of 1 and 2 in a viewport 1000000000 wide, without padding, gap or ring.
 ;; Each column's own size fits a signed 32-bit integer, 2147483647 at most; only
 ;; the far edge of the third column of width 1, 3000000000, passes it. The
 ;; history names that column: the camera that follows it would bring it back in
 ;; range, and is not asked.
-(test a-strip-too-long-to-send-warns-and-keeps-its-widths
+(test a-strip-too-long-to-send-signals-and-keeps-its-widths
   (flet ((replanned (form)
-           "The warnings and the plan of a cell holding FORM, which
-keeps its tree."
+           "The text of the error replanning a cell holding FORM signals, or NIL,
+and the windows of the plan it stores: the cell keeps its tree."
            (let* ((tree (tree-of form))
                   (cell (make-cell :tree tree :minter (counting-minter)))
-                  (before (cell-tree cell)))
-             (multiple-value-bind (warnings plan)
-                 (warnings-from
-                  (lambda ()
-                    (replan cell (cell-inputs cell (rect 0 0 1000000000 600)
-                                              :history '(c) :style (test-style) :stacking '(c)))))
-               (is (eq before (cell-tree cell)) "~S: the tree was replaced" form)
-               (is-tree form (cell-tree cell))
-               (values warnings (windows-literal plan))))))
-    (multiple-value-bind (warnings windows)
+                  (before (cell-tree cell))
+                  (text (error-text #'replan cell
+                                    (cell-inputs cell (rect 0 0 1000000000 600)
+                                                 :history '(c) :style (test-style)
+                                                 :stacking '(c)))))
+             (is (eq before (cell-tree cell)) "~S: the tree was replaced" form)
+             (is-tree form (cell-tree cell))
+             (values text (windows-literal (cell-plan cell))))))
+    (multiple-value-bind (text windows)
         (replanned '(run-h (:width 1/3) (a 1 1) (b 1 1) (c 1 1)))
-      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
-      (is (search "evaluating the layout failed" (first warnings)))
+      (is-true text "the strip too long to send did not signal")
       (is (null windows)))
     ;; the same columns one fewer, and one column as wide as those two, are shown
     (loop for (form expected)
@@ -1257,8 +1312,8 @@ keeps its tree."
                   ((a 0 0 1000000000 600) (b 1000000000 0 1000000000 600)))
                  ((run-h (:width 1/3) (a 1 2))
                   ((a 0 0 2000000000 600))))
-          do (multiple-value-bind (warnings windows) (replanned form)
-               (is (null warnings) "~S: ~S" form warnings)
+          do (multiple-value-bind (text windows) (replanned form)
+               (is (null text) "~S: ~S" form text)
                (is (equal expected windows))))))
 
 ;;; Shaded floats, the keyboard and a preview together (SL-036 PHASE-07)

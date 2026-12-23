@@ -222,6 +222,34 @@ rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
             (is-true (wm-alive-p) "river ended the session")
             (check-redefinition-applies rule 'share-h)))))))
 
+(test a-command-whose-evaluation-fails-is-rolled-back-and-the-session-lives
+  "A command that edits and then evaluates the layout (FOCUS-RIGHT reads a fresh
+plan) under a root rule that fails: the failure reaches the command's unit, which
+rolls its edit back, so the next sequence finds it absent, and the WM keeps
+running. Before PHASE-06 of SL-051 a failed evaluation warned and answered an
+empty plan, so the command went on and its edit stayed."
+  (with-skipped-wm-errors
+    (with-session ()
+      (with-observer
+        (with-rules ((rule))
+          (with-rule-functions ((rule (failing-on-children 3)))
+            (spawn-windows 3)
+            (await-plan-sizes)
+            (let ((names (in-wm (context-names *wm*)))
+                  (first-window (first (in-wm (tree-windows (current-tree))))))
+              (in-wm (set-rule rule)
+                     (setf (seat-focus (current-seat) (presented-cell)) first-window))
+              (let ((condition (handler-case
+                                   (progn (in-wm (rename-current-context *wm*)
+                                                 (focus-right))
+                                          nil)
+                                 (error (condition) condition))))
+                (is-true condition "the failed evaluation did not reach the command's unit")
+                (is (equal names (in-wm (context-names *wm*)))
+                    "the command's edit stayed after its evaluation failed")
+                (is (eq :alive (in-wm :alive)) "the WM did not answer after the failure")
+                (is-true (wm-alive-p) "river ended the session")))))))))
+
 (test close-before-arrange
   "Closing W while every manage sequence fails before ARRANGE: reap has
 already emptied the plan, so no render sends to W's destroyed proxies, the

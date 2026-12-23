@@ -28,6 +28,18 @@ a list of designators."
          (*wm* wm))
     (com.inuoe.jzon:parse (reply-json call (perform-call call table)))))
 
+(defun answered-reply (wm wire-name &rest arguments)
+  "The decoded reply the socket's ANSWER gives a request for the shipped WIRE-NAME
+with the wire ARGUMENTS, served from a table holding it: performed on the thread
+of WM, running without river, as a unit, so a failure answers failed."
+  (let ((table (shipped-table wire-name)))
+    (call-with-running-wm
+     wm
+     (lambda ()
+       (com.inuoe.jzon:parse
+        (answer (make-request :command wire-name :arguments arguments)
+                (lambda () table)))))))
+
 (defun wire-reply (wm wire-name &rest arguments)
   "The decoded reply of the shipped WIRE-NAME to a request with the wire
 ARGUMENTS, text as a client sends it, validated and performed over WM with *WM*
