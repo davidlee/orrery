@@ -162,6 +162,78 @@ broad query (~22 ms), then the fuzzy-score loop (~17 ms). A source capping its
 own rows bounds all three; leaner rows cut only part of item building; narrowing
 the ranking does not touch open or reload. VA-1 part 2 (user session) deferred.
 
+## Scale remedy spike (2026-12-23)
+
+Bounded spike after the PHASE-01 EX-5 stop: measure remedies, adopt none.
+Tracked tree unchanged; candidates, harnesses and logs in
+`.doctrine/state/slice/050/spike/` (brief `brief.md`). Method as PHASE-01: a
+private headless noctalia session (rebuilt, PHASE-01's /tmp HOME was gone),
+`os.clock()` in the callback, n = 5 per measure unless stated, medians.
+
+**Cause (measured).** noctalia's budget interrupt hook calls
+`clock_gettime(CLOCK_THREAD_CPUTIME_ID)` on every Luau interrupt
+(`luau_host.cpp:224`, `:2665`, `:3610`). In the host: loop iteration 0.29 µs,
+Lua call 0.89 µs, C call (`string.find`, `fuzzyScore`) 0.6-0.9 µs, fast-call
+builtin (`type`) 0.33 µs; in the `luau` CLI the same are 2-20 ns. So host cost
+tracks Lua calls and loop iterations per row, not allocation. Same item
+building: host 37.9 ms, CLI 1.4 ms.
+
+**Candidates** (lean code in `spike/picker/lib/rows.luau`, `spike/rank.luau`;
+lean rows passes `rows_test.luau` 55/55 and gives identical items and texts on
+3,904 rows incl. bad, duplicate and NUL ids; `topk` gives the identical top 80):
+
+| candidate | what | 3,900 rows, ms |
+|---|---|---|
+| item building, original | `sourceItem` per row, field loop, `str`/`usableId` calls | 37.9 (chunk-summed; aborts whole) |
+| (a) lean items | one loop, checks inlined, same validation | 6.9 (1.8 µs/row) |
+| (b) lean rows (`id` only) | decode 3.4 vs 4.0; lean items 5.1 | saves ~0.6 decode; files rows need `title` anyway |
+| (c) lazy fields | not built: (a) shows fields are not the cost | - |
+| score loop, original `sourceText` | 3-entry table per item | 13.6 |
+| score loop, lean `sourceText` | one call, no loop for title-only rows | 5.0 |
+| full sort, broad `e` (lean text) | score 6.8 + sort 16.4 + build 2.0 | 26.3 |
+| top-k 80, broad `e` (lean text) | one pass, binary-search insert | 6.2 |
+| narrowing (sec-4), `pickluau` typed | each key ranks the previous matches | 6.4, 2.2, 0.9, then ≤0.14 |
+
+**End to end, lean items + lean text + top-k** (instrumented picker copy, status count from top-k):
+
+| callback | PHASE-01 | now (min / median / max) | n |
+|---|---|---|---|
+| reply on open | 45 | 9.4 / 12.7 / 14.9 (reply ~10, render ~1.5) | 20 |
+| query narrow `pickluau` | 18.9 | 4.8 / 6.1 / 6.7 | 15 |
+| query broad `e` | ~42 | 7.1 / 8.8 / 9.1 | 5 |
+| reload, as sec-4 (part 1 reply+compare+rank+find; part 2 render ranks again) | ~83 | 17.1 + 5.3 = 22.2 as two callbacks; ~27 as one (aborts) | 5 |
+| reload, ranking once, one callback | - | 20.1 / 22.4 / 24.6; 3 of 5 aborted | 5 |
+
+**Scaling** (ms = a + b·rows; rows 500-3,900, 8,000 checked; ids suffixed):
+
+| callback | a ms | b µs/row | crosses 25 ms at |
+|---|---|---|---|
+| open | 2.3 | 2.46 | ~9,200 |
+| narrow | 0.2 | 1.51 | ~16,500 |
+| broad | 2.0 | 1.56 | ~14,700 |
+| reload part 1 | -0.2 | 4.65 | ~5,400 |
+| reload, one callback | 1.2 | 5.7 | ~4,200 |
+
+The 1 MiB `runAsync` cap bounds a source near 7,100 rows of this size, so
+open, narrow and broad cannot reach 25 ms through the cap; reload can.
+
+**Splitting (Q4).** Each `runAsync` callback has its own budget; a
+`runAsync({"true"}, f)` hop costs ~0.8 ms and lands 3-4 ms later
+(`luau_host.cpp:299`, `:3541`). No timer or idle callback for panels;
+coroutines are not resumed by the host. `noctalia.runStream`
+(`luau_host.cpp:337`, `:3300-3338`) calls back per stdout line, each with its
+own budget and no 1 MiB cap (64 KiB per line): a batched-lines source would
+make cost per callback independent of total rows (a contract change).
+
+**Reading (inference).** Lean items and lean text keep the row contract and
+results identical; top-k changes `ranked` for every kind (shown is bounded at
+MAX_ROWS, the count comes back separately). Reload is the only callback still
+near budget: splitting it so the reply runs alone (~10.5 ms) and compare,
+rank, find and render run after a hop (estimated ~10 ms, not measured) would
+put every callback under ~13 ms at 3,900 rows, bounded by the byte cap.
+Upstream, sampling the clock every N interrupts in noctalia's hook would cut
+most of the overhead for every plugin (outward; not pursued).
+
 ## Autonomy log
 <!-- phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; items or `nil, problem` · clarifies sec-3's two-argument contract, keeps it · decided (flag for audit)
@@ -169,3 +241,4 @@ the ranking does not touch open or reload. VA-1 part 2 (user session) deferred.
 - PHASE-01 · scale instrumentation lived only in a gitignored copy of `contrib/noctalia` · keeps VA-2 true without removing code · decided
 - PHASE-01 · VA-1 part 2 (user session) not run · user ruling: deferred to the morning · deferred
 - PHASE-01 · scale check over budget on open, reload and broad query · EX-5 stop rule; no design adaptation · escalated
+- spike · measured remedies · EX-5 ruling pending · decided
