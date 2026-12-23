@@ -416,9 +416,11 @@ send is not repeated."
 (defun end-session (wm)
   "Ask to end window management: mark WM :REQUESTED. MANAGE does the rest
 over two sequences. A second call, say from two concurrent STOPs, changes
-nothing."
-  (unless (wm-stopping wm)
-    (setf (wm-stopping wm) :requested)))
+nothing. In a unit the mark is made at its commit (AT-COMMIT)."
+  (at-commit "end-session request"
+             (lambda ()
+               (unless (wm-stopping wm)
+                 (setf (wm-stopping wm) :requested)))))
 
 (defun send-manage-dirty (wm)
   "Ask river for one more manage sequence."
@@ -527,8 +529,9 @@ exit_session (*EXIT-SESSION-SINCE*)."
 (defun request-exit (wm)
   "Ask to end the Wayland session: river exits, and every client with it. MANAGE
 sends the request at the end of the next sequence, so nothing orrery sends
-follows it, as a stop does (ISS-005). A second call changes nothing."
-  (setf (wm-exit-requested wm) t))
+follows it, as a stop does (ISS-005). A second call changes nothing. In a unit
+the request is made at its commit (AT-COMMIT)."
+  (at-commit "exit request" (lambda () (setf (wm-exit-requested wm) t))))
 
 (defun send-exit-session (wm)
   "Send river's exit_session, and clear the request, sent or not. A manager

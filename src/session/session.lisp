@@ -264,16 +264,23 @@ has stopped dispatching."
   (unless (send-manage-request wm)
     (error 'not-running)))
 
-(defun post-to-manage (wm item)
-  "Post ITEM to WM's mailbox and request the manage sequence that runs it.
-Posted rather than sent through CALL-IN-WM, whose caller may abandon the call:
-the item is not dropped, with one exception: the sequence that sends the stop
-(phase :LEAVING) drops what is still queued, and those callers get NOT-RUNNING
-when tear-down closes the gate. When WM has stopped, post and send nothing,
-and signal nothing. Answers NIL."
+(defun post-now (wm item)
+  "Post ITEM to WM's mailbox and request the manage sequence that runs it, now.
+When WM has stopped, post and send nothing, and signal nothing. Answers NIL."
   (when (gate-open-p (wm-gate wm))
     (post (wm-mailbox wm) item)
     (send-manage-request wm))
+  nil)
+
+(defun post-to-manage (wm item)
+  "Post ITEM to WM's mailbox and request the manage sequence that runs it, by
+POST-NOW. Inside a unit on the WM thread both happen at its commit (AT-COMMIT),
+so a failed unit posts nothing; elsewhere at once. Posted rather than sent through
+CALL-IN-WM, whose caller may abandon the call: the item is not dropped, with one exception: the sequence that sends the stop
+(phase :LEAVING) drops what is still queued, and those callers get NOT-RUNNING
+when tear-down closes the gate. When WM has stopped, post and send nothing,
+and signal nothing. Answers NIL."
+  (at-commit "post to the manage sequence" (lambda () (post-now wm item)))
   nil)
 
 (defun release-restore-hold (wm)

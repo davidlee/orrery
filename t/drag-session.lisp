@@ -13,6 +13,31 @@
   "The width of window a's tile in the fresh plan of WM's cell."
   (tile-width wm 'a))
 
+;;; A failed op_start retires its drag
+
+(defun grab-in-unit (wm seat &key signals)
+  "The requests one MANAGE of WM sends when SEAT presses the grab button, the press
+run as one unit, with SIGNALS making requests fail as REQUESTS-SENT takes them."
+  (post (wm-mailbox wm)
+        (lambda ()
+          (call-unit "a grab" (press-work seat *grab-button*))))
+  (let ((*wm* wm))
+    (let ((*cursor-theme* (theme-manage-runs-with wm)))
+      (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals))))
+
+(test a-failed-op-start-retires-the-drag-and-a-later-one-starts-normally
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (sent (grab-in-unit wm seat :signals '(:op-start-pointer))))
+      (is (equal '(("op_start_pointer" simple-error)) (contained-in sent))
+          "reported ~S" (contained-in sent))
+      (is (eq :ending (seat-drag seat)) "the drag was not retired")
+      (is (null (seat-chrome-press seat)))
+      (is (= 1 (length (calls-named :op-end sent))) "op_end sent ~S" sent)
+      ;; the :ending slot clears with the next sequence, which then starts a drag
+      (is (drag-p (grabbed wm seat)) "a later grab started no drag"))))
+
 ;;; Start guards
 
 (test a-button-press-over-a-tile-starts-a-resize-drag

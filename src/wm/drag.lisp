@@ -200,6 +200,23 @@ press began, from a key or the control socket, can never start one: it is refuse
               drag)))
       (refuse "orrery: a ~(~A~) drag starts only from a button binding." request)))
 
+;; END-DRAG, below.
+(declaim (ftype function end-drag))
+
+(defun send-op-start (seat drag)
+  "Send river op_start_pointer for DRAG, which SEAT holds. If the send signals and
+SEAT still holds DRAG, retire it (END-DRAG, whose op_end is best effort, a failure
+of it reported on its own) and let the failure go on: river never began the
+operation, so nothing is left to end it. Runs as a commit action (INSTALL-DRAG)
+with no scope open, where END-DRAG may send."
+  (let ((sent nil))
+    (unwind-protect
+         (progn (river-seat-v1-op-start-pointer (seat-proxy seat))
+                (setf sent t))
+      (when (and (not sent) (eq (seat-drag seat) drag))
+        (call-contained "op_end after a failed op_start_pointer"
+                        (lambda () (end-drag seat)))))))
+
 (defun install-drag (wm seat held kind cell window &rest slots &key edges &allow-other-keys)
   "Start a drag of KIND on WINDOW in CELL for SEAT, whose press has just given
 WINDOW the focus: make it at SEAT's pointer with SLOTS, MAKE-DRAG's other
@@ -220,7 +237,7 @@ show a zoom: none starts under one (QUE-009)."
       (when (tile-drag-p (drag-as-held drag held)
                          (logtest (modifier-bits "Alt") held))
         (setf (wm-tile-drag-since-render-p wm) t))
-      (river-seat-v1-op-start-pointer (seat-proxy seat))
+      (at-commit "op_start_pointer" (lambda () (send-op-start seat drag)))
       drag)))
 
 (defun grab-site (seat request held)
@@ -457,7 +474,8 @@ context it leaves blank is tidied away."
 (defun end-drag (seat)
   "End SEAT's drag: retire its recorded chrome press, make the slot :ending, then
 send river op_end. The slot stays :ending until the next manage sequence begins,
-so a start in this one cannot replace an op_end river is still to apply."
+so a start in this one cannot replace an op_end river is still to apply. Never
+called inside a unit: it would send op_end before a possible rollback."
   (setf (seat-chrome-press seat) nil
         (seat-drag seat) :ending)
   (river-seat-v1-op-end (seat-proxy seat)))

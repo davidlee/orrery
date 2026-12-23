@@ -599,6 +599,41 @@ records them."
                  (is (null log) "the joined call ran its action at its own end")))
     (is (equal '(:ran) log))))
 
+;;; The sites that defer: a request, a post and a latch each go out at the commit.
+
+(defun deferred-close ()
+  "Close the first window of the WM, as a unit does."
+  (request-close (window-named *wm* :a)))
+
+(test a-failed-unit-closes-no-window-and-a-committed-one-closes-it-after-the-commit
+  (let ((failed (unit-sent (lambda () (deferred-close) (error "boom"))))
+        (committed (unit-sent #'deferred-close)))
+    (is (null (calls-named :close failed)) "a failed unit closed a window")
+    (is (equal '(:close) (kinds committed)))
+    (is (notany #'sent-in-scope-p committed) "the close went out inside the scope")))
+
+(defun post-to-manage-in-unit (thunk)
+  "Run THUNK, which calls POST-TO-MANAGE, in a unit on a fresh WM with river
+stubbed. Return (values the river requests sent, each (KEYWORD IN-SCOPE-P), and
+the items left on the mailbox)."
+  (let ((*wm* (scope-fixture))
+        (sent '()))
+    (call-with-river-stubbed *wm* (lambda () (call-unit "a unit" thunk))
+                             :record (lambda (keyword)
+                                       (push (list keyword (and *scope* t)) sent)))
+    (values (nreverse sent) (queued-items (wm-mailbox *wm*)))))
+
+(test a-failed-unit-posts-nothing-to-manage-and-a-committed-one-posts-after-the-commit
+  (flet ((post-item ()
+           (orrery.session:post-to-manage *wm* (lambda () :item))))
+    (multiple-value-bind (sent queued)
+        (post-to-manage-in-unit (lambda () (post-item) (error "boom")))
+      (is (null sent) "a failed unit sent ~S" sent)
+      (is (null queued) "a failed unit posted ~S" queued))
+    (multiple-value-bind (sent queued) (post-to-manage-in-unit #'post-item)
+      (is (equal '((:manage-dirty nil) (:flush nil)) sent))
+      (is (= 1 (length queued)) "the committed unit posted ~S" queued))))
+
 ;;; A commit action that fails is logged :effect, and the unit stays committed.
 
 (defun committed-unit-outcome (thunk)

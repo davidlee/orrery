@@ -758,5 +758,7 @@ layer-shell global."
 
 (defun request-close (window)
   "Ask river to close WINDOW. A client may ignore or delay the request; the
-window leaves orrery's state only when river reports it closed."
-  (river-window-v1-close (window-proxy window)))
+window leaves orrery's state only when river reports it closed. In a unit the
+request goes out at its commit (AT-COMMIT)."
+  (at-commit "close request"
+             (lambda () (river-window-v1-close (window-proxy window)))))
