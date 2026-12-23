@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a187-f338-77f3-be46-01420869089e"
+recorded_at = "2026-12-23T06:12:51.128852495Z"
+kind = "friction"
+summary = "no just recipe runs a single test"
+detail = "SL-049 PHASE-02 worker needed a scratch loader with the workspace CL_SOURCE_REGISTRY to run named fiveam tests; a 'just test <name>' recipe would remove the CL_SOURCE_REGISTRY trap"
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
