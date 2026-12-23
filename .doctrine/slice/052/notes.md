@@ -227,6 +227,27 @@
 - SL-051's `define-owned-slots` is on main: SL-052 lands second and adds
   its classification rows per phase; the rollback test is PHASE-07/VT-3.
 
+## Implementation run (seat preflight, 2026-12-24)
+
+- Range: PHASE-01..PHASE-09. PHASE-10 waits for the user's promote and
+  restart; do not touch `config/`, and do not run `just promote`.
+- User ruling: workers are Anthropic subagents (`capsule-worker` with a
+  `model` override), not pi or quotient.
+- Host gate, both at every phase exit: `nix develop -c just gate` and
+  `nix develop -c just integration`. Baseline on `f2082ea8`: gate exit 0,
+  lint 0 warnings; integration 216 tests, 1599 checks, 0 failed, 14.7 s
+  (budget 25 s). No known failures.
+- VCS is jj, in the default workspace. Commit by path
+  (`jj commit <paths> -m ...`), then move `main` fast-forward only. Never
+  `git stash`, `git checkout`, or a pathless commit: other sessions share
+  this working copy and may advance `main`.
+- Not this run's business: ASM-007 (held until PHASE-10/VH-1); IMP-232's fork
+  half (waits on the user's fork posture). No river fork change or re-pin.
+- Spawns run in the background: end the turn and wait for the notification.
+
+## Autonomy log
+<!-- one line per envelope decision: phase, what, why, tier (decided / deferred / escalated) -->
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · plan approved by review (RV-299, RV-300 concluded); slice ready
