@@ -307,6 +307,48 @@ enters a unit.
   post and request a manage. `with-running-wm :global-style` runs the WM thread
   with no *style* binding of its own.
 
+### PHASE-06 result (2026-12-24)
+
+- Commits 9c70907a (EVALUATE-CELL loses its handler; ARRANGE and ADVANCE-FOLDS
+  contain per cell; the warning's witnesses migrate), 4005ea49 (VA-3 review
+  fixes). Gate green at 4005ea49 (30679 checks, lint 0); `just integration`
+  green at 9c70907a and at 4005ea49 (216 tests, 1599 checks).
+- Closure evidence (VA-2, POL-002): `just perturb` all: pass at 9c70907a and
+  at 4005ea49 (logs in `.doctrine/state/slice/051/evidence/phase-06-*.log`).
+- Red seen: VT-1's three t/cell.lisp tests against the old src (7 failed
+  checks: no `:contained` record; with SHOWN-PLAN-INPUTS faulted the error left
+  ARRANGE, the sequence ended `(:get-seat :error)`, the healthy cell was not
+  replanned and the focus not sent). The rollback witness in t/commands.lisp red
+  with the edit moved outside the unit (2 checks). VT-2 (integration) not run
+  red: by reading, the old EVALUATE-CELL warned and FOCUS-RIGHT returned
+  normally, so no condition reached the unit and the rename stayed.
+- Caller audit (EX-3, VA-1), re-run by grep of src/ at 9c70907a, one line per
+  caller; it still holds:
+  - `src/wm/drag.lisp:227,233` install-drag: from start-drag, a binding in the
+    press unit (`bindings.lisp:157`), and grab-bar in the bar press unit
+    (`seat.lisp:520`). Inside a unit.
+  - `src/wm/membership.lisp:193` lift-box, `:372` leaving-box: reached only
+    from commands. Inside a unit.
+  - `src/commands/commands.lisp:808` neighbour-on, `:923` reach: commands.
+    Inside a unit.
+  - `src/commands/queries.lisp:327` the `plan` query: inside call-in-wm's
+    unit; answers `failed` (t/control.lisp
+    `plan-replies-failed-when-evaluation-fails`).
+  - `src/wm/wm.lisp:822` ARRANGE (per-cell CALL-CONTAINED, CLEAR-PLAN) and
+    `:1070` REDRAWN-CELL under ADVANCE-FOLDS (fresh empty entry): the two loops.
+  - `src/model/drop.lisp:380` hint-box calls SHOWN-PLAN under its own ERROR
+    handler (design sec-4: preview, unchanged).
+- VA-3 read by an independent Opus reviewer: pass on EX-5, VT-1, VT-2; two
+  should-fixes (the rollback test could not see a rollback; three copies of
+  move-float) and two notes (a pads check that could no longer fail; the fault
+  run did not check it fired) fixed in 4005ea49.
+- For audit: no shipped command edits before it evaluates a plan, so the
+  rollback on a failed evaluation is witnessed by composing an edit and a
+  command in one unit (t/commands.lisp, t/arrangement.lisp). The integration
+  log shows "The function #:RULE is undefined" from arrange after
+  WITH-RULE-FUNCTIONS exits while the WM still holds the rule (teardown, now
+  contained and labelled).
+
 ## Autonomy log
 - PHASE-01 · condition-report takes only the condition; its type fallback carries no step label, the sink line carries WHAT · sec-4 signature is (CONDITION); the label still reaches every report · decided
 - PHASE-01 · signalling-warnings adversary swap moved from T3 to T4/T5, per producer · swapping before any producer reports to the sink would make those tests vacuous · decided
@@ -342,3 +384,10 @@ enters a unit.
 - PHASE-05 · the workspaces test helpers (workspaces-sent, bar-view, published-wm, request-activation) moved to t/fixtures/workspaces.lisp · the oracle rows reuse them; STD-003 · decided
 - PHASE-05 · a second unit-suite name collision, FOCUSED-AFTER (t/pending-split.lisp, t/embeds.lisp), predates the slice · ISS-075 with a duplicate-definition check · deferred
 - PHASE-05 · VA-1 notes for audit: a CALL-UNIT site reached inside an open scope joins it and loses its own rollback (no src path today; state as an invariant); a spawn that succeeded in a unit that then fails leaves its process (ADR-006 item 6); act-on-presses' failures are now contained per press, not ending the sequence; an interrupt between CALL-UNIT's return and call-in-wm's SETF reports a committed call unwound; SUBSCRIBE's queue close on a failed hand-over is read, not tested · for audit · deferred
+- PHASE-06 · VT-2 composes a real edit (rename-current-context) and a real command (focus-right) in one call-in-wm unit · no shipped command edits before it evaluates a plan; toggle-floating does nothing on an empty plan · decided
+- PHASE-06 · ADVANCE-FOLDS' fallback entry carries the cell's current plan as TARGET and no folds · the reuse branch applies next render only while the target is unchanged; never the stale entry · decided
+- PHASE-06 · harness-defect's " failed: " warning clause dropped · no command warning with " failed: " remains in src/ (grep) · decided
+- PHASE-06 · CLEAR-PLAN extracted (REPLAN, EXPECT-DEPARTURE, ARRANGE's fallback) and move-float promoted to t/fixtures/wm.lisp · one helper per idea (STD-003) · decided
+- PHASE-06 · answered-reply (t/fixtures/queries.lisp) partly duplicates ask/ask-table, file-local in t/control-headless.lisp (VA-3 note 3) · moving them touches an integration file's load order; left for audit · deferred
+- PHASE-06 · VT-2 red not run; argued by reading · a red integration run needs the old src on a shared river · decided
+- PHASE-06 · postal cap (3 per turn) blocked the "perturb finished" notice and the notices for the second integration/perturb run; pgrep checks still preceded each run · the cap counts the whole sub-orchestrator run as one turn · decided
