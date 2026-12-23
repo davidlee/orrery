@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a453-d165-79a0-b3aa-29d719730d13"
+recorded_at = "2026-12-23T19:14:46.245970692Z"
+kind = "friction"
+summary = "A test file's defun can silently redefine an imported function or another file's helper"
+detail = "SL-052 PHASE-08: a new helper named run-command replaced the one in t/fixtures/wm.lisp and failed two unrelated drag tests; names drain and send met the same hazard. Lint does not report a redefinition across files."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

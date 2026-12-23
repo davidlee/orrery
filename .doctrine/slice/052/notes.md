@@ -308,6 +308,8 @@ Also caught (the worker's run): the activation not recorded (test 1);
 - PHASE-08/EX-3: test 2 also checks the delay given to ARM-TIMER. Why: SBCL's clock starts with the image, so an absolute deadline in seconds is only a few seconds in a young test image, and the release alone would not show it. (decided)
 - PHASE-08: FACT moved from t/events-headless.lisp to t/fixtures/subscribers.lisp (STD-003). (decided)
 - PHASE-04/VT-2: keyword `*activation-wait*` replaced by `with-held-window`. Why: PHASE-06 moved the helper that names the variable to t/fixtures/claims.lisp. (decided)
+- PHASE-09/EX-1: the full account of spawn's keywords is in docs/layout.md, under "Where new windows go"; README and docs/control-socket.md link to it. `bin/orrery` has no per-argument help to change. (decided)
+- PHASE-09/EX-2: the whole `just perturb` green (`all: pass`), gate 31150 checks and 0 lint warnings, integration 220 tests, 1637 checks, 16.2 s of 25 s. (decided)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
