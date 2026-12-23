@@ -527,7 +527,7 @@ after a manage sequence has created its object.'''
 satisfied_by = ["PHASE-10/EX-1"]
 how = "witness for ASM-007 is the real-client acceptance (VH-1); EVD-004 disputes it for foot"
 verdict = "deferred"
-note = "river fork: delivered at activation-3; held until the Emacs witness at PHASE-09/VH-1; plan-time probe EVD-004"
+note = "river fork: delivered at activation-3; held until the Emacs witness at PHASE-10/VH-1; plan-time probe EVD-004"
 
 [[commitment]]
 id = "C-040"
@@ -3554,7 +3554,7 @@ until a real client is seen doing it.'''
 satisfied_by = ["PHASE-10/EX-1"]
 how = "held until the Emacs witness (VH-1)"
 verdict = "deferred"
-note = "ASM-007 held; real-client witness at PHASE-09/VH-1; EVD-004 shows foot activates before its first configure"
+note = "ASM-007 held; real-client witness at PHASE-10/VH-1; EVD-004 shows foot activates before its first configure"
 
 [[commitment]]
 id = "C-274"

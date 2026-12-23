@@ -102,7 +102,7 @@ own test as its entry evidence.
   `t/fixtures/requests.lisp` and `recording-spawn` in `t/fixtures/wm.lisp`;
   line numbers moved with SL-051. None changes the design.
 - **The RV-295 plan-time notes.** F-21 → PHASE-08's test 1 claims the
-  mechanism only, and ASM-007's witness is PHASE-09/VH-1. F-22's verifier
+  mechanism only, and ASM-007's witness is PHASE-10/VH-1. F-22's verifier
   note (observe the first `window_opened` already tagged) → PHASE-08/EX-3.
   F-23's verifier note (suppress the wake but keep timer setup working, so
   the fallback cannot mask the mutant) → PHASE-08/EX-3's negative control.

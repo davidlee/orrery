@@ -24,6 +24,11 @@ act = "conclude"
 role = "raiser"
 note = "Count correction to previous conclusion: the 303 commitment rows contain 29 individual explicit needs edges across 22 rows, and 36 proof mappings. The prior conclusion and all twelve findings otherwise stand."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independently replayed all twelve original falsifiers against the revised plan and commitment ledger and current source/ASDF/test runner. Ten plan repairs verified; F-1 remains contested for the relocated pure test file mismatch, F-5 for the dependency placement and fixture VT keyword mismatch. Raised F-13 for stale citations after the Phase 10 split. No runtime or implementation test run. Review awaits planner."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-052"
 
@@ -36,7 +41,7 @@ detail = """
 PHASE-01/VT-3 explicitly requires the malformed-stat witness in t/session-script.lisp, whose suite is :integration (line 7) and whose component is in orrery/integration. just gate runs test, luau-test and lint; lint loads/compiles integration but never runs its tests. The pre-change integration result in EN-1 cannot verify the changed process-alive-p. Therefore PHASE-01 can exit green despite VT-3 failing (e.g. malformed stat wrongly treated as alive); integration is next expressly run in PHASE-08, after six dependent phases. Require a post-change focused session-script integration run or relocate the pure stat-text witness to the unit suite and require the relevant integration regression at PHASE-01.
 """
 disposition = "fix-now"
-response = "Every phase's gate exit now requires nix develop -c just gate and nix develop -c just integration green (integration ~15 s), so PHASE-01/EX-5 runs process-alive-p's callers after the change; VT-3 notes the text-level check is a pure helper in the unit suite."
+response = "PHASE-01/EX-4: process-alive-p decides with STAT-TEXT-ALIVE-P, a pure stat-text helper in t/fixtures/ loaded by orrery/tests; VT-3 now points at t/process.lisp with keyword stat-text-alive-p (running alive, Z not, unparsable not alive); process-alive-p's integration callers stay under EX-5."
 
 [[finding.turn]]
 act = "raise"
@@ -48,9 +53,22 @@ role = "responder"
 disposition = "fix-now"
 response = "Every phase's gate exit now requires nix develop -c just gate and nix develop -c just integration green (integration ~15 s), so PHASE-01/EX-5 runs process-alive-p's callers after the change; VT-3 notes the text-level check is a pure helper in the unit suite."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The full post-change integration run is now required, which repairs the original execution gap. However the revised VT-3 says its direct malformed-stat witness is a pure helper exercised by a unit test, while its structured test_file is still t/session-script.lisp, the integration component. The keywords process-alive-p/stat-fields can occur in the rewritten integration helper without any unit witness; the new verification file cannot verify that direct test. Point VT-3 at the actual unit test file (e.g. t/process.lisp with the guard helper available to it) and keep process-alive-p's integration callers under EX-5, or keep and execute the direct witness in t/session-script.lisp.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-4: process-alive-p decides with STAT-TEXT-ALIVE-P, a pure stat-text helper in t/fixtures/ loaded by orrery/tests; VT-3 now points at t/process.lisp with keyword stat-text-alive-p (running alive, Z not, unparsable not alive); process-alive-p's integration callers stay under EX-5."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "New unit VT files and shared prerequisites have no phase-local load/run requirement"
 detail = """
@@ -69,9 +87,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-6: t/process.lisp registered in orrery/tests after its fixture; the parent-lookup table is a t/fixtures/ helper loaded before it. PHASE-03/EX-6: t/claims.lisp registered in orrery/tests. PHASE-05/EX-3 now owns only the river collaborator and recorded-activation helper; C-303 re-pointed to PHASE-01/EX-6, PHASE-05/EX-3, PHASE-07/EX-6."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-01/EX-6 explicitly registers t/process.lisp in the unit system and loads its parent lookup fixture before it; PHASE-03/EX-6 does the same for t/claims.lisp, both require execution in just test. The revised C-303 cites producing phases, and Phase 05/07 fixture duties are phase-local. Verified the plan repair; implementation remains to be demonstrated.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08 must set the activation wait in the WM thread domain"
 detail = """
@@ -90,9 +115,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-08/EX-1: *activation-wait* and the claim lifetime set by WITH-SAVED-VALUES and SETF around the whole session (the WM thread sees only globals), bounds covering mapping, context switch and the negative control. PHASE-08/EX-4 adds nix develop -c just perturb activation-wait with the new tests."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-08/EX-1 now uses WITH-SAVED-VALUES/SETF over the entire session, which matches t/fixtures/globals.lisp, and requires bounds for mapping, context switching and negative-control observation. EX-4 runs the targeted perturbation with the new tests. The claim lifetime itself is a SPAWN keyword and should be supplied explicitly when constructing the claim; the repaired timing/configuration contract addresses the original falsifier.
+"""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-05 optional-global witness needs the real session connection seam"
 detail = """
@@ -111,6 +143,13 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/VT-5 keeps only the river method (named through the generated protocol package) in t/claims.lisp; new PHASE-05/VT-6 in t/session.lisp exercises CONNECT through a controlled registry fixture, present vs absent global, recording the bind."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-05/VT-6 names the actual CONNECT entry in t/session.lisp, controlled registry present versus absent, records binding, with fixture registered before consumer; VT-5 only addresses generated event method from t/claims.lisp and names it through the protocol package. This catches both omitted and required global binding mutations at the supplying phase.
+"""
+
 [[finding]]
 id = "F-5"
 status = "answered"
@@ -120,7 +159,7 @@ detail = """
 EX-1 registers t/spawn-headless.lisp but not its t/fixtures/activating-client.lisp component/dependency or the generated xdg-shell and xdg-activation systems. Current orrery.asd lists neither client protocol; the existing pointer and bar fixtures work because orrery/tests explicitly depends on their protocols and t/package.lisp supplies nicknames. The generator can supply xdg-shell/xdg-activation from the installed XML without a new external library, but simply generating the package does not load it. Also a toplevel is unlike the input-only pointer/bar: it must send the initial bufferless commit, process xdg_surface.configure, ack its serial, attach/damage/commit its buffer, respond to later configure and xdg_wm_base.ping, and keep dispatching the separate connection after activation/placement. Otherwise the default generated event methods are no-ops (vendor/cl-wayland-client/codegen.lisp:240ff), the client can fail to map or stall river awaiting a configure commit. Require the protocol-system dependencies and fixture ordered before the consuming test; make mapping/activation and subsequent configure progress event-driven, bounded, and explicitly cleaned up. Treat the fixture's mapping and post-activation configure handshake as an early PHASE-08 prerequisite; run just gate as well as integration at its exit, because the new ASDF components require the zero-warning check (currently EX-4 only says integration and repeats).
 """
 disposition = "fix-now"
-response = "PHASE-08/EX-1: orrery/integration depends on stable/xdg-shell and staging/xdg-activation with t/package.lisp nicknames; fixture registered before its consumer; client handshake spelled out (initial commit, configure/ack, attach/damage/commit, later configures, ping, dispatch after activation, teardown on every path). New EX-5 and VT-3: the fixture alone maps, is adopted and configures after placement, before tests 1-2. EX-4: gate as well as integration."
+response = "PHASE-08/EX-1: the xdg-shell and xdg-activation protocol dependencies go on orrery/tests, with the nicknames in t/package.lisp, as the pointer and bar protocols are. VT-3 keyword is now just activating-client: the consuming test observes the fixture's report; the handshake lives only in the fixture."
 
 [[finding.turn]]
 act = "raise"
@@ -132,9 +171,22 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-08/EX-1: orrery/integration depends on stable/xdg-shell and staging/xdg-activation with t/package.lisp nicknames; fixture registered before its consumer; client handshake spelled out (initial commit, configure/ack, attach/damage/commit, later configures, ping, dispatch after activation, teardown on every path). New EX-5 and VT-3: the fixture alone maps, is adopted and configures after placement, before tests 1-2. EX-4: gate as well as integration."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The revised handshake, fixture-first witness, cleanup and gate are appropriate. But EX-1 now explicitly puts xdg-shell and xdg-activation dependencies on orrery/integration while adding nicknames in t/package.lisp. Current orrery.asd loads that DEFPACKAGE while loading orrery/tests, and just gate starts standalone asdf:test-system orrery, so integration-only dependencies are not loaded then. A clean package definition with nicknames of nonexistent packages fails before the tests run. Put those protocol dependencies on orrery/tests (as the pointer/bar systems are), or define integration-only nicknames in an integration component loaded after both systems. Also VT-3 mandates ack-configure in t/spawn-headless.lisp although EX-1 assigns the handler to t/fixtures/activating-client.lisp; use a keyword for the fixture observation in the consuming test and make the handshake a fixture witness, without requiring duplicate configure handling.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EX-1: the xdg-shell and xdg-activation protocol dependencies go on orrery/tests, with the nicknames in t/package.lisp, as the pointer and bar protocols are. VT-3 keyword is now just activating-client: the consuming test observes the fixture's report; the handshake lives only in the fixture."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03 call-site transition misses SL-051 and preserves a now-invalid test oracle"
 detail = """
@@ -153,9 +205,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EN-2 adds t/scope.lisp (SL-051) and a re-grep of all call sites at entry; EX-2 migrates every site and changes the bad-box test: NIL is accepted as normal placement, invalid non-NIL boxes still refused and replace nothing; VT-3 states it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-03 EN-2 now re-greps all callers including t/scope.lisp; EX-2 migrates every call and revises the named obsolete NIL-box oracle while preserving non-NIL refusal and replacement behavior. VT-3 explicitly tests these semantics. Both original red-gate cases are now addressed in the same phase.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 and PHASE-04 public API changes must update the exact facade gate locally"
 detail = """
@@ -174,9 +233,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-02/EX-4 and PHASE-04/EX-2: exported from the public ORRERY facade with *facade-exports* in t/layers.lisp updated in the same phase."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EX-4 and PHASE-04/EX-2 explicitly name exporting the two public facade symbols and updating t/layers.lisp *facade-exports* locally. The exact export comparison in facade-exports-public-api can run successfully at each producing phase.
+"""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The commitment needs graph omits real cross-phase prerequisites"
 detail = """
@@ -195,9 +261,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Ledger needs added: C-110->C-100; C-125, C-129->C-132; C-139->C-142; C-146->C-242, C-246; C-266, C-267, C-268->their river, spawn, activation and wake inputs; gated_by set. New PHASE-04/EN-3 (designator exists); PHASE-07/EN-1 names PHASE-01's pid, parent and descent and PHASE-03's keywords; PHASE-08/EN-1 names spawn's token and predicate, activation release and the wake."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Rechecked C-110, C-125, C-129, C-139, C-146, C-266/267/268 in the TOML: the requested input edges are recorded and appropriate cross-phase gated_by points resolve, including PHASE-04/EN-3 for the designator and PHASE-08/EN-1/2 for spawn, wake and fork inputs. PHASE-07/EN-1 explicitly includes pid, proc-parent, descent and the claim keywords. The serial order remains compatible.
+"""
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04 adoption criterion can skip greeting already-placed new windows"
 detail = """
@@ -216,9 +289,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-4 rewritten: placement alone is guarded by no context; every new open window is greeted; preserved invariants stated (greet-failure retry settles, quiet flag cleared only on success, settlement in unwind cleanup; t/pads.lisp's greet-failure tests stay green). The integration-and-gate exit reruns PHASE-03's witnesses."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-04/EX-4 now guards only placement, greets every new open window, leaves a failed greet new for retry, clears quiet-adoption only on success and keeps settlement in unwind cleanup. Existing pad and Phase 03 retry VTs run under the revised gate. The original already-placed window counterexample is covered.
+"""
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-05 adds a global but leaves its disconnect lifecycle outside the phase"
 detail = """
@@ -237,9 +317,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-1: TEAR-DOWN releases the activation proxy with the other globals, and the connect-failure path releases it with the bound proxies; PHASE-05/VT-6 records the destroy."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-05/EX-1 includes the activation proxy in TEAR-DOWN's global enumeration and connect-failure bound-proxy cleanup. VT-6 explicitly exercises both with recorded destroy. The original leak has a same-phase cleanup requirement and witness.
+"""
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-07 launch and rollback VTs lack the shared process-returning collaborator"
 detail = """
@@ -258,9 +345,16 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-07/EX-6: one shared launcher fixture in t/fixtures/, loaded before t/session.lisp and t/scope.lisp, replacing uiop:launch-program through t/fixtures/faults.lisp's helpers, recording argv/env/order, controlled process-info-pid, no real process; rollback runs real SPAWN through a real command. Repeated ids use SCRIPTED-GENERATOR under MAKE-MINTER (PHASE-05/EX-3, VT-4; PHASE-07/VT-2)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-07/EX-6 supplies a shared fixture loaded before t/session.lisp and t/scope.lisp, controlling launch arguments, ordering and process-info-pid, and demands the real command SPAWN path. Phase 05/07 use existing SCRIPTED-GENERATOR under MAKE-MINTER, with a collision followed by a new ID. Both original fixture gaps are covered.
+"""
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-09 promotion must gate config migration on the running build"
 detail = """
@@ -278,6 +372,34 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-09 is now close-out before promote; new PHASE-10 'After promote': EN-1 user promoted and restarted; EN-2 a safe live probe (KEY=VALUE refused as 'no window has', WINDOWS-WITH-ATTRIBUTE fbound) before any config change; EX-1 config migration with check-config; EX-2 handoff recorded; VH-1, VH-2, VA-1 moved there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-09 now completes code/docs/all-suite/perturbation evidence before user promotion; PHASE-10/EN-1 requires promotion and restart, EN-2 requires actual live-session evidence via an unmatched KEY=VALUE refused by the resolver plus live helper availability, before config migration and reload. The original stale-running-image path is excluded. Actual user acceptance still belongs to phase execution.
+"""
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "Moved acceptance witness leaves stale PHASE-09 references in rationale and ledger notes"
+detail = """
+The Phase 10 split correctly moves VH-1 and the actual proof mappings. However plan.md:105 (RV-295 notes), commitment-ledger.toml:530 (river fork/Emacs witness), and commitment-ledger.toml:3557 (ASM-007) still cite PHASE-09/VH-1, now absent. Change these to PHASE-10/VH-1 so the manual acceptance witness remains discoverable. Checked all structured satisfied_by/gated_by/proof references: they do resolve; this finding is limited to the stale prose references introduced by the repair.
+"""
+disposition = "fix-now"
+response = "Replaced every PHASE-09/VH-1 reference in plan.md and commitment-ledger.toml with PHASE-10/VH-1; grep finds no PHASE-09/VH, EX-3 or VA-1 left."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Replaced every PHASE-09/VH-1 reference in plan.md and commitment-ledger.toml with PHASE-10/VH-1; grep finds no PHASE-09/VH, EX-3 or VA-1 left."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
