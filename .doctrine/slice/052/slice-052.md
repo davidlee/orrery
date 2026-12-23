@@ -55,13 +55,15 @@ What the code already has (read 2026-12-23):
 
 ## Scope & Objectives
 
-Settled in design (DEC-451, DEC-452, DEC-453, DEC-455, DEC-456, DEC-457;
-ASM-007):
+Settled in design (DEC-451, DEC-452, DEC-453, DEC-455, DEC-456, DEC-457,
+DEC-458; ASM-007):
 
 1. **River fork extension** (DEC-452): `river_activation_v1` in the user's
    river fork forwards every window activation to the WM and accepts
-   WM-supplied tokens (`add_token`). Branch `activation` on `axis-bindings`,
-   tag `activation-1`, re-pin `flake.nix`, headless `test/activation.py`.
+   WM-supplied tokens (`add_token`), and expires each token it registers
+   after wlroots' 30 s TTL (DEC-458), mirrored in orrery as a constant.
+   Branch `activation` on `axis-bindings`, tag `activation-1`, re-pin
+   `flake.nix`, headless `test/activation.py`.
    The send-at-once compromise is documented in the design and commented in
    the river code. orrery binds it optionally and runs without it.
 2. **The window records its pid** (DEC-457), with a pure bounded descent
@@ -70,10 +72,13 @@ ASM-007):
    where the window goes, `box` optional, plus `attributes` and `token`;
    held windows (orphans, proposed 0x0) are released by token, deadline or
    no pending claim, decided purely at each manage sequence and woken by a
-   one-shot timer (cross-referenced with the ticker). Pads unchanged.
+   one-shot timer (cross-referenced with the ticker). A held window keeps
+   its minimise request until placed (DEC-336), and the restart snapshot
+   records it as held. Pads unchanged in behaviour.
 4. **Recognition** (DEC-451): `:match` or pid descent at adoption; else
-   hold for the token up to `*activation-wait*` (0.5 s); token match goes
-   to the spawn's context, deadline release is normal adoption.
+   hold for the token up to `*activation-wait*` (0.5 s); a claim's token
+   counts only until the earlier of its deadline and the token TTL; token
+   match goes to the spawn's context, deadline release is normal adoption.
 5. **`spawn` takes keywords** (DEC-455): `(spawn command &key attributes
    match app-id (lifetime 10))`; with any, all on the WM thread via
    `call-in-wm`; returns the process as today.
@@ -110,17 +115,19 @@ ASM-007):
 - **Delay:** windows arriving while a spawn waits may appear up to
   `*activation-wait*` late.
 - **ADR-006:** a failing command that spawned keeps its process; the window
-  arrives untagged (DEC-455).
+  arrives untagged (DEC-455). The rollback classification rows and the
+  rollback test need SL-051's machinery: whichever slice lands second adds
+  them (design sec-07).
 - **Governance to amend at reconcile:** DEC-287, DEC-178, REQ-020, DEC-100,
-  IMP-084 prose.
+  DEC-336, IMP-084 prose.
 
 ## Verification / closure intent
 
-The inq-6 plan in `notes.md` (user-accepted, strengthened by the advisor
-agent): unit tests for descent, stat parsing, designator, claims, hold
+Design sec-07 (verification and impact) holds the plan: unit tests for descent, stat parsing, designator, claims, hold
 decision, isolation and spawn lifecycle; two orrery river scenarios (token
 path with the adoption test forced to fail; deadline release observed
-passively) on the pinned patched river; the fork's headless test;
+passively, with a negative control) on the pinned patched river; the
+fork's headless test, including token expiry;
 acceptance by the user through the `Super+e d/f/g` bindings and
 `config/projects.lisp:329`; POL-001 zero warnings; POL-002 green with a row
 for `*activation-wait*`.
