@@ -990,3 +990,142 @@ no special case inside a command.
   launch recorded and no claim.
 - `mint-activation-token` is NIL when the global is unbound.
 
+<!-- doctrine:section sec-06 -->
+## A window designator by attribute
+
+A window argument accepts only `@ID` today (`parse-window-designator`,
+`src/model/control.lisp:130-134`), resolved to a live window by
+`id-resolver` (`src/commands/commands.lisp:1074-1082`). Attributes can be read
+only from the `windows` query. So a script that knows a window by its tag must
+query, filter and pass the id back, as `config/projects.lisp:326-329` does
+with `jq` over titles. This section adds an attribute form to the window
+designator and a Lisp helper (DEC-456).
+
+### The grammar
+
+The designator reads the last tab-separated field of the argument, as every
+designator does (DEC-178). Within it:
+
+```
+@ID                     an id, as today
+KEY OP VALUE            an attribute designator
+  KEY    the longest leading run of attribute-key characters (A-Za-z0-9._-/)
+  OP     an operator from a fixed table; only "=" today
+  VALUE  the rest, non-empty
+```
+
+The parser takes the longest run of key characters, then looks the next
+characters up in the operator table, then takes the rest as the value. The
+key must pass `attribute-key-p` and the value `attribute-string-p`
+(DEC-172). Anything else is not a window designator, and the parameter type
+refuses it as today. An unknown operator is refused, not read as part of the
+value, so adding `^=`, `$=`, `*=` or `~=` later never changes what an
+existing designator means. `=` is not a key character, so `project=acme`
+parses as key `project`, operator `=`, value `acme`, and `a=b=c` as key `a`,
+value `b=c`.
+
+```lisp
+(defparameter *attribute-operators* '(("=" . :equal))
+  "The operators an attribute designator may use, longest first when more are
+added, and the test each names.")
+
+(defun parse-attribute-designator (text)
+  "TEXT as (:attribute KEY OP VALUE) when it is KEY OP VALUE (design § A window
+designator by attribute), else NIL.")
+
+(defun parse-window-designator (value)
+  "VALUE as a window designator, (:id ID) or (:attribute KEY OP VALUE), or NIL.
+A picker line designates by its last tab-separated field.")
+```
+
+Both parsers are pure and live in `src/model/control.lisp`, beside
+`parse-id-designator`. `@ID` is tried first. `@` is not a key character, so
+the two forms cannot overlap.
+
+### Matching
+
+```lisp
+(defun attribute-matches-p (record key op value)
+  "True when RECORD, a window's attribute record, has KEY and OP accepts its
+value: for :EQUAL, the value is VALUE, or VALUE is one of its strings when it
+is an array.")
+```
+
+One pure function decides every match, so a new operator adds one clause
+here and one table entry. Matching is case-sensitive, as attribute values
+are.
+
+### Resolving
+
+The window parameter type's resolver gains the attribute form:
+
+```lisp
+(define-parameter-type window
+  :parse #'parse-window-designator
+  :resolve (window-resolver))
+```
+
+`window-resolver` keeps `id-resolver`'s behaviour for `(:id ID)`. For
+`(:attribute key op value)` it collects the windows an `@ID` could name
+(`attachable-p`: adopted, open, orphans included, held windows included) whose
+records match, in WM order (`wm-windows`). Then:
+
+| matches | result |
+|---|---|
+| one | that window |
+| several | refused: `orrery: N windows have KEY=VALUE.` |
+| none | refused: `orrery: no window has KEY=VALUE.`, as an unknown `@ID` is |
+
+There is no fallback to the focused window. A singular designator must name
+one window for every command that takes it (`attach-window`, `detach-window`,
+`move-window`, `focus-window`, `set-window-attributes`;
+`commands.lisp:1176, 1193, 1264, 1315, 1669`). A script then cannot act on a
+target that depends on focus.
+
+The CLI stays generic (DEC-119): it passes the text through, and the server's
+parameter type parses it.
+
+### The Lisp helper
+
+```lisp
+(defun windows-with-attribute (key value &key (test #'string=) (wm *wm*))
+  "The windows of WM whose attribute KEY has VALUE under TEST, or holds it when
+it is an array, in WM order: the windows an @ID can name. Call it on the WM
+thread. To act on one from Lisp, pass the window object, not a designator, to
+the command.")
+```
+
+Config cycles through several explicitly, for example with `cycle-after`. The
+designator refuses ambiguity, and the helper leaves the policy to the
+caller.
+
+### The config migration
+
+`go-to-zmx-session` (`config/projects.lisp:322-331`) today finds a zmx
+session's window by `jq` over titles. After this slice it tags the window
+when it attaches the session and finds it by tag:
+
+```lisp
+(spawn (zmx-attach name) :attributes `(("zmx" . ,name)))
+...
+(let ((window (first (windows-with-attribute "zmx" name))))
+  (if window (focus-window window) (spawn (zmx-attach name) ...)))
+```
+
+`config` is the user's live config (a symlink), so the migration lands after
+the build is promoted. Sessions attached before then are untagged until they
+are attached again. The three `emacs-mode` bindings are written the same way,
+in the user's config, after promote.
+
+### Tests
+
+- Parsing: `@ID`; `k=v`; `a=b=c` (value `b=c`); a picker line with tabs; an
+  empty key or value; a key character outside the set; an unknown operator
+  (`k^=v` refused today); text that is neither form.
+- `attribute-matches-p`: a string value; an array containing the value; a
+  missing key; case.
+- Resolution: one match; several, with the count; none; an orphan; a held
+  window; a closed window not matched.
+- `windows-with-attribute`: WM order, the array case, a custom test.
+- A command given `KEY=VALUE` over the control socket acts on the one window.
+
