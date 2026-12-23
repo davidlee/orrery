@@ -24,6 +24,11 @@ act = "conclude"
 role = "raiser"
 note = "Independent repair verification against revised plan.toml, plan.md, commitment-ledger.toml and current source. Five verified at plan level, four contested with specific residual counterexamples. F-8 verification note's commitment reference should read C-76 (the live-check commitment), not C-83. Linux standalone probe showed pending signal bits clear while an active signal handler had not returned. No integration suite or live-session tests run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Second repair verification: replayed F-2, F-3, F-4 and F-6 against latest authored plan and current saver, publish and mailbox code, and checked installed SBCL's interrupt macro documentation. All four residual counterexamples are addressed in the plan. All nine findings now verified at plan level; no suite or live host check was run. Earlier F-8 verification note's commitment reference should be C-76, the live-check commitment."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-049"
 
@@ -53,7 +58,7 @@ note = "Verified at plan level. PHASE-01/EX-3 registers both new ASDF components
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "R1 can pass with the saver cleanup omitted"
 detail = "PHASE-03/VT-1 and plan.md R1 deem a missing name before stop plus a present name after process exit proof of a final cleanup write. src/session/saver.lisp:79-89 coalesces for a delay counted from the first pending snapshot, not the rename. Even if the file lacks the name at the precondition, an older coalescing interval may expire a moment later, before the short stop deadline and main's exit. A mutant omitting stop-saver can then pass. Further, call-in-wm signals its done semaphore before manage publishes (session.lisp:327; wm.lisp:456-457), so the precondition does not prove the rename is in the saver handoff. Use a fixture-controlled saver delay or event-controlled write gate, observe the renamed publication, keep normal flushing withheld until cleanup closes the handoff, and require a mutation/negative control with final cleanup removed. No production seam is needed."
@@ -81,9 +86,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The wrapped write-restart-state records each held attempt's context names. After the rename, the fixture waits for a held attempt whose snapshot holds the new name, which proves the rename reached the saver's handoff and was taken, before it suppresses requests and starts the stop. That is an event, with no timing assertion and no production seam."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at plan level. VT-1 and plan.md now wait for a held write attempt carrying the new name. saver-loop sets unwritten before calling the writer (saver.lisp:60-65), and the failed attempt retains it for the final attempt after handoff closure (79-89). The held event demonstrates publication before stop starts, while only wrapped stop-saver permits a successful write. The original false-pass and publication-window counterexamples are addressed."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "R4 releases the stall before demonstrating the second SIGTERM has been delivered"
 detail = "PHASE-03/VT-2 and plan.md say send second SIGTERM and release finish-subscribers. Successful kill only reports signal submission, not handler execution or ignore disposition. Inference: a mutant restoring the original interrupt handler can pass if the second signal is delayed while cleanup sends the stopping line and exits. R4's design explicitly requires the signal land inside cleanup; its new observation only orders the second kill call before release. Keep the stall until a fixture/OS witness establishes the second SIGTERM was consumed or discarded under SIG_IGN (and fail if the child exits prematurely), or add a synchronized negative control that proves removing the ignore changes the result. Separately check both paths into cleanup, since VT-2 exercises the handler-first path only."
@@ -111,9 +121,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted; the probe settles it. R4 and R7: once the fixture reports the stall, the test checks that /proc/PID/status SigIgn has SIGTERM's bit set before it sends the signal, then sends and releases. The SigPnd/ShdPnd wait is dropped. In R7 this also catches a mutant without the cleanup-start ignore."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at plan level. VT-2 checks SigIgn for SIGTERM while the child is stalled before sending the second signal. VT-3 performs the equivalent check on natural entry before its first SIGTERM. An installed but caught/dequeued signal cannot satisfy the ignore disposition, so the Linux pending-bit counterexample is eliminated. The stopping-line and exit-code witnesses remain."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Natural-join-only shutdown claim misses exceptional cleanup entry"
 detail = "PHASE-03/EX-2 places the natural claim after the join returns, and EX-4 just ignores SIGTERM at cleanup entry. Current main has an unwind-protect around load-init-file, release-restore-hold and join (src/session/main.lisp:100-109); an ordinary error/non-local exit in any of those enters cleanup without returning through the join. Inference: while that cleanup is paused, a non-main request-process-exit interrupts main, takes the still-free claim and exits, unwinding the cleanup and potentially skipping stop-control-socket or its finish-subscribers. R7 exercises only completed stop. Make the cleanup entrance claim (or equivalent protected transition) cover every entry, with ignore-SIGTERM ordering explicit, and test abnormal body unwind followed by exit request. Clarify the design alongside this sequencing correction."
@@ -141,6 +156,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. main's shape: sb-sys:without-interrupts around an unwind-protect whose body runs under sb-sys:with-local-interrupts; the cleanup first takes the claim if free and ignores SIGTERM, then runs its waits under with-local-interrupts. An interrupt (exit request) that arrives in the transition is deferred until the claim is taken, then finds it taken. It is reviewed at PHASE-03/VA-1; no abnormal-body test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at plan level. PHASE-03/EX-2 and C-37's appended variance require without-interrupts around unwind-protect, body and waits under with-local-interrupts, claim and ignore before re-enabling cleanup interrupts. Installed SBCL's documentation confirms deferrable signals and interrupt-thread are deferred under without-interrupts and with-local-interrupts restores them locally. The previous pre-CAS async window is closed in the specified structure. Inspect that structure during execution."
+
 [[finding]]
 id = "F-5"
 status = "verified"
@@ -167,7 +187,7 @@ note = "Verified at plan level. PHASE-05/EX-2 explicitly forwards :on-ready defa
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Both timeout witnesses bypass the original timed-out join defect"
 detail = "Design sec-2 explicitly says R1/R2 both take the exhausted-deadline branch. PHASE-02/VT-1 SIGSTOPs river before stop, so call-in-wm itself spends the deadline, while PHASE-03/VT-1 suppresses callers' manage requests with the same effect. The historical defect is the opposite path: end-session answered, then join-thread timed out and stop cleared *wm* (session.lisp:280-284). A mutant handling no-answer correctly but clearing *wm* or returning :stopped after a timed-out join can pass both new tests. Add a PHASE-02 witness that gets a real end-session answer, then deterministically withholds the remainder of the stop sequences (e.g. a fixture gate on the leaving transition), asserts still-running and preserved WM identity after the join deadline, then releases the fault and proves recovery. Keep R2 for the separate no-answer path."
@@ -194,6 +214,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted (restore.lisp:481-488: subscribers run only on a changed snapshot). Instead, the test wraps publish-state for this WM only, unconditionally: it blocks once the WM is :leaving and reports entry. The test waits for that report, confirms stop's call-in-wm was answered before the deadline (stop got past end-session: the WM is :leaving), and asserts still-running with *wm* the same WM. The stall is released in an unwind-protect."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at plan level. PHASE-02/VT-2 specifies a WM-scoped unconditional publish-state wrapper with entry report and unwind-safe release, eliminating the changed-snapshot guard that previously prevented the stall. call-in-wm signals done before manage reaches the leaving cleanup (session.lisp:327; design sec-3), and the criterion explicitly requires the join to time out. At execution, witness the actual join-timeout branch rather than inferring it solely from :leaving, then assert preserved WM and recovery."
 
 [[finding]]
 id = "F-7"
