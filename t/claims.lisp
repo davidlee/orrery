@@ -219,3 +219,119 @@ return the window. CALLBACK is the claim's."
     (is (null (orrery.wm::wm-window-claims wm))
         "the dead claim is still one of the WM's claims")
     (is (null ran) "a callback ran for a closed window")))
+
+;;; Holds: which claims hold a new window, for how long, and what becomes of it
+
+(test hold-outcome-checks-closing-then-placing-then-binding-then-the-deadline
+  ;; (NOW the-inputs outcome), against a deadline of 100.
+  (loop for (now inputs expected)
+          in '((50 (:closed-p t :holding-p t) :drop)
+               (50 (:placed-p t :holding-p t) :drop)
+               (50 (:bound-claim :claim-a :holding-p t) (:claim :claim-a))
+               (100 (:holding-p t) :release)
+               (150 (:holding-p t) :release)
+               (50 () :release)
+               (99 (:holding-p t) :keep)
+               ;; the order of the checks
+               (150 (:closed-p t :bound-claim :claim-a) :drop)
+               (150 (:placed-p t :bound-claim :claim-a) :drop)
+               (150 (:bound-claim :claim-a) (:claim :claim-a)))
+        for outcome = (apply #'orrery.wm::hold-outcome 100 now inputs)
+        do (is (equal expected outcome)
+               "at ~D with ~S: ~S, not ~S" now inputs outcome expected)))
+
+(defun seconds-of-time (n)
+  "N seconds in internal time units, for times stated by a test."
+  (* n internal-time-units-per-second))
+
+(defun held-window-claim (wm key &rest arguments)
+  "A claim in WM for the current context under KEY, accepting app id \"notes\",
+with a token river accepts for 100 s unless ARGUMENTS, keywords of
+ADD-WINDOW-CLAIM, say otherwise."
+  (apply #'orrery.wm::add-window-claim
+         key (app-id-p "notes") (current-context wm)
+         (append arguments
+                 (list :token "token" :lifetime 100 :wm wm
+                       :token-expiry (+ (get-internal-real-time)
+                                        (seconds-of-time 100))))))
+
+(test a-claim-holds-a-window-only-while-its-token-could-still-take-it
+  (let* ((wm (claim-wm))
+         (window (arriving-window wm "Foot"))
+         (now (get-internal-real-time)))
+    (flet ((holds-p (at &rest arguments)
+             (let ((claim (apply #'held-window-claim wm :notes arguments)))
+               (equal (list claim) (orrery.wm::holding-claims wm window at)))))
+      (is-true (holds-p now) "a live claim with a token holds no window")
+      (is-false (holds-p now :token nil) "a claim with no token holds")
+      (is-false (holds-p now :token-expiry nil)
+                "a claim whose token has no expiry holds")
+      (is-false (holds-p now :token-expiry now)
+                "a claim whose token river no longer accepts holds")
+      (is-false (holds-p (+ now (seconds-of-time 50)) :lifetime 10)
+                "an expired claim holds")
+      (is-true (holds-p now :hold-app-ids '("term" "foot"))
+               "a hint naming the window's app does not hold it")
+      (is-false (holds-p now :hold-app-ids '("term"))
+                "a hint naming another app holds the window"))))
+
+(test a-claim-that-is-bound-or-has-lost-its-context-holds-no-window
+  (let* ((wm (claim-wm))
+         (window (arriving-window wm "foot"))
+         (now (get-internal-real-time))
+         (bound (held-window-claim wm :bound))
+         (orphaned (held-window-claim wm :orphaned))
+         (live (held-window-claim wm :live)))
+    (setf (orrery.wm::window-claim-window bound) (arriving-window wm "notes"))
+    (setf (orrery.wm::wm-window-claims wm)
+          (list bound
+                (orrery.wm::make-window-claim
+                 :key :gone :context (orrery.wm::make-window-claim)
+                 :token "token" :deadline (orrery.wm::window-claim-deadline orphaned)
+                 :token-expiry (orrery.wm::window-claim-token-expiry orphaned))
+                live))
+    (is (equal (list live) (orrery.wm::holding-claims wm window now))
+        "not the live claim alone holds the window")))
+
+(test a-hold-lasts-the-wait-and-no-longer-than-a-holding-claim-could-take-it
+  ;; (wait claims' (deadline token-expiry) hold's deadline), in seconds, from 10.
+  (loop for (wait ends expected)
+          in '((2 ((100 100)) 12)
+               (2 ((11 100)) 11)
+               (2 ((100 11)) 11)
+               (5 ((11 100) (100 13)) 13)
+               (2 ((11 100) (100 100)) 12)
+               (1/2 ((100 100)) 21/2))
+        for claims = (loop for (deadline expiry) in ends
+                           collect (orrery.wm::make-window-claim
+                                    :deadline (seconds-of-time deadline)
+                                    :token-expiry (seconds-of-time expiry)))
+        for deadline = (orrery.wm::hold-deadline (seconds-of-time 10) wait claims)
+        do (is (= (seconds-of-time expected) deadline)
+               "waiting ~A for claims ending ~S: ~A, not ~A" wait ends
+               (/ deadline internal-time-units-per-second) expected)))
+
+(test pending-hold-p-is-true-only-of-a-listed-open-window-in-no-context
+  (let* ((wm (claim-wm))
+         (window (arriving-window wm "foot")))
+    (is-false (orrery.wm::pending-hold-p wm window)
+              "a window with no entry is pending a hold")
+    (setf (orrery.wm::wm-holds wm) (list (cons window 0)))
+    (is-true (orrery.wm::pending-hold-p wm window)
+             "a listed orphan is not pending a hold")
+    (setf (window-closed-p window) t)
+    (is-false (orrery.wm::pending-hold-p wm window)
+              "a closed window is pending a hold")
+    (setf (window-closed-p window) nil
+          (orrery.wm::window-new-p window) nil) ; only an adopted window attaches
+    (attach-to-context wm (wm-seat wm) (list window) (current-context wm))
+    (is-false (orrery.wm::pending-hold-p wm window)
+              "a window a context holds is pending a hold")))
+
+(test dropping-every-claim-drops-every-hold
+  (let* ((wm (claim-wm))
+         (window (arriving-window wm "foot")))
+    (setf (orrery.wm::wm-holds wm) (list (cons window 0)))
+    (orrery.wm::drop-window-claims wm)
+    (is-false (orrery.wm::pending-hold-p wm window)
+              "a hold outlived the claims")))

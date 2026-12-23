@@ -6,7 +6,7 @@
 ;;; written first, and a callback runs once it is adopted. Claiming the window
 ;;; before it is placed keeps a pad's launch from disturbing the workspace
 ;;; (DEC-287), and the claim is generic, not pad-specific (DEC-453). Only this
-;;; file writes WM-WINDOW-CLAIMS. See design § The claim, § Adoption with claims.
+;;; file writes WM-WINDOW-CLAIMS and WM-HOLDS. See design § The claim, § Adoption with claims.
 
 (defstruct window-claim
   "A pending admission of one new window."
@@ -78,9 +78,10 @@ claim."
         (remove key (wm-window-claims wm) :key #'window-claim-key :test #'equal)))
 
 (defun drop-window-claims (wm)
-  "Drop every claim of WM (design § Install keeps every pad: a claim made during
-the startup hold is dropped with the rest)."
-  (setf (wm-window-claims wm) nil))
+  "Drop every claim of WM, and every hold with them (design § Install keeps every
+pad: a claim made during the startup hold is dropped with the rest)."
+  (setf (wm-window-claims wm) nil
+        (wm-holds wm) nil))
 
 ;;; The sweep: what an adoption drops before it places anything
 
@@ -129,6 +130,55 @@ window is new, so no dead claim outlives the sequence that could clear it
   (setf (wm-window-claims wm)
         (remove-if (lambda (claim) (claim-abandoned-p wm claim now))
                    (wm-window-claims wm))))
+
+;;; Holds: a new window no claim accepts may wait, hidden and in no context, to
+;;; be claimed by activation token (SL-052 design § Held windows).
+
+(defun pending-hold-p (wm window)
+  "True when WINDOW of WM still waits: it has a hold entry, is open and is in no
+context."
+  (and (assoc window (wm-holds wm) :test #'eq)
+       (not (window-closed-p window))
+       (not (window-contexts wm window))))
+
+(defun holding-claim-p (wm claim window now)
+  "True when CLAIM is a reason for WINDOW to wait at NOW: unmatched and not
+abandoned, with a token river still accepts, and with no hint of app ids or one
+naming WINDOW's app. The hint narrows only which windows wait, never which the
+claim accepts."
+  (let ((expiry (window-claim-token-expiry claim))
+        (app-ids (window-claim-hold-app-ids claim)))
+    (and (not (window-claim-window claim))
+         (not (claim-abandoned-p wm claim now))
+         (window-claim-token claim)
+         expiry
+         (< now expiry)
+         (or (not app-ids) (window-of-app-p window app-ids)))))
+
+(defun holding-claims (wm window now)
+  "The claims of WM for which WINDOW would wait at NOW (HOLDING-CLAIM-P)."
+  (remove-if-not (lambda (claim) (holding-claim-p wm claim window now))
+                 (wm-window-claims wm)))
+
+(defun hold-deadline (now wait claims)
+  "The internal real time at which a wait starting at NOW ends: WAIT seconds on,
+or sooner when by then none of CLAIMS, the holding claims and at least one, could
+take the window. A claim ends at its deadline or its token's expiry, whichever is
+first; the wait ends no later than the last of them (DEC-458)."
+  (min (round (+ now (* wait internal-time-units-per-second)))
+       (loop for claim in claims
+             maximize (min (window-claim-deadline claim)
+                           (window-claim-token-expiry claim)))))
+
+(defun hold-outcome (deadline now &key closed-p placed-p bound-claim holding-p)
+  "What becomes of a waiting window at NOW: :DROP when it closed or something
+else placed it; (:CLAIM CLAIM) when CLAIM is bound to it, by an activation in
+this sequence or by one whose placement failed before; :RELEASE when DEADLINE
+has passed or no holding claim is left (HOLDING-P false); else :KEEP."
+  (cond ((or closed-p placed-p) :drop)
+        (bound-claim (list :claim bound-claim))
+        ((or (<= deadline now) (not holding-p)) :release)
+        (t :keep)))
 
 ;;; Adoption: the claim a window takes, and what becomes of the claim
 

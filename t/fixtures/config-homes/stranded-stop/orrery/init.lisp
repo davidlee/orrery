@@ -14,7 +14,7 @@
 ;;;;     context names;
 ;;;;   orrery.session::stop-saver  releases the hold, then stops the saver:
 ;;;;     only main's cleanup calls it;
-;;;;   orrery.session::send-manage-request  sends nothing, so the stop's
+;;;;   orrery.wm::send-manage-request  sends nothing, so the stop's
 ;;;;     calls into the WM thread are never answered.
 
 (defvar *marker* (uiop:getenv "ORRERY_TEST_MARKER"))
@@ -60,7 +60,7 @@
      (orrery:call-in-wm
       (lambda () (orrery.wm:name-context orrery:*wm* (orrery.wm:current-context) name)))
      (await (lambda () (attempted-p name)))
-     (sb-int:encapsulate 'orrery.session::send-manage-request 'swallow
+     (sb-int:encapsulate 'orrery.wm::send-manage-request 'swallow
                          (lambda (send &rest arguments)
                            (declare (ignore send arguments))
                            t))

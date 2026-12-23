@@ -416,6 +416,7 @@ mailbox and gate locks."))
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers
    #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
+   #:*activation-wait*
    #:remove-window-claim #:pad-arrival
    #:check-sequence-member #:sequence-context-p #:pad-context-p #:wm-pads
    #:context-layers
@@ -484,7 +485,7 @@ mailbox and gate locks."))
    #:end-session #:request-exit #:send-exit-session #:version-at-least-p
    #:release-proxy #:exit-session-supported-p #:exit-session-unsupported-text
    ;; the manage sequence's own request, and its guards
-   #:send-manage-dirty
+   #:send-manage-dirty #:send-manage-request
    ;; the restore: what a saved state asks of the WM
    #:settle-restore #:release-restore #:build-restore #:install-restore
    #:greet-window
@@ -752,7 +753,7 @@ mailbox and gate locks."))
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:tier-shown-p #:reveal-float
    #:add-window-claim #:window-claim-pending-p #:remove-window-claim
-   #:windows-with-attribute
+   #:windows-with-attribute #:*activation-wait*
    .
    ;; every name the commands layer exports: a command is defined, exported
    ;; from its layer, and so is in the facade

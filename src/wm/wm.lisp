@@ -69,6 +69,16 @@ with."
     (error "orrery: a window already adopted cannot be given a saved id."))
   (setf (slot-value window 'id) id))
 
+(defvar *activation-wait* 0.5
+  "How many seconds a new window that no window claim accepts stays hidden, at
+most, waiting to be claimed by activation token. Only a claim that carries a
+token makes a window wait. Read when a window starts waiting.")
+
+(defconstant +activation-token-lifetime+ 30
+  "How many seconds river accepts an activation token the WM added. orrery cannot
+ask, so this mirrors the river fork: it must equal the lifetime TokenExpiry.create
+sets in river/ActivationManager.zig (DEC-458).")
+
 (defvar *client-maximize* nil
   "Whether client maximise requests are honoured; NIL, the shipped value, drops
 them. Clients that restore a saved maximised state ask for it when they map,
@@ -191,6 +201,11 @@ hide. Written only by pads.lisp and restore.")
    (window-claims :initform '() :accessor wm-window-claims
                   :documentation "The pending window claims, oldest first
 \(design § The claim). Written only by claims.lisp.")
+   (holds :initform '() :accessor wm-holds
+          :documentation "The new windows waiting to be claimed, an alist from
+window to the internal real time its wait ends. An entry may outlive the wait, so
+PENDING-HOLD-P is the test of whether a window still waits. Entries are replaced,
+never changed in place. Written only by claims.lisp.")
    (copied-windows :initform '() :accessor wm-copied-windows
                    :documentation "The window clipboard: the windows COPY-WINDOWS
 took, or CUT-WINDOWS, in order, until PASTE-WINDOWS empties it. Some may have closed
@@ -314,7 +329,7 @@ snapshot.")))
 
 (define-owned-slots wm
   :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
-          copied-windows copied-context-id tile-drag-since-render-p)
+          holds copied-windows copied-context-id tile-drag-since-render-p)
   :excluded ((display :e1) (display-name :e1) (manager :e1) (seat-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (layer-shell :e1)
              (workspace-manager :e1) (viewporter :e1) (single-pixel-buffers :e1)
@@ -428,6 +443,19 @@ nothing. In a unit the mark is made at its commit (AT-COMMIT)."
 (defun send-manage-dirty (wm)
   "Ask river for one more manage sequence."
   (river-window-manager-v1-manage-dirty (wm-manager wm)))
+
+(defun send (wm request)
+  "Call REQUEST, which sends to river, and flush. Return NIL, sending nothing,
+if the WM has stopped dispatching."
+  (through-gate (wm-gate wm)
+                (lambda ()
+                  (funcall request)
+                  (wl-display-flush (wm-display wm)))))
+
+(defun send-manage-request (wm)
+  "Ask river for one more manage sequence of WM, from any thread. Return NIL, as
+SEND does, when WM has stopped dispatching."
+  (send wm (lambda () (send-manage-dirty wm))))
 
 (defun leave-for-stop (wm)
   "Return every live seat to root and send the eat cancel each needs. A

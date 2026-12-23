@@ -247,19 +247,6 @@ before the error goes on, and START can be called again."
 (defun running-wm ()
   (or *wm* (error 'not-running)))
 
-(defun send (wm request)
-  "Call REQUEST, which sends to river, and flush. Return NIL, sending nothing,
-if the WM has stopped dispatching."
-  (through-gate (wm-gate wm)
-                (lambda ()
-                  (funcall request)
-                  (wl-display-flush (wm-display wm)))))
-
-(defun send-manage-request (wm)
-  "Ask river for one more manage sequence of WM. Return NIL, as SEND does, when WM
-has stopped dispatching."
-  (send wm (lambda () (send-manage-dirty wm))))
-
 (defun request-manage (wm)
   (unless (send-manage-request wm)
     (error 'not-running)))
