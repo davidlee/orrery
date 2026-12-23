@@ -144,7 +144,7 @@ enters a unit.
   reach `floated-box`) evaluate no plan, by reading: they keep their
   behaviour. If one now rolls back, stop and `/consult`: it would remove a
   recovery path from an unsendable float.
-- t/control.lisp:2011 (plan query warns → answers failed).
+- t/control.lisp:2011 (plan query warns → answers failed), moved onto REPLY-FROM-WM: SERVED-ITEMS/SERVED-REPLY (t/fixtures/queries.lisp:20-52) bypass it. t/commands.lisp:918 likewise moves onto a unit boundary: IS-FOCUS-AFTER/IS-COMMAND-NOOP run the command outside any unit (RV-294 F-2 contest).
 - `calls-named :warning` from arrange: t/seat.lisp:2244, t/tiers.lisp:237,
   :544, :567, t/drag-session.lisp:1471 (seed) → one `(:contained …)` per
   failed cell.
