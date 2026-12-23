@@ -10,12 +10,19 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
 role = "raiser"
 note = "Adversarial pass by the Codex session orrery.78 over design.md revs 35, 46 and 50: 15 findings raised, all 15 verified after repair (its message 2026-12-23T09:43). Recorded by the responder at the raiser's request, which left the formal conclude to it."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final pass at SL-050 audit: the two instrument-routed findings (F-9, F-11) verified against the criteria they became (plan.md § Notes). Residue moves to RV-297 F-5 and F-10.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-050"
@@ -415,7 +422,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-4: check the actual callback budget and truncation result instead of isolated stages"
 detail = "Design lines 93–104 and sec-6 line 135 time decode and ranking separately. The real callback combines decode, normalization, equality/selection, ranking and up to 80 rendered rows (pick.luau:623–675,684–702); each individual stage could fit 25 ms while the callback fails. Host charges the whole callback (script_runtime.cpp:50–61; luau_host.cpp:3541). Measure complete open/reply and query-change callbacks with realistic payload and broad matches, plus re-filter after a source reload. The host also supplies stdoutTruncated and timedOut (luau_host.cpp:3534–3539); byte count == cap is neither necessary evidence of malformed JSON nor proof of truncation. A valid JSON prefix followed by truncated whitespace can decode successfully. Treat stdoutTruncated as failed before applying any rows, and show count as diagnostic. Test a valid response exactly at the cap and a truncated response with decodable prefix."
@@ -469,6 +476,13 @@ Incorrect candidate the check must reject: a reply adapter that judges truncatio
 Placement constraint: the host phase must already have the reply adapter that reads the host result record, and a fake host or fake source able to set the flags independently of payload size; the real-source just-under and just-over 1 MiB row belongs with the feasibility check, after the rows kind renders.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Closed after slice phases, against the criteria plan.md § Notes names. PHASE-01/VT-2 and PHASE-03/VT-3 pass (`slice verify-vt 050`). Their negative control was rerun at audit (RV-297 brief): a Rows.reply that only decodes fails rows_test 4 (start failure, non-zero exit, timedOut, stdoutTruncated-but-decodable) and flow_test 3. The exactly-at-cap untruncated case lists (rows_test source-rows-reply-exactly-the-cap-untruncated-gives-rows). PHASE-01/VA-1: whole-callback timing within budget, headless and in the user's session (notes). PHASE-04/VA-2: 1,039,782 bytes lists 400 of 400; 1,099,782 bytes shows "output cut at 1048576 bytes" and no rows, through the ticketed path (notes, PHASE-04 real panel).
+"""
+
 [[finding]]
 id = "F-10"
 status = "verified"
@@ -516,7 +530,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "sec-6: verification misses key host integration cases with destructive actions and supersession"
 detail = "The panel VH at design 136 only checks happy-path list, Tab then Enter, flags, refresh and old kinds. The pure flow tests at 134 cannot demonstrate that actual onKey, input seeding, mouse callbacks and asynchronous host replies are wired to flow. In particular verify Tab/back from an empty action list restores a nonempty query and selection, slow Enter then Escape causes no subsequent action in the defined event order, flag or timer reply cannot change visible action rows, and Delete is ignored while viewing actions. A fake delayed JSON/action source and observable harmless action argv suffices for these host witnesses, in the existing VH lane under DEC-388; also distinguish refresh stops on close from polling that restarts due to late callbacks."
@@ -557,6 +571,13 @@ response = """
 Route control. Repair stands in sec-6: the VH wiring-and-races row with a fake delayed source and a harmless, observable action argv.
 Incorrect candidate the check must reject: a panel whose onKey, input onChange or row onClick bypass the flow dispatcher while a fetch is out, so a slow Enter followed by Escape still runs the action when its late reply arrives, or a flag or tick reply replaces the rows shown in the action list. The criterion asserts: Tab then back from an empty action list restores the saved non-empty query and selection; typing or clicking during a slow Enter changes nothing; slow Enter then Escape runs no action; flag and tick replies never alter action rows; Delete in the action list is ignored; ticks stop on close and a late reply does not restart polling. It is observed failing against the candidate, for instance by a deliberately unrouted handler in a scratch build.
 Placement constraint: the host phase must follow the pure flow module and the panel wiring of the rows kind, and needs a fake delayed source and actions script whose effects are observable without side effects; it runs in the existing VH lane (DEC-388).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Closed after slice phases, against PHASE-04/VA-1 and PHASE-05/VH-2. VA-1 (notes, PHASE-04 real panel): every listed witness passes in a private headless session with a sleeping fake source and a harmless marker action. Both negative controls failed where the real build passed: (a) rows replies applied directly let a held tick reply replace the action rows; (b) onClose not feeding close ran the late action. Row clicks while busy were not witnessed headless (no pointer) and were left to VH-2; the user reported VH-2 passed ("VH seems good"). RV-297 F-5 and F-10 carry the residue: queued click and input callbacks still move the selection while busy, and the click item has no item-level record.
 """
 
 [[finding]]

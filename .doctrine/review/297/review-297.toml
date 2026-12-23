@@ -1,0 +1,310 @@
+id    = 297
+slug  = "sl-050-audit-conformance-of-the-rows-kind-against-design-and-plan"
+title = "SL-050 audit: conformance of the rows kind against design and plan"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-050"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Source-delta registry: expected SL-050's own code per phase; observed PHASE-05's range spans SL-051's commits, and every boundary names a pre-rebase commit"
+detail = """
+Expected: `slice conformance` reads only SL-050's code, so EX-5 (no path under src/ or t/) holds mechanically.
+Observed: `.doctrine/state/slice/050/boundaries.toml` (primary tree) PHASE-05 = 86dbf870..917157af. That range was recorded before the rebase onto SL-051 and now covers SL-051 PHASE-04/05 commits. Conformance lists 50 undeclared paths, 41 of them under src/, t/ or orrery.asd (SL-051's), plus doctrine records. Every boundary oid (664171af, bcb97c3d, af83ae68, 4bcde1fa, 24f761ec, c9cf4208, 9a86adbc, 86dbf870, 917157af) is a pre-rebase, now hidden, commit.
+Evidence of the truth: SL-050's code commits on main are rrprmlvs, slrmptlr (PHASE-01), yolxoylx (PHASE-02), nstzmxxu (PHASE-03), skulpxtw (PHASE-04), mqxrntwp (PHASE-05). `jj diff --name-only` on each touches only contrib/noctalia/picker/** and contrib/noctalia/README.md. So EX-5 holds; the registry does not show it.
+"""
+disposition = "fix-now"
+response = """
+Fixed in this audit. Each phase re-recorded with `doctrine slice record-delta 050 PHASE-NN --start X- --end X` on the current commits: PHASE-01 rrprmlvs-..slrmptlr, PHASE-02 yolxoylx, PHASE-03 nstzmxxu, PHASE-04 skulpxtw, PHASE-05 mqxrntwp. The old registry was saved to the scratchpad first. Conformance now: 9 conformant, 0 undelivered, 8 undeclared. Two of those are the rank files (F-2). Six are doctrine records (DEC-454, two observations, notes.md) that lie inside PHASE-01's span between its two code commits; one row per phase cannot exclude them. No path under src/ or t/.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in this audit. Each phase re-recorded with `doctrine slice record-delta 050 PHASE-NN --start X- --end X` on the current commits: PHASE-01 rrprmlvs-..slrmptlr, PHASE-02 yolxoylx, PHASE-03 nstzmxxu, PHASE-04 skulpxtw, PHASE-05 mqxrntwp. The old registry was saved to the scratchpad first. Conformance now: 9 conformant, 0 undelivered, 8 undeclared. Two of those are the rank files (F-2). Six are doctrine records (DEC-454, two observations, notes.md) that lie inside PHASE-01's span between its two code commits; one row per phase cannot exclude them. No path under src/ or t/.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Selectors and design sec-7: expected every touched path declared; observed lib/rank.luau and test/rank_test.luau undeclared"
+detail = """
+Expected: design-target selectors and the sec-7 code-impact table name every path the slice changes.
+Observed: DEC-454 added contrib/noctalia/picker/lib/rank.luau and test/rank_test.luau (slrmptlr; rank_test also yolxoylx). sec-3 and sec-6 were amended to name them; sec-7's table and slice-050.toml's selectors were not. `slice conformance 050` reports both as undeclared.
+"""
+disposition = "design-wrong"
+response = """
+The design is behind the code (DEC-454). Reconcile: `doctrine slice selector add` for contrib/noctalia/picker/lib/rank.luau and contrib/noctalia/picker/test/rank_test.luau (intent design-target), the load-bearing change; mirror both in design sec-7's code-impact table. Brief: Per-slice, F-2.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The design is behind the code (DEC-454). Reconcile: `doctrine slice selector add` for contrib/noctalia/picker/lib/rank.luau and contrib/noctalia/picker/test/rank_test.luau (intent design-target), the load-bearing change; mirror both in design sec-7's code-impact table. Brief: Per-slice, F-2.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Post-lock drift: expected the design run, design.md and the commitment ledger to agree; observed DEC-454 edits in design.md alone"
+detail = """
+Expected: after lock, design.md, the design run's snapshot and commitment-ledger.toml say the same thing, or the drift is reconciled.
+Observed: sec-3, sec-4 and sec-6 of design.md were edited directly for DEC-454 (notes, Autonomy log 2026-12-24: user ruling via the seat; reconcile practice). The design run was not reopened, so its snapshot predates the edits. commitment-ledger.toml has no DEC-454 commitment (grep finds no "DEC-454", "Rank.top" or two-callback row). PHASE-01/EX-7, VT-3 and PHASE-04/EX-9 were appended to plan.toml and cover the new commitments, but nothing quotes them in the commitment ledger.
+"""
+disposition = "design-wrong"
+response = """
+design.md is the truth: the user ruled that post-lock edits go straight into it. Reconcile refreshes the derived artefacts to match it: the design run's snapshot (re-adopt design.md into the run, or record that it is superseded by design.md for DEC-454) and commitment-ledger.toml (add quoted commitments for DEC-454's sec-3/sec-4/sec-6 text, satisfied by PHASE-01/EX-7, VT-3 and PHASE-04/EX-9). Brief: Per-slice, F-3.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+design.md is the truth: the user ruled that post-lock edits go straight into it. Reconcile refreshes the derived artefacts to match it: the design run's snapshot (re-adopt design.md into the run, or record that it is superseded by design.md for DEC-454) and commitment-ledger.toml (add quoted commitments for DEC-454's sec-3/sec-4/sec-6 text, satisfied by PHASE-01/EX-7, VT-3 and PHASE-04/EX-9). Brief: Per-slice, F-3.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Design text: expected the contracts the code implements; observed implementation clarifications that design does not state"
+detail = """
+Expected: sec-2/sec-3 state the Flow and Rows contracts as built.
+Observed (decided during implementation, flagged for audit in notes.md's Autonomy log; the code and tests carry them):
+- PHASE-01 D1: a start failure reaches `Rows.reply` as `{ started = false, argv = ARGV }`; `Rows.reply`/`sourceItems` return items or nil, problem (rows.luau:336-348).
+- PHASE-03 D1: a row click is `key enter` with the clicked item (pick.luau:566-573).
+- PHASE-03 D2: entering the action list seeds "" (flow.luau openActions).
+- PHASE-03 D3: Delete drops an outstanding rows ticket (flow.luau startDelete). sec-2 says only that flags and ticks are ignored while it runs.
+- PHASE-03 D4: `Flow.view` also returns `items` and `query` (flow.luau M.view). sec-3 lists mode, hint, input/clicks, problem.
+- PHASE-04: a rows reply keeps the selection by id in every mode except the action list, busy included (pick.luau onReply). sec-2 says so only for a refresh in the list.
+D5 (Flow does not compare; the panel compares in its second callback) and the two-callback path for every rows reply already agree with sec-3.
+"""
+disposition = "design-wrong"
+response = """
+The code and its tests are right; each clarification keeps sec-2/sec-3's guarantees. Reconcile states them in design: sec-3 Rows row (start-failure input shape, the items-or-nil-and-problem return); sec-2 Keys (a click is Enter on the clicked item; entering the action list starts an empty query); sec-2 Tickets (Delete drops an outstanding rows ticket); sec-3 Flow row (view also gives items and query); sec-2 Refresh (a rows reply keeps the selection by id in every mode but the action list). Brief: Per-slice, F-4.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code and its tests are right; each clarification keeps sec-2/sec-3's guarantees. Reconcile states them in design: sec-3 Rows row (start-failure input shape, the items-or-nil-and-problem return); sec-2 Keys (a click is Enter on the clicked item; entering the action list starts an empty query); sec-2 Tickets (Delete drops an outstanding rows ticket); sec-3 Flow row (view also gives items and query); sec-2 Refresh (a rows reply keeps the selection by id in every mode but the action list). Brief: Per-slice, F-4.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "sec-2 Busy and finished: expected queued input and click callbacks to change nothing; observed they still move the selection"
+detail = """
+Expected (sec-2): "the dispatcher ignores every chord and any input or click callback still queued".
+Observed: the row onClick closure (pick.luau:566-573) sets `selected = index` before it calls step; Flow ignores the key while busy or finished, but the selection has already moved. The input's onChange (pick.luau:~707) calls `step({type="query"}, resetSelection)`, and step runs prep unconditionally (pick.luau:~804-808), so a queued onChange while busy resets the selection to 1 although Flow ignored the query. If the lookup then fails, the list comes back with the selection moved.
+Reach: only callbacks the host queued before the busy render (that render removes onClick and disables the input). Keys are guarded correctly (pick.luau:948-958). VA-1 witnessed typing during a slow Enter (no effect); clicks were not witnessed headless.
+Source: pi first pass, confirmed by reading the code.
+"""
+disposition = "fix-now"
+response = """
+Fixed in mwqnrmqr (015a5885, on main): the row onClick returns at once unless clicks are on now (`clicksOn()`, the same predicate the render uses), so a click queued before the busy render no longer moves the selection; the input's onChange feeds `query` (and its resetSelection) only while `view.input` is on. Panel-side (DEC-388), so no unit test; gate green. To be witnessed in the user's hand check (slow lookup, click other rows and type, the lookup returns with the selection and query unchanged).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in mwqnrmqr (015a5885, on main): the row onClick returns at once unless clicks are on now (`clicksOn()`, the same predicate the render uses), so a click queued before the busy render no longer moves the selection; the input's onChange feeds `query` (and its resetSelection) only while `view.input` is on. Panel-side (DEC-388), so no unit test; gate green. To be witnessed in the user's hand check (slow lookup, click other rows and type, the lookup returns with the selection and query unchanged).
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "sec-3 list height: expected a rows reply to grow the list; observed one that lands during the action list sizes listPx from the action rows"
+detail = """
+Expected (sec-3): listPx "is recomputed when a rows reply grows the list, so a list that opens empty can grow".
+Observed: onReply (pick.luau:~817-829) sets growList whenever a rows reply changes flow.rows, also in the action list. render then takes listHeight(shown), and shown is the action rows (sync puts view.items there). growList is then cleared. On return to the list nothing sets it again, and a later identical refresh returns early (Rows.same). So rows that grew while the action list was shown are drawn in the old, shorter box (scrolling) until a refresh that differs.
+Reach: needs refresh or a held flag reply that lands while the action list is open, with more rows than before.
+"""
+disposition = "fix-now"
+response = """
+Fixed in mwqnrmqr: render grows listPx only when the rows are what is drawn (`growList and not (flow and view.mode == "actions")`). A rows reply during the action list now leaves growList set, and the list grows on return. Panel-side; gate green. To be witnessed in the user's hand check (2 rows, refresh, Tab, 14 rows arrive, Tab back: the list is tall enough for them).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in mwqnrmqr: render grows listPx only when the rows are what is drawn (`growList and not (flow and view.mode == "actions")`). A rows reply during the action list now leaves growList set, and the list grows on return. Panel-side; gate green. To be witnessed in the user's hand check (2 rows, refresh, Tab, 14 rows arrive, Tab back: the list is tall enough for them).
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Delete failure reporting: expected one report, on the problem line for a start failure (sec-2); observed a notification, twice when the command fails with stderr"
+detail = """
+Expected (sec-2 Starting a command): a failed done for a ticketed run such as Delete ends the busy state; "The problem line says could not start: ARGV".
+Observed: Flow's onDone (flow.luau:~190-197) emits notify and never sets the problem line. For a Delete that exits non-zero with stderr, runAll (pick.luau:470-473) has already shown stderr through notifyError, so the user sees two toasts with the same text (Autonomy log, PHASE-04, deferred to the hand check; the hand check did not settle it).
+Note: a problem line would be cleared at once, because Delete reloads the rows and a successful reply clears the problem (sec-2 Refresh). So a notification is the right channel; the design's sentence is the part that is wrong for Delete. The double toast is a code defect.
+A Delete that cannot start was witnessed only through a scratch build whose runAsync returns false (notes, PHASE-04 timing). The host at 454e206eb starts any argv and reports exit 127.
+"""
+disposition = "fix-now"
+response = """
+Fixed in mwqnrmqr. runAll's AFTER also reports whether the failure was already shown (stderr toast); the ticketed run passes Flow a problem only when it was not, and Flow's onDone notifies only when given a problem (the "delete failed" default goes). flow_test: "a failed Delete already reported notifies nothing more, then seeds and reloads" (red, then green; 46 pass). The design part is design-wrong: sec-2 "Starting a command" should say a Delete's failure is notified once, since its reload clears the problem line at once. Brief: Per-slice, F-7. To be witnessed in the user's hand check (a Delete that fails with stderr shows one toast).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in mwqnrmqr. runAll's AFTER also reports whether the failure was already shown (stderr toast); the ticketed run passes Flow a problem only when it was not, and Flow's onDone notifies only when given a problem (the "delete failed" default goes). flow_test: "a failed Delete already reported notifies nothing more, then seeds and reloads" (red, then green; 46 pass). The design part is design-wrong: sec-2 "Starting a command" should say a Delete's failure is notified once, since its reload clears the problem line at once. Brief: Per-slice, F-7. To be witnessed in the user's hand check (a Delete that fails with stderr shows one toast).
+"""
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "EX-4 legacy kinds: expected them unchanged except Ctrl+H/Ctrl+O; observed PHASE-04 changed pendingId and runAll for them"
+detail = """
+Expected (PHASE-04/EX-4, sec-6): window, context, send, embed and tree behave as before.
+Observed (Autonomy log PHASE-04, flagged):
+- render now consumes pendingId within the drawn rows (pick.luau:655-664), replacing refetch's own search after loadItems; finishRename renders before setting pendingId. Any render now consumes it. For a kind with a lookup (send) the lookup's reply can be drawn first, against the old items.
+- runAll's after callback also runs when a command cannot start (pick.luau:487-489), so a legacy Delete or rename that cannot start now refetches.
+Assessment: neither changes what a user sees today. Context ids survive a rename, and send's order (position or recency) does not depend on the name, so the renamed row is found in the old items too and keeps its place. A refetch after a start failure redraws the same list. The dependence on reply order is latent.
+"""
+disposition = "tolerated"
+response = """
+Tolerated, with rationale. Neither change alters behaviour a user sees: context ids survive a rename, and the send kind orders by position or recency, never by name, so the renamed row keeps its place whichever reply is drawn first. A refetch after a start failure redraws the same list. Restoring a source-reply-only consumption of pendingId would reintroduce the second ranking per callback that DEC-454 removed. The risk is latent: a future legacy kind whose order depends on the name would need pendingId consumed on the source reply. Recorded here and in the harvest; no design change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated, with rationale. Neither change alters behaviour a user sees: context ids survive a rename, and the send kind orders by position or recency, never by name, so the renamed row keeps its place whichever reply is drawn first. A refetch after a start failure redraws the same list. Restoring a source-reply-only consumption of pendingId would reintroduce the second ranking per callback that DEC-454 removed. The risk is latent: a future legacy kind whose order depends on the name would need pendingId consumed on the source reply. Recorded here and in the harvest; no design change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Config sec-5: expected the openers as designed; observed refresh without a project and VH-1 additions sec-5 does not mention"
+detail = """
+Expected (sec-5, PHASE-05/EX-2): pick-zmx-session with no project lists every session and has no all flag; refresh 2 is named only for the project case. bin/project-files ROOT [hidden].
+Observed in ~/.config/orrery (uncommitted, home git repo):
+- pick-zmx-session opens with refresh 2 in both cases (projects.lisp:330-340; Autonomy log, flagged).
+- bin/project-files remembers the hidden flag in $XDG_STATE_HOME/orrery/project-files-hidden, and the opener sets the flag's `on` from it (VH-1 change at the user's request).
+- Also from VH-1: Emacs open prefers the context's frame; a "leaf in a terminal at the root" action; *file-actions* entries carry optional EXTENSIONS (sec-5 says only "chosen by the file's extension").
+These are config (PRD-003, no tests). The design text is behind them.
+"""
+disposition = "design-wrong"
+response = """
+The config is right for the user (VH-1 changes at their request; PRD-003). Reconcile updates sec-5: pick-zmx-session refreshes every 2 s with or without a project; bin/project-files remembers the hidden flag in a state file, and the opener starts the flag from it; *file-actions* entries may name extensions, and the first matching entry is the default; the Emacs action prefers the context's frame; the leaf-in-a-terminal action. Brief: Per-slice, F-9.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The config is right for the user (VH-1 changes at their request; PRD-003). Reconcile updates sec-5: pick-zmx-session refreshes every 2 s with or without a project; bin/project-files remembers the hidden flag in a state file, and the opener starts the flag from it; *file-actions* entries may name extensions, and the first matching entry is the default; the Emacs action prefers the context's frame; the leaf-in-a-terminal action. Brief: Per-slice, F-9.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "VH-1/VH-2 evidence: expected item-level results; observed a summary report, with three items not shown to have been checked"
+detail = '''
+Expected (PHASE-05/VH-1, VH-2; design sec-6): among others, the mark shown as a lead glyph and as a badge for the user to pick; a project whose root or name has a space and an apostrophe; clicks during a slow Enter change nothing (VH-2, the item PHASE-04 left to the hand check).
+Observed: the user's report "leaf runner is good. zmx good. VH seems good." (notes, Autonomy log, PHASE-05) was taken as VH-1 and VH-2 passed. The mark style was never chosen, so the default (lead glyph) stands. Nothing records the space/apostrophe project or the click check. Scripts were run directly on odd file names (it's a file "x".txt, b\c), which are file names, not a project root or name.
+'''
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
