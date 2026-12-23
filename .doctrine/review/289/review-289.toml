@@ -1,0 +1,70 @@
+id    = 289
+slug  = "design-review-of-sl-051"
+title = "design review of SL-051"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-051"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "Commit boundary must end the active scope before running effects and cannot turn a committed unit into a failed call"
+detail = "Expected DEC-443 item 4 and amended DEC-446 items 1/5: after normal body return the model is committed, all registered effects settle in order, and the caller sees the committed result. Observed design sec-2:94-107 binds *scope* before the protected region, marks committed with interrupts disabled, then leaves WITHOUT-INTERRUPTS and runs the effect loop; sec-6:410-425 says AT-COMMIT appends to any open scope. As written, an interrupt delivered as interrupts resume or between loop iterations exits through CALL-CONTAINED, which reports a failed unit/call despite committed model edits, silently omits remaining close/posts/stop actions, and returns erroneous outcome. Also no explicit end of the scope binding before the effect loop, making the failed op_start handler's END-DRAG technically run inside a scope (forbidden at sec-6:462-465) and any action that schedules another effect append to a list already being drained. Minimal correction: distinguish the protected commit transition from effect execution; close/detach the scope/list on commit before any effect (AT-COMMIT executes immediately thereafter); ensure an asynchronous serious condition in the committed phase is assigned to the appropriate effect/contained recovery and never reclassified as a failed model transaction or skips the caller's finalized outcome. No nested actions or new persistent state. Targeted row 8/11 should witness a condition at the commit-to-effects seam and a later action being reached, not just a fault inside the already-guarded action."
+disposition = "fix-now"
+response = "Accepted on evidence: sec-2's pseudo-code ran the commit actions with *scope* still bound (design.md:94-107 at osntoyko), so an action that defers, or the failed op_start's end-drag, ran inside a scope, and a condition between actions escaped to CALL-UNIT as a failed unit. Fixed in sec-2 (run rev 43-46): the model phase (LET *scope*) ends before the effect phase; commit actions run with no scope open, so AT-COMMIT inside an action runs at once; the effect phase as a whole runs under CALL-CONTAINED kind :effect besides each action's own, so a condition between actions is logged as :effect and CALL-ATOMICALLY still returns the body's values (the caller sees the committed outcome). No new state. An interrupt between two actions skips the later ones: logged, and named as a residual in sec-12 (below the likely-case threshold, so no retry mechanism). sec-10 rows 8 and 11 now witness the seam: a condition between two actions, the next action reached after a failed one, and commit actions running with no scope open."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on evidence: sec-2's pseudo-code ran the commit actions with *scope* still bound (design.md:94-107 at osntoyko), so an action that defers, or the failed op_start's end-drag, ran inside a scope, and a condition between actions escaped to CALL-UNIT as a failed unit. Fixed in sec-2 (run rev 43-46): the model phase (LET *scope*) ends before the effect phase; commit actions run with no scope open, so AT-COMMIT inside an action runs at once; the effect phase as a whole runs under CALL-CONTAINED kind :effect besides each action's own, so a condition between actions is logged as :effect and CALL-ATOMICALLY still returns the body's values (the caller sees the committed outcome). No new state. An interrupt between two actions skips the later ones: logged, and named as a residual in sec-12 (below the likely-case threshold, so no retry mechanism). sec-10 rows 8 and 11 now witness the seam: a condition between two actions, the next action reached after a failed one, and commit actions running with no scope open."
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "First-write undo of special variables can save a temporary dynamic binding into the session"
+detail = "Expected DEC-445 amended item 4: supported SET-STYLE / UPDATE-KEYMAP are restored to their pre-unit values, while arbitrary dynamic config code remains ordinary Lisp. Observed design sec-3:219-234 records SYMBOL-VALUE at the first write, then restores it after the unit unwinds. *STYLE* is DEFVAR (cell.lisp:63); SET-STYLE uses SETF *STYLE* (commands.lisp:759-769), and UPDATE-KEYMAP does SETF SYMBOL-VALUE (session/keymaps.lisp:12-21). Consider a bound config function that LET-binds *STYLE* to a temporary style, calls SET-STYLE (e.g. through a helper), and then errors. OWN-GLOBAL saves the temporary binding's value; LET unwinds before the outer unit cleanup and restoring the symbol value writes that temporary style into the surviving outer/global binding, a new persistent mutation caused by the rollback. Same issue for dynamically bound keymap variables. This is distinct from the accepted caught-inner-failure limit. Preserve the entry binding for the supported settings or otherwise ensure rollback of a disappearing dynamic binding cannot overwrite the outer binding; a narrow explicit supported-API/dynamic-binding contract is sufficient, no nesting or general registry transaction needed. Test a temporary binding containing a failed supported setter and observe surviving style/key lookup at the next sequence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "blocker"
+title = "Reconciliation would reinstate the all-message and all-command atomicity explicitly cut by the user"
+detail = "Expected amended DEC-441 S1/S2: one image at a user mutation dispatch, callers inside it join it, river input messages generally contain without rollback; ADR-006 scope correctly narrows this. Observed design sec-11:719-725 prescribes SPEC-001 mailbox 'an item that fails is undone', REQ-030 'a message that signals any serious condition is undone', and SPEC-005 'a command is a unit'. These would create binding requirements directly contradicting design sec-1:25-29,77-85 and the user's proportionality cuts. A failing river drag-step retains ordered partial state by decision, and a nested command caught by config deliberately joins the enclosing scope. Correct the revision instructions (and DEC-009 press language at 729-730 if necessary): every serious condition in a message is reported and later messages/sequence continue; ONLY a failed atomic unit restores owned state; a command executing within a unit joins that unit. This is text-only and must be fixed before approval so the later reconciliation cannot silently expand scope."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "Excluded subscriber machinery is written by a real synchronous unit"
+detail = "Design sec-3:207-213 and ADR-006 Decision 3 (lines 52-58) say excluded machinery is written by no unit, and a unit may write an excluded slot only for river facts, later-derived projections, monotonic issuance, or consumed input. WM-STATE-SUBSCRIBERS is explicitly E7. But a normal socket subscription calls REPLY-FROM-WM with ADD-STATE-SUBSCRIBER (session/control.lisp:362-389); it is a cross-thread CALL-IN-WM unit and itself writes WM-STATE-SUBSCRIBERS before immediately queueing the previous published snapshot (wm/restore.lisp:340-351). DEC-445's agreed exclusion was intentional because this is separately owned connection machinery: SUBSCRIBE closes the queue on failed hand-over, and the next publish removes the subscriber. Preserve that existing resource lifecycle and mention it explicitly in the exclusion invariant/ADR, or classify the subscription registration as a non-mutation lifecycle call. Do not add subscriber rollback or a new transaction type solely to satisfy an inaccurately broad sentence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
