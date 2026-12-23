@@ -303,3 +303,4 @@ enters a unit.
 - PHASE-04 · END-SESSION's already-stopping check moved inside its commit action · two STOPs in one unit, or a STOP after one already committed, still change nothing · decided
 - PHASE-04 · VT-3's test_file fixed from t/drag.lisp to t/drag-session.lisp · t/drag.lisp is pure, the drag session fixtures live in drag-session · decided
 - PHASE-04 · the failed op_start's op_end runs in its own CALL-CONTAINED inside the cleanup · a failing op_end is reported on its own and does not replace the op_start failure · decided
+- PHASE-05 · VT keywords fixed in plan.toml to name what the tests contain: PHASE-01 VT-2, PHASE-02 VT-1, PHASE-03 VT-3/4/5, PHASE-04 VT-4 (tests unchanged) · verify-vt reported keyword misses for names the tests never used · decided
