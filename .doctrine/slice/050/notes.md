@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · audit (RV-297 concluded) · main db709497
+fresh-as-of: 2026-12-24 · reconcile entered (RV-297 concluded) · main 4f3ff301
 
 ### Produced
 - PHASE-01..05 done: row contract and rows kind; DEC-454 scale remedies (lean rows, `Rank.top`, two-callback reply); request fields and flag chords; `lib/flow.luau`; panel wiring; README. Code commits rrprmlvs, slrmptlr, yolxoylx, nstzmxxu, skulpxtw, mqxrntwp.
