@@ -30,3 +30,11 @@ target = "RSK-015"
 label = "related"
 target = "IMP-017"
 
+[[relation]]
+label = "related"
+target = "SPEC-008"
+
+[[relation]]
+label = "related"
+target = "IDE-041"
+
