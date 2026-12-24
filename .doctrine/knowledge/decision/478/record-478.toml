@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 478
+slug = "a-forgotten-focus-clears-only-a-window-that-has-the-keyboard"
+title = "Forgetting the sent focus has its own value, and a clear is then sent only while orrery believes a window has the keyboard"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "NIL in a seat's sent-focus means both 'send again' and 'river was asked for no window'. So a click on the focused window and a switch to an empty context in one manage sequence send no clear_focus, and river probably leaves the keyboard on a window out of sight (ISS-041)."
+choice = "'Send again' becomes a value no focus equals, as :restored is. When it is set and the seat wants no window, clear_focus is sent only if keyboard-window says a window has the keyboard; otherwise nothing is sent and sent-focus becomes NIL. A wanted window is always sent, as today."
+alternatives = ["Always send the clear: over an empty context, an unlock with a launcher open then takes the keyboard from the launcher (read in river's Seat.zig manageFinish, not tried live)"]
+rationale = "It fixes the defect and leaves a launcher alone, for one condition more."
+consequences = ["send-focus reads keyboard-window, which SPEC-006 says decides nothing about what is sent: revise it at reconcile", "The tests that pin ISS-041's behaviour change: t/layer-shell.lisp and rows of t/restore.lisp"]
+decided_by = "user"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-054"

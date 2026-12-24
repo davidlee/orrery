@@ -83,7 +83,7 @@ Settled by probe, for the design:
   presented cell") covers hiding a pad, minimising the only remembered window and entering
   an unvisited context, for both seats. All minimised stays none. Six unit tests change; one is
   `a-window-maximised-and-pinned-leaves-the-base-unzoomed`, to look at in design.
-- inq-6: "harmless" was wrong in one path. Launcher up over an empty context, lock, unlock:
+- inq-6, **ruled 2026-12-24 (DEC-478)**: "harmless" was wrong in one path. Launcher up over an empty context, lock, unlock:
   a clear is sent, and river (`Seat.zig` manageFinish) then takes the keyboard from the
   launcher. Skipping the clear when `keyboard-window` is NIL avoids it (`fix041b.lisp`); the
   rows left failing name ISS-041, plus one redundant clear after an unlock.
