@@ -29,3 +29,7 @@ do it, since its design keeps what river is sent unchanged.
 
 Until then SL-033's `focus` event says B has the keyboard, in the context that holds
 it: that is what river was last asked for.
+
+**Seen on river, 2026-12-24 (SL-054).** Before the fix, an integration test that refocuses the window and switches to an
+empty context in one sequence showed the hidden window getting the typed text. The inference about river's side holds. Fixed
+in SL-054 PHASE-01; the test is `a-refocused-window-loses-the-keyboard-to-an-empty-context` (`t/context-headless.lisp`).

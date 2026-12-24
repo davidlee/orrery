@@ -184,7 +184,25 @@ Seat: `/super-orchestrator` (postal `orrery.98`), started 2026-12-24. Read this 
 - **Boundaries.** This workspace has its own `.doctrine/state/slice/054/boundaries.toml`, so that phase commands do not write the default checkout's. Check that after completing a phase.
 - **Never** reload or restart the live session, edit the user's config, or run a nested session on the user's desktop.
 
+### PHASE-01, done (2026-12-24)
+
+Commit c67e295c. Boundary 066e9cdd..c67e295c.
+
+- **Red, unit:** 19 checks failed, all in the three tests below. `nothing-is-cleared-when-no-window-has-the-keyboard`
+  passed before the fix: it pins behaviour that holds today.
+- **Red, on river (EX-5):** `a-refocused-window-loses-the-keyboard-to-an-empty-context`, run before the fix, failed: the
+  hidden window got the text ("a", "b", "c"). So ISS-041 is a real defect on river, no longer an inference; the test stays.
+- **Existing tests changed (EX-4):** the three listed. In `the-keyboard-follows-focus-and-contexts` two rows; in
+  `the-keyboard-follows-layer-surfaces-and-the-lock` two rows, one of them the clear after an unlock.
+  `empty-context-takes-the-keyboard` keeps its checks; its body moved into a function the new test shares.
+- **Green:** gate 31168 checks, lint 0 warnings; integration 221 tests, 1646 checks.
+- The clear after an unlock is sent only when that sequence completes. When it ends early, river applies the `clear_focus`
+  it held, no window has the keyboard, and there is nothing left to clear (`:sends-clear :when-complete` in the table).
+
 ## Autonomy log
+
+- PHASE-01: `empty-context-takes-the-keyboard` was refactored, not on EX-4's list: the new river test shares its body, and its checks are unchanged. Tier: decide.
+- PHASE-01: `doctrine slice verify-vt` prints "keyword present" for tests not written yet (UNATTRIBUTABLE); a phase's keywords count only once it says PASS. Tier: note.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
@@ -228,5 +246,4 @@ the fallback in a context with no plan yet, where stored order is a stated limit
   `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
   `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
-- ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
