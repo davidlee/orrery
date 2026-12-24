@@ -5,6 +5,8 @@ evidence for claims about today's code is there, section numbers cited as
 "inv §N". Status: a proposal for the user to challenge. Nothing here is
 decided, and no governance record has been changed. Code in this file is
 illustrative unless a heading says "proposed contract".
+Revised 2026-12-25 after an outside review (charter-review.local.md, not
+committed); each point's disposition is in rfc-010-charter-review-disposition.md.
 -->
 
 # Things, references and actions: a charter for orrery's interaction model
@@ -29,6 +31,16 @@ It covers vocabulary, boundaries and conventions. It does not design a rules
 engine, a query language or a picker. It proposes no implementation; section
 11 lists experiments.
 
+**Two scopes.** *Orrery the window manager* owns the desktop model, decides
+fast and deterministically, holds references to outside things, and exposes
+typed commands and queries. *The wider environment* (projects, Panopticon,
+Postal, Emacs, agents, the user's own programs) discovers and interprets
+things, keeps knowledge and history, and runs long interactions. The first is
+one part of the second. This charter governs the window manager and the
+vocabulary the two share. It does not give the wider environment a store, an
+engine or a home inside orrery (RFC-001: "share a vocabulary, not an
+engine").
+
 **The main finding.** Most of the model already exists in orrery under other
 names. The command table has typed parameters with a parse step and a resolve
 step. The rows protocol is a candidate-source protocol with previews and
@@ -49,17 +61,24 @@ keeps a copy of an owner's state that it must keep fresh.
 `define-parameter-type`. A type of thing is an entry there. There is no
 second registry of "resource types".
 
-**P3. An action is a command.** An action that applies to a type is a
-command with a parameter of that type. The list of actions for a type is read
-from the command table, not written by hand.
+**P3. An action is a command seen through one of its parameters.** A command
+with a parameter of a type is an action on that type, once for each such
+parameter. `move-to-context WINDOW CONTEXT` is an action on a window ("move
+it") and on a context ("receive a window"). The list of actions for a type is
+read from the command table, not written by hand.
 
-**P4. Facts live in attributes.** What an integration knows about a window or
-context, and what a rule or picker must read cheaply, is written as an
-attribute. A predicate is a pure function of what orrery holds.
+**P4. What the window manager must read at once, it holds.** A fact that a
+rule or a query needs synchronously is written into orrery's own state, as an
+attribute of a window or context. The wider knowledge that fact came from
+stays with its owner or the integration. Attributes are the window manager's
+working copy of a small part of what is known, not the place where knowledge
+lives. A predicate is a pure function of what orrery holds.
 
 **P5. The representation link is the bridge.** An outside thing matters to a
-window manager through the windows that show it. That one link, window to
-thing, is declared once per type and gives the type every window operation.
+window manager through the windows that show it. That link, window to thing,
+is declared once per type. It makes window operations *available* to the
+type. The integration says which of them still mean "act on this thing",
+because a window may show much else besides (section 4.2).
 
 **P6. Every implicit target has an explicit form.** "The focused window" and
 "the current context" are defaults of parameters, never the only way to name
@@ -140,9 +159,19 @@ because three of the four existing integrations break on it (inv §3.5, §5).
 | one owner session | Emacs buffer id; zmx session name | never store; resolve again |
 | one connection, a lease | Panopticon tab handle | valid only for the listing that produced it |
 
-Rule: **only a durable reference may be stored as a fact.** A lease is
-resolved when the action runs, and a refusal ("the tab has gone") is a normal
-outcome. A live tab and a URL are therefore two types, not one: the tab is a
+Rule: **a stored assertion must not outlive the evidence it rests on, unless
+it is checked again before use.** Two ways to keep the rule:
+
+- store the assertion in state that ends when the evidence does. The token in
+  `emacs-frame=TOKEN` is minted for one frame and stored on that frame's
+  window; both end together.
+- check at use. `zmx=NAME` on a window can outlive the session, and zmx may
+  reuse the name, so the session is looked up again when it is acted on.
+
+"Durable" describes a name, not the thing behind it. A path names whatever
+file is there tomorrow. An action taken later, by a person or an agent, must
+allow for that. A lease is resolved when the action runs, and a refusal ("the
+tab has gone") is a normal outcome. A live tab and a URL are therefore two types, not one: the tab is a
 lease on something open now, the URL is a durable name for something that can
 be opened.
 
@@ -203,7 +232,9 @@ feature of section 4.4, and that is the only place a general mechanism is
 needed. It is deferred (section 10).
 
 The brief's four categories map as follows. *Identity*: two references name
-one thing (a path and a buffer visiting it). *Representation*: a window shows
+one thing (`@4kq7mxa` and `zmx=build` for one window). A buffer and the file
+it visits are not this: they are two things with a relation, since the buffer
+may hold unsaved text and several buffers may visit one file. *Representation*: a window shows
 a thing. *Containment*: orrery's own tree and context membership, already
 modelled. *Association*: project of, and everything else.
 
@@ -229,8 +260,9 @@ Under P2 and P3 it becomes a type and three commands:
 (defcommand kill-zmx-session ((session zmx-session)) "Kill it." …)
 ```
 
-and one generic query, written once for every type, lists the commands whose
-first required parameter has that type:
+and one generic query, written once for every type, lists the commands that
+have a parameter of that type. A command with two such parameters is listed
+once for each:
 
 ```
 $ orrery --json actions zmx-session
@@ -256,10 +288,19 @@ Verb first needs one new fact per type: which source completes it
 **Default action.** DEC-434 already says Enter runs the first action. The
 convention proposed: the default for a type is its `visit-` command.
 
-**Further arguments.** A command with a second parameter (`move-to-context
-WINDOW CONTEXT`) needs a second choice. The frontend reads the parameter's
-type from the catalogue and opens a source of that type. No session object in
-orrery is needed; this is how orrery.el builds its prompts today.
+**Further arguments: partial application.** Choosing a thing fills one
+parameter of every command that takes its type. Each remaining parameter is a
+further choice: the frontend reads its type from the catalogue and opens a
+source of that type, or takes its default. No session object in orrery is
+needed; this is how orrery.el builds its prompts today.
+
+**Which types count.** `string` and `delta` are types of value, not of thing.
+A type is a type of thing when it has a source. Only those have action lists.
+
+**Convention and declaration.** Any parameter of the type is a role by
+default. A title per role ("receive a window"), or a way to hide a role that
+makes no sense, would be a declared option on the command. It is not proposed
+as a contract yet (Q2).
 
 ### 4.2 Visit, and the two halves of an action on an outside thing
 
@@ -296,15 +337,46 @@ This table is `bin/desktop-picker`'s `actions()` function, generalised. It
 is also the zmx picker's "go" and "attach", and the Firefox history picker's
 Enter and Shift+Enter.
 
+**How a window shows a thing.** The link is not one relationship:
+
+| Link | Example | Lifting a window operation to the thing |
+|---|---|---|
+| **dedicated** | a terminal attached to one zmx session | sound: the window is the thing's and nothing else's |
+| **shared** | a Firefox window with forty tabs; an Emacs frame with four buffers | moves everything in the window; sound only with the owner half, and must be named for the container |
+
+The integration declares which link its type has. For a dedicated link the
+dispositions above apply to the thing as they stand. For a shared link:
+
+- `visit` and `show here` are sound, because the owner half selects the
+  thing;
+- `bring` and `send` act on the container, and their titles must say so. The
+  prototype already does: "Bring frame here";
+- `new` is the way to give the thing a window of its own.
+
+Which of these to offer for a shared link is the integration's decision
+(P9). One thing may also have several representations (an issue open in two
+tabs); `visit` then needs a rule, and nearest-then-most-recent is the
+suggestion.
+
 Disposition does deserve an explicit place in the model, as the brief
 suspects. It should not be a parameter. Each disposition is its own command
 over the `window` type (`focus-window`, `attach-window`, `carry-to-context`
 exist already), because they refuse for different reasons and a user binds
-them to different keys. A type with a representation rule gains them all.
+them to different keys. A type with a dedicated link gains them all; a type with a shared link
+gains those its integration offers.
 
-**Outcomes.** An action on an outside thing can end three ways: done,
-refused, or **unconfirmed** (the owner timed out and may have acted). The
-third exists in Panopticon and orrery.el and has no name in orrery.
+**Outcomes.** An action on an outside thing can end four ways:
+
+- **done**;
+- **refused** — nothing happened;
+- **partial** — the owner half is confirmed and the window half was refused
+  (the tab is selected; its window could not be focused). The outcome says
+  which half completed;
+- **unconfirmed** — the owner timed out and may have acted.
+
+The last two exist in orrery.el and Panopticon and have no name in orrery.
+They matter most to a caller that is not watching the screen: a program or an
+agent that reads "unconfirmed" as "failed" will try again.
 
 **Where the procedure runs.** Today it runs in the client: a Python script
 takes three desktop snapshots around one focus, and elisp re-reads state
@@ -343,6 +415,17 @@ have given.
 **Narrowing.** Text matching and ranking stay in the frontend. Narrowing to a
 source, or to the current project, is a filter on declared fields (the type;
 a `project` field), not a query language.
+
+**Composition lives in sources.** A source may read other sources and
+orrery's queries, and join, group, order or subtract as it likes; it is a
+Lisp function or a program, so the language for this is Lisp or whatever the
+program is written in. `bin/zmx-rows` already does it: it joins `zmx list`
+with orrery's `zmx-open-windows`. "Agent sessions that wait, grouped by
+project, longest wait first" is one more named source, not a feature of any
+picker. So a source must be as easy for another source to consume as for a
+picker: declared fields, not formatted text. A frontend does only union and
+filter. That keeps discovery logic out of the frontends, where it would
+otherwise be written once for each.
 
 **Mixed listings.** A desktop-wide listing is the union of several sources,
 each run in its own way, merged by the frontend as results arrive. Two
@@ -384,6 +467,17 @@ when they change. The principle (P6) makes that general: a command that
 means "here" takes a place parameter whose default is the current context.
 Opening a picker then cannot change what "here" means, because "here" was
 read before the picker opened and sent back with the choice.
+
+A caller that works in the background needs more than one "here". For an
+agent told to do something in context A while the user moves on to B, four
+places differ: where it was instructed, where the user's attention is now,
+where it is working, and where its results should go. Two consequences:
+
+- every action that shows something needs a form that leaves the focus
+  alone. `send` and `bring` without the focus step are those forms; an action
+  that has only a focus-taking form is incomplete;
+- the default place of an action is the caller's origin, not the user's
+  current context. A background caller must name its place.
 
 ### 4.6 Inspecting
 
@@ -433,6 +527,24 @@ the socket and every frontend.
 | Listing an owner's things | the integration's source, run by the frontend or a worker |
 | Matching, ranking, layout, keys, marks, session state | the frontend |
 | Which project a thing belongs to | the project library, given evidence by integrations |
+
+**Where an agent fits.** The picture puts an agent among the frontends. That
+is one of its roles. The others need no new box:
+
+| What the agent does | Its role in this model |
+|---|---|
+| calls commands, runs a workflow | frontend |
+| watches the desktop | subscriber to the state feed |
+| offers a list of findings | source |
+| asserts a classification | integration |
+| has sessions and objectives of its own | owner |
+| writes a reusable query or command | a programmer, through config (PRD-003) |
+| adds behaviour for a while, then takes it away | open (section 10) |
+
+An agent therefore needs no treatment of its own, and the model is the
+better tested for that. What it makes urgent is already listed: outcomes a
+program can rely on (4.2), actions that do not disturb the user (4.5), and
+who may do what (Q10).
 
 **Does the provider vocabulary hold up?** The brief asks whether provider,
 resource type, candidate source and integration are distinct. Three are:
@@ -532,7 +644,7 @@ types, and that is correct, because what is copied differs. What is shared
 is the name and the key.
 
 **G. Three frontends.** Shared meaning: types, the catalogue, source
-declarations, row fields, action lists, refusals, the three outcomes. Shared
+declarations, row fields, action lists, refusals, the four outcomes. Shared
 state: none; each call is complete. Frontend's own: matching, layout, keys,
 marking, the order of prompts, and the origin it captured. Emacs is a special
 case twice: it is a frontend, and it is the owner of buffers. As a frontend
@@ -551,6 +663,13 @@ The brief names five things to keep apart. The model places each:
 | **Policy** | a pure mapping from predicates to derived presentation: a style, a mark, an order | derived each manage sequence, stores nothing |
 | **Action** | a command | a transaction; may refuse |
 | **Trigger** | what causes an action without the user | not designed here |
+
+Knowledge about a thing has three authorities: its owner (which tab is
+selected), whoever asserted it (an integration, the user or an agent says
+this tab belongs to a task), and a computation (this occurrence looks
+misplaced). Much of it has no window to hang on: a detached session, a URL,
+a task. That knowledge stays outside orrery. The table's first row is only
+the part that has been written into orrery's state (P4).
 
 **What is shared.** Facts and predicates, fully. A predicate defined once
 serves a picker filter, a query, a most-recently-used filter (IMP-049), and a
@@ -620,8 +739,9 @@ right design for the *Emacs frontend* under B, not for the system.
    scope are enough, and existing structs stay as they are.
 2. **A central place for relations.** Two relations are worth making
    explicit. The rest are functions.
-3. **A query mechanism.** Named sources, declared fields and predicates cover
-   every scenario. Nothing found needs composition beyond union and filter.
+3. **A query language.** Not needed: joins, grouping and ordering are
+   written in a source, in Lisp or in a program (4.3). What the charter does
+   require is that such compositions are named sources, never frontend code.
 4. **A shared interaction session.** The frontend holds it. Orrery must only
    be complete enough to drive one.
 5. **Generic actions.** Only `visit` and the dispositions are generic, and
@@ -646,11 +766,23 @@ right design for the *Emacs frontend* under B, not for the system.
   third extension. Panopticon's IDE-007 is the same question from the other
   side.
 - **Q5. Stale asserted facts.** Expiry, a lease per asserter, or cleared by
-  whoever notices?
+  whoever notices? This is one case of a wider question: something outside
+  adds a fact, a subscription, a command or a rule to the running
+  environment, then disappears. Who owns what was added, how long does it
+  last, and how is it withdrawn? Withdrawing what was added is not undoing
+  what it did.
 - **Q6. The worker for owner calls.** One per call as the project load does,
   or a shared pool; and how `unconfirmed` reaches the caller.
 - **Q7. Reference text form.** Typed parameters keep `@id` and `KEY=VALUE`.
   Mixed listings need a type per row; is `type:id` wanted as a designator?
+- **Q9. Declared effects.** Should a command say what it can do (move the
+  focus, make a window, change another program's state) and whether a retry
+  is safe? ADR-006 already classifies what a command owns. No consumer needs
+  the answer yet.
+- **Q10. Who is calling.** The socket has no notion of the caller or of what
+  a caller may do (RSK-015 is one symptom). "Is this action applicable" and
+  "may this caller do it" are two questions; this charter answers neither
+  for callers other than the user.
 - **Q8. Command names.** The `visit-`, `bring-`, `kill-` conventions belong
   to IMP-130 and should be settled there.
 
@@ -663,6 +795,15 @@ right design for the *Emacs frontend* under B, not for the system.
 - Triggers and automatic state-changing policy.
 - Change feeds from owners. No owner offers one on its live path today.
 - Outputs and tree positions as places.
+
+**Belongs to other investigations.** The review of this charter proposed, and
+this revision agrees, that two subjects are too large to settle here:
+
+- *Knowledge and policy*: how facts held by different owners, their evidence,
+  predicates and rules work together. Section 7, Q5.
+- *Programmable participation*: how outside actors, agents among them,
+  observe, compose, extend and influence the environment; contributions that
+  can be withdrawn; authority. Q5, Q9, Q10.
 
 ## 11. Incremental adoption
 
@@ -680,6 +821,7 @@ of this charter.
 | 7 | `(targets)` at the REPL: the instant targets of the focused occurrence | 4.4 | config |
 | 8 | Run the Firefox visit inside orrery on a worker; delete the snapshot checks | 4.2; P8; needs IMP-017 | `src/` |
 | 9 | orrery.el: generate an Embark keymap per type from `actions TYPE` | scenario G | orrery.el |
+| 10 | A small outside Lisp client, with no model in it: read the catalogue, subscribe, join orrery's state with one integration, offer the result as a source, run an action on a candidate, assert an attribute. Then give it to a coding agent and count the work it still needs | the agent roles of section 5; composition in sources | a separate program |
 
 Steps 1 to 4 are independent and small. Step 2 is the cheapest test of the
 central claim; if actions read from the command table feel wrong in use, the
@@ -698,6 +840,10 @@ image, not yet used in the live session.
   parameter. So existing types get little "for free" until P6 is applied to
   the shipped commands, which is part of IMP-130's exercise. The cost of the
   model for *orrery's own* types is larger than section 4.1 suggests.
+- **Limit of the prototype.** Its `actions` query lists a command only by its
+  first required parameter. P3 as revised counts every parameter of the type;
+  running a command through a later parameter needs partial application in
+  the picker, which the prototype does not have.
 - **Also seen.** The rows protocol passes the row id, then the action id, so
   a one-line shell shim swaps them to run `orrery ACTION ID`. A promoted
   version wants the picker to accept a command name as the action id.
@@ -709,6 +855,7 @@ image, not yet used in the live session.
 | I am adding a picker. | Declare a source. Do not write a picker command or an action table. |
 | I am integrating an application. | A type, a source, a representation rule if windows show its things, and the owner half of `visit`. Assert what rules need as attributes. |
 | I am adding an action. | A command with a parameter of the type. |
+| I need a list that joins or groups. | Write a source that reads other sources. Do not put it in a frontend. |
 | I am writing a rule. | Find or write a predicate over held facts. If the fact is not held, an integration must assert it. |
 | I am adding a frontend. | Read the catalogue; run sources; keep your own session; pass the origin back. |
 | I am writing a project-aware command. | Take a place parameter that defaults to the current context; use `project-of`. |
