@@ -800,15 +800,18 @@ title bars are shown."
   "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
 windows that may not take the focus there (FOCUSABLE-WINDOWS) and those not AMONG the
 ones given, and the folded container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
-and for a window CELL does not own. A folded container answers the first window
-under it that may take the focus (STRIP-FOCUS-WINDOW), and is passed over when it
-holds none."
+and for a window CELL does not own. A folded container answers the window a press
+on its strip would take (SUBJECT-WINDOW, by the invoking seat's history) of those
+that may take the focus, and is passed over when it holds none."
   (when windows
     (let* ((focusable (owned-only (focusable-windows *wm* cell) among))
            (plan (owned-plan (fresh-plan *wm* cell) focusable)))
       (multiple-value-bind (window folded)
           (plan-neighbour plan windows side :into-folds t)
-        (values (if folded (strip-focus-window window folded focusable) window)
+        (values (if folded
+                    (subject-window folded focusable
+                                    (seat-owned-history (current-seat) cell))
+                    window)
                 folded)))))
 
 (defun focus (side)

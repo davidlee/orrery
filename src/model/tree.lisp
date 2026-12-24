@@ -421,16 +421,6 @@ minimised: ITEM has no bar of its own in view, whatever its own mark."
           thereis (let ((child (occurrence-child tree floating container)))
                     (and child (minimised-p child)))))
 
-(defun strip-focus-window (window subject owned)
-  "The window a press on a folded strip, a tab or a title standing for SUBJECT
-focuses: WINDOW when OWNED holds it; else the first window under SUBJECT, in
-tree order, that OWNED holds; else WINDOW itself, the pin, when a higher tier
-covers every window under SUBJECT."
-  (or (and (member window owned :test #'eq) window)
-      (find-if (lambda (other) (member other owned :test #'eq))
-               (item-windows subject))
-      window))
-
 (defun tree-container-of (tree target)
   "The container TARGET names in TREE: TREE for :root, the container holding a
 window, or nil for a window not in TREE. A type error for nil."

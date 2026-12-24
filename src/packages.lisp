@@ -90,7 +90,7 @@ caller-owned memory, shared memory, and statx."))
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
    #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds #:shown-tree
    #:embedded-p #:embedded-context-id
-   #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
+   #:tree-windows #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side

@@ -1882,7 +1882,7 @@ third, the tile being (250 150 500 300)."
 
 ;;; A press on a strip across tiers (EX-5). A strip is drawn from a cell and
 ;;; stands for a window of it, which a pin may cover. The press opens its subject
-;;; on the first window under it that the cell still owns, and on the window the
+;;; on the last used window under it that the cell still owns, and on the window the
 ;;; strip names when every one is covered. A cell outside the sequence draws the
 ;;; floats layer alone and bars come from tiles, so no strip can be drawn from
 ;;; the pinned cell: the acceptance of a press from that shown, non-presented
@@ -1896,24 +1896,6 @@ the strip the tests below press, and b, d and c are its windows in tree order.")
   "The tab group of CELL, whose tree is *A-STRIP-SUBJECT*: the subject a strip
 over its windows names."
   (child-item (second (container-children (cell-tree cell)))))
-
-(test strip-focus-window-answers-the-window-a-strips-press-focuses
-  ;; EX-5, the one rule: the strip's window while the cell owns it; else the
-  ;; first window under the subject in tree order that the cell owns; else the
-  ;; window itself, the pin.
-  (let* ((base (tree-of *a-strip-subject*))
-         (subject (child-item (second (container-children base))))
-         (d (child-item (first (container-children subject))))
-         (b (child-item (second (container-children subject))))
-         (c (child-item (third (container-children subject)))))
-    (is (eq 'a (orrery.model::strip-focus-window 'a 'a '(a)))
-        "a window the cell owns is not what its strip focuses")
-    (is (eq d (orrery.model::strip-focus-window c subject (list d b)))
-        "the strip did not open on the first window under it in tree order")
-    (is (eq b (orrery.model::strip-focus-window c subject (list b)))
-        "the strip did not open on the only window under it the cell owns")
-    (is (eq c (orrery.model::strip-focus-window c subject '()))
-        "with every window covered the strip did not keep its own window")))
 
 (test a-press-on-a-strip-of-a-covered-window-opens-it-on-the-last-used-not-covered
   ;; c's place is held by the pin, so the group opens on b, which the base's own

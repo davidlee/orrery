@@ -697,6 +697,35 @@ the literal EXPECTED and STATUS, or the tree itself for an EXPECTED of :same."
   ;; d is the most recent, so it is the open child and the fold lies above it
   (is-focus-after 'b '(accordion () a (tabbed () b c) d) 'd 'focus-up))
 
+(test an-arrow-onto-a-strip-follows-the-pressing-seats-history
+  ;; both seats are on a, above the fold; of the windows in it the primary seat
+  ;; was on b last, the second on d and then c. The second seat presses first:
+  ;; the primary seat's press opens the fold
+  (loop for (minimised expected) in '((() :d) ((:d) :c))
+        for wm = (seated-wm '(((:base :d :c :b :a)) ((:base :b :c :d :a)))
+                            :tree '(accordion () :a (share-v () :b :c :d)))
+        for cell = (presented-cell wm)
+        for (primary second) = (wm-seats wm)
+        do (apply #'minimise-in wm :base minimised)
+           (let* ((group (child-item (second (container-children (cell-tree cell)))))
+                  (subject (subject-window group (orrery.wm:owned-windows wm cell)
+                                           (seat-owned-history second cell wm))))
+             (run-command-as wm second #'focus-down)
+             (is (eq subject (keyboard-focus second wm))
+                 "with ~S minimised, not the window a press on the strip takes"
+                 minimised))
+           (run-command-as wm primary #'focus-down)
+           (is (equal (list :b expected) (keyboards wm))
+               "with ~S minimised" minimised)))
+
+(test an-arrow-passes-over-a-covered-strip
+  ;; a pad covers every window of the folded group, so the arrow goes on to d.
+  ;; This held before the arrow took the seat's history
+  (let ((wm (seated-wm '(((:base :a)))
+                       :tree '(accordion () :a (share-v () :b :c) :d)
+                       :pads '(:b :c))))
+    (is (equal '(:d) (keyboards-after wm #'focus-down)))))
+
 (test focus-stays-put-at-an-edge
   (is-focus-after 'a (named-form :flat-row) 'a 'focus-left)
   (is-focus-after 'c (named-form :flat-row) 'c 'focus-right)
