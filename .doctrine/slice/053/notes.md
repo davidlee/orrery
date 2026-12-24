@@ -233,6 +233,23 @@ git -C ~ revert --no-edit 040d820a     # the config as at a8029759; revert later
 - **Follow-ups (EX-3).** zmux IMP-020 and IDE-041 hold theirs already. The internal names the personal integrations reach are listed on IMP-211 (zmx) and IMP-235 (Emacs).
 - **Rollback now** needs the config too: `git -C ~ revert --no-edit e0c79d47`, put `projects.local.lisp` back from the folder above, then `just promote 277bc816` and restart. Not rehearsed. This replaces PHASE-10's rollback.
 
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-24 · audit
+
+### Produced
+- PHASE-01 to PHASE-11 done; commits under each phase above.
+- RV-307: the audit, with two small fixes and the reconciliation brief.
+- minted: IMP-239, one list to visit a project; ISS-079, the CLI and hyphens; CHR-058, stale event documents.
+
+### Learned
+- The traps are under each phase above: the shared test package, `boundaries.toml` in two checkouts, new files in flake builds.
+- `doctrine slice verify-vt` matches keywords; it does not show that a criterion is met (RV-307, Synthesis).
+
+### Open
+- The user's step: install `orrery-project-files` on the host, then drop `*project-file-source*` from the config (PHASE-10, For the user, step 1).
+- The rollback in PHASE-11 has not been rehearsed.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).

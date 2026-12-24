@@ -1,0 +1,312 @@
+id    = 307
+slug  = "reconciliation-review-of-sl-053"
+title = "reconciliation review of SL-053"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All new and changed source of SL-053 (projects/, src/session, src/commands, bin/orrery-project-files, scripts, flake) read against design.md sections 1 to 7 and ADR-002, ADR-003, ADR-006, POL-001, POL-002. The plan's criteria, with the test assertions compared criterion by criterion by a pi delegate and its claims checked. Conformance, the commitment ledger's variances and deferred rows, and every item the notes defer to audit. docs/projects.md and the added passages of the other documents; the owning specs; the migrated config; the live registry, read only. Gate, integration, perturb and check-config run before and after the two fixes. Not examined: the rollback, real Ghostty, Kitty and picker launches, and the implementers' mutation tests."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-053"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "An empty vector as *project-file-source* should be refused as malformed; the root was named as the missing program"
+detail = 'Expected: a malformed setting is an error naming the setting. Observed: require-argv (src/commands/applications.lisp) let #() through, so project-file-source gave no words, the root became the program, and find-project-file said the picker needs the root, "which is not executable". Deferred to audit from PHASE-08. The same check guards role functions and terminal adapters.'
+disposition = "fix-now"
+response = "require-argv refuses an empty vector. Test: a-source-that-cannot-be-run-opens-nothing has the #() case; it failed before the change (#() sent NIL) and passes after. Gate green."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "require-argv refuses an empty vector. Test: a-source-that-cannot-be-run-opens-nothing has the #() case; it failed before the change (#() sent NIL) and passes after. Gate green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Test seen red on #() alone, green after; gate, integration, perturb and check-config pass on the fix."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "PHASE-01/VT-2 asks for a rootless active project; no test asserted one"
+detail = "Expected: an assertion that a rootless declaration defaults to active. Observed: projects/t/declarations.lisp showed only a rootless inactive project, so a library that made every rootless project inactive would pass. The code is right."
+disposition = "fix-now"
+response = "One assertion added to a-rootless-project-takes-its-name-from-its-name-or-id."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One assertion added to a-rootless-project-takes-its-name-from-its-name-or-id."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The assertion is in place and passes."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "SPEC-001 describes the runtime before SL-053: spawn, startup, tear-down and stop"
+detail = """Expected: the owning spec describes delivered behaviour (design § Governing contracts and spec changes). Observed in § Startup and shutdown: "spawn starts a shell command" (it also takes an argv and :directory, and checks them first); main's steps omit the first project load, requested between the init file and the release of the hold; tear-down omits retiring the project host; main's cleanup "stops the control socket last" (close-project-host now follows); stop's wait omits a commit already admitted. No passage describes the project host. The sources omit src/session/projects.lisp and src/session/programs.lisp."""
+disposition = "design-wrong"
+response = "The code follows the design; the spec is stale. Reconciliation Brief, Governance/spec, SPEC-001."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The code follows the design; the spec is stale. Reconciliation Brief, Governance/spec, SPEC-001."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief: SPEC-001."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "SPEC-008 still reads as a plan: draft status, pending requirements, one source, and no word that the library needs SBCL"
+detail = 'Observed: status draft; "The capability is planned under SL-053; source anchors are expanded as the system lands"; REQ-070 to REQ-073 pending, though each acceptance criterion has a passing test in projects/t/. The library also calls sb-unicode:general-category (projects/paths.lisp, projects/project.lisp) and sb-ext:compare-and-swap (projects/reload.lisp), so it runs on SBCL only. The design speaks of portable locks and the slice asks to avoid SBCL-specific machinery; docs/projects.md already says SBCL is needed.'
+disposition = "design-wrong"
+response = "SBCL-only is accepted: ADR-001 fixes the implementation, and the one planned second consumer is an SBCL image too (inference). The spec must say so. Reconciliation Brief, Governance/spec, SPEC-008 and REQ-070 to REQ-073; design.md §1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "SBCL-only is accepted: ADR-001 fixes the implementation, and the one planned second consumer is an SBCL image too (inference). The spec must say so. Reconciliation Brief, Governance/spec, SPEC-008 and REQ-070 to REQ-073; design.md §1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief: design.md §1, SPEC-008, REQ-070 to REQ-073."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "SPEC-003, SPEC-005, SPEC-006 and PRD-003 do not mention the project association, application roles, new exports or project-mode"
+detail = 'Expected (design § Governing contracts): the owning specs reflect the configurable roles and the default mode. Observed: SPEC-005 § The exports lacks the three path settings and the commands-layer settings and readers added here, though it says it changes with t/layers.lisp; SPEC-003 does not say that orrery now gives the project attribute a meaning; SPEC-006 has no project-mode; PRD-003 still says the registry, root resolution and launchers "stayed in config".'
+disposition = "design-wrong"
+response = "Reconciliation Brief, Governance/spec, one entry for each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation Brief, Governance/spec, one entry for each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief: SPEC-003, SPEC-005, SPEC-006, PRD-003."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The design gives no bound for waiting on an admitted commit, and does not cover a session that ends with nobody waiting"
+detail = "Expected (design § Host settings and reload control): teardown passes through the owner gate off the WM thread, so an admitted commit finishes. Observed: close-project-host waits at most 5 s in main, or what is left of stop's timeout, then logs a line; and when river ends a REPL session without stop, the host retires and nobody waits, the commit finishing on its own thread. Both deferred to audit from PHASE-03."
+disposition = "design-wrong"
+response = "The code is right: an unbounded wait on a dead filesystem would keep the process from ending, against SPEC-001's rule that every wait in the cleanup is bounded; exports are written again at the next start. Reconciliation Brief, Per-slice, design.md §3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The code is right: an unbounded wait on a dead filesystem would keep the process from ending, against SPEC-001's rule that every wait in the cleanup is bounded; exports are written again at the next start. Reconciliation Brief, Per-slice, design.md §3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief: design.md §3."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Conformance: 32 source, test and document paths undeclared, and config/** undelivered"
+detail = "slice conformance 53, with PHASE-11 recorded in this audit (its range holds only notes). Undeclared, all explained: three new or extended command and session files; the host slot in src/wm/wm.lisp; a comment in restart-state.lisp; docs/architecture.md, contexts.md and layout.md; tests and shared fixtures, some moved for STD-003. No scope creep found. config/** is undelivered since config/ is a link into another repository, where the migration landed (040d820a, e0c79d47)."
+disposition = "design-wrong"
+response = "The selectors are too narrow, not the work too wide. Reconciliation Brief, Per-slice: slice selector verbs, mirrored in design.md §7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The selectors are too narrow, not the work too wide. Reconciliation Brief, Per-slice: slice selector verbs, mirrored in design.md §7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief: selectors and design.md §7."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "visit-project works, but its two pickers in a row are poor to use"
+detail = "The user, trying PHASE-11: it works, but the UX is bad. The design asked for this shape and the code delivers it. The config now binds p to a one-list prototype, pick-project-place."
+disposition = "follow-up"
+response = "IMP-239 holds it, with the prototype. Promotion waits on the user trying the prototype."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "IMP-239 holds it, with the prototype. Promotion waits on the user trying the prototype."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "IMP-239 exists on the default line (e9897c72)."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "The unit suite is further over its budget: 10.7 s before the slice, about 14 s now, against 5 s"
+detail = "Measured in this audit: 14.1 to 14.7 s. The budget reports and does not fail."
+disposition = "follow-up"
+response = "CHR-027 owns the budget; the figures are added there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "CHR-027 owns the budget; the figures are added there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Figures added to CHR-027."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "check-config redirects only the XDG directories, so a config with an absolute export path would write there"
+detail = "Deferred to audit from PHASE-10. By reading scripts/check-config."
+disposition = "tolerated"
+response = "It needs a config that sets an absolute export path; the only config does not. The write would be the same projects that config's own session exports, each file whole. Overriding a setting after the init file would make the check test something else."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "It needs a config that sets an absolute export path; the only config does not. The write would be the same projects that config's own session exports, each file whole. Overriding a setting after the init file would make the check test something else."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Two edges of the file source: a relative XDG_STATE_HOME, and file names that are not UTF-8"
+detail = "Deferred to audit from PHASE-07 and PHASE-08. A relative XDG_STATE_HOME can make the picker's hidden toggle disagree with the source. A name that is not UTF-8 reaches the picker altered, so an action on it fails."
+disposition = "tolerated"
+response = "The XDG specification calls a relative value invalid, and the harm is a wrong toggle. JSON cannot carry the name, and the failed action touches no other file unless one has the altered name. The prototype did the same."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The XDG specification calls a relative value invalid, and the harm is a wrong toggle. JSON cannot carry the name, and the failed action touches no other file unless one has the altered name. The prototype did the same."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "PHASE-11/EN-1 was not met: orrery-project-files is not installed on the host"
+detail = "The phase ran with the config naming the script of the checkout the core runs from. PHASE-10/EX-6 allows that until the package is installed."
+disposition = "tolerated"
+response = "The feature works (the user confirmed Super+a f) and the script cannot lag behind the core. The install line is in notes.md, PHASE-10, For the user, step 1; the setting goes once it is done."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The feature works (the user confirmed Super+a f) and the script cannot lag behind the core. The install line is in notes.md, PHASE-10, For the user, step 1; the setting goes once it is done."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted; notes.md carries the install step."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
