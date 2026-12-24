@@ -63,7 +63,8 @@ Needs a ruling, one at a time:
    `focus-next` gives c from the preview, b if the switch ends first. `focus-previous`,
    `focus-last` and `focus :right` differ too. Same ruling settles a command with no target
    (today the switch stays up).
-2. DEC-463 and selection-mode. `:selecting` is a gesture and the mode falls through, so
+2. **Ruled 2026-12-24: selection-mode stays up, as today (DEC-463 amended).**
+   DEC-463 and selection-mode. `:selecting` is a gesture and the mode falls through, so
    "as a click does" makes Super+End, Super+Home and Super+Shift+l leave selection-mode.
    Today only `focus-sibling` does. DEC-463's "only through the control socket or a
    second seat" is wrong for this case.
