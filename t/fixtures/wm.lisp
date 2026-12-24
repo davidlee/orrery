@@ -174,7 +174,7 @@ plan from that, never from the literal."
                      :cell (new-cell tree plan)
                      :subscribers subscribers :pending-restore pending-restore
                      :held-p held-p :on-restore-failed on-restore-failed
-                     :on-ready on-ready)))
+                     :on-ready on-ready :project-host (make-project-host))))
         (setf (wm-seats wm) seats)
         (focus-in-order (first seats) (presented-cell wm) focus)
         (dolist (spec contexts)

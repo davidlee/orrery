@@ -47,6 +47,17 @@ user's runtime directory is; delete it afterwards."
   "The directory of the file at PATH, as text without its final slash."
   (string-right-trim "/" (directory-namestring path)))
 
+(defun write-text (path text)
+  "Make TEXT the whole of the file at PATH, whose directory is made if missing."
+  (with-open-file (out (ensure-directories-exist path) :direction :output
+                                                       :if-exists :supersede
+                                                       :external-format :utf-8)
+    (write-string text out)))
+
+(defun file-text (path)
+  "The text of the file at PATH, or NIL when there is none."
+  (and (probe-file path) (uiop:read-file-string path :external-format :utf-8)))
+
 (defun call-with-log-file (function)
   "Call FUNCTION with the path of a fresh, empty log file. Delete the file when
 FUNCTION returns; keep it on any other exit, as evidence of what went wrong."

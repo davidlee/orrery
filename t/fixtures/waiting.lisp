@@ -63,6 +63,45 @@ lock next finds the thread waiting. No other thread may wait on WAITABLE."
            (error "The thread never waited; it answered ~S." (result-of thread)))
          thread)))))
 
+;;; Barriers: a place where another thread's code is held until the test lets it go on
+
+(defvar *barriers* '()
+  "The barriers of the innermost WITH-BARRIERS, by name: a global value, for code on
+any thread, a loaded file's included.")
+
+(defstruct (barrier (:constructor make-barrier (name)))
+  name
+  (reached (sb-thread:make-semaphore :name "test barrier reached"))
+  (opened (sb-thread:make-semaphore :name "test barrier opened")))
+
+(defun named-barrier (name)
+  (or (find name *barriers* :key #'barrier-name)
+      (error "There is no barrier ~S." name)))
+
+(defun pass-barrier (name)
+  "Say that the barrier NAME is reached, and wait there until it is open."
+  (let ((barrier (named-barrier name)))
+    (sb-thread:signal-semaphore (barrier-reached barrier))
+    (sb-thread:wait-on-semaphore (barrier-opened barrier) :timeout 30)))
+
+(defun await-barrier (name)
+  "Wait until a thread is held at the barrier NAME: the test fails if none comes."
+  (is-true (sb-thread:wait-on-semaphore (barrier-reached (named-barrier name))
+                                        :timeout 10)
+           "nothing reached the barrier ~S" name))
+
+(defun open-barrier (name)
+  "Let what is held at the barrier NAME, and what comes later, go on."
+  (sb-thread:signal-semaphore (barrier-opened (named-barrier name)) 1000))
+
+(defmacro with-barriers ((&rest names) &body body)
+  "Run BODY with a closed barrier for each of NAMES, unevaluated. They open as BODY
+ends."
+  `(with-saved-values (*barriers*)
+     (setf *barriers* (mapcar #'make-barrier ',names))
+     (unwind-protect (progn ,@body)
+       (mapc #'open-barrier ',names))))
+
 (defmacro with-clock ((clock variable &optional (initial 0)) &body body)
   "Run BODY with CLOCK, the name of a clock, answering the lexical VARIABLE, which
 starts as INITIAL and which BODY may setf: (with-clock (motion-instant now 1000) ...),

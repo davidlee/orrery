@@ -149,6 +149,9 @@ before the WM thread destroys the proxies and the display.")
                    :documentation "Full while a drawn strip slides, so that the
 ticker keeps asking for frames, and empty otherwise. Closed, it means that no
 ticker runs. The ticker never takes the value.")
+   (project-host :initarg :project-host :initform nil :reader wm-project-host
+                 :documentation "The session's record of the loads of the project
+registry: CONNECT makes it, and it retires as the WM is torn down.")
    (finished-p :initform nil :accessor wm-finished-p)
    (stopping :initform nil :accessor wm-stopping
              :documentation "How far the stop has gone: NIL while running;
@@ -349,7 +352,7 @@ snapshot.")))
              (drawn-folds :e3)
              (minter :e5)
              (activations :e6)
-             (thread :e7) (mailbox :e7) (gate :e7) (motion-handoff :e7)
+             (thread :e7) (mailbox :e7) (gate :e7) (motion-handoff :e7) (project-host :e7)
              (stopping :e7) (stop-re-requested :e7) (exit-requested :e7)
              (published-state :e7) (state-subscribers :e7)
              (windows :lifecycle) (seats :lifecycle) (started :lifecycle)

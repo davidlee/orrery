@@ -36,3 +36,16 @@ restore runs after orrery has stopped."
   `(with-saved-values (*style*)
      (setf *style* (make-style))
      ,@body))
+
+(defun call-with-environment-variable (name value function)
+  "Call FUNCTION with the environment variable NAME set to VALUE, or unset for NIL,
+in this image and in what it launches; then restore it."
+  (let ((old (uiop:getenv name)))
+    (flet ((put (value)
+             (if value (sb-posix:setenv name value 1) (sb-posix:unsetenv name))))
+      (unwind-protect (progn (put value) (funcall function))
+        (put old)))))
+
+(defmacro with-environment-variable ((name value) &body body)
+  "Run BODY as CALL-WITH-ENVIRONMENT-VARIABLE describes."
+  `(call-with-environment-variable ,name ,value (lambda () ,@body)))

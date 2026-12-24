@@ -215,7 +215,7 @@ caller-owned memory, shared memory, and statx."))
    #:drop-outlines #:drop-key
    #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
    ;; containment: the one handler, its sink and what reports render
-   #:call-contained #:failure-kind #:*report-contained* #:report-contained #:condition-report #:bounded-line #:frame-names
+   #:call-contained #:failure-kind #:*report-contained* #:report-contained #:condition-report #:*report-length-limit* #:bounded-line #:frame-names
    #:say-guarded #:default-report
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
@@ -387,7 +387,7 @@ mailbox and gate locks."))
    #:define-owned-slots #:owned-classification #:wm-image #:restore-image
    #:call-atomically #:call-unit #:at-commit #:*scope* #:own-global
    #:wm-display
-   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
+   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-project-host #:wm-gate #:wm-seats #:wm-outputs
    #:wm-seat-binder #:wm-motion-handoff
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
    #:wm-workspace-manager #:wm-viewporter
@@ -595,6 +595,12 @@ mailbox and gate locks."))
    #:write-restart-state #:report-restart-state #:restart-text-problem
    #:restart-text-refused #:start-saver #:stop-saver #:saver-subscriber
    #:saver-set-aside
+   ;; the project registry's host. The prototype in a user's config defines some of
+   ;; the settings' names: they stay off the facade until it is migrated (SL-053)
+   #:*project-registry-file* #:*project-json-export-file*
+   #:*project-toml-export-file*
+   #:request-project-load #:project-status #:report-to-user
+   #:make-project-host
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
@@ -674,6 +680,8 @@ mailbox and gate locks."))
    #:set-window-attributes #:set-context-attributes
    ;; the context queries
    #:contexts #:context-attributes
+   ;; the project registry
+   #:reload-project-registry #:project-registry-status
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
    #:pin #:unpin #:pin-window

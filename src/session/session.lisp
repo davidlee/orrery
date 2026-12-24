@@ -88,6 +88,11 @@ wp_single_pixel_buffer_manager_v1 send their destroy requests."
      (wp-single-pixel-buffer-manager-v1-destroy proxy))
     (t (wayland-destroy proxy))))
 
+;; Defined in projects.lisp, after this file; NOTINLINE since a structure's
+;; constructor would else be open-coded from there on, which warns.
+(declaim (ftype function make-project-host retire-project-host close-project-host)
+         (notinline make-project-host))
+
 (defun connect (display-name &rest wm-initargs)
   "Connect to DISPLAY-NAME and bind window management, layer shell when river
 offers it, activation when it does, and what chrome needs. Pass WM-INITARGS to
@@ -144,6 +149,7 @@ bound, and the connection."
                                  :if-absent nil)
                            :compositor (bind "wl_compositor" 'wl-compositor)
                            :shm (bind "wl_shm" 'wl-shm)
+                           :project-host (make-project-host)
                            wm-initargs)
                (setf connected t))))
       (unless connected
@@ -177,9 +183,11 @@ starter's. What FUNCTION signals is FUNCTION's to handle."
 (defun tear-down (wm)
   "Release WM's connection once nothing dispatches it, and clear *WM* unless
 another WM has taken its place. No other thread sends once the gate is closed,
-and the ticker ends."
+the ticker ends, and no load of the projects can publish any more; one that is
+publishing is not waited for here, on the WM thread."
   (close-gate (wm-gate wm))
   (handoff-close (wm-motion-handoff wm))
+  (retire-project-host (wm-project-host wm))
   ;; The chrome before the globals it was made from; the disconnect and
   ;; clearing *WM* even when a release fails.
   (unwind-protect
@@ -313,11 +321,12 @@ DEADLINE. SBCL refuses a join timeout of zero or less, so one is not made."
   "Ask orrery to end window management, and wait up to TIMEOUT seconds in all
 for the WM thread to end. The stop takes two manage sequences: the next one
 leaves every mode and cancels eating, and the one after sends river stop, so no
-eat request outlives orrery. Answer NIL when nothing was running, :STOPPED when
-the thread ended in time. When it did not, call *STRANDED-STOP-HOOK* and answer
-:EXITING, or with no hook log a line and signal STILL-RUNNING; *WM* stays set
-until the thread tears down. Called on the WM thread itself, as a command would,
-return without waiting: the thread ends once those sequences are over."
+eat request outlives orrery. Projects being published then are waited for too.
+Answer NIL when nothing was running, :STOPPED when the thread ended in time.
+When it did not, call *STRANDED-STOP-HOOK* and answer :EXITING, or with no hook
+log a line and signal STILL-RUNNING; *WM* stays set until the thread tears down.
+Called on the WM thread itself, as a command would, return without waiting: the
+thread ends once those sequences are over."
   (let ((wm *wm*)
         (deadline (deadline-after timeout)))
     (when wm
@@ -327,7 +336,9 @@ return without waiting: the thread ends once those sequences are over."
         ((or not-running no-answer) () nil))
       (unless (eq sb-thread:*current-thread* (wm-thread wm))
         (if (thread-ended-p (wm-thread wm) deadline)
-            :stopped
+            (progn (close-project-host (wm-project-host wm)
+                                       :timeout (max 0 (seconds-until deadline)))
+                   :stopped)
             (stranded-stop))))))
 
 (defun await (semaphore gate timeout)
@@ -417,14 +428,18 @@ file cannot be read or parsed."
     (stat-parent-pid (uiop:read-file-string
                       (format nil "/proc/~D/stat" pid)))))
 
-(defun launch-shell (wm command &optional token)
-  "Launch the shell COMMAND as a client of WM's river session, with TOKEN, when
-given, in XDG_ACTIVATION_TOKEN; return the process."
+(defun launch-client (wm argv &optional token)
+  "Launch ARGV, a program and its arguments, literally, as a client of WM's river
+session, with TOKEN, when given, in XDG_ACTIVATION_TOKEN; return the process."
   (uiop:launch-program
    (list* "env" (append (spawn-environment (wm-display-name wm))
                         (when token
                           (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
-                        (list "sh" "-c" command)))))
+                        argv))))
+
+(defun launch-shell (wm command &optional token)
+  "LAUNCH-CLIENT of the shell COMMAND."
+  (launch-client wm (list "sh" "-c" command) token))
 
 (defun app-id-list (app-id)
   "APP-ID with a string as a list of one, so one shape is checked and stored."

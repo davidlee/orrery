@@ -141,11 +141,13 @@ binds, so a watcher that reads the line may rely on it."
 $WAYLAND_DISPLAY until river finishes with orrery, skipping errors in event
 handlers, then exit. The WM starts held, restoring the saved state the session
 has, if any; the hold is released once the init file has loaded, so no window
-is adopted before then. The control socket starts after the WM and before the
-init file, so a command the init file defines is reachable at once, and stops
-once the WM thread has ended, or as MAIN unwinds, so the socket file goes either
-way. The saver stops before the socket. The exit tells river no window manager
-is running.
+is adopted before then. The project registry loads in the background from then
+on, by the settings the init file left, and nothing waits for it. The control
+socket starts after the WM and before the init file, so a command the init file
+defines is reachable at once, and stops once the WM thread has ended, or as MAIN
+unwinds, so the socket file goes either way. The saver stops before the socket,
+and projects being published are waited for last. The exit tells river no window
+manager is running.
 
 MAIN alone ends the process (REQUEST-PROCESS-EXIT), so that this cleanup runs
 whichever way the end comes: river finishing, a SIGTERM, or a stop that
@@ -164,6 +166,7 @@ a request that arrives in or after it does nothing."
           (unwind-protect
                (sb-sys:with-local-interrupts
                  (load-init-file)
+                 (request-initial-project-load wm)
                  (release-restore-hold wm)
                  (sb-thread:join-thread (wm-thread wm) :default nil))
             (claim-shutdown)
@@ -172,5 +175,6 @@ a request that arrives in or after it does nothing."
               (when saver
                 (stop-saver saver))
               (when server
-                (stop-control-socket server)))))
+                (stop-control-socket server))
+              (close-project-host (wm-project-host wm)))))
         (sb-ext:exit :code (exit-code wm) :timeout 2)))))

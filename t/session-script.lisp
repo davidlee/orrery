@@ -121,13 +121,14 @@ image restores from the same path, and its current context has the new name."
                        (sb-unix:unix-kill pid sb-unix:sigkill)
                        (is-true (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
                                 "orrery outlived SIGKILL")
-                       (call-with-started-orrery
-                        (lambda () (start-restored-once-river-lets-go path session display))
-                        (lambda (wm saver)
-                          (declare (ignore saver))
-                          (release-restore-hold wm)
-                          (is-eventually (equal name (in-wm (context-name (current-context wm))))
-                                         "the restored current context lacks the new name")))))))
+                       (with-project-site
+                         (call-with-started-orrery
+                          (lambda () (start-restored-once-river-lets-go path session display))
+                          (lambda (wm saver)
+                            (declare (ignore saver))
+                            (release-restore-hold wm)
+                            (is-eventually (equal name (in-wm (context-name (current-context wm))))
+                                           "the restored current context lacks the new name"))))))))
             (uiop:terminate-process river)
             (uiop:wait-process river)))))))
 
@@ -155,25 +156,10 @@ project-attributes fixture, after its init file has run; end the session after."
   "Run BODY with SOCKET bound as CALL-WITH-PROJECT-SESSION gives it."
   `(call-with-project-session (lambda (,socket) ,@body)))
 
-(defun session-call (socket name &rest arguments)
-  "The reply, parsed, of the session at SOCKET to the request for NAME with ARGUMENTS."
-  (decoded-line (socket-exchange socket (apply #'request-line name arguments))))
-
-(defun session-items (socket name &rest arguments)
-  "The items, a list of hash tables, of the query NAME over SOCKET."
-  (let ((reply (apply #'session-call socket name arguments)))
-    (is-true (succeeded-p reply) "~A ~S failed: ~S" name arguments reply)
-    (and (succeeded-p reply) (coerce (gethash "ok" reply) 'list))))
-
 (defun session-contexts (socket)
   "The contexts query's items over SOCKET, as compact JSON text: whatever differs
 between two reads, a name, an id, an attribute, shows."
   (com.inuoe.jzon:stringify (coerce (session-items socket "contexts") 'vector)))
-
-(defun session-context (socket name)
-  "The contexts item named NAME over SOCKET, or NIL."
-  (find name (session-items socket "contexts")
-        :key (lambda (item) (gethash "name" item)) :test #'equal))
 
 (defun attributes-text (alist)
   "ALIST of key to string as the JSON text of an object."
@@ -418,28 +404,6 @@ declared contexts were never set up."
 ;;; whose scripts/session is not exec'd, so that the exit code is the test's to
 ;;; read, and drives it through files its fixture config home names for the
 ;;; marker's (t/fixtures/config-homes/stranded-stop, stalls-cleanup).
-
-(defun marker-file (marker suffix)
-  "The path of the file the fixtures name for MARKER by SUFFIX."
-  (concatenate 'string (uiop:native-namestring marker) suffix))
-
-(defun touch-marker-file (marker suffix)
-  "Create the file named for MARKER by SUFFIX: the test's cue to the fixture."
-  (with-open-file (stream (marker-file marker suffix) :direction :output
-                                                      :if-exists :supersede)
-    (write-line "cue" stream)))
-
-(defun await-marker-file (marker suffix)
-  "Wait until the file named for MARKER by SUFFIX exists: the fixture's report."
-  (wait-for (lambda () (probe-file (marker-file marker suffix))) :timeout 60))
-
-(defun session-exit-code (status-file)
-  "The exit code of the session whose command writes STATUS-FILE, once it has
-ended: waited for."
-  (wait-for (lambda ()
-              (and (probe-file status-file)
-                   (parse-integer (uiop:read-file-string status-file) :junk-allowed t)))
-            :timeout 60))
 
 (defun sigterm-ignored-p (pid)
   "True when process PID ignores SIGTERM: its bit is set in the SigIgn mask of

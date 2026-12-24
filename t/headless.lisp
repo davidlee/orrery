@@ -18,10 +18,6 @@ for XDG_RUNTIME_DIR instead of the caller's."
            (list "river" "-no-xwayland" "-log-level" "info" "-c" init-command))
    :output log-file :error-output :output :if-output-exists :supersede))
 
-(defun live-children ()
-  "The live child processes this image started with run-program."
-  (remove-if-not #'sb-ext:process-alive-p (copy-list sb-impl::*active-processes*)))
-
 (defun write-display-command (socket-file)
   "An init command that writes river's display name to SOCKET-FILE."
   (format nil "printf %s \"$WAYLAND_DISPLAY\" > '~A'"
@@ -66,9 +62,11 @@ river, fails."
           (end-children-since before))))))
 
 (defmacro with-headless-river ((display &key xdg-runtime-dir) &body body)
-  "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it."
-  `(call-with-headless-river (lambda (,display) ,@body)
-                             :xdg-runtime-dir ,xdg-runtime-dir))
+  "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it, in a project
+site, for an orrery started in this image."
+  `(with-project-site
+     (call-with-headless-river (lambda (,display) ,@body)
+                               :xdg-runtime-dir ,xdg-runtime-dir)))
 
 (defun call-with-river-stopped (function)
   "Call FUNCTION with the test's own river (*HEADLESS-RIVER*) stopped by
@@ -267,12 +265,14 @@ MARKER, as (pid display); NIL until both are there."
                        (list pid (second lines))))))
             :timeout 180))
 
-(defun call-with-fixture-session (config-home function)
+(defun call-with-fixture-session (config-home function &key (prepare (constantly nil)))
   "Call FUNCTION with the marker, control socket path, orrery's pid and display
 name, and the status file of a session that runs the fixture CONFIG-HOME, after
 its init file has begun; end the session after. FUNCTION is not called when the
-init file never ran."
+init file never ran. PREPARE is called before the launch, to write what the session
+is to find in its places."
   (with-session-directory
+    (funcall prepare)
     (with-socket-path (socket)
       (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
              (status-file (merge-pathnames "orrery-status" *session-directory*))
@@ -284,14 +284,56 @@ init file never ran."
                    (is-true nil "the init file never ran; see river.log")))
           (end-launched-session river socket))))))
 
-(defmacro with-fixture-session ((config-home marker socket pid display-name status-file)
+(defmacro with-fixture-session ((config-home marker socket pid display-name status-file
+                                 &key (prepare '(constantly nil)))
                                 &body body)
   "Run BODY as CALL-WITH-FIXTURE-SESSION describes, with its arguments bound."
   `(call-with-fixture-session ,config-home
                               (lambda (,marker ,socket ,pid ,display-name ,status-file)
                                 (declare (ignorable ,marker ,socket ,pid ,display-name
                                                     ,status-file))
-                                ,@body)))
+                                ,@body)
+                              :prepare ,prepare))
+
+;;; Asking a launched session, and its fixture's files. A fixture config home names
+;;; its cues and reports for the marker's file, by a suffix.
+
+(defun session-call (socket name &rest arguments)
+  "The reply, parsed, of the session at SOCKET to the request for NAME with ARGUMENTS."
+  (decoded-line (socket-exchange socket (apply #'request-line name arguments))))
+
+(defun session-items (socket name &rest arguments)
+  "The items, a list of hash tables, of the query NAME over SOCKET."
+  (let ((reply (apply #'session-call socket name arguments)))
+    (is-true (succeeded-p reply) "~A ~S failed: ~S" name arguments reply)
+    (and (succeeded-p reply) (coerce (gethash "ok" reply) 'list))))
+
+(defun session-context (socket name)
+  "The contexts item named NAME over SOCKET, or NIL."
+  (find name (session-items socket "contexts")
+        :key (lambda (item) (gethash "name" item)) :test #'equal))
+
+(defun marker-file (marker suffix)
+  "The path of the file the fixtures name for MARKER by SUFFIX."
+  (concatenate 'string (uiop:native-namestring marker) suffix))
+
+(defun touch-marker-file (marker suffix)
+  "Create the file named for MARKER by SUFFIX: the test's cue to the fixture."
+  (with-open-file (stream (marker-file marker suffix) :direction :output
+                                                      :if-exists :supersede)
+    (write-line "cue" stream)))
+
+(defun await-marker-file (marker suffix)
+  "Wait until the file named for MARKER by SUFFIX exists: the fixture's report."
+  (wait-for (lambda () (probe-file (marker-file marker suffix))) :timeout 60))
+
+(defun session-exit-code (status-file)
+  "The exit code of the session whose command writes STATUS-FILE, once it has
+ended: waited for."
+  (wait-for (lambda ()
+              (and (probe-file status-file)
+                   (parse-integer (uiop:read-file-string status-file) :junk-allowed t)))
+            :timeout 60))
 
 (def-suite* headless :in :integration)
 

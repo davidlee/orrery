@@ -110,6 +110,11 @@ root-keys-mode, which is empty already.")
     ("join-floor" "orrery.session:*join-floor*" "3")
     ("subscriber-limit" "orrery.session:*subscriber-limit*" "7")
     ("queue-limit" "orrery.session:*queue-limit*" "300")
+    ("project-registry-file" "orrery.session:*project-registry-file*"
+     "\"/nonexistent/orrery-perturb/projects.lisp\"")
+    ("project-json-export-file" "orrery.session:*project-json-export-file*"
+     "\"/nonexistent/orrery-perturb/projects.json\"")
+    ("project-toml-export-file" "orrery.session:*project-toml-export-file*" "nil")
     ,@(loop for (name variable) in *keymaps*
             collect (list (format nil "keymap-~A" name) variable *emptied-keymap-form*)))
   "(NAME VARIABLE FORM): the child sets VARIABLE, a package-qualified name, to

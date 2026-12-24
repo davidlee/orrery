@@ -131,12 +131,11 @@ gives it, (name ts) by default, and what was reported, as two values."
 
 (defun call-with-time-zone (zone function)
   "Call FUNCTION with TZ set to ZONE in this image, restoring TZ and tzset."
-  (let ((old (uiop:getenv "TZ")))
-    (flet ((set-zone (value)
-             (if value (sb-posix:setenv "TZ" value 1) (sb-posix:unsetenv "TZ"))
-             (cffi:foreign-funcall "tzset" :void)))
-      (unwind-protect (progn (set-zone zone) (funcall function))
-        (set-zone old)))))
+  (flet ((read-zone () (cffi:foreign-funcall "tzset" :void)))
+    (unwind-protect (with-environment-variable ("TZ" zone)
+                      (read-zone)
+                      (funcall function))
+      (read-zone))))
 
 (defmacro with-time-zone ((zone) &body body)
   "Run BODY with TZ set to ZONE in this image."

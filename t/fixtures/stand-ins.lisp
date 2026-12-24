@@ -5,8 +5,7 @@
 
 (defun write-script (path text)
   "Write TEXT as an executable sh script at PATH."
-  (with-open-file (out path :direction :output)
-    (format out "#!/bin/sh~%~A~%" text))
+  (write-text path (format nil "#!/bin/sh~%~A~%" text))
   (sb-posix:chmod (uiop:native-namestring path) #o700))
 
 (defun noctalia-records (directory)
