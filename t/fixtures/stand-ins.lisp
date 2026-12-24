@@ -46,3 +46,61 @@ list of its arguments."
                              (uiop:string-prefix-p "." (file-namestring file)))
                            (uiop:directory-files (noctalia-records directory)))
                 #'string< :key #'file-namestring)))
+
+;;; A PATH of recording stand-ins, and what a command launches.
+
+(defparameter *stand-ins* '("foot" "ghostty" "kitty" "xdg-open" "vi" "ed" "fm" "term"))
+
+(defun call-with-stand-ins (function)
+  "Call FUNCTION with a fresh directory whose bin/ is the whole PATH: a recorder
+for each of *STAND-INS*, leaving NAME.record in the directory, and env. HOME is
+its home/."
+  (let ((root (fresh-temporary-directory "orrery-applications")))
+    (dolist (name *stand-ins*)
+      (let ((path (merge-pathnames (uiop:strcat "bin/" name) root)))
+        (ensure-directories-exist path)
+        (write-recorder path (stand-in-record root name))))
+    (sb-posix:symlink (program-on-path "env")
+                      (uiop:native-namestring (merge-pathnames "bin/env" root)))
+    (ensure-directories-exist (merge-pathnames "home/" root))
+    (unwind-protect
+         (with-environment-variable ("PATH" (unslashed (merge-pathnames "bin/" root)))
+           (with-environment-variable ("HOME" (unslashed (merge-pathnames "home/" root)))
+             (funcall function root)))
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
+(defun stand-in-record (root name)
+  (merge-pathnames (uiop:strcat name ".record") root))
+
+(defmacro with-stand-ins ((root &optional (wm (gensym "WM"))) &body body)
+  "Run BODY as CALL-WITH-STAND-INS describes, with WM a spawnable *WM* and each
+role setting saved."
+  `(with-saved-values (orrery.commands::*terminal* orrery.commands::*editor*
+                       orrery.commands::*file-manager*)
+     (with-spawning-wm (,wm)
+       ,wm
+       (call-with-stand-ins (lambda (,root) (declare (ignorable ,root)) ,@body)))))
+
+(defun launches (thunk)
+  "What THUNK sends: for each launch (DIRECTORY . ARGV), DIRECTORY as text or
+NIL and ARGV without its env words; (:ERROR TEXT) for an error that escapes."
+  (loop for (kind value . keys) in (spawn-sent thunk)
+        when (eq kind :launch)
+          collect (let ((directory (getf keys :directory)))
+                    (cons (and directory (uiop:native-namestring directory))
+                          (cddr value)))
+        when (eq kind :error)
+          collect (list :error value)))
+
+(defun stand-in-ran (root thunk)
+  "Call THUNK, which answers a launched process, and wait for it to end: (NAME
+DIRECTORY . ARGUMENTS) of the stand-in under ROOT that ran."
+  (uiop:wait-process (funcall thunk))
+  (loop for name in *stand-ins*
+        for record = (stand-in-record root name)
+        when (probe-file record)
+          return (destructuring-bind (directory display token &rest arguments)
+                     (recorded-words record)
+                   (declare (ignore display token))
+                   (delete-file record)
+                   (list* name directory arguments))))

@@ -81,3 +81,128 @@ in it."
   `(with-project-site
      (declare-projects ,text)
      ,@body))
+
+;;; A WM and a site with projects in each state a command meets.
+
+(defun root-text (name)
+  (uiop:native-namestring (site-path name)))
+
+(defun world-declarations ()
+  (format nil "(define-project \"id-demo\" :name \"demo\" :root ~S :description \"A demo\")
+(define-project \"id-plain\" :name \"plain\")
+(define-project \"id-off\" :name \"off\" :active nil)
+(define-project \"id-file\" :name \"file\" :root ~S)
+(define-project \"id-gone\" :name \"gone\" :root \"/nonexistent-orrery\")
+(define-project \"id-full\" :name \"full\")
+(define-project \"id-pad\" :name \"pad\")"
+          (root-text "demo/") (root-text "afile")))
+
+(defun set-attributes (wm designator &rest keys-and-values)
+  (run-command wm #'set-context-attributes designator
+               (loop for (key value) on keys-and-values by #'cddr
+                     collect (cons key value))))
+
+(defun unnamed-context (wm)
+  "The one context of the world's sequence that has windows and no name, but the
+current one."
+  (find-if (lambda (context)
+             (and (null (orrery.wm::context-name context))
+                  (orrery.wm::cell-windows (context-cell context))))
+           (rest (context-sequence wm))))
+
+(defun project-world ()
+  "A WM on an unnamed context with a note, beside \"work\", with no project;
+\"plain\", of project id-demo; \"file\", whose project is a list; \"full\", whose
+record is full; an unnamed context of id-demo; and a pad \"pad\" of id-demo."
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((wm (make-pad-wm :minter (string-minter)
+                           :tree (list 'share-h nil a)
+                           :contexts (list (list :name "work")
+                                           (list :name "plain")
+                                           (list :name "file")
+                                           (list :name "full")
+                                           (list :tree (list 'share-h nil b))))))
+      (set-attributes wm (current-context wm) "note" "keep")
+      (set-attributes wm "plain" "project" "id-demo")
+      (set-attributes wm "file" "project" '("a" "b"))
+      (apply #'set-attributes wm "full"
+             (loop for n below 32 collect (format nil "k~D" n) collect "v"))
+      (set-attributes wm (unnamed-context wm) "project" "id-demo")
+      (set-attributes wm "pad" "project" "id-demo")
+      ;; this thread is its WM thread, so the readers run here
+      (setf (wm-thread wm) sb-thread:*current-thread*)
+      wm)))
+
+(defmacro with-project-world ((wm) &body body)
+  `(with-declared-projects ((world-declarations))
+     (ensure-directories-exist (site-path "demo/"))
+     (write-text (site-path "afile") "")
+     (let ((,wm (project-world)))
+       ,@body)))
+
+;;; The picker: what a command launches, and the request it opens.
+
+(defun item-keys (item)
+  (sort (alexandria:hash-table-keys item) #'string<))
+
+(defmacro with-picker-world ((wm) &body body)
+  "WITH-PROJECT-WORLD, WM able to spawn, a stand-in orrery beside the noctalia on
+PATH, and no cursor theme (STD-001)."
+  `(with-project-world (,wm)
+     (make-spawnable ,wm)
+     (write-script (site-path "bin/orrery") "exit 0")
+     (let ((*cursor-theme* nil))
+       ,@body)))
+
+(defun site-program (name)
+  "The site's stand-in NAME, as a request and a launch name it."
+  (uiop:native-namestring (site-path (format nil "bin/~A" name))))
+
+(defun path-with-only (program)
+  "A directory holding a stand-in PROGRAM, \"orrery\" or \"noctalia\", and nothing
+else, for the whole of a PATH."
+  (let ((directory (site-path (format nil "only-~A/" program))))
+    (if (equal program "noctalia")
+        (install-recording-noctalia directory)
+        (let ((script (uiop:merge-pathnames* program directory)))
+          (write-script script "exit 0")
+          (directory-of script)))))
+
+(defun launched-by (wm command &rest arguments)
+  "What COMMAND, run on WM, launches: the argv of each, less the env it runs under;
+and as a second value the refusals."
+  (let ((refusals '()))
+    (values (mapcar (lambda (argv)
+                      (member-if-not (lambda (word) (or (equal word "env") (find #\= word)))
+                                     argv))
+                    (launched-argvs
+                     (spawn-sent
+                      (lambda ()
+                        (setf refusals (apply #'command-warnings wm command arguments))))))
+            refusals)))
+
+(defun json-data (value)
+  "VALUE, decoded JSON, as data EQUAL compares: an object as the (KEY VALUE) of its
+keys in order, an array as a list."
+  (typecase value
+    (hash-table (loop for key in (item-keys value)
+                      collect (list key (json-data (gethash key value)))))
+    (string value)
+    (vector (map 'list #'json-data value))
+    (t value)))
+
+(defun opened-picker (wm command &rest arguments)
+  "The panel and the request, as JSON-DATA, that COMMAND run on WM opens, which is
+all it launches."
+  (let ((launches (apply #'launched-by wm command arguments)))
+    (is (= 1 (length launches)) "~S launched ~S" command launches)
+    (destructuring-bind (&optional noctalia msg panel-open panel request) (first launches)
+      (is (equal (list (site-program "noctalia") "msg" "panel-open")
+                 (list noctalia msg panel-open)))
+      (list panel (and request (json-data (com.inuoe.jzon:parse request)))))))
+
+(defun in-a-mode (wm)
+  "WM's seat, put in a sticky mode."
+  (let ((seat (current-seat wm)))
+    (setf (seat-keymap seat) '*test-sticky-keymap*)
+    seat))
