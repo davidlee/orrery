@@ -76,7 +76,8 @@ A command that puts a window in view shows its tier too. `pin` shows the pins.
 selection to another context show the floats of the context it floats in.
 `carry-to-pad` shows the pad.
 `focus-window` and `raise-or-run` show the tier they find the window in, except
-a pad, which `raise-or-run` shows only when told to. `send-to-pad` shows
+a pad, which `raise-or-run` shows only when told to, and `focus-window` only when
+given that pad as its context. `send-to-pad` shows
 nothing, nor does moving the selection to a context you aren't in.
 
 To do the same and leave the tier hidden, bind the first half of the command:
@@ -108,7 +109,7 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:carry-to-context context)` | the same, and you follow it there. A pad and the pins are refused |
 | `(orrery:send-to-pad name)` | send the selection to the pad of that name, as one float. The pad is made if there isn't one, and it is neither shown nor hidden |
 | `(orrery:carry-to-pad name)` | the same, then show the pad; you follow, with the keyboard on the same window |
-| `(orrery:focus-window window)` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused |
+| `(orrery:focus-window window [context])` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused. Given a context, focus it there: a sequence context becomes current, and the pins or a pad are shown. Refused if that context doesn't hold it. A shown pin or pad that holds the window too still covers it, and takes the keyboard |
 | `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, ignoring case, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
 
 A context argument can be the context itself, its name as a string, or its

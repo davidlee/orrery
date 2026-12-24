@@ -1331,52 +1331,78 @@ refused changes no mark."
     (restore-item cell window)
     (user-focus seat window)))
 
+(defun placed-in-p (window context)
+  "True when CONTEXT holds WINDOW where it can be drawn: tiled or floating in a
+context of the sequence, floating in one outside it, which draws no tiles."
+  (let ((cell (context-cell context)))
+    (if (sequence-context-p *wm* context)
+        (cell-holds-window-p cell window)
+        (and (holding-entry (cell-floating cell) window) t))))
+
 (defun window-place (window)
   "Where WINDOW would be focused: :SHOWN when a shown cell shows it, else the
 context to show first. That is the most recently used context of the sequence that
 holds it, else the pinned context when that floats it, else a pad that does. NIL
 when there is none."
-  (let ((holding (window-contexts *wm* window)))
-    (flet ((floated-in (role)
-             (find-if (lambda (context)
-                        (and (eq role (context-role context))
-                             (holding-entry (cell-floating (context-cell context)) window)))
-                      holding)))
-      (cond ((showing-cell window) :shown)
-            ((find :sequence holding :key #'context-role))
-            ((floated-in :pinned))
-            ((floated-in :pad))))))
+  (if (showing-cell window)
+      :shown
+      (let ((places (remove-if-not (lambda (context) (placed-in-p window context))
+                                   (window-contexts *wm* window))))
+        (some (lambda (role) (find role places :key #'context-role))
+              '(:sequence :pinned :pad)))))
 
 (defun hidden-pad-p (place)
   "True when PLACE, as WINDOW-PLACE answers it, is a pad: one not shown."
   (pad-context-p *wm* place))
 
-(defcommand focus-window ((window window))
-  "Focus WINDOW where a shown cell shows it, the pinned cell as readily as the
-base, so the current context stays current: the focus a pin takes without
+(defcommand focus-window ((window window) &optional (context context nil))
+  "Focus WINDOW in CONTEXT, or where it is found when CONTEXT is left out.
+Told a CONTEXT, show that context as FOCUS-AT does, a pad included, and focus
+WINDOW there. Refused when CONTEXT does not hold WINDOW itself: a window it shows
+through an embed is the embed's home's. No tier is hidden for it, so a shown pin or
+pad that also holds WINDOW covers it and takes the keyboard.
+Without one, focus WINDOW where a shown cell shows it, the pinned cell as readily
+as the base, so the current context stays current: the focus a pin takes without
 entering its context. Otherwise in the current context when it holds WINDOW,
 else in the most recently used context of the sequence that does, which becomes
 current (DEC-179) and shows its floats when WINDOW is one. Otherwise, when the
 hidden pins float it, show them and focus it there (DEC-322). A window in no
 context is refused, and so is one only a pad holds: this does not summon the pad,
-which is the user's act. So is a tile of the pinned context, which draws none, and a
-window river has closed and orrery has not yet removed.
-Where it is focused, a minimised WINDOW opens, with each container it is in
-(OPEN-AND-FOCUS). Discards a pending switch, as a click does."
-  (let ((place (window-place window)))
-    (cond ((window-closed-p window)
-           (refuse "orrery: window ~A has closed." (window-id window)))
-          ((eq :shown place) (open-and-focus window))
-          ((null (window-contexts *wm* window))
-           (refuse "orrery: window ~A is in no context." (window-id window)))
-          ((or (null place) (hidden-pad-p place))
-           (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
-                   (window-id window)))
-          ((sequence-context-p *wm* place) (focus-in-context window place))
-          ;; No shown cell holds it, so pins that float it are hidden.
-          ((current-seat)
-           (setf (tier-shown-p :pinned) t)
-           (open-and-focus window)))))
+which is the user's act.
+Refused either way: a tile of the pinned context, which draws none, and a window
+river has closed and orrery has not yet removed. Where it is focused, a minimised
+WINDOW opens, with each container it is in (OPEN-AND-FOCUS). Discards a pending
+switch, as a click does."
+  (cond ((window-closed-p window)
+         (refuse "orrery: window ~A has closed." (window-id window)))
+        (context
+         (with-contexts ((target context))
+           (if (placed-in-p window target)
+               (focus-at window target)
+               (refuse "orrery: that context does not hold window ~A; nothing changed."
+                       (window-id window)))))
+        (t
+         (let ((place (window-place window)))
+           (cond ((eq :shown place) (open-and-focus window))
+                 ((null (window-contexts *wm* window))
+                  (refuse "orrery: window ~A is in no context." (window-id window)))
+                 ((or (null place) (hidden-pad-p place))
+                  (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
+                          (window-id window)))
+                 (t (focus-at window place)))))))
+
+(defun focus-at (window context)
+  "Show CONTEXT, which holds WINDOW (PLACED-IN-P), then open and focus WINDOW: a
+context of the sequence becomes current (FOCUS-IN-CONTEXT), the pins are shown, and
+a pad is summoned. Without a seat it does nothing."
+  (when-let ((seat (current-seat)))
+    (ecase (context-role context)
+      (:sequence (focus-in-context window context))
+      (:pinned (setf (tier-shown-p :pinned) t)
+               (open-and-focus window))
+      ;; Opened first: a summon focuses only an open window.
+      (:pad (restore-item (context-cell context) window)
+            (summon-pad context seat *wm* window)))))
 
 (defun focus-in-context (window context)
   "Make CONTEXT current, then open and focus WINDOW, which it holds, there
@@ -1415,12 +1441,9 @@ that it does not cover WINDOW."
 (defun raise-through-pads (window)
   "Focus WINDOW as FOCUS-WINDOW does, or in the hidden pad that alone holds it,
 which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR)."
-  (when-let ((seat (current-seat)))
+  (when (current-seat)
     (let ((place (window-place window)))
-      (cond ((hidden-pad-p place)
-             ;; Opened first: a summon focuses only an open window.
-             (restore-item (context-cell place) window)
-             (summon-pad place seat *wm* window))
+      (cond ((hidden-pad-p place) (focus-at window place))
             (t
              (leave-pad-for window)
              (focus-window window))))))

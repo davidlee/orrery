@@ -4110,6 +4110,61 @@ lines it spawned. Fails on a warning."
       (is-false (tier-shown-p :pinned wm) "~A: pins shown" place)
       (is-false (tier-shown-p :floats wm) "~A: floats shown" place))))
 
+;;; focus-window told a context: the occurrence there, whatever else holds the
+;;; window (IMP-237).
+
+(test focus-window-told-a-context-focuses-the-window-there
+  ;; (places hidden target current keyboard): what is hidden before and the context
+  ;; named; then the current context, and the one whose cell has the keyboard.
+  (loop for (places hidden target current keyboard) in
+        '(((:tile :other-tile) () :other :other :other)
+          ((:tile :other-tile) () :home :home :home)
+          ((:tile :other-float) (:other) :other :other :other)
+          ((:tile :pin) (:pinned) :pin :home :pin)
+          ((:tile :pin) (:pinned) :home :home :home)
+          ((:tile :pad) () :pad :home :pad)
+          ;; A shown pin stays and covers the window beneath it.
+          ((:tile :pin) () :pin :home :pin)
+          ((:other-tile :pin) () :other :other :pin))
+        do (multiple-value-bind (wm a x other) (placed-window-wm places :hidden hidden)
+             (declare (ignore a))
+             (let ((contexts (list :home (current-context wm) :other other
+                                   :pin (pinned-context wm) :pad (find-context wm "pad")))
+                   (members (window-contexts wm x)))
+               (is (null (command-warnings wm #'focus-window x (getf contexts target)))
+                   "~A ~A: warned" places target)
+               (is (eq (getf contexts current) (current-context wm))
+                   "~A ~A: current context" places target)
+               (is (equal (list x (context-cell (getf contexts keyboard)))
+                          (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
+                   "~A ~A: keyboard" places target)
+               (is (null (set-exclusive-or members (window-contexts wm x)))
+                   "~A ~A: membership" places target)))))
+
+(test focus-window-told-a-context-opens-the-window-there
+  (dolist (place '(:pins :pads))
+    (let* ((wm (seated-wm '(((:base :x))) :tree '(share-h () :x)
+                          place '((share-h () :a (:minimised (tabbed () :b))))))
+           (context (if (eq place :pins) (pinned-context wm) (find-context wm "pad"))))
+      (setf (pad-shown-p wm) nil
+            (tier-shown-p :pinned wm) nil)
+      (is (null (command-warnings wm #'focus-window (called wm :b) context)) "~A" place)
+      (is (equal '(:b) (keyboards wm)) "~A: keyboard" place)
+      (is (null (cell-suppressed-windows (context-cell context))) "~A: minimised" place))))
+
+(test focus-window-told-a-context-refuses-before-it-changes-anything
+  (loop for (places target fragment) in
+        '(((:tile) "other" "does not hold")
+          ((:tile) "pad" "does not hold")
+          ((:tile :pinned-tile) :pin "does not hold")
+          ((:tile) "nowhere" "names no context"))
+        do (multiple-value-bind (wm a x) (placed-window-wm places :hidden '(:pinned :other))
+             (declare (ignore a))
+             (is-refused-unchanged wm fragment #'focus-window x
+                                   (if (eq target :pin) (pinned-context wm) target))
+             (is-false (tier-shown-p :pinned wm) "~A: pins shown" places)
+             (is-false (tier-shown-p :pad wm) "~A: pad shown" places))))
+
 (test a-carried-float-shows-the-floats-it-arrives-among
   ;; The last still has a pin that shows the window after the carry.
   (dolist (places '((:float) (:float :other-float) (:pin :pad)))

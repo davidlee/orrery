@@ -35,6 +35,13 @@ the whole chosen line back without cutting it up. The fields before the id are
 there for people: `title`, `app-id` for a window, and `name`, `position` for a
 context. noctalia shows the first as the title and the rest beneath it.
 
+A window can be in several contexts. A picker that lists it once for each can say which
+one was chosen, by passing the context after the window:
+
+```sh
+orrery focus-window @k3x9f2 @sprry58
+```
+
 `orrery tiers` tells you which tiers of the display are shown, bottom to top:
 the current context's floating windows, the pinned windows, and the current pad.
 Here the pinned windows are hidden, and there is no current pad:
