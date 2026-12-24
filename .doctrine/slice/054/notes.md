@@ -152,7 +152,7 @@ are foreign memory and do not survive the save.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, reviewing: RV-305 concluded, five findings verified; awaiting the user · 84884111
+fresh-as-of: 2026-12-24 · design locked (revision 44); next: plan · 64db268b
 
 ### Produced
 - `design.md`; design-target selectors
@@ -188,7 +188,9 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- the user has accepted neither the sections nor the design
+- plan: not started. SL-053 (shared projects) is under way in the jj workspace
+  `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
+  `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
