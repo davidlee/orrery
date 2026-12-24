@@ -1,0 +1,204 @@
+id    = 303
+slug  = "plan-review-of-sl-053-commitments"
+title = "Plan review of SL-053: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read design.md, commitment-ledger.toml, plan.toml, plan.md, slice-053.md, and the prototype config where migration depends on it. Checked commitment-to-criterion wording, coverage of exit criteria by commitments and proofs, verdicts, and the plan's open choices and promotability rule."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Checked the six dispositions against the revised plan.toml, plan.md and commitment ledger, and F-2 against ~/.config/river/init."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-053"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-10/EX-4 moves the private declarations; the old config branch and rollback still need the old file"
+detail = """
+Plan, PHASE-10/EX-4: "Private declarations move to the neutral path, or an override names them". Design sec-06: step 1 says "move/copy them to the neutral path or set an explicit path override", step 2 "On old core, load the previous registry, commands and bindings using the old file", and "Config using the compatibility branch may override the declaration path during cutover when that avoids two live copies of data". PHASE-10/EX-1 keeps the old branch but drops "using the old file".
+
+Consequence: the config directory is the live one, and the session still runs the old core until PHASE-11. The prototype reads projects.local.lisp beside the config (config/project-registry.lisp, *project-registry-file*) and treats a missing file as empty. A move therefore empties the live registry and projects.json at the next Super+a r or restart, and removes what a rollback restores.
+
+Repair: EX-4 says the old declarations file stays where the old branch reads it until PHASE-11/EX-2 (copy, or override the new path to the old file if its syntax serves both), and EX-1 says the old branch uses it.
+"""
+disposition = "fix-now"
+response = "PHASE-10/EX-4 now copies the declarations (or points at the old file) and keeps the old file until PHASE-11; EX-1 says the old branch reads it; PHASE-11/EX-2 retires it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EX-4 now copies the declarations (or points at the old file) and keeps the old file until PHASE-11; EX-1 says the old branch reads it; PHASE-11/EX-2 retires it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "bordeaux-threads on the session's SBCL is required before any promotion, but nothing gates it"
+detail = """
+plan.md, Keeping main promotable: "a session whose SBCL lacks it does not start. The environment is updated before the first promotion that contains PHASE-01". The same section says other slices promote main while this one is in progress. The only criteria are PHASE-01/EX-1, "notes.md records that the session's SBCL must have bordeaux-threads before this code is deployed", and PHASE-11/EN-1, which checks after PHASE-10 has been promoted. A note in this slice's notes.md is not read by another slice's promotion, and the suites run under the flake's SBCL, so they pass.
+
+Consequence: another slice promotes main after PHASE-01 and the session does not start.
+
+Repair: an exit criterion on PHASE-01 (or an entry criterion before its code lands on main) that the SBCL the session actually uses loads bordeaux-threads, confirmed with the user, or the code stays off main until it does. The orrery-project-files install that PHASE-11/EN-1 assumes also needs a named owner (host configuration, outside this repository).
+"""
+disposition = "fix-now"
+response = "The premise is weaker than stated: ~/.config/river/init builds the tools from the stable checkout's flake (build_tools) and rebuilds them after a failed start, so the first clean restart fails once and then starts. The flake line has landed (6a715fff). plan.md says this in place of the warning, and the bordeaux-threads clause left PHASE-11/EN-1. No gate added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The premise is weaker than stated: ~/.config/river/init builds the tools from the stable checkout's flake (build_tools) and rebuilds them after a failed start, so the first clean restart fails once and then starts. The flake line has landed (6a715fff). plan.md says this in place of the warning, and the bordeaux-threads clause left PHASE-11/EN-1. No gate added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked ~/.config/river/init: build_tools builds the stable flake's dev-tools and reruns after a failed start; premise of a session left unable to start does not hold."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Remembered hidden-files state: no criterion makes the opener set the flag from it"
+detail = """
+Design sec-05: "Preserve hidden toggle and previous setting persistence". PHASE-07/EX-1 keeps "the hidden toggle and its remembered state" in the source; PHASE-08/EX-1 says the request "carries the hidden toggle", and PHASE-08/VT-2 likewise. A rows flag is "off at each open" unless the request sets "on" (contrib/noctalia/README.md). The prototype's opener reads the state file for it (hidden-files-last-on-p in config/projects.lisp).
+
+Consequence: an opener that omits "on" meets every criterion, the toggle is off at each open, and the source then deletes the state file.
+
+Repair: PHASE-08/EX-1: the flag is on when the source's recorded state says hidden was last on; add it to VT-2.
+"""
+disposition = "fix-now"
+response = "PHASE-08/EX-1 sets the flag from the source's remembered state; VT-2 checks it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EX-1 sets the flag from the source's remembered state; VT-2 checks it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-10 and 11 can drop the user's own file actions and Ghostty prefill"
+detail = """
+Design sec-05: "App-specific actions such as opening an Emacs frame, custom Ghostty prefills, or attaching a zmx session remain supplied by config or optional adapters"; sec-06: preserve the existing user workflow. PHASE-10/EX-5 lists what the new branch keeps: "the user's applications, Emacs mode and commands, and the zmx binding". It does not name the custom entries of *file-actions* in config/projects.lisp (open in Emacs, open in a new frame, leaf prefilled in a terminal, Strata) or terminal-prefilled. PHASE-11/EX-2 then retires the old generic code, and C-214 (prefill stays in config) is only audited.
+
+Consequence: the migrated picker offers only the six shipped actions and meets every criterion.
+
+Repair: PHASE-10/EX-5 names the personal file actions and the prefill helper, added through the action setting.
+"""
+disposition = "fix-now"
+response = "PHASE-10/EX-5 names the user's own file actions and the prefill helper, added through the action setting."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EX-5 names the user's own file actions and the prefill helper, added through the action setting."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Hung declarations at startup are required not to delay restore, and no verification shows it"
+detail = """
+Design sec-03: "Bad or hung declarations cannot prevent init completion, context restore or normal WM operation"; MAIN "releases restore hold without waiting for declaration evaluation". PHASE-03/EX-2 states this, but its proof VT-3 runs real sessions with "a valid, a missing, a malformed and an empty declaration file, and with an unwritable export", none hung. VT-1 blocks preparation only in an in-image host, which does not exercise MAIN's startup order. C-061 is marked proportionate.
+
+Consequence: a MAIN that waits for the first load before releasing restore hold passes every listed test and freezes restore on a hung file.
+
+Repair: add a blocking declaration file to VT-3 and assert that restore completes and a context command answers.
+"""
+disposition = "fix-now"
+response = "PHASE-03/VT-3 adds a declaration file that never returns and asserts that restore completes and a command answers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/VT-3 adds a declaration file that never returns and asserts that restore completes and a command answers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "No exit criterion says direct associate-project ID or setup-project-context ID refuses an inactive or unknown project"
+detail = """
+Design sec-07: "Check inactive or unknown direct action fails before mutation"; sec-03: "Resolve a selected active ID again at action time". PHASE-05/EX-5 states the refusal for the visit and create commands. EX-4 (setup, "given an ID or after the project picker") lists only "another project's context, an overlay and a non-string project value". EX-3 says "associate-project ID acts on the current context" and revalidation only for associate-project-to. VT-2 mentions "inactive or unknown ID" without saying which commands, and C-324 is satisfied by EX-5 and EX-1, neither of which covers these two.
+
+Consequence: typed commands could associate an unknown ID, or create a context for an inactive project.
+
+Repair: state the refusal in EX-3 and EX-4 (an already associated inactive project stays usable) and add them to C-324.
+"""
+disposition = "fix-now"
+response = "PHASE-05/EX-3 and EX-4 state the refusal; VT-2 applies it to associate, setup, visit and create; C-324 cites both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-3 and EX-4 state the refusal; VT-2 applies it to associate, setup, visit and create; C-324 cites both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

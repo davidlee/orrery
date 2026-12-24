@@ -1,0 +1,147 @@
+id    = 304
+slug  = "plan-review-of-sl-053-sequencing"
+title = "Plan review of SL-053: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Sequencing review of SL-053's plan against design, commitment ledger and tree: phase order, dependencies, entry gates, promotability with the unmigrated config, phase size, verification reach. Four findings, all repairs re-checked. No integration or perturb runs."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-053"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-10/EX-4 lets the declarations be moved while the old branch still reads them"
+detail = """
+Evidence: PHASE-10/EX-4 says "Private declarations move to the neutral path, or an override names them". EX-1 and EX-6 require the old branch to keep working on the current stable core, and the config is live (config/ is the user's ~/.config/orrery). The old branch reads *project-registry-file*, a file beside the config (config/project-registry.lisp:7); reload-projects treats a missing file as empty and then rewrites the JSON export (config/project-registry.lisp:81-90, "Missing FILE means empty"). Design sec-06 step 1 says "move/copy" and requires an untouched backup.
+Consequence: if the file is moved, the next restart on the old core (before promotion, or after a rollback) loads no projects and overwrites projects.json with an empty list. scripts/check-config still passes, so EX-6 does not catch it.
+Repair: EX-4 says copy; the old declarations file stays in place, unchanged, until PHASE-11/EX-2 retires it. EX-6's "project queries checked on each" core should require the expected non-empty ID set on the old core.
+"""
+disposition = "fix-now"
+response = "As RV-303 F-1: copied, with the old file kept for the old branch and a rollback until PHASE-11/EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "As RV-303 F-1: copied, with the old file kept for the old branch and a rollback until PHASE-11/EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "EX-4 copies and keeps the old file until PHASE-11; EX-1 and PHASE-11/EX-2 agree."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "PHASE-03 test cache home relocates orrery's fasls unless common-lisp is linked in"
+detail = """
+Evidence: PHASE-03/EX-8 and VT-4 require every session the suites start to have XDG_CACHE_HOME in a test directory. session-command (t/headless.lisp:115-129) sets no cache home today. ASDF writes the fasls under it: probed in nix develop, with XDG_CACHE_HOME=<empty dir>, asdf:apply-output-translations puts src/packages.lisp under <dir>/common-lisp/. scripts/check-config meets this by linking the real common-lisp directory into its temporary cache (the "so the fasls stay warm" line).
+Consequence: each session test recompiles orrery and vendor/ from cold, so session tests time out or the integration suite runs far over budget.
+Repair: VT-4 / EX-8 state that the test cache home links common-lisp as check-config does, in the one shared fixture (STD-003).
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-8 links the test cache's common-lisp to the real one, as check-config does."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-8 links the test cache's common-lisp to the real one, as check-config does."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-8 links common-lisp."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No phase installs orrery-project-files before the migrated config needs it"
+detail = """
+Evidence: design sec-05 says to install the orrery-project-files package alongside orrery-cli and the picker. The host installs orrery-cli from ~/flakes (features/compositor.nix, home.packages); the session's dev-tools env (flake.nix tools) does not carry the new package, and no phase criterion changes either. PHASE-11/EN-1 assumes it is installed "for the session", after the user has already promoted PHASE-10.
+Consequence: on promoting PHASE-10 the new config branch drops the prototype's find-project-file, and the shipped one refuses for a missing source until someone edits ~/flakes. That work has no owner in the plan.
+Repair: a PHASE-10 criterion records (or, with the user's agreement, makes) the ~/flakes change and lists it as a step before promotion, or the migrated config sets the file-source prefix to the stable checkout's bin/orrery-project-files.
+"""
+disposition = "fix-now"
+response = "PHASE-10/EX-6 offers the host-flake line as a step before promotion, and the migrated config names the stable checkout's source until it is installed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EX-6 offers the host-flake line as a step before promotion, and the migrated config names the stable checkout's source until it is installed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-6 covers the host-flake step and the interim source."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Commitment ledger: some cross-phase needs have no gated_by, and two point forward"
+detail = """
+Evidence: lib:reference/commitment-ledger.md requires every cross-phase needs edge to appear as gated_by, and needs never to point forward. C-204, C-207, C-249, C-270 (and C-005, C-210) have sites in a later phase than the commitment they need, with no gated_by; only C-039, C-051, C-080 and C-089 carry one. C-209 and C-225 have a PHASE-04 site but need C-208 and C-222, whose sites include only PHASE-06 (C-208 also none earlier).
+Consequence: none for execution, since the serial entry criteria already order these phases; the ledger's rationale disagrees with plan.toml in places.
+Repair: add gated_by to the cross-phase rows, and drop or narrow the two forward needs (the PHASE-04 part of C-209 and C-225 does not depend on the role).
+"""
+disposition = "fix-now"
+response = "Contest accepted: the first pass compared only each row's earliest phase. gated_by now names EN-1 of every later phase that relies on an earlier commitment, C-005, C-204, C-207, C-249 and C-270 included; the forward needs of C-209 and C-225 are dropped."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "gated_by added to the cross-phase rows; the needs of C-209 and C-225 dropped, since their PHASE-04 part does not depend on the role."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Partly repaired: the two forward needs are gone and C-210 is gated, but C-005, C-204, C-207, C-249 and C-270, all named in the finding, still have no gated_by. Add it (the dependent phase's EN-1), or amend the response to say why a row with sites in both phases needs none."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: the first pass compared only each row's earliest phase. gated_by now names EN-1 of every later phase that relies on an earlier commitment, C-005, C-204, C-207, C-249 and C-270 included; the forward needs of C-209 and C-225 are dropped."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "All five rows gated; forward needs dropped."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

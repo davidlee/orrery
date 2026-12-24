@@ -62,10 +62,14 @@ commands; here the check on every phase gives the same protection for the
 commands, and the branch, which has no new files to choose until PHASE-10,
 precedes the names that would break the old config.
 
-`bordeaux-threads` is a new load-time dependency of the WM. `scripts/session`
-loads Orrery with whichever SBCL is on its PATH, so a session whose SBCL lacks
-it does not start. The environment is updated before the first promotion that
-contains PHASE-01, not only before PHASE-11.
+`check-config` cannot tell that a held-back name was exported early, since the
+old config still loads. A phase that adds a public variable or function checks
+it against the prototype's names by hand.
+
+`bordeaux-threads` is a new load-time dependency of the WM. The session's init
+builds its tools from the stable checkout's flake and rebuilds them after a
+failed start, so the first clean restart onto this code fails once and then
+starts. No other preparation is needed.
 
 ## Choices the design leaves open
 

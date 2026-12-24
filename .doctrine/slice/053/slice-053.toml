@@ -1,7 +1,7 @@
 id = 53
 slug = "shared-projects"
 title = "Shared project registry and native project-aware desktop commands"
-status = "plan"
+status = "ready"
 created = "2026-12-24"
 updated = "2026-12-24"
 tags = []

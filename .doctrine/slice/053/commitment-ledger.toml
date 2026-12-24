@@ -81,6 +81,7 @@ quote = '''Commands resolve the current project through the registry, and use it
 satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-5"]
 how = "Readers resolve through the registry; launch commands use the usable root."
 needs = ["C-004"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -635,6 +636,7 @@ quote = '''`export-projects` similarly captures and stages the current snapshot 
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-3"]
 how = "Export checks generation and keeps it; stale candidates fail."
 needs = ["C-051"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -800,6 +802,7 @@ quote = '''Main/session teardown marks the owner retired under the short state l
 satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-4"]
 how = "Retirement, gate pass, separate outstanding count."
 needs = ["C-065", "C-066"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1092,6 +1095,7 @@ For a string/list append the target directory as one argument. Use existing vali
 satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5", "PHASE-08/EX-3"]
 how = "xdg-open default, directory appended as one argument; browse-parent uses the role."
 needs = ["C-203"]
+gated_by = ["PHASE-08/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1128,6 +1132,7 @@ quote = '''
 satisfied_by = ["PHASE-06/EX-5", "PHASE-08/EX-4", "PHASE-08/EX-3"]
 how = "Commands and the edit action use the editor role; open uses xdg-open."
 needs = ["C-205"]
+gated_by = ["PHASE-08/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1151,7 +1156,7 @@ quote = '''
 `open-terminal` calls it and launches with the requested child directory, reusing the same claim mechanism as `spawn` if the caller supplies claim attributes or a matcher.'''
 satisfied_by = ["PHASE-06/EX-3", "PHASE-04/EX-2"]
 how = "Adapter argv in the directory with SPAWN's claim options."
-needs = ["C-208"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1164,6 +1169,7 @@ quote = '''
 satisfied_by = ["PHASE-06/EX-5", "PHASE-09/EX-1"]
 how = "spawn-terminal kept and bound."
 needs = ["C-209"]
+gated_by = ["PHASE-06/EN-1", "PHASE-09/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1176,6 +1182,7 @@ Generic command launchers and optional integrations can call `open-terminal`; it
 satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-2"]
 how = "Caller passes the ambient or explicit directory; adapter returns its app ID."
 needs = ["C-209"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1284,6 +1291,7 @@ An unclaimed launch is unclaimed even though the adapter knows the app ID; `open
 satisfied_by = ["PHASE-06/EX-3"]
 how = "App ID passed only with a claim."
 needs = ["C-209"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1343,7 +1351,7 @@ quote = '''
 The fallback `vi` is checked through the same executable availability code. A missing editor or preferred terminal reports the problem before a GUI process is launched.'''
 satisfied_by = ["PHASE-06/EX-4", "PHASE-04/EX-3"]
 how = "Missing programs refused before launch."
-needs = ["C-222"]
+needs = []
 verdict = "proportionate"
 note = ""
 
@@ -1633,6 +1641,7 @@ The separate Nix `orrery-project-files` package installs that executable and sup
 satisfied_by = ["PHASE-07/EX-3", "PHASE-09/EX-4"]
 how = "Separate package with fd and jq; nothing depends on it."
 needs = ["C-238"]
+gated_by = ["PHASE-09/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1888,6 +1897,7 @@ Media preferences and action IDs are inspectable and overrideable per REQ-042.''
 satisfied_by = ["PHASE-08/EX-2", "PHASE-09/EX-2", "PHASE-10/EX-2"]
 how = "Settable, perturbed and exported."
 needs = ["C-256"]
+gated_by = ["PHASE-09/EN-1", "PHASE-10/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2126,6 +2136,7 @@ Select whole old/new config files at load time; on a compatible core, load the r
 satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-5"]
 how = "Whole-file choice, bindings guarded."
 needs = ["C-288"]
+gated_by = ["PHASE-10/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2545,7 +2556,7 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Behavioral evidence" }
 quote = '''
 Check inactive or unknown direct action fails before mutation; already-associated inactive directory works; project rename and explicit ID do not rewrite context names.'''
-satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-1"]
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4"]
 how = "Refusal before change, inactive directory works; PHASE-05/VT-4 covers renames."
 needs = []
 verdict = "proportionate"
@@ -2921,7 +2932,7 @@ Only the registry handle synchronizes its non-WM state; the WM thread owns proje
 satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-3", "PHASE-05/EX-1", "PHASE-01/EX-8"]
 how = "Status by mailbox; associations on the WM thread; ADR change done by REV-057."
 needs = ["C-354"]
-gated_by = ["PHASE-01/EN-2", "PHASE-03/EN-2"]
+gated_by = ["PHASE-01/EN-2", "PHASE-03/EN-2", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
