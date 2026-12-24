@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 474
+slug = "an-arrow-never-enters-a-higher-layer"
+title = "Super+arrow never enters a higher layer, even where a press on the same strip would"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "When a pad or the pins cover every open window of a folded group, a press on its strip takes the keyboard to one of them there. DEC-250 says a direction onto a strip does what a press does; DEC-264 says directional focus stays within its layer (ISS-055)."
+choice = "The arrow passes over such a strip and the focus stays in its layer. Otherwise it follows the press rule, by the pressing seat's own history."
+alternatives = ["Follow the press into the pad or the pins"]
+rationale = "To move into a pad, the user selects the layer. A press names an exact target; an arrow does not."
+consequences = ["DEC-250 has one exception"]
+decided_by = "user"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-054"

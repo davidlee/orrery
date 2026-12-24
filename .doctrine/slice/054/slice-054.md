@@ -65,7 +65,7 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 `src/model/selection.lisp`, `src/commands/commands.lisp`,
 `src/commands/tiers.lisp`, and their tests.
 
-### Open questions for design
+### Questions answered in design
 
 - **OQ-1 (IMP-090), answered (DEC-463):** the focus commands end a pending switch,
   as a click does.
@@ -75,9 +75,8 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 - **OQ-3 (ISS-056), answered (DEC-470):** on a floating container's bar, a swap press
   takes the whole float; a resize press resizes it, or does nothing when it is
   minimised.
-- **OQ-4 (ISS-055):** with every window of a group covered by a pad, does the
-  key stay put, as now, or follow the press to the pad? Proposal: stay put, since
-  directional focus stays in its layer (DEC-264).
+- **OQ-4 (ISS-055), answered (DEC-474):** the key stays put. Super+arrow never
+  enters a higher layer; the user selects the layer to do that.
 - **OQ-5 (ISS-051), answered (DEC-472):** the fallback window is recorded in the
   seat's history. Filtering out windows held only briefly is IDE-020, not this
   slice.

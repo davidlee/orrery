@@ -42,3 +42,8 @@ rather than do nothing. Ruled on in the same session: kept.
 ## Note, 2026-12-18 (SL-036 reconcile, RV-246 F-3)
 
 Two functions named here were renamed: `bar-activation` is `strip-focus-window` (`src/model/tree.lisp`), and `bar-window` is `bar-destination` (`src/model/chrome.lisp`). The choice stands.
+
+Amended 2026-12-24 (SL-054 design, user agreed; DEC-474): one exception. When a higher
+layer, a pad or the pins, covers every open window under the strip, a press takes the
+keyboard there and a direction does not. Directional focus stays within its layer
+(DEC-264).
