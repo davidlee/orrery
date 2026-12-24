@@ -129,6 +129,20 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
   - The default action list needs a test that `perturb` does not break: read the default from a function that the setting is initialised from, for instance.
 - **Recorded range.** It must start at 2fb8e130's parent.
 
+### PHASE-08, done 2026-12-24 (2fb8e130, 95b729d2, 90b2baa5, e383933d)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green: 33208 unit checks, 450 in `orrery/projects-tests`, 0 lint warnings. `integration` green: 230 tests, 1972 checks, 18.3 s of 25. `check-config` clean against the unmigrated config, which now also redefines `find-project-file`, `file-actions` and `act-on-file`. `perturb` passes with rows for the two settings. After these runs only a test's docstring changed; the gate was run again. Each refusal was removed in turn, by the worker and again by the reviewer, and a test failed each time.
+- **The helper move** changed no code text, and the same tests ran before and after. The unit total can differ by one between runs: `the-ticker-ends-with-a-wm-thread-that-fails` checks each ticker still alive at that moment.
+- **Export rule.** The facade gained the three commands and queries only. `orrery.session` now also exports `program-problem`, off the facade.
+- **Review.** A read-only Opus review of the containment found no way past it. It found that a regular file with its execute bit set passed as a usable root, and as `spawn`'s `:directory`: a fault from PHASE-04, fixed in 90b2baa5 with tests in both suites. It also found a check on the missing `wl-copy` that could not fail, now fixed.
+- **For PHASE-09.** Bind `find-project-file`. Update the file picker example in contrib/noctalia/README.md, which still treats `my-project-root`, `file-actions` and `act-on-file` as the reader's to write. Document `*file-actions*`, `*project-file-source*` (a bare name goes by PATH; a program with a slash must be absolute) and that extensions are lower-case.
+- **For PHASE-10.**
+  - Held back in `orrery.commands`, to be exported there: `*file-actions*`, `*project-file-source*`; also `default-file-actions`, if a config is to extend the stock list. The prototype defines a `*file-actions*` of its own.
+  - An entry is `(ID TITLE FUNCTION [EXTENSIONS])`, FUNCTION called with FILE and ROOT, which acts itself; its value is ignored. Its functions `edit-file`, `open-file`, `browse-parent`, `terminal-parent`, `copy-absolute`, `copy-relative` are internal.
+  - The source may be an absolute path, so the migrated config can name its own.
+- **Test support.** `with-stand-ins`, `launches`, `stand-in-ran` and `stand-in-report` are in `t/fixtures/stand-ins.lisp`; `with-project-world`, `with-picker-world` and `opened-picker` in `t/fixtures/projects.lisp`.
+- The unit suite took 14.3 s before the phase's second part and 14.5 s after, against its 5 s budget.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -178,3 +192,9 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-08: `act-on-file` is to refuse a file that is not literally its own normal form, so any `..`, even one that stays inside the root (planned in the phase sheet, orchestrator).
 - PHASE-08: the green first part is committed and the phase marked blocked, after the permission check denied two commands (escalated).
 - PHASE-08: the user approved both denied steps on 2026-12-24: moving the shared test helpers from `t/applications.lisp` and `t/projects.lisp` into `t/fixtures/`, and creating `t/file-actions.lisp` with its entry in `orrery.asd`. Nothing wider was approved (user ruling).
+- PHASE-08: `executable-p` in `src/session/programs.lisp`, a PHASE-04 file, now checks the file's type: a program passed as a usable root, against EX-3 (decided, orchestrator).
+- PHASE-08: the action titles are Orrery's own wording of the design's labels, and the refusal without a root reuses `project-report` (decided, worker; accepted).
+- PHASE-08: entries of `*file-actions*` are not validated; a bad one is an error when it is chosen (decided, worker; accepted).
+- PHASE-08: a relative `XDG_STATE_HOME` can make the hidden toggle and the source disagree, since each takes it from its own working directory. The XDG specification says to ignore a relative value; both ends would change together (deferred to audit).
+- PHASE-08: an empty vector as `*project-file-source*` passes `require-argv` and is refused later with a misleading message that names the root as the program (deferred to audit).
+- PHASE-08: VT-3 was written after its code, so its red is a mutation: with the current root in place of the captured one it fails (accepted, orchestrator).
