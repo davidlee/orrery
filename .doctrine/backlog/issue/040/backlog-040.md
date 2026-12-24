@@ -41,3 +41,10 @@ warning cannot appear. In a cold cache lint should report it.
 
 - Move the struct or the caller, or declare the accessor `notinline` at the call.
 - Make lint compile in an image that has not loaded orrery first.
+
+## Seen again, 2026-12-24 (SL-054 audit, RV-306)
+
+SL-054 used a variable in `t/fixtures/plans.lisp` above its definition. The gate stayed
+green through the slice: `just test` runs first and warms the cache. `just lint` reported it
+only on the first run after an edit, and passed on the next. With an empty
+`XDG_CACHE_HOME`, lint now reports the `context.lisp` warning above and nothing else.
