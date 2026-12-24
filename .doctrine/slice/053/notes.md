@@ -237,4 +237,4 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-09: `docs/contexts.md` and `docs/architecture.md` changed too, outside the design's targets: a sentence on the `project` attribute, the file map and the library (decided; conformance may list them).
 - PHASE-09: `docs/projects.md` is about 500 lines, which covers what EX-4 lists (accepted, orchestrator).
 - PHASE-09: that the first start on the new code may fail once is not in the documents: it belongs to the user's own launcher, not to `scripts/session` (decided, worker; accepted).
-- PHASE-09: backlog text for the seat: "docs/control-socket.md, 'What isn't reported', says that no event tells of fullscreen, maximised or tier changes, but its own event table lists `window_zoomed` and `tier_changed`. One of the two is wrong." It predates the slice (deferred).
+- PHASE-09: `docs/control-socket.md` lists fullscreen, maximised and tier changes as unreported, though IMP-159 made them events: CHR-058, in the default checkout (deferred).
