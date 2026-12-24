@@ -53,7 +53,8 @@ Each change is marked with an `orrery:` comment in the source.
    concurrent write, or to another thread's reuse of a freed address, and the
    next event for it signalled "No wayland-proxy found for pointer".
 
-Both paths are covered end to end by `t/workspaces-headless.lisp`.
+`t/workspaces-headless.lisp` covers 6 and 7 end to end. Generating the
+`river-activation-v1` bindings exercises 8, and `t/proxies.lisp` covers 9.
 
 ## Known limits
 

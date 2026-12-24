@@ -683,10 +683,12 @@ The sweep of the dead claims runs first, on every call, then the waiting windows
 are decided, by the activations river sent and their deadlines
 \(RELEASE-HELD-WINDOWS). Each claim whose window is adopted is removed and its
 callback called once, guarded, however the rest ends: a window adopted before a
-later one failed is still settled (design § Adoption with claims, DEC-287). NOW is the clock the sweep and the holds read, so a test states it. A
-quiet adoption (WM-QUIET-ADOPTION-P) places windows without taking the focus
-(design § Applying a restore, step 10). The flag is cleared once the loop returns,
-so a failure before or during an adoption leaves the next adoption quiet."
+later one failed is still settled (design § Adoption with claims, DEC-287).
+
+NOW is the clock the sweep and the holds read, so a test states it. A quiet
+adoption (WM-QUIET-ADOPTION-P) places windows without taking the focus (design §
+Applying a restore, step 10). The flag is cleared once the loop returns, so a
+failure before or during an adoption leaves the next adoption quiet."
   (sweep-window-claims wm now)
   (unwind-protect
        (progn

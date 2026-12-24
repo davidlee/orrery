@@ -402,9 +402,9 @@ overlay) and the cell's tree and floating list by reference; the saved facts of
 each window river has identified and not closed, with its title, app id and
 whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
-replaced by its context's id; and the current pad, shown or not, with whether that seat's keyboard is in it;
-the keyboard fact of the primary seat among those windows, and its keymap fact;
-and the run fact.
+replaced by its context's id; the current pad, shown or not, with whether that
+seat's keyboard is in it; the keyboard fact of the primary seat among those
+windows, and its keymap fact; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
   (let ((windows (state-windows wm)))
