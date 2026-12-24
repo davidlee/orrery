@@ -1,0 +1,72 @@
+# Notes SL-054: Input reaches the right window: focus, presses and the switcher after a transition
+
+Durable per-slice scratchpad — tracked in git. The place to lift anything from a
+disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
+`rm -rf` before the slice close-out audit harvests it.
+
+## Sufficiency: what to challenge before drafting (2026-12-24)
+
+The user has **not** accepted sufficiency. They asked for a fresh agent to assess it
+critically. These are the weak points the outgoing agent knows of; assume there are
+others. "Told" marks what the user was told more firmly than the evidence allows.
+
+1. **DEC-470 may be wider than what was asked.** The user agreed to a *folded strip*
+   in a float, or the bar of a float minimised to it. The record says "a floating
+   container's bar". DEC-376 gives a title or a tab in a floating container to that
+   window alone, so the wide reading contradicts it. Not probed: a swap press on such a
+   tab or title; a resize press on a folded strip in an open float (what grows?).
+2. **DEC-472 has no mechanism.** `keyboard-focus` is a reader and cannot record. Which
+   transitions write the fallback (hiding a layer, minimising the last window, a
+   detach, a context switch), and how does it stay clear of `forget-active-cell`, which
+   returns an overlay with no history to the base, and of DEC-083 (a history write voids
+   the selection)? "Active window" is undefined for a second seat, and when every window
+   is minimised. `cell-window` (`src/model/display.lisp:196`) looks close; pi's reading,
+   not tried.
+3. **DEC-363 against the user's 2026-12-16 ruling in IMP-174** ("leave it as it is").
+   DEC-363 is later and its text is plain; the user confirmed it on 2026-12-24. Not
+   probed: `unpin`, `move-window`, and a second seat's preview ended by the first seat.
+4. **DEC-463's edges.** Does a command with no target still end the switch?
+   `focus-sibling` returns early on a plain float and leaves it up, and
+   `t/commands.lisp:2797` requires that. Undecided for `toggle-pinned-focus`,
+   `restore-last` and the reach commands.
+5. **DEC-474 says the arrow "passes over" the strip.** The user was asked only whether
+   focus stays on A. With another window beyond the strip, the two differ. Today's code
+   passes over.
+6. **inq-6 (ISS-041): "harmless" is inference. Told.** `keyboard-window-after`
+   (`src/wm/seat.lisp`) says a `clear_focus` takes the keyboard from a non-exclusive
+   layer surface. Look for a path that forgets the sent focus with an empty context while
+   a launcher holds the keyboard: an unlock (`src/river/river.lisp:76`) is one candidate.
+7. **inq-6 and inq-7 are proposals.** The user saw both, did not object, and did not
+   plainly accept them.
+8. **ISS-055's one-seat claim rests on 5 of 15 mismatches.** The other ten were not
+   looked at. The second-seat comparison used the press *rule*, as orrery drops a second
+   seat's presses on chrome.
+9. **ISS-050 has two more zoom readers.** `grab-bar` reads the stored plan's zooms as
+   `drag-start-site` does; `install-drag` asks `display-plan`. Neither was probed with a
+   closing float.
+10. **Evidence limits.** Probes are over hand-built fixtures; nothing was tried live.
+    Rows without a tick in `research/research.md` are pi's and unchecked.
+11. **Is it one slice?** Five mechanisms share a theme, not code. Challenge whether it
+    should split, for example into focus (ISS-041, ISS-051), presses (ISS-050, ISS-056)
+    and the switcher (IMP-090, IMP-172, IMP-174, ISS-055).
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-24 · design, inquiring · c2b41c5a
+
+### Produced
+- scope and eight reproductions; probes in `.doctrine/state/slice/054/probes/`
+- minted: DEC-463 — focus commands and a pending switch; DEC-470 — presses on a
+  floating bar; DEC-472 — fallback window recorded; DEC-474 — arrows and higher layers
+- amended: DEC-250 — its one exception
+- minted: IMP-236 — selecting a layer with only minimised windows (out of scope)
+- extended: IDE-020 — linger, how long a window had the keyboard
+- corrected by probe: ISS-055, ISS-056, IMP-174
+
+### Learned
+- nothing recorded as memory
+
+### Open
+- inq-6, inq-7 — proposals on the design run
+- the challenge list above
+- SPEC-003, SPEC-006, DEC-008, DEC-129, DEC-250 — revision candidates for reconcile
