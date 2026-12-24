@@ -117,6 +117,18 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Test support.** `with-stand-ins` in `t/applications.lisp`: recording programs as the whole PATH, and a HOME, with the three settings saved. PHASE-08 would move it to `t/fixtures/` if it uses it (STD-003). A test that presses a key bound to `spawn-terminal` must set `*terminal*`.
 - The unit suite took 13.6 s before the phase and 13.8 s to 14.6 s after, against its 5 s budget.
 
+### PHASE-08, blocked 2026-12-24 (first part: 2fb8e130)
+
+- **State.** Only `orrery.projects:path-below (root path)`, VT-4 and `XDG_STATE_HOME` in `session-environment` are done. No command, query, setting or file action exists yet. EX-1 to EX-5 and VT-1 to VT-3 are open.
+- **Why blocked.** Auto mode's permission check denied the worker two commands, as "Destructive or Unwanted Actions": a script moving shared test helpers from `t/applications.lisp` and `t/projects.lisp` to `t/fixtures/`, and one command that created `t/file-actions.lisp`, added it to `orrery.asd` and ran it. Neither was tried another way. Both need the user's word.
+- **Evidence for the part done.** `nix develop -c just gate` green: 33041 unit checks, 450 in `orrery/projects-tests`, 0 lint warnings; unit suite 14.8 s (14.7 s before). `integration` green: 229 tests, 1957 checks, 18.0 s of 25. `check-config` clean against the unmigrated config (the worker's run). `perturb` not run.
+- **To resume.** The phase sheet `.doctrine/state/slice/053/phases/phase-08.md` holds the settled shape and test list. Found since:
+  - `resolved-argvs` needs `program-problem`, which `orrery.session` must then export; that does not reach the facade.
+  - `with-picker-world` depends on `with-project-world`, `project-world`, `world-declarations`, `root-text`, `set-attributes` and `unnamed-context`, and `json-data` on `item-keys`: the move to `t/fixtures/` takes those too.
+  - `stand-in-ran` waits on the process its thunk answers; `act-on-file` answers none, so a test through it waits for the child (`await-children`) and then reads the record.
+  - The default action list needs a test that `perturb` does not break: read the default from a function that the setting is initialised from, for instance.
+- **Recorded range.** It must start at 2fb8e130's parent.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -162,3 +174,6 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-06: `usable-path` is exported from `orrery.projects` and `checked-argv` from `orrery.session`, instead of second copies; neither is on the facade (decided, orchestrator).
 - PHASE-06: `edit-projects` makes the directory before the editor is checked, so a bad editor setting can leave an empty directory (decided, orchestrator).
 - PHASE-06: `spawn-terminal` moved from the shell commands in `src/commands/commands.lisp` to `src/commands/applications.lisp`; `perturb-defaults.lisp` and `t/bindings.lisp` changed too, for STD-001 (decided, orchestrator).
+- PHASE-08: `path-below` is a new export of `orrery.projects`, and `contains-p` is written on it, so that the slash-boundary rule is stated once (decided, orchestrator).
+- PHASE-08: `act-on-file` is to refuse a file that is not literally its own normal form, so any `..`, even one that stays inside the root (planned in the phase sheet, orchestrator).
+- PHASE-08: the green first part is committed and the phase marked blocked, after the permission check denied two commands (escalated).
