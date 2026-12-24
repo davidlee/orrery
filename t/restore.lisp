@@ -975,11 +975,11 @@ is cleared, with the surface still up."
          :prelude (in-scene (mark-seat-removed (first (wm-seats wm))))
          :items (in-scene (list (lambda () (take-focus (second (wm-seats wm)) a wm))))
          :complete '(:a :1) :early '(:a :1))
-   (list :what "primary seat removed, the next was sent nothing"
+   (list :what "primary seat removed, the next had focused nothing: it has a fallback"
          :seats #'two-seats
          :prelude (in-scene (mark-seat-removed (first (wm-seats wm))))
          :items (in-scene (list (lambda () (take-focus (second (wm-seats wm)) a wm))))
-         :complete '(:a :1) :early '(nil :1)))
+         :complete '(:a :1) :early '(:a :1)))
   "The state table's rows about seats.")
 
 (defun check-keyboard-row (row end)

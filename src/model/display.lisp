@@ -155,21 +155,47 @@ WINDOWS), has in a tier's cell and lists; NIL when none does."
                                 (member window owned :test #'eq)))
           return window))
 
+(defun active-item (item plan)
+  "ITEM itself when it is a window; else what its active leaf in PLAN holds, or
+NIL without one."
+  (if (container-p item)
+      (let ((leaf (active-leaf item plan)))
+        (and leaf (child-item leaf)))
+      item))
+
+(defun float-window (float plan owned)
+  "The window of OWNED that FLOAT, a float's item in PLAN, shows: its active one,
+else the first of it that PLAN shows visible; NIL when there is neither."
+  (flet ((owned-p (window) (member window owned :test #'eq)))
+    (let ((active (active-item float plan)))
+      (if (owned-p active)
+          active
+          (find-if (lambda (window)
+                     (let ((placement (plan-placement plan window)))
+                       (and (owned-p window)
+                            placement
+                            (placement-visible-p placement))))
+                   (item-windows float))))))
+
 (defun layout-window (tier owned)
   "The window TIER's layout shows of OWNED, the windows it owns that may take the
 focus, in its order: for :TILED the active leaf of its plan when OWNED holds it,
 else the first of OWNED, as when the plan has no entry for its tree or is older
-than a minimise; for :FLOATING the last, the topmost uncovered float. NIL when
-OWNED is empty."
-  (ecase (tier-layer tier)
-    (:tiled
-     (let* ((plan (tier-plan tier))
-            (leaf (and plan (active-leaf (plan-tree plan) plan)))
-            (window (and leaf (child-item leaf))))
-       (if (member window owned :test #'eq)
-           window
-           (first owned))))
-    (:floating (car (last owned)))))
+than a minimise; for :FLOATING the window of the topmost float, as the plan draws
+them, that shows one of OWNED (FLOAT-WINDOW), else the last of OWNED, as without
+a plan. NIL when OWNED is empty."
+  (let ((plan (tier-plan tier)))
+    (ecase (tier-layer tier)
+      (:tiled
+       (let ((window (and plan (active-item (plan-tree plan) plan))))
+         (if (member window owned :test #'eq)
+             window
+             (first owned))))
+      (:floating
+       (or (and plan
+                (some (lambda (float) (float-window float plan owned))
+                      (reverse (drawn-floats plan))))
+           (car (last owned)))))))
 
 (defun tier-window (pair history)
   "The window PAIR, of FOCUSABLE-TIERS, answers for HISTORY, most recent first: its

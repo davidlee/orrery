@@ -498,7 +498,9 @@ sees the state it left.
 Of the ordinary steps, SETTLE-RESTORE runs before the drain, so every message
 and every step after it sees the restored state. ACT-ON-PRESSES runs right
 before ARRANGE, so a press on a bar focuses what it stands for in this
-sequence and the arrangement that follows its own. WRITE-CARRIED-BOXES runs
+sequence and the arrangement that follows its own. REMEMBER-FALLBACKS runs once
+closed windows and removed seats are gone and presses have acted, so each seat
+left with no window to focus has one before ARRANGE. WRITE-CARRIED-BOXES runs
 after the drain and before ARRANGE, so a carried float's box is written before
 its plan is drawn. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence, and PROPOSE-DROPS runs
@@ -536,6 +538,7 @@ REQUEST-EXIT)."
              (act-on-presses wm)
              (reconcile-xkb-seats wm)
              (reap-removed-seats wm)
+             (remember-fallbacks wm)
              (write-carried-boxes wm)
              (arrange wm)
              (settle-drags wm)

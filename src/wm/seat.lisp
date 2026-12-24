@@ -530,6 +530,17 @@ WINDOW."
         (history-append (seat-%focus-history seat) (occurrence cell window)))
   window)
 
+(defun remember-fallbacks (wm)
+  "Give each live seat of WM that has no keyboard focus the window the presented
+cell shows it (CELL-WINDOW), last in its history: KEYBOARD-FOCUS finds it, and a
+window the seat used before still comes first once it is shown again (DEC-472)."
+  (let ((cell (presented-cell wm)))
+    (dolist (seat (live-seats wm))
+      (unless (keyboard-focus seat wm)
+        (let ((window (cell-window (wm-tiers wm) cell (seat-history seat wm))))
+          (when window
+            (remember-window seat cell window)))))))
+
 (defun replace-stored-history (seat occurrences)
   "Make OCCURRENCES, most recent first, the whole of SEAT's stored focus
 history, replacing what it held: the one writer a restore maps a saved focus

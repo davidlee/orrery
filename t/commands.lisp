@@ -4076,7 +4076,8 @@ ARGUMENTS, one seat after the other."
 
 (test another-layer-answers-an-open-window
   ;; the first seat's history answers f and p; the second remembers no float and
-  ;; no pin, so the layout answers the topmost open one, h and r
+  ;; no pin, so the layout answers the topmost open one as drawn, here f and p
+  ;; too, not the last stored, h and r
   (flet ((wm ()
            (let ((wm (seated-wm '(((:pins :p :q) (:base :f :g :b :a)) ((:base :b :a)))
                                 :floats '(:f :h :g) :pins '(:p :r :q))))
@@ -4084,11 +4085,11 @@ ARGUMENTS, one seat after the other."
              (minimise-in wm :base :g)
              (minimise-in wm :pins :q)
              wm)))
-    (is (equal '(:f :h) (keyboards-after (wm) #'focus-other-layer)))
-    (is (equal '(:p :r) (keyboards-after (wm) #'toggle-pinned-focus)))
+    (is (equal '(:f :f) (keyboards-after (wm) #'focus-other-layer)))
+    (is (equal '(:p :p) (keyboards-after (wm) #'toggle-pinned-focus)))
     (let ((wm (wm)))
       (minimise-in wm :base :f :h)
-      (is (equal '(:p :r) (keyboards-after wm #'focus-other-layer)) "no float is open")
+      (is (equal '(:p :p) (keyboards-after wm #'focus-other-layer)) "no float is open")
       ;; the stored plan still has a as the tiles' active leaf
       (minimise-in wm :base :a)
       (is (equal '(:b :b) (keyboards-after wm #'toggle-pinned-focus)))

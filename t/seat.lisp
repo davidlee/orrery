@@ -4069,3 +4069,117 @@ model's *BUTTONS* table."
       (is (<= (length label) orrery.model::*report-length-limit*) "~D characters" (length label))
       (is (eql 0 (search "Super+x is bound to" label)) "~S" (subseq label 0 40))
       (is (not (find #\Newline label))))))
+
+;;; A seat with nothing to focus gets a window of the presented cell (DEC-472).
+;;; A MANAGE runs before each change, so that there is a plan to read the drawn
+;;; order from.
+
+(defun keyboards-around (wm change)
+  "Each seat's keyboard (KEYBOARDS) after one MANAGE of WM, and after CHANGE, a
+function of WM, and one more: a list of the two."
+  (flet ((managed ()
+           (manage-sent wm)
+           (keyboards wm)))
+    (list (managed)
+          (progn (funcall change wm)
+                 (managed)))))
+
+(defun minimising (&rest names)
+  "A change for KEYBOARDS-AROUND: minimise NAMES in the base cell."
+  (lambda (wm) (apply #'minimise-in wm :base names)))
+
+(defun entering-there (wm)
+  "A change for KEYBOARDS-AROUND: switch WM to the context \"there\"."
+  (run-command wm #'switch-to-context wm (find-context wm "there")))
+
+(defun check-fallback-rows (rows)
+  "Check each of ROWS, (WHAT REMEMBERED CHANGE BEFORE AFTER &REST OPTIONS):
+two seats that each remember REMEMBERED, as a SEATED-WM history, in a SEATED-WM
+of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
+  (with-drag-session
+    (loop for (what remembered change before after . options) in rows
+          for wm = (apply #'seated-wm (list remembered remembered) options)
+          do (is (equal (list (list before before) (list after after))
+                        (keyboards-around wm change))
+                 "~A" what))))
+
+(test a-seat-with-nothing-to-focus-gets-the-window-its-context-shows
+  (check-fallback-rows
+   (list (list "a pad hides" '((:pad :p))
+               (lambda (wm) (run-command wm #'hide-tier :pad))
+               :p :a :pads '(:p))
+         (list "the only remembered window is minimised" '((:base :b))
+               (minimising :b) :b :a)
+         (list "an unvisited context is entered" '((:base :b))
+               #'entering-there :b :x :there '(share-h () :x :y)))))
+
+(test a-fallback-is-never-a-pin-a-pad-or-a-minimised-window
+  (check-fallback-rows
+   (list ;; holds today
+         (list "every window is minimised" '((:base :b))
+               (minimising :a :b :c) :b nil)
+         ;; holds today
+         (list "the context entered is empty" '((:base :b))
+               #'entering-there :b nil :there '(share-h ()))
+         ;; holds today
+         (list "only a shown pin and pad are left" '((:base :a))
+               (minimising :a) :a nil :tree '(share-h () :a) :pins '(:p) :pads '(:q))
+         (list "a tile is left beside a shown pin and pad" '((:base :a))
+               (minimising :a) :a :b :pins '(:p) :pads '(:q))))
+  ;; a removed seat gets none; that its history is left alone holds today
+  (with-drag-session
+    (let* ((wm (seated-wm '(((:base :b)) ((:base :b)))))
+           (removed (second (wm-seats wm))))
+      (manage-sent wm)
+      (mark-seat-removed removed)
+      (minimise-in wm :base :b)
+      (let ((history (seat-stored-history removed)))
+        (manage-sent wm)
+        (is (equal '(:a) (keyboards wm)))
+        (is (eq history (seat-stored-history removed)))))))
+
+(test a-fallback-window-joins-the-history-last
+  ;; so what was focused before has the keyboard again when it is shown
+  (with-drag-session
+    (loop for (what remembered hidden offered)
+            in '(("only the float was focused" ((:base :f)) :a (:f :a))
+                 ;; holds today
+                 ("a tile was focused before the float" ((:base :b :f)) :b (:f :b)))
+          for wm = (seated-wm (list remembered) :floats '(:f))
+          do (flet ((change (change)
+                      (lambda (wm) (run-command wm change :floats))))
+               (is (equal (list '(:f) (list hidden))
+                          (keyboards-around wm (change #'hide-tier)))
+                   "~A: hiding the floats" what)
+               (is (equal (list (list hidden) '(:f))
+                          (keyboards-around wm (change #'show-tier)))
+                   "~A: showing them again" what)
+               (is (equal offered
+                          (mapcar (lambda (occurrence)
+                                    (window-proxy (occurrence-window occurrence)))
+                                  (switch-occurrences (wm-seat wm) wm)))
+                   "~A: the switcher" what)))))
+
+(test a-fallback-float-is-the-topmost-as-drawn
+  ;; no tile but a, and two floats: the first seat used the one stored first more
+  ;; recently than g, stored last, so it is drawn on top; the second remembers a
+  (with-drag-session
+    (loop for (what used expected . options)
+            in '(("a window" (:g :f) :f :floats (:f :g))
+                 ("a group, by its active window" (:g :f :h) :h
+                  :floats ((share-h () :f :h) :g))
+                 ("a group whose active window a pin holds" (:g :f :h) :f
+                  :floats ((share-h () :f :h) :g) :pins (:h)))
+          for wm = (apply #'seated-wm (list (list (cons :base used)) '((:base :a)))
+                          :tree '(share-h () :a) options)
+          do (manage-sent wm)
+             (is (not (eq (called wm :g)
+                          (car (last (drawn-floats (cell-plan (presented-cell wm)))))))
+                 "~A: fixture: g, stored last, is drawn on top" what)
+             (minimise-in wm :base :a)
+             (manage-sent wm)
+             (is (eq expected (second (keyboards wm))) "~A" what))
+    ;; without a plan, the last stored
+    (let ((wm (seated-wm '(((:base :g :f)) ()) :tree '(share-h ()) :floats '(:f :g))))
+      (manage-sent wm)
+      (is (equal '(:f :g) (keyboards wm))))))
