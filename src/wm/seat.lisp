@@ -668,10 +668,10 @@ last, so a command's focus change, the fallback after a closed window and an
 emptied cell are all sent (DEC-008). Unchanged focus is not sent again: in the
 manage sequence that gives a layer surface non-exclusive focus, a focus_window
 would take the keyboard back from it. A new seat with no focus sends nothing. A
-forgotten focus (FORGET-SENT-FOCUS) equals none, so a window is sent; with none
-wanted, clear_focus is sent only when KEYBOARD-ON-WINDOW-P, as otherwise it
-would take the keyboard from a launcher that has it, and SENT-FOCUS becomes NIL
-unsent. A request writes SENT-FOCUS once it succeeds: focus_window is
+forgotten focus (FORGET-SENT-FOCUS) equals no focus, not even NIL, so a wanted
+window is always sent; with none wanted, clear_focus is sent only when
+KEYBOARD-ON-WINDOW-P, as otherwise it would take the keyboard from a launcher
+that has it, and SENT-FOCUS becomes NIL unsent. A request writes SENT-FOCUS once it succeeds: focus_window is
 idempotent, so a failed send is tried again. REQUESTED-FOCUS is written then
 too, for SETTLE-KEYBOARDS."
   (dolist (seat (wm-seats wm))

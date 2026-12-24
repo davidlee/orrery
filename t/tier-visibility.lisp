@@ -995,7 +995,7 @@ it, or with SAME-SEAT-P the previewing one."
                (dolist (hidden '(() (:pinned)))
                  (is-gesture-after-moving nil :x call (list place) hidden
                                           :same-seat-p same-seat-p))))
-    (dolist (call '((unpin) (move-window)))
+    (dolist (call '((unpin) (move-window) (toggle-floating)))
       (is-gesture-after-moving nil :x call '(:pin) '()
                                :same-seat-p same-seat-p
                                :keyboard (if same-seat-p :x :a)))))
