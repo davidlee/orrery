@@ -302,7 +302,7 @@ caller-owned memory, shared memory, and statx."))
    #:request-error-message
    #:call #:make-call #:call-p #:call-entry #:call-arguments #:call-lines-p
    #:parse-request #:validate-request #:perform-call
-   #:outcome-reply #:error-reply #:request-error-reply #:encode-reply
+   #:outcome-reply #:error-reply #:request-error-reply #:encode-reply #:json-object
    #:snake-case #:encode-item #:item-line #:clean-line-text
    ;; processes: a stat text and descent
    #:stat-fields #:stat-parent-pid #:descends-from-p
@@ -564,7 +564,7 @@ mailbox and gate locks."))
   (:export
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:post-to-manage
-   #:spawn-environment #:main #:directory-text-p
+   #:spawn-environment #:main #:directory-text-p #:program-on-path
    #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
@@ -686,6 +686,7 @@ mailbox and gate locks."))
    #:available-projects #:project-association #:project-contexts
    #:inspect-project #:associate-project #:associate-project-to #:clear-project
    #:setup-project-context #:create-project-context #:visit-project-context
+   #:visit-project
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
    #:pin #:unpin #:pin-window

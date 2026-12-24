@@ -254,7 +254,8 @@ record is full; an unnamed context of id-demo; and a pad \"pad\" of id-demo."
                                       (,fragment ,#'associate-project-to "work" ,id)
                                       (,fragment ,#'setup-project-context ,id)
                                       (,fragment ,#'create-project-context ,id "new")
-                                      (,fragment ,#'visit-project-context ,id "new")))
+                                      (,fragment ,#'visit-project-context ,id "new")
+                                      (,fragment ,#'visit-project ,id)))
                      ;; no context to associate
                      ("outside the sequence" ,#'associate-project-to "pad" "id-demo")
                      ("names no context" ,#'associate-project-to "nowhere" "id-demo")
@@ -343,3 +344,180 @@ record is full; an unnamed context of id-demo; and a pad \"pad\" of id-demo."
       (loop repeat 2
             do (run-command wm #'clear-project)
                (is (equal '(("note" . "keep")) (attributes)))))))
+
+;;; The picker's requests (VT-3)
+
+(defmacro with-picker-world ((wm) &body body)
+  "WITH-PROJECT-WORLD, WM able to spawn, a stand-in orrery beside the noctalia on
+PATH, and no cursor theme (STD-001)."
+  `(with-project-world (,wm)
+     (make-spawnable ,wm)
+     (write-script (site-path "bin/orrery") "exit 0")
+     (let ((*cursor-theme* nil))
+       ,@body)))
+
+(defun site-program (name)
+  "The site's stand-in NAME, as a request and a launch name it."
+  (uiop:native-namestring (site-path (format nil "bin/~A" name))))
+
+(defun path-with-only (program)
+  "A directory holding a stand-in PROGRAM, \"orrery\" or \"noctalia\", and nothing
+else, for the whole of a PATH."
+  (let ((directory (site-path (format nil "only-~A/" program))))
+    (if (equal program "noctalia")
+        (install-recording-noctalia directory)
+        (let ((script (uiop:merge-pathnames* program directory)))
+          (write-script script "exit 0")
+          (directory-of script)))))
+
+(defun launched-by (wm command &rest arguments)
+  "What COMMAND, run on WM, launches: the argv of each, less the env it runs under;
+and as a second value the refusals."
+  (let ((refusals '()))
+    (values (mapcar (lambda (argv)
+                      (member-if-not (lambda (word) (or (equal word "env") (find #\= word)))
+                                     argv))
+                    (launched-argvs
+                     (spawn-sent
+                      (lambda ()
+                        (setf refusals (apply #'command-warnings wm command arguments))))))
+            refusals)))
+
+(defun json-data (value)
+  "VALUE, decoded JSON, as data EQUAL compares: an object as the (KEY VALUE) of its
+keys in order, an array as a list."
+  (typecase value
+    (hash-table (loop for key in (item-keys value)
+                      collect (list key (json-data (gethash key value)))))
+    (string value)
+    (vector (map 'list #'json-data value))
+    (t value)))
+
+(defun opened-picker (wm command &rest arguments)
+  "The panel and the request, as JSON-DATA, that COMMAND run on WM opens, which is
+all it launches."
+  (let ((launches (apply #'launched-by wm command arguments)))
+    (is (= 1 (length launches)) "~S launched ~S" command launches)
+    (destructuring-bind (&optional noctalia msg panel-open panel request) (first launches)
+      (is (equal (list (site-program "noctalia") "msg" "panel-open")
+                 (list noctalia msg panel-open)))
+      (list panel (and request (json-data (com.inuoe.jzon:parse request)))))))
+
+(defun in-a-mode (wm)
+  "WM's seat, put in a sticky mode."
+  (let ((seat (current-seat wm)))
+    (setf (seat-keymap seat) '*test-sticky-keymap*)
+    seat))
+
+(defun choosing-commands (&optional id)
+  "The commands that open a picker when typed without an ID, each a list to apply;
+and, given ID, visit-project of it."
+  (append (list (list #'associate-project) (list #'setup-project-context)
+                (list #'visit-project))
+          (and id (list (list #'visit-project id)))))
+
+(test without-an-id-the-project-picker-opens
+  "The context to associate is the one current when it was asked for."
+  (with-picker-world (wm)
+    (let ((orrery (site-program "orrery"))
+          (here (format nil "@~A" (orrery.wm::context-id (current-context wm)))))
+      (loop for (command prompt . action)
+              in `((,#'associate-project "Associate a project"
+                    "associate-project-to" ,here)
+                   (,#'setup-project-context "Set up a project context"
+                    "setup-project-context")
+                   (,#'visit-project "Visit a project" "visit-project"))
+            do (is (equal `("orrery/picker:pick"
+                            (("action" (,orrery ,@action))
+                             ("kind" "rows")
+                             ("prompt" ,prompt)
+                             ("source" (,orrery "--json" "available-projects"))))
+                          (opened-picker wm command)))))))
+
+(test visit-project-opens-that-projects-contexts
+  "The ID goes as one word, whatever it holds: no shell reads it."
+  (with-picker-world (wm)
+    (let ((orrery (site-program "orrery"))
+          (id "id \"odd\" $HOME"))
+      (declare-projects (format nil "(define-project ~S :name \"odd\")" id))
+      (is (equal `("orrery/picker:pick-preview"
+                   (("action" (,orrery "visit-project-context" ,id))
+                    ("kind" "context")
+                    ("preview" t)
+                    ("prompt" "Visit odd")
+                    ("source" (,orrery "--json" "project-contexts" ,id))))
+                 (opened-picker wm #'visit-project id))))))
+
+(test the-mode-is-left-before-the-picker-opens
+  (with-picker-world (wm)
+    (loop for (command . arguments) in (choosing-commands "id-demo")
+          do (let ((seat (in-a-mode wm))
+                   (modes '()))
+               (spawn-sent (lambda () (apply #'run-command wm command arguments))
+                           :on-launch (lambda () (push (seat-keymap seat) modes)))
+               (is (equal '(*root-keymap*) modes) "~S" command)))))
+
+(test the-picker-is-refused-without-noctalia-or-orrery
+  "A command given its ID needs neither."
+  (with-picker-world (wm)
+    (let ((seat (in-a-mode wm))
+          (before (context-state wm)))
+      (loop for (present missing) in '(("orrery" "noctalia") ("noctalia" "orrery"))
+            do (with-environment-variable ("PATH" (path-with-only present))
+                 (loop for (command . arguments) in (choosing-commands "id-demo")
+                       do (multiple-value-bind (launches refusals)
+                              (apply #'launched-by wm command arguments)
+                            (is (null launches))
+                            (is (= 1 (length refusals)) "~S: ~S" command refusals)
+                            (is (uiop:string-prefix-p "orrery: " (first refusals)))
+                            (is (search missing (first refusals)))
+                            (is (eq '*test-sticky-keymap* (seat-keymap seat)))))
+               (is (equal before (context-state wm)))))
+      (with-environment-variable ("PATH" (path-with-only "orrery"))
+        (run-command wm #'associate-project "id-plain")
+        (is (equal "id-plain" (held-project wm (current-context wm))))))))
+
+(test with-no-active-project-the-registry-is-reported-and-nothing-opens
+  "Whether or not noctalia is there to open a picker."
+  (with-picker-world (wm)
+    (declare-projects "(define-project \"id-off\" :name \"off\" :active nil)")
+    (let ((seat (in-a-mode wm))
+          (path "/declarations/projects.lisp"))
+      (loop for (state message said)
+              in `((:idle nil ,(format nil "the projects in ~A are not loaded yet" path))
+                   (:loading "loading P" "loading P")
+                   (:failed "P was not loaded" "P was not loaded")
+                   (:no-file "no declaration file P" "no declaration file P")
+                   (:ready "0 active projects" "there are no active projects"))
+            do (call-with-definitions
+                (list (cons 'orrery.session:project-status
+                            (lambda (wm)
+                              (declare (ignore wm))
+                              (list :state state :path path :message message))))
+                (lambda ()
+                  (loop for (command . arguments) in (choosing-commands)
+                        do (loop for (directory notified)
+                                   in `((,(uiop:getenv "PATH")
+                                         ((,(site-program "noctalia") "msg"
+                                           "notification-show" "orrery" ,said)))
+                                        (,(path-with-only "orrery") ()))
+                                 do (with-environment-variable ("PATH" directory)
+                                      (let* ((launches nil)
+                                             (stderr (with-output-to-string (*error-output*)
+                                                       (setf launches
+                                                             (apply #'launched-by wm
+                                                                    command arguments)))))
+                                        (is (equal notified launches) "~S ~S" state launches)
+                                        (is (equal (format nil "orrery: ~A~%" said) stderr)
+                                            "~S ~S" state stderr)
+                                        (is (eq '*test-sticky-keymap*
+                                                (seat-keymap seat)))))))))))))
+
+(test a-failed-reload-leaves-the-projects-to-choose-from
+  (with-picker-world (wm)
+    (let* ((*wm* wm)
+           (before (available-projects)))
+      (signals error (declare-projects "(define-project"))
+      (is (equal before (available-projects)))
+      (is (equal "orrery/picker:pick"
+                 (first (opened-picker wm #'setup-project-context)))))))

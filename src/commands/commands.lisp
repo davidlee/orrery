@@ -247,6 +247,7 @@ from any thread."
 (defun picker-panel-line (kind)
   "The shell line that opens orrery's noctalia picker, with its preview, on KIND:
 \"window\", \"context\", \"send\", \"embed\" or \"tree\"."
+  ;; OPEN-PICKER (projects.lisp) opens the same panels with a request of its own.
   (format nil "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"~a\",\"preview\":true}'"
           kind))
 

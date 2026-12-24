@@ -128,3 +128,79 @@ that, it still publishes."
     (touch-marker-file marker ".release")
     (is (eql 0 (session-exit-code status-file)))
     (is (every (lambda (text) (search "\"admitted\"" text)) (session-exports)))))
+
+;;; Contexts and projects (SL-053 PHASE-05, VT-4)
+
+(defun client-command (socket &rest arguments)
+  "Run bin/orrery on ARGUMENTS against the session at SOCKET, and check that it
+succeeds."
+  (multiple-value-bind (code output errors)
+      (run-client arguments :socket socket :timeout "10")
+    (declare (ignore output))
+    (is (eql 0 code) "orrery ~{~A~^ ~} exited ~A: ~A" arguments code errors)))
+
+(defun held-by (socket name)
+  "The id, project and note of the context NAME over SOCKET, and whether it is
+current; NIL when there is none."
+  (alexandria:when-let* ((context (session-context socket name))
+                        (attributes (gethash "attributes" context)))
+    (list :id (gethash "id" context)
+          :project (values (gethash "project" attributes))
+          :note (values (gethash "note" attributes))
+          :current (eq t (gethash "current" context)))))
+
+(defun session-context-names (socket)
+  (mapcar (lambda (item) (gethash "name" item))
+          (session-items socket "contexts")))
+
+(test a-projects-contexts-outlast-a-rename-and-a-restart
+  "Only a session shows the commands reached by a key and by the CLI, and their
+associations restored by a fresh process: setup-project-context makes one
+context and then reuses it, visit-project-context makes a second and returns to
+it, another attribute, set with set-context-attributes, survives, a renamed
+project renames no context, and both associations come through a restart."
+  (with-fixture-session ("project-commands" marker socket pid display-name status-file
+                         :prepare (lambda ()
+                                    (declare-in-session
+                                     "(define-project \"id-demo\" :name \"demo\")")))
+    (await-registry socket "ready")
+    (press (uiop:native-namestring
+            (uiop:merge-pathnames* display-name
+                                   (runtime-directory-in *session-directory*)))
+           "Super+F9")
+    (is-eventually (getf (held-by socket "demo") :current)
+                   "the key set up no project context")
+    (let ((demo (getf (held-by socket "demo") :id)))
+      (client-command socket "set-context-attributes" "demo" "{\"note\":\"keep\"}")
+      (client-command socket "setup-project-context" "id-demo")
+      (is (equal (list :id demo :project "id-demo" :note "keep" :current t)
+                 (held-by socket "demo")))
+      (is (= 1 (count "demo" (session-context-names socket) :test #'equal)))
+      (client-command socket "visit-project-context" "id-demo" "3")
+      (let ((second (getf (held-by socket "3") :id))
+            (names (session-context-names socket)))
+        (is (equal "id-demo" (getf (held-by socket "3") :project)))
+        (client-command socket "setup-project-context" "id-demo")
+        (client-command socket "visit-project-context" "id-demo"
+                        (format nil "@~A" second))
+        (is-true (getf (held-by socket "3") :current))
+        (reload-session socket "ready" "(define-project \"id-demo\" :name \"renamed\")")
+        (is (equal names (session-context-names socket)))
+        (is-true (quit-and-await-release socket pid))
+        (let ((restarted (launch-managing-session-process
+                          "project-commands" marker socket display-name)))
+          (is-true restarted "no fresh process came to manage windows")
+          (when restarted
+            (unwind-protect
+                 (progn
+                   (is-eventually (held-by socket "3")
+                                  "the restart restored no second context")
+                   (is (equal (list demo "id-demo" "keep")
+                              (let ((held (held-by socket "demo")))
+                                (list (getf held :id) (getf held :project)
+                                      (getf held :note)))))
+                   (is (equal (list second "id-demo")
+                              (let ((held (held-by socket "3")))
+                                (list (getf held :id) (getf held :project))))))
+              (uiop:terminate-process restarted)
+              (uiop:wait-process restarted))))))))

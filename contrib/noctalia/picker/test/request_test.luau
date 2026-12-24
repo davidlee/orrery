@@ -1,5 +1,6 @@
 local check = require("../../check")
 local request = require("../lib/request")
+local Destinations = require("../lib/destinations")
 
 local defaults = {
   window = {
@@ -261,6 +262,31 @@ check.test("paged-is-an-optional-rows-only-boolean", function()
   check.eq(request.merge(rowsRequest({paged = false}), defaults).paged, false)
   isRefused(rowsRequest({paged = "true"}), "paged")
   isRefused({kind = "window", paged = true}, "paged")
+end)
+
+-- orrery's visit-project: the context kind over one project's contexts.
+check.test("a-context-request-takes-a-projects-own-source-and-action", function()
+  local source = {"/abs/orrery", "--json", "project-contexts", "id-demo"}
+  local action = {"/abs/orrery", "visit-project-context", "id-demo"}
+  local merged, problem = request.merge(
+    {kind = "context", prompt = "Visit demo", source = source, action = action, preview = true},
+    defaults
+  )
+  check.eq(problem, nil, "no problem")
+  check.eq(merged, {
+    kind = "context",
+    prompt = "Visit demo",
+    source = source,
+    action = action,
+    preview = true,
+  }, "merged request")
+end)
+
+-- visit-project-context takes what is typed as a name and only "@" as an id.
+check.test("visit-project-context-is-given-a-typed-digit-name-as-it-stands", function()
+  local row = Destinations.creations("3", {}, {"context"})[1]
+  check.eq(Destinations.designator(row), "3", "a new name")
+  check.eq(Destinations.designator({id = "abc", name = "3"}), "@abc", "a chosen row")
 end)
 
 check.done("request_test")

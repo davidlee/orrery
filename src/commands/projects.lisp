@@ -140,6 +140,52 @@ declaration file; NIL when the newest load is ready. On the WM thread."
 and whether it is inactive or unknown."
   (report-to-user (project-report (current-context))))
 
+;;; Picker requests (contrib/noctalia/README.md § The picker's request): argvs
+;;; and JSON, so no shell reads a project ID or a context's name
+
+(defun resolved-argvs (argvs)
+  "Each of ARGVS with its program, the first word, made the path PATH finds for
+it, so that the picker, whose PATH may be another, runs the same; NIL, after a
+refusal, when PATH has not one of them."
+  (loop for (program . arguments) in argvs
+        for path = (program-on-path program)
+        unless path
+          do (return (refuse "orrery: the picker needs ~A, which is not on PATH." program))
+        collect (cons path arguments)))
+
+(defun open-picker (kind prompt source action &key actions flags paged)
+  "Open orrery/picker on a request of KIND, \"rows\" or \"context\", under PROMPT:
+SOURCE, ACTION and ACTIONS are argvs, FLAGS a list of JSON-OBJECTs and PAGED a
+boolean. Refused, with nothing done, when a program is not on PATH; else any mode
+is left first, so that the picker gets the keys."
+  (when-let ((argvs (resolved-argvs
+                     (list* '("noctalia") source action (and actions (list actions))))))
+    (destructuring-bind ((noctalia) source action &optional actions) argvs
+      ;; a context row has a preview, which needs the wide panel: as
+      ;; PICKER-PANEL-LINE (commands.lisp) says in shell text
+      (let* ((previewed (equal kind "context"))
+             (request (apply #'json-object
+                             "kind" kind "prompt" prompt
+                             "source" (coerce source 'vector)
+                             "action" (coerce action 'vector)
+                             (append (and previewed (list "preview" t))
+                                     (and actions (list "actions" (coerce actions 'vector)))
+                                     (and flags (list "flags" (coerce flags 'vector)))
+                                     (and paged (list "paged" t))))))
+        (leave-keymap)
+        (spawn (list noctalia "msg" "panel-open"
+                     (if previewed "orrery/picker:pick-preview" "orrery/picker:pick")
+                     (encode-reply request)))))))
+
+(defun pick-project (prompt &rest command)
+  "Open the picker on the active projects: the ID of the one chosen is added to
+the orrery COMMAND, words. With none to choose, say why instead."
+  (if (orrery.projects:active-projects)
+      (open-picker "rows" prompt
+                   '("orrery" "--json" "available-projects")
+                   (cons "orrery" command))
+      (report-to-user (or (registry-trouble) "there are no active projects"))))
+
 ;;; Commands: each checks everything it can refuse for, then changes (ADR-006)
 
 (defun require-active-project (id)
@@ -176,29 +222,53 @@ in place of any it holds."
     (when (require-active-project id)
       (set-context-attributes target (project-patch id)))))
 
-(defcommand associate-project ((id string))
-  "Make the active project ID the project of the current context."
-  (associate-project-to (current-context) id))
+(defcommand associate-project (&optional (id string nil))
+  "Make the active project ID the project of the current context. Without an ID,
+choose it in the picker: it goes to the context that was current when asked."
+  (if id
+      (associate-project-to (current-context) id)
+      (pick-project "Associate a project" "associate-project-to"
+                    (format nil "@~A" (context-id (current-context))))))
 
 (defcommand clear-project ()
   "Remove the current context's project, keeping its other attributes."
   (set-context-attributes (current-context) (project-patch nil)))
 
-(defcommand setup-project-context ((id string))
+(defun set-up-project (project)
+  "Switch to PROJECT's own context, the one that has its name, as
+SETUP-PROJECT-CONTEXT describes."
+  (let* ((id (orrery.projects:project-id project))
+         (name (orrery.projects:project-name project))
+         (existing (find-context *wm* name)))
+    (cond ((null existing) (new-project-context id name))
+          ((not (sequence-context-p *wm* existing))
+           (refuse "orrery: ~S is the name of ~A, outside the sequence."
+                   name (overlay-description existing)))
+          ((member (project-value existing) (list nil id) :test #'equal)
+           (enter-project-context existing id))
+          (t (refuse "orrery: context ~S already has the project ~S."
+                     name (project-value existing))))))
+
+(defcommand setup-project-context (&optional (id string nil))
   "Switch to the context named for the active project ID, making it, or giving an
 unassociated one of that name the project. A context of that name which is a pad,
-or holds another project, is refused."
-  (when-let ((project (require-active-project id)))
-    (let* ((name (orrery.projects:project-name project))
-           (existing (find-context *wm* name)))
-      (cond ((null existing) (new-project-context id name))
-            ((not (sequence-context-p *wm* existing))
-             (refuse "orrery: ~S is the name of ~A, outside the sequence."
-                     name (overlay-description existing)))
-            ((member (project-value existing) (list nil id) :test #'equal)
-             (enter-project-context existing id))
-            (t (refuse "orrery: context ~S already has the project ~S."
-                       name (project-value existing)))))))
+or holds another project, is refused. Without an ID, choose the project in the
+picker."
+  (if id
+      (when-let ((project (require-active-project id)))
+        (set-up-project project))
+      (pick-project "Set up a project context" "setup-project-context")))
+
+(defcommand visit-project (&optional (id string nil))
+  "Choose in the picker among the contexts of the active project ID, or type the
+name of a new one. Without an ID, choose the project first."
+  (if id
+      (when-let ((project (require-active-project id)))
+        (open-picker "context"
+                     (format nil "Visit ~A" (orrery.projects:project-name project))
+                     (list "orrery" "--json" "project-contexts" id)
+                     (list "orrery" "visit-project-context" id)))
+      (pick-project "Visit a project" "visit-project")))
 
 (defcommand create-project-context ((id string) (name string))
   "Make a context called NAME for the active project ID, and switch to it."
