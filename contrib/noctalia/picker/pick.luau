@@ -54,8 +54,9 @@ local LIST_MAX_PX = 1240 -- what fits in the manifest's max_height, less the hea
 -- A kind with a preview shows the selected item's image beside the list, in
 -- the wide panel (pick-preview). The list keeps the narrow panel's width.
 local LIST_PX = 736
--- Command previews share this fixed viewport across images, text and refreshes.
 local PREVIEW_MIN_PX = 600
+-- Command previews share a fixed viewport across images, text and refreshes.
+local ROWS_PREVIEW_PX = 800
 local SETTLE_S = "0.12" -- the selection must rest this long before a capture
 
 -- Chords a request flag may claim; each is also captured in plugin.toml.
@@ -827,7 +828,7 @@ render = function()
   end
   local height = listPx
   if previewing() then
-    height = flow and PREVIEW_MIN_PX or math.max(listPx or 0, PREVIEW_MIN_PX)
+    height = flow and ROWS_PREVIEW_PX or math.max(listPx or 0, PREVIEW_MIN_PX)
   end
   panel.render(ui.column({ padding = 12, gap = 8, flexGrow = 1, align = "stretch" }, {
     ui.row({ gap = 8, align = "center" }, {
