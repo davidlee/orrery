@@ -36,3 +36,9 @@ Use the case above as an Orrery regression witness. Verify a caller can
 request B and get (X, B), then request P and get (X, P), checking the
 reported focus pair after each action. Resolve the visibility policy for
 the competing pin explicitly. IMP-237 proposes a way to convey that choice.
+
+## Resolution (2026-12-25)
+
+Accepted as it stands. IMP-237 lets a caller name the context, which settles every
+case but this one: a shown pin still wins over the occurrence beneath it, by the
+user's ruling (DEC-489). Reopen if that proves a problem in practice.

@@ -43,3 +43,20 @@ Start at `window-place`, `focus-window` and `focus-in-context` in
 focus operation must agree on the target. The headless River consumer is
 `~/dev/orrery.el/river.py`. Its pinned case currently expects the adapter
 to detect an incorrect visit. Keep the success witness in Orrery too.
+
+## Resolution (2026-12-25)
+
+`focus-window WINDOW [CONTEXT]` checks both targets, then shows CONTEXT and
+focuses WINDOW there, in one command. A context of the sequence becomes current;
+the pins or a pad are shown. Refused, changing nothing, when CONTEXT does not hold
+WINDOW itself. The one-argument form is unchanged.
+
+A shown pin or pad that also holds WINDOW is left in place and takes the keyboard
+(DEC-489, the user's ruling). So (X, B) under a shown pin of X still reports the
+pinned context, and a caller that must have B's occurrence hides the pins first.
+
+Tests: `focus-window-told-a-context-*` in `t/commands.lisp`. Both arities and the
+refusals were also checked once over the socket on a headless river, by a script
+that was not kept.
+
+Not done here: the orrery.el adapter still sends the one-argument form.

@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 489
+slug = "focus-window-told-a-context-hides-no-pin-or-pad-that-covers-the-window-there"
+title = "focus-window told a context hides no pin or pad that covers the window there"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window has one surface, drawn in the topmost shown tier that holds it (DEC-261). FOCUS-WINDOW now takes a context (IMP-237), and a shown pin or pad may cover the window there (ISS-078)."
+choice = "Pins and pads stay as they are. The named context is shown, and the window takes the keyboard where it is drawn, which may be the pin or pad covering it."
+alternatives = ["Hide the pins when one covers the window", "Only the covering pin yields", "Refuse while a pin covers the window"]
+rationale = "Hiding the pins is more surprising than not seeing the window focused beneath one. Revisit if it proves a problem in practice."
+consequences = ["A caller that needs the occurrence beneath a pin hides the pins first", "The reported focus context can differ from the one asked for"]
+decided_by = "user"
+decided_on = "2026-12-25"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "IMP-237"
+
+[[relation]]
+label = "shapes"
+target = "ISS-078"

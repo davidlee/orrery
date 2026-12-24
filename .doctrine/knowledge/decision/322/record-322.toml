@@ -7,7 +7,7 @@ title = "Focusing a window in a hidden tier shows the tier, except a pad's"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2026-12-24"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
