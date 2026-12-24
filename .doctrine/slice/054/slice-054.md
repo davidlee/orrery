@@ -53,6 +53,8 @@ focus skips minimised windows), DEC-376 (what a bar press takes), QUE-009 (no dr
    distinct values.
 2. **Which window has the keyboard** (ISS-051). Ruled by the user on 2026-12-17:
    a seat with no history in the context takes the context's active window.
+   With only floats open that is the topmost as drawn. `focus-other-layer` and
+   `toggle-pinned-focus` share the rule, so they change with it (RV-305 F-3).
 3. **What a press hits** (ISS-050, ISS-056). Closed windows' zooms do not block a
    press, and a container's bar in a float is not see-through.
 4. **One rule for a folded strip** (ISS-055). Super+arrow uses the press rule within its
