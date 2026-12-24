@@ -4,7 +4,7 @@ version = 1
 id = 72
 slug = "publish-complete-registry-snapshots-from-a-separately-loadable-system"
 title = "Publish complete registry snapshots from a separately loadable system"
-status = "pending"
+status = "active"
 kind = "quality"
 
 # description — the requirement statement (structured, queryable; `show` renders

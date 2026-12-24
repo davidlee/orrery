@@ -1,7 +1,7 @@
 id = 53
 slug = "shared-projects"
 title = "Shared project registry and native project-aware desktop commands"
-status = "reconcile"
+status = "done"
 created = "2026-12-24"
 updated = "2026-12-24"
 tags = []
@@ -20,7 +20,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "docs/**"
@@ -44,10 +44,6 @@ intent = "design-target"
 
 [[selector]]
 selector = "README.md"
-intent = "design-target"
-
-[[selector]]
-selector = "config/**"
 intent = "design-target"
 
 [[selector]]
@@ -107,22 +103,6 @@ selector = "scripts/check-config"
 intent = "design-target"
 
 [[selector]]
-selector = "t/layers.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/projects.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/session-script.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/fixtures/config-homes/shared-projects/**"
-intent = "design-target"
-
-[[selector]]
 selector = "contrib/noctalia/README.md"
 intent = "design-target"
 
@@ -148,6 +128,38 @@ intent = "design-target"
 
 [[selector]]
 selector = "docs/session.md"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/file-actions.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/programs.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/architecture.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/contexts.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/layout.md"
 intent = "design-target"
 
 [[relation]]

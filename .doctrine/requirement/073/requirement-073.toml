@@ -4,7 +4,7 @@ version = 1
 id = 73
 slug = "export-equivalent-versioned-project-data-in-json-and-toml"
 title = "Export equivalent versioned project data in JSON and TOML"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

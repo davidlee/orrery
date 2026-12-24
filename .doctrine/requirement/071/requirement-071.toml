@@ -4,7 +4,7 @@ version = 1
 id = 71
 slug = "resolve-local-roots-independently-of-project-identity-and-activity"
 title = "Resolve local roots independently of project identity and activity"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

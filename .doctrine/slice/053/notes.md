@@ -235,11 +235,12 @@ git -C ~ revert --no-edit 040d820a     # the config as at a8029759; revert later
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · audit
+fresh-as-of: 2026-12-24 · close
 
 ### Produced
 - PHASE-01 to PHASE-11 done; commits under each phase above.
-- RV-307: the audit, with two small fixes and the reconciliation brief.
+- RV-307: the audit, with two small fixes, the reconciliation brief and its outcome.
+- REV-058, REC-012 to REC-016: the specs and requirements reconciled.
 - minted: IMP-239, one list to visit a project; ISS-079, the CLI and hyphens; CHR-058, stale event documents.
 
 ### Learned

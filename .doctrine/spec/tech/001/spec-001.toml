@@ -88,6 +88,16 @@ module = "orrery.session"
 
 [[source]]
 language = "lisp"
+identifier = "src/session/programs.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/projects.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
 identifier = "src/session/skipping.lisp"
 module = "orrery.session"
 

@@ -108,3 +108,33 @@ been rehearsed. `visit-project` ships with a flow the user finds poor (F-8, IMP-
 - **SPEC-006 § Modes (F-5).** `project-mode`, one-shot, on Super+a.
 - **PRD-003, Promoting a prototype (F-5).** SL-053 has since promoted the registry, root
   resolution and launchers.
+
+## Reconciliation Outcome
+
+The user agreed to the drafts, to REV-058 and to the closure on 2026-12-24 ("y").
+
+### Direct edits applied
+
+- design.md §1: the locks are portable, the library is SBCL-only (F-4).
+- design.md §3, Host settings and reload control: the bounded wait for an admitted
+  commit, and a REPL session that river ends with no `stop` waiting (F-6).
+- Selectors: nine `design-target` entries added, `config/**` removed, and the four
+  entries under `t/` that `t/**` covers removed; design.md §7, Code impact, mirrors
+  them. Conformance: 78 conformant, none undelivered, `notes.md` alone undeclared
+  as the brief intends (F-7).
+
+### REVs completed
+
+- REV-058 (`reconcile-sl-053`): done. SPEC-001 (F-3); SPEC-008, and REQ-070 to
+  REQ-073 → active, by REC-012 to REC-015 (F-4); SPEC-003, SPEC-005, SPEC-006 and
+  PRD-003 (F-5). SPEC-008 stays `draft`, as every spec here is.
+
+Coverage for the four requirements is an agent's attestation (VA) on the audit's
+evidence. `doctrine coverage show SPEC-008` reads it as stale, a known
+defect (ISS-011); REC-016 accepts the status so that the slice can close.
+
+### No write needed
+
+- F-1, F-2: fixed during the audit.
+- F-8, F-9: follow-ups in IMP-239 and CHR-027.
+- F-10, F-11, F-12: tolerated; the rationale is in each disposition.

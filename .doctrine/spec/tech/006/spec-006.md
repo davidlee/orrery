@@ -190,7 +190,9 @@ that was up (DEC-053). Keys are looked up in the mode's keymap alone,
 unless it falls through (`through-p`). Then a key that neither the mode nor its
 cancel keys bind has its root binding, read at each lookup, so a rebind at root
 reaches the mode. A root key that enters a keymap replaces the mode, as any
-does. Selection-mode, resize-mode and shape-mode fall through.
+does. Selection-mode, resize-mode and shape-mode fall through. `project-mode`,
+on `Super+a`, is one-shot and does not: a key acts on the current context's
+project and returns the seat to root (DEC-471).
 
 The exit rule says what ends a mode (DEC-054):
 
