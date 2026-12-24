@@ -95,8 +95,8 @@ Settled by probe, for the design:
   in place the second seat's 76 mismatches become 0. Of the one-seat 15, 14 are covered
   strips; one is a tab group with every window minimised, which a press restores and an
   arrow skips (DEC-328).
-- ISS-050: a closing *fullscreen* float blocks the press too, and still does with the zoom
-  reads in `drag-start-site` and `drag-start-guards-p` fixed. Cause not found. `grab-bar`: river names what
+- ISS-050 concerns a maximised float only. Under a fullscreen one the stored plan hides
+  every tile, so no tile was on screen and a press rightly does nothing (`suff5.lisp`). `grab-bar`: river names what
   is on screen, so a bar under the zoom is probably not reachable (inferred).
 - One slice is fine; the five mechanisms are separate phases.
 
