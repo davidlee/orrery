@@ -256,4 +256,11 @@ check.test("a-bad-refresh-is-refused", function()
   isRefused(rowsRequest({refresh = -2}), "refresh")
 end)
 
+check.test("paged-is-an-optional-rows-only-boolean", function()
+  check.eq(request.merge(rowsRequest({paged = true}), defaults).paged, true)
+  check.eq(request.merge(rowsRequest({paged = false}), defaults).paged, false)
+  isRefused(rowsRequest({paged = "true"}), "paged")
+  isRefused({kind = "window", paged = true}, "paged")
+end)
+
 check.done("request_test")

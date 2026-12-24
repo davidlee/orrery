@@ -34,6 +34,7 @@ local Views = require("./lib/views.luau")
 local Rank = require("./lib/rank.luau")
 local Flow = require("./lib/flow.luau")
 local Request = require("./lib/request.luau")
+local Pages = require("./lib/pages.luau")
 local Destinations = require("./lib/destinations.luau")
 
 local str = Rows.str
@@ -42,6 +43,7 @@ local ICON_PX = 28
 local INDENT_PX = 18
 local CARET_PX = 16
 local MAX_ROWS = 80
+local RANK_BATCH = 3000
 -- Rows have fixed heights, so the list's height is known from its rows: two
 -- lines (title and subtitle) or one (a row with no subtitle).
 local TWO_LINE_PX = 46
@@ -108,6 +110,16 @@ local pendingId -- the id to select once the source arrives again
 local flow, view -- the rows kind's Flow state and its view; nil for every other kind
 local seedText = "" -- what the input starts with when it has a new key
 local growList -- whether the next render of the rows may make the list taller
+local ranking, rankScheduled -- one paged-list search and at most one queued hop
+local pagedRunning, pagedPending -- serialize sources, retaining the latest request
+
+local function pagedList()
+  return flow and request.paged and view.mode ~= "actions"
+end
+
+local function searching()
+  return pagedList() and ranking and not ranking.done
+end
 
 local function iconFor(appId)
   if not appId then
@@ -535,12 +547,13 @@ end
 
 -- Whether rows take clicks: always, but in the rows kind only while Flow allows.
 local function clicksOn()
-  return not flow or view.clicks
+  return not flow or (view.clicks and not searching())
 end
 
 local function rowView(item, index)
   local r = kind().row(item)
   local on = index == selected
+  local open = opens
   local cells = {}
   if r.depth then
     table.insert(cells, ui.box({ width = r.depth * INDENT_PX, height = 1 }))
@@ -570,7 +583,7 @@ local function rowView(item, index)
     radius = 8,
     fill = r.inactive and "shadow/0.35" or on and "primary/0.25" or nil,
     onClick = not r.inactive and clicksOn() and function()
-      if not clicksOn() then
+      if open ~= opens or not clicksOn() or (request and request.paged and shown[index] ~= item) then
         return -- queued before the busy render
       end
       selected = index
@@ -598,6 +611,68 @@ local function setPreview(path)
 end
 
 local render
+
+-- One hop ranks a bounded range. A newer query or snapshot replaces RANKING;
+-- the next queued hop works on that job, so rapid typing never queues a hop
+-- for every keystroke. Only a complete result is drawn.
+local function scheduleRank()
+  if rankScheduled then
+    return
+  end
+  local open = opens
+  rankScheduled = noctalia.runAsync({ "true" }, function(result)
+    if open ~= opens then
+      return
+    end
+    rankScheduled = false
+    local job = ranking
+    if not searching() then
+      return
+    end
+    if result.exitCode ~= 0 then
+      job.done, job.problem = true, "could not continue search"
+      render()
+      return
+    end
+    local started = os.clock()
+    local last = math.min(job.first + RANK_BATCH - 1, #items)
+    -- Longer text and queries cost more in the native fuzzy scorer. Leave
+    -- headroom for the host and for drawing in the final callback.
+    repeat
+      local stop = math.min(job.first + 255, last)
+      Rank.add(job.result, items, query, Rows.sourceText, noctalia.fuzzyScore, MAX_ROWS, job.first, stop)
+      job.first = stop + 1
+    until job.first > last or os.clock() - started >= 0.010
+    if job.first > #items then
+      job.done = true
+      render()
+    else
+      scheduleRank()
+      if job.done then
+        render()
+      end
+    end
+  end)
+  if not rankScheduled then
+    ranking.done, ranking.problem = true, "could not continue search"
+  end
+end
+
+local function pagedItems()
+  if query == "" then
+    return table.move(items, 1, math.min(#items, MAX_ROWS), 1, {}), #items
+  end
+  if not ranking then
+    ranking = { first = 1, result = Rank.accumulator(), done = #items == 0 }
+    if not ranking.done then
+      scheduleRank()
+    end
+  end
+  if ranking.done and not ranking.problem then
+    return ranking.result.items, ranking.result.count
+  end
+  return {}, 0
+end
 
 -- Makes the image TARGET names (see windowTarget) once the selection has
 -- rested on it, unless the selection or the panel moves on first; with none,
@@ -661,9 +736,13 @@ end
 
 render = function()
   local count
-  shown, count = visibleItems()
+  if pagedList() then
+    shown, count = pagedItems()
+  else
+    shown, count = visibleItems()
+  end
   local limit = math.min(#shown, MAX_ROWS)
-  if pendingId then
+  if pendingId and not searching() then
     for index = 1, limit do
       if shown[index].id == pendingId then
         selected = index
@@ -672,12 +751,16 @@ render = function()
     end
     pendingId = nil
   end
-  if growList and not (flow and view.mode == "actions") then
+  if growList and not searching() and not (flow and view.mode == "actions") then
     listPx = math.max(listPx or 0, listHeight(shown))
     growList = nil
   end
-  selected = math.clamp(selected, math.min(1, limit), limit)
-  selected = Views.active(shown, selected, 1) or Views.active(shown, selected, -1) or selected
+  if not searching() then
+    selected = math.clamp(selected, math.min(1, limit), limit)
+    selected = Views.active(shown, selected, 1) or Views.active(shown, selected, -1) or selected
+  end
+  local rankProblem = pagedList() and ranking and ranking.problem
+  local shownProblem = problem or rankProblem
   local rows = {}
   for index = 1, limit do
     table.insert(rows, rowView(shown[index], index))
@@ -691,9 +774,10 @@ render = function()
         color = "on_surface_variant",
       }),
       ui.label({
-        text = problem or (count .. " of " .. #items),
+        text = shownProblem or (searching() and "Searching…")
+          or (pagedList() and not flow.rows and flow.expect.rows and "Loading…") or (count .. " of " .. #items),
         fontSize = 11,
-        color = problem and "error" or "on_surface_variant",
+        color = shownProblem and "error" or "on_surface_variant",
         flexGrow = 1,
         textAlign = "end",
         maxLines = 2,
@@ -714,7 +798,12 @@ render = function()
         end
         if flow then
           if view.input then -- else queued before the busy render
-            step({ type = "query", text = text }, resetSelection)
+            step({ type = "query", text = text }, function()
+              if pagedList() then
+                pendingId = nil
+              end
+              resetSelection()
+            end)
           end
           return
         end
@@ -792,7 +881,12 @@ end
 -- The rows kind: Flow's state moves by events, and each effect it asks for runs
 -- here. APPLY is an event and its effects; STEP also draws.
 local function sync()
+  local oldView = view
   view = Flow.view(flow)
+  if view.items ~= items or view.query ~= query or view.mode == "closed"
+    or (oldView and (oldView.mode == "actions") ~= (view.mode == "actions")) then
+    ranking = nil
+  end
   items, query, problem = view.items, view.query, view.problem
 end
 
@@ -829,7 +923,11 @@ local function onReply(effect, value, err)
   local before, held, shownProblem = flow.rows, shown[selected], problem
   apply({ type = "reply", slot = effect.slot, ticket = effect.ticket, items = value, problem = err })
   if effect.slot == "rows" and flow.rows ~= before then
-    if not Rows.same(before, flow.rows) then
+    if request.paged then
+      if view.mode ~= "actions" and held then
+        pendingId = held.id
+      end
+    elseif not Rows.same(before, flow.rows) then
       pendingId = view.mode ~= "actions" and held and held.id or nil
     elseif problem == shownProblem then
       return
@@ -839,12 +937,37 @@ local function onReply(effect, value, err)
   render()
 end
 
+local function startPaged()
+  if pagedRunning or not pagedPending then
+    return
+  end
+  local load = pagedPending
+  pagedPending = nil
+  pagedRunning = true
+  Pages.fetch(noctalia, Rows, load.argv, load.before, load.awaited, load.take, function()
+    pagedRunning = false
+    startPaged()
+  end)
+end
+
 runEffect = function(effect)
   local what = effect.type
   if what == "fetch" then
-    fetch(effect.argv, function(value, err)
+    local function take(value, err)
       onReply(effect, value, err)
-    end)
+    end
+    if request.paged and effect.slot == "rows" then
+      local open = opens
+      pagedPending = {
+        argv = effect.argv, before = flow.rows, take = take,
+        awaited = function()
+          return open == opens and flow and flow.expect.rows == effect.ticket
+        end,
+      }
+      startPaged()
+    else
+      fetch(effect.argv, take)
+    end
   elseif what == "run" and effect.ticket then
     local open = opens
     runAll({ effect.argv }, function(ok, why, shown)
@@ -956,7 +1079,7 @@ function onKey(chord, pressed, repeated)
   if flow then
     if not moves[chord] then
       step({ type = "key", chord = chord, repeated = repeated == true or repeated == "true", item = shown[selected] })
-    elseif view.input then
+    elseif view.input and not searching() then
       moveSelection(chord)
     end
   elseif renaming then
@@ -984,6 +1107,8 @@ end
 
 function onOpen(context)
   opens += 1
+  ranking, rankScheduled = nil, false
+  pagedPending = nil
   flow, view, seedText, growList = nil, nil, "", nil
   loadViewNames()
   items, shown, query, selected, problem = {}, {}, "", 1, nil

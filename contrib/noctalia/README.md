@@ -134,6 +134,7 @@ is an array of strings.
 |---|---|
 | `prompt` | the header; default "Pick" |
 | `source` | prints a JSON array of rows. Run with the `arg` of every flag that is on appended |
+| `paged` | optional boolean, default false. List a large source via page files (see below) |
 | `action` | run with the row's id appended, and the action's id after it when `actions` is set |
 | `actions` | optional. Run with the row's id appended; prints rows, one per action (`id` the action's id, `title` its label) |
 | `delete` | optional. Run with the row's id on Delete; the panel stays open and lists again |
@@ -144,7 +145,7 @@ The id goes on as the row gives it, not as `@id`. A request breaks the rules,
 and is refused with a problem naming the field, when an argv is not a non-empty
 array of strings whose first element is non-empty and which holds no NUL byte;
 when a flag lacks a part, repeats a key or names a key other than the two
-chords; or when `refresh` is not a whole number of 1 or more. The same checks
+chords; when `paged` is not a boolean; or when `refresh` is not a whole number of 1 or more. The same checks
 apply to the other kinds' argvs.
 
 ### A row
@@ -203,6 +204,23 @@ into the argvs, so a flag toggle or a refresh reruns the same argv and the root
 cannot change while the panel is open. The scripts are yours: they live in your
 config, not in orrery.
 
+### Paged sources
+
+Set `"paged": true` for a source whose rows may exceed the output cap. The
+picker appends the path of a private temporary directory to `source` after
+the enabled flags. Write ordinary JSON row arrays to `1.json`, `2.json`, and
+so on in that directory, then print the number of pages as a decimal integer
+on stdout and exit successfully. Each page may contain up to 512 rows and
+256 KiB of JSON. Print `0` for an empty list. The picker reads pages in order,
+checks ids across the entire list and cleans up the directory once the source
+and any pending reads have returned. A page error or failed producer makes
+the whole fetch fail. `actions` still prints its usual JSON array.
+
+Paged sources use the same fuzzy score, stable top 80 and total match count.
+The picker ranks a nonempty query in batches, shows "Searching…" while
+waiting and enables picking once the result is complete. A newer query or
+source supersedes earlier work.
+
 ### Limits
 
 - noctalia's `runAsync` times a command out after 5 s, and the picker passes no
@@ -210,8 +228,8 @@ config, not in orrery.
   `action` or `delete` that takes longer is killed and shows as a failure (a
   fake Delete of 6 s did).
 - Output over 1 MiB is cut. The reply is then a problem and shows no rows, even
-  if the part kept would decode. A large repository's file list can pass the cap
-  (about 7,000 file rows; IMP-229 tracks it).
+  if the part kept would decode. A paged source avoids this cap on row data,
+  since stdout carries only the page count.
 - Every kind draws the top 80 matches; the status line counts all of them.
 - A reply that was queued before Escape can still run its action. Rarer: if
   the panel is reopened before the script handles the close, that action's close

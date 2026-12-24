@@ -83,4 +83,20 @@ check.test("rank-top-keeps-base-order-among-ties-at-the-k-th", function()
   check.eq(names(top), { "a", "b" })
 end)
 
+check.test("rank-batches-agree-with-full-sort-including-ties-across-batches", function()
+  local items = {}
+  for i = 1, 15001 do
+    items[i] = { name = i, score = (i % 7 ~= 0) and (i % 4) or nil }
+  end
+  local expected = oracle(items)
+  for _, size in { 512, 3000 } do
+    local state = rank.accumulator()
+    for first = 1, #items, size do
+      rank.add(state, items, "q", text, score, 80, first, math.min(first + size - 1, #items))
+    end
+    check.eq(state.count, #expected)
+    check.eq(state.items, table.move(expected, 1, 80, 1, {}))
+  end
+end)
+
 check.done("rank_test")

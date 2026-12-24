@@ -103,6 +103,7 @@ function M.merge(decoded, defaults, flagChords)
     actions = decoded.actions,
     preview = pick(decoded.preview, base.preview),
     refresh = decoded.refresh,
+    paged = decoded.paged,
   }
   for _, field in {"source", "action"} do
     if not isCommand(merged[field]) then
@@ -119,6 +120,9 @@ function M.merge(decoded, defaults, flagChords)
     if not merged.flags then
       return refuse("flags is not an array of {key, arg, label, on?} on free chords")
     end
+  end
+  if merged.paged ~= nil and (kind ~= "rows" or type(merged.paged) ~= "boolean") then
+    return refuse("paged must be a boolean on a rows request")
   end
   local r = merged.refresh
   if r ~= nil and not (type(r) == "number" and r >= 1 and r % 1 == 0) then

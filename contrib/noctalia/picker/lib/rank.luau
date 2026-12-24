@@ -7,9 +7,14 @@ local M = {}
 -- One pass over a sorted window of K, placed by binary search; table.insert's
 -- shift runs in C, where a full sort pays noctalia's per-call budget hook on
 -- every comparison (DEC-454).
-function M.top(base, query, text, score, k)
-  local scores, out, count = {}, {}, 0
-  for index = 1, #base do
+function M.accumulator()
+  return { scores = {}, items = {}, count = 0 }
+end
+
+-- Visit consecutive ranges in base order, keeping one top-k and count.
+function M.add(state, base, query, text, score, k, first, last)
+  local scores, out, count = state.scores, state.items, state.count
+  for index = first, last do
     local item = base[index]
     local s = score(query, text(item))
     if s then
@@ -33,7 +38,13 @@ function M.top(base, query, text, score, k)
       end
     end
   end
-  return out, count
+  state.count = count
+end
+
+function M.top(base, query, text, score, k)
+  local state = M.accumulator()
+  M.add(state, base, query, text, score, k, 1, #base)
+  return state.items, state.count
 end
 
 return M

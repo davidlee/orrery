@@ -241,11 +241,14 @@ end
 
 -- The largest integer key of T (0 when none), since a decoded list with a
 -- hole in it has no reliable length.
-local function lastIndex(t)
+local function lastIndex(t, maxRows)
   local n = 0
   for k in t do
     if type(k) == "number" and k % 1 == 0 and k > n then
       n = k
+      if maxRows and n > maxRows then
+        return n
+      end
     end
   end
   return n
@@ -255,9 +258,10 @@ end
 -- value, or nil and an error), or nil and a problem. The decoder maps [] and
 -- {} alike and null to a hole, so the shape is checked on the text. A null
 -- after the last row is not seen after decoding and is absent.
+-- A paged source supplies OUT and SEEN across pages and a per-page MAXROWS.
 -- The string checks are written out inline in one loop: each Lua call and loop
 -- iteration costs about a microsecond under noctalia's budget hook (DEC-454).
-function M.sourceItems(stdout, decode)
+function M.sourceItems(stdout, decode, out, seen, maxRows)
   if string.match(stdout, "^%s*(.)") ~= "[" then
     return nil, "output is not a JSON array"
   end
@@ -265,11 +269,15 @@ function M.sourceItems(stdout, decode)
   if type(list) ~= "table" then
     return nil, tostring(err)
   end
-  local out, seen = {}, {}
-  for i = 1, lastIndex(list) do
+  out, seen = out or {}, seen or {}
+  local offset, length = #out, lastIndex(list, maxRows)
+  if maxRows and length > maxRows then
+    return nil, "too many rows in page"
+  end
+  for i = 1, length do
     local row = list[i]
     if type(row) ~= "table" then
-      out[i] = { inactive = true, tag = "bad row" }
+      out[offset + i] = { inactive = true, tag = "bad row" }
     else
       local id, title, subtitle, mark, tag, match = row.id, row.title, row.subtitle, row.mark, row.tag, row.match
       local item = {
@@ -289,7 +297,7 @@ function M.sourceItems(stdout, decode)
       else
         item.inactive, item.tag = true, "bad id"
       end
-      out[i] = item
+      out[offset + i] = item
     end
   end
   return out
@@ -333,28 +341,36 @@ end
 -- or { started = false, argv = ARGV } when it could not start), or nil and a
 -- problem. A start failure, timedOut, stdoutTruncated or a failed exit is a
 -- problem before any decode, since a cut stream can still decode as a prefix.
-function M.reply(result, decode)
+function M.replyProblem(result)
   local stdout = result.stdout or ""
   if result.started == false then
-    return nil, "could not start: " .. table.concat(result.argv, " ")
+    return "could not start: " .. table.concat(result.argv, " ")
   elseif result.timedOut then
-    return nil, "timed out after " .. #stdout .. " bytes of output"
+    return "timed out after " .. #stdout .. " bytes of output"
   elseif result.stdoutTruncated then
-    return nil, "output cut at " .. #stdout .. " bytes"
+    return "output cut at " .. #stdout .. " bytes"
   elseif result.exitCode ~= 0 then
-    return nil, str(string.match(result.stderr or "", "^%s*(.-)%s*$")) or ("exit " .. tostring(result.exitCode))
+    return str(string.match(result.stderr or "", "^%s*(.-)%s*$")) or ("exit " .. tostring(result.exitCode))
   end
-  return M.sourceItems(stdout, decode)
+end
+
+function M.reply(result, decode)
+  local problem = M.replyProblem(result)
+  if problem then
+    return nil, problem
+  end
+  return M.sourceItems(result.stdout or "", decode)
 end
 
 -- Whether item lists A and B (A may be nil) draw and rank alike: the same
 -- length, and each pair equal in the fields sourceItems produces. One loop,
 -- the field reads written out (DEC-454).
-function M.same(a, b)
-  if a == nil or #a ~= #b then
+-- With FIRST and LAST, compare just the new range of an accumulating B.
+function M.same(a, b, first, last)
+  if a == nil or #a < #b or (not first and #a ~= #b) then
     return false
   end
-  for i = 1, #a do
+  for i = first or 1, last or #b do
     local x, y = a[i], b[i]
     if x.id ~= y.id or x.title ~= y.title or x.subtitle ~= y.subtitle or x.mark ~= y.mark
       or x.tag ~= y.tag or x.match ~= y.match or x.inactive ~= y.inactive then
