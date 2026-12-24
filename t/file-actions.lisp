@@ -242,7 +242,7 @@ once, saying each of FRAGMENTS."
                                  ("bin/orrery-project-files" "not an absolute path"))
           do (setf orrery.commands::*project-file-source* (list program))
              (is-refused-a-file-picker wm program why))
-    (dolist (value (list "orrery-project-files" nil '("orrery-project-files" 5)))
+    (dolist (value (list "orrery-project-files" nil #() '("orrery-project-files" 5)))
       (setf orrery.commands::*project-file-source* value)
       (let ((sent (launches (lambda ()
                               (run-command wm #'orrery.commands::find-project-file)))))
