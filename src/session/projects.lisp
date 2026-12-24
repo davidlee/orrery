@@ -119,22 +119,6 @@ that is still loading is not waited for."
 
 ;;; Reporting
 
-(defun program-file-p (path)
-  "True when PATH, a native namestring, is a regular file this process may run."
-  (ignore-errors
-   (and (= sb-posix:s-ifreg (logand sb-posix:s-ifmt
-                                    (sb-posix:stat-mode (sb-posix:stat path))))
-        (sb-posix:access path sb-posix:x-ok)
-        t)))
-
-(defun program-on-path (name)
-  "The absolute path of the first program called NAME in the directories of PATH,
-or NIL. A relative entry of PATH is passed over."
-  (loop for directory in (uiop:split-string (or (uiop:getenv "PATH") "") :separator ":")
-        for path = (uiop:strcat directory "/" name)
-        when (and (uiop:string-prefix-p "/" directory) (program-file-p path))
-          return path))
-
 (defun report-to-user (message &key (popup t) (wm *wm*))
   "Say MESSAGE, one line, on stderr and, with POPUP, in a notification from
 noctalia when that is on PATH. Waits for nothing, and signals nothing: a noctalia

@@ -95,6 +95,7 @@
                (:module "session"
                 :serial t
                 :components ((:file "skipping")
+                             (:file "programs")
                              (:file "session")
                              (:file "ticker")
                              (:file "command-table")
@@ -285,6 +286,7 @@
                (:file "skipping")
                (:file "init-file")
                (:file "project-host")
+               (:file "spawn")
                (:file "slynk")
                (:file "generator")
                (:file "proxies"))

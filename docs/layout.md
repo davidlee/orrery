@@ -242,9 +242,21 @@ In code of your own, `(orrery:split :left)` always sets the split.
 
 ### Windows you spawn
 
-`(orrery:spawn command)` runs a shell command as a client of the session and
-returns the launched process. With any of these keywords, it also claims the
-window the command opens:
+`(orrery:spawn command)` runs a command as a client of the session and returns
+the launched process. A string is a shell command. A list or vector of strings is
+a program and its arguments, passed on word for word, with no shell:
+
+```lisp
+(orrery:spawn '("foot" "--title" "my notes") :directory "/home/me/notes")
+```
+
+`:directory`, an absolute path as a string, is the command's working directory;
+a program given by a relative path is taken from it. Before it launches anything,
+`spawn` signals an error for a directory it can't enter and, for a list or
+vector, for a program that isn't found or isn't executable. It doesn't check a
+shell command.
+
+With any of these keywords, it also claims the window the command opens:
 
 | keyword | does |
 |---|---|
@@ -277,8 +289,8 @@ dropped but the process runs on, so its window arrives untagged too. Recognition
 by process can tag the wrong window if a process id is reused while the claim
 lasts.
 
-With a keyword, `spawn` runs on the window manager's thread and signals an error
-if orrery isn't running.
+With one of those keywords, `spawn` runs on the window manager's thread and
+signals an error if orrery isn't running.
 
 ## Writing a rule
 

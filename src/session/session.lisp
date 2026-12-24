@@ -428,18 +428,22 @@ file cannot be read or parsed."
     (stat-parent-pid (uiop:read-file-string
                       (format nil "/proc/~D/stat" pid)))))
 
-(defun launch-client (wm argv &optional token)
+(defun launch-client (wm argv &key token directory)
   "Launch ARGV, a program and its arguments, literally, as a client of WM's river
-session, with TOKEN, when given, in XDG_ACTIVATION_TOKEN; return the process."
-  (uiop:launch-program
-   (list* "env" (append (spawn-environment (wm-display-name wm))
-                        (when token
-                          (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
-                        argv))))
-
-(defun launch-shell (wm command &optional token)
-  "LAUNCH-CLIENT of the shell COMMAND."
-  (launch-client wm (list "sh" "-c" command) token))
+session, with TOKEN, when given, in XDG_ACTIVATION_TOKEN and DIRECTORY, a native
+namestring, as its working directory; return the process."
+  (apply #'uiop:launch-program
+         (list* "env" (append (spawn-environment (wm-display-name wm))
+                              (when token
+                                (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
+                              ;; env reads a first word holding = as one more
+                              ;; assignment; nice, changing nothing, execs it
+                              (when (find #\= (first argv))
+                                '("nice" "-n" "0" "--"))
+                              argv))
+         (when directory
+           (list :directory
+                 (orrery.projects:native-pathname directory :directory t)))))
 
 (defun app-id-list (app-id)
   "APP-ID with a string as a list of one, so one shape is checked and stored."
@@ -451,31 +455,28 @@ computed here because an infinity passes PLUSP and fails only in that sum."
   (ignore-errors
    (and (realp lifetime) (plusp lifetime) (integerp (deadline-after lifetime)))))
 
-(defun check-spawn-inputs (command attributes match app-ids lifetime)
-  "Signal, naming the input, for what SPAWN cannot launch and claim with. Run
-before any effect. No value is printed: a circular one would never finish."
-  (flet ((check (ok input requirement)
-           (unless ok
-             (error "orrery: spawn's ~A ~A." input requirement))))
-    (check (stringp command) "command" "must be a string")
-    (let ((problem (nth-value 1 (checked-merge-attributes nil attributes))))
-      (check (not problem) "attributes"
-             (format nil "cannot be written: ~A" problem)))
-    (check (typep match '(or null function)) "match" "must be NIL or a function")
-    (check (and (alexandria:proper-list-p app-ids) (every #'stringp app-ids))
-           "app-id" "must be a string or a proper list of strings")
-    (check (claim-lifetime-p lifetime) "lifetime"
-           "must be a positive and finite number of seconds")))
+(defun check-spawn-inputs (attributes match app-ids lifetime)
+  "Signal, naming the input, for what SPAWN cannot claim with. Run before any
+effect. No value is printed: a circular one would never finish."
+  (let ((problem (nth-value 1 (checked-merge-attributes nil attributes))))
+    (check-spawn-input (not problem) "attributes"
+                       (format nil "cannot be written: ~A" problem)))
+  (check-spawn-input (typep match '(or null function))
+                     "match" "must be NIL or a function")
+  (check-spawn-input (and (alexandria:proper-list-p app-ids) (every #'stringp app-ids))
+                     "app-id" "must be a string or a proper list of strings")
+  (check-spawn-input (claim-lifetime-p lifetime)
+                     "lifetime" "must be a positive and finite number of seconds"))
 
-(defun spawn-claiming (wm command &key attributes match app-id lifetime)
-  "Launch COMMAND and claim its window for the current context of WM, as SPAWN
-describes. On the WM thread only: the claim is made before any window can be
-adopted. The token is registered before the launch, so river knows it when the
+(defun spawn-claiming (wm argv &key directory attributes match app-id lifetime)
+  "Launch ARGV in DIRECTORY and claim its window for the current context of WM, as
+SPAWN describes. On the WM thread only: the claim is made before any window can
+be adopted. The token is registered before the launch, so river knows it when the
 client sends it."
   (let ((app-ids (app-id-list app-id)))
-    (check-spawn-inputs command attributes match app-ids lifetime)
+    (check-spawn-inputs attributes match app-ids lifetime)
     (multiple-value-bind (token expiry) (mint-activation-token wm)
-      (let* ((process (launch-shell wm command token))
+      (let* ((process (launch-client wm argv :token token :directory directory))
              (pid (uiop:process-info-pid process)))
         (add-window-claim (or token (funcall (wm-minter wm)))
                           (or match
@@ -488,21 +489,32 @@ client sends it."
                           :hold-app-ids app-ids :lifetime lifetime :wm wm)
         process))))
 
-(defun spawn (command &key (attributes nil attributes-p) (match nil match-p)
+(defun spawn (command &key directory
+                           (attributes nil attributes-p) (match nil match-p)
                            (app-id nil app-id-p) (lifetime 10 lifetime-p))
-  "Run the shell COMMAND as a client of the managed river session, and return
-the launched process.
+  "Run COMMAND as a client of the managed river session, and return the launched
+process. A string is a shell command. A nonempty list or vector of strings is a
+program and its arguments, passed on word for word with no shell: the program is
+a pathname if its name holds a slash, and is otherwise searched for on PATH.
 
-With no keyword, that is all. With any keyword, SPAWN also claims the window
-the command opens. ATTRIBUTES, a native attribute patch (an alist of key to a
-string or list of strings), is written to the window before it is placed. The
-window goes to the context current at the spawn, and takes the focus only if
-that context is still current. The window is recognised by MATCH, a function
-of a window, if given, and otherwise by its process descending from the
-launched one. Failing that, it is recognised by the activation token SPAWN
-gives the command in XDG_ACTIVATION_TOKEN, if the client sends it back.
-APP-ID, a string or list of strings, narrows which new windows wait for the
-token. The claim ends after LIFETIME seconds.
+DIRECTORY, the absolute path of a directory as a string, is the command's working
+directory, and a relative program is taken from it; with none it is the window
+manager's own, which never changes.
+
+Before anything is launched or claimed, SPAWN signals for a malformed command, a
+directory that cannot be entered, and, for a list or vector, a program that is
+not found or not executable. A shell command is not checked.
+
+With none of the keywords below, that is all. With any of them, SPAWN also claims
+the window the command opens. ATTRIBUTES, a native attribute patch (an alist of
+key to a string or list of strings), is written to the window before it is
+placed. The window goes to the context current at the spawn, and takes the focus
+only if that context is still current. The window is recognised by MATCH, a
+function of a window, if given, and otherwise by its process descending from the
+launched one. Failing that, it is recognised by the activation token SPAWN gives
+the command in XDG_ACTIVATION_TOKEN, if the client sends it back. APP-ID, a
+string or list of strings, narrows which new windows wait for the token. The
+claim ends after LIFETIME seconds.
 
 Best effort: a window that is not recognised in time is placed as usual,
 untagged. Called inside a command that then fails, the command's rollback
@@ -510,12 +522,13 @@ drops the claim while the process runs on (ADR-006), so its window arrives
 untagged. pid descent can mis-tag a window when a pid is reused within the
 claim's lifetime.
 
-With a keyword, SPAWN runs on the WM thread and signals when orrery is not
+With one of those, SPAWN runs on the WM thread and signals when orrery is not
 running."
-  (if (or attributes-p match-p app-id-p lifetime-p)
-      (call-in-wm
-       (lambda ()
-         (spawn-claiming (running-wm) command
-                         :attributes attributes :match match
-                         :app-id app-id :lifetime lifetime)))
-      (launch-shell (running-wm) command)))
+  (let ((argv (checked-argv command directory)))
+    (if (or attributes-p match-p app-id-p lifetime-p)
+        (call-in-wm
+         (lambda ()
+           (spawn-claiming (running-wm) argv
+                           :directory directory :attributes attributes
+                           :match match :app-id app-id :lifetime lifetime)))
+        (launch-client (running-wm) argv :directory directory))))

@@ -1,5 +1,5 @@
 ;;;; Scripts that stand in for the programs a test must not reach, such as the
-;;;; user's noctalia.
+;;;; user's noctalia, and that record what they were given.
 
 (in-package #:orrery/tests)
 
@@ -7,6 +7,18 @@
   "Write TEXT as an executable sh script at PATH."
   (write-text path (format nil "#!/bin/sh~%~A~%" text))
   (sb-posix:chmod (uiop:native-namestring path) #o700))
+
+(defun recorded-words (file)
+  "The words a stand-in wrote to FILE, each ended by NUL."
+  (butlast (uiop:split-string (uiop:read-file-string file :external-format :utf-8)
+                              :separator (list (code-char 0)))))
+
+(defun write-recorder (path record)
+  "Write at PATH a stand-in that leaves in the file RECORD its working directory,
+WAYLAND_DISPLAY, XDG_ACTIVATION_TOKEN and then each of its arguments."
+  (write-script path (format nil "printf '%s\\0' \"$(pwd -P)\" \"${WAYLAND_DISPLAY-}\" ~
+                                  \"${XDG_ACTIVATION_TOKEN-}\" \"$@\" >'~A'"
+                             (uiop:native-namestring record))))
 
 (defun noctalia-records (directory)
   "Where the recording noctalia of DIRECTORY keeps its calls, a file for each."
@@ -29,12 +41,8 @@ name=$(date +%s%N).$$
 (defun recorded-noctalia-calls (directory)
   "The calls the recording noctalia of DIRECTORY has had, oldest first, each the
 list of its arguments."
-  (flet ((arguments (file)
-           (butlast (uiop:split-string
-                     (uiop:read-file-string file :external-format :utf-8)
-                     :separator (list (code-char 0))))))
-    (mapcar #'arguments
-            (sort (remove-if (lambda (file)
-                               (uiop:string-prefix-p "." (file-namestring file)))
-                             (uiop:directory-files (noctalia-records directory)))
-                  #'string< :key #'file-namestring))))
+  (mapcar #'recorded-words
+          (sort (remove-if (lambda (file)
+                             (uiop:string-prefix-p "." (file-namestring file)))
+                           (uiop:directory-files (noctalia-records directory)))
+                #'string< :key #'file-namestring)))

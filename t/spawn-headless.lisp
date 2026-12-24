@@ -223,6 +223,13 @@ the stream asks river for nothing."
           (let ((opened (await-window-event stream "window_opened" "spawned")))
             (is (equal "spawned" (role opened)))
             (is (= 1 (context-count opened)))))
+        ;; A literal argv started in a directory, with no shell between.
+        (spawn '("foot" "--app-id=argv" "sleep" "infinity")
+               :directory (unslashed *session-directory*)
+               :attributes '(("role" . "argv"))
+               :lifetime *claim-lifetime*)
+        (let ((opened (await-window-event stream "window_opened" "argv")))
+          (is (equal "argv" (role opened))))
         (claim-nothing)
         (let ((started (get-internal-real-time))
               (delays '()))

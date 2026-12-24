@@ -1,0 +1,93 @@
+;;;; Finding programs, and checking what is launched before anything starts.
+;;;; See SL-053 design § Launch primitive and errors.
+
+(in-package #:orrery.session)
+
+(defun absolute-text-p (text)
+  "True when the native namestring TEXT starts at the root."
+  (uiop:string-prefix-p "/" text))
+
+(defun path-from (directory path)
+  "PATH, native text, as seen from DIRECTORY: itself when absolute."
+  (if (absolute-text-p path) path (uiop:strcat directory "/" path)))
+
+(defun file-mode (path)
+  "The mode of the file at PATH, a literal native namestring, or NIL when there
+is none."
+  (ignore-errors
+   (sb-posix:stat-mode (sb-posix:stat (orrery.projects:native-pathname path)))))
+
+(defun executable-p (path &key directory)
+  "True when this process may run the file at PATH, a literal native namestring,
+or with DIRECTORY enter the directory there."
+  (ignore-errors
+   (sb-posix:access (orrery.projects:native-pathname path :directory directory)
+                    sb-posix:x-ok)
+   t))
+
+(defun program-file-p (path)
+  "True when PATH, a native namestring, is a regular file this process may run."
+  (let ((mode (file-mode path)))
+    (and mode
+         (= sb-posix:s-ifreg (logand sb-posix:s-ifmt mode))
+         (executable-p path))))
+
+(defun paths-on-path (name &optional directory)
+  "Where PATH looks for NAME, in order. With DIRECTORY, a relative or empty entry
+is taken from it, as exec does in a child that has changed there; without, such
+entries are passed over."
+  (loop for entry in (uiop:split-string (or (uiop:getenv "PATH") "") :separator ":")
+        when (or directory (absolute-text-p entry))
+          collect (uiop:strcat (path-from directory entry) "/" name)))
+
+(defun program-on-path (name &optional directory)
+  "The path of the first program called NAME where PATH looks (see
+PATHS-ON-PATH), or NIL."
+  (find-if #'program-file-p (paths-on-path name directory)))
+
+(defun program-problem (name directory)
+  "Why a child in DIRECTORY cannot run the program NAME, a pathname if it holds a
+slash and else searched for on PATH; NIL when it can."
+  (let ((paths (if (find #\/ name)
+                   (list (path-from directory name))
+                   (paths-on-path name directory))))
+    (cond ((some #'program-file-p paths) nil)
+          ((some #'file-mode paths) "is not executable")
+          (t "was not found"))))
+
+(defun check-spawn-input (ok input requirement)
+  "Signal that SPAWN's INPUT fails REQUIREMENT, unless OK."
+  (unless ok
+    (error "orrery: spawn's ~A ~A." input requirement)))
+
+(defun word-p (word)
+  "True when WORD can be passed to a program: a string without NUL."
+  (and (stringp word) (not (find (code-char 0) word))))
+
+(defun directory-text-p (directory)
+  "True when DIRECTORY is the absolute native path, as text, of a directory this
+process may enter."
+  (and (word-p directory)
+       (absolute-text-p directory)
+       (executable-p directory :directory t)))
+
+(defun checked-argv (command directory)
+  "The argv SPAWN launches COMMAND with in DIRECTORY, or in the WM's own for NIL.
+A string is a shell command, and is not looked into. A list or vector of words is
+answered as a list, word for word, once its first names a program that can be run
+from there. Signals otherwise, and for a DIRECTORY that cannot be used."
+  (check-spawn-input (or (null directory) (directory-text-p directory)) "directory"
+                     "must be NIL or the absolute path of a directory that can be entered")
+  (if (stringp command)
+      (list "sh" "-c" command)
+      (let ((argv (and (or (vectorp command) (alexandria:proper-list-p command))
+                       (coerce command 'list))))
+        (check-spawn-input (and argv (every #'word-p argv))
+                           "command"
+                           "must be a string, or a nonempty list or vector of strings without NUL")
+        (let ((problem (program-problem
+                        (first argv)
+                        (or directory (uiop:native-namestring (uiop:getcwd))))))
+          (check-spawn-input (not problem) (format nil "program ~S" (first argv))
+                             problem))
+        argv)))
