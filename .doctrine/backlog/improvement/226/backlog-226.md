@@ -32,3 +32,19 @@ adapter and a trial opener under SL-055 and visual evidence under its state
 directory. The actual live config and plugin source await the user's trial
 and promotion decision. QUE-017 captures the screenshot/text readability
 choice.
+
+## Config trial: most recently focused terminal (2026-12-24)
+
+The regular zmx picker opens the wide panel after the next config load.
+The config's `zmx-preview-target` query takes the first capturable tagged
+window in the querying seat's focus history. With no history match it uses
+the first capturable tagged window in WM order. The adapter still supplies
+history for a session without a capture or when the capture fails.
+
+The query reaches through the facade to `orrery.wm:current-seat`,
+`orrery.wm:seat-history`, `orrery.model:occurrence-window`,
+`orrery.wm:window-identifier` and `orrery.wm:window-size`. A promoted config
+could use a generic facade query for capture metadata in focus order.
+Two real windows tagged for one session in a private River instance
+returned a different capture identifier as focus moved between them.
+The staged config passed `scripts/check-config`.
