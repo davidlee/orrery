@@ -1,0 +1,82 @@
+# ISS-081: One repository has three project ids: the registry's, zmux's session label and Postal's base name
+
+Raised 2026-12-25 from RFC-012's reading of Postal and zmux. The user: "I
+certainly think I need to reconcile those 3 notions of project identity."
+
+## The defect
+
+Three programs each compute a project for the same repository, by different
+rules:
+
+| Program | Rule | Result for `~/dev/orrery.el` |
+|---|---|---|
+| orrery registry (SPEC-008) | declared in `~/.config/projects/projects.lisp`; an id, and a name of `[a-z0-9_-]` | whatever is declared |
+| zmux (`zmx-new`) | derived from the repository; dots folded to `_`, sanitised | `orrery_el` (inferred from the rule, not run) |
+| Postal (`postal-launch.ts`) | base name of the git repository, else of the main jj workspace, else of the working directory | `orrery.el` |
+
+Consequences:
+
+- "The agents of this project" and "the sessions of this project" can
+  disagree with "the contexts of this project". The zmx picker's project
+  filter compares orrery's id with zmux's label (IMP-211).
+- Postal's project is an authority boundary (who may list whom, who may
+  rally). It is a base name, so two repositories with one name share it
+  (Postal RSK-002).
+- A declared id that differs from the directory name matches neither of the
+  other two.
+
+## What already exists
+
+- The registry exports every project to `~/.cache/orrery/projects.json` and
+  `.toml` (version 1): `id`, `name`, `root`, `additional_roots`, `active`,
+  `related`. No running orrery is needed to read them.
+- The library resolves a path to a project by longest root
+  (`project-for-path`). Only Lisp can call it.
+- zmux IMP-020 (triaged): `zmx-new` should consult the registry first,
+  optionally, falling back to its own derivation. Open there: id or name for
+  grouping and for the session-name prefix.
+- Postal RSK-002 (accepted): wants a stable project key, with the label for
+  display only.
+
+## Sketch
+
+The registry is the authority. Each program asks one question, "which
+project holds this directory", and gets one answer.
+
+```
+  projects.lisp ──reload──▶ projects.json (export, version 1)
+                                 │
+                 one resolver: path ──▶ {id, name, root} or nothing
+                    ▲              ▲                ▲
+                 orrery         zmx-new        postal-launch
+              (project-of)   (label, prefix)   (project key)
+                                 │                  │
+                     none found: today's rule, as now
+```
+
+1. **One resolver, not three.** The rule (longest root, additional roots,
+   a linked worktree or jj workspace resolved to its main repository first)
+   must not be rewritten in shell and TypeScript. Either a small program that
+   reads the export and prints the answer as JSON, shipped with
+   `orrery/projects`, or a rule simple enough to state in the export's
+   documentation as a contract. The program is preferred.
+2. **Id for identity, name for display and prefixes.** The id is what is
+   compared and stored (Postal's key, zmux's `project` label, orrery's
+   attribute). The name is what a session name is built from, since an id
+   may hold characters a session name cannot.
+3. **Fallback is today's behaviour.** No export, or no project for the
+   path: each program derives as it does now. Nothing depends on orrery
+   running.
+4. **Order of change:** the resolver here; then zmux (IMP-020, already
+   asked for); then Postal (RSK-002), where the key is an authority boundary
+   and a change of key needs care with mail already addressed.
+
+## Open
+
+- Worktrees and jj workspaces outside any declared root: resolve through the
+  main repository, or require `additional_roots`?
+- A session or launch that started before the project was declared: keep
+  its old project until it ends?
+- Does the resolver belong in this repository or beside the registry's
+  declaration file, given that zmux and Postal must not need orrery
+  installed?
