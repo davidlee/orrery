@@ -59,3 +59,55 @@ Drive sequences with `call-in-wm` no-ops and time the
 manage-end→render-start gap: 100 ms means stalled, 0 means healthy. The
 throwaway probe lived in the session scratchpad. A real version belongs in
 orrery as the "shout" above.
+
+## Evidence, 2026-12-24: unmapped and slow clients
+
+- Live, with goad (Slint) open: every no-op `call-in-wm` round trip took about
+  101 ms. goad was idle in its event loop, not hung. It had a second window,
+  "Slint Window", at 0×0; river reports dimensions only for a mapped window.
+  Fastmail had a 0×0 window too. Which of the two caused the live stall was not
+  isolated.
+- A window that acks its first configure and never draws stalls river for good:
+  `XdgToplevel.handleCommit` returns early for an unmapped window, so nothing ends
+  the wait. Such a client breaks no rule.
+- The user also sees the stall with Electron apps that answer, but too late.
+- Reproduced on the deployed river (27cfd29), headless. Every sequence is held up
+  for a window that never maps, never acks, acks without committing, or always
+  answers 200 ms late.
+
+Proposed fix, on the river fork: once a configure times out, track no further
+configure for that window until its client catches up, and log the window's title and
+app id. A prototype passes 8/8 new tests (deployed river: 2/8) and the fork's
+existing suites. Agreed by the user 2026-12-24 (RFC-005,
+amendment). Local branch `slow-clients` in `~/.local/src/river`, on `activation`;
+not pushed. The branch also carries the rebased harness tidy-up from `axis-bindings`
+(77de0e1).
+
+Next: the user's code review, then push and tag, re-pin `flake.nix`, gate and
+integration. The user deploys. An orrery-side warning and a close/kill offer are
+dropped: with the fix a stall is a single pause.
+
+Review, 2026-12-24 (agent orrery.88, by postal): two findings, both reproduced and
+fixed on `slow-clients`.
+
+- A hidden window that was behind got no frame events, so a client that draws only on
+  them never caught up. Fixed in 11ba3ab.
+- The tests did not check the single wait for a first configure. Fixed in 10841dd.
+
+Slow-client suite 9/9; the fork's other suites and the reviewer's two probes pass.
+
+Landed, 2026-12-24: the reviewer approved 10841dd; pushed to the fork as branch
+`slow-clients`, tag `slow-clients-1`, and pinned in `flake.nix`.
+
+- Gate green; integration 220 tests, 0 failed, on the new pin.
+- goad 0.1.0 with its demo backend, headless, no orrery: 103-109 ms per sequence on
+  27cfd29, 3 ms on the new pin. river's warning names "Slint Window" (app id goad).
+  The Wayland trace shows that window acking its first configure and never attaching
+  a buffer.
+- Not checked: a real Electron app.
+- Follow-up on the fork's tests, from the reviewer: when the nested river fails to
+  start in `axis_bindings.py`, pywayland sometimes crashes in the shared teardown.
+  The failure is still reported.
+
+Left: deploy (push orrery, update the `orrery` input in `~/flakes`, rebuild, restart
+the river session), then confirm live and resolve.

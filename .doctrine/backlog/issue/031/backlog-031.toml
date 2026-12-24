@@ -5,10 +5,10 @@ id = 31
 slug = "a-client-that-never-answers-a-configure-stalls-every-river-sequence-100-ms-orrery-is-silent"
 title = "A client that never answers a configure stalls every river sequence 100 ms; orrery is silent"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-09"
-updated = "2026-12-21"
+updated = "2026-12-24"
 tags = ["area:process", "area:protocol", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
