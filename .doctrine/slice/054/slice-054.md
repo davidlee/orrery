@@ -66,7 +66,8 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 `src/wm/wm.lisp` (the fallback, before `arrange`), `src/model/plan.lisp`,
 `src/model/display.lisp` (`plan-without`, `cell-window`), `src/model/tree.lisp`, `src/model/neighbour.lisp`,
 `src/model/selection.lisp`, `src/commands/commands.lisp`,
-`src/commands/tiers.lisp`, and their tests.
+`src/commands/tiers.lisp`, `src/wm/membership.lisp`, `src/model/drop.lisp`,
+`src/model/drag.lisp`, `src/model/switch.lisp`, and their tests.
 
 ### Questions answered in design
 
@@ -81,7 +82,7 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 - **OQ-4 (ISS-055), answered (DEC-474):** the key stays put. Super+arrow never
   enters a higher layer; the user selects the layer to do that.
 - **OQ-5 (ISS-051), answered (DEC-472):** the fallback window is recorded in the
-  seat's history. Filtering out windows held only briefly is IDE-020, not this
+  seat's history, last. Filtering out windows held only briefly is IDE-020, not this
   slice.
 - **OQ-6 (ISS-041), answered (DEC-478):** when the sent focus was forgotten and no window
   is wanted, `clear_focus` goes only while orrery believes a window has the keyboard.

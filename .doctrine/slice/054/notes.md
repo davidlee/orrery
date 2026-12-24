@@ -105,9 +105,38 @@ Settled by probe, for the design:
 
 Not tested: a real river, or a live session.
 
+## Drafting findings (2026-12-24, third agent)
+
+No design section is declared yet. Drafts: `.doctrine/state/slice/054/draft/sec-01..07.md`
+(gitignored); prototypes `draft*.lisp` beside the probes, each run against the unit suite.
+
+- DEC-472, **ruled: the fallback joins the history last** (record amended). First place is
+  why `a-window-maximised-and-pinned-leaves-the-base-unzoomed` broke: the old window did not
+  get the keyboard back. Last, and as a step of `manage` before `arrange` rather than inside
+  it, one existing test changes, not six (`draft051.lisp`).
+- DEC-363: `with-pad-departures` run for any overlay, the pins too, ends the switch for `pin`,
+  `unpin` and `move-window`, pins shown or hidden, one seat or two
+  (`draft363-membership.lisp`). Five tests pin the opposite. One is
+  `a-covered-step-resolves-again-when-uncovered`: a reach step whose window a move into the
+  pins covers now ends, as it does under a pad. Read from DEC-363's third point; not put to
+  the user.
+- DEC-470: `drop-site` already finds the strip; a thin reader over it serves the press, and
+  `hit-tile` stays as it is. Swap needs no more. Resize takes `grid-edges` over the float's
+  outline, so a corner of the outline moves two edges. A minimised group nested in an open
+  float still resizes the float. (`draft470.lisp`, `draft470-float-edges.lisp`)
+- DEC-479: `switch-step` with a predicate; with no WM every candidate is accepted, or eleven
+  tests that step without one break (`draft172.lisp`).
+- DEC-474: `strip-focus-window` can go; `sibling-step` passes the suite on `subject-window`
+  (`draft055.lisp`).
+- DEC-463: ending only a pending switch or step first covers all the focus commands
+  (`draft463.lisp`); two tests change.
+- ISS-041 on river: `empty-context-takes-the-keyboard` is the model for the integration test.
+
+Not tested: a real river; the drafts' code samples are not compiled except `float-edges`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, inquiry accepted, drafting next · bd4807ff
+fresh-as-of: 2026-12-24 · design, drafting: prototypes complete, no section declared · 70a728ab
 
 ### Produced
 - scope and eight reproductions; probes in `.doctrine/state/slice/054/probes/`
@@ -116,6 +145,8 @@ fresh-as-of: 2026-12-24 · design, inquiry accepted, drafting next · bd4807ff
 - minted: DEC-478 — when a clear is sent; DEC-479 — a switcher step passes over hidden windows
 - amended: DEC-250 — its one exception; DEC-463, DEC-470 — four rulings
 - probes `suff*.lisp`, prototype fixes `fix*.lisp`, beside the reproductions
+- amended: DEC-472 — the fallback joins the history last
+- prototypes `draft*.lisp` and section drafts, in `.doctrine/state/slice/054/`
 - minted: IMP-236 — selecting a layer with only minimised windows (out of scope)
 - extended: IDE-020 — linger, how long a window had the keyboard
 - corrected by probe: ISS-055, ISS-056, IMP-174
@@ -124,7 +155,6 @@ fresh-as-of: 2026-12-24 · design, inquiry accepted, drafting next · bd4807ff
 - nothing recorded as memory
 
 ### Open
-- for the design: why the DEC-472 prototype breaks
-  `a-window-maximised-and-pinned-leaves-the-base-unzoomed`; a choice there goes to the user
+- the user has not seen: a reach step ends when a move into the pins covers its window
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
