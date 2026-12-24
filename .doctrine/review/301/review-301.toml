@@ -1,0 +1,291 @@
+id    = 301
+slug  = "sl-052-audit-spawn-tagging-and-the-attribute-designator-against-design-plan-and-canon"
+title = "SL-052 audit: spawn tagging and the attribute designator against design, plan and canon"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-052, PHASE-01 to PHASE-10, against its design, plan, commitment ledger and canon. Read in full: the source diff 205b75bd..c32bbb10 for src, vendor, docs, scripts and orrery.asd; t/spawn-headless.lisp; ActivationManager.zig at activation-3; the migrated config commands; the claim, adoption, restart, facade and designator passages of SPEC-001, SPEC-003, SPEC-004, SPEC-005 and PRD-002; and the records the design names. The other tests were checked by name against the criteria, not read in full. Run: gate, integration, perturb, verify-vt, slice conformance, and the commitment ledger's quotes against the design. Not re-run: the fork's own test, whose output is in notes.md.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-052"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Expected the specs that own claims, adoption, the restart image and the facade to describe them; observed they contradict the code, and the design's reconcile list names no spec"
+detail = """
+Design sec-07 "Governance to reconcile" lists DEC-287, DEC-178, REQ-020, DEC-100, IMP-084 and DEC-336 only. Read against the code at c32bbb10:
+
+- SPEC-003 § Window claims says a claim always floats its window at a box, that a missing box signals, that a claim "matches at adoption only", and that a bound claim is stale only if its window closed "while still new". All four are now false (src/wm/claims.lisp: add-window-claim, bind-activations, stale-claim-p). Its account of client minimise requests, of orphans, and of claims.lisp as writer of wm-window-claims alone also omits holds. Its concern "A claimed window bypasses placement" holds only for a claim with a box.
+- REQ-052 (SPEC-003 FR-005), title and criteria, says the same.
+- SPEC-001 § Manage sequence step 2 says a claimed window goes in "as a float"; it has no release step. "Nothing wakes river" after a slide omits the hold's timer. § Startup and shutdown gives spawn as launch only, and omits the optional activation global. § Control interface gives @id as the window designator's one form.
+- SPEC-004 says a window in no cell keeps its saved facts, and lists what is not saved; a held window is left out of the file (saved-windows) but kept in the snapshot.
+- SPEC-005 lists the facade and says the list is "updated in the same change". windows-with-attribute and *activation-wait* were exported without that.
+- PRD-002's "designator" entry gives @id, a position or a name.
+"""
+disposition = "design-wrong"
+response = """
+The code follows the accepted decisions (DEC-451 to DEC-458); the specs and the design's reconcile list are behind. Every spec passage is in the Reconciliation Brief, Governance/spec, with the change it needs. SPEC-005's facade list may be edited directly by its own rule.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code follows the accepted decisions (DEC-451 to DEC-458); the specs and the design's reconcile list are behind. Every spec passage is in the Reconciliation Brief, Governance/spec, with the change it needs. SPEC-005's facade list may be edited directly by its own rule.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its change is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected the accepted decisions this slice changes to carry their amendments; observed DEC-287, DEC-178, DEC-100, DEC-336, REQ-020 and IMP-084 as they were"
+detail = """
+Planned: design sec-07, commitment ledger C-295 to C-300, all deferred to reconcile. Confirmed still unamended by reading each record. DEC-287's choice says "Matching happens at adoption only"; DEC-178 and REQ-020 know only @ID for a window; DEC-100's per-window list lacks pid; DEC-336 consumes an early minimise request "at adoption", which a held window has already passed; IMP-084 says nothing inside orrery reads attributes.
+"""
+disposition = "design-wrong"
+response = """
+As planned in design sec-07. REQ-020 goes by revision; the four decisions and IMP-084 take dated amendments. Each is in the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+As planned in design sec-07. REQ-020 goes by revision; the four decisions and IMP-084 take dated amendments. Each is in the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its change is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected the design to state when clients activate as the evidence shows; observed it still rests on ASM-007, which the slice invalidated"
+detail = """
+ASM-007 (clients that honour a token send it only after mapping) was settled invalidated on 2026-12-24: foot activates after its initial commit and before its first configure (EVD-004). Emacs does behave as assumed (PHASE-10/VH-1).
+
+Design sec-02 still says "Clients that honour a token send it only after their window has mapped", as the reason a dropped early activation loses nothing. Sec-07 "Assumption to validate" says ASM-007 "stays held". slice-052.md § Risks gives it as live. The code is right either way: such a client is recognised by pid, or falls to the deadline untagged. IMP-232 owns the early case.
+"""
+disposition = "design-wrong"
+response = """
+The design and the slice's risk list are to be corrected; see the Reconciliation Brief, Per-slice. No code change: the early case ends untagged at the deadline, as designed, and IMP-232 owns improving it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The design and the slice's risk list are to be corrected; see the Reconciliation Brief, Per-slice. No code change: the early case ends untagged at the deadline, as designed, and IMP-232 owns improving it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its change is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected a dropped hold's claim never to have placed its window, as sec-04 says; observed a held placement that signals after its tree edit loses the claim's callback"
+detail = """
+Design sec-04, ":drop": "The window left the hold some other way ..., so the claim did not place it."
+
+By reading release-held-window: when admit-claimed-window signals after place-in-context has put the window in the context, the entry and the claim stay. The next sequence sees the window in a context, so hold-outcome answers :drop, and the claim goes without its callback. On the direct path the same fault leaves the window new, and the retry settles the claim and calls the callback.
+
+The function's docstring states this; the design denies it. Reach is small: only a claim with a token can be held, spawn is the only maker of those, and spawn's claims have no callback. First noted in the PHASE-05 autonomy log as deferred to audit.
+"""
+disposition = "design-wrong"
+response = """
+The code stands. The fault needs a placement that signals after its tree edit, for which no ordinary cause is known, and no claim that can be held has a callback today. Sec-04 is to state the exception as the docstring does; see the Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code stands. The fault needs a placement that signals after its tree edit, for which no ordinary cause is known, and no claim that can be held has a callback today. Sec-04 is to state the exception as the docstring does; see the Reconciliation Brief, Per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its change is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected conformance to show no undeclared path; observed 12 undeclared and flake.nix undelivered"
+detail = """
+doctrine slice conformance 52: 46 conformant.
+
+Undeclared, all intended:
+- README.md, docs/control-socket.md, docs/layout.md: PHASE-09/EX-1 requires them.
+- src/commands/queries.lisp, src/wm/context.lisp: attachable-windows, one filter in place of a third copy.
+- src/model/handoff.lisp: seconds-after, the exact seconds-to-internal-time conversion.
+- src/session/saver.lisp: docstring only.
+- vendor/README.md, core.lisp, generator.lisp, protocol.lisp: two binding defects this slice exposed (vendor/README.md changes 8 and 9; DEC-001).
+- .doctrine/slice/052/notes.md: slice prose that rode in a code range.
+
+Undelivered: flake.nix was re-pinned to activation-3 by a3db884e, before PHASE-01's range starts, so no recorded delta holds it. The pin is present and gated.
+
+The sec-07 impact table lacks the same paths. The design's text also differs from the code in ways recorded only in the autonomy log: the timer's thunk runs in call-contained; place-adopted is the one normal placement; admit-claimed-window takes the WM first. The activation proxy's class (:e1) is the one difference with a variance row.
+"""
+disposition = "design-wrong"
+response = """
+All the undeclared work was needed and is tested. The selector registry gains the eleven code and doc paths, and sec-07's impact table follows; see the Reconciliation Brief, Per-slice. notes.md is not a design target, and flake.nix was delivered before the recorded range: both stay visible in conformance, explained here.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+All the undeclared work was needed and is tested. The selector registry gains the eleven code and doc paths, and sec-07's impact table follows; see the Reconciliation Brief, Per-slice. notes.md is not a design target, and flake.nix was delivered before the recorded range: both stay visible in conformance, explained here.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its change is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected the user guide to say what spawn needs from river; observed docs/layout.md promises an activation token on any river"
+detail = """
+docs/layout.md § Windows you spawn says the command "is given" a token in XDG_ACTIVATION_TOKEN and that windows may wait for it. On a river without river_activation_v1, mint-activation-token answers NIL: no token, no wait, and a daemon-made window such as an Emacs frame is never tagged. docs/keys.md § Wheel states the equivalent limit for river-axis-bindings-v1.
+"""
+disposition = "fix-now"
+response = """
+Fixed in docs/layout.md § Windows you spawn: the token needs a river that offers river-activation-v1, such as the one flake.nix builds; without it only :match or the process can recognise the window.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in docs/layout.md § Windows you spawn: the token needs a river that offers river-activation-v1, such as the one flake.nix builds; without it only :match or the process can recognise the window.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the tree; gate green after the edit."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Expected prose in touched files to be wrapped and accurate; observed two unwrapped docstring lines and a stale coverage sentence"
+detail = """
+src/wm/wm.lisp:686 (adopt-new-windows, 145 columns) and src/wm/restore.lisp:405 (state-snapshot, 108 columns) were left unwrapped by this slice's edits. vendor/README.md's "Both paths are covered end to end by t/workspaces-headless.lisp" meant changes 6 and 7; with 8 and 9 inserted above it, it reads as covering those.
+"""
+disposition = "fix-now"
+response = """
+Fixed: both docstrings rewrapped with no change of meaning, and vendor/README.md names what covers changes 6 to 9. Gate green after, 0 lint warnings.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed: both docstrings rewrapped with no change of meaning, and vendor/README.md names what covers changes 6 to 9. Gate green after, 0 lint warnings.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the tree; gate green after the edit."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Expected the fork's comment to say the event may arrive during a manage sequence; observed 'between manage sequences', with no owner for the fix"
+detail = """
+river/ActivationManager.zig at activation-3, activationRequested: "The WM must therefore accept this event between manage sequences". The protocol text and design sec-02 say at any time, including during one, and the fork's own test shows it (test_activation_during_manage_sequence_causes_another). Behaviour is right; orrery only records the event. Commitments C-051 and C-052 defer the wording to the next re-pin, and only this slice's notes say so, which nobody reads after close.
+"""
+disposition = "follow-up"
+response = """
+Owned by IMP-232, whose fork half needs a re-pin: its body now carries the wording to use at the next re-pin, whichever change causes it. A re-pin for one comment is not worth a rebuild.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Owned by IMP-232, whose fork half needs a re-pin: its body now carries the wording to use at the next re-pin, whichever change causes it. A re-pin for one comment is not worth a rebuild.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "IMP-232's body carries the wording."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

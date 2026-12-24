@@ -34,3 +34,10 @@ a general claim.
    exists; dead code until the fork sends such events.
 
 Related: SL-052, DEC-452, DEC-453, ASM-007, EVD-004.
+
+## At the next re-pin, whichever change causes it
+
+The comment in `activationRequested` (`river/ActivationManager.zig`) says the WM
+must accept the event "between manage sequences". It may also arrive during one,
+as the protocol text says and `test/activation.py` shows. Use the wording in
+SL-052's design, sec-02, "Why the event is sent at once" (RV-301 F-8).

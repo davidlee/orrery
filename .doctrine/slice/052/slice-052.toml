@@ -1,9 +1,9 @@
 id = 52
 slug = "spawn-tags-its-window"
 title = "spawn tags the window it starts; commands target a window by attribute"
-status = "started"
+status = "reconcile"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-24"
 tags = []
 
 [relationships]

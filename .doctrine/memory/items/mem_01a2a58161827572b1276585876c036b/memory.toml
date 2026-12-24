@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2a58161827572b1276585876c036b"
+memory_key = "mem.fact.emacs.activation-token-needs-visible-raise"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Emacs sends its activation token only when it raises a visible frame; emacsclient --eval does not raise"
+summary = "A spawn that recognises an Emacs frame by token must have the frame visible, then raised"
+created = "2026-12-24"
+updated = "2026-12-24"
+
+[scope]
+paths = ["src/session/session.lisp", "src/wm/claims.lisp"]
+globs = []
+commands = []
+tags = ["emacs", "activation"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "df03028f4871260726eaad2cd2b3083a8c09d212"
+ref_name = ""
+checkout_state_id = "77f6346c81d028a80a3234fb48a455134c3595264223eff9283c6ca71ea49dcf"
+base_commit = "35a52f5095aea5ca6f2b28e278ef6da8aa1002ca"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-052"
+

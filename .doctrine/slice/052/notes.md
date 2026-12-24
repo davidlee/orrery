@@ -343,7 +343,7 @@ Also caught (the worker's run): the activation not recorded (test 1);
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-01..PHASE-10 complete, accepted by the user; next: audit
+fresh-as-of: 2026-12-24 · audit concluded (RV-301) · 35a52f50; next: reconcile
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
@@ -359,6 +359,7 @@ fresh-as-of: 2026-12-24 · PHASE-01..PHASE-10 complete, accepted by the user; ne
 - minted: IMP-232 — early activations reach the WM (fork queueing + orrery bind-at-adoption)
 - minted: RV-299 — plan review, sequencing (orrery.87, Codex), 13 verified, concluded
 - minted: RV-300 — plan review, commitments (Sonnet), 11 verified, concluded
+- minted: RV-301 — audit, F-1..F-8, with the Reconciliation Brief
 - design.md sec-01..sec-07 materialised; design-target selectors recorded
 - IMP-078 — body notes it is unblocked by DEC-452; linked related SL-052
 - research: `research/research.md` (gitignored) — governance, code map, river timing
@@ -368,14 +369,14 @@ fresh-as-of: 2026-12-24 · PHASE-01..PHASE-10 complete, accepted by the user; ne
 - mem.fact.river.configure-needs-wm-dimensions — no WM size request, no configure; 0x0 counts
 - mem.fact.doctrine.design-apply-needs-existing-node — create a node before another needs it
 - user's Claude memories: second-implementation-cross-reference; postal-wake-the-peer; design-apply-acceptance-records-design-accepted (updated: any stage; use checkpoint_act)
+- mem.fact.emacs.activation-token-needs-visible-raise — emacsclient --eval does not send the token by itself
 
 ### Open
-- for audit: Autonomy log, the two PHASE-05 "deferred" lines (the timer one was answered by PHASE-08; the lost-callback one stands, design sec-04 wording)
+- RV-301 — its Reconciliation Brief is the work list for reconcile
 - IMP-235 — tagged Emacs frames outlive their purpose (user, at acceptance)
-- river fork: activation-3 (27cfd29) on axis-bindings-4, pinned by a3db884e (not made by this session); orrery's suite not yet run on it; handback in `handback.md`
+- river fork: activation-3 (27cfd29) on axis-bindings-4, pinned by a3db884e; handback in `handback.md`
 - upstream river bugs (handback, 4) — user's call; river bans LLM-written reports
 - ISS-076 — lost axis-binding stop leaves partial scroll progress
 - DEC-287, DEC-178, REQ-020, DEC-100, IMP-084, DEC-336 — to amend at reconcile
 - plan-time items settled (plan.md, Plan-time findings): in-process Lisp client for river test 1; foot probe (EVD-004); SL-051 landed first, so rows per phase and the rollback test in PHASE-07; suites green on activation-3
-- fork comment on activationRequested to follow the design's wording at the next re-pin (outside this plan)
-- IMP-232 fork half waits on the user's fork posture
+- IMP-232 — early activations; fork half waits on the user's fork posture, and carries the comment wording for the next re-pin
