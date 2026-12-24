@@ -9,7 +9,7 @@
 (setf (uiop:getenv "PATH")
       (concatenate 'string (uiop:getenv "ORRERY_TEST_MARKER") ".path"))
 
-(setf orrery.commands::*terminal*
+(setf orrery:*terminal*
       (lambda (&key directory command)
         (declare (ignore directory))
         (values (list* "stock-terminal"

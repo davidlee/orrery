@@ -58,11 +58,13 @@ luau-test:
 # tests and a zero-warning lint. `integration` needs river, so it stays outside.
 gate: test luau-test lint
 
-# Load the user's config (or CONFIG, a directory) into this checkout as the
+# Load the user's config (or the directory given) into this checkout as the
 # session WM on a throwaway headless river, and fail when it does not run clean.
-# Promotion runs it on every candidate (IMP-179).
-check-config config="":
-    scripts/check-config {{config}}
+# The arguments are scripts/check-config's. Promotion runs it on every candidate
+# (IMP-179).
+[positional-arguments]
+check-config *args:
+    scripts/check-config "$@"
 
 # Verify REV, then deploy it to main and stable. A bare promotion can only
 # advance the release. Repeating an already deployed revision skips the suites.

@@ -41,8 +41,7 @@ strings. On the WM thread."
   (let ((value (project-value context)))
     (and (stringp value) value)))
 
-;;; The readers, callable from any thread. Internal until the user's config,
-;;; which defines functions of these names, is migrated (SL-053).
+;;; The readers, callable from any thread.
 
 (defun current-project-id ()
   "The project ID of the current context, though no project may have it; NIL when

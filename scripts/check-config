@@ -4,8 +4,16 @@
 # not load, an event is skipped, or a command fails (IMP-179). A deployment
 # check, not a test: the suites never read the user's config (STD-001), so
 # promotion runs this before it moves the bookmarks. Usage: check-config
-# [CONFIG-DIR] (default ${XDG_CONFIG_HOME:-$HOME/.config}/orrery). Needs river,
-# foot, sbcl, socat and jq on PATH, as the flake's shell has them.
+# [--projects DECLARATIONS IDS] [CONFIG-DIR] (default
+# ${XDG_CONFIG_HOME:-$HOME/.config}/orrery). Needs river, foot, sbcl, socat and
+# jq on PATH, as the flake's shell has them.
+#
+# With --projects, the file DECLARATIONS is linked where orrery looks for the
+# project declarations (a file that is not there leaves the link dangling), and
+# the check also fails unless the registry then becomes ready from that link with
+# exactly the project IDs in the file IDS, one per line, in any order. A made-up
+# export is written first, so that a failed load shows whether it left the last
+# one alone. The IDs are never printed, only counted.
 #
 # Kept apart from the live session: river, orrery's socket and restart state
 # live in a temp directory, and so does XDG_CACHE_HOME, which a config may write
@@ -14,6 +22,25 @@
 # services by *WM* starts none of them; one that starts slynk on a fixed port
 # fails here while the live session holds it (use ORRERY_SLYNK_PORT instead).
 set -eu
+
+usage() {
+	echo 'usage: check-config [--projects DECLARATIONS IDS] [CONFIG-DIR]' >&2
+	exit 2
+}
+
+declarations='' ids=''
+while [ $# -gt 0 ]; do
+	case $1 in
+	--projects)
+		[ $# -ge 3 ] || usage
+		declarations=$2 ids=$3
+		shift 3
+		;;
+	-*) usage ;;
+	*) break ;;
+	esac
+done
+[ $# -le 1 ] || usage
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 config=${1-${XDG_CONFIG_HOME:-$HOME/.config}/orrery}
@@ -31,8 +58,13 @@ fail() {
 
 [ -f "$config/init.lisp" ] || fail "no init.lisp in $config"
 config=$(cd "$config" && pwd)
+if [ -n "$declarations" ]; then
+	[ -f "$ids" ] || fail "no ID file $ids"
+	case $declarations in /*) ;; *) declarations=$PWD/$declarations ;; esac
+fi
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/check-config.XXXXXX")
+tmp=$(cd "$tmp" && pwd) # as orrery will write it: no doubled slashes
 pids=
 cleanup() {
 	# SIGKILL: foot ignores SIGTERM once its compositor is gone (ISS-028).
@@ -49,6 +81,14 @@ mkdir "$tmp/config" "$tmp/cache" "$tmp/state"
 ln -s "$config" "$tmp/config/orrery"
 ln -s "${XDG_CACHE_HOME:-$HOME/.cache}/common-lisp" "$tmp/cache/common-lisp"
 socket=$tmp/runtime/orrery.sock
+link=$tmp/config/projects/projects.lisp
+export=$tmp/cache/orrery/projects.json
+if [ -n "$declarations" ]; then
+	mkdir "$tmp/config/projects" "$tmp/cache/orrery"
+	ln -s "$declarations" "$link"
+	echo '{"version":1,"projects":[{"id":"check-config-previous"}]}' >"$export"
+	cp "$export" "$tmp/previous.json"
+fi
 
 env -u WAYLAND_DISPLAY -u DISPLAY -u ORRERY_SLYNK_PORT \
 	WLR_BACKENDS=headless WLR_RENDERER=pixman \
@@ -76,6 +116,37 @@ until [ "$(ask --json run 2>/dev/null | jq -r '.[0].config_loaded // empty')" ];
 	sleep 0.5
 	waited=$((waited + 1))
 done
+
+# The load is asked for once the init file has loaded, and runs on its own.
+if [ -n "$declarations" ]; then
+	waited=0
+	while :; do
+		status=$(ask --json project-registry-status 2>&1) ||
+			fail "no project-registry-status from this core: $status"
+		state=$(printf '%s\n' "$status" | jq -r '.[0].state')
+		case $state in idle | loading) ;; *) break ;; esac
+		[ "$waited" -lt "$((load_timeout * 2))" ] || break
+		sleep 0.5
+		waited=$((waited + 1))
+	done
+	path=$(printf '%s\n' "$status" | jq -r '.[0].path')
+	if [ "$state" != ready ] || [ "$path" != "$link" ]; then
+		left=
+		if [ "$state" != ready ]; then
+			left='; the previous export is unchanged'
+			cmp -s "$export" "$tmp/previous.json" ||
+				left='; the previous export was changed'
+		fi
+		fail "the projects are not ready from $link: state $state, path $path:" \
+			"$(printf '%s\n' "$status" | jq -r '.[0].message')$left"
+	fi
+	jq -r '.projects[].id' "$export" | LC_ALL=C sort >"$tmp/ids-found"
+	grep -v '^$' "$ids" | LC_ALL=C sort >"$tmp/ids-expected" || :
+	cmp -s "$tmp/ids-found" "$tmp/ids-expected" ||
+		fail "the project IDs differ: $(wc -l <"$tmp/ids-expected") expected," \
+			"$(wc -l <"$tmp/ids-found") exported," \
+			"$(LC_ALL=C comm -3 "$tmp/ids-found" "$tmp/ids-expected" | wc -l) in only one of them"
+fi
 
 for path in "$tmp"/runtime/wayland-*; do
 	case $path in *.lock) ;; *) display=${path##*/} ;; esac

@@ -597,8 +597,7 @@ mailbox and gate locks."))
    #:write-restart-state #:report-restart-state #:restart-text-problem
    #:restart-text-refused #:start-saver #:stop-saver #:saver-subscriber
    #:saver-set-aside
-   ;; the project registry's host. The prototype in a user's config defines some of
-   ;; the settings' names: they stay off the facade until it is migrated (SL-053)
+   ;; the project registry's host; its three paths are on the facade
    #:*project-registry-file* #:*project-json-export-file*
    #:*project-toml-export-file*
    #:request-project-load #:project-status #:report-to-user
@@ -627,6 +626,8 @@ mailbox and gate locks."))
   (:export
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session #:quit
    ;; the application roles
+   #:*file-manager* #:*editor* #:*terminal* #:open-terminal
+   #:foot-terminal #:ghostty-terminal #:kitty-terminal
    #:open-project-editor #:open-project-files #:edit-projects
    ;; shell commands
    #:define-shell-commands #:raise-volume #:lower-volume #:toggle-mute
@@ -641,7 +642,7 @@ mailbox and gate locks."))
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
-   #:layout-rule-mode #:shell-mode #:root-keys-mode
+   #:layout-rule-mode #:shell-mode #:root-keys-mode #:project-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; reach (SL-041)
    #:reach #:reach-left #:reach-right #:reach-up #:reach-down #:*reach-keymap*
@@ -687,11 +688,14 @@ mailbox and gate locks."))
    ;; the project registry
    #:reload-project-registry #:project-registry-status
    ;; contexts and projects
+   #:current-project-id #:current-project #:current-project-root
+   #:current-working-directory
    #:available-projects #:project-association #:project-contexts
    #:inspect-project #:associate-project #:associate-project-to #:clear-project
    #:setup-project-context #:create-project-context #:visit-project-context
    #:visit-project
    ;; the file picker
+   #:*project-file-source* #:*file-actions* #:default-file-actions
    #:find-project-file #:file-actions #:act-on-file
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
@@ -718,6 +722,9 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm* #:main
    #:not-running #:no-answer #:still-running
    #:start-control-socket #:stop-control-socket
+   ;; where the project registry reads and writes
+   #:*project-registry-file* #:*project-json-export-file*
+   #:*project-toml-export-file*
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
    #:skipped-error-time #:skipped-error-report #:skipped-error-kind
    ;; command authoring

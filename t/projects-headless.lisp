@@ -236,6 +236,12 @@ with ENVIRONMENT, an alist as RUN-BOUNDED takes; it must succeed."
     (is (eql 0 code) "~{~A~^ ~} exited ~A: ~A" argv code errors)
     output))
 
+(defun recorded-launch (file)
+  "(DIRECTORY . ARGUMENTS) of the launch a recorder left in FILE, without its
+display and activation token; NIL when it has left none."
+  (alexandria:when-let ((words (and (probe-file file) (recorded-words file))))
+    (cons (first words) (nthcdr 3 words))))
+
 (test the-file-picker-acts-on-the-root-it-was-opened-on
   "Only a session shows the request's programs, found on its PATH, run by another
 process: the source lists the root, and the action, act-on-file run after a switch
@@ -279,13 +285,9 @@ stand-in's."
             (is (equal (uiop:strcat root "/sub/a file") file))
             (is (search "\"copy-absolute\"" (as-picker (words "actions" file))))
             (as-picker (words "action" file "copy-absolute"))
-            (is-eventually
-             (equal (list root "--" file)
-                    (let ((record (and (probe-file (session-path "copied"))
-                                       (recorded-words (session-path "copied")))))
-                      ;; less the display and the activation token
-                      (and (nthcdr 4 record) (cons (first record) (nthcdr 3 record)))))
-             "wl-copy was not given the file in the root")))))))
+            (is-eventually (equal (list root "--" file)
+                                  (recorded-launch (session-path "copied")))
+                           "wl-copy was not given the file in the root")))))))
 
 ;;; A stock session (SL-053 PHASE-09, VT-3)
 
@@ -309,3 +311,53 @@ fixture's init file leaves only env and its terminal on it."
                    "the terminal was not launched with its adapter's words, no noctalia found")
     (is (null (session-noctalia-calls)))
     (is (null (session-items socket "skipped-errors")))))
+
+;;; A config of the facade's names (SL-053 PHASE-10, VT-2)
+
+(test a-config-of-the-facades-names-writes-the-project-workflow
+  "The fixture is in a package of its own and names no layer package. Only a
+session shows its readers, roles, file action and project-mode key at work
+through the CLI and the socket."
+  (let ((text (uiop:read-file-string
+               (asdf:system-relative-pathname
+                "orrery" "t/fixtures/config-homes/shared-projects/orrery/init.lisp"))))
+    (is (not (or (search "::" text)
+                 (search "orrery." (uiop:frob-substrings text '("orrery.projects:") ""))))
+        "the fixture reaches past the facade and the project library"))
+  (with-fixture-session
+      ("shared-projects" marker socket pid display-name status-file
+       :prepare (lambda ()
+                  (declare-in-session
+                   (format nil "(define-project \"id-demo\" :name \"demo\" :root ~S)"
+                           (uiop:native-namestring (session-path "demo/"))))
+                  (write-text (session-path "demo/a file") "")
+                  (dolist (name '("editor" "terminal" "files" "notes"))
+                    (write-recorder (session-path (uiop:strcat "bin/stand-in-" name))
+                                    (session-path name)))))
+    (await-registry socket "ready")
+    (client-command socket "associate-project" "id-demo")
+    (let* ((root (unslashed (session-path "demo/")))
+           (file (uiop:strcat root "/a file"))
+           (state (first (session-items socket "shared-projects-state"))))
+      (is (equal (list "id-demo" "demo" root root)
+                 (mapcar (lambda (key) (gethash key state))
+                         '("id" "name" "root" "cwd")))
+          "the readers answered otherwise")
+      (is (find "note" (session-items socket "file-actions" file)
+                :key (lambda (item) (gethash "id" item)) :test #'equal))
+      (is (find-if (lambda (item)
+                     (and (equal "open-project-files" (gethash "command" item))
+                          (find "o" (gethash "keys" item) :test #'equal)))
+                   (session-items socket "keymap" "project-mode"))
+          "the project mode has no such key")
+      (client-command socket "act-on-file" root file "note")
+      (client-command socket "open-project-editor")
+      (client-command socket "spawn-terminal")
+      (client-command socket "open-project-files")
+      (loop for (record . words) in `(("notes" ,file)
+                                      ("editor" "--in" ,root)
+                                      ("terminal" ,root)
+                                      ("files" ,root))
+            do (is-eventually (equal (cons root words)
+                                     (recorded-launch (session-path record)))
+                              "the ~A stand-in was not launched so" record)))))

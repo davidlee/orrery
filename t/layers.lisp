@@ -228,7 +228,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     style-float-offset style-float-margin style-float-shadow style-inner-border
     style-outer-border style-container-border style-embed-border style-nested-gap style-strip-centre
     style-strip-centre-fitting style-with style-title-badge style-layout-icons style-icon-size
-    style-pinned pinned-style *layout-icons* *activation-wait*)
+    style-pinned pinned-style *layout-icons* *activation-wait*
+    *project-registry-file* *project-json-export-file* *project-toml-export-file*)
   "The facade's names from below the commands: every one is curated.")
 
 (defun external-symbol-names (package)
@@ -268,6 +269,22 @@ layer exports."
       "ORRERY exports the raw record accessor")
   (is (not (external-in-orrery-p "check-wm-thread"))
       "ORRERY exports the thread guard"))
+
+;;; SL-053: what a config needs to write the promoted project workflow.
+
+(test project-workflow-facade-exports
+  "The facade exports the project workflow's names, but neither the library's
+structure name nor the request the picker commands are built on."
+  (dolist (name '("project-mode" "current-project-id" "current-project"
+                  "current-project-root" "current-working-directory"
+                  "*file-actions*" "default-file-actions" "*project-file-source*"
+                  "*project-registry-file*" "*project-json-export-file*"
+                  "*project-toml-export-file*" "*file-manager*" "*editor*"
+                  "*terminal*" "foot-terminal" "ghostty-terminal" "kitty-terminal"
+                  "open-terminal"))
+    (is (external-in-orrery-p name) "ORRERY does not export ~A" name))
+  (dolist (name '("project" "open-picker"))
+    (is (not (external-in-orrery-p name)) "ORRERY exports ~A" name)))
 
 ;;; DEC-293: every slot SET-STYLE can set has a reader in the facade.
 

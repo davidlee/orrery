@@ -102,8 +102,6 @@
   ("l" "Super+l" "Super+Alt+l" lock-session)
   ("p" "Super+Ctrl+p" toggle-display-power))
 
-;; Not exported yet: a personal config not yet migrated defines a mode of
-;; this name.
 (defkeymap (project-mode :documentation "Work on the context's project, then back to root.")
   ;; Super may still be held from the prefix
   ("e" "Super+e" open-project-editor)
