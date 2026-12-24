@@ -168,10 +168,12 @@ fresh-as-of: 2026-12-24 · design, drafting: all seven sections declared and mat
 - extended: IDE-020 — linger, how long a window had the keyboard
 - corrected by probe: ISS-055, ISS-056, IMP-174
 
+- **ruled 2026-12-24:** a reach step ends when a move into the pins covers its window
+  (DEC-363 and DEC-284, applied to the pins)
+
 ### Learned
 - nothing recorded as memory
 
 ### Open
-- put to the user, no answer yet: a reach step ends when a move into the pins covers its window
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
