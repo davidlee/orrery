@@ -144,6 +144,34 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Test support.** `with-stand-ins`, `launches`, `stand-in-ran` and `stand-in-report` are in `t/fixtures/stand-ins.lisp`; `with-project-world`, `with-picker-world` and `opened-picker` in `t/fixtures/projects.lisp`.
 - The unit suite took 14.3 s before the phase's second part and 14.5 s after, against its 5 s budget.
 
+### PHASE-09, done 2026-12-24 (13237f92, 055589e4)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green: 33216 unit checks, 450 in `orrery/projects-tests`, 0 lint warnings. `integration` green: 231 tests, 1987 checks, 18.5 s of 25. `perturb` passes with a row for `project-mode` (`keymap-project-mode`); the roles, the action list, the file source and the three host paths already had theirs. `check-config` clean against the unmigrated config. The last three ran on 13237f92, before the documents, which change no code.
+- **Key table.** The mode compared with design sec-06, key by key: `e` open-project-editor, `t` spawn-terminal, `f` find-project-file, `Shift+f` open-project-files, `p` visit-project, `Shift+p` edit-projects, `r` reload-project-registry, `a` associate-project, `c` clear-project, `i` inspect-project, `s` setup-project-context. All eleven agree, each also with Super held; one-shot, under Super+a. `Super+Return` still runs `spawn-terminal`; there is no `Super+Alt+p`.
+- **The unmigrated config still wins (by reading).** `project-mode` is not on the facade, so the config's package has a symbol of its own of that name, and its `defkeymap` leaves the shipped mode alone. Its `bind-keys` on the root keymap then rebinds Super+a to its own mode. `orrery keymap project-mode` goes by printed name and finds the keymap registered last, the config's.
+- **The document followed.** A Sonnet agent that had not seen it written followed `docs/projects.md` from an empty directory, with temporary HOME and XDG directories, to a declared project and both exports, by the library alone and with no guess. Every result and field matched, as did its own declarations, the rename advice and the failure messages. The real `~/.cache/orrery` and `~/.config/projects` were not written. Of its fourteen remarks on wording, thirteen were taken up; the decision ids stay, since EX-4 asks for them.
+- **Not tried:** the pickers on a real noctalia, and the documented Nix packages installed on a host. The `project-registry-status` sample in control-socket.md is composed from the source.
+- **For PHASE-10: the names it must export.** The documents already use all eighteen with the `orrery:` prefix. A script found that every other `orrery:` and `orrery.projects:` name in them is exported today.
+
+  | names | home now | the prototype defines it too |
+  |---|---|---|
+  | `project-mode` | internal to `orrery.commands` | yes, a mode |
+  | `current-project-id`, `current-project`, `current-project-root`, `current-working-directory` | internal to `orrery.commands` | yes, all four, functions |
+  | `*file-actions*` | internal to `orrery.commands` | yes, a `defparameter` |
+  | `*project-registry-file*` | exported from `orrery.session` | yes, a `defvar` |
+  | `*project-json-export-file*`, `*project-toml-export-file*` | exported from `orrery.session` | no; its own is `*project-export-file*` |
+  | `*file-manager*`, `*editor*`, `*terminal*`, `foot-terminal`, `ghostty-terminal`, `kitty-terminal`, `open-terminal`, `default-file-actions`, `*project-file-source*` | internal to `orrery.commands` | no |
+
+  - `open-picker` is internal, is not in the documents, and the prototype defines a function of that name. PHASE-10/EX-2 says "request and action settings": read here as `*project-file-source*` and `*file-actions*`. Exporting it would be PHASE-10's choice, and would need a document.
+  - Comments that say a name is held back go with the export: at `project-mode` in `src/commands/keymaps.lisp`, at the readers in `src/commands/projects.lisp`, at the settings in `src/packages.lisp`.
+- **For PHASE-10: documents that depend on the export.** Check that each name is then external, and run the Lisp examples:
+  - `docs/projects.md`: "Loading and reloading", "Projects and contexts", "Applications", "File actions", "The program that lists the files", "What each part needs" (Without Nix, step 2).
+  - `docs/configuration.md`: "Applications and projects". `docs/session.md`: "Projects".
+  - `docs/keys.md`: "project-mode", and the list of mode names under "Binding keys".
+  - `contrib/noctalia/README.md`: "Example", which uses `current-working-directory`, `open-terminal` and `orrery:project-mode`.
+- **Test support.** `press-keys` in `t/projects.lisp`; the config home `stock`, whose init file makes a directory of the test's the whole PATH.
+- The unit suite took 14.0 s to 14.5 s, against its 5 s budget; no more than before the phase.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -199,3 +227,14 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-08: a relative `XDG_STATE_HOME` can make the hidden toggle and the source disagree, since each takes it from its own working directory. The XDG specification says to ignore a relative value; both ends would change together (deferred to audit).
 - PHASE-08: an empty vector as `*project-file-source*` passes `require-argv` and is refused later with a misleading message that names the root as the program (deferred to audit).
 - PHASE-08: VT-3 was written after its code, so its red is a mutation: with the current root in place of the captured one it fails (accepted, orchestrator).
+- PHASE-09: the documents write the names still held back as PHASE-10 will export them, with no caveat; PHASE-10 owns the check (decided, orchestrator).
+- PHASE-09: the unmigrated config's `project-mode` and its Super+a still win; found by reading, not tried in a session (evidence, orchestrator).
+- PHASE-09: the stock session's test sets its own terminal, a stand-in, and its own PATH, since STD-001 bars reading the shipped default; that foot is the default is shown by no test (decided, orchestrator).
+- PHASE-09: an empty record of notifications does not show that noctalia is absent, since `no-file` sends none; the stand-in terminal is told what the session finds instead (decided, worker; accepted).
+- PHASE-09: the two tests of existing behaviour passed at once, so their red is a mutation each: a sticky test mode, and noctalia left on the PATH (accepted, orchestrator).
+- PHASE-09: the example keys in `docs/keys.md` and `contrib/noctalia/README.md` moved off Super+a, now the project mode, to Super+n and Super+y (decided, worker; accepted).
+- PHASE-09: the file picker example in `contrib/noctalia/README.md` is now a commit picker, since orrery ships the file picker (decided, worker; accepted).
+- PHASE-09: `docs/contexts.md` and `docs/architecture.md` changed too, outside the design's targets: a sentence on the `project` attribute, the file map and the library (decided; conformance may list them).
+- PHASE-09: `docs/projects.md` is about 500 lines, which covers what EX-4 lists (accepted, orchestrator).
+- PHASE-09: that the first start on the new code may fail once is not in the documents: it belongs to the user's own launcher, not to `scripts/session` (decided, worker; accepted).
+- PHASE-09: backlog text for the seat: "docs/control-socket.md, 'What isn't reported', says that no event tells of fullscreen, maximised or tier changes, but its own event table lists `window_zoomed` and `tier_changed`. One of the two is wrong." It predates the slice (deferred).
