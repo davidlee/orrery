@@ -162,6 +162,11 @@ are foreign memory and do not survive the save.
   sequencing, ran out of context with no answer; the planner checked load order, callers and
   test names by hand instead, which is not an independent review.
 
+- Workspace `.worktrees/sl-054` made on eedcf299, the state directory copied in. PHASE-01/EN-1
+  met. EN-2 in part: `nix develop -c just gate` there is green (31148 checks);
+  `just integration` is not run yet and is the first step of PHASE-01. From here SL-054's
+  doctrine writes happen in the workspace, with `-p .` where the verb takes it.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · plan written and reviewed; next: PHASE-01 in .worktrees/sl-054
