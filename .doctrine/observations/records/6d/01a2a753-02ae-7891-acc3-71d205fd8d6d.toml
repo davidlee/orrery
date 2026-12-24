@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a753-02ae-7891-acc3-71d205fd8d6d"
+recorded_at = "2026-12-24T09:12:44.974090736Z"
+kind = "friction"
+summary = "Test helpers silently replace each other: all test files share one package"
+detail = "A helper with the same name in two test files replaces the first, and the gate does not catch it. Seen twice in SL-053; link-to is still defined in both t/saver.lisp and t/headless.lisp (STD-003)."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

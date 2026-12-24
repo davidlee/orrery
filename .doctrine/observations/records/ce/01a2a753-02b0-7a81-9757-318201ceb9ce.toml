@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2a753-02b0-7a81-9757-318201ceb9ce"
+recorded_at = "2026-12-24T09:12:44.976821474Z"
+kind = "friction"
+summary = "check-config does not report a config's undefined-function STYLE-WARNINGs"
+detail = "It reports only WARNING lines, so a config that calls an undefined function passes until the call runs. Seen in SL-053 PHASE-10."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
