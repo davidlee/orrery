@@ -1,0 +1,33 @@
+id = 55
+slug = "picker-preview-prototype"
+title = "Command-backed picker previews prototype"
+status = "started"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "contrib/noctalia/picker/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "contrib/noctalia/README.md"
+intent = "scope-relevant"
+
+[[relation]]
+label = "fulfils"
+degree = "partial"
+target = "IMP-226"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.

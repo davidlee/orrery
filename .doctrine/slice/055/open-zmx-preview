@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Trial opener for a Noctalia instance loaded from this prototype workspace.
+set -euo pipefail
+bin=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source_args=("$HOME/.config/orrery/bin/zmx-rows")
+flags='[]'
+if [[ $# == 1 ]]; then
+    source_args+=(--project "$1")
+    flags='[{"key":"ctrl+o","arg":"all","label":"all"}]'
+fi
+source_json=$(printf '%s\n' "${source_args[@]}" | jq -R . | jq -s .)
+request=$(jq -n --argjson source "$source_json" --argjson flags "$flags" --arg preview "$bin/zmx-preview" '
+    {kind:"rows",prompt:"zmx",source:$source,flags:$flags,refresh:2,
+     preview:[$preview],actions:["orrery","--json","zmx-actions"],action:["orrery","go-to-zmx-session"]}')
+exec noctalia msg panel-open orrery/picker:pick-preview "$request"

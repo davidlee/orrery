@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 473
+slug = "picker-preview-prototype-source"
+title = "Prototype selected-row previews as a command-backed source"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-226 needs the zmx picker to show a per-session preview alongside the existing rows list."
+choice = "Prototype a command-backed rows preview in the existing wide picker with tagged-terminal capture and text fallback, refreshing at the list interval."
+alternatives = []
+rationale = "Reuse the current tree and window capture machinery and test the appearance cheaply before promotion."
+consequences = ["Scope is SL-055 prototype only; product contract and promotion await review."]
+decided_by = "User, agreeing to the prototype sketch in chat"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-055"

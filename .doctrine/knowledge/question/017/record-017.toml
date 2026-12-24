@@ -1,0 +1,31 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 17
+slug = "zmx-preview-readability"
+title = "Should attached zmx previews prefer terminal text when the capture is hard to read?"
+record_kind = "question"
+status = "open"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "Should a tagged attached terminal use a screenshot by default, or should the user be able to switch to recent monospace text for readability?"
+why_matters = "In the private 1920x1080 trial the full-width terminal capture scaled to 800 logical pixels and its glyphs were small, while the detached preview was legible at 13 px."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "IMP-226"
