@@ -29,7 +29,7 @@ live session.
 | ISS-056 | a swap press on a folded strip in a float, or on a minimised floating container's bar, grabs the tile beneath. A plain press on the same strip is right | `hit-tile` hits window frames, and the strip belongs to a container |
 | ISS-055 | a second seat's Super+arrow onto a folded strip follows the first seat's history (76 of 240 random setups). See below for one seat | the plan's active window comes from the primary seat; the press rule uses the seat's own history |
 | IMP-172 | stepping the switcher onto a window whose tier was hidden previews nothing; the next step goes on | `step-switch` does not check that a candidate is shown |
-| IMP-174 | `pin` with the pins hidden moves the switch to the next window; with them shown it stays. `toggle-floating` ends the switch either way | `forget-occurrences` drops the window before the tier is shown |
+| IMP-174 | `pin` with the pins hidden moves the switch to the next window; with them shown it stays. `toggle-floating` ends the commanding seat's switch either way | `forget-occurrences` drops the window before the tier is shown |
 | IMP-090 | `focus-next`, `focus-last`, `focus-other-layer` and directional focus leave a pending switch up, so the keyboard does not move; `focus-sibling` ends it | the first four call `take-focus`, the last `end-gesture` first |
 
 Two reports were out of date:
@@ -44,7 +44,8 @@ Bound by: SPEC-006 (input), SPEC-003 (contexts and display), DEC-058 (a pending
 switch is committed by release and discarded by any other exit), DEC-129
 (user-requested focus always sends), DEC-132 (a click discards a pending switch),
 DEC-250 (a direction onto a strip does what a press on it does), DEC-264 (the
-switcher spans the drawn tiers), QUE-009 (no drag under a zoom).
+switcher spans the drawn tiers), DEC-263 and DEC-284 (departures), DEC-328 (ordinary
+focus skips minimised windows), DEC-376 (what a bar press takes), QUE-009 (no drag under a zoom).
 
 ## Scope & Objectives
 
@@ -54,14 +55,16 @@ switcher spans the drawn tiers), QUE-009 (no drag under a zoom).
    a seat with no history in the context takes the context's active window.
 3. **What a press hits** (ISS-050, ISS-056). Closed windows' zooms do not block a
    press, and a container's bar in a float is not see-through.
-4. **One rule for a folded strip** (ISS-055). Super+arrow uses the press rule,
+4. **One rule for a folded strip** (ISS-055). Super+arrow uses the press rule within its
+   layer (DEC-474), skipping minimised windows (DEC-328):
    `subject-window`, with the seat's own history; retire `strip-focus-window` if
    its other caller, in `src/model/selection.lisp`, allows.
 5. **The pending switch** (IMP-090, IMP-172, IMP-174). One stated rule for what
    steps, tier changes and focus commands do to it.
 
 Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
-`src/model/plan.lisp`, `src/model/tree.lisp`, `src/model/neighbour.lisp`,
+`src/wm/wm.lisp` (the fallback, before `arrange`), `src/model/plan.lisp`,
+`src/model/display.lisp` (`plan-without`, `cell-window`), `src/model/tree.lisp`, `src/model/neighbour.lisp`,
 `src/model/selection.lisp`, `src/commands/commands.lisp`,
 `src/commands/tiers.lisp`, and their tests.
 

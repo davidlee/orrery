@@ -50,6 +50,14 @@ intent = "scope-relevant"
 selector = "t/**"
 intent = "scope-relevant"
 
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/display.lisp"
+intent = "scope-relevant"
+
 [[relation]]
 label = "references"
 role = "originates_from"

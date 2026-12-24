@@ -6,6 +6,8 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Sufficiency: what to challenge before drafting (2026-12-24)
 
+**Superseded** by the assessment below and by the decisions; kept as history.
+
 The user has **not** accepted sufficiency. They asked for a fresh agent to assess it
 critically. These are the weak points the outgoing agent knows of; assume there are
 others. "Told" marks what the user was told more firmly than the evidence allows.
@@ -53,7 +55,7 @@ others. "Told" marks what the user was told more firmly than the evidence allows
 ## Sufficiency assessment (2026-12-24, second agent)
 
 Verdict: not sufficient when assessed. The four rulings, inq-6 and inq-7 are since settled;
-the user's acceptance of sufficiency is still to be asked.
+the user accepted sufficiency and the governance list on 2026-12-24.
 Probes `suff*.lisp` and in-memory prototypes `fix*.lisp` are in
 `.doctrine/state/slice/054/probes/` (gitignored); `suite.lisp` runs the unit suite over one.
 
@@ -105,13 +107,15 @@ Not tested: a real river, or a live session.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, inquiring · c2b41c5a
+fresh-as-of: 2026-12-24 · design, inquiry accepted, drafting next · bd4807ff
 
 ### Produced
 - scope and eight reproductions; probes in `.doctrine/state/slice/054/probes/`
 - minted: DEC-463 — focus commands and a pending switch; DEC-470 — presses on a
   floating bar; DEC-472 — fallback window recorded; DEC-474 — arrows and higher layers
-- amended: DEC-250 — its one exception
+- minted: DEC-478 — when a clear is sent; DEC-479 — a switcher step passes over hidden windows
+- amended: DEC-250 — its one exception; DEC-463, DEC-470 — four rulings
+- probes `suff*.lisp`, prototype fixes `fix*.lisp`, beside the reproductions
 - minted: IMP-236 — selecting a layer with only minimised windows (out of scope)
 - extended: IDE-020 — linger, how long a window had the keyboard
 - corrected by probe: ISS-055, ISS-056, IMP-174
@@ -120,5 +124,7 @@ fresh-as-of: 2026-12-24 · design, inquiring · c2b41c5a
 - nothing recorded as memory
 
 ### Open
-- user acceptance of sufficiency; governance to be confirmed again
+- for the design: why the DEC-472 prototype breaks
+  `a-window-maximised-and-pinned-leaves-the-base-unzoomed`; a choice there goes to the user
+- ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
