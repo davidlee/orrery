@@ -132,8 +132,9 @@ when read, never stored."
   (compose-display (display-tiers wm)))
 
 (defun target-tiers (wm)
-  "The display of WM as WM-TIERS composes it, with every strip at rest: what the
-step that works out the strips' offsets reads (ADVANCE-STRIPS)."
+  "The display of WM as WM-TIERS composes it, with every strip and fold at rest: what
+ARRANGE proposes sizes from, and what the step that works out the strips' offsets
+reads (ADVANCE-STRIPS)."
   (compose-display (display-tiers wm :plans #'cell-target-plan)))
 
 (defun owned-windows (wm cell)

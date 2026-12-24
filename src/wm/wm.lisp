@@ -1119,7 +1119,7 @@ writes it."
     (unless (eq moving-p (handoff-value handoff))
       (handoff-put handoff moving-p))))
 
-;;; The folds. A prototype (SL-047): a cell whose accordion folds is drawn from a
+;;; The folds (SL-047). A cell whose accordion folds is drawn from a
 ;;; second evaluation, its frame plan, while the fold moves; at rest, from its
 ;;; target plan.
 

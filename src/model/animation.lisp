@@ -143,6 +143,12 @@ each from where the one before it ends; nil otherwise."
                 (drawn-fold-edges fold) motions)
         (drawn-fold-edges fold))))
 
+(defun same-extent-p (edges others)
+  "True when the concertinas of EDGES and OTHERS fill the same height at the same
+place: their outer edges are equal."
+  (and (= (first edges) (first others))
+       (= (first (last edges)) (first (last others)))))
+
 (defun fold-at (edges motions instant)
   "The drawn fold of target EDGES under MOTIONS at INSTANT: at rest once no edge
 is off its target."
@@ -158,7 +164,9 @@ are the accordion's target at INSTANT and PARAMS its params. Nil when PLACEMENTS
 are no concertina (PLACEMENT-EDGES). A changed target starts a fold from the edges
 FOLD draws now, over :duration along :easing, 220 ms and :expo-in-out by default;
 an unchanged one lets the live motions go on. At rest with nothing before, when
-the child count changed, and at a duration of 0. The second value is true when a
+the child count changed, when the accordion itself moved or was resized
+\(SAME-EXTENT-P), since its neighbours are drawn at their targets and it would lie
+over them, and at a duration of 0. The second value is true when a
 fold was due and its settings are invalid (INVALID-MOTION-PARAMS), which puts it
 at rest too."
   (let ((edges (placement-edges placements))
@@ -166,7 +174,8 @@ at rest too."
     (flet ((after (motions) (fold-at edges motions instant)))
       (cond ((null edges) nil)
             ((or (null fold)
-                 (/= (length edges) (length (drawn-fold-edges fold))))
+                 (/= (length edges) (length (drawn-fold-edges fold)))
+                 (not (same-extent-p edges (drawn-fold-edges fold))))
              (after nil))
             ((equal edges (drawn-fold-edges fold))
              (after (drawn-fold-motions fold)))

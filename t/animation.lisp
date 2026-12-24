@@ -242,9 +242,9 @@ follows BEFORE, the plan its camera starts from; the origin camera for nil."
 ;;; the barred style: strips 15 high, the open child 30. Its edges are (20 50 65 80)
 ;;; with a open, (20 35 65 80) with b and (20 35 50 80) with c.
 
-(defun concertina-placements (active &optional (children '(a b c)))
-  "The accordion's placements of CHILDREN, the open one at ACTIVE."
-  (placements-of 'accordion children :active active
+(defun concertina-placements (active &optional (children '(a b c)) (place *tile*))
+  "The accordion's placements of CHILDREN in the rect PLACE, the open one at ACTIVE."
+  (placements-of 'accordion children :active active :rect place
                                      :params (accordion-params (barred-style))))
 
 (defun fold-params (&key (duration 100) (easing :linear))
@@ -361,6 +361,17 @@ child's (y height kind), KIND that of its bar request."
                            10)))))
   (is (null (drawn-fold-motions (folded 0 2 0 (fold-params :duration 0)))))
   (is (null (fold-after nil (concertina-placements 0 '(a)) (fold-params) 0))))
+
+(test an-accordion-whose-own-place-changes-is-drawn-there-at-once
+  ;; at rest and in mid-fold: its bottom edge dragged up by 10, or all of it moved
+  ;; down by 10. Eased, it would be drawn over its neighbour (SL-047)
+  (dolist (fold (list (fold-after nil (concertina-placements 0) (fold-params) 0)
+                      (folded 0 2 0)))
+    (dolist (place (list (rect 0 20 120 50) (rect 0 30 120 60)))
+      (let ((placements (concertina-placements 0 '(a b c) place)))
+        (is (null (drawn-fold-motions
+                   (fold-after fold placements (fold-params) 50)))
+            "~S" place)))))
 
 (test a-fold-with-invalid-settings-snaps-and-says-so
   (multiple-value-bind (fold invalid-p) (folded 0 2 0 (fold-params :easing :bounce))

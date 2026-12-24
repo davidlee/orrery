@@ -573,8 +573,8 @@ nothing of bars gave a minimised child, shown or not: as high as PARAMS ask
 (defvar *frame-placements* nil
   "Nil, or a function of a container and the placements its rule gave its
 children, in the rule's own space, that answers the placements a frame draws:
-what CALL-WITH-FOLDS binds while a fold moves. A prototype's reach into
-evaluation (SL-047): the fold belongs in the plan inputs.")
+what CALL-WITH-FOLDS binds. A reach into evaluation: the fold belongs in the plan
+inputs (IMP-103).")
 
 (defun rule-placements (container rect active style)
   "The rule of CONTAINER applied to its children in RECT with ACTIVE as the

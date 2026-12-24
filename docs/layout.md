@@ -88,6 +88,18 @@ A client can ask to be minimised, with its own button for one. orrery minimises 
 the context or pad that shows it, and ignores the request when none does. Moved to
 another context, a window is open there.
 
+### Accordions
+
+When another child of an accordion opens, the open one folds up to its strip while the
+new one unfolds. The windows are not resized on the way: each shows as much of itself as
+there is room for. Two params of the accordion say how, `:duration` (220 when unset; 0
+turns the fold off) and `:easing` (`:expo-in-out` when unset). They take the values that
+[a strip's](#scrolling-strips) do, and any other value makes the accordion jump, with a
+warning.
+
+An accordion also jumps when one of its children is a container, when a child is added or
+removed, and when the accordion itself is moved or resized.
+
 ### Scrolling strips
 
 Under `run-h` each child of the root is a column, whether it holds one window
@@ -152,7 +164,7 @@ the root say how:
 | param | values | when unset |
 |---|---|---|
 | `:duration` | milliseconds, 0 or more; 0 turns the slide off | 180 |
-| `:easing` | `:cubic-out`, which slows down towards the end, or `:linear` | `:cubic-out` |
+| `:easing` | `:cubic-out`, which slows down towards the end; `:cubic-in-out` or `:expo-in-out`, which also start slowly; or `:linear` | `:cubic-out` |
 
 ```lisp
 (orrery:call-in-wm

@@ -305,11 +305,11 @@ milliseconds: :duration in PARAMS; DEFAULT when unset. 0 turns the motion off."
 
 (defun run-easing (params &optional (default :cubic-out))
   "How a run's strip slows down as it slides, or an accordion folds: :easing in
-PARAMS, one of +EASINGS+; DEFAULT when unset."
+PARAMS, one of *EASINGS*; DEFAULT when unset."
   (getf params :easing default))
 
 (defun invalid-motion-params (params)
-  "The settings of PARAMS a slide cannot use, as a plist of :duration and
+  "The settings of PARAMS a slide or a fold cannot use, as a plist of :duration and
 :easing; nil when both are valid. A duration is a real number, 0 or more."
   (let ((duration (run-duration params))
         (easing (run-easing params)))
