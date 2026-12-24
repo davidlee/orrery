@@ -12,15 +12,15 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/wm/seat.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/mode.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/drag.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/plan.lisp"
@@ -28,7 +28,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/neighbour.lisp"
@@ -36,11 +36,11 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/selection.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/tiers.lisp"
@@ -48,15 +48,39 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/wm.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/display.lisp"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/membership.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/departures.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drop.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/switch.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "references"

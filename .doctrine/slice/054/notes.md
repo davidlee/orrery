@@ -134,11 +134,28 @@ No design section is declared yet. Drafts: `.doctrine/state/slice/054/draft/sec-
 
 Not tested: a real river; the drafts' code samples are not compiled except `float-edges`.
 
+## Drafting done (2026-12-24, fourth agent)
+
+`design.md` holds seven sections. It replaces the drafts, which it corrects in these points:
+
+- `subject-window` stays in `src/model/neighbour.lisp`; only `strip-focus-window` goes.
+- `toggle-floating` on a pin or a pad's window does change its cell, through
+  `move-window-to-context`, so the departure rule covers it.
+- ADR-006 rolls back a command that fails, not one that is refused.
+- Dropping a removed window's zoom in `plan-without` also reaches the composed display and drops.
+- Every float minimised to its bar shows a strip, for tabbed, accordion, share-h and share-v (probed).
+
+All prototypes loaded together, on a fresh load and not a saved core: 4774 unit tests, ten
+fail, and they are the ten section 7 lists. The eleventh, for `strip-focus-window`, goes with
+its function. A saved core fails some proxy tests by itself: river's interface versions
+are foreign memory and do not survive the save.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, drafting: prototypes complete, no section declared · 70a728ab
+fresh-as-of: 2026-12-24 · design, drafting: all seven sections declared and materialised, not reviewed · 7777a1f4
 
 ### Produced
+- `design.md`; design-target selectors
 - scope and eight reproductions; probes in `.doctrine/state/slice/054/probes/`
 - minted: DEC-463 — focus commands and a pending switch; DEC-470 — presses on a
   floating bar; DEC-472 — fallback window recorded; DEC-474 — arrows and higher layers
@@ -155,6 +172,6 @@ fresh-as-of: 2026-12-24 · design, drafting: prototypes complete, no section dec
 - nothing recorded as memory
 
 ### Open
-- the user has not seen: a reach step ends when a move into the pins covers its window
+- put to the user, no answer yet: a reach step ends when a move into the pins covers its window
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
