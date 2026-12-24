@@ -25,7 +25,8 @@ vendored code, which is not counted."
           (t file))))
 
 (defparameter *own-systems*
-  '("orrery" "orrery/layers" "orrery/tests" "orrery/integration")
+  '("orrery" "orrery/layers" "orrery/tests" "orrery/integration"
+    "orrery/projects" "orrery/projects-tests")
   "The systems loaded, compiled from scratch and counted.")
 
 ;; Build their other dependencies first, outside the count. On a cold fasl
@@ -48,8 +49,12 @@ vendored code, which is not counted."
   ;; Load before compiling from scratch: it is what compiles a test body, and
   ;; it cannot follow, because compiling integration loads orrery/tests on the
   ;; way, which leaves the later load with nothing to do.
+  ;; The library's tests stand apart: integration does not reach them.
   (asdf:load-system "orrery/integration")
-  (asdf:compile-system "orrery/integration" :force *own-systems*))
+  (asdf:load-system "orrery/projects-tests")
+  (asdf:compile-system "orrery/integration" :force *own-systems*)
+  (asdf:compile-system "orrery/projects-tests"
+                       :force '("orrery/projects-tests")))
 
 ;; The layer checker is loaded only after compiling, so this script reads fine
 ;; even though package orrery/layers does not exist when it is read.

@@ -1,0 +1,29 @@
+;;;; The shared project library's packages (SL-053 design § Shared registry,
+;;;; declarations and resolution). It knows nothing of the window manager.
+
+(defpackage #:orrery.projects
+  (:use #:cl)
+  (:export
+   ;; the handle and its snapshots
+   #:make-registry #:*registry* #:registry-snapshot #:registry-generation
+   ;; queries
+   #:list-projects #:active-projects #:find-project
+   #:projects-for-path #:project-for-path
+   #:related-projects #:related-project-ids
+   ;; a project
+   #:project-id #:project-name #:project-description #:project-root
+   #:project-additional-roots #:project-active #:project-colour
+   ;; declarations
+   #:define-project
+   #:declaration-error #:declaration-error-record #:declaration-error-field
+   #:declaration-error-problem #:declaration-error-other-record
+   ;; paths
+   #:native-pathname)
+  (:documentation
+   "Declared projects: their identity, roots and direct relations, held as
+immutable snapshots in a registry handle."))
+
+(defpackage #:orrery.projects.declarations
+  (:use #:cl)
+  (:import-from #:orrery.projects #:define-project)
+  (:documentation "The package a declaration file is read in."))

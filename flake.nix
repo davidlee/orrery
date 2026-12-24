@@ -102,6 +102,7 @@
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)
         luau # luau, luau-compile: the noctalia plugins' tests and lint (SL-042)
+        fd # lists a project's files for the project file picker (SL-053)
         jujutsu
 
         # agents want python

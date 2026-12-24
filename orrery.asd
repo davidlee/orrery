@@ -9,6 +9,7 @@
                "sb-introspect"
                "sb-posix"
                "com.inuoe.jzon"
+               "orrery/projects"
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
@@ -112,6 +113,32 @@
                              (:file "pads" :depends-on ("commands" "tiers"))
                              (:file "keymaps" :depends-on ("commands" "tiers" "minimise")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
+
+(defsystem "orrery/projects"
+  :description "The shared project library: declarations, identity, resolution."
+  :depends-on ("com.inuoe.jzon" "bordeaux-threads")
+  :pathname "projects/"
+  :serial t
+  :components ((:file "packages")
+               (:file "paths")
+               (:file "project")
+               (:file "registry")
+               (:file "declarations"))
+  :in-order-to ((test-op (test-op "orrery/projects-tests"))))
+
+(defsystem "orrery/projects-tests"
+  :description "The project library's tests, in an image without Orrery."
+  :depends-on ("orrery/projects" "fiveam")
+  :pathname "projects/t/"
+  :serial t
+  :components ((:file "packages")
+               (:file "fixtures")
+               (:file "system")
+               (:file "declarations")
+               (:file "paths")
+               (:file "relations")
+               (:file "snapshots"))
+  :perform (test-op (o c) (symbol-call :orrery.projects/tests :run-tests)))
 
 (defsystem "orrery/layers"
   :description "The layer check: upward package references and qualified names."

@@ -1,0 +1,51 @@
+;;;; Paths as literal text: lexical normalisation, containment and the native
+;;;; pathname for the filesystem. Nothing here probes the disk.
+
+(in-package #:orrery.projects)
+
+(defun literal-text (path)
+  "The text PATH, a string or pathname, stands for; NIL when it has none."
+  (typecase path
+    (string path)
+    (pathname (ignore-errors (uiop:native-namestring path)))))
+
+(defun home-relative (text)
+  "TEXT made absolute: ~ and relative paths are taken from the home directory."
+  (flet ((below-home (rest)
+           (format nil "~A/~A"
+                   (uiop:native-namestring (user-homedir-pathname)) rest)))
+    (cond ((uiop:string-prefix-p "/" text) text)
+          ((or (string= text "~") (uiop:string-prefix-p "~/" text))
+           (below-home (subseq text 1)))
+          (t (below-home text)))))
+
+(defun collapse-segments (segments)
+  "SEGMENTS without empty ones and dots, each .. removing the one before it."
+  (let ((kept '()))
+    (dolist (segment segments (reverse kept))
+      (cond ((member segment '("" ".") :test #'string=))
+            ((string= segment "..") (pop kept))
+            (t (push segment kept))))))
+
+(defun normalise-path (path)
+  "PATH as absolute literal text with no dot segments, repeated or trailing
+separators; NIL when PATH is empty, holds NUL or has no literal text."
+  (let ((text (literal-text path)))
+    (when (and text (plusp (length text)) (not (find (code-char 0) text)))
+      (format nil "/~{~A~^/~}"
+              (collapse-segments
+               (uiop:split-string (home-relative text) :separator "/"))))))
+
+(defun contains-p (root path)
+  "True when PATH, normalised, is ROOT or lies below it."
+  (or (string= root path)
+      (uiop:string-prefix-p (if (string= root "/") root (uiop:strcat root "/"))
+                            path)))
+
+(defun native-pathname (text &key directory)
+  "The pathname of the literal path TEXT, pattern characters and all; with
+DIRECTORY, the pathname of the directory there."
+  (uiop:parse-native-namestring
+   (if (and directory (not (uiop:string-suffix-p text "/")))
+       (uiop:strcat text "/")
+       text)))

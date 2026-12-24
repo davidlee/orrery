@@ -16,9 +16,11 @@ sbcl := "sbcl --noinform --non-interactive --eval '(require :asdf)'"
 # No nix: the suites run in jails without one.
 suite-env := "XDG_DATA_HOME=/var/empty ORRERY_RUN=$(command -v orrery-run) SHELL=$(command -v sh)"
 
-# Unit tests: no compositor needed.
+# Unit tests: no compositor needed. The project library's run in a process of
+# their own, so that they show it works without Orrery.
 test:
     {{sbcl}} --eval '(asdf:test-system "orrery")'
+    {{sbcl}} --eval '(asdf:test-system "orrery/projects")'
 
 # Drive orrery against a headless river with real foot windows, the tests split
 # over processes (*suite-workers*, t/run-suite.lisp).
