@@ -80,6 +80,11 @@ Each is a realisation of the design, not a change to it.
 - The prototypes build on each other: `fix041c` replaces `fix041b`, and
   `fix-rv305` and `fix-rv305-f3b` replace parts of the drafts. Read the last
   definition of a function, not the first.
+- Three new calls go to a function defined in a later file: `manage`
+  (`src/wm/wm.lisp`) to `remember-fallbacks`, `remember-fallbacks`
+  (`src/wm/seat.lisp`) to `wm-tiers`, and `layout-window` (`src/model/display.lisp`)
+  to `drawn-floats`. The prototypes, loaded last, cannot show a warning there. Where
+  the lint reports one, use the file's existing `declaim` form (POL-001).
 - A test of the fallback needs a `manage` before the change. Without a plan
   there is no drawn order.
 - The spec changes (SPEC-003, SPEC-006, REQ-050) wait for reconcile, as the

@@ -150,9 +150,21 @@ fail, and they are the ten section 7 lists. The eleventh, for `strip-focus-windo
 its function. A saved core fails some proxy tests by itself: river's interface versions
 are foreign memory and do not survive the save.
 
+## Planning (2026-12-24, fifth agent)
+
+- Each prototype group run alone over the unit suite, fresh load, 4774 tests: sent focus 3
+  failures, fallback 2, press 0, arrow 0, gesture 7. Together the design's twelve, no overlap.
+  The groups: `fix041b`+`fix041c`; `draft051` with RV-305 F-3 and `fix-rv305-f3b`; `fix050a`,
+  `draft470`, `draft470-float-edges` with F-2; `draft055`, `draft055-neighbour`; `draft172`,
+  `draft463`, `draft363-membership` with F-5.
+- Plan review, kept off a review ledger as every finding was minor. A pi reader checked the
+  plan against the design: four minor points on proof and wording, all taken. A second, on
+  sequencing, ran out of context with no answer; the planner checked load order, callers and
+  test names by hand instead, which is not an independent review.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design locked (revision 44); next: plan · 64db268b
+fresh-as-of: 2026-12-24 · plan written and reviewed; next: PHASE-01 in .worktrees/sl-054
 
 ### Produced
 - `design.md`; design-target selectors
@@ -188,7 +200,7 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- plan: not started. SL-053 (shared projects) is under way in the jj workspace
+- execution: not started; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
   `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
   `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
