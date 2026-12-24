@@ -102,3 +102,18 @@ flag on Ctrl+O, and the `zmx-actions` action list. What remains is
 config-side, so the item stays started. Finding a session's window still
 shells to `orrery --json windows` (ISS-074). Shipping the picker with orrery,
 if wanted, is a promotion.
+
+## Config trial: mark an existing window
+
+The rows source adds ▣ beside the project when Orrery has an open window
+for the session. The state glyph stays at the left. Listings fetch all
+window associations with one query per refresh. The query shares the
+preview's explicit `zmx` tag and exact Ghostty title fallback. The mark uses
+window existence even when the compositor cannot capture it. The config
+still reaches `orrery.wm:attachable-windows` and `orrery.wm:window-attributes`
+outside the facade.
+
+A private River fixture verified an untagged title match, an array on an
+explicit tag overriding the title, and a detached session. The Noctalia
+screenshot is in SL-055's state directory. Staged config compatibility
+passed.
