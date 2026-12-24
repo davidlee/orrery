@@ -44,6 +44,7 @@ pages=${1-}
 # / is left empty, so that $root/ is the prefix of every path below it.
 while [ "${root%/}" != "$root" ]; do root=${root%/}; done
 
+# FIND-PROJECT-FILE reads this file (hidden-files-last-on-p, src/commands/file-actions.lisp).
 state=${XDG_STATE_HOME:-$HOME/.local/state}/orrery/project-files-hidden
 mkdir -p "${state%/*}"
 if [ -n "$hidden" ]; then

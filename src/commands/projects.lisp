@@ -143,20 +143,31 @@ and whether it is inactive or unknown."
 ;;; Picker requests (contrib/noctalia/README.md § The picker's request): argvs
 ;;; and JSON, so no shell reads a project ID or a context's name
 
+(defun resolved-program (program)
+  "The path the picker is to run PROGRAM by, or NIL and why there is none. A name
+is looked up on PATH; with a slash it is a path, which must be absolute."
+  (cond ((not (find #\/ program))
+         (let ((path (program-on-path program)))
+           (values path (unless path "is not on PATH"))))
+        ((not (uiop:string-prefix-p "/" program))
+         (values nil "is not an absolute path"))
+        (t (let ((problem (program-problem program "/")))
+             (values (unless problem program) problem)))))
+
 (defun resolved-argvs (argvs)
-  "Each of ARGVS with its program, the first word, made the path PATH finds for
-it, so that the picker, whose PATH may be another, runs the same; NIL, after a
-refusal, when PATH has not one of them."
+  "Each of ARGVS with its program, the first word, made the path RESOLVED-PROGRAM
+gives it, so that the picker, whose PATH may be another, runs the same; NIL, after
+a refusal, when one of them has none."
   (loop for (program . arguments) in argvs
-        for path = (program-on-path program)
-        unless path
-          do (return (refuse "orrery: the picker needs ~A, which is not on PATH." program))
-        collect (cons path arguments)))
+        collect (multiple-value-bind (path why) (resolved-program program)
+                  (unless path
+                    (return (refuse "orrery: the picker needs ~A, which ~A." program why)))
+                  (cons path arguments))))
 
 (defun open-picker (kind prompt source action &key actions flags paged)
   "Open orrery/picker on a request of KIND, \"rows\" or \"context\", under PROMPT:
 SOURCE, ACTION and ACTIONS are argvs, FLAGS a list of JSON-OBJECTs and PAGED a
-boolean. Refused, with nothing done, when a program is not on PATH; else any mode
+boolean. Refused, with nothing done, when a program cannot be found; else any mode
 is left first, so that the picker gets the keys."
   (when-let ((argvs (resolved-argvs
                      (list* '("noctalia") source action (and actions (list actions))))))

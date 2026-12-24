@@ -566,7 +566,7 @@ mailbox and gate locks."))
    #:post-to-manage
    #:spawn-environment #:main
    ;; for the commands layer only, off the facade
-   #:program-on-path #:directory-text-p #:checked-argv
+   #:program-on-path #:program-problem #:directory-text-p #:checked-argv
    #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
@@ -691,6 +691,8 @@ mailbox and gate locks."))
    #:inspect-project #:associate-project #:associate-project-to #:clear-project
    #:setup-project-context #:create-project-context #:visit-project-context
    #:visit-project
+   ;; the file picker
+   #:find-project-file #:file-actions #:act-on-file
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
    #:pin #:unpin #:pin-window

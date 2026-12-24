@@ -49,7 +49,8 @@ list of its arguments."
 
 ;;; A PATH of recording stand-ins, and what a command launches.
 
-(defparameter *stand-ins* '("foot" "ghostty" "kitty" "xdg-open" "vi" "ed" "fm" "term"))
+(defparameter *stand-ins*
+  '("foot" "ghostty" "kitty" "xdg-open" "wl-copy" "vi" "ed" "fm" "term"))
 
 (defun call-with-stand-ins (function)
   "Call FUNCTION with a fresh directory whose bin/ is the whole PATH: a recorder
@@ -93,9 +94,14 @@ NIL and ARGV without its env words; (:ERROR TEXT) for an error that escapes."
           collect (list :error value)))
 
 (defun stand-in-ran (root thunk)
-  "Call THUNK, which answers a launched process, and wait for it to end: (NAME
-DIRECTORY . ARGUMENTS) of the stand-in under ROOT that ran."
+  "Call THUNK, which answers a launched process, and wait for it to end: the
+STAND-IN-REPORT of ROOT."
   (uiop:wait-process (funcall thunk))
+  (stand-in-report root))
+
+(defun stand-in-report (root)
+  "(NAME DIRECTORY . ARGUMENTS) of the stand-in under ROOT that ran, and forget
+that it did."
   (loop for name in *stand-ins*
         for record = (stand-in-record root name)
         when (probe-file record)

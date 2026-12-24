@@ -115,6 +115,8 @@
                              (:file "pads" :depends-on ("commands" "tiers"))
                              (:file "projects" :depends-on ("commands" "queries"))
                              (:file "applications" :depends-on ("commands" "projects"))
+                             (:file "file-actions"
+                              :depends-on ("commands" "queries" "projects" "applications"))
                              (:file "keymaps"
                               :depends-on ("commands" "tiers" "minimise" "applications")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
@@ -292,6 +294,7 @@
                (:file "spawn")
                (:file "project-files")
                (:file "applications")
+               (:file "file-actions")
                (:file "slynk")
                (:file "generator")
                (:file "proxies"))

@@ -220,3 +220,69 @@ holds windows for, and that the claim made through open-terminal is met."
                             (in-wm (mapcar #'window-app-id
                                            (windows-with-attribute "role" "terminal"))))
                      "foot's window never carried the claim's attribute"))))
+
+;;; The file picker (SL-053 PHASE-08, VT-3)
+
+(defun session-panel-request ()
+  "The request of the panel a launched session has had noctalia open, or NIL."
+  (let ((call (find "panel-open" (session-noctalia-calls) :key #'second :test #'equal)))
+    (and call (com.inuoe.jzon:parse (fourth call)))))
+
+(defun run-argv (argv &rest environment)
+  "What ARGV, the words of a request, prints when it is run as the picker would,
+with ENVIRONMENT, an alist as RUN-BOUNDED takes; it must succeed."
+  (multiple-value-bind (code output errors)
+      (run-bounded (first argv) (rest argv) :environment environment)
+    (is (eql 0 code) "~{~A~^ ~} exited ~A: ~A" argv code errors)
+    output))
+
+(test the-file-picker-acts-on-the-root-it-was-opened-on
+  "Only a session shows the request's programs, found on its PATH, run by another
+process: the source lists the root, and the action, act-on-file run after a switch
+to another project's context, reaches the file there. The clipboard is a
+stand-in's."
+  (with-fixture-session
+      ("records-pid" marker socket pid display-name status-file
+       :prepare (lambda ()
+                  (declare-in-session
+                   (format nil "(define-project \"id-demo\" :name \"demo\" :root ~S)
+(define-project \"id-other\" :name \"other\" :root ~S)"
+                           (uiop:native-namestring (session-path "demo/"))
+                           (uiop:native-namestring (session-path "other/"))))
+                  (write-text (session-path "demo/sub/a file") "")
+                  (ensure-directories-exist (session-path "other/"))
+                  (dolist (name '("orrery" "orrery-project-files"))
+                    (link-to (asdf:system-relative-pathname
+                              "orrery" (uiop:strcat "bin/" name))
+                             (session-path (uiop:strcat "bin/" name))))
+                  (write-recorder (session-path "bin/wl-copy") (session-path "copied"))))
+    (await-registry socket "ready")
+    (client-command socket "associate-project" "id-demo")
+    (client-command socket "find-project-file")
+    (is-eventually (session-panel-request) "no panel was opened")
+    (client-command socket "setup-project-context" "id-other")
+    (is-true (getf (held-by socket "other") :current))
+    (let ((request (session-panel-request)))
+      (when request
+        (flet ((words (name &rest more)
+                 (append (coerce (gethash name request) 'list) more))
+               (as-picker (argv)
+                 (run-argv argv
+                           (cons "ORRERY_SOCKET" socket)
+                           (cons "ORRERY_TIMEOUT" "10")
+                           (cons "HOME" (unslashed (session-path "home/")))
+                           (cons "XDG_CONFIG_HOME" (unslashed (session-path "config/")))
+                           (cons "XDG_STATE_HOME" (unslashed (session-path "state/"))))))
+          (let* ((root (unslashed (session-path "demo/")))
+                 (rows (com.inuoe.jzon:parse (as-picker (words "source"))))
+                 (file (gethash "id" (aref rows 0))))
+            (is (equal (uiop:strcat root "/sub/a file") file))
+            (is (search "\"copy-absolute\"" (as-picker (words "actions" file))))
+            (as-picker (words "action" file "copy-absolute"))
+            (is-eventually
+             (equal (list root "--" file)
+                    (let ((record (and (probe-file (session-path "copied"))
+                                       (recorded-words (session-path "copied")))))
+                      ;; less the display and the activation token
+                      (and (nthcdr 4 record) (cons (first record) (nthcdr 3 record)))))
+             "wl-copy was not given the file in the root")))))))
