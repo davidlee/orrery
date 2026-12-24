@@ -5,10 +5,10 @@ id = 228
 slug = "spawn-tags-its-window"
 title = "spawn tags the window it starts: a claim marks the spawned window's attributes, and commands target a window by attribute"
 kind = "improvement"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-24"
 tags = ["area:control", "area:process", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

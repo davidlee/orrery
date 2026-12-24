@@ -343,7 +343,7 @@ Also caught (the worker's run): the activation not recorded (test 1);
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · audit concluded (RV-301) · 35a52f50; next: reconcile
+fresh-as-of: 2026-12-25 · closed (RV-301, REV-060)
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
@@ -359,7 +359,9 @@ fresh-as-of: 2026-12-24 · audit concluded (RV-301) · 35a52f50; next: reconcile
 - minted: IMP-232 — early activations reach the WM (fork queueing + orrery bind-at-adoption)
 - minted: RV-299 — plan review, sequencing (orrery.87, Codex), 13 verified, concluded
 - minted: RV-300 — plan review, commitments (Sonnet), 11 verified, concluded
-- minted: RV-301 — audit, F-1..F-8, with the Reconciliation Brief
+- minted: RV-301 — audit, F-1..F-8, with the Reconciliation Brief and Outcome
+- minted: REV-060 — reconcile: SPEC-001, SPEC-003, SPEC-004, REQ-052, REQ-020, PRD-002
+- amended at reconcile: DEC-287, DEC-178, DEC-100, DEC-336, IMP-084, SPEC-005
 - design.md sec-01..sec-07 materialised; design-target selectors recorded
 - IMP-078 — body notes it is unblocked by DEC-452; linked related SL-052
 - research: `research/research.md` (gitignored) — governance, code map, river timing
@@ -372,11 +374,9 @@ fresh-as-of: 2026-12-24 · audit concluded (RV-301) · 35a52f50; next: reconcile
 - mem.fact.emacs.activation-token-needs-visible-raise — emacsclient --eval does not send the token by itself
 
 ### Open
-- RV-301 — its Reconciliation Brief is the work list for reconcile
 - IMP-235 — tagged Emacs frames outlive their purpose (user, at acceptance)
 - river fork: activation-3 (27cfd29) on axis-bindings-4, pinned by a3db884e; handback in `handback.md`
 - upstream river bugs (handback, 4) — user's call; river bans LLM-written reports
 - ISS-076 — lost axis-binding stop leaves partial scroll progress
-- DEC-287, DEC-178, REQ-020, DEC-100, IMP-084, DEC-336 — to amend at reconcile
 - plan-time items settled (plan.md, Plan-time findings): in-process Lisp client for river test 1; foot probe (EVD-004); SL-051 landed first, so rows per phase and the rollback test in PHASE-07; suites green on activation-3
 - IMP-232 — early activations; fork half waits on the user's fork posture, and carries the comment wording for the next re-pin

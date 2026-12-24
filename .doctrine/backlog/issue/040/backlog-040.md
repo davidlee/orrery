@@ -48,3 +48,11 @@ SL-054 used a variable in `t/fixtures/plans.lisp` above its definition. The gate
 green through the slice: `just test` runs first and warms the cache. `just lint` reported it
 only on the first run after an edit, and passed on the next. With an empty
 `XDG_CACHE_HOME`, lint now reports the `context.lisp` warning above and nothing else.
+
+## Seen again, 2026-12-25 (SL-052 close)
+
+A cold gate prints the `context-cell` style warning once, still under "lint: 0 warnings".
+SBCL reports it while compiling `src/wm/context.lisp` and does not name the call. By
+reading, not tested, it is `#'context-cell` in `image-objects` (`src/wm/scope.lisp:67`,
+SL-051 PHASE-03): `scope` compiles before `context`, and has no `notinline` declaration,
+unlike the call in `src/wm/wm.lisp:1031`. The same declaration there should clear it.
