@@ -104,16 +104,25 @@ function M.merge(decoded, defaults, flagChords)
     preview = pick(decoded.preview, base.preview),
     refresh = decoded.refresh,
     paged = decoded.paged,
+    querySource = decoded.querySource,
+    alternate = decoded.alternate,
   }
   for _, field in {"source", "action"} do
     if not isCommand(merged[field]) then
       return refuse(field .. " is not a command")
     end
   end
-  for _, field in {"delete", "actions"} do
+  for _, field in {"delete", "actions", "alternate"} do
     if merged[field] ~= nil and not isCommand(merged[field]) then
       return refuse(field .. " is not a command")
     end
+  end
+  if merged.querySource ~= nil and (kind ~= "rows" or type(merged.querySource) ~= "boolean"
+      or merged.paged or merged.refresh or merged.actions or merged.delete or decoded.flags) then
+    return refuse("querySource requires simple rows")
+  end
+  if merged.alternate and (kind ~= "rows" or merged.actions) then
+    return refuse("alternate requires a direct rows action")
   end
   if decoded.flags ~= nil then
     merged.flags = mergeFlags(decoded.flags, flagChords or {})

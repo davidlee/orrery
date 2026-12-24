@@ -52,12 +52,15 @@ local function fetchRows(s)
       table.insert(argv, flag.arg)
     end
   end
+  if s.request.querySource then
+    table.insert(argv, s.query)
+  end
   return fetchEffect(s, "rows", argv)
 end
 
-local function runAction(s, ...)
+local function runAction(s, command, ...)
   s.mode = "finished"
-  return { { type = "run", argv = argvOf(s.request.action, ...) }, { type = "close" } }
+  return { { type = "run", argv = argvOf(command, ...) }, { type = "close" } }
 end
 
 -- Leaves busy or deleting for the list: LEADING effects, then the query seeded back.
@@ -123,7 +126,13 @@ local listKeys = {
     if s.request.actions then
       return lookUpFirstAction(s, item)
     end
-    return runAction(s, item.id)
+    return runAction(s, s.request.action, item.id)
+  end,
+  ["shift+enter"] = function(s, item)
+    if not s.request.alternate then
+      return {}
+    end
+    return runAction(s, s.request.alternate, item.id)
   end,
   tab = function(s, item)
     return s.request.actions and openActions(s, item) or {}
@@ -147,7 +156,7 @@ end
 
 local function actionsKey(s, ev)
   if ev.chord == "enter" and active(ev.item) then
-    return runAction(s, s.row.id, ev.item.id)
+    return runAction(s, s.request.action, s.row.id, ev.item.id)
   elseif ev.chord == "tab" or ev.chord == "shift+tab" then
     return backToList(s)
   end
@@ -172,7 +181,7 @@ local replies = {
   default = function(s, ev)
     local first = ev.items and ev.items[1]
     if active(first) then
-      return runAction(s, s.row.id, first.id)
+      return runAction(s, s.request.action, s.row.id, first.id)
     end
     local text = ev.problem
     if ev.items then
@@ -207,6 +216,10 @@ end
 
 local function onQuery(s, ev)
   if s.mode == "list" then
+    if s.request.querySource and s.query ~= ev.text then
+      s.query, s.rows, s.problem = ev.text, nil, nil
+      return { fetchRows(s) }
+    end
     s.query = ev.text
   elseif s.mode == "actions" then
     s.actionsQuery = ev.text
@@ -283,6 +296,9 @@ end
 
 local function listHint(s)
   local parts = { "Enter pick" }
+  if s.request.alternate then
+    table.insert(parts, "Shift+Enter new window")
+  end
   if s.request.actions then
     table.insert(parts, "Tab actions")
   end

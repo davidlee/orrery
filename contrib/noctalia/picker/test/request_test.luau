@@ -289,4 +289,16 @@ check.test("visit-project-context-is-given-a-typed-digit-name-as-it-stands", fun
   check.eq(Destinations.designator({id = "abc", name = "3"}), "@abc", "a chosen row")
 end)
 
+check.test("query rows pass the alternate command through only on compatible requests", function()
+  local spec = { kind = "rows", source = { "search" }, action = { "visit" },
+    querySource = true, alternate = { "new" } }
+  local merged = request.merge(spec, defaults, FLAG_CHORDS)
+  check.eq(merged.querySource, true, "source gets query")
+  check.eq(merged.alternate, { "new" }, "alternate command")
+  spec.paged = true
+  check.eq(request.merge(spec, defaults, FLAG_CHORDS), nil, "no page directory mixed into query")
+  spec.paged, spec.alternate = nil, "bad"
+  check.eq(request.merge(spec, defaults, FLAG_CHORDS), nil, "argv required")
+end)
+
 check.done("request_test")

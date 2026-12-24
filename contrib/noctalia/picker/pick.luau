@@ -441,7 +441,7 @@ end
 -- BASE ranked by the query, the best MAX_ROWS first, and how many match; all of
 -- it while there is no query.
 local function ranked(base)
-  if query == "" then
+  if query == "" or (flow and request.querySource) then
     return base, #base
   end
   return Rank.top(base, query, kind().text, noctalia.fuzzyScore, MAX_ROWS)
@@ -1021,7 +1021,17 @@ runEffect = function(effect)
     local function take(value, err)
       onReply(effect, value, err)
     end
-    if request.paged and effect.slot == "rows" then
+    if request.querySource and effect.slot == "rows" and query ~= "" then
+      local open = opens
+      local function search()
+        if open == opens and flow and flow.expect.rows == effect.ticket then
+          fetch(effect.argv, take)
+        end
+      end
+      if not noctalia.runAsync({ "sleep", SETTLE_S }, search) then
+        search()
+      end
+    elseif request.paged and effect.slot == "rows" then
       local open = opens
       pagedPending = {
         argv = effect.argv, before = flow.rows, take = take,

@@ -134,6 +134,8 @@ is an array of strings.
 |---|---|
 | `prompt` | the header; default "Pick" |
 | `source` | prints a JSON array of rows. Run with the `arg` of every flag that is on appended |
+| `querySource` | Set true on simple rows to append the query as one argument (empty on open). The source filters and orders results. Incompatible with flags, refresh, paging, deletion and action menus. |
+| `alternate` | Optional new-window command on direct rows. Shift+Enter appends the selected id. |
 | `paged` | optional boolean, default false. List a large source via page files (see below) |
 | `action` | run with the row's id appended, and the action's id after it when `actions` is set |
 | `actions` | optional. Run with the row's id appended; prints rows, one per action (`id` the action's id, `title` its label) |
