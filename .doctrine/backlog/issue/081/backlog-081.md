@@ -102,3 +102,26 @@ CLI, or a new small package).
   main repository, or require `additional_roots`?
 - A session or launch that started before the project was declared: keep
   its old project until it ends?
+
+## Ruling: how other programs call the resolver (user, 2026-12-25)
+
+- **Ruling (user).** A command: path in, project out. It becomes a standalone
+  binary only if start time is prohibitive.
+- **Measured** (this machine, 2026-12-25, a throwaway probe that loads
+  `orrery/projects`, parses the real `projects.json` and matches the longest
+  root; not the resolver itself):
+
+  | form | wall time | size |
+  |---|---|---|
+  | `sbcl` loading the system through ASDF, compiled files cached | 0.29 s, 0.38 s (two runs) | none |
+  | saved executable (`save-lisp-and-die`, uncompressed) | 0.01 s (three runs) | 193 MB on disk, 69 MB resident |
+
+- **Reading (agent).** 0.3 s once per session or harness start is not
+  prohibitive, so by the ruling no binary is built. The first run after a
+  source change also compiles; not measured.
+- **Open: installation.** The loaded form needs `sbcl` and an ASDF source
+  registry that finds `orrery/projects` and jzon. Inside `nix develop` it has
+  them; a zmux session started elsewhere does not. The installed `orrery`
+  client is a shell script wrapped by the flake (`orreryRun`), and the flake
+  can wrap the resolver the same way. This is a packaging question, separate
+  from start time.
