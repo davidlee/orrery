@@ -35,7 +35,7 @@ flowchart TD
   p1["press-site (new): what a press hits"] -.-> drain
   p2["neighbour-on: arrow onto a strip"] -.-> drain
   p3["pending gesture: end, step, move"] -.-> drain
-  settle -. "keyboard-window, read by the next send-focus" .-> send
+  settle -. "keyboard-window and a held request, read by the next send-focus" .-> send
 ```
 
 The solid path is the order within a sequence. The fallback comes before
@@ -67,15 +67,30 @@ equals. `send-focus` then has three cases:
 ```lisp
 (cond ((eq focus sent))                                 ; river has it already
       ((and (null focus) (eq sent :forgotten)
-            (null (seat-keyboard-window seat)))
+            (not (keyboard-on-window-p seat)))
        (setf (seat-sent-focus seat) nil))               ; nothing to clear
       (t …))                                            ; send, as today
 ```
 
 The middle case protects a launcher. After an unlock over an empty context, a
-`clear_focus` would make river take the keyboard from a launcher that has it.
-`keyboard-window` is what orrery believes river's keyboard is on, so with none
-there, there is nothing to clear.
+`clear_focus` would make river take the keyboard from a launcher that has it. So
+nothing is sent when there is nothing to clear:
+
+```lisp
+(defun keyboard-on-window-p (seat)
+  "True when a window has SEAT's keyboard, or river holds a request that gives it
+to one."
+  (or (seat-keyboard-window seat)
+      (window-p (seat-requested-focus seat))))
+```
+
+`keyboard-window` is what orrery believes river's keyboard is on. It is not enough
+alone. Under a lock river holds a focus request and applies it at the unlock, and
+`requested-focus` keeps that request until then. Take a window sent under a lock and
+an exclusive layer surface that closes before the unlock. No window has the keyboard,
+but the held request is about to give it to one. A switch to an empty context in the
+unlock's sequence must send the clear, which replaces the request. A launcher loses
+nothing by it: the held request would have taken the keyboard from it anyway.
 
 `:restored`, set after a restart, stays a separate value. A new process does not
 know which window river's keyboard is on, so it must always send.
@@ -90,7 +105,8 @@ know which window river's keyboard is on, so it must always send.
 - A send that fails leaves `sent-focus` as it was, so it is tried again.
 
 **Known cost.** SPEC-006 says `keyboard-window` decides nothing about what is
-sent. That stops being true, and SPEC-006 is revised at reconcile.
+sent. That stops being true, of it and of `requested-focus`, and SPEC-006 is
+revised at reconcile.
 
 <!-- doctrine:section sec-3 -->
 ## A fallback keyboard window
@@ -114,7 +130,8 @@ gone and presses have acted; `arrange` comes after it:
 ```
 
 Both helpers exist. `cell-window` answers the window the cell's layout shows,
-tiles first, and never a minimised one. `remember-window` adds it **last** in the
+tiles first, and never a minimised one. Among floats its rule changes (below).
+`remember-window` adds the window **last** in the
 seat's history. Nothing else changes: with the window in the history,
 `keyboard-focus`, the switcher and the selection commands all find it.
 
@@ -131,6 +148,18 @@ make it depend on whether it does:
 
 The cost is accepted. When the older window was minimised, not hidden, the
 switcher later offers it before the fallback window.
+
+**The topmost float.** With no open tile the fallback is a float. `layout-window`,
+which `cell-window` asks, promises the topmost, but answers the last in stored
+order. Floats are drawn by how recently the first seat used them, so a second seat
+could type into a float hidden beneath another. `layout-window` now takes the
+topmost float *as the plan draws it* (`drawn-floats`), and in a group the window
+the group shows (`active-leaf`). Without a plan, or when the plan shows none of
+the windows, the last in stored order is still the answer.
+
+`focus-other-layer` and `toggle-pinned-focus` ask the same rule for a layer the
+seat remembers nothing in, so they change too, to what their descriptions already
+say.
 
 **Why a step of `manage`, not a rule in `keyboard-focus`.** `keyboard-focus` is
 read many times in a sequence and must stay a pure read. A fallback computed
@@ -190,14 +219,24 @@ reader over it, beside it in `src/model/drop.lisp`:
 (defun press-site (plan point)
   "(values window strip): the window a press at POINT acts on in PLAN, and the
 folded container whose strip in a float is there, or NIL. …"
-  (multiple-value-bind (window placed item) (drop-site plan point)
+  (multiple-value-bind (caption placed item) (drop-site plan point)
     (if (and placed
              (eq :strip (bar-kind (placed-bar-bar placed)))
              (container-p item)
              (eq :floating (plan-layer plan item)))
-        (values window item)
+        (let ((float (child-item (holding-entry (plan-floating plan) item))))
+          (values (find-if (lambda (window) (plan-placement plan window))
+                           (cons caption (append (item-windows item)
+                                                 (item-windows float))))
+                  item))
         (hit-tile plan point))))
 ```
+
+The window is the strip's caption window when the plan still holds it. A press reads
+the plan less its closed windows, but the caption is chosen from the container, which
+keeps a window that closed earlier in the sequence. A drag that starts on such a window
+ends at once. So the next choice is an open window of the group, then one of the float.
+One always exists, since a float with no window left is not in the plan.
 
 Everything but a container's strip in a float is still `hit-tile`'s answer. In
 particular a swap press on a tab keeps carrying the window shown, and a strip
@@ -236,9 +275,12 @@ window's own rect cannot serve, since windows in a folded group have no height.
 
 - The test for "minimised" asks about the float, not the pressed window. A
   minimised group's strip nested in an open float still resizes the float.
-- The press focuses the window the strip is captioned with, as a plain hold does
-  (`grab-bar`). That can open the group; the drag goes on, since it moves only
+- The press focuses the window `press-site` answers, normally the one the strip is
+  captioned with, as a plain hold does (`grab-bar`). That can open the group; the drag goes on, since it moves only
   the box. A minimised window is refused the focus and the drag still starts.
+- When every window of the group closed in the same sequence, a resize goes on. A
+  swap ends if the float's container goes with the group, since the item it carries
+  is gone.
 - The strip is found per float, topmost first, so a strip under another float is
   not hit.
 
@@ -307,8 +349,10 @@ so the keyboard does not move.
 focus. With tiles a b c d, the focus on a and b previewed, `focus-next` goes to b.
 A command that then finds no target has still ended the gesture.
 
-`end-gesture` cannot do this. Selection-mode is a gesture too, and it stays up
-through these commands. So `src/wm/mode.lisp` gains a narrower function:
+`end-gesture` cannot do this. Selection-mode is a gesture too, and it stays up while
+these commands stay in one cell. A command that takes the keyboard to another cell, as
+`focus-other-layer` does on reaching a pin, ends it through `take-focus`. Both are as
+today (SPEC-003). So `src/wm/mode.lisp` gains a narrower function:
 
 ```lisp
 (defun discard-pending (seat)
@@ -339,8 +383,10 @@ switch at the same place. It stays pure:
 (defun switch-step (switch direction &optional (offered-p (constantly t))) …)
 ```
 
-`step-switch` takes the WM, `*wm*` by default, and passes "some shown cell holds
-this window" (`showing-cell`). Without a WM every candidate is accepted, as
+`step-switch` takes the WM, `*wm*` by default, and passes "this window is not closed,
+and some shown cell holds it" (`window-closed-p`, `showing-cell`). A closed window stays
+in its cell until the mailbox has drained. A step back onto one would move forward
+again when it is removed, to where the step began. Without a WM every candidate is accepted, as
 `pending-candidate` already reads the snapshot unfiltered then. The candidate list
 is not changed, so a layer shown again mid-switch is offered again.
 
@@ -382,12 +428,12 @@ every seat, so a second seat's preview of the moved window ends too.
 
 | path | change |
 |---|---|
-| `src/wm/seat.lisp` | `:forgotten`; the cases of `send-focus`; `remember-fallbacks` |
+| `src/wm/seat.lisp` | `:forgotten`; the cases of `send-focus`; `keyboard-on-window-p`; `remember-fallbacks` |
 | `src/wm/wm.lisp` | `manage` runs `remember-fallbacks` before `arrange` |
 | `src/wm/mode.lisp` | `discard-pending`; `step-switch` takes the WM |
 | `src/wm/membership.lisp`, `src/wm/departures.lisp` | `with-overlay-departures`; the comment that names it |
 | `src/wm/drag.lisp` | `drag-start-site`, `grab-site`, `site-drag` carry the strip; zooms from the open plan |
-| `src/model/display.lisp` | `plan-without` drops the zooms of the windows it removes |
+| `src/model/display.lisp` | `plan-without` drops the zooms of the windows it removes; `layout-window` answers the topmost float as drawn |
 | `src/model/drop.lisp` | `press-site` |
 | `src/model/drag.lisp` | `float-edges` |
 | `src/model/switch.lisp` | `switch-step` takes a predicate |
@@ -403,6 +449,8 @@ suite over all the prototypes loaded together.
 | test | why |
 |---|---|
 | `the-keyboard-follows-focus-and-contexts`, `the-keyboard-follows-layer-surfaces-and-the-lock` | rows that name ISS-041, and one clear after an unlock |
+| `a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten` | ISS-041's behaviour, marked as wrong. It becomes one clear; its setup must settle the focus it sent |
+| `another-layer-answers-an-open-window` | expects the last stored float where it says the topmost |
 | `the-keyboard-follows-the-primary-seat-when-it-changes` | the second seat now has a fallback window |
 | `a-sibling-step-while-the-switcher-previews-a-float-leaves-the-switch-pending` | DEC-463 |
 | `focus-other-layer-while-the-switcher-previews-a-float-leaves-the-preview-in-place` | DEC-463 |
@@ -423,24 +471,30 @@ functions where one exists; the rest run a manage sequence over the fixtures
 (STD-002, STD-003).
 
 - **Sent focus:** a refocus and a switch to an empty context in one sequence send
-  one clear; after an unlock over an empty context, with no keyboard window,
-  nothing is sent.
+  one clear; after an unlock over an empty context, with no keyboard window and no
+  held request, nothing is sent. The restore matrix's row for a window request held
+  under a lock and an exclusive surface, with no window wanted, sends one clear.
 - **Fallback:** rows for hiding a pad, minimising the only remembered window and
   entering an unvisited context, for both seats; all minimised leaves none; hiding
   and showing the floats returns the keyboard to the float; the switcher offers the
-  fallback window.
+  fallback window. With no open tile and two overlapping floats whose drawn and stored
+  orders differ, a second seat gets the one on top; so too when the top one is a group.
 - **Closing float:** a swap press as a maximised float closes takes the tile
   beneath; as a fullscreen one closes, nothing.
 - **Strip in a float:** `press-site` on a strip, a tab, a title, a tiled strip and a
   strip under another float; `float-edges` for a strip along the top and the
   bottom, for a nested minimised group and for a minimised float; one session test
-  each for swap and resize.
+  each for swap and resize. Two more run `manage` with the caption window closing just
+  before the press: the drag is still running at the end of the sequence.
 - **Arrow:** the second seat's arrow follows its own history; an arrow passes over a
   covered strip to the window beyond.
 - **Focus commands:** one table over all of them, from a pending switch and from a
-  reach step, with and without a target; one over selection-mode, which stays up.
+  reach step, with and without a target; one over selection-mode, which stays up within
+  a cell, ends when the keyboard crosses to a pin, and ends on `focus-sibling` from a
+  tile but not from a float.
 - **Step:** `switch-step` with a predicate, both ways, wrapping, and with nothing
-  else accepted.
+  else accepted. One runs `manage`: with a b c d and c previewed, b closes just before
+  a step back, which reaches a.
 - **Move:** `pin`, `unpin` and `move-window` with the pins shown and hidden, by the
   previewing seat and by another; an unrelated preview is kept.
 

@@ -152,7 +152,7 @@ are foreign memory and do not survive the save.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, reviewing: adversarial pass by orrery.97 under way on RV-305 · 98d620f6
+fresh-as-of: 2026-12-24 · design, reviewing: RV-305 answered, awaiting verification · 84884111
 
 ### Produced
 - `design.md`; design-target selectors
@@ -172,11 +172,16 @@ fresh-as-of: 2026-12-24 · design, reviewing: adversarial pass by orrery.97 unde
 - **ruled 2026-12-24:** a reach step ends when a move into the pins covers its window
   (DEC-363 and DEC-284, applied to the pins)
 
+- amended: DEC-478 — a focus request river still holds for a window counts too (RV-305 F-1)
+- RV-305 F-1 to F-5 answered: `probe-rv305-f1.lisp`, `probe-rv305.lisp`; repairs in
+  `fix-rv305.lisp`, loaded after `draft-all.lisp`. The unit suite over both: 12 failures,
+  all listed in design section 7
+
 ### Learned
-- nothing recorded as memory
+- a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- RV-305 — findings await the responder; the user has accepted neither the sections nor the design
+- RV-305 — answers await the reviewer; the user has accepted neither the sections nor the design
 - ISS-055's reproduction errored when rerun; its result is the third agent's
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile

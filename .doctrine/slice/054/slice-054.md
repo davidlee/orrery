@@ -72,7 +72,8 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 ### Questions answered in design
 
 - **OQ-1 (IMP-090), answered (DEC-463):** the focus commands end a pending switch
-  first, then measure from the committed focus. They leave selection-mode up.
+  first, then measure from the committed focus. They leave selection-mode up, unless
+  the keyboard crosses to another cell, as today.
 - **OQ-2 (IMP-174), answered (DEC-363):** a switch ends when `pin`, `unpin` or
   `move-window` takes its previewed window to another cell. `toggle-floating` ends
   it already.
@@ -85,7 +86,8 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
   seat's history, last. Filtering out windows held only briefly is IDE-020, not this
   slice.
 - **OQ-6 (ISS-041), answered (DEC-478):** when the sent focus was forgotten and no window
-  is wanted, `clear_focus` goes only while orrery believes a window has the keyboard.
+  is wanted, `clear_focus` goes only while orrery believes a window has the keyboard, or
+  river holds a request that gives it to one (amended after RV-305 F-1).
 - **OQ-7 (IMP-172), answered (DEC-479):** a step passes over a window no shown cell can show.
 
 ### Risks and assumptions
