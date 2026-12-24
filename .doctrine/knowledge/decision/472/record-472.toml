@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 472
+slug = "a-fallback-keyboard-window-is-recorded"
+title = "A fallback keyboard window is recorded in the seat's focus history"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A seat with no history in the current context has no keyboard window there (ISS-051). The user ruled on 2026-12-17 that it takes the context's active window."
+choice = "The active window it falls back to joins the seat's focus history, as a window the user focused does."
+alternatives = ["Only read the fallback: the switcher would not offer it after the next focus change, and selection commands would need their own handling"]
+rationale = "The user may have been typing in it, so Super+Tab should lead back to it. Readers of the history, the selection commands among them, then work unchanged."
+consequences = ["A window the user never typed in can appear in the switcher once"]
+decided_by = "user"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-054"

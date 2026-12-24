@@ -78,8 +78,9 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 - **OQ-4 (ISS-055):** with every window of a group covered by a pad, does the
   key stay put, as now, or follow the press to the pad? Proposal: stay put, since
   directional focus stays in its layer (DEC-264).
-- **OQ-5 (ISS-051):** is the fallback only read, or also recorded in the seat's
-  history? This decides what `focus-last` and the switcher offer next.
+- **OQ-5 (ISS-051), answered (DEC-472):** the fallback window is recorded in the
+  seat's history. Filtering out windows held only briefly is IDE-020, not this
+  slice.
 
 ### Risks and assumptions
 

@@ -134,3 +134,22 @@ Gaps it marks:
   `zmx list` has its state, and that needs the mapping (zmux's IDE-006);
 - a timer needs an edge, "became blocked": repeating the command as it is
   would reopen a blocked window each time the user shaded it.
+
+## Linger: record how long a window had the keyboard (user, 2026-12-24)
+
+Raised during SL-054's design. Measure and store how long each focus visit lasted,
+as a filter over the MRU list and a heuristic for transient against intentional
+focus. This raises dwell time from the fallback it is above to a signal worth
+having by itself: it needs no key events, so it can come first.
+
+- **First consumer besides layout order:** Super+Tab and `focus-last` pass over
+  visits shorter than a threshold.
+- **A case that wants it:** DEC-472 records the window the keyboard falls back to,
+  so a window the user never typed in can appear in the switcher once. A linger
+  filter would drop it.
+- **Where to measure** (inference, not designed): `settle-keyboards` and
+  `send-focus` in `src/wm/seat.lisp` know when a seat's keyboard changes window.
+- **Limits:** reading without typing lingers too, and an idle or locked session
+  must not count as use.
+- **Open:** filter at read time, which keeps DEC-095's one full list, or keep short
+  visits out of the history. Filtering at read time fits DEC-095.
