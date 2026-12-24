@@ -152,7 +152,7 @@ are foreign memory and do not survive the save.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, reviewing: RV-305 answered, awaiting verification · 84884111
+fresh-as-of: 2026-12-24 · design, reviewing: RV-305 concluded, five findings verified; awaiting the user · 84884111
 
 ### Produced
 - `design.md`; design-target selectors
@@ -181,7 +181,7 @@ fresh-as-of: 2026-12-24 · design, reviewing: RV-305 answered, awaiting verifica
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- RV-305 — answers await the reviewer; the user has accepted neither the sections nor the design
+- the user has accepted neither the sections nor the design
 - ISS-055's reproduction errored when rerun; its result is the third agent's
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
