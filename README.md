@@ -21,8 +21,9 @@ Optional dependencies, each for one feature:
 
 - noctalia: the keyboard pickers and the key help in `contrib/noctalia`, and the shell the default keymap drives
 - grim, ImageMagick and jq: the pickers' preview images; jq is also needed by a checkout's `bin/orrery`, with socat
+- fd and jq: finding a file of a project; wl-copy (wl-clipboard) to copy its path, xdg-open to open it
 
-See [the noctalia plugins](contrib/noctalia/README.md).
+See [the noctalia plugins](contrib/noctalia/README.md) and [what the project features need](docs/projects.md#what-each-part-needs).
 
 ## Status
 
@@ -194,6 +195,7 @@ most new features begin life in my configuration before being eventually migrate
 | [Pointer](docs/pointer.md) | dragging windows to move, place, swap, tab or float them; clicks on bars |
 | [Layout rules](docs/layout.md) | the built-in layouts, where new windows go, writing a rule |
 | [Contexts](docs/contexts.md) | task-named workspaces, and windows that are in several |
+| [Projects](docs/projects.md) | declaring projects, contexts that belong to one, finding files, choosing your terminal and editor, and the list for other programs |
 | [Style](docs/configuration.md) | gaps, borders, tab bars, colours |
 | [Session](docs/session.md) | running as the session's window manager |
 | [Control socket and CLI](docs/control-socket.md) | scripting, pickers, the event stream, and adding commands |

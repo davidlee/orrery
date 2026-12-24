@@ -93,6 +93,10 @@ the name of its variable, asterisks included, as in
 | 1 | `-` was given and stdin was empty, as when you cancel a picker. Nothing is sent |
 | 2 | no socket, or no reply in time |
 
+A known fault: the client fails on an argument that starts with a hyphen, because `jq`
+reads it as an option of its own. Send such a request over
+[the socket](#the-protocol).
+
 "In time" is `ORRERY_TIMEOUT` seconds: 10 by default, a decimal such as `2.5`
 if you like, and at most 3600. A value it can't read is an exit 2 before
 anything is sent.
@@ -151,7 +155,8 @@ $ orrery --json contexts work
 ### Attributes
 
 A window or a context can carry attributes: keys with a string, or an array of
-strings, as the value. orrery keeps them and tells you; it gives them no meaning.
+strings, as the value. orrery keeps them and tells you; it gives them no meaning,
+except for a context's `project`, the ID of its [project](#projects).
 `set-window-attributes WINDOW JSON` and `set-context-attributes CONTEXT JSON`
 merge a JSON object into the record:
 
@@ -191,6 +196,54 @@ a limit is `refused`, as is a context that names nothing, and nothing changes.
 
 A context with attributes is never blank, so a trailing one that gets some stays
 and a new blank follows it. See [Contexts](contexts.md#attributes-and-the-blank-context).
+
+### Projects
+
+[Projects](projects.md#projects-and-contexts) explains the commands
+`setup-project-context`, `visit-project`, `create-project-context`, `associate-project`,
+`associate-project-to`, `clear-project`, `inspect-project` and `find-project-file`. A
+project is always named by its ID:
+
+```sh
+orrery setup-project-context orrery
+orrery associate-project-to web postal
+```
+
+`reload-project-registry` replies as soon as the load is scheduled, so its success
+doesn't mean the declarations are good. Ask `project-registry-status`:
+
+```
+$ orrery --json project-registry-status
+[{"state":"ready","path":"/home/me/.config/projects/projects.lisp","generation":1,"active":3,"message":"3 active projects, generation 1"}]
+```
+
+| query | gives |
+|---|---|
+| `available-projects` | the active projects, in the order declared |
+| `project-association [CONTEXT]` | the project of the current context, or of the one you name; no item when it has none |
+| `project-contexts ID` | the project's contexts in the sequence, with the fields of `contexts`. One without a name has the `name` "Unnamed context" |
+| `project-registry-status` | one item: how the last load went, and what is published |
+| `file-actions FILE` | the [actions](projects.md#file-actions) on a file, the default first |
+
+Their fields, in JSON:
+
+| query | field | value |
+|---|---|---|
+| `available-projects` | `id`, `name` | the project's ID and name |
+| | `root` | its main directory, null when it has none |
+| | `title`, `subtitle` | for a picker's row: the name; and the description, else the root, else null |
+| `project-association` | `id` | the ID the context holds |
+| | `name`, `root` | the project's; both null when no project has that ID |
+| | `active` | true for an active project; false for an inactive or unknown one |
+| `project-registry-status` | `state` | `idle`, `loading`, `ready`, `no-file` or `failed`: see [reloading](projects.md#loading-and-reloading) |
+| | `path` | the declaration file |
+| | `generation`, `active` | the number of the published load, 0 before the first, and how many of its projects are active |
+| | `message` | what the last load said, null before the first |
+| `file-actions` | `id`, `title` | the action's ID and its label |
+
+Without `--json` a line has these fields, with a tab between them: `name root id`,
+`id name root`, `name id` for `project-contexts`, `state path generation active message`
+and `id title`.
 
 ### Tree fields
 

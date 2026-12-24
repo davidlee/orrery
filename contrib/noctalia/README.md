@@ -88,7 +88,7 @@ orrery ships all five pickers as commands, with a preview:
 To give the first a key of its own:
 
 ```lisp
-(orrery:bind "Super+a" 'orrery:pick-window-panel)
+(orrery:bind "Super+y" 'orrery:pick-window-panel)
 ```
 
 All five without a preview are shell lines:
@@ -221,7 +221,9 @@ or reads many files is a command (a script), never a `defquery`; keep
 reads what it needs on the WM thread (the project root, the scope) and writes it
 into the argvs, so a flag toggle or a refresh reruns the same argv and the root
 cannot change while the panel is open. The scripts are yours: they live in your
-config, not in orrery.
+config, not in orrery (decision DEC-439). There is one exception, authorised by
+DEC-468: orrery ships `orrery-project-files`, the source of its
+[file picker](../../docs/projects.md#finding-a-file).
 
 ### Paged sources
 
@@ -256,8 +258,11 @@ source supersedes earlier work.
 
 ### Example
 
-A file picker: Ctrl+H adds `hidden` to the source, Tab lists the actions for
-the file, and `act-on-file` receives the root, the file and the action id.
+orrery's own `find-project-file` is a rows request with pages, a flag and actions: see
+[finding a file](../../docs/projects.md#finding-a-file) to use it or add to its actions.
+Here is a smaller one to write yourself, for your init file. It lists the commits of the
+current [project](../../docs/projects.md), Ctrl+H adds those of all branches, and Enter
+shows one in a terminal.
 
 ```lisp
 (defun json-object (&rest fields)
@@ -265,29 +270,46 @@ the file, and `act-on-file` receives the root, the file and the action id.
     (loop for (key value) on fields by #'cddr do (setf (gethash key object) value))
     object))
 
-(defcommand find-project-file ()
-  (let ((root (my-project-root)))       ; read on the WM thread, before the panel opens
-    (call-in-wm #'leave-keymap)
-    (spawn (format nil "noctalia msg panel-open orrery/picker:pick ~A"
-                   (uiop:escape-shell-token
-                    (com.inuoe.jzon:stringify
-                     (json-object "kind" "rows" "prompt" "Find file"
-                                  "source" (vector "/home/me/.config/orrery/bin/project-files" root)
-                                  "flags" (vector (json-object "key" "ctrl+h" "arg" "hidden" "label" "hidden"))
-                                  "actions" #("orrery" "--json" "file-actions")
-                                  "action" (vector "orrery" "act-on-file" root))))))))
+(orrery:defcommand find-commit ()
+  "Pick a commit of the current project, and show it in a terminal."
+  (let ((root (orrery:current-working-directory))) ; read before the panel opens
+    (if (null root)
+        (orrery:refuse "this context has no project directory")
+        (progn
+          (orrery:leave-keymap)
+          (orrery:spawn
+           (list "noctalia" "msg" "panel-open" "orrery/picker:pick"
+                 (com.inuoe.jzon:stringify
+                  (json-object
+                   "kind" "rows" "prompt" "Find commit"
+                   "source" (vector "/home/me/.config/orrery/bin/commits" root)
+                   "flags" (vector (json-object "key" "ctrl+h" "arg" "all" "label" "all"))
+                   "action" (vector "orrery" "show-commit" root)))))))))
+
+(orrery:defcommand show-commit ((root string) (hash string))
+  "Show the commit HASH of the checkout at ROOT."
+  (orrery:open-terminal
+   :directory root
+   :command (list "git" "-c" "core.pager=less -R" "show" hash)))
+
+(orrery:bind '("h" "Super+h") 'find-commit :keymap 'orrery:project-mode)
 ```
 
-`my-project-root`, the `file-actions` query and the `act-on-file` command stand
-for your own config; the request is the point. Argvs are vectors, so jzon writes
-them as arrays. The same request from a shell:
+Argvs are vectors, so jzon writes them as arrays. `spawn` gets a list, so no shell reads
+the request. The source is a script, `commits ROOT [all]`, which needs git and jq on
+noctalia's PATH:
 
 ```sh
-noctalia msg panel-open orrery/picker:pick '{"kind":"rows","prompt":"Find file","source":["/path/project-files","/src/proj"],"flags":[{"key":"ctrl+h","arg":"hidden","label":"hidden"}],"actions":["orrery","--json","file-actions"],"action":["orrery","act-on-file","/src/proj"]}'
+#!/bin/sh
+git -C "$1" log -n 200 --format='%H%x09%s' ${2:+--all} |
+  jq -Rnc '[inputs | split("\t") | {id: .[0], title: .[1:] | join("\t")}]'
 ```
 
-`project-files ROOT [hidden]` prints rows such as
-`{"id": "/src/proj/a.lisp", "title": "a.lisp"}`.
+The same request from a shell:
+
+```sh
+noctalia msg panel-open orrery/picker:pick '{"kind":"rows","prompt":"Find commit","source":["/home/me/.config/orrery/bin/commits","/src/proj"],"flags":[{"key":"ctrl+h","arg":"all","label":"all"}],"action":["orrery","show-commit","/src/proj"]}'
+```
 
 ## Key help
 
@@ -322,6 +344,9 @@ orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
 - **grim, ImageMagick (`magick`), jq**: the preview only. Without them the
   preview pane shows no image and the picker still works.
 - **socat**: the key help only. Without it no panel opens.
+- **fd (or fdfind), jq, mktemp**: `orrery-project-files`, which lists a project's files,
+  when it runs from a checkout. The flake's package carries its own. See
+  [what each part needs](../../docs/projects.md#what-each-part-needs).
 - **`orrery` on noctalia's PATH**: without it the picker lists nothing, and no key
   help opens. A
   checkout's `bin/orrery` needs jq and socat on that PATH too; the flake's

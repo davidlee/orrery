@@ -29,6 +29,9 @@ own. It re-exports what you use from the REPL and your init file.
  orrery.foreign    L0  libxkbcommon, cairo, shared memory, statx
 ```
 
+Beside the layers is a library of its own, `orrery.projects`, which holds the declared
+[projects](projects.md). orrery uses it, and it knows nothing of orrery.
+
 The weight is deliberately at the bottom. L1 is pure functions over plain
 values, where the decisions are made and where most of the tests are. The
 layers above apply those decisions to river and stay thin.
@@ -169,6 +172,8 @@ new tree.
 | `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |
 | `session/control.lisp` | the control socket server: requests, replies and subscribing |
 | `session/subscribers.lisp` | the event stream's subscribers: the thread that writes to one, what feeds its queue, and their end at a stop |
+| `session/programs.lisp` | finding programs, and checking what `spawn` is to launch |
+| `session/projects.lisp` | loads the project declarations off the WM thread, and says what came of it |
 | `session/runtime-files.lisp` | names of the files kept in `XDG_RUNTIME_DIR` |
 | `session/restart-state.lisp` | the state file: its path, reading it, writing it |
 | `session/saver.lisp` | the thread that writes the state file |
@@ -177,9 +182,14 @@ new tree.
 | `commands/tiers.lisp` | the commands that show and hide a tier, and `pin` and `unpin` |
 | `commands/minimise.lisp` | `minimise`, `minimise-tier`, `restore-last` and `detach-minimised` |
 | `commands/pads.lisp` | pad definitions and the pad commands |
+| `commands/projects.lisp` | the project of a context: its commands, queries and pickers |
+| `commands/applications.lisp` | the terminal, editor and file manager, and the commands that open them |
+| `commands/file-actions.lisp` | the project file picker, and what to do with a file |
 | `commands/keymaps.lisp` | the default keymap and its modes |
 | `commands/queries.lisp` | the socket's queries |
 | **elsewhere** | |
 | `bin/orrery` | the command-line client |
+| `bin/orrery-project-files` | lists a project's files for the picker |
+| `projects/` | the project library: declarations, the registry, lookups and exports |
 | `scripts/session` | what river runs to start orrery |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |

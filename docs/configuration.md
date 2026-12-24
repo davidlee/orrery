@@ -35,8 +35,10 @@ toggled follow the style.
 ## Attributes of a context
 
 A context can carry attributes: keys with a string, or a list of strings, as the
-value. orrery keeps them, saves them with the context and reports them, and gives
-them no meaning, so your config can use them as it likes. The
+value. orrery keeps them, saves them with the context and reports them. It gives
+them no meaning, except that `project` holds the ID of the context's
+[project](projects.md#projects-and-contexts), so your config can use the others as it
+likes. The
 [limits](control-socket.md#attributes) are those of the socket. In Lisp a record
 is an alist of key to a string or a list of strings, sorted by key; a patch has
 the same shape, and a `nil` value deletes its key.
@@ -88,6 +90,17 @@ from Lisp, takes the payload the socket's parser makes, not an alist: pass it
 the result of `orrery.model:parse-attributes` on the JSON text (`nil` when the
 text is no valid payload). Taking an alist, as `set-context-attributes` does, is
 the follow-up IMP-221.
+
+## Applications and projects
+
+These aren't part of the style. Set each with `setf` in your init file:
+
+| setting | what it says |
+|---|---|
+| `orrery:*terminal*`, `orrery:*editor*`, `orrery:*file-manager*` | the [applications](projects.md#applications) orrery's commands open |
+| `orrery:*project-registry-file*`, `orrery:*project-json-export-file*`, `orrery:*project-toml-export-file*` | where [projects](projects.md#loading-and-reloading) are declared, and where orrery writes them for other programs |
+| `orrery:*file-actions*` | what you can do with a [file you find](projects.md#file-actions) |
+| `orrery:*project-file-source*` | the [program that lists](projects.md#the-program-that-lists-the-files) a project's files |
 
 ## What you can set
 

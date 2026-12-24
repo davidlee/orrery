@@ -23,7 +23,8 @@ key lets the ordinary rules apply again: a context left blank stays while it is
 current or last, and is collected otherwise. Closing a context explicitly (`close-context`) works whatever its
 attributes. The pinned context and the pads, which are outside the sequence, keep
 theirs. They are saved and restored with the context, and reported in the
-[event stream](control-socket.md#the-event-stream).
+[event stream](control-socket.md#the-event-stream). One of them, `project`, says which
+[project](projects.md#projects-and-contexts) the context belongs to.
 
 ## Orphans
 

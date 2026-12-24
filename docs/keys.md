@@ -127,6 +127,7 @@ window that had the focus before. It drops it even when there is nowhere to move
 | r | [resize-mode](#resize-mode) | space |
 | p | [shape-mode](#shape-mode) | space |
 | o | [layout-rule-mode](#layout-rule-mode) | one key |
+| a | [project-mode](#project-mode) | one key |
 | Shift+comma | [shell-mode](#shell-mode) | one key |
 | Escape | passthrough: every key reaches the window | Super+Escape |
 | Shift+slash | root-keys-mode: shows every key bound at root, with noctalia's [key help](../contrib/noctalia/README.md#key-help) | any key, which does nothing else |
@@ -171,7 +172,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 
 | Super+ | command | does |
 |---|---|---|
-| Return | `spawn-terminal` | foot |
+| Return | `spawn-terminal` | a terminal, foot unless you [choose another](projects.md#applications), in the directory of the context's [project](projects.md) if it has one |
 | q | `close-window` | every window selected; nothing with the root selected |
 | x | `pick-command` | choose a command in noctalia's picker |
 | j | `pick-context-panel` | choose a context in [orrery's noctalia picker](../contrib/noctalia/README.md) and switch to it |
@@ -227,6 +228,25 @@ Space backs out.
 |---|---|
 | h v m o t a | as in [selection-mode](#selection-mode) |
 | s | `run-h`, a [scrolling strip](layout.md#scrolling-strips), on the root, with `strip` |
+
+### project-mode
+
+One key acts on the current context's [project](projects.md), then the mode exits.
+Space backs out. Every key works with Super still held too.
+
+| key | command | does |
+|---|---|---|
+| s | `setup-project-context` | choose a project and switch to the context named after it, made if there is none |
+| p | `visit-project` | choose a project, then one of its contexts or a name for a new one |
+| f | `find-project-file` | find a file of the project, and choose what to do with it |
+| e | `open-project-editor` | the editor, in the project's directory |
+| t | `spawn-terminal` | a terminal there, as Super+Return at root |
+| Shift+f | `open-project-files` | the file manager there |
+| a | `associate-project` | choose a project for this context |
+| c | `clear-project` | take the project from this context |
+| i | `inspect-project` | say which project this context has |
+| Shift+p | `edit-projects` | open the project declarations in the editor |
+| r | `reload-project-registry` | load the declarations again |
 
 ### shell-mode
 
@@ -312,8 +332,8 @@ it defines later.
 Some commands have no key by default, such as `unpin`.
 
 To bind inside a mode, pass `:keymap` with the mode's name (`split-mode`,
-`group-mode`, `resize-mode`, `shape-mode`, `selection-mode`, `layout-rule-mode` or
-`shell-mode`). You'll often
+`group-mode`, `resize-mode`, `shape-mode`, `selection-mode`, `layout-rule-mode`,
+`project-mode` or `shell-mode`). You'll often
 still be holding Super from the key that entered the mode, so bind the
 `Super+` form too if you want both to work.
 
@@ -328,7 +348,7 @@ You can define modes of your own:
   ("Right" "Super+Right" orrery:focus-next)
   ("Left" "Super+Left" orrery:focus-previous)
   ("1" (orrery:switch-context 1)))
-(orrery:bind "Super+a" 'my-mode)
+(orrery:bind "Super+n" 'my-mode)
 ```
 
 With `:through t`, a key the mode doesn't bind does whatever it does at root now:

@@ -4,7 +4,8 @@
 
 river runs one init command. Make that command a loop around orrery's session
 script, run with an SBCL that can find orrery's Lisp libraries (the flake's
-dev shell provides one):
+dev shell provides one; [without Nix](projects.md#getting-the-libraries), note that
+`bordeaux-threads` is among them):
 
 ```sh
 river -c 'while true; do /path/to/orrery/scripts/session; sleep 1; done'
@@ -75,6 +76,15 @@ Three things to know:
 - The file has to return. orrery adopts no windows until it does (see the
   next section), so an init file that blocks forever leaves you with an empty
   screen.
+
+### Projects
+
+Once the init file has finished, or failed, orrery loads your
+[project declarations](projects.md), if you have any, on a thread of their own.
+Nothing waits for them, so a file that is wrong, or never returns, can't stop the
+session: orrery logs what happened and goes on. Settings such as
+`orrery:*project-registry-file*` belong in the init file. The project commands find no
+projects until the first load is done.
 
 ## What survives a restart
 
