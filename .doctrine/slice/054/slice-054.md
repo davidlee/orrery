@@ -67,14 +67,14 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 
 ### Open questions for design
 
-- **OQ-1 (IMP-090):** answered, DEC-463. Do `focus-next`, `focus-previous`, `focus-last`,
-  `focus-other-layer` and directional focus end a pending switch? Proposal: yes,
-  as a click does (DEC-132).
-- **OQ-2 (IMP-174):** when the previewed window moves to another tier, does the
-  switch end or stay on it? Proposal: end it, as `toggle-floating` does now.
-- **OQ-3 (ISS-056):** what does a swap or resize press on a floating container's
-  strip do: take hold of the float, or nothing? Either way it must not reach the
-  tile beneath.
+- **OQ-1 (IMP-090), answered (DEC-463):** the focus commands end a pending switch,
+  as a click does.
+- **OQ-2 (IMP-174), answered (DEC-363):** a switch ends when `pin`, `unpin` or
+  `move-window` takes its previewed window to another cell. `toggle-floating` ends
+  it already.
+- **OQ-3 (ISS-056), answered (DEC-470):** on a floating container's bar, a swap press
+  takes the whole float; a resize press resizes it, or does nothing when it is
+  minimised.
 - **OQ-4 (ISS-055):** with every window of a group covered by a pad, does the
   key stay put, as now, or follow the press to the pad? Proposal: stay put, since
   directional focus stays in its layer (DEC-264).

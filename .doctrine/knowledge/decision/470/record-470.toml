@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 470
+slug = "presses-on-a-floating-bar-act-on-the-float"
+title = "A swap or resize press on a floating container's bar acts on the float, never on the tile beneath"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "hit-tile hits window frames only, so a swap or resize press on a folded strip in a float, or on a minimised floating container's bar, falls through to the tile beneath (ISS-056). A plain press already resolves the bar."
+choice = "A swap press takes hold of the whole float, as a plain press on its strip does (DEC-376). A resize press resizes the float, and does nothing on a float minimised to its bar (the user's SL-036 ruling)."
+alternatives = ["Both presses do nothing on a floating container's bar"]
+rationale = "A press acts on what is under the pointer, and plain and swap presses agree."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-054"
