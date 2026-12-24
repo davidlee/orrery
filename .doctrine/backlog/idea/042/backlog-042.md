@@ -94,3 +94,31 @@ Source comparison of the local EWM checkout at
   [QUE-002](../../../knowledge/question/002/record-002.md) describes the
   Emacs client and [RFC-001](../../../rfc/001/rfc-001.md) describes the
   cross-tool mapping.
+
+## Config trial · 2026-12-24
+
+Super+e b opens Noctalia's rows picker from any application. Enter visits a
+particular view, focuses an ordinary desktop window or displays an undisplayed
+buffer here. Tab offers the other placements. Show uses a paired local frame;
+Bring attaches the whole frame and keeps previous memberships. With no paired
+frame here the default opens a tagged frame via the project's existing
+emacsclient launcher. A missing or busy Emacs leaves a desktop-only list.
+
+In Emacs, M-x orrery-switch-window offers focus on RET and Show alongside
+through Embark (a). The latter attaches the target to the paired editor's
+context, leaving its other memberships in place. Placement follows normal
+insertion policy. A layout can hide a neighbour.
+
+Sources: ~/.config/orrery/desktop.lisp, bin/desktop-picker, bindings.lisp,
+and ~/dev/orrery.el/{orrery-switch.el,switch-test.el,switch.md}. All WM calls
+use the public command table. The launch token follows the existing Dired
+config precedent. The editor extension uses private helpers of its own
+adapter for live IDs, snapshots and frame matching.
+
+Headless River with a disposable Emacs daemon exercised two simultaneous
+views of one buffer, remote visit, show here, bring, fresh paired frame,
+ordinary window focus, editor-unavailable fallback and attachment preserving
+memberships. Eleven ERT cases passed. The installed Noctalia panel and the
+daily-use choice of defaults still need a human trial. Untagged frames need
+manual pairing for precise visits. A shown pin can win the selected base
+occurrence (ISS-078, IMP-237). The adapter reports the mismatch.
