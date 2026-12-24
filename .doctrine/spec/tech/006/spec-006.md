@@ -260,7 +260,7 @@ occurrences with `equal` (DEC-106).
 |---|---|
 | `seat-stored-history` | The stored list. Used for identity checks and for saving (SPEC-004). |
 | `seat-history` | The stored list with a pending gesture's candidate raised (`pending-candidate`) |
-| `seat-focus-history` | The windows of one cell from that list, less those the cell does not own |
+| `seat-focus-history` | The windows of one cell from that list, less those the cell does not own. With none, those of its embeds (SPEC-003 § Embeds) |
 | `seat-focus` | The first of `seat-focus-history` |
 
 `seat-stored-cell` answers the cell the seat last took the focus in. It
@@ -450,6 +450,15 @@ DEC-379; IMP-188).
 what a release would do now (`drop-proposal`), and the box the item would land in
 (`hint-box`, which evaluates `dropped` on the cell's collections). Chrome draws that box
 and hit-tests nothing. No hint means no drop (DEC-372, DEC-381, DEC-387).
+
+**Embeds.** A drag's cell is the one whose plan was grabbed. What the drag changes may
+be stored in the home of an embed that the cell shows. A resize has a *grip* for each
+cell that stores a container owning one of its edges, so a corner can write two trees.
+It lives while each is as the drag last wrote it. A drop has one function,
+`drop-edits`, which answers an edit for each cell it changes. The release stores them,
+and the hint is drawn from the host as they would leave it. SPEC-003 § Embeds says where
+a window ends up. A swap across an embed's edge, and a container dragged out of one,
+get no hint.
 
 The grab point picks the edges from a three by three grid over the window: a
 corner picks two, a side one, and the centre the nearest (DEC-123). On a

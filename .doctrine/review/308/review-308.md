@@ -65,3 +65,23 @@ as far as they came up in use.
 - SPEC-006 (F-2): the focus of a host with none; a drag that writes two cells.
 - PRD-002 (F-2): embed, host, home, shown tree; leaf and item.
 - A new requirement on SPEC-003, FR-006 (F-3).
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- `slice-043.md`: the outcome, and the three questions answered (F-5).
+- `design.md`: the preface; § 7 marked as not built (F-5).
+- `notes.md`: the Harvest section. `handover.md`: deleted (F-5).
+- `RFC-003` § 2.7 and the list entry above it: built, with what is settled and what is not
+  (F-5).
+- Relation: SL-043 references (concerns) SPEC-003.
+
+### REVs completed
+- REV-061: done, approved by the user in session on 2026-12-25. ADR-004 and ADR-005 (F-1);
+  SPEC-002, SPEC-003, SPEC-006 and PRD-002 (F-2); REQ-074 as SPEC-003 FR-006 (F-3). All
+  hand-landed.
+
+### Withdrawn / tolerated / follow-up
+- F-4: fixed in the audit. DEC-487 was added with the user's agreement to the REVs: the
+  cases agents had settled.
+- F-6: ISS-080. F-7: IMP-241. F-8: tolerated.

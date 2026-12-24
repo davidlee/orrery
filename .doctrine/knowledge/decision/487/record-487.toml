@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 487
+slug = "what-an-embed-does-at-its-limits"
+title = "What an embed does at its limits: the first shows a shared window, and embeds go with their home"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Three cases the rulings on embeds did not cover were settled by an agent while building, and confirmed by the user when SL-043 closed."
+choice = "A window that two embedded homes both hold is shown by the first embed in tree order. When a context goes, its embeds go from every host, and a restore drops one whose home is gone. A tile dragged into an embed whose home already tiles it moves there to where it is dropped."
+alternatives = ["Keep a dangling embed: a tile that shows nothing and can never show anything again", " Leave the home's own tile where it was: the drop would then not match its outline"]
+rationale = "A window is drawn once in a host. A drop lands where its outline was."
+consequences = ["A drag from the first embed to the second moves the window even when both homes tile it"]
+decided_by = "user (confirming agent choices)"
+decided_on = "2026-12-25"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-043"

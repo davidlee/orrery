@@ -1,7 +1,7 @@
 id = 47
 slug = "accordion-fold-animation"
 title = "Accordion fold animation: focus change folds and unfolds by mask, as a prototype"
-status = "reconcile"
+status = "done"
 created = "2026-12-22"
 updated = "2026-12-24"
 tags = []
@@ -14,6 +14,12 @@ after = []                      # slice→work soft sequence: { to, rank }
 label = "references"
 role = "originates_from"
 target = "IMP-103"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "folds in the render sequence"
+target = "SPEC-001"
 
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL

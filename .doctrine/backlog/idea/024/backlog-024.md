@@ -4,7 +4,14 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-## Where it stands (2026-12-23)
+## Resolved (2026-12-25)
+
+SL-043 built it, and the user accepted it. SPEC-003 § Embeds says what is built; DEC-481 to
+DEC-485 and DEC-487 hold the rulings. What is left has its own items: IMP-241 (a container
+as the target, one target twice in a host), IMP-210, IMP-222, IMP-223, ISS-068, ISS-073 and
+ISS-080. The text below is the record.
+
+## Where it stood (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
 against slices, commits and code. [read] marks a claim seen in the code;

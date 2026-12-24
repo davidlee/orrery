@@ -51,13 +51,14 @@
 - `*frame-placements*`, a special variable reaching into evaluation. The fold
   state belongs in the plan inputs.
 - A cell with an accordion is evaluated twice per manage (target and frame), and
-  once per frame while a fold moves. Unmeasured.
+  once per frame while a fold moves. *Measured in the audit (RV-309 F-6):* 9 microseconds
+  an evaluation, four windows.
 
 ## Deliberate edges
 
 - Window children only; an accordion holding a container snaps.
-- The pointer hits the frame plan mid-fold, as during a slide (DEC-332). Not
-  checked for folds; inferred from `wm-tiers`.
+- The pointer hits the frame plan mid-fold, as during a slide (DEC-332). Checked in the
+  audit (RV-309 F-5).
 - Popups escape the clip (river).
 - An invalid `:duration` / `:easing` warns from inside evaluation, not from the
   WM as a strip's does.
@@ -75,8 +76,16 @@ Accepted by the user and live at 220 ms `:expo-in-out`. The code is kept. On mai
 the tween, the evaluation hook, render, the `arrange` correction, the easing.
 
 ## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-25 · reconcile · c50579f5
 
-- IMP-103: prototype outcome and its gaps, appended to the card (one track).
-- Memory: a script run from a jj workspace loads the main checkout's orrery unless
-  it sets `CL_SOURCE_REGISTRY` as the justfile does.
-- Slice left at `started`, as SL-043: closing it needs `/audit` → `/reconcile`.
+### Produced
+- the fold: `src/model/animation.lisp`, `advance-folds` (`src/wm/wm.lisp`)
+- RV-309 (audit), REV-062 (specs and ADRs), `11a9de2c` (drawn in place when moved or resized)
+
+### Learned
+- memory: a script run from a jj workspace loads the main checkout's orrery unless it sets `CL_SOURCE_REGISTRY` as the justfile does
+
+### Open
+- DEC-486, DEC-488: what was ruled
+- IMP-103: the gaps the fold leaves the motion layer

@@ -80,7 +80,10 @@ frame plan ──► frame-plan (strip offset) ──► window ops + chrome, on
 - **Window children only.** An accordion holding a container snaps: its
   subtree would be squeezed, not masked.
 - **Vertical accordion only**: the only axis it has.
-- **Hit-testing reads the target plan** during a fold, as during a slide.
+- **Hit-testing reads the frame plan** during a fold, as during a slide (DEC-332).
+  *Corrected by RV-309 F-3:* this said the target plan. A press in mid-fold is safe,
+  since the child pressed opens to a rect that contains where it was drawn (F-5).
+- **An accordion whose own rect changes does not fold** (DEC-488, RV-309 F-1).
 - **The bar's look may jump** at the frame a child crosses the strip height
   (folded strip ↔ title). Look first; fix if it shows.
 - **Popups escape the clip** (river: `popup_tree` is a sibling).

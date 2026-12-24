@@ -1,0 +1,23 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 74
+slug = "embed-shows-another-context"
+title = "A context can show another context's tiles as one tile, and the windows stay the other's"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A context (the host) can hold an embed: one tile that shows the tiled windows of another context (the home). The windows stay members of the home alone. What is done to them through the embed is done in the home, and shows wherever the home is embedded (DEC-481 to DEC-484)."
+tags = []
+acceptance_criteria = [
+  "A window opened or closed in the home comes and goes in every host.",
+  "An edit made through an embed is stored in the home, and shows there and in every other host.",
+  "A window the host holds itself, tiled or floating, is left out of the embed, and the embed's others take its space.",
+  "Each host keeps its own focus: two hosts of one tabbed home can have different tabs open.",
+  "Closing the home, or its going, removes its embeds from every host, and no seat's focus stays on a window that is no longer shown.",
+  "A host, its embed's place and the focus in it survive an orrery restart while the home does.",
+]

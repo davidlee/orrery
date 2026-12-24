@@ -1,7 +1,8 @@
 # Design: embeds
 
-A sketch, not a managed design run. Corrected in place as the code teaches.
-"Read" means read from the code at `5bcc19d5` and not run. Nothing here has been run.
+A sketch, not a managed design run, corrected in place as the code taught. Built and
+accepted but for § 7 (IMP-241). "Read" means read from the code at `5bcc19d5`, before the
+build. SPEC-003 § Embeds is the current account.
 
 **Host**: the context whose tree has the embed. **Home**: the context that holds the
 windows it shows. **Target**: the tree shown, in the home.
@@ -116,7 +117,7 @@ As ruled in `rfc-003-command-targets.md`. How:
   the embed. The target's root is never wrapped from a host.
 - **One window closed, detached or minimised** acts on the home (R5).
 
-## 7. A container as the target
+## 7. A container as the target (not built: IMP-241)
 
 - It is marked as kept, so `normalise` does not collapse it at one window.
 - It is not kept when empty: `ADR-004` has no empty frames. It goes, and so do its embeds.

@@ -272,7 +272,9 @@ Gaps it leaves, for whoever shapes the motion layer properly:
 - `*frame-placements*`, a special variable that reaches into `rule-placements`.
   The fold state belongs in the plan inputs.
 - An accordion's cell is evaluated twice per manage, and once per frame while a
-  fold moves. Unmeasured.
+  fold moves. Measured 2026-12-25: 9 microseconds an evaluation, so not a gap.
+- An accordion that is itself moved or resized is drawn in place (DEC-488). Easing it
+  needs its neighbours to move too, which is this item's subject.
 - An accordion holding a container snaps: its subtree would be squeezed.
 - Invalid settings warn from inside evaluation, not from the WM as a strip's do.
 

@@ -98,8 +98,10 @@ They follow that design and are reconciled when SL-005 closes.
 | window | A client's toplevel that river has announced. It is the unit orrery places. |
 | container | An inner element of a layout tree: a rule, params and an ordered list of children. Never "node". |
 | child | One membership in a container: an item and its weight. |
-| item | What a child holds: a container or a window. Only in this sense when it is used without a qualifier (compare *chrome item*). |
-| leaf | A child whose item is a window. |
+| item | What a child holds: a container, a window or an embed. Only in this sense when it is used without a qualifier (compare *chrome item*). |
+| leaf | A child whose item is a window or an embed. |
+| embed | A leaf that names another context and shows that context's tiles in its place, as one tile (DEC-481). |
+| shown tree | A cell's layout tree with each embed replaced by what it shows. It is what the evaluator lays out. It is derived, never stored. |
 | sibling | Another child of the same container. |
 | weight | A positive rational on a child. Its meaning is relative to its siblings, and the container's rule gives it. |
 | layout tree, tree | The root container and everything below it. There is one per cell. It is an immutable value. |
@@ -138,6 +140,7 @@ They follow that design and are reconciled when SL-005 closes.
 | current seat | The seat a command acts for: the seat whose binding fired, otherwise the primary seat (DEC-008). |
 | cell | One context on one output (ADR-005). It holds one layout tree, the floating windows, view state and the latest plan. |
 | membership | A window's place in one cell. A window can be in many cells, at most once in each. |
+| host, home | Of an embed: the context whose tree holds it, and the context it shows. The windows are members of the home alone (DEC-482). |
 | pinned context | A context stored outside the sequence whose floats are drawn above the current context's, in every context (DEC-252). A window in it is **pinned**. |
 | tier | A cell and one of its plan layers, tiled or floating (DEC-270). The display is the tiers, bottom to top: the current context's tiles, its floats, then the pinned context's floats, then the shown pad's floats. Not the source *layer* (QUE-015). |
 | active cell | The shown cell a seat's keyboard is in: where its focus and selection are (DEC-270). |
@@ -177,7 +180,7 @@ They follow that design and are reconciled when SL-005 closes.
 | placement | A rect and a visibility flag, with any bar request and container lines. |
 | plan | The evaluator's result for one cell: its window entries, container entries and ordered bar list (DEC-035, DEC-230). The one a cell stores is its *target plan*. |
 | target plan | The plan a cell stores: where everything rests. Time plays no part in it (DEC-329). |
-| frame plan | The plan of what is drawn and hit now: the target plan, with its tiles, containers and their bars shifted to where a sliding scrolling strip was last drawn. Floats do not shift. It is worked out when read, never stored (DEC-329). |
+| frame plan | The plan of what is drawn and hit now: the target plan, with its tiles, containers and their bars shifted to where a sliding scrolling strip was last drawn, and with the children of a folding accordion between their old and new heights. Floats do not shift. It is never stored in the cell (DEC-329). |
 | slide | The eased movement of a scrolling strip (a cell whose root has the rule `run-h`) from where it was last drawn to its place in the target plan, after its camera changes. |
 | held window | The window that the first frame of a slide draws where it already was: the first in the new target plan's focus history that is a visible tile both there and in the plan last drawn (DEC-337). |
 | window entry | A window's entry in the plan: its placement. |
@@ -239,7 +242,7 @@ They follow that design and are reconciled when SL-005 closes.
 | facade | The `orrery` package. It re-exports the REPL API from the layers and has no code of its own. |
 | WM thread | The one thread that owns all WM state. It runs every event handler and every manage and render sequence. |
 | mailbox | The queue through which other threads reach the WM thread. ADR-002 lists everything that threads share. |
-| ticker | The thread that asks river for a manage sequence for each frame of a slide, and sleeps while nothing slides (DEC-341). |
+| ticker | The thread that asks river for a manage sequence for each frame of a slide or an accordion's fold, and sleeps while nothing moves (DEC-341). |
 | message | A function posted to the mailbox. The WM thread runs it in the next manage sequence. Never "item" (compare *item*, *chrome item*). |
 | gate | The lock through which other threads send to river. The WM thread closes it before it destroys its proxies. After that, nothing is sent. |
 | containment point | A place that catches a failure, reports it, and lets the WM go on: the next message, the next step, or the next event. |

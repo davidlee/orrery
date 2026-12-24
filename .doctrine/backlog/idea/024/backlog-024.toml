@@ -5,10 +5,10 @@ id = 24
 slug = "tiled-composition-a-tree-leaf-that-names-a-whole-context"
 title = "Tiled composition: a tree leaf that names a container or context elsewhere"
 kind = "idea"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-08"
-updated = "2026-12-21"
+updated = "2026-12-24"
 tags = ["area:contexts", "area:plan", "area:tree", "next", "priority:high", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

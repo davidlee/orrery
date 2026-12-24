@@ -294,37 +294,22 @@ panel's `embed` kind. **Not confirmed:** the panel's own notification of a refus
 comes after the panel has closed; noctalia's source keeps the script running then.
 
 ## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-25 · reconcile · c50579f5
 
-fresh-as-of: 2026-12-20 · the trial, drags across an edge, embed to embed included · `2d53e8de`
+### Produced
+- embeds: `embed` and `shown-tree` (`src/model/tree.lisp`), `src/wm/embeds.lisp`, drags (`src/wm/drag.lisp`)
+- RV-267 (code review), RV-308 (audit), REV-061 (specs and ADRs)
+- ISS-080: a container moved out takes windows the embed does not show
+- IMP-241: a container as the target, and the other cases left out
 
-- **Produced:** the embed item, the shown tree, the sorting of readers, and `holding-cell`.
-  `RFC-003` §2.7 carries the amended ruling (a whole context is named by its id).
-- **Learned:** the bets of `design.md` § 2 and § 3 held for drawing, focus, selection and
-  edits. No decision record yet; they wait for the trial (step 6).
-- **Learned in the trial's first day:** copying a context by selecting its root is easy to miss;
-  an embed needs a frame and a name to be seen at all. What a host remembers is not enough to
-  choose its focus or fill its switcher: both now read the home's memory too.
-- **Open, for the user:** whether the glow may tint an embed's frame; whether a container target is wanted (step 5);
-  whether the first embed is the right one to show a window that two hold; whether a new
-  window in a context that shows only an embed should join the home, as it now does.
-- **Asked for by the user, done:** refusals from the pickers are shown; a picker embeds a
-  named context, and greys one embedded already. The user has used the picker and embedded
-  a context that has embeds itself: no trouble.
-- **Produced, 2026-12-20:** drags within an embed, out of one and into one; a paste in an embed
-  joins its home; `move-*` steps past. Commits `cfb70571`, `fe2e4287`, `67591378`, `e52b0a35`.
-- **Learned from drags:** one function from stored trees to edits, read by outline and release
-  alike (`drop-edits`), took each crossing as one more case. A drag has no one cell.
-- **Asked for by the user, done:** a drag from one embed to another moves the window: see
-  "Step 4, by drag" below.
-- **Learned:** a drop that takes a window out of a cell is a departure, as a detach is
-  (`store-drop`). The drag into an embed had left the host's insertion hint behind.
-- **Open, for the user:** whether a container dragged out of an embed keeps its layout, as a
-  copy with new ids.
-- **Moved to `IMP-204`:** whether a paste with the focus in a floating container joins it.
-- **Deferred by the user, 2026-12-20:** dragging a container from one embed to another. It stays
-  refused; the user will see in the trial whether it is missed.
-- **Open, work:** `SPEC-002`, `SPEC-004` and `SPEC-005` do not mention
-  `:embed-border`, an embed's bar or format 11, nor `SPEC-001` the `embeds` field of `contexts`.
+### Learned
+- one function from stored trees to edits, read by outline and release alike, took each drag across an edge as one more case
+- a feature written for a cell's own tree, then met by an embed, was where every defect lay (RV-267)
+
+### Open
+- DEC-481 to DEC-485, DEC-487: what was ruled
+- ISS-068, ISS-073, IMP-210, IMP-222, IMP-223: embeds in later work
 
 ## Drags and moves across an edge (from 2026-12-20)
 

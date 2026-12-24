@@ -1,7 +1,7 @@
 id = 43
 slug = "embeds-prototype"
 title = "Embeds: show another context's windows in this one, as a prototype"
-status = "reconcile"
+status = "done"
 created = "2026-12-20"
 updated = "2026-12-24"
 tags = []
@@ -22,6 +22,12 @@ target = "ADR-005"
 label = "references"
 role = "originates_from"
 target = "IDE-024"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the Embeds section"
+target = "SPEC-003"
 
 [[relation]]
 label = "related"

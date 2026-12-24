@@ -256,7 +256,7 @@ destination is stored and the arrivals remembered before the source's
 occurrences go.
 
 A command that moves a window takes the context that **shows** it as the
-source (DEC-266). On the pinned context or a pad, `move` and `carry`
+source (DEC-266), or its home when an embed shows it (§ Embeds). On the pinned context or a pad, `move` and `carry`
 therefore move the window, or the whole float selected, out of the overlay.
 `carry-to-context` refuses a pad and the pinned context as its destination:
 `carry-to-pad` and `pin` go there (DEC-395). `attach` adds the window
@@ -284,6 +284,66 @@ tier. For one window the move alone is exported, so a key can be bound to it:
 | `move-floating-items` | `move-window` for one window, `move-float-to-context` for a whole float | the current context's floats, when it is the destination and floats one of the windows (`reveal-float`) |
 | `move-window` | `transfer-window` | the current context's floats, when it is the destination and floats the window (`reveal-float`) |
 | `toggle-floating` | `toggle-selection-floating` | the current context's floats, when a selected window is now one; nothing when the keyboard was in an overlay |
+
+### Embeds
+
+An **embed** shows the tiles of one context in another, as one tile. The context whose
+tree holds the leaf is the **host**. The context it shows is its **home**. The home's
+floats do not show. SPEC-002 says how the shown tree is made.
+
+```
+host   (share-h () a EMBED)        home   (tabbed () x y)
+shown  (share-h () a (tabbed () x y))
+```
+
+One tree answers three questions about a window elsewhere. For a window in an embed
+the answers differ (DEC-482):
+
+| Question | Answer | Read through |
+|---|---|---|
+| What does the cell show? | The host's shown tree | `shown-forest`: plans, tiers, focus, suppression |
+| Which cell holds the window? | The home | `cell-forest`: membership, orphans, saving |
+| Which tree does an edit change? | The home's | `holding-cell`, `cell-holding-tree`, `edit-holding-tree` |
+
+So `showing-cell` answers the host, and the focus is recorded there: each host has its
+own active tabs. Order, weights, rules and marks are the home's, and every host shows
+them. `shown-forest` answers the same tree (`eq`) until a tree it was made from
+changes, so a stored plan is still judged current by `eq`.
+
+**The whole embed.** `select-parent` stops at the home's root, which then stands for
+the embed. A command that places an item (a move, a swap, a resize, `detach-window`,
+`minimise`) then acts on the leaf, in the host (`item-place`). One that arranges
+children acts in the home. `detach-window` removes the leaf alone, and `close-window`
+does nothing.
+
+**Taking a window out.** Detaching, moving, carrying, pinning or sending to a pad a
+window that an embed shows takes it from the home. `toggle-floating` attaches it to
+the host as a float. No float holds an embed.
+
+**Crossing the edge** (DEC-483):
+
+| Gesture | What happens |
+|---|---|
+| Out, by a move or a drag | The window is attached in the host. The home keeps it. |
+| In, by a drag | The tile joins the home and leaves the host. Refused when the home floats it. |
+| From one embed to another, by a drag | The window moves: its first home gives it up. |
+| A new window or a paste, with the focus in an embed | It joins the home. |
+
+A move or a join steps past an embed (DEC-409). A container is not dragged out of an
+embed, or from one to another.
+
+**Making one.** `embed-context` takes a context by name, and `paste-embed` the one
+whose root was copied. `attach-embed` refuses a context without a name, the host
+itself, a context the host embeds already, and one that draws no tiles. An embed that
+shows nothing is made, with a warning.
+
+**When the home goes**, `tidy-contexts` drops its embeds from every host, and a restore
+does the same (`drop-homeless-embeds`; DEC-487). A named home that is only empty stays, and so
+do its embeds. A context that holds only an embed is not blank.
+
+**Focus.** A host with no window of its own to focus takes its embeds', by each home's
+focus order (`embeds-focus-order`; DEC-484). The switcher lists an embed's windows
+after those the seat has focused in the host.
 
 ## The display
 
@@ -320,9 +380,10 @@ bottom to top:
 4. the shown pad's floats.
 
 A tier's plan is its cell's frame plan restricted to its layer
-(`layer-plan`): the stored plan, with a sliding strip where it was last drawn
-(DEC-329). `target-tiers` composes the same tiers from the stored plans, for
-render's motion step alone (SPEC-001 § Render sequence). Composition, chrome, the raise order and hit-testing walk
+(`layer-plan`): the stored plan, with a sliding strip and a folding accordion as
+last drawn (DEC-329). `target-tiers` composes the same tiers from the stored plans,
+for the sizes `arrange` proposes and for the step of render that moves strips
+(SPEC-001). Composition, chrome, the raise order and hit-testing walk
 the tiers (DEC-256, DEC-260). The tiers are composed when read
 (`wm-tiers`) and never stored.
 
@@ -404,7 +465,7 @@ Three resolvers name the cell, and each command site uses exactly one
 
 | Subject | Resolver | Answer |
 |---|---|---|
-| A given window | `showing-cell` | The topmost shown cell that holds the window, by membership. NIL when no shown cell holds it, and the caller then does nothing. |
+| A given window | `showing-cell` | The topmost shown cell that holds the window, by membership, or shows it in an embed (§ Embeds). NIL when no shown cell holds it, and the caller then does nothing. |
 | The focus or the selection | `focused-cell` | The cell of the seat's `keyboard-focus` (§ Focus across tiers). |
 | The current context's layout | `presented-cell` | The current context's cell. |
 
@@ -719,6 +780,7 @@ detach and move. The dim's item is in `src/model/chrome.lisp` and
 | What to check | Evidence |
 |---|---|
 | Sequence rules, names, switching, close, membership and orphans | `t/context.lisp`, `t/context-headless.lisp`; generated operation sequences in `t/properties.lisp` |
+| Embeds: the three questions, commands, drags, focus, making and going | `t/embeds.lisp`; `t/restart-headless.lisp` against river |
 | Tiers, composition, ownership and drawn tiers | `t/display.lisp`, `t/tiers.lisp` |
 | Hidden tiers: the flag, the filter, the keyboard, the commands, `pin` and `unpin` | `t/tier-visibility.lisp`; `t/restart-headless.lisp` against river |
 | Active cell, keyboard focus and the covered-window filter | `t/seat.lisp`, `t/tiers.lisp`, `t/pads.lisp` |
@@ -744,6 +806,7 @@ listed with their subject.
 - Membership and moves: DEC-096, DEC-097, DEC-100, DEC-144, DEC-153,
   DEC-180, DEC-183, DEC-187, DEC-190, DEC-210 to DEC-216, DEC-255, DEC-266,
   DEC-268, DEC-269, DEC-318, DEC-319, DEC-351, DEC-393 to DEC-397, DEC-399.
+- Embeds: DEC-409, DEC-481 to DEC-485, DEC-487.
 - The display: DEC-094, DEC-244 to DEC-246, DEC-252, DEC-254, DEC-256 to
   DEC-260, DEC-267, DEC-270 to DEC-273, DEC-281.
 - Hidden tiers: DEC-315, DEC-317, DEC-320, DEC-322.

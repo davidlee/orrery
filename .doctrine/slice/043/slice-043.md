@@ -3,6 +3,11 @@
 A prototype run (`PROTOTYPE.md`) for `IDE-024`. The design (`design.md`) and the plan
 (`plan.md`) are written by hand: no design run, no phase sheets, no criteria ids.
 
+**Outcome (2026-12-25): accepted by the user, promoted in place.** Audited on RV-308,
+reconciled by REV-061. The questions below are answered: (1) one new lookup serves the
+commands that act inside an embed (DEC-482); (2) yes, it stays; (3) a frame, and a bar
+with the home's name (DEC-485). What was left out is IMP-241.
+
 ## User Impact
 
 A stack of agent terminals lives in one context and shows inside several task contexts.

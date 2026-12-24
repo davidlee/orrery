@@ -89,7 +89,8 @@ stop path.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
    seats. Dependent binding objects are released before their seat proxy.
 4. Build and store a plan for each shown cell, then propose sizes from each
-   tier of the display.
+   tier of the display at rest (`target-tiers`). So a client is never resized to a
+   size that a fold only passes through.
 5. Send focus changes. The final step uses the focus after commands, window
    closures and adoption. It suppresses repeat requests for the same focus,
    allowing a layer surface to keep the keyboard while orrery's focus is
@@ -146,8 +147,9 @@ ownership, the cell each command acts in, and the active cell.
 
 ## Render sequence
 
-On `render_start`, orrery first moves the strips that slide (`advance-strips`).
-It reads a monotonic clock once and works out each strip's *offset*: how many
+On `render_start`, orrery first advances what moves (`advance-motion`), at one
+reading of a monotonic clock: the accordions that fold (`advance-folds`), then the
+strips that slide (`advance-strips`). For each strip it works out the *offset*: how many
 pixels right of its place in the stored plan it is drawn. When a strip's camera
 has changed since the last render, a slide starts from where the held window was
 drawn (DEC-337), and the offset eases to 0. Render alone starts, advances and
@@ -160,8 +162,23 @@ them. A strip is drawn at rest when:
 - a tile drag has run since the last render (DEC-339);
 - the motion handoff is closed, so no ticker is left to finish a slide.
 
-The *motion handoff* is full while a strip is drawn off its rest, and empty
-otherwise. The *ticker* (`src/session/ticker.lisp`) is a session thread that
+**Folds.** When another child of an accordion opens, the edges between its children
+ease from where they were drawn to their new places (`fold-after`,
+`src/model/animation.lisp`; DEC-486). `advance-folds` evaluates the cell again with the
+children placed at those edges, so each client's clip and its bar come from one plan.
+The clip is the mask: no client changes size. An accordion is drawn at rest when:
+
+- its own rect has moved or changed size, as in a resize drag, since its neighbours are
+  drawn at their targets (DEC-488);
+- it gained or lost a child, or one of its children is a container;
+- the last render did not draw it;
+- the motion handoff is closed.
+
+A cell is evaluated again only when its target plan has changed or a fold in it moves.
+A failed evaluation draws the cell at rest on its stored plan.
+
+The *motion handoff* is full while a strip is drawn off its rest or an accordion folds,
+and empty otherwise. The *ticker* (`src/session/ticker.lisp`) is a session thread that
 sleeps while it is empty. While it is full, the ticker sends `manage_dirty`
 through the gate every 1/60 s, so river opens a manage and then a render sequence
 for each frame. After a slide ends, at most two late sequences follow, and then
@@ -171,7 +188,7 @@ one-shot timer of a window that waits for a claim (`arm-wake`,
 deadline, and decides nothing. A third should unify them (DEC-453).
 
 Then orrery uses the display: the tiers of each shown cell's frame plan, which is
-the stored plan shifted by the offset (SPEC-003 § Tiers). It sends each tier's window operations in plan order, bottom to
+the stored plan, folded and shifted as the motions stand (SPEC-003 § Tiers). It sends each tier's window operations in plan order, bottom to
 top: show and position a visible window, or hide it. Then it hides every live
 window no tier's plan places. It uses each window's last reported size to align
 it relative to its planned rect.

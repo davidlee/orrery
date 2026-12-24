@@ -18,7 +18,7 @@ children, a rule that places them, and its params: one property list of
 settings per rule the container has used, keyed by the rule's name as a
 keyword (DEC-206, DEC-207). A rule, its reserve function and its handlers
 see only the current rule's entry, read by `rule-params` and written by
-`container-with-rule-params`. A child holds a window or another container, a positive
+`container-with-rule-params`. A child holds a window, another container or an embed, a positive
 rational weight, the occurrence's marks (zoom, ADR-004; minimised, below) and a width. A share
 rule interprets each weight relative to the weights of its siblings.
 
@@ -31,8 +31,25 @@ container and then a strip again has its widths back (DEC-306).
 ```
 container = (id, rule, params, children)
 child     = (item, weight, marks, width)
-item      = window | container
+item      = window | container | embed
 ```
+
+**Embeds.** An embed is a leaf that holds a context's id and nothing else (DEC-481).
+It has a weight, marks and a width, as any child has. It is no window:
+`tree-windows` and `item-windows` pass over it, and `tree-embeds` finds it. The
+evaluator never meets one. `shown-tree` first answers the tree to lay out, in which
+the tree of the named context, the embed's *home*, stands in the embed's place:
+
+- without the windows the host holds itself, tiled or floating (DEC-482);
+- without any embed of its own, so no cycle can arise;
+- under `run-rule`'s answer when its root's rule is root-only, so a strip is laid out
+  as a share.
+
+That container is an `embedded`, which keeps the context's id for chrome. It stays
+when one window is left in it, since it marks the embed's place. An embed with nothing
+to show is left out. A window that two embeds would show is the first's, in tree
+order (DEC-487). A tree without embeds is its own shown tree (`eq`). SPEC-003 § Embeds says what
+reads the shown tree and what reads the stored one.
 
 **The minimised mark.** Marks are a property list, keyed by `mark-key`: the two
 zooms and `:minimised` (value `:on`; absence means open; DEC-325). Minimised is not a
@@ -215,8 +232,8 @@ Two more traits name functions that an edit calls:
 | `master-stack` | Three columns: a left stack, the master, a right stack. `:left-max` (default 0) caps how many stack children sit left of the master; `:all` puts all of them there. The master takes `:ratio` of the width (default 1/2); the side columns share the rest equally, and each shares its height by weight. A lone child fills the rect. | No single axis, transparent |
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar. Its step and entry handlers run along the tab bar (`tabbed-step`, `tabbed-entry`; DEC-392). | No axis, keeps one child |
-| `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
-| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or `:linear`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). Edits read one more, `:column-rule`: the rule of a column made in the strip, else `*column-rule*` (shipped `share-v`). A root-only rule there gives `share-v` (DEC-410, DEC-413). | Horizontal, keeps one child, root only |
+| `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. Render reads two params that the rule does not: `:duration`, how long a fold takes, in milliseconds (default 220; 0 turns it off), and `:easing` (default `:expo-in-out`), one of `*easings*`. With any other value it opens at once, with a warning (DEC-486). | Vertical, keeps one child |
+| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or another of `*easings*`: `:linear`, `:cubic-in-out`, `:expo-in-out`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). Edits read one more, `:column-rule`: the rule of a column made in the strip, else `*column-rule*` (shipped `share-v`). A root-only rule there gives `share-v` (DEC-410, DEC-413). | Horizontal, keeps one child, root only |
 
 In `master-stack` the master is the first open child. The others are dealt left
 and right in child order under `:left-max`, minimised ones counted, so minimising
@@ -425,6 +442,8 @@ its reserved bands. "Boxes, borders and gaps" below says how items share and
 divide their boxes.
 
 The effective style offers `:title-bars`, off by default, for tiles and floats.
+An embed has a title whatever `:title-bars` says, with the name of its home, unless a
+tab or a strip of the host names it already (DEC-485).
 A tile's title is cut from its tile. A float's is added above its box, so it moves
 and resizes no float, and it can lie off the screen.
 An explicit rule request takes precedence. The shared tab bar supplies the
@@ -472,7 +491,9 @@ answers a plan drawn a number of pixels right of its rest. It shifts the tiles,
 the container entries and their bars, leaves the floats and their titles alone,
 and records the camera the tiles are then seen from. At an offset of 0 it answers
 the plan itself. The WM process keeps the offset (SPEC-001 § Render sequence,
-DEC-329).
+DEC-329). While an accordion folds, the plan it shifts is not the target but one
+evaluated under `call-with-folds`, which places the accordion's children at their
+eased edges.
 
 ### Boxes, borders and gaps
 
@@ -490,13 +511,14 @@ folded strip fills its tile's inset box. Barred and unbarred windows therefore
 keep the same distance from their neighbours. A maximised window and its title
 follow this rule in the padded area.
 
-**Borders.** The style has three, each off unless set:
+**Borders.** The style has four, each off unless set:
 
 | Style slot | Where it lies | Space |
 |---|---|---|
 | `:inner-border` | Inside the box, under the bars. A window below a bar has none along the bar: the bar's outline stands for it. | From the window. |
 | `:outer-border` | Just outside the box, inside the rings. Also around a bar that titles a container. | From the tile if reserved. If unreserved, none, and other tiled boxes and bars hide it. |
 | `:container-border` | Inside the edge of each nested container's box, under the bars. | From the windows on that edge. |
+| `:embed-border` | A frame inside the edge of an embed's box, in place of its container border. The embed's title and all it shows, their borders included, lie inside it (`framed-tile`). | From the embed's tile. |
 
 The bands outside the box are the outer border, then the style's rings. A bar's
 outline and tab dividers are as wide as the inner border, or 1px with none. They
@@ -504,6 +526,8 @@ take the one `:bar-border` colour, or the inner border's unfocused colour if
 that is unset, and do not follow focus. With neither colour they do not show. The container border is in the inner
 border's colours, focused when the container holds the focused window. Without
 an inner border there is none. The root container never has one.
+An embed's title, and its tab when open, take the colour of its frame. A minimised
+embed is a bar in the minimised colours, with no frame (DEC-485).
 
 The container border moves no tile and no bar. A window gives up a line on each
 side that its box shares with a container's box, so the lines of nested
@@ -583,7 +607,7 @@ The split command sets an insertion hint for the next adoption.
 ## Source boundaries and verification
 
 The arrangement code lives in `orrery.model` (L1, ADR-003).
-`src/model/tree.lisp` holds tree values and edits, and the insertion hint.
+`src/model/tree.lisp` holds tree values and edits, the shown tree, and the insertion hint.
 The rule contract and built-ins live in `rule.lisp` and
 `builtin-rules.lisp`. `side.lisp` holds the side vocabulary that rules and
 edits share: `axis-step`, `side-rule` and `side-ordered`. Directional edits
@@ -608,6 +632,7 @@ and also implements input commands (SPEC-006).
 | Container ids kept, dropped and minted; the minter | `t/tree.lisp`, `t/properties.lisp`, `t/ids.lisp` |
 | Rule defaults, directional handlers and resize | `t/rules.lisp`, `t/direction.lisp`, `t/properties.lisp` |
 | Result validation, entry coverage, rounding, padding, gaps and reserves | `t/plan.lisp`, `t/geometry.lisp`, `t/style.lisp`, `t/properties.lisp` |
+| The shown tree, and an embed's frame and bar | `t/embeds.lisp` |
 | Directional focus over the plan | `t/neighbour.lisp`, `t/properties.lisp` |
 | Redefinition and size proposals at actual clients | `t/arrangement.lisp` against headless river |
 | Chrome derived from the plan and applied to surfaces | `t/chrome.lisp`, `t/chrome-headless.lisp` |

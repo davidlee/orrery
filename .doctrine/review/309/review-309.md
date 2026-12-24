@@ -59,3 +59,20 @@ Standing: F-1's fix was shown by a probe on the fixtures, not yet seen on a scre
 - SPEC-002 (F-2): the accordion's params; the easings; the frame plan.
 - SPEC-003 § Tiers (F-2): who reads `target-tiers`.
 - PRD-002 (F-2): frame plan and ticker.
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- `slice-047.md`: written, in place of the template (F-3).
+- `design.md`: hit-testing, and what does not start a fold (F-3).
+- `notes.md`: the gaps closed by F-5 and F-6; the Harvest section.
+- IMP-103: the cost measured; an accordion that is moved or resized.
+- Relation: SL-047 references (concerns) SPEC-001.
+
+### REVs completed
+- REV-062: done, approved by the user in session on 2026-12-25. ADR-002, ADR-004, SPEC-001,
+  SPEC-002, SPEC-003 and PRD-002 (F-2). All hand-landed.
+
+### Withdrawn / tolerated / follow-up
+- F-1, F-8: fixed in `11a9de2c`; DEC-488 records F-1's rule, with the user's agreement.
+- F-4: fixed in the audit. F-7: IMP-103. F-9: tolerated.

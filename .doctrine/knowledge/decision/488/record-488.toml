@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 488
+slug = "an-accordion-eases-only-the-edges-between-its-children"
+title = "An accordion eases only the edges between its children; moved or resized, it is drawn in place"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A fold started on any change of an accordion's edges. A resize drag beside it left it easing behind the pointer and drawn over its neighbour (RV-309 F-1)."
+choice = "A fold eases when the open child changes and the accordion's own rect does not. When its outer edges change, the accordion is drawn at its target at once, also in mid-fold."
+alternatives = ["Rest folds during a tile drag as strips do (DEC-339): a keyboard resize or a move would still overlap", " Ease the neighbours too: a motion for every tile", " which is IMP-103"]
+rationale = "Its neighbours are drawn at their targets, so an eased outer edge must overlap one or leave a gap."
+consequences = ["A resize in mid-fold ends the fold"]
+decided_by = "user (confirming the audit's fix)"
+decided_on = "2026-12-25"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-047"

@@ -23,6 +23,9 @@ Source: RV-309, § Reconciliation Brief.
 - [RV-309 F-2] SPEC-003: Tiers.
 - [RV-309 F-2] PRD-002: Geometry and the plan; The WM process.
 
+The user agreed to the drafts on 2026-12-25 ("yes"). As landed, the drawn-in-place rule cites DEC-488, recorded with
+the same agreement; the passages below are otherwise as drafted.
+
 ## Passages, before and after
 
 ### ADR-002: What threads share [RV-309 F-2]

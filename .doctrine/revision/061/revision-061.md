@@ -25,6 +25,10 @@ Source: RV-308, § Reconciliation Brief.
 - [RV-308 F-2] PRD-002: Layout trees; Contexts, outputs and cells.
 - [RV-308 F-3] A new requirement on SPEC-003, FR-006.
 
+The user agreed to the drafts on 2026-12-25 ("yes"). REQ-074, SPEC-003 FR-006, is the
+introduced requirement. As landed, the first-embed and home-going rules cite DEC-487,
+recorded with the same agreement; the passages below are otherwise as drafted.
+
 ## Passages, before and after
 
 ### ADR-004: § 1, the tree [RV-308 F-1]
