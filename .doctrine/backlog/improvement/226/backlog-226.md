@@ -48,3 +48,11 @@ could use a generic facade query for capture metadata in focus order.
 Two real windows tagged for one session in a private River instance
 returned a different capture identifier as focus moved between them.
 The staged config passed `scripts/check-config`.
+
+The live check found no tagged terminals. Five Ghostty windows advertised
+a session name via the existing zmux title convention, and all five produced
+a graphical capture. The config query now also considers untagged Ghostty
+windows with an exact title name or the `NAME | ...` prefix. A conflicting
+explicit tag disqualifies the title match. Titles without a session name
+still need a tag to identify their session. A private River check witnessed
+focus ordering, exact name boundaries and explicit tag precedence.
