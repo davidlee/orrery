@@ -155,6 +155,16 @@
         exec ${orreryRun pkgs}/bin/orrery-run ${./bin/orrery} "$@"
       '';
 
+      # The file picker's source (SL-053) with its tools, since a picker the
+      # compositor starts lacks the dev shell's PATH. `just lint` shellchecks it.
+      orrery-project-files = pkgs.writeShellApplication {
+        name = "orrery-project-files";
+        runtimeInputs = with pkgs; [fd jq coreutils];
+        text = ''
+          exec ${./bin/orrery-project-files} "$@"
+        '';
+      };
+
       # The noctalia plugins, for a Home Manager / Nix user to pin as a
       # read-only path source. The wrappers prefix PATH and keep the inherited
       # one: preview also runs `noctalia msg wallpaper-get`, and the plugins run

@@ -287,6 +287,7 @@
                (:file "init-file")
                (:file "project-host")
                (:file "spawn")
+               (:file "project-files")
                (:file "slynk")
                (:file "generator")
                (:file "proxies"))

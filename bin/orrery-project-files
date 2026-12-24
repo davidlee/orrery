@@ -1,0 +1,90 @@
+#!/bin/sh
+# orrery-project-files ROOT [hidden] [PAGES]: the files under ROOT as rows for a
+# picker: the absolute path as id, the path below ROOT as title. Print one JSON
+# array or, given the directory PAGES, write them there as 1.json, 2.json and so
+# on and print their count. `hidden` includes hidden files, though not .git, and
+# is remembered until a run without it. fd is $ORRERY_FD, else fd, else fdfind.
+# NUL-safe throughout. Nothing is printed unless the whole listing succeeded.
+set -eu
+
+die() {
+	printf 'orrery-project-files: %s\n' "$1" >&2
+	exit 1
+}
+usage() {
+	echo 'usage: orrery-project-files ROOT [hidden] [PAGES]' >&2
+	exit 2
+}
+
+[ -n "${1-}" ] || usage
+root=$1
+shift
+hidden=
+if [ "${1-}" = hidden ]; then
+	hidden=1
+	shift
+fi
+[ $# -le 1 ] || usage
+
+if [ -n "${ORRERY_FD-}" ]; then
+	fd=$ORRERY_FD
+	command -v "$fd" >/dev/null || die "cannot run ORRERY_FD: $fd"
+else
+	fd=$(command -v fd || command -v fdfind) || die 'neither fd nor fdfind is on PATH'
+fi
+command -v jq >/dev/null || die 'jq is not on PATH'
+case $root in
+/*) ;;
+*) die "root is not absolute: $root" ;;
+esac
+[ -d "$root" ] || die "root is not a directory: $root"
+[ -r "$root" ] && [ -x "$root" ] || die "root is unreadable: $root"
+[ $# -eq 0 ] || [ -d "$1" ] || die "pages is not a directory: $1"
+pages=${1-}
+# / is left empty, so that $root/ is the prefix of every path below it.
+while [ "${root%/}" != "$root" ]; do root=${root%/}; done
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/orrery/project-files-hidden
+mkdir -p "${state%/*}"
+if [ -n "$hidden" ]; then
+	touch "$state"
+	set -- --hidden --exclude .git
+else
+	rm -f "$state"
+	set --
+fi
+
+# Stage the listing, so that a failure of fd or jq prints nothing: in PAGES when
+# there is one, which the picker clears even after a run it killed.
+work=$(mktemp -d "${pages:-${TMPDIR:-/tmp}}/listing.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+"$fd" --type f --print0 "$@" . "${root:-/}" >"$work/paths" || die 'enumeration failed'
+
+# The listed files as rows: one array, or for PAGES a line for each page, which
+# has at most 512 rows and 256 KiB including its newline.
+jq -Rsc --arg prefix "$root/" --arg pages "$pages" '
+  def rows: split("\u0000")[] | select(length > 0) | {id: ., title: ltrimstr($prefix)};
+  if $pages == "" then [rows] else
+    foreach (rows, null) as $row
+      ({rows: [], bytes: 2, emit: null};
+        .emit = null |
+        if $row == null then .emit = .rows
+        else ($row | tojson | utf8bytelength + 1) as $size |
+          if $size + 2 > 262143 then error("row too large")
+          elif (.rows | length) == 512 or .bytes + $size > 262143 then
+            .emit = .rows | .rows = [$row] | .bytes = 2 + $size
+          else .rows += [$row] | .bytes += $size end
+        end;
+        .emit | select(. != null and length > 0))
+  end' "$work/paths" >"$work/out" || die 'cannot make the rows'
+
+if [ -z "$pages" ]; then
+	cat "$work/out"
+	exit
+fi
+count=0
+while IFS= read -r batch; do
+	count=$((count + 1))
+	printf '%s\n' "$batch" >"$pages/$count.json"
+done <"$work/out"
+printf '%s\n' "$count"
