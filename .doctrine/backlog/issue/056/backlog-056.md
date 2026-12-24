@@ -19,3 +19,8 @@ reproduced: inference from the code.
 Next: reproduce with a folded floating container over a tile; click its strip; check
 which window takes focus. Related: ISS-055 (Super+arrow and a press resolve a folded
 strip to different windows).
+
+## Reproduced 2026-12-24 (SL-054)
+
+A plain press on the strip is right: it resolves through the chrome surface. A swap
+press on it, or on a minimised floating container's bar, grabs the tile beneath.

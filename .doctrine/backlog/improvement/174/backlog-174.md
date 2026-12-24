@@ -21,3 +21,8 @@ rules on the tier setter's own write, section 4 on the commands without naming
 the preview. The user ruled on 2026-12-16 to leave it as it is. The choice to
 make here: end the switch in each case, or keep the preview on the window.
 IMP-172 is the neighbouring gap, in stepping; consider the two together.
+
+## Probed 2026-12-24 (SL-054)
+
+The table above is out of date: `toggle-floating` now ends the switch whether the
+floats are shown or hidden. `pin` behaves as the table says.

@@ -5,10 +5,10 @@ id = 50
 slug = "a-press-in-the-sequence-where-a-maximised-float-closes-does-nothing-though-a-live-tile-is-beneath-it"
 title = "A press in the sequence where a maximised float closes does nothing, though a live tile is beneath it"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-16"
-updated = "2026-12-21"
+updated = "2026-12-24"
 tags = ["area:focus", "area:input", "next", "quick", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

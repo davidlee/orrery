@@ -20,3 +20,9 @@ Found in SL-041's design review (2026-12-18). SL-041's reach pool uses the
 press rule (`subject-window`, extracted from `bar-focus`) and leaves Super+arrow
 alone. Resolving this would move Super+arrow onto `subject-window` too, and
 could retire `strip-focus-window`.
+
+## Probed 2026-12-24 (SL-054)
+
+Narrower than reported. With one seat, press and key agree unless a pad covers
+every open window of the group. A second seat's key follows the first seat's
+history. See SL-054's Context.

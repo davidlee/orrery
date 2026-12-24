@@ -66,3 +66,7 @@ target = "RSK-007"
 label = "related"
 target = "SL-051"
 
+[[relation]]
+label = "related"
+target = "SL-054"
+
