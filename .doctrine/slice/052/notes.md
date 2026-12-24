@@ -326,7 +326,15 @@ Also caught (the worker's run): the activation not recorded (test 1);
   wait for the frame to show, then raise it. Without the wait the first tagged
   frame arrived untagged (2 of 2 traced runs); with it, all tagged (5 of 5).
 - Sandbox evidence for ASM-007, with real `emacsclient -nc` on a headless river:
-  tagged by token alone. VH-1 on the live session is still the witness.
+  tagged by token alone.
+- Acceptance (VH-1, VH-2): asked to try `Super+e d/f/g` and zmx "go", each twice,
+  the user replied "yeah it works. although it doesn't account for the transient
+  nature of eg. buffers / minibuffer like ripgrep - but that can be a follow-up".
+  Follow-up: IMP-235. The live `windows` query then showed two Emacs frames
+  tagged (`dired orrery`, `ripgrep orrery`); no zmx-tagged window was open then.
+- ASM-007 settled invalidated: Emacs does as it says (the live witness), but foot
+  activates before its first configure (EVD-004), so the general claim is false.
+  IMP-232 has the early case.
 - INCIDENT: an earlier rehearsal ran on the host with DBUS_SESSION_BUS_ADDRESS
   unset. D-Bus autolaunched a second xdg-document-portal, which mounted the
   user's real shared documents inside the rehearsal's temp directory; the
@@ -335,7 +343,7 @@ Also caught (the worker's run): the activation not recorded (test 1);
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-01..PHASE-09 complete at ea5545d2; PHASE-10 waits for the user's promote and restart
+fresh-as-of: 2026-12-24 · PHASE-01..PHASE-10 complete, accepted by the user; next: audit
 
 ### Produced
 - minted: IMP-228 — origin backlog item; SL-052 — this slice
@@ -363,7 +371,7 @@ fresh-as-of: 2026-12-24 · PHASE-01..PHASE-09 complete at ea5545d2; PHASE-10 wai
 
 ### Open
 - for audit: Autonomy log, the two PHASE-05 "deferred" lines (the timer one was answered by PHASE-08; the lost-callback one stands, design sec-04 wording)
-- ASM-007 — held until the Emacs VH witness
+- IMP-235 — tagged Emacs frames outlive their purpose (user, at acceptance)
 - river fork: activation-3 (27cfd29) on axis-bindings-4, pinned by a3db884e (not made by this session); orrery's suite not yet run on it; handback in `handback.md`
 - upstream river bugs (handback, 4) — user's call; river bans LLM-written reports
 - ISS-076 — lost axis-binding stop leaves partial scroll progress
