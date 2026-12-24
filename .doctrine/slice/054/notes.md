@@ -50,6 +50,54 @@ others. "Told" marks what the user was told more firmly than the evidence allows
     should split, for example into focus (ISS-041, ISS-051), presses (ISS-050, ISS-056)
     and the switcher (IMP-090, IMP-172, IMP-174, ISS-055).
 
+## Sufficiency assessment (2026-12-24, second agent)
+
+Verdict: **not yet sufficient**. The user has not accepted; nothing recorded on the run.
+Probes `suff*.lisp` and in-memory prototypes `fix*.lisp` are in
+`.doctrine/state/slice/054/probes/` (gitignored); `suite.lisp` runs the unit suite over one.
+
+Needs a ruling, one at a time:
+
+1. DEC-463, which window a command measures from. Preview b, committed a, tiles a b c d:
+   `focus-next` gives c from the preview, b if the switch ends first. `focus-previous`,
+   `focus-last` and `focus :right` differ too. Same ruling settles a command with no target
+   (today the switch stays up).
+2. DEC-463 and selection-mode. `:selecting` is a gesture and the mode falls through, so
+   "as a click does" makes Super+End, Super+Home and Super+Shift+l leave selection-mode.
+   Today only `focus-sibling` does. DEC-463's "only through the control socket or a
+   second seat" is wrong for this case.
+3. DEC-470's premise is false. A plain press on a folded strip nested in a float takes
+   that group alone, not the whole float (probed). Swap on a tab or title in a float
+   already takes the whole float.
+4. DEC-470, resize on a folded strip in an open float. The existing edge rule reads the
+   hidden windows' zero-height rects: at the bottom strip it moves the float's top, or an
+   inner top edge, by which window is picked.
+
+Settled by probe, for the design:
+
+- DEC-472: one step before `arrange` ("no keyboard window: focus `cell-window` of the
+  presented cell") covers hiding a pad, minimising the only remembered window and entering
+  an unvisited context, for both seats. All minimised stays none. Six unit tests change; one is
+  `a-window-maximised-and-pinned-leaves-the-base-unzoomed`, to look at in design.
+- inq-6: "harmless" was wrong in one path. Launcher up over an empty context, lock, unlock:
+  a clear is sent, and river (`Seat.zig` manageFinish) then takes the keyboard from the
+  launcher. Skipping the clear when `keyboard-window` is NIL avoids it (`fix041b.lisp`); the
+  rows left failing name ISS-041, plus one redundant clear after an unlock.
+- inq-7: passing over works both ways round; `step-switch` needs the WM as an argument.
+- DEC-363: `unpin` and `move-window` behave as `pin` does, for one seat and for a second
+  seat's preview. `toggle-floating` ends only the commanding seat's switch, but it does not
+  change cell, so DEC-363 does not ask more.
+- DEC-474: passing over a covered strip reaches the window beyond (probed). With the press rule
+  in place the second seat's 76 mismatches become 0. Of the one-seat 15, 14 are covered
+  strips; one is a tab group with every window minimised, which a press restores and an
+  arrow skips (DEC-328).
+- ISS-050: a closing *fullscreen* float blocks the press too, and still does with the zoom
+  reads in `drag-start-site` and `drag-start-guards-p` fixed. Cause not found. `grab-bar`: river names what
+  is on screen, so a bar under the zoom is probably not reachable (inferred).
+- One slice is fine; the five mechanisms are separate phases.
+
+Not tested: a real river, or a live session.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · design, inquiring · c2b41c5a
