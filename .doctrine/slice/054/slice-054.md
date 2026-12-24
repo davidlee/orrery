@@ -67,7 +67,7 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 
 ### Open questions for design
 
-- **OQ-1 (IMP-090):** do `focus-next`, `focus-previous`, `focus-last`,
+- **OQ-1 (IMP-090):** answered, DEC-463. Do `focus-next`, `focus-previous`, `focus-last`,
   `focus-other-layer` and directional focus end a pending switch? Proposal: yes,
   as a click does (DEC-132).
 - **OQ-2 (IMP-174):** when the previewed window moves to another tier, does the

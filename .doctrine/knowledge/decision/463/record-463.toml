@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 463
+slug = "focus-commands-end-a-pending-switch"
+title = "Every focus command ends a pending window switch, then moves the focus"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "focus-next, focus-previous, focus-last, focus-other-layer and directional focus call take-focus, which leaves a switch in the same cell pending, so the preview hides the move. A click (DEC-132) and focus-sibling end the switch first (IMP-090)."
+choice = "These commands end a pending gesture uncommitted, then take the focus, as a click does."
+alternatives = ["Leave the switch pending: the command appears to do nothing"]
+rationale = "One rule for every focus the user asks for."
+consequences = ["With the default keys this is reached only through the control socket or a second seat"]
+decided_by = "user"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-054"
