@@ -101,6 +101,7 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 
 - Rules of layout and group edits (RFC-009 theme D).
 - The switcher's look, or new focus commands.
+- Selecting a layer whose windows are all minimised or hidden: IMP-236.
 - Presses on chrome by a second seat, which orrery drops today.
 - RSK-005's remainder: a mode entered with its modifier already down.
 
