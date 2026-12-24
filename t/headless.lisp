@@ -14,8 +14,7 @@ for XDG_RUNTIME_DIR instead of the caller's."
    (append (list "env" "-u" "WAYLAND_DISPLAY" "-u" "DISPLAY"
                  "WLR_BACKENDS=headless" "WLR_RENDERER=pixman")
            (when xdg-runtime-dir
-             (list (format nil "XDG_RUNTIME_DIR=~A"
-                           (string-right-trim "/" (uiop:native-namestring xdg-runtime-dir)))))
+             (list (format nil "XDG_RUNTIME_DIR=~A" (unslashed xdg-runtime-dir))))
            (list "river" "-no-xwayland" "-log-level" "info" "-c" init-command))
    :output log-file :error-output :output :if-output-exists :supersede))
 
@@ -112,21 +111,64 @@ temporary directory, deleted afterwards."
 WITH-ORRERY runs to keep recording windows' files across a restart."
   `(call-with-session-directory (lambda () ,@body)))
 
+;;; A launched session reads and writes only below *SESSION-DIRECTORY*: the
+;;; declarations in config/, the exports in cache/, and, instead of the user's
+;;; noctalia, a script that records its calls.
+
+(defun session-path (relative)
+  (uiop:merge-pathnames* relative *session-directory*))
+
+(defun session-declarations-file ()
+  "Where a launched session looks for the project declarations."
+  (session-path "config/projects/projects.lisp"))
+
+(defun session-export-file (type)
+  "Where a launched session writes the export of TYPE, \"json\" or \"toml\"."
+  (session-path (format nil "cache/orrery/projects.~A" type)))
+
+(defun session-noctalia-calls ()
+  "What the launched sessions have run noctalia with (RECORDED-NOCTALIA-CALLS)."
+  (recorded-noctalia-calls *session-directory*))
+
+(defun link-to (target name)
+  "Make the symbolic link NAME, a pathname, point at TARGET. A link that does
+already is left alone: a running session may be reading through it."
+  (let ((target (unslashed target))
+        (name (uiop:native-namestring (ensure-directories-exist name))))
+    (unless (equal target (ignore-errors (sb-posix:readlink name)))
+      (ignore-errors (sb-posix:unlink name))
+      (sb-posix:symlink target name))))
+
+(defun session-environment (config-home)
+  "Make the places of a launched session that runs the fixture
+t/fixtures/config-homes/CONFIG-HOME, and answer the shell assignments that give
+it them. Another session in the same directory finds what the last one left."
+  (link-to (asdf:system-relative-pathname
+            "orrery" (format nil "t/fixtures/config-homes/~A/orrery/" config-home))
+           (session-path "config/orrery"))
+  ;; the user's fasls, so that a session does not compile orrery anew
+  (link-to (ensure-directories-exist
+            (uiop:merge-pathnames* "common-lisp/" (uiop:xdg-cache-home)))
+           (session-path "cache/common-lisp"))
+  (format nil "XDG_CONFIG_HOME='~A' XDG_CACHE_HOME='~A' PATH='~A':\"$PATH\""
+          (unslashed (session-path "config/"))
+          (unslashed (session-path "cache/"))
+          (install-recording-noctalia *session-directory*)))
+
 (defun session-command (config-home marker socket &key status-file)
-  "The shell command that runs scripts/session with the fixture
-t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp as its init file, which
-writes to the file MARKER. orrery's control socket goes at SOCKET, never in the
-user's runtime directory (ISS-015). Given STATUS-FILE, the command does not
-become the session, and writes its exit code there once it has ended."
-  (flet ((path (relative)
-           (uiop:native-namestring (asdf:system-relative-pathname "orrery" relative))))
-    (format nil "XDG_CONFIG_HOME='~A' ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' ~:[exec ~;~]'~A'~@[; echo $? > '~A'~]"
-            (path (format nil "t/fixtures/config-homes/~A/" config-home))
-            (uiop:native-namestring marker)
-            socket
-            (and status-file t)
-            (path "scripts/session")
-            (and status-file (uiop:native-namestring status-file)))))
+  "The shell command that runs scripts/session in the places of
+SESSION-ENVIRONMENT, with CONFIG-HOME's init file, which writes to the file
+MARKER. orrery's control socket goes at SOCKET, never in the user's runtime
+directory (ISS-015). Given STATUS-FILE, the command does not become the session,
+and writes its exit code there once it has ended."
+  (format nil "~A ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' ~:[exec ~;~]'~A'~@[; echo $? > '~A'~]"
+          (session-environment config-home)
+          (uiop:native-namestring marker)
+          socket
+          status-file
+          (uiop:native-namestring
+           (asdf:system-relative-pathname "orrery" "scripts/session"))
+          (and status-file (uiop:native-namestring status-file))))
 
 (defun launch-session (config-home marker socket &key status-file)
   "Launch a headless river whose init command runs scripts/session
@@ -144,8 +186,7 @@ It logs to session-process.log in *SESSION-DIRECTORY*, overwriting the last."
   (uiop:launch-program
    (list "env"
          (format nil "XDG_RUNTIME_DIR=~A"
-                 (string-right-trim "/" (uiop:native-namestring
-                                         (runtime-directory-in *session-directory*))))
+                 (unslashed (runtime-directory-in *session-directory*)))
          (format nil "WAYLAND_DISPLAY=~A" display)
          "sh" "-c" (session-command config-home marker socket))
    :output (merge-pathnames "session-process.log" *session-directory*)
@@ -213,6 +254,61 @@ both in one lambda list.)"
 (defmacro in-wm (&body body)
   "Run BODY on the WM thread, inside a manage sequence."
   `(call-in-wm (lambda () ,@body)))
+
+(defun wait-for-pid-and-display (marker)
+  "The orrery pid and river display name the init file of records-pid wrote to
+MARKER, as (pid display); NIL until both are there."
+  (wait-for (lambda ()
+              (when (probe-file marker)
+                (let* ((lines (uiop:split-string (uiop:read-file-string marker)
+                                                 :separator '(#\Newline)))
+                       (pid (parse-integer (first lines) :junk-allowed t)))
+                  (and pid (second lines) (plusp (length (second lines)))
+                       (list pid (second lines))))))
+            :timeout 180))
+
+(defun call-with-fixture-session (config-home function)
+  "Call FUNCTION with the marker, control socket path, orrery's pid and display
+name, and the status file of a session that runs the fixture CONFIG-HOME, after
+its init file has begun; end the session after. FUNCTION is not called when the
+init file never ran."
+  (with-session-directory
+    (with-socket-path (socket)
+      (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
+             (status-file (merge-pathnames "orrery-status" *session-directory*))
+             (river (launch-session config-home marker socket :status-file status-file)))
+        (unwind-protect
+             (destructuring-bind (&optional pid display-name) (wait-for-pid-and-display marker)
+               (if pid
+                   (funcall function marker socket pid display-name status-file)
+                   (is-true nil "the init file never ran; see river.log")))
+          (end-launched-session river socket))))))
+
+(defmacro with-fixture-session ((config-home marker socket pid display-name status-file)
+                                &body body)
+  "Run BODY as CALL-WITH-FIXTURE-SESSION describes, with its arguments bound."
+  `(call-with-fixture-session ,config-home
+                              (lambda (,marker ,socket ,pid ,display-name ,status-file)
+                                (declare (ignorable ,marker ,socket ,pid ,display-name
+                                                    ,status-file))
+                                ,@body)))
+
+(def-suite* headless :in :integration)
+
+(test a-launched-session-is-isolated
+  ;; Only a launched process shows the environment it got, and which noctalia
+  ;; the shell lines orrery spawns reach.
+  (with-fixture-session ("records-pid" marker socket pid display-name status-file)
+    (is (member (format nil "XDG_CACHE_HOME=~A" (unslashed (session-path "cache/")))
+                (uiop:split-string
+                 (uiop:read-file-string (format nil "/proc/~D/environ" pid)
+                                        :external-format :utf-8)
+                 :separator (list (code-char 0)))
+                :test #'string=))
+    (is (succeeded-p (com.inuoe.jzon:parse
+                      (socket-exchange socket (request-line "raise-volume")))))
+    (is-eventually (equal '(("msg" "volume-up")) (session-noctalia-calls))
+                   "the recording noctalia has no such call")))
 
 ;;; Typing keys: wtype uploads a one-level keymap and injects the events. A
 ;;; gesture is a list of steps, each (:hold MODIFIER), (:key KEY), (:sleep

@@ -667,12 +667,6 @@ as on the WM thread; return the work, NIL when the key had none."
        (lambda () (run-command-as wm seat picker)))
       (is (equal '(*root-keymap*) modes-at-spawn)))))
 
-(defun write-script (path text)
-  "Write TEXT as an executable sh script at PATH."
-  (with-open-file (out path :direction :output)
-    (format out "#!/bin/sh~%~A~%" text))
-  (sb-posix:chmod (uiop:native-namestring path) #o700))
-
 (defun picker-notifications (picker &key (choice "choice") (says ""))
   "What the shell line PICKER spawns shows the user, as text, when they choose CHOICE
 (NIL: they press Escape) and the command that follows prints SAYS to stderr. The

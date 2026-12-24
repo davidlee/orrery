@@ -39,6 +39,10 @@ user's runtime directory is; delete it afterwards."
   "Run BODY with DIRECTORY bound as CALL-WITH-RUNTIME-DIRECTORY gives it."
   `(call-with-runtime-directory (lambda (,directory) ,@body)))
 
+(defun unslashed (path)
+  "PATH, a pathname, as text without a final slash."
+  (string-right-trim "/" (uiop:native-namestring path)))
+
 (defun directory-of (path)
   "The directory of the file at PATH, as text without its final slash."
   (string-right-trim "/" (directory-namestring path)))

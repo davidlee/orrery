@@ -59,18 +59,6 @@
           (when (process-alive-p pid)
             (sb-unix:unix-kill pid sb-unix:sigkill)))))))
 
-(defun wait-for-pid-and-display (marker)
-  "The orrery pid and river display name the init file of records-pid wrote to
-MARKER, as (pid display); NIL until both are there."
-  (wait-for (lambda ()
-              (when (probe-file marker)
-                (let* ((lines (uiop:split-string (uiop:read-file-string marker)
-                                                 :separator '(#\Newline)))
-                       (pid (parse-integer (first lines) :junk-allowed t)))
-                  (and pid (second lines) (plusp (length (second lines)))
-                       (list pid (second lines))))))
-            :timeout 180))
-
 (defun start-restored-once-river-lets-go (path session display &key (timeout 5))
   "START-RESTORED for PATH and SESSION on DISPLAY, started again, for up to
 TIMEOUT seconds, while river refuses window management. River frees a killed
@@ -112,8 +100,7 @@ image restores from the same path, and its current context has the new name."
                                    (uiop:merge-pathnames* display-name runtime))))
                      (multiple-value-bind (path session)
                          (restart-store
-                          :xdg-runtime-dir (string-right-trim
-                                            "/" (uiop:native-namestring runtime))
+                          :xdg-runtime-dir (unslashed runtime)
                           :wayland-display display-name
                           :wayland-socket nil)
                        (is-true session "river gave no session identity")
@@ -314,9 +301,7 @@ between two reads, a name, an id, an attribute, shows."
   "The path of the state file of the session LAUNCH-SESSION launched, on the
 display DISPLAY-NAME its orrery's marker gives, as that orrery finds it."
   (values (restart-store
-           :xdg-runtime-dir (string-right-trim
-                             "/" (uiop:native-namestring
-                                  (runtime-directory-in *session-directory*)))
+           :xdg-runtime-dir (unslashed (runtime-directory-in *session-directory*))
            :wayland-display display-name
            :wayland-socket nil)))
 
@@ -463,32 +448,6 @@ ended: waited for."
                        (ignore-errors
                         (uiop:read-file-lines (format nil "/proc/~D/status" pid))))))
     (and line (logbitp (1- sb-unix:sigterm) (parse-integer line :start 7 :radix 16)))))
-
-(defun call-with-fixture-session (config-home function)
-  "Call FUNCTION with the marker, control socket path, orrery's pid and display
-name, and the status file of a session that runs the fixture CONFIG-HOME, after
-its init file has begun; end the session after. FUNCTION is not called when the
-init file never ran."
-  (with-session-directory
-    (with-socket-path (socket)
-      (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
-             (status-file (merge-pathnames "orrery-status" *session-directory*))
-             (river (launch-session config-home marker socket :status-file status-file)))
-        (unwind-protect
-             (destructuring-bind (&optional pid display-name) (wait-for-pid-and-display marker)
-               (if pid
-                   (funcall function marker socket pid display-name status-file)
-                   (is-true nil "the init file never ran; see river.log")))
-          (end-launched-session river socket))))))
-
-(defmacro with-fixture-session ((config-home marker socket pid display-name status-file)
-                                &body body)
-  "Run BODY as CALL-WITH-FIXTURE-SESSION describes, with its arguments bound."
-  `(call-with-fixture-session ,config-home
-                              (lambda (,marker ,socket ,pid ,display-name ,status-file)
-                                (declare (ignorable ,marker ,socket ,pid ,display-name
-                                                    ,status-file))
-                                ,@body)))
 
 (test a-stranded-stop-exits-through-mains-cleanup
   "R1. A stop that outlives its deadline ends the process by way of main's
