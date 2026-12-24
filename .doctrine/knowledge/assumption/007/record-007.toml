@@ -5,9 +5,9 @@ id = 7
 slug = "activation-after-map"
 title = "Clients that honour an activation token send it only after their window has mapped"
 record_kind = "assumption"
-status = "held"
+status = "invalidated"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-24"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
@@ -17,8 +17,8 @@ basis = "observation"
 validation_plan = "Real-client witness at SL-052's VH acceptance: an emacsclient -c frame spawned with attributes and no :match is tagged, and only the token can do that, since its pid is the daemon's. foot's natural activation timing is probed at plan time. River test 1 gates activation after map, so it proves the mechanism, not this assumption (RV-295 F-21). Residual: a client activating between initial commit and first configure falls to the deadline, untagged."
 validated_by    = ""
 validated_on    = ""
-invalidated_by  = ""
-invalidated_on  = ""
+invalidated_by = "agent, on EVD-004 (foot) and SL-052 VH-1 (Emacs)"
+invalidated_on = "2026-12-24"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []
