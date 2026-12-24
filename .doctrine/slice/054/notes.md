@@ -174,7 +174,7 @@ fresh-as-of: 2026-12-24 · design, reviewing: RV-305 answered, awaiting verifica
 
 - amended: DEC-478 — a focus request river still holds for a window counts too (RV-305 F-1)
 - RV-305 F-1 to F-5 answered: `probe-rv305-f1.lisp`, `probe-rv305.lisp`; repairs in
-  `fix-rv305.lisp`, loaded after `draft-all.lisp`. The unit suite over both: 12 failures,
+  `fix-rv305.lisp` then `fix-rv305-f3b.lisp`, loaded after `draft-all.lisp`. The unit suite over both: 12 failures,
   all listed in design section 7
 
 ### Learned

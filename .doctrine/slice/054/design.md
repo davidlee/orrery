@@ -153,9 +153,10 @@ switcher later offers it before the fallback window.
 which `cell-window` asks, promises the topmost, but answers the last in stored
 order. Floats are drawn by how recently the first seat used them, so a second seat
 could type into a float hidden beneath another. `layout-window` now takes the
-topmost float *as the plan draws it* (`drawn-floats`), and in a group the window
-the group shows (`active-leaf`). Without a plan, or when the plan shows none of
-the windows, the last in stored order is still the answer.
+topmost float *as the plan draws it* (`drawn-floats`). In a group it answers the
+active window (`active-leaf`). When a pin or a pad has taken that one, it answers
+another visible window of the same group before it tries the next float down. Without
+a plan, or when no float answers, the last in stored order is still the answer.
 
 `focus-other-layer` and `toggle-pinned-focus` ask the same rule for a layer the
 seat remembers nothing in, so they change too, to what their descriptions already
@@ -478,7 +479,8 @@ functions where one exists; the rest run a manage sequence over the fixtures
   entering an unvisited context, for both seats; all minimised leaves none; hiding
   and showing the floats returns the keyboard to the float; the switcher offers the
   fallback window. With no open tile and two overlapping floats whose drawn and stored
-  orders differ, a second seat gets the one on top; so too when the top one is a group.
+  orders differ, a second seat gets the one on top; so too when the top one is a group,
+  and when a shown pin holds that group's active window.
 - **Closing float:** a swap press as a maximised float closes takes the tile
   beneath; as a fullscreen one closes, nothing.
 - **Strip in a float:** `press-site` on a strip, a tab, a title, a tiled strip and a
