@@ -286,3 +286,26 @@ stand-in's."
                       ;; less the display and the activation token
                       (and (nthcdr 4 record) (cons (first record) (nthcdr 3 record)))))
              "wl-copy was not given the file in the root")))))))
+
+;;; A stock session (SL-053 PHASE-09, VT-3)
+
+(test a-stock-session-starts-serves-contexts-and-launches-the-terminal
+  "No declaration file, and a PATH with no noctalia and no application: the
+fixture's init file leaves only env and its terminal on it."
+  (with-fixture-session
+      ("stock" marker socket pid display-name status-file
+       :prepare (lambda ()
+                  (write-recorder (session-path "orrery-pid.path/stock-terminal")
+                                  (session-path "launched"))
+                  (link-to (program-on-path "env")
+                           (session-path "orrery-pid.path/env"))))
+    (is (equal "no-file" (gethash "state" (await-registry socket "no-file"))))
+    (is-usable-session socket)
+    (client-command socket "spawn-terminal")
+    (is-eventually (and (probe-file (session-path "launched"))
+                        ;; less the directory, display and activation token
+                        (equal '("noctalia=NIL")
+                               (nthcdr 3 (recorded-words (session-path "launched")))))
+                   "the terminal was not launched with its adapter's words, no noctalia found")
+    (is (null (session-noctalia-calls)))
+    (is (null (session-items socket "skipped-errors")))))

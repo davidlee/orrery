@@ -68,7 +68,8 @@ options kept.")
     ("shape-mode" "orrery.commands::shape-mode")
     ("selection-mode" "orrery.commands::selection-mode")
     ("layout-rule-mode" "orrery.commands::layout-rule-mode")
-    ("shell-mode" "orrery.commands::shell-mode"))
+    ("shell-mode" "orrery.commands::shell-mode")
+    ("project-mode" "orrery.commands::project-mode"))
   "(NAME VARIABLE) of every keymap the shipped config binds keys in: the commands
 layer's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp. Not
 root-keys-mode, which is empty already.")

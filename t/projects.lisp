@@ -400,3 +400,35 @@ and, given ID, visit-project of it."
       (is (equal before (available-projects)))
       (is (equal "orrery/picker:pick"
                  (first (opened-picker wm #'setup-project-context)))))))
+
+;;; The shipped project mode, and a mode like it under keys of the test's own
+
+(test every-project-mode-binding-is-in-the-command-table
+  "Whatever keys they are on."
+  (is (null (remove-if (lambda (target)
+                         (find-entry *command-table*
+                                     (wire-name (if (consp target) (first target) target))))
+                       (keymap-targets orrery.commands::project-mode)))))
+
+(defvar *test-project-mode* (empty-keymap)
+  "A one-shot mode for the test of project commands reached through one.")
+
+(defun press-keys (wm &rest keys)
+  "Press each of KEYS in turn on WM's seat."
+  (dolist (key keys)
+    (run-command wm (orrery.wm::press-work wm (current-seat wm) (parse-key key)))))
+
+(test a-project-mode-key-does-its-commands-work-and-leaves-the-mode
+  (with-project-world (wm)
+    (with-saved-values (*test-project-mode*)
+      (setf *test-project-mode*
+            (test-keymap "g" '(associate-project "id-demo")
+                         "Super+n" 'clear-project))
+      (with-test-root ((test-keymap "Super+y" '*test-project-mode*))
+        (loop for (key project) in '(("g" "id-demo") ("Super+n" nil))
+              do (press-keys wm "Super+y")
+                 (is (eq '*test-project-mode* (seat-keymap (current-seat wm))))
+                 (press-keys wm key)
+                 (is (equal project (held-project wm (current-context wm))) "~A" key)
+                 (is (eq '*root-keymap* (seat-keymap (current-seat wm)))
+                     "~A did not leave the mode" key))))))

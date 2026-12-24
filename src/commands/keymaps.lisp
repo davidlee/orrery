@@ -102,6 +102,22 @@
   ("l" "Super+l" "Super+Alt+l" lock-session)
   ("p" "Super+Ctrl+p" toggle-display-power))
 
+;; Not exported yet: a personal config not yet migrated defines a mode of
+;; this name.
+(defkeymap (project-mode :documentation "Work on the context's project, then back to root.")
+  ;; Super may still be held from the prefix
+  ("e" "Super+e" open-project-editor)
+  ("t" "Super+t" spawn-terminal)
+  ("f" "Super+f" find-project-file)
+  ("Shift+f" "Super+Shift+f" open-project-files)
+  ("p" "Super+p" visit-project)
+  ("Shift+p" "Super+Shift+p" edit-projects)
+  ("r" "Super+r" reload-project-registry)
+  ("a" "Super+a" associate-project)
+  ("c" "Super+c" clear-project)
+  ("i" "Super+i" inspect-project)
+  ("s" "Super+s" setup-project-context))
+
 ;; Binds nothing: the next key leaves it, and does nothing else. noctalia's
 ;; orrery/keys plugin shows the root keymap's help while it is up.
 (defkeymap (root-keys-mode
@@ -145,6 +161,7 @@
   ("Super+r" resize-mode)
   ("Super+p" shape-mode)
   ("Super+o" layout-rule-mode)
+  ("Super+a" project-mode)
   ("Super+Shift+comma" shell-mode)
   ("Super+Shift+slash" root-keys-mode)
   ("Super+Escape" *passthrough-keymap*)
