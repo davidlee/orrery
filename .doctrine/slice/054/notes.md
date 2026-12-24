@@ -167,6 +167,25 @@ are foreign memory and do not survive the save.
   `just integration` is not run yet and is the first step of PHASE-01. From here SL-054's
   doctrine writes happen in the workspace, with `-p .` where the verb takes it.
 
+## Implementation run
+
+Seat: `/super-orchestrator` (postal `orrery.98`), started 2026-12-24. Read this before starting a phase.
+
+- **Where.** jj workspace `sl-054`, `W=/home/david/dev/orrery/.worktrees/sl-054`. Every edit, build and doctrine command of this slice names `W` explicitly, because a session's working directory may be another slice's tree: check `pwd`, and never write to `.worktrees/sl-053` or the default checkout.
+  - `jj -R $W …`, with paths as `'root:src/wm/seat.lisp'`; `doctrine … -p $W`; absolute paths for reads and edits.
+  - `nix develop $W -c just -f $W/justfile gate` (also `integration`, `perturb`, `check-config`). The inherited shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just` sets it.
+- **Workers (user ruling).** Anthropic subagents, not pi. No quotient runs.
+- **Version control is jj**, never git for writes. Commit by path: `jj -R $W commit <paths> -m …`. Do not move `main` or `stable`, promote, push or rebase. `.doctrine` commits are separate from code commits.
+- **River lock, agreed with SL-053 (postal `orrery.94`).** Every run that starts a river (integration, perturb, check-config, a single headless test) goes under
+  `flock -w 540 /run/user/1000/orrery-river.lock <command>`. Exit 1 with no output means busy: try again. `just gate` stays outside it. One SL-053 run may still finish without the lock: until no other headless river is seen running, look before starting one. Never stop a process this slice did not start; the user's own session is a river too.
+- **Baseline.** gate green on bd0e06ef (31149 checks). Integration is not run: it is the first step of PHASE-01 (EN-2).
+- **New doctrine ids (user ruling).** Backlog items and other new records are created in the default checkout so that ids do not collide at the merge. Only the seat does this: leave the item's title and text in the Autonomy log.
+- **SL-053 runs in parallel.** It adds a `project-host` slot in the `wm` class of `src/wm/wm.lisp`, exports in `src/packages.lisp`, and moves helpers of `t/ticker.lisp` and `t/session-script.lisp` into `t/fixtures/`; it also edits `t/headless.lisp` and `t/fixtures/{wm,restart,stand-ins,subscribers}.lisp`. It does not touch `manage`, and `src/commands/commands.lisp` is unchanged so far. Keep edits to these small and do not reformat or move code.
+- **Boundaries.** This workspace has its own `.doctrine/state/slice/054/boundaries.toml`, so that phase commands do not write the default checkout's. Check that after completing a phase.
+- **Never** reload or restart the live session, edit the user's config, or run a nested session on the user's desktop.
+
+## Autonomy log
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · plan written and reviewed; next: PHASE-01 in .worktrees/sl-054
