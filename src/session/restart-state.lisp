@@ -203,7 +203,9 @@ written. PROBLEM says what the reader made of it."))
   (format stream "the state does not decode: ~A"
           (restart-text-refused-problem condition)))
 
-;;; Writing the file: encode, check, write a temporary file, rename it
+;;; Writing the file: encode, check, write a temporary file, rename it.
+;;; projects/staging.lisp also writes beside a file and renames, but for several
+;;; files at once, with other work between the two steps and without the fsync.
 
 (defun set-aside-file (path)
   "Give the file at PATH a second name, PATH.bad, replacing an older one of that

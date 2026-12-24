@@ -123,7 +123,10 @@
                (:file "paths")
                (:file "project")
                (:file "registry")
-               (:file "declarations"))
+               (:file "declarations")
+               (:file "exports")
+               (:file "staging")
+               (:file "reload"))
   :in-order-to ((test-op (test-op "orrery/projects-tests"))))
 
 (defsystem "orrery/projects-tests"
@@ -137,7 +140,10 @@
                (:file "declarations")
                (:file "paths")
                (:file "relations")
-               (:file "snapshots"))
+               (:file "snapshots")
+               (:file "exports")
+               (:file "reload")
+               (:file "publication"))
   :perform (test-op (o c) (symbol-call :orrery.projects/tests :run-tests)))
 
 (defsystem "orrery/layers"

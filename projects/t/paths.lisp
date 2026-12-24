@@ -74,11 +74,7 @@
   (is (equal (uiop:parse-native-namestring "/") (native-pathname "/" :directory t))))
 
 (test native-pathname-reaches-a-directory-with-pattern-characters
-  (let* ((top (format nil "~Aorrery-projects-~D/"
-                      (uiop:native-namestring (uiop:temporary-directory))
-                      (random (expt 2 32) (make-random-state t))))
-         (odd (native-pathname (format nil "~Aa[b]*c" top) :directory t)))
-    (ensure-directories-exist odd)
-    (unwind-protect (is (uiop:directory-exists-p odd))
-      (uiop:delete-directory-tree (native-pathname top :directory t)
-                                  :validate t))))
+  (with-temporary-directory (top)
+    (let ((odd (native-pathname (path-in top "a[b]*c") :directory t)))
+      (ensure-directories-exist odd)
+      (is (uiop:directory-exists-p odd)))))

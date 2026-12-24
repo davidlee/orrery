@@ -3,6 +3,12 @@
 
 (in-package #:orrery.projects)
 
+(defun encodable-p (text)
+  "True when UTF-8 can hold TEXT: no character of it is a surrogate."
+  (notany (lambda (character)
+            (eq (sb-unicode:general-category character) :cs))
+          text))
+
 (defun literal-text (path)
   "The text PATH, a string or pathname, stands for; NIL when it has none."
   (typecase path
@@ -29,12 +35,19 @@
 
 (defun normalise-path (path)
   "PATH as absolute literal text with no dot segments, repeated or trailing
-separators; NIL when PATH is empty, holds NUL or has no literal text."
+separators; NIL when PATH is empty, holds NUL or a surrogate, or has no literal
+text."
   (let ((text (literal-text path)))
-    (when (and text (plusp (length text)) (not (find (code-char 0) text)))
+    (when (and text (plusp (length text)) (not (find (code-char 0) text))
+               (encodable-p text))
       (format nil "/~{~A~^/~}"
               (collapse-segments
                (uiop:split-string (home-relative text) :separator "/"))))))
+
+(defun usable-path (path)
+  "PATH normalised; an error when it cannot be."
+  (or (normalise-path path)
+      (error "~S is not a usable path." path)))
 
 (defun contains-p (root path)
   "True when PATH, normalised, is ROOT or lies below it."

@@ -72,8 +72,7 @@
 (defun projects-for-path (path &optional (snapshot (registry-snapshot)))
   "The projects with a root containing PATH, the longest such root first and
 declaration order between equals."
-  (let ((path (or (normalise-path path)
-                  (error "~S is not a usable path." path))))
+  (let ((path (usable-path path)))
     (mapcar #'cdr
             (stable-sort (loop for project in (%snapshot-projects snapshot)
                                for length = (match-length project path)

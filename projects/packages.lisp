@@ -17,6 +17,13 @@
    #:define-project
    #:declaration-error #:declaration-error-record #:declaration-error-field
    #:declaration-error-problem #:declaration-error-other-record
+   ;; reloading and exporting
+   #:reload-projects #:prepare-project-reload #:commit-project-reload
+   #:discard-project-reload #:export-projects
+   #:missing-declarations-error #:missing-declarations-error-path
+   #:superseded-error #:superseded-error-base #:superseded-error-current
+   #:replacement-error #:replacement-error-destination
+   #:replacement-error-replaced #:replacement-error-cause
    ;; paths
    #:native-pathname)
   (:documentation

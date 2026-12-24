@@ -86,6 +86,11 @@ the root, as declared."
   (or (normalise-path path)
       (refuse field "~S is not a usable path" path)))
 
+(defun checked-description (description)
+  (if (encodable-p description)
+      description
+      (refuse :description "a surrogate has no place in UTF-8 text")))
+
 (defun checked-id (id)
   (if (id-p id)
       id
@@ -120,7 +125,7 @@ the root, as declared."
            (name (choose-name name root id)))
       (make-project :id (or id (checked-id name))
                     :name name
-                    :description description
+                    :description (and description (checked-description description))
                     :root root
                     :additional-roots (remove root
                                               (remove-duplicates additional

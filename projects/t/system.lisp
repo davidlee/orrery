@@ -28,7 +28,7 @@ or system, and what *registry* starts with.")
   "What a fresh SBCL reports after loading SYSTEM, its HOME and XDG directories
 below DIRECTORY. Compiled files go to this image's cache, outside DIRECTORY."
   (flet ((under (variable name)
-           (format nil "~A=~A~A" variable (uiop:native-namestring directory) name)))
+           (format nil "~A=~A" variable (path-in directory name))))
     (read-from-string
      (uiop:run-program
       (list "env"
@@ -50,15 +50,9 @@ below DIRECTORY. Compiled files go to this image's cache, outside DIRECTORY."
       :directory directory :output :string :error-output :string))))
 
 (test the-library-loads-alone-and-writes-nothing
-  (let ((directory (uiop:ensure-directory-pathname
-                    (format nil "~Aorrery-projects-image-~D"
-                            (uiop:native-namestring (uiop:temporary-directory))
-                            (random (expt 2 32) (make-random-state t))))))
-    (ensure-directories-exist directory)
-    (unwind-protect
-         (dolist (system '("orrery/projects" "orrery/projects-tests"))
-           (is (equal '(:foreign nil :library t :generation 0 :projects 0)
-                      (fresh-image directory system)))
-           (is (null (append (uiop:subdirectories directory)
-                             (uiop:directory-files directory)))))
-      (uiop:delete-directory-tree directory :validate t))))
+  (with-temporary-directory (directory)
+    (dolist (system '("orrery/projects" "orrery/projects-tests"))
+      (is (equal '(:foreign nil :library t :generation 0 :projects 0)
+                 (fresh-image directory system)))
+      (is (null (append (uiop:subdirectories directory)
+                        (uiop:directory-files directory)))))))

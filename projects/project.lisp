@@ -53,8 +53,9 @@ bound is +MAX-ATTRIBUTE-VALUE-LENGTH+ in orrery's src/model/attributes.lisp.")
   "True when STRING can be an ID: 1 to +MAX-ID-LENGTH+ Unicode scalar values,
 none a control character."
   (and (<= 1 (length string) +max-id-length+)
+       (encodable-p string)
        (notany (lambda (character)
-                 (member (sb-unicode:general-category character) '(:cc :cs)))
+                 (eq (sb-unicode:general-category character) :cc))
                string)))
 
 (defun ascii-downcase (string)

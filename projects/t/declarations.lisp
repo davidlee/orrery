@@ -103,6 +103,10 @@
     (((:name "a" :root ,(make-pathname :directory '(:absolute "a") :name :wild)))
      "a" :root)
     (((:name "a" :additional-roots (""))) "a" :additional-roots)
+    ;; text that UTF-8 cannot hold
+    (((:name "a" :root ,(with-code "/a" #xD800))) "a" :root)
+    (((:name "a" :additional-roots (,(with-code "/a" #xDFFF)))) "a" :additional-roots)
+    (((:name "a" :description ,(with-code "a" #xD800))) "a" :description)
     ;; colour
     (((:name "a" :colour "red")) "a" :colour)
     (((:name "a" :colour "#12345")) "a" :colour)
