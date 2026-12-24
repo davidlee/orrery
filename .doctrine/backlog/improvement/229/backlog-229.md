@@ -151,3 +151,9 @@ check (`scripts/check-config ~/.config/orrery`) passed. The ranking oracle
 covers 15,001 items with ties across batches. Live activation and the user's
 session timing remain to be checked; the live session was left running with
 its existing configuration as instructed.
+
+Live confirmation (2026-12-24): the initial Ctrl+H truncation report was
+from the older stable checkout, which Noctalia uses as its plugin source.
+After promotion of `e1d543da` to main and stable, the user confirmed the
+picker works in Doctrine with hidden files enabled ("works good"). The
+timings above are from the headless measurements.
