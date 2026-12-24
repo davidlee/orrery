@@ -222,6 +222,16 @@ Commit 73fda353. Boundary 8011a172..73fda353.
 - **Green:** gate 31225 checks, lint 0 warnings; integration 221 tests, 1646 checks.
 - `docs/pointer.md` also had two cells wrong or empty for a plain MouseLeft on a strip in a float; both now follow DEC-470's first amendment.
 
+### PHASE-04, done (2026-12-24)
+
+Commit acc7c410. Its boundary starts at e2f738d7, the fix to `grab-ready-wm`'s docstring.
+
+- **Red, unit** (`runs/p04-red-unit-corrected.log`): 4 checks failed, all in `an-arrow-onto-a-strip-follows-the-pressing-seats-history`. The test read the
+  folded group before minimising in its first red run (`p04-red-unit.log`), so one check there failed for the wrong reason; the corrected
+  test was run again over the old source. `an-arrow-passes-over-a-covered-strip` passed before: it pins behaviour that holds today.
+- **Existing tests changed (EX-4):** none but the retired function's own, removed. One comment in `t/drag-session.lisp` was corrected.
+- **Green:** gate 31227 checks, lint 0 warnings. The count differs by one or two between runs of the same tree: a ticker test makes as many checks as it sees ticks (inferred from the logs).
+
 ## Autonomy log
 
 - PHASE-01: `empty-context-takes-the-keyboard` was refactored, not on EX-4's list: the new river test shares its body, and its checks are unchanged. Tier: decide.
@@ -234,10 +244,12 @@ Commit 73fda353. Boundary 8011a172..73fda353.
 - PHASE-03: two cells of the drag table in `docs/pointer.md` corrected for a plain press on a strip in a float. Tier: decide.
 - PHASE-03: deferred, for a backlog item (issue). Title: "A resize press on a folded window's strip in a float takes an edge inside the float". Text: in a float `(accordion () e c d)` with e open, a resize pressed on d's strip along the bottom gets d's `:top` edge, owned by the accordion, from `grow-edges`, because d is folded to no height (probed as a pure function; what the drag then does was not followed). On a folded container's strip the press moves the float's own edge (DEC-470). SL-054's design leaves a window's strip to `hit-tile` on purpose; whether it should follow the container's rule is a decision. Tier: defer. Seat: minted as ISS-077 in the default checkout.
 - PHASE-03: deferred, for a backlog item (chore). Title: "grab-ready-wm's docstring gives the focus order the wrong way round". Text: `grab-ready-wm` in `t/fixtures/drags.lisp` says FOCUS is most recent first; it passes it to `make-test-wm`, which takes the most recent last, as `pinned-grab-wm` says. Tier: defer. Seat: no item; a one-line fix, made before PHASE-04 in its own commit.
+- PHASE-04: VT-3 names `a-sibling-step-passes-a-minimised-window` in `t/commands.lisp`, which steps onto a container, in place of `t/selection.lisp`: that file is rightly unedited, so `verify-vt` could not attribute it. The tests of both files pass unedited. Tier: decide.
+- PHASE-04: deferred, for a backlog item (chore). Title: "recent-window has no caller left in src". Text: since `sibling-step` asks `subject-window`, `recent-window` (`src/model/plan.lisp`) is used only by its export and its tests in `t/plan.lisp`. Remove all three. SL-054's PHASE-04 allowed no other test to change. SL-054's design sec-5 cites it as a forward call from `selection.lisp`, which no longer holds. Tier: defer.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-01 to PHASE-03 done; next: PHASE-04 in .worktrees/sl-054
+fresh-as-of: 2026-12-24 · PHASE-01 to PHASE-04 done; next: PHASE-05 in .worktrees/sl-054
 
 ### Produced
 - `design.md`; design-target selectors
@@ -273,7 +285,7 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- execution: PHASE-04 and PHASE-05 remain; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
+- execution: PHASE-05 remains; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
   `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
   `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
