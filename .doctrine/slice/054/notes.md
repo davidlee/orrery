@@ -152,7 +152,7 @@ are foreign memory and do not survive the save.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · design, drafting: all seven sections declared and materialised, not reviewed · 7777a1f4
+fresh-as-of: 2026-12-24 · design, reviewing: adversarial pass by orrery.97 under way on RV-305 · 98d620f6
 
 ### Produced
 - `design.md`; design-target selectors
@@ -167,7 +167,8 @@ fresh-as-of: 2026-12-24 · design, drafting: all seven sections declared and mat
 - minted: IMP-236 — selecting a layer with only minimised windows (out of scope)
 - extended: IDE-020 — linger, how long a window had the keyboard
 - corrected by probe: ISS-055, ISS-056, IMP-174
-
+- opened: RV-305 — adversarial review of the design
+- `draft-all.lisp` loads every prototype, beside the probes
 - **ruled 2026-12-24:** a reach step ends when a move into the pins covers its window
   (DEC-363 and DEC-284, applied to the pins)
 
@@ -175,5 +176,7 @@ fresh-as-of: 2026-12-24 · design, drafting: all seven sections declared and mat
 - nothing recorded as memory
 
 ### Open
+- RV-305 — findings await the responder; the user has accepted neither the sections nor the design
+- ISS-055's reproduction errored when rerun; its result is the third agent's
 - ISS-041 on a real river: inferred from source
 - SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
