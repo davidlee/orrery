@@ -103,6 +103,20 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Test support.** `with-declared-projects` (`t/fixtures/projects.lisp`); `context-state` in `t/fixtures/wm.lisp` now covers recency, overlays and attributes, so `is-refused-unchanged` sees all that a context command can change. `make-test-wm` has no WM thread: set `(wm-thread wm)` before a reader that uses `call-in-wm`.
 - The unit suite took 13.7 s in the last gate against its 5 s budget, no more than before the phase (about 14 s).
 
+### PHASE-06, done 2026-12-24 (51189f7f)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green: 33042 unit checks, 440 in `orrery/projects-tests`, 0 lint warnings. `integration` green: 229 tests, 1957 checks, 18.1 s of 25. `check-config` clean against the unmigrated config, which now also redefines `open-project-files` and `edit-projects`. `perturb` passes with rows for the three settings. The worker reports about a dozen mutants of the refusals, the claim options and the fallbacks, all caught.
+- **Terminal options (EN-2), from the installed programs' own help.** All three confirmed: foot 1.28.0 (`--app-id=`, `--working-directory=`, then the command); ghostty 1.4.0 (`--class=`, which is its Wayland app ID, `--working-directory=`, `-e` last); kitty 0.51.1 (`--app-id ID`, `--directory DIR`, then the command). Only foot was launched, in the headless river; the windows of ghostty and kitty were not looked at.
+- **Interface (PHASE-08), in `src/commands/applications.lisp`, internal to `orrery.commands`:**
+  - `(launch-editor &key directory file)` for `edit`; `(launch-file-manager DIRECTORY)` for `browse-parent`; `(open-terminal :directory DIRECTORY)` for `terminal-parent`. `(containing-directory FILE)` answers `/` for a file under `/`; FILE must be absolute and normalised.
+  - `(open-terminal &key directory command attributes match app-id lifetime)`: COMMAND is an argv, never a string, and its program is checked before the terminal starts. Any claim option makes a claim, with the adapter's app ID unless the caller gives one.
+  - `orrery.projects:usable-path` (new export): a path made absolute and normalised, or an error. For the containment checks.
+  - A bad role value, adapter return or EDITOR is an error, not a refusal, as SPAWN's are.
+- **For PHASE-09.** `keymaps` in `orrery.asd` already depends on `applications`. `docs/keys.md` still says that `spawn-terminal` runs foot. Document that EDITOR takes no expansion and no shell operators.
+- **For PHASE-10.** The facade re-exports every external symbol of `orrery.commands` by itself, so a held-back name must not be exported from that package either. Held back here: `*file-manager*`, `*editor*`, `*terminal*`, `foot-terminal`, `ghostty-terminal`, `kitty-terminal`, `open-terminal`. The settings accept a function or its name, so `#'ghostty-terminal` works as in the design.
+- **Test support.** `with-stand-ins` in `t/applications.lisp`: recording programs as the whole PATH, and a HOME, with the three settings saved. PHASE-08 would move it to `t/fixtures/` if it uses it (STD-003). A test that presses a key bound to `spawn-terminal` must set `*terminal*`.
+- The unit suite took 13.6 s before the phase and 13.8 s to 14.6 s after, against its 5 s budget.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -142,3 +156,9 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-05: VT-2's keyword `overlay` became `outside the sequence`, the refusal the test matches; its overlay is a pad (decided, orchestrator).
 - PHASE-05: `bin/orrery` fails on an argument that starts with a hyphen: ISS-079, in the default checkout (deferred).
 - PHASE-05: friction text for the seat: "All test files share one package, so a new helper silently replaces one of the same name in another file; the gate does not catch it. It happened again in this phase and was found by the worker." (deferred).
+- PHASE-06: a string is refused as `open-terminal`'s command and as what a role function or adapter returns, because `spawn` would run it as a shell command (decided, orchestrator).
+- PHASE-06: an adapter must return a nonempty app ID even for a launch without a claim, so that a faulty adapter shows at its first use (decided, orchestrator).
+- PHASE-06: in EDITOR, `$`, `~`, `*`, a backquote and `#` stay as they are; the operators refused are `| & ; < > ( )`; an unquoted newline separates words (decided, orchestrator).
+- PHASE-06: `usable-path` is exported from `orrery.projects` and `checked-argv` from `orrery.session`, instead of second copies; neither is on the facade (decided, orchestrator).
+- PHASE-06: `edit-projects` makes the directory before the editor is checked, so a bad editor setting can leave an empty directory (decided, orchestrator).
+- PHASE-06: `spawn-terminal` moved from the shell commands in `src/commands/commands.lisp` to `src/commands/applications.lisp`; `perturb-defaults.lisp` and `t/bindings.lisp` changed too, for STD-001 (decided, orchestrator).
