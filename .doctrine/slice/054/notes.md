@@ -199,14 +199,29 @@ Commit c67e295c. Boundary 066e9cdd..c67e295c.
 - The clear after an unlock is sent only when that sequence completes. When it ends early, river applies the `clear_focus`
   it held, no window has the keyboard, and there is nothing left to clear (`:sends-clear :when-complete` in the table).
 
+### PHASE-02, done (2026-12-24)
+
+Commit c4779f0d. Boundary 6deee2f6..c4779f0d.
+
+- **Red, unit:** 12 checks failed, all in the four new tests. Rows that passed already are marked "holds today" in the tests:
+  every window minimised, an empty context, only a pin and a pad left, a removed seat's history, a tile focused before the float.
+- **Existing tests changed (EX-6):** the two listed. `another-layer-answers-an-open-window` expects f and p, drawn on top, where it
+  had h and r, stored last. In `the-keyboard-follows-the-primary-seat-when-it-changes` the next seat now has a fallback, so
+  a sequence that ends early leaves the keyboard on a.
+- **Green:** gate 31190 checks, lint 0 warnings; integration, not asked of this phase, 221 tests, 1646 checks.
+- No forward `declaim` was needed: the lint reports none of the calls to later files.
+
 ## Autonomy log
 
 - PHASE-01: `empty-context-takes-the-keyboard` was refactored, not on EX-4's list: the new river test shares its body, and its checks are unchanged. Tier: decide.
 - PHASE-01: `doctrine slice verify-vt` prints "keyword present" for tests not written yet (UNATTRIBUTABLE); a phase's keywords count only once it says PASS. Tier: note.
+- PHASE-02: integration run as well, since `manage` changed. Tier: decide.
+- PHASE-02: deferred, for a backlog item (chore). Title: "The test fixture drawn-floats shares its name with the model's". Text: `drawn-floats` in `t/fixtures/plans.lisp` answers the windows a plan draws as floats; `orrery.model`'s `drawn-floats` (`src/model/chrome.lisp`) answers the floats' items, containers included. A test that calls it gets the fixture. Rename the fixture, for example to `drawn-float-windows`. Tier: defer.
+- PHASE-02: deferred, for a backlog item (chore). Title: "The unit suite runs over its 5 s budget". Text: `just gate` in `.worktrees/sl-054` reports 10.6 s, the same after PHASE-01 and PHASE-02, and 10.5 s with only PHASE-01's tests added. The time before the slice was not measured, nor the load on the machine. `scripts/time-tests.lisp` finds the slow tests. Tier: defer.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · plan written and reviewed; next: PHASE-01 in .worktrees/sl-054
+fresh-as-of: 2026-12-24 · PHASE-01 and PHASE-02 done; next: PHASE-03 in .worktrees/sl-054
 
 ### Produced
 - `design.md`; design-target selectors
@@ -242,7 +257,7 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- execution: not started; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
+- execution: PHASE-03 to PHASE-05 remain; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
   `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
   `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
