@@ -125,3 +125,20 @@ does not export: `orrery.wm:attachable-windows`, `window-attributes`,
 `window-identifier`, `window-size`, `seat-history` and `current-seat`, and
 `orrery.model:occurrence-window`. Each marks a missing extension point (DEC-223) or
 something to promote.
+
+## Actions read from the command table (RFC-010 experiment 2, 2026-12-25)
+
+The config prototype no longer lists the picker's actions by hand. `zmx-actions`
+and `go-to-zmx-session` (one command switching on an action string) are replaced
+by a parameter type `zmx-session` and three commands, `visit-zmx-session`,
+`attach-zmx-session` and `kill-zmx-session`. A generic config query,
+`actions TYPE TARGET`, lists the commands whose first required parameter has
+that type, with `visit-TYPE` first; the picker's `actions` argv is that query and
+its `action` argv runs the chosen command on the row id. Loaded and called in a
+separate image; not yet tried in the live session.
+
+Gaps it marks: `orrery.session:define-parameter-type` and
+`documentation-summary`, and the table readers `orrery.model:table-entry-list`,
+`*serving-table*`, `entry-parameters`, `entry-kind`, `entry-name`,
+`entry-documentation`, `parameter-type`, `parameter-optional-p` and `wire-name`,
+are outside the facade.

@@ -685,6 +685,23 @@ Steps 1 to 4 are independent and small. Step 2 is the cheapest test of the
 central claim; if actions read from the command table feel wrong in use, the
 charter is wrong at P3 and should change before anything else is built.
 
+### Result of experiment 2 (2026-12-25)
+
+Done in config (`integrations.lisp`; recorded in IMP-211). Loaded in a separate
+image, not yet used in the live session.
+
+- **Evidence.** `actions zmx-session` lists the three new commands with the
+  default first. `actions window` lists only `focus-window` and
+  `set-window-attributes`.
+- **Inference.** P3 works where commands name their target. Most shipped
+  window commands do not: they act on the focused window and take no window
+  parameter. So existing types get little "for free" until P6 is applied to
+  the shipped commands, which is part of IMP-130's exercise. The cost of the
+  model for *orrery's own* types is larger than section 4.1 suggests.
+- **Also seen.** The rows protocol passes the row id, then the action id, so
+  a one-line shell shim swaps them to run `orrery ACTION ID`. A promoted
+  version wants the picker to accept a command name as the action id.
+
 ## 12. Questions a contributor can now answer
 
 | Question | Answer |
