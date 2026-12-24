@@ -65,18 +65,30 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
     (is (equal '((:focus :seat :w1)) (focus-sent wm))
         "the focus whose send failed was not sent again")))
 
-(test a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten
-  ;; as it is today, not as it should be (ISS-041)
+(test a-seat-without-focus-sends-one-clear-after-its-sent-focus-was-forgotten
   (loop for (description event) in
         (list (list "forget-sent-focus" nil)
               (list "focus_none" #'layer-shell:river-layer-shell-seat-v1-focus-none))
         do (with-layer-seat (seat layer wm)
+             (orrery.wm::settle-keyboards wm) ; the window has the keyboard
              (if event (send-river-event wm event layer) (forget-sent-focus seat))
              (forget-occurrences wm (constantly t))
-             (is (null (focus-sent wm)) "~A: a seat without focus sent a request" description)
+             (is (equal '((:clear-focus :seat)) (focus-sent wm))
+                 "~A: the window kept the keyboard" description)
+             (is (null (focus-sent wm)) "~A: the clear was sent again" description)
              (setf (seat-focus seat (presented-cell wm)) (make-window :w2 :n2))
              (is (equal '((:focus :seat :w2)) (focus-sent wm))
                  "~A: the new focus was not sent" description))))
+
+(test nothing-is-cleared-when-no-window-has-the-keyboard
+  ;; holds today, and must go on holding: a clear_focus would take the keyboard
+  ;; from a launcher that has it
+  (let* ((seat (make-seat :seat))
+         (wm (make-test-wm :seats (list seat))))
+    (session-event-work wm #'rwm:river-window-manager-v1-session-unlocked)
+    (is (null (focus-sent wm)) "the unlock cleared a keyboard no window had")
+    (setf (seat-focus seat (presented-cell wm)) (make-window :w1 :n1))
+    (is (equal '((:focus :seat :w1)) (focus-sent wm)))))
 
 (test the-window-with-the-keyboard-after-a-sequence-is-rivers
   ;; W had the keyboard and the request was REQUESTED; river's manageFinish,

@@ -136,12 +136,13 @@ others, and a window in both is never hidden."
                (is (= 1 (length samples)) "the switch gave ~S" samples))))
          (is-true (wm-alive-p) "river ended the session"))))))
 
-(test empty-context-takes-the-keyboard
-  "Keys typed while the current context is empty reach no client: the window of
-the context left gets the text typed before and after, not what was typed in
-between. The text after proves keys were delivered at all."
+(defun check-empty-context-takes-the-keyboard (leave)
+  "Type into a recording window, leave its context for an empty one with the
+command LEAVE, type, come back and type: check the window gets the text typed
+before and after, not what was typed in between. The text after proves keys were
+delivered at all."
   (call-with-bound-session
-   '("F5" next-context "F6" previous-context) (make-style)
+   (list "F5" leave "F6" 'previous-context) (make-style)
    (lambda (display)
      (multiple-value-bind (file window) (spawn-recording-window)
        (flet ((focused () (in-wm (seat-focus (current-seat) (presented-cell)))))
@@ -158,6 +159,23 @@ between. The text after proves keys were delivered at all."
          (is (null (search "b" (typed-text file)))
              "the window got the text typed in the empty context: ~S"
              (typed-text file)))))))
+
+(test empty-context-takes-the-keyboard
+  "Keys typed while the current context is empty reach no client."
+  (check-empty-context-takes-the-keyboard 'next-context))
+
+(defun refocus-and-next-context ()
+  "Focus the focused window again, as a command that names it does, then
+NEXT-CONTEXT: both in one manage sequence."
+  (let ((seat (current-seat)))
+    (take-focus seat (seat-focus seat (presented-cell)))
+    (next-context)))
+
+(test a-refocused-window-loses-the-keyboard-to-an-empty-context
+  "As EMPTY-CONTEXT-TAKES-THE-KEYBOARD, when the sequence that leaves the context
+also refocuses the window, so orrery forgets what it last told river. Only river
+shows where its keyboard then is: on the hidden window, unless told to clear it."
+  (check-empty-context-takes-the-keyboard 'refocus-and-next-context))
 
 ;;; The timing of a switch, and its controls.
 

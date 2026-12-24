@@ -31,8 +31,9 @@
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
   (layer-focus nil)                           ; :exclusive, :non-exclusive, or NIL
-  (sent-focus nil)                            ; the window last sent focus_window, NIL,
-                                              ; or :RESTORED after a restore (sends at once)
+  (sent-focus nil)                            ; the window last sent focus_window, NIL
+                                              ; for no window, :FORGOTTEN, or
+                                              ; :RESTORED after a restore (sends at once)
   (requested-focus :none)                     ; the focus sent river and not yet settled: a
                                               ; window, NIL for clear_focus, or :none
   (keyboard-window nil)                       ; the window river last gave its keyboard,
@@ -642,28 +643,40 @@ with no event, in a sequence that sends none."
         (layer-focus (values nil :none))
         (t (values window :none))))
 
+(defun keyboard-on-window-p (seat)
+  "True when a window has SEAT's keyboard, or river holds a request that gives it
+to one."
+  (or (seat-keyboard-window seat)
+      (window-p (seat-requested-focus seat))))
+
 (defun send-focus (wm)
-  "Tell river the focus (KEYBOARD-FOCUS) of each seat whose window differs from
-what was last sent to it: focus_window for a window, clear_focus when the seat
-has none, so river's keyboard is on the pin when orrery's is. The manage
-sequence runs this last, so a command's focus change,
-the fallback after a closed window and an emptied cell are all sent (DEC-008).
-Unchanged focus is not sent again: in the manage sequence that gives a layer
-surface non-exclusive focus, a focus_window would take the keyboard back from
-it. A seat that has never had a focus has NIL in both and sends nothing.
-SENT-FOCUS is written after the request succeeds: focus_window is idempotent, so
-a failed send is tried again. REQUESTED-FOCUS is written then too, for
-SETTLE-KEYBOARDS."
+  "Tell river the focus (KEYBOARD-FOCUS) of each seat where it differs from
+SENT-FOCUS: focus_window for a window, clear_focus when the seat has none, so
+river's keyboard is on the pin when orrery's is. The manage sequence runs this
+last, so a command's focus change, the fallback after a closed window and an
+emptied cell are all sent (DEC-008). Unchanged focus is not sent again: in the
+manage sequence that gives a layer surface non-exclusive focus, a focus_window
+would take the keyboard back from it. A new seat with no focus sends nothing. A
+forgotten focus (FORGET-SENT-FOCUS) equals none, so a window is sent; with none
+wanted, clear_focus is sent only when KEYBOARD-ON-WINDOW-P, as otherwise it
+would take the keyboard from a launcher that has it, and SENT-FOCUS becomes NIL
+unsent. A request writes SENT-FOCUS once it succeeds: focus_window is
+idempotent, so a failed send is tried again. REQUESTED-FOCUS is written then
+too, for SETTLE-KEYBOARDS."
   (dolist (seat (wm-seats wm))
-    (let* ((focus (keyboard-focus seat wm))
-           (send-p (not (eq focus (seat-sent-focus seat)))))
-      (when send-p
-        (if focus
-            (river-seat-v1-focus-window (seat-proxy seat)
-                                        (window-proxy focus))
-            (river-seat-v1-clear-focus (seat-proxy seat)))
-        (setf (seat-sent-focus seat) focus
-              (seat-requested-focus seat) focus)))))
+    (let ((focus (keyboard-focus seat wm))
+          (sent (seat-sent-focus seat)))
+      (cond ((eq focus sent))
+            ((and (null focus) (eq sent :forgotten)
+                  (not (keyboard-on-window-p seat)))
+             (setf (seat-sent-focus seat) nil))
+            (t
+             (if focus
+                 (river-seat-v1-focus-window (seat-proxy seat)
+                                             (window-proxy focus))
+                 (river-seat-v1-clear-focus (seat-proxy seat)))
+             (setf (seat-sent-focus seat) focus
+                   (seat-requested-focus seat) focus))))))
 
 (defun settle-keyboards (wm)
   "Do to what orrery knows of each seat's keyboard what river is about to do to
@@ -680,11 +693,12 @@ signal, wait or recurse."
             (seat-requested-focus seat) requested))))
 
 (defun forget-sent-focus (seat)
-  "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river
-reported that no layer surface holds the keyboard, or an unlock cleared it, so
-orrery's window takes it back. KEYBOARD-WINDOW stays: forgetting
-moves no keyboard."
-  (setf (seat-sent-focus seat) nil))
+  "Forget what SEAT last told river, so the next SEND-FOCUS acts even on an
+unchanged focus: river reported that no layer surface holds the keyboard, or an
+unlock cleared it, or the user asked for the focus again. :FORGOTTEN is not NIL,
+which says river was asked for no window.
+KEYBOARD-WINDOW stays: forgetting moves no keyboard."
+  (setf (seat-sent-focus seat) :forgotten))
 
 ;;; The chrome pointer: one wl_pointer per seat while the seat has the pointer
 ;;; capability, and the chrome state its own events write.
