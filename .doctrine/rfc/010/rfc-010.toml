@@ -1,0 +1,52 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 10
+slug = "resources-interaction-and-composition"
+title = "resources, interaction and composition"
+status = "open"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "RFC-001"
+
+[[relation]]
+label = "related"
+target = "IDE-041"
+
+[[relation]]
+label = "related"
+target = "IDE-042"
+
+[[relation]]
+label = "related"
+target = "IMP-211"
+
+[[relation]]
+label = "related"
+target = "IMP-238"
+
+[[relation]]
+label = "related"
+target = "IMP-139"
+
+[[relation]]
+label = "related"
+target = "IMP-033"
+
+[[relation]]
+label = "related"
+target = "IDE-020"
+
+[[relation]]
+label = "related"
+target = "IMP-017"
+
