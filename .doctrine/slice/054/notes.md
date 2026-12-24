@@ -68,7 +68,8 @@ Needs a ruling, one at a time:
    "as a click does" makes Super+End, Super+Home and Super+Shift+l leave selection-mode.
    Today only `focus-sibling` does. DEC-463's "only through the control socket or a
    second seat" is wrong for this case.
-3. DEC-470's premise is false. A plain press on a folded strip nested in a float takes
+3. **Ruled 2026-12-24: the whole float; reason corrected (DEC-470 amended).**
+   DEC-470's premise is false. A plain press on a folded strip nested in a float takes
    that group alone, not the whole float (probed). Swap on a tab or title in a float
    already takes the whole float.
 4. DEC-470, resize on a folded strip in an open float. The existing edge rule reads the
