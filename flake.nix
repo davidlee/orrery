@@ -37,6 +37,7 @@
       pkgs.sbcl.withPackages (ps:
         with ps; [
           alexandria
+          bordeaux-threads # locks in the shared project library (SL-053)
           cffi
           com_dot_inuoe_dot_jzon # JSON for the control socket (DEC-118)
           cxml # parses Wayland protocol XML
