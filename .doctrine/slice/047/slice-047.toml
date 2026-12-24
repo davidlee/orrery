@@ -1,9 +1,9 @@
 id = 47
 slug = "accordion-fold-animation"
 title = "Accordion fold animation: focus change folds and unfolds by mask, as a prototype"
-status = "started"
+status = "reconcile"
 created = "2026-12-22"
-updated = "2026-12-22"
+updated = "2026-12-24"
 tags = []
 
 [relationships]

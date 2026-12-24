@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 484
+slug = "a-host-with-no-focus-of-its-own-takes-its-embeds"
+title = "A host with no window of its own to focus takes its embeds'"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A context that showed only an embed had no focus and no key could give it one: a seat's focus in a cell is what it remembers there and nothing had made the host remember the home's windows."
+choice = "Such a host takes the focus of its embeds in turn and each by the home's own focus order. The window switcher lists an embed's windows from the start, after those the host remembers."
+alternatives = ["Remember every embedded window in the host when the embed is made: windows that arrive later would be missed"]
+rationale = "One reader (seat-focus-history) answers it, so it holds after a paste or a switch or a restart or a departure."
+consequences = ["A new window opened in such a host joins the home"]
+decided_by = "user"
+decided_on = "2026-12-20"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-043"

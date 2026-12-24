@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 485
+slug = "an-embed-is-marked-by-a-frame-and-a-bar-with-its-homes-name"
+title = "An embed is marked by a frame and a bar with its home's name"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Nothing marked an embed. A nested container's line in a colour of its own was judged too faint and in the wrong place on the first day of the trial."
+choice = "The style's :embed-border is a border drawn round what the embed shows, clear of the borders inside it. An embed always has a bar with its home's name, whatever :title-bars says. A tab or strip that the host already gives it carries the name instead. The bar and the open tab take the frame's colour."
+alternatives = ["A nested container's line in its own colours: too faint and too far in", " Room for the focus glow inside the frame: too much space"]
+rationale = "Judged on screen by the user in their own style."
+consequences = ["The default is nil: the embed then has the line of any nested container", " The focused window's glow tints the frame beside it"]
+decided_by = "user"
+decided_on = "2026-12-20"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-043"

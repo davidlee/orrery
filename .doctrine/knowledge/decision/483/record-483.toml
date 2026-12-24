@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 483
+slug = "crossing-an-embeds-edge"
+title = "Crossing an embed's edge: out attaches, in moves, and move-* steps past"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-003 section 2.7 rules that crossing the edge attaches. The trial added drags and moves and pastes, which each needed an answer."
+choice = "Out of an embed a window is attached in the host and its home keeps it. Into one, by a drag, a tile joins the home and leaves the host. From one embed to another a window moves and its first home gives it up. A drop within the band at the edge is beside the embed and so out of it. A drop on the embed's name bar makes tabs with the whole embed. move-* steps past an embed. A paste or a new window with the focus in an embed joins its home."
+alternatives = ["move-* enters an embed as a drag does: a tile moved past an embed would stay in its home on the way", " A drag between embeds attaches in both: the host shows the window in the first embed only so a drop on the second would seem to do nothing"]
+rationale = "Each gesture then does what its outline shows."
+consequences = ["Join towards an embed is the keyboard's way in and is IMP-210 (DEC-409)", " A drag into an embed is refused when its home floats the window"]
+decided_by = "user"
+decided_on = "2026-12-20"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-043"

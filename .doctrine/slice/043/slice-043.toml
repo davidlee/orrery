@@ -1,9 +1,9 @@
 id = 43
 slug = "embeds-prototype"
 title = "Embeds: show another context's windows in this one, as a prototype"
-status = "started"
+status = "reconcile"
 created = "2026-12-20"
-updated = "2026-12-20"
+updated = "2026-12-24"
 tags = []
 
 [relationships]

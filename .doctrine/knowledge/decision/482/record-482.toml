@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 482
+slug = "the-home-owns-what-an-embed-shows-and-each-host-keeps-its-own-focus"
+title = "The home owns what an embed shows and each host keeps its own focus"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "An embed puts another context's tiles in this one. Three questions that one tree used to answer come apart: what is shown and who is a member and which tree an edit changes."
+choice = "The host stores a leaf and nothing else. The windows stay members of the home alone. An edit made through the embed is stored in the home and shows wherever it is embedded. What the host holds itself, tiled or floating, is left out of the embed. The focus is recorded in the host, so each host has its own active tab. The shown tree is worked out when read and never stored."
+alternatives = ["Copy the target into the host: it would have to be kept in step and would make the windows members of the host", " Add the home to the shown cells: its other windows would count as shown"]
+rationale = "One new lookup (which cell stores this item) then serves every command that acts inside. No command needed a case of its own for that."
+consequences = ["Order and weights and rules and minimised marks are shared by all hosts", " Focusing a window through an embed leaves the home's own focus alone"]
+decided_by = "user (agreed with the design)"
+decided_on = "2026-12-20"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-043"

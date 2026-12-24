@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 486
+slug = "an-accordion-eases-its-fold-over-220-ms-along-expo-in-out"
+title = "An accordion eases its fold over 220 ms along expo-in-out"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-047 asked whether a focus change in an accordion reads better when one child folds as the other unfolds. 180 ms of cubic in-out was tried first and read as near-linear."
+choice = "The fold is kept. An accordion's :duration and :easing params say how; unset they are 220 and :expo-in-out. A strip keeps 180 ms and :cubic-out."
+alternatives = ["180 ms of cubic in-out: about 11 frames and read as near-linear", " One default for strips and accordions"]
+rationale = "Judged on screen by the user."
+consequences = ["A strip accepts the two new easings as well"]
+decided_by = "user"
+decided_on = "2026-12-22"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-047"

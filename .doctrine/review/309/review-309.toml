@@ -1,0 +1,239 @@
+id    = 309
+slug  = "reconciliation-review-of-sl-047"
+title = "reconciliation review of SL-047"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-047's design and notes against the whole delta as it stands, with probes of a resize drag, a press in mid-fold and the cost of evaluation; ADR-004, SPEC-001 to SPEC-003 and PRD-002; the user docs. Gate 33257 and 451 checks, integration 2006, lint 0, perturb pass, all at 11a9de2c."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-047"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "An accordion that is moved or resized should be drawn in its place; it eased there, over its neighbour"
+detail = """
+Expected: a focus change folds (design.md). A tile follows a resize drag at once, as a strip does (DEC-339).
+Observed: `fold-after` started a fold on any change of the target edges. Probe on the fixtures, 1000 by 600, (share-v () (accordion (:duration 100 :easing :linear) a b) c), the divider dragged from y 330 to 250 in four steps of 16 ms: a was drawn down to y 255 while c, drawn at its target, began at y 228. The first step moved c and not a. After the release a went on moving. At the shipped 220 ms the lag is longer.
+No test covered a change of the accordion's own rect."""
+disposition = "fix-now"
+response = "Fixed in 11a9de2c. A fold eases only the edges between children: when the outer edges change (`same-extent-p`) the accordion is drawn at rest. Test, red first: an-accordion-whose-own-place-changes-is-drawn-there-at-once, at rest and in mid-fold, resized and moved. The probe now finds the drawn rects equal to the target at each step. Gate, integration and perturb pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 11a9de2c. A fold eases only the edges between children: when the outer edges change (`same-extent-p`) the accordion is drawn at rest. Test, red first: an-accordion-whose-own-place-changes-is-drawn-there-at-once, at rest and in mid-fold, resized and moved. The probe now finds the drawn rects equal to the target at each step. Gate, integration and perturb pass."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "The specs should describe the fold; they know only a strip's slide"
+detail = """
+Observed:
+- SPEC-002: nothing on the accordion's :duration and :easing. For run-h it lists :cubic-out and :linear as the only easings; there are four. "The frame plan" is only a shift.
+- SPEC-001, Render sequence: render moves strips alone, and the handoff is full only while a strip moves. Manage step 4 does not say that sizes come from the display at rest, which is what keeps a client from being resized in mid-fold.
+- SPEC-003, Tiers: `target-tiers` is "for render's motion step alone"; `arrange` reads it too.
+- ADR-004 section 6 and PRD-002 ("frame plan", "target plan", "ticker"): the same, strips only."""
+disposition = "design-wrong"
+response = "Reconciliation Brief, Governance/spec."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation Brief, Governance/spec."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The slice should state its scope; slice-047.md is the empty template, and two lines of design.md are wrong"
+detail = 'Observed: every section of slice-047.md is empty. design.md, Scope edges: "Hit-testing reads the target plan during a fold, as during a slide" - both read the frame plan (DEC-332, `pointer-tiers` over `wm-tiers`). `fold-after` is described as easing on any different target (see F-1).'
+disposition = "design-wrong"
+response = "Reconciliation Brief, Per-slice. The exit is promote in place: the user accepted it on 2026-12-22 (notes.md) and again on 2026-12-25."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation Brief, Per-slice. The exit is promote in place: the user accepted it on 2026-12-22 (notes.md) and again on 2026-12-25."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The look should be a decision record"
+detail = "PROTOTYPE.md step 8. The user's choice of 220 ms and expo-in-out was in notes.md alone."
+disposition = "fix-now"
+response = "DEC-486."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "DEC-486."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A press in mid-fold was never checked"
+detail = 'notes.md: "Not checked for folds". DEC-339 refuses a tile drag while a strip slides, because the tile grabbed may no longer be under the pointer once the strip snaps. Folds have no such guard.'
+disposition = "aligned"
+response = "No guard is needed. Probe, in mid-fold from a to c at 50 of 100 ms, a press at (500 . 150) on a, still drawn open: a took the focus and the drag, both for a resize and a move. By reading `concertina`: the child pressed becomes the open one, and an open child's target spans everything but the others' strips, so it contains wherever that child was drawn in mid-fold. The pointer is still over it. A press on a folded strip moves the strip at rest too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "No guard is needed. Probe, in mid-fold from a to c at 50 of 100 ms, a press at (500 . 150) on a, still drawn open: a took the focus and the drag, both for a resize and a move. By reading `concertina`: the child pressed becomes the open one, and an open child's target spans everything but the others' strips, so it contains wherever that child was drawn in mid-fold. The pointer is still over it. A press on a folded strip moves the strip at rest too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The cost of evaluating twice was not measured"
+detail = "notes.md, Gaps: a cell with an accordion is evaluated twice per manage and once per frame while a fold moves. Unmeasured."
+disposition = "aligned"
+response = "Measured on the fixtures, four windows, 20,000 calls: 8.9 microseconds for evaluate-cell, 9.1 with folds. A frame at 60 Hz is 16,667."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Measured on the fixtures, four windows, 20,000 calls: 8.9 microseconds for evaluate-cell, 9.1 with folds. A frame at 60 Hz is 16,667."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The fold reaches evaluation through a special variable"
+detail = "`*frame-placements*` (src/model/plan.lisp), called from `rule-placements`. DEC-223 marks it as a gap. Also: an accordion with a container child snaps, and invalid settings warn from inside evaluation where a strip's warn from the WM."
+disposition = "follow-up"
+response = """IMP-103 owns all three, under "Prototyped by SL-047". They belong to the motion layer's design, and nothing misbehaves meanwhile."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """IMP-103 owns all three, under "Prototyped by SL-047". They belong to the motion layer's design, and nothing misbehaves meanwhile."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "The user docs and some comments were behind"
+detail = "docs/layout.md did not mention folding or its params, nor the two new easings. Comments in wm.lisp and plan.lisp called accepted code a prototype; `target-tiers` did not name `arrange` as a reader."
+disposition = "fix-now"
+response = "Fixed in 11a9de2c."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 11a9de2c."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Conformance is unavailable: the slice has no phases to record deltas against"
+detail = "`doctrine slice conformance SL-047`: no recorded source deltas."
+disposition = "tolerated"
+response = "As RV-308 F-8. This pass read the whole delta, e590c7d2 to c0ba2928 (8 files, 496 lines added), as it now stands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As RV-308 F-8. This pass read the whole delta, e590c7d2 to c0ba2928 (8 files, 496 lines added), as it now stands."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

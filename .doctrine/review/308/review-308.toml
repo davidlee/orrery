@@ -1,0 +1,225 @@
+id    = 308
+slug  = "reconciliation-review-of-sl-043"
+title = "reconciliation review of SL-043"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-043's scope, design, plan and notes against the code at 11a9de2c, RFC-003 section 2.7 and its command table, ADR-004, ADR-005, SPEC-001 to SPEC-006 and PRD-002. RV-267's code review and its standing note were followed up, the latter by a probe. Gate 33257 and 451 checks, integration 2006, lint 0, perturb pass."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-043"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "ADR-004 and ADR-005 should allow for embeds; they say a leaf is always a window"
+detail = """
+Expected: the accepted model covers what a tree can hold.
+Observed: ADR-004 section 4 says "A leaf is always a window". src/model/tree.lisp has a third item, `embed`, and a cell's plan is evaluated from its shown tree (`shown-tree`), not its stored one. ADR-005 lists under Negative "Two contexts cannot be shown at once until the current-context accessor is generalised"; an embed shows a second context's tiles, and the pinned context and pads already showed others' floats. It does not say that an embed makes no membership."""
+disposition = "design-wrong"
+response = "The model held; the text is behind. Reconciliation Brief, Governance/spec."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The model held; the text is behind. Reconciliation Brief, Governance/spec."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "SPEC-002, SPEC-003, SPEC-006 and PRD-002 should describe embeds; they mention them in passing"
+detail = """
+Expected: the behaviour DEC-481 to DEC-485 rule is stated in the specs that own the code.
+Observed, by search of .doctrine/spec:
+- SPEC-002 gives item = window | container. It mentions an embed twice, in movement rules. Nothing on the shown tree, the frame, or the bar that :title-bars does not govern.
+- SPEC-003 lists src/wm/embeds.lisp as a source and says nothing of what it does: the three questions, making and removing one, its home going, which context a command takes a window from.
+- SPEC-006 says a drag writes "the tree"; a resize can write two, and a drop edits up to two cells. `seat-focus-history` reads the home for a host with no focus of its own (DEC-484).
+- PRD-002 has no term for embed, host, home or shown tree.
+SPEC-001 (`embeds` field), SPEC-004 (format 11) and SPEC-005 (`embed-border`) are current: later slices brought them up."""
+disposition = "design-wrong"
+response = "Reconciliation Brief, Governance/spec. SPEC-003 is the home of the subject: it governs contexts and already lists embeds.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation Brief, Governance/spec. SPEC-003 is the home of the subject: it governs contexts and already lists embeds.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A requirement should state that a context can show another's windows; none does"
+detail = """
+Expected: a capability the user relies on has a requirement that tests can be held to.
+Observed: REQ-007 covers attaching a window to several contexts. No requirement of PRD-001 or SPEC-003 covers showing a whole context in another. t/embeds.lisp has about 130 tests with nothing to answer to."""
+disposition = "design-wrong"
+response = "One functional requirement on SPEC-003, by REV."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "One functional requirement on SPEC-003, by REV."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The prototype's decisions should be records; they were in notes and RFC-003"
+detail = """
+Expected: PROTOTYPE.md step 8, a DEC for each choice.
+Observed: notes.md, Harvest: "No decision record yet; they wait for the trial." RFC-003 holds some of the rulings, but an RFC does not bind."""
+disposition = "fix-now"
+response = "Recorded during the audit: DEC-481 to DEC-485. Each restates a ruling or an agreed design choice that notes.md or design.md dates to 2026-12-20."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Recorded during the audit: DEC-481 to DEC-485. Each restates a ruling or an agreed design choice that notes.md or design.md dates to 2026-12-20."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The slice, its design and RFC-003 should say embeds were accepted; they read as a trial under way"
+detail = """
+Observed: slice-043.md opens "A prototype run" and asks its three questions as open. design.md: "Nothing here has been run". notes.md: "the trial goes on". handover.md is spent. RFC-003 section 2.7 is headed "unscheduled" and lists as open the decoration, an embedded run-h, and renaming or closing a home, all since built.
+The user, 2026-12-25: SL-043 and SL-047 "are prototypes which have since been accepted"."""
+disposition = "design-wrong"
+response = "Reconciliation Brief, Per-slice. The exit is promote in place."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation Brief, Per-slice. The exit is promote in place."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A container moved out of an embed should leave what the embed does not show; it takes it along"
+detail = """
+Probe, run 2026-12-25 on the fixtures: host (share-h () a x EMBED), home (share-v () (tabbed () x y z) b), the tab group selected, move-to-context "second". The home is left (share-v () b), and "second" gains three windows, x among them. The embed showed y, z and b only, since the host tiles x. No warning. The host's x stays, so no window is lost.
+RV-267 noted this from reading and left it unfiled."""
+disposition = "follow-up"
+response = "ISS-080. Which way it should go (leave the window at home, or refuse) is a choice for the user, and nothing is lost meanwhile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "ISS-080. Which way it should go (leave the window at home, or refuse) is a choice for the user, and nothing is lost meanwhile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "What the prototype left out should have an owner; it was spread over notes, design and RFC-003"
+detail = "A container as the target (ruled for in RFC-003 section 2.7, step 5 of plan.md, not built); a container dragged across an edge (deferred by the user, 2026-12-20); one target twice in a host; Alt-swap and group-* across an edge. IDE-024 holds none of these as work."
+disposition = "follow-up"
+response = "IMP-241 gathers them, so IDE-024 can be resolved. ISS-068, IMP-210, IMP-222, IMP-223 and ISS-073 already own the rest."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "IMP-241 gathers them, so IDE-024 can be resolved. ISS-068, IMP-210, IMP-222, IMP-223 and ISS-073 already own the rest."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Conformance is unavailable: the slice has no phases to record deltas against"
+detail = "`doctrine slice conformance SL-043`: no recorded source deltas."
+disposition = "tolerated"
+response = "A prototype run keeps no phases (PROTOTYPE.md), as RV-247 F-8 accepted for SL-038. RV-267 reviewed the code of this span whole and its fixes are verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A prototype run keeps no phases (PROTOTYPE.md), as RV-247 F-8 accepted for SL-038. RV-267 reviewed the code of this span whole and its fixes are verified."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

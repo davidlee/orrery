@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 481
+slug = "an-embed-names-a-whole-context-by-its-id"
+title = "An embed names a whole context by its id"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-003 section 2.7 ruled on 2026-12-17 that an embed may name a container by id or a whole context by name. The prototype had to pick what to build first."
+choice = "An embed names a whole context and by its id. A context whose root was copied must have a name to be embedded, since an unnamed one goes when it empties. Containers as targets are ruled for but not built (IMP-241)."
+alternatives = ["A container first: it can empty or collapse or be wrapped and so needs rules of its own", " The context by name: a rename would break every embed of it"]
+rationale = "The first use, a shared stack of terminals, must survive its last window closing. A context does and a container does not. A context's id is minted once and saved."
+consequences = ["Amends the by-name half of the 2026-12-17 ruling", " A rename shows at once on every embed's bar"]
+decided_by = "user"
+decided_on = "2026-12-20"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-043"
