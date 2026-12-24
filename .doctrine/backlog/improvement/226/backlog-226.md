@@ -56,3 +56,12 @@ windows with an exact title name or the `NAME | ...` prefix. A conflicting
 explicit tag disqualifies the title match. Titles without a session name
 still need a tag to identify their session. A private River check witnessed
 focus ordering, exact name boundaries and explicit tag precedence.
+
+## Preview height follow-up
+
+A long text reply or a list refresh could expand the content-sized panel.
+Command-backed previews now share a fixed 600 logical pixel viewport, with
+scrolling inside it. A 1920×1080 private Noctalia trial measured a 745 to
+1062 pixel panel height before the change. Image, 120-line text, empty,
+refreshed list (6 to 27 rows) and action views all measured 745 pixels
+afterwards. The text viewport begins at the bottom of the scrollback.
