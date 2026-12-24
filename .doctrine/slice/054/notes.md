@@ -275,7 +275,7 @@ Commit 670f2ebe. Boundary e1753575..670f2ebe.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · all five phases done in .worktrees/sl-054; next: audit
+fresh-as-of: 2026-12-24 · audit done, in the default checkout · dcbcde1b
 
 ### Produced
 - `design.md`; design-target selectors
@@ -300,6 +300,9 @@ fresh-as-of: 2026-12-24 · all five phases done in .worktrees/sl-054; next: audi
   `fix-rv305.lisp` then `fix-rv305-f3b.lisp`, loaded after `draft-all.lisp`. The unit suite over both: 12 failures,
   all listed in design section 7
 
+- opened: RV-306 — audit; its Reconciliation Brief is reconcile's input
+- minted in the run: ISS-077, CHR-055, CHR-056, CHR-057
+
 ### Further review pass
 Written after RV-305 concluded on 2026-12-24. None proposed. The design changed after the pass opened only
 by the repairs to its five findings, and the reviewer checked each against its own fixture. A
@@ -310,10 +313,10 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 ### Learned
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 - a test that holds a container across `minimise-in` asks about the old tree: read it afterwards
+- a green gate does not show zero warnings: lint runs on the cache the tests warmed (ISS-040). Run
+  `just lint` with an empty `XDG_CACHE_HOME`; `context.lisp`'s two are the known ones
 
 ### Open
-- landing: SL-053 lands second (PHASE-05 above). SL-053 (shared projects) is under way in the jj workspace
-  `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
-  `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
-- SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile
+- SPEC-003, SPEC-006, REQ-050, REQ-066, DEC-008, DEC-250, DEC-263, DEC-284 — for reconcile, as RV-306
+  lists. DEC-129 was checked and needs nothing

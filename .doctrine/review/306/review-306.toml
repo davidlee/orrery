@@ -1,0 +1,242 @@
+id    = 306
+slug  = "sl-054-audit-input-reaches-the-right-window-against-design-plan-and-canon"
+title = "SL-054 audit: input reaches the right window, against design, plan and canon"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Examined the source, test and docs diffs of all five phases against design.md, plan.toml, the commitment ledger, POL-001, POL-002, SPEC-003, SPEC-006, REQ-050, REQ-066 and the decisions the slice cites, on the tree merged with SL-053. Ran slice conformance and verify-vt; probed the weak and deferred commitments. On the tree with the audit's fixes (8f73b600): gate, integration and perturbation green; a cold lint shows only the context.lisp warnings of ISS-040. Not examined: a live session, and river's behaviour with a focus request held under a lock.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-054"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Expected zero compiler warnings (POL-001); a cold build warns that *WIDE-AREA* is undefined in a fixture this slice added"
+detail = 'PHASE-03 (73fda353) put FLOAT-OVER-TILES-PLAN in t/fixtures/plans.lisp above the DEFPARAMETER of *WIDE-AREA* it reads. `just lint` with an empty XDG_CACHE_HOME: "DEFERRED: undefined variable: ORRERY/TESTS::*WIDE-AREA*", exit 1. Every gate run of the slice passed, because `just test` runs before lint and warms the cache (the gap ISS-040 records). Seen in the audit as a lint that failed on the first run after an edit and passed on the next.'
+disposition = "fix-now"
+response = "Fixed in dcbcde1b: FLOAT-OVER-TILES-PLAN and BOTTOM-FLOAT moved below *WIDE-AREA*. Lint with an empty cache before: 3 warnings; after: 2, both from the context.lisp cause that ISS-040 records and that predates the slice. The observation is added to ISS-040, which owns the gap in the gate."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in dcbcde1b: FLOAT-OVER-TILES-PLAN and BOTTOM-FLOAT moved below *WIDE-AREA*. Lint with an empty cache before: 3 warnings; after: 2, both from the context.lisp cause that ISS-040 records and that predates the slice. The observation is added to ISS-040, which owns the gap in the gate."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix or evidence checked on 8f73b600: gate green, cold lint shows no warning from this slice."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected docstrings to state the new sent-focus rule; two do not"
+detail = 'STATE-KEYBOARD (src/wm/restore.lisp) still said the reported window may differ from the wanted one "when orrery wants none and SEND-FOCUS sent no clear_focus (ISS-041)", which PHASE-01 fixed. SEND-FOCUS (src/wm/seat.lisp) said a forgotten focus "equals none", which reads as "equals NIL", the confusion the slice removes. PHASE-01/EX-1 asks that the docstrings say so.'
+disposition = "fix-now"
+response = "Both docstrings corrected, in ae7e0d2c and dcbcde1b."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both docstrings corrected, in ae7e0d2c and dcbcde1b."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix or evidence checked on 8f73b600: gate green, cold lint shows no warning from this slice."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected evidence for each commitment; the ledger marks C-32, C-33 and C-50 weak and C-03, C-04 and C-18 for audit"
+detail = "The commitment ledger left these without a test or for audit to read: C-32 (a press on a strip whose windows are minimised still starts the drag), C-33 (whole group closed: a resize goes on, a swap ends if the float's container goes), C-50 (toggle-floating on a previewed pin or pad window ends the gesture), C-03 (nothing outside the boundary added), C-04 (a failing command restores the gesture it ended), C-18 (the fallback write loses no selection)."
+disposition = "fix-now"
+response = "All hold. C-50: toggle-floating on a pin added to moving-a-previewed-window-to-another-cell-ends-the-gesture (ae7e0d2c); a pad's window probed, same result, for the previewing seat and another. C-32, probed: with the group minimised, swap and resize both start on its strip and the focus stays where it was. C-33, probed: with the whole group closing just before the press, the resize runs on and the swap ends. C-04, probed: a command that signals after focus-next leaves the switch pending in its mode, on the same preview. C-18: REMEMBER-FALLBACKS writes only for a seat with no keyboard focus; probed that another seat's history object is untouched. C-03: read in the diff, nothing outside the boundary. C-32 and C-33 get no test: their parts, press-site's choice of window and the drag's own ending rule, are tested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All hold. C-50: toggle-floating on a pin added to moving-a-previewed-window-to-another-cell-ends-the-gesture (ae7e0d2c); a pad's window probed, same result, for the previewing seat and another. C-32, probed: with the group minimised, swap and resize both start on its strip and the focus stays where it was. C-33, probed: with the whole group closing just before the press, the resize runs on and the swap ends. C-04, probed: a command that signals after focus-next leaves the switch pending in its mode, on the same preview. C-18: REMEMBER-FALLBACKS writes only for a seat with no keyboard focus; probed that another seat's history object is untouched. C-03: read in the diff, nothing outside the boundary. C-32 and C-33 get no test: their parts, press-site's choice of window and the drag's own ending rule, are tested."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix or evidence checked on 8f73b600: gate green, cold lint shows no warning from this slice."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected every touched path to be declared; conformance reports docs/contexts.md, docs/keys.md and docs/pointer.md undeclared"
+detail = "`doctrine slice conformance 54`: 28 conformant, 0 undelivered, 3 undeclared. The edits are wanted: PHASE-02/EX-6, PHASE-03/EX-6 and PHASE-05/EX-7 require them, and plan.md notes that the design lists only code. The design's section 7 table and the selectors were not updated."
+disposition = "design-wrong"
+response = "The edits are right and the declaration is short. Reconciliation Brief, Per-slice, Selectors: `doctrine slice selector add` for the three paths, mirrored in design.md section 7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The edits are right and the declaration is short. Reconciliation Brief, Per-slice, Selectors: `doctrine slice selector add` for the three paths, mirrored in design.md section 7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its Reconciliation Brief entry exists. The remedy is reconcile's."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected design.md to describe what was built; three statements do not"
+detail = """(a) Section 6 opens: a pending gesture lasts while its preview stays where it was, "and anything else the user asks for ends it uncommitted". Only focus commands, a click, a context switch, cancel and a move of the preview do. Commands that move no focus, such as toggle-maximized, act on the preview and leave the gesture pending (read in TOGGLE-ZOOM: it touches no gesture). (b) Section 6 does not say that `unpin` from hidden pins keeps a gesture whose preview is the window's tile; a test pins it, and it follows from "stays where it was". (c) Section 5 says selection.lisp already calls forward to `recent-window` in plan.lisp; that call went with this change (CHR-056)."""
+disposition = "design-wrong"
+response = "The code follows the decisions (DEC-463 is about focus commands only); the design's summary sentence is too wide. Reconciliation Brief, Per-slice, design.md sections 5 and 6."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The code follows the decisions (DEC-463 is about focus commands only); the design's summary sentence is too wide. Reconciliation Brief, Per-slice, design.md sections 5 and 6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its Reconciliation Brief entry exists. The remedy is reconcile's."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Expected SPEC-006 to describe input as built; its focus, switcher, mode and drag sections and REQ-066 state the old rules"
+detail = """Foreseen by design section 7 and DEC-478 for the sent focus; the audit found more. Stale: "Which window has the keyboard" (the three slots "decide nothing about what send-focus sends"); "Asking for focus and sending it" (no :forgotten value, no unsent case); "focus_none also clears sent-focus"; the list of history writers (no remember-fallbacks); "Two functions end things" (discard-pending is a third); the switcher's Step (does not pass over what cannot be shown); drag Starting (no strip in a float, and "when the cell it hits is zoomed" now means by an open window) and the edge rule of a resize; the open question on IMP-090, now answered. REQ-066 says a forgotten focus is always sent again, which is now conditional when no window is wanted, and that sent-focus is recorded only after a request."""
+disposition = "design-wrong"
+response = "The spec text is out of date; the code follows the accepted decisions. Reconciliation Brief, Governance/spec: SPEC-006 and REQ-066, item by item."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The spec text is out of date; the code follows the accepted decisions. Reconciliation Brief, Governance/spec: SPEC-006 and REQ-066, item by item."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its Reconciliation Brief entry exists. The remedy is reconcile's."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Expected SPEC-003 and REQ-050 to state the fallback and the departure rules at the pins; they state the old ones"
+detail = 'SPEC-003 "Departures" ends with "else focus is cleared", and REQ-050 says the same in its statement and first criterion ("or with focus cleared"). Now a seat that remembers nothing drawn in the base takes the window the context shows, recorded last, and focus is cleared only when the context shows no open window. SPEC-003 names the retired macro `with-pad-departures` twice and says only a move with a pad at either end is wrapped; the pins are now included. REQ-050 likewise names visibility writes and pad operations only. Older drift in the same text: the spec places `departed-cell-p` in pads.lisp; it is in src/wm/departures.lisp.'
+disposition = "design-wrong"
+response = "The spec text is out of date; the code follows DEC-472 and DEC-363. Reconciliation Brief, Governance/spec: SPEC-003 and REQ-050."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The spec text is out of date; the code follows DEC-472 and DEC-363. Reconciliation Brief, Governance/spec: SPEC-003 and REQ-050."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its Reconciliation Brief entry exists. The remedy is reconcile's."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Expected accepted decisions to agree with the code; DEC-008, DEC-250, DEC-263 and DEC-284 need a dated note"
+detail = """DEC-263 (a departure ends in "or clears focus") and DEC-008 (a seat falls back to "the next window in its own history") predate the recorded fallback (DEC-472). DEC-250's 2026-12-18 note names `strip-focus-window`, now retired for `subject-window`. DEC-284 limits its two rules to pad operations and visibility writes; a move into or out of the pins now runs them (DEC-363). DEC-129 was checked and agrees: a user-requested window is always sent."""
+disposition = "design-wrong"
+response = "Later decisions narrow or extend these; each needs a dated note that points to the later one. Reconciliation Brief, Decisions."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Later decisions narrow or extend these; each needs a dated note that points to the later one. Reconciliation Brief, Decisions."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; its Reconciliation Brief entry exists. The remedy is reconcile's."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Expected phase records where the slice is audited; they were only in the sl-054 workspace"
+detail = 'In the default checkout `doctrine slice conformance 54` said "unavailable: no recorded source deltas" and all five phases read planned. Phase tracking and boundaries.toml are gitignored, so landing the workspace did not bring them.'
+disposition = "fix-now"
+response = "Copied from .worktrees/sl-054 into the default checkout's state directory: phase tracking, boundaries.toml and the run logs. The copies there before were the untouched planned templates. Conformance now reads all five phases, and verify-vt passes every criterion."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Copied from .worktrees/sl-054 into the default checkout's state directory: phase tracking, boundaries.toml and the run logs. The copies there before were the untouched planned templates. Conformance now reads all five phases, and verify-vt passes every criterion."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix or evidence checked on 8f73b600: gate green, cold lint shows no warning from this slice."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
