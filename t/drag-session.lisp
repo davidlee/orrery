@@ -703,6 +703,37 @@ in order."
              (is (eq (window-in wm 'a) (primary-focus wm))
                  "~A took the press" (window-proxy float)))))
 
+(defun press-as-zoomed-float-closes (zoom)
+  "(values drag a sent) of a swap press in the sequence that closes the float f of
+a GRAB-READY-WM, f zoomed by ZOOM: the seat's drag, the tile a and the requests
+sent."
+  (let* ((wm (grab-ready-wm :floating `((f (1/4 1/4 1/2 1/2) (,zoom :on)))
+                            :focus '(f)))
+         (seat (first (wm-seats wm)))
+         (a (window-in wm 'a)))
+    (is (not (null (plan-zooms (cell-plan (presented-cell wm)))))
+        "fixture: f shows no zoom")
+    (let ((sent (manage-after-posting
+                 wm (closing-item (window-in wm 'f))
+                 (press-work seat *grab-button* #'drag-under-pointer))))
+      (values (seat-drag seat) a sent))))
+
+(test a-press-as-a-maximised-float-closes-takes-the-tile-beneath
+  (with-drag-session
+    (multiple-value-bind (drag a) (press-as-zoomed-float-closes :maximized)
+      (is-true (drag-p drag) "the press started no drag")
+      (when (drag-p drag)
+        (is (eq a (drag-window drag)))))))
+
+(test a-press-as-a-fullscreen-float-closes-does-nothing
+  ;; Holds today, and still: the stored plan hid every tile under the float, so
+  ;; none was on screen.
+  (with-drag-session
+    (multiple-value-bind (drag a sent) (press-as-zoomed-float-closes :fullscreen)
+      (declare (ignore a))
+      (is (null drag))
+      (is (null (calls-named :op-start-pointer sent))))))
+
 (test a-tile-drag-pressed-through-a-closed-float-runs-on-in-that-sequence
   ;; Reversed (EX-7, DEC-375): a float closing is an edit by others and does
   ;; not end a tile carry. The press through the closed float starts a :move of
@@ -2182,6 +2213,88 @@ render after each."
               "the strip did not carry the floating container")
           (is-true (drag-floating-p drag)
                    "the floating container's carry is not floating"))))))
+
+;;; A press with a modifier on a strip in a float
+
+(defun fold-float-wm ()
+  "A GRAB-READY-WM whose float shows f over the strip of a folded group of g and h,
+a tile having the focus after f."
+  (grab-ready-wm :floating '(((accordion () f (tabbed () g h)) (1/4 1/4 1/2 1/2)))
+                 :focus '(f a)))
+
+(defun float-entry-of-first (wm)
+  "The bottom float of WM's cell."
+  (first (cell-floating (presented-cell wm))))
+
+(defun float-strip-point (wm name)
+  "A point on the strip that stands for the container of WM's float holding the
+window NAME, or for the float itself when it is minimised to its bar."
+  (let* ((entry (float-entry-of-first wm))
+         (float (child-item entry)))
+    (bar-press-point (cell-plan (presented-cell wm))
+                     (if (minimised-p entry)
+                         float
+                         (tree-container-of float (called wm name))))))
+
+(test a-swap-on-a-strip-in-a-float-carries-the-float
+  (with-titled-drag-session
+    (let* ((wm (fold-float-wm))
+           (seat (first (wm-seats wm))))
+      (manage-after-posting wm (pressing seat (float-strip-point wm 'g)))
+      (let ((drag (seat-drag seat)))
+        (is-true (drag-p drag) "the strip press started no drag")
+        (when (drag-p drag)
+          (is (same-item-p (child-item (float-entry-of-first wm)) (drag-item drag))
+              "the press did not carry the float")
+          (is-true (drag-floating-p drag)))))))
+
+(test a-resize-on-a-strip-in-a-float-moves-the-floats-edge
+  (with-titled-drag-session
+    (let* ((wm (fold-float-wm))
+           (seat (first (wm-seats wm)))
+           (point (float-strip-point wm 'g))
+           (form (item-form (child-item (float-entry-of-first wm)))))
+      (manage-after-posting wm (pressing seat point #'drag-resize))
+      (is-true (drag-p (seat-drag seat)) "the strip press started no drag")
+      (when (drag-p (seat-drag seat))
+        (moved-sent wm seat (cons (+ (car point) 40) (+ (cdr point) 30)))
+        (is (equalp (rect 1/4 1/4 1/2 11/20)
+                    (child-box (float-entry-of-first wm)))
+            "the box's bottom edge did not follow the pointer")
+        (is (equal form (item-form (child-item (float-entry-of-first wm))))
+            "a divider in the float moved"))))
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm
+                :floating '(((share-v () f g) (1/4 1/4 1/2 1/2) (:minimised :on)))
+                :focus '(a)))
+           (seat (first (wm-seats wm)))
+           (point (float-strip-point wm 'f)))
+      (let ((sent (manage-after-posting wm (pressing seat point #'drag-resize))))
+        (is (null (calls-named :op-start-pointer sent))
+            "a minimised float was resized")
+        (is (null (seat-drag seat))))
+      (manage-after-posting wm (pressing seat point))
+      (is-true (and (drag-p (seat-drag seat))
+                    (same-item-p (child-item (float-entry-of-first wm))
+                                 (drag-item (seat-drag seat))))
+               "a swap did not carry the minimised float"))))
+
+(test a-drag-on-a-strip-outlives-its-closed-caption-window
+  (loop for command in (list #'drag-under-pointer #'drag-resize)
+        do (with-titled-drag-session
+             (let* ((wm (fold-float-wm))
+                    (seat (first (wm-seats wm)))
+                    (h (called wm 'h))
+                    (dragged nil)
+                    (sent (manage-after-posting
+                           wm (closing-item (called wm 'g))
+                           (pressing seat (float-strip-point wm 'g) command)
+                           (lambda ()
+                             (when (drag-p (seat-drag seat))
+                               (setf dragged (drag-window (seat-drag seat))))))))
+               (is (eq h dragged) "~S did not start on the open window" command)
+               (is (null (calls-named :op-end sent)) "~S ended" command)
+               (is-true (drag-p (seat-drag seat)) "~S did not run on" command)))))
 
 (test a-title-press-of-a-window-in-a-floating-container-holds-that-window
   (with-titled-drag-session

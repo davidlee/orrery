@@ -194,13 +194,13 @@ caller-owned memory, shared memory, and statx."))
    #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-owner #:drag-edge-extent
    #:make-grip #:grip-cell #:grip-item #:grip-last
    #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resized-trees
-   #:grow-edges #:drag-box-sides
+   #:grow-edges #:float-edges #:drag-box-sides
    #:grid-edges #:nearest-edge
    ;; the drop proposal and its pure applier
    #:proposal #:proposal-operation #:proposal-target #:proposal-where
    #:proposal-box #:proposal-window #:proposal-windows #:proposal-onto
    #:carried-item #:bar-carried-item #:dropped #:attached #:detached
-   #:drop-proposal #:drop-site #:layer-shows-p #:*drop-band-width* #:hint-box
+   #:drop-proposal #:drop-site #:press-site #:layer-shows-p #:*drop-band-width* #:hint-box
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture

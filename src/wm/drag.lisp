@@ -128,21 +128,23 @@ when a tier passed is stale or there is no such tier."
 
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
-POSITION) of the topmost tier of the display whose plan's HIT-TILE holds SEAT's
-pointer, walking WM's POINTER-TIERS top down. NIL when DRAG-START-GUARDS-P is
-false; when a tier from the top down to the hit tier has a stale stored plan
-(TIERS-CURRENT-TO-P); when the cell whose tier was hit shows a zoom (QUE-009:
-no drag under a zoom); or when no tile is under the pointer."
+POSITION STRIP) of the topmost tier of the display whose plan's PRESS-SITE
+answers a window at SEAT's pointer, walking WM's POINTER-TIERS top down; STRIP
+is PRESS-SITE's. NIL when DRAG-START-GUARDS-P is false; when a tier from the top
+down to the hit tier has a stale stored plan (TIERS-CURRENT-TO-P); when the cell
+whose tier was hit shows a zoom of an open window (QUE-009: no drag under a
+zoom); or when no tier answers a window."
   (when (drag-start-guards-p wm seat)
     (let ((position (seat-pointer-position seat)))
       (loop for tier in (reverse (pointer-tiers wm))
             for cell = (tier-cell tier)
             for plan = (tier-plan tier)
-            for window = (hit-tile plan position)
-            when window
-              do (return (when (and (tiers-current-to-p wm cell (tier-layer tier))
-                                    (not (plan-zooms (cell-plan cell))))
-                           (values window cell plan position)))))))
+            do (multiple-value-bind (window strip) (press-site plan position)
+                 (when window
+                   (return
+                     (when (and (tiers-current-to-p wm cell (tier-layer tier))
+                                (not (plan-zooms (open-plan (cell-plan cell)))))
+                       (values window cell plan position strip)))))))))
 
 ;;; Starting
 
@@ -159,15 +161,17 @@ by an edge the host of an embed moves, the embed."
                              :edges (remove holder edges :key #'edge-cell
                                                          :test-not #'eq)))))
 
-(defun site-drag (plan window position request moving-p)
+(defun site-drag (plan window position request moving-p &optional strip)
   "The drag a REQUEST, :resize or :move, makes at the site of WINDOW, grabbed at
-POSITION in PLAN: (values kind edges item floating-p), or NIL when the site has
-nothing for the request. A :move carries CARRIED-ITEM's ITEM and FLOATING-P for
-any window, a whole float even while MOVING-P, and a tile gives none while
-MOVING-P. A :resize over a float gives a :grow of what GROW-EDGES picks from
-POSITION: an edge inside a floating container moves there, any other the float's
-box; a shaded float gives no :grow, since its box is out of sight and would
-change unseen; a tiled window gives its edges, or none while MOVING-P."
+POSITION in PLAN, on STRIP when PRESS-SITE answers one: (values kind edges item
+floating-p), or NIL when the site has nothing for the request. A :move carries
+CARRIED-ITEM's ITEM and FLOATING-P for any window, a whole float even while
+MOVING-P, and a tile gives none while MOVING-P. A :resize on STRIP gives a :grow
+of FLOAT-EDGES, or nothing when the float is minimised. Any other :resize over a
+float gives a :grow of what GROW-EDGES picks from POSITION: an edge inside a
+floating container moves there, any other the float's box; a shaded float gives no
+:grow, since its box is out of sight and would change unseen; a tiled window gives
+its edges, or none while MOVING-P."
   (cond
     ((null window) nil)
     ((eq :move request)
@@ -176,12 +180,15 @@ change unseen; a tiled window gives its edges, or none while MOVING-P."
        (cond (floating-p (values :move nil item t))
              ((not moving-p) (values :move nil window nil)))))
     ((eq :resize request)
-     (if (eq :floating (plan-layer plan window))
-         (unless (placement-suppressed-p (plan-placement plan window))
-           (values :grow (grow-edges plan window position)))
-         (unless moving-p
-           (let ((edges (resize-edges plan window position)))
-             (when edges (values :resize edges))))))
+     (cond (strip
+            (let ((edges (float-edges plan window position)))
+              (when edges (values :grow edges))))
+           ((eq :floating (plan-layer plan window))
+            (unless (placement-suppressed-p (plan-placement plan window))
+              (values :grow (grow-edges plan window position))))
+           ((not moving-p)
+            (let ((edges (resize-edges plan window position)))
+              (when edges (values :resize edges))))))
     (t nil)))
 
 (defun start-drag (seat request)
@@ -251,10 +258,11 @@ focus, as a click does, whether or not a drag follows it: a float comes to the
 front, since floats stack by focus recency, and a press the gesture has nothing
 for, as one on a tile of a moving strip, is not a dead one."
   (let ((wm *wm*))
-    (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
+    (multiple-value-bind (window cell plan position strip) (drag-start-site wm seat)
       (when window
         (multiple-value-bind (kind edges item floating-p)
-            (site-drag plan window position request (/= 0 (cell-offset wm cell)))
+            (site-drag plan window position request (/= 0 (cell-offset wm cell))
+                       strip)
           (click-focus seat window wm)
           (when kind
             (install-drag wm seat held kind cell window

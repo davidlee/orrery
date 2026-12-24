@@ -1917,6 +1917,17 @@ stacked by STACKING while HISTORY picks the active children."
           do (is-false (eq plan copy) "fixture: ~A plan is no copy" name)
              (is (equal stacking (plan-stacking copy)) "~A plan" name))))
 
+;;; Taking windows out of a plan
+
+(test plan-without-drops-the-zoom-of-a-removed-window
+  (let ((both (two-zoom-plan)))
+    (is (equal '((f . :maximized))
+               (plan-zooms (orrery.model::plan-without both '(a))))
+        "the removed window's zoom goes, the other stays"))
+  (let ((bare (make-plan :zooms '((g . :maximized)))))
+    (is (null (plan-zooms (orrery.model::plan-without bare '(g))))
+        "a plan with no entry and no bar of the window")))
+
 (test plan-with-keeps-the-tree-and-the-floating-list
   (multiple-value-bind (plan inputs) (plan-with-floating)
     (let ((zoomed (orrery.model::plan-with plan :zooms '((a . :maximized)))))

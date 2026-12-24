@@ -34,19 +34,19 @@ the pair SHOWN-FOCUS answers."
     window))
 
 (defun plan-without (plan windows)
-  "PLAN less WINDOWS: each entry for a window of WINDOWS removed, and each bar
-whose subject is one of them. Every other slot is kept, so a plan still names
-its tree, history, floating list and zooms. PLAN itself when nothing is
-removed: no window entry and no bar."
+  "PLAN less WINDOWS: each entry and zoom for a window of WINDOWS removed, and
+each bar whose subject is one of them. Every other slot is kept, so a plan still
+names its tree, history and floating list. PLAN itself when nothing is removed:
+no window entry, no bar and no zoom."
   (flet ((excluded-p (subject) (member subject windows :test #'eq)))
-    (let ((entries (remove-if (lambda (entry) (excluded-p (car entry)))
-                              (plan-windows plan)))
-          (bars (remove-if (lambda (bar) (excluded-p (bar-subject bar)))
-                           (plan-bars plan))))
+    (let ((entries (remove-if #'excluded-p (plan-windows plan) :key #'car))
+          (bars (remove-if #'excluded-p (plan-bars plan) :key #'bar-subject))
+          (zooms (remove-if #'excluded-p (plan-zooms plan) :key #'car)))
       (if (and (= (length entries) (length (plan-windows plan)))
-               (= (length bars) (length (plan-bars plan))))
+               (= (length bars) (length (plan-bars plan)))
+               (= (length zooms) (length (plan-zooms plan))))
           plan
-          (plan-with plan :windows entries :bars bars)))))
+          (plan-with plan :windows entries :bars bars :zooms zooms)))))
 
 (defun owned-only (windows owned)
   "The windows of WINDOWS that OWNED holds, in WINDOWS' order."
