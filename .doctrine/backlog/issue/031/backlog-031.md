@@ -111,3 +111,8 @@ Landed, 2026-12-24: the reviewer approved 10841dd; pushed to the fork as branch
 
 Left: deploy (push orrery, update the `orrery` input in `~/flakes`, rebuild, restart
 the river session), then confirm live and resolve.
+
+Resolved, 2026-12-24: deployed, and the user reports no choppiness with goad open.
+Measured live with its 0×0 "Slint Window" present: `call-in-wm` round trips take
+0-1 ms (101 ms before). A misbehaving Electron app has still not been seen on the
+new river.
