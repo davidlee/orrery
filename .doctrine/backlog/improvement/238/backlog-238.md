@@ -21,23 +21,32 @@ passes only the opaque row ID to the action as one argv element. No page
 strings in shell commands. No tab cache. Respect Panopticon's private-window
 and sensitive URL filters and host redaction. Panopticon owns that boundary.
 
-Brief sent via Postal to panopticon.1 (4eefe880-e3d7-4c4d-964b-a1e599c6f22c).
-The existing capture path reports the active tab. It needs live enumeration
-and an activation request for background tabs. Proposed CLI for the trial:
-`panopticon tabs --json` returns an array of {id, title, url, window_id,
-active}, and `panopticon focus-tab ID` selects the exact tab and requests
-window focus. Check the published contract before deployment.
+Panopticon.1 acknowledged the Postal brief and proposed the following
+provisional CLI. `panopticon tabs --json` returns an array of {id, title,
+url, window_id, active}. `panopticon focus-tab ID --json` returns {selected,
+focus_requested, window_id, marker}. The browser window ID is local to
+Firefox. Check the final executable, schema, paired extension and host
+rollout, marker format and lifetime before relying on the binding.
 
-## What still needs proving
+The config prototype subscribes before asking Firefox to select the tab.
+It expects a fresh random literal title prefix (at least 16 characters)
+still present after the reply. Within 1.5 s, require one matching Firefox
+window in a fresh snapshot of the same Orrery run, focus it by desktop ID
+and check the seat's focus in another snapshot. Null, expired and ambiguous
+markers fail. A failed operation can still have changed the active tab.
+
+## Evidence and remaining work
 
 The config loaded in a disposable SBCL image. A fake CLI exercised duplicate
 titles, two windows, Unicode, private and file exclusions, closed targets,
-empty and malformed results. No live extension deployment or panel test yet.
+empty and malformed results. Unix socket fixtures covered ambiguous, stale,
+missing and expired markers, wrong app, changed WM run and misdirected focus.
+In headless River two foot windows used Firefox app IDs and identical titles
+in different contexts. A stand-in CLI marked one via its terminal title.
+The installed helper switched context and focused the marked window. The
+real socket requires subscribe without an empty args array.
 
-Verify duplicate titles in two Firefox windows across two contexts. Confirm
-the selected tab is active and the correct toplevel actually receives keys
-once the panel closes. A WebExtension window ID is not an Orrery ID. If
-Firefox cannot focus across contexts, coordinate an exact window handshake
-with the native host before claiming success. Never guess by page title.
-Try a moved tab, a closed tab, a host reconnect with reused numeric IDs and
-an absent browser. Fail promptly without selecting a different tab.
+Still to exercise with the live WebExtension and Noctalia panel: two real
+Firefox windows in different contexts, identical page titles, actual keyboard
+delivery after panel dismissal, moved or closed tabs, a host reconnect with
+reused numeric IDs, private windows, and prefix cleanup even on failure.
