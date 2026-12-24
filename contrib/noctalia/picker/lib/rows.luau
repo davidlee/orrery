@@ -380,4 +380,43 @@ function M.same(a, b, first, last)
   return true
 end
 
+-- Decode a command-backed preview. Capture arguments name the existing helper's
+-- modes and omit its output path, which the picker owns.
+local function captureArgs(value)
+  if type(value) ~= "table" then
+    return nil
+  end
+  local n = #value
+  if not ((value[1] == "window" and n == 4) or (value[1] == "box" and (n == 2 or n == 3))) then
+    return nil
+  end
+  local count = 0
+  for k, arg in value do
+    if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0
+      or type(arg) ~= "string" or arg == "" or string.find(arg, "\0", 1, true) then
+      return nil
+    end
+    count += 1
+  end
+  return count == n and value or nil
+end
+
+function M.previewReply(result, decode)
+  if M.replyProblem(result) then
+    return nil
+  end
+  local value = decode(result.stdout or "")
+  if type(value) ~= "table" then
+    return nil
+  end
+  local capture = captureArgs(value.capture)
+  local image = str(value.image)
+  local text = str(value.text)
+  if not (capture or image or text) then
+    return nil
+  end
+  return { capture = capture, image = image, text = text }
+end
+
+
 return M

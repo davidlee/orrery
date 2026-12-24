@@ -97,7 +97,8 @@ local collapsed = {}
 local icons = {}
 local opens = 0
 local listPx -- the list's height, fixed when the source arrives
-local previewOf, previewPath -- the preview target last asked for, and its image file
+local previewOf, previewValue -- the preview target and its displayed result
+local previewBusy = false
 local captures = 0 -- counts capture requests; a later one supersedes the rest
 -- noctalia caches an image by its path, so no name may come back, even after a
 -- reload resets CAPTURES: names carry the time the script loaded.
@@ -602,12 +603,12 @@ local function removeFile(path)
   end
 end
 
--- Shows PATH as the preview, removing the image it replaces.
-local function setPreview(path)
-  if path ~= previewPath then
-    removeFile(previewPath)
-    previewPath = path
+-- Only remove images created by this picker, never a source's file.
+local function setPreview(value)
+  if previewValue and previewValue.owned then
+    removeFile(previewValue.image)
   end
+  previewValue = value
 end
 
 local render
@@ -674,42 +675,89 @@ local function pagedItems()
   return {}, 0
 end
 
--- Makes the image TARGET names (see windowTarget) once the selection has
--- rested on it, unless the selection or the panel moves on first; with none,
--- clears the preview. Each image gets a new file name.
+-- Reuses the built-in capture helper for command and kind previews. The
+-- source may also supply a text fallback for an unavailable capture.
 local function requestPreview(target)
   captures += 1
   local ticket, open = captures, opens
-  local current = function()
+  previewBusy = target ~= nil
+  local function current()
     return ticket == captures and open == opens
   end
   if not target then
-    setPreview(nil)
     return
   end
-  noctalia.runAsync({ "sleep", SETTLE_S }, function()
+  local function finish(value)
+    if not current() then
+      if value and value.owned then
+        removeFile(value.image)
+      end
+      return
+    end
+    previewBusy = false
+    setPreview(value)
+    render()
+  end
+  local function show(value)
     if not current() then
       return
     end
+    if not value or not value.capture then
+      finish(value)
+      return
+    end
     local path = noctalia.pluginDataDir() .. "/preview-" .. LOADED .. "-" .. ticket .. ".jpg"
-    local argv = string.split(target, " ")
+    local argv = table.clone(value.capture)
     table.insert(argv, 1, noctalia.pluginDir() .. "/preview")
     table.insert(argv, path)
-    noctalia.runAsync(argv, function(result)
-      if not current() then
+    if not noctalia.runAsync(argv, function(result)
+      if current() and not Rows.replyProblem(result) then
+        finish({ image = path, owned = true })
+      else
         removeFile(path)
-        return
+        finish({ image = value.image, text = value.text })
       end
-      setPreview(result.exitCode == 0 and path or nil)
-      render()
-    end)
-  end)
+    end) then
+      finish({ image = value.image, text = value.text })
+    end
+  end
+  if not noctalia.runAsync({ "sleep", SETTLE_S }, function()
+    if not current() then
+      return
+    end
+    if flow then
+      local argv = table.clone(request.preview)
+      table.insert(argv, target)
+      if not noctalia.runAsync(argv, function(result)
+        if current() then
+          show(Rows.previewReply(result, noctalia.json.decode))
+        end
+      end) then
+        finish(nil)
+      end
+    else
+      show({ capture = string.split(target, " ") })
+    end
+  end) then
+    previewBusy = false
+    setPreview(nil)
+  end
 end
 
--- Whether to show the selected item's preview: the request asks for one (and
--- opens the wide panel), and the kind can make one.
 local function previewing()
-  return request ~= nil and request.preview == true and kind().preview ~= nil
+  return request ~= nil and ((flow and type(request.preview) == "table")
+    or (request.preview == true and kind().preview ~= nil))
+end
+
+local function previewTarget()
+  local item = shown[selected]
+  if flow then
+    if view.mode ~= "list" then
+      item = flow.row
+    end
+    return item and not item.inactive and item.id or nil
+  end
+  return item and kind().preview(item)
 end
 
 -- The list, beside the selected item's preview when previewing.
@@ -717,20 +765,31 @@ local function body(list)
   if not previewing() then
     return list
   end
-  -- Follows the target, not the row: a lookup arriving after the source
-  -- gives the same row one.
-  local item = shown[selected]
-  local target = item and kind().preview(item)
+  local target = previewTarget()
   if target ~= previewOf then
     previewOf = target
+    setPreview(nil)
     requestPreview(target)
+  end
+  local height = math.max(listPx or 0, PREVIEW_MIN_PX)
+  local image = previewValue and previewValue.image
+  local text = previewValue and previewValue.text
+  local content
+  if image then
+    content = ui.image({ path = image, width = 800, height = height, fit = "contain" })
+  elseif text then
+    content = ui.scroll({ key = "preview-" .. (target or ""), height = height, width = 800,
+      padding = 12, stickToBottom = true, scrollToBottomRev = 1, align = "stretch", justify = "start" }, {
+      ui.label({ text = text, fontFamily = "monospace", fontSize = 13,
+        width = 776, maxWidth = 776, textAlign = "start" }),
+    })
+  else
+    content = ui.label({ text = target and (previewBusy and "…" or "No preview") or "", color = "on_surface_variant" })
   end
   return ui.row({ gap = 12, flexGrow = 1, align = "stretch" }, {
     ui.column({ width = LIST_PX, align = "stretch" }, { list }),
-    ui.column({ flexGrow = 1, align = "center", justify = "center", radius = 8, fill = "surface_container" }, {
-      previewPath and ui.image({ path = previewPath, width = 800, height = math.max(listPx or 0, PREVIEW_MIN_PX), fit = "contain" })
-        or ui.label({ text = target and "…" or "", color = "on_surface_variant" }),
-    }),
+    ui.column({ flexGrow = 1, align = text and not image and "stretch" or "center",
+      justify = text and not image and "start" or "center", radius = 8, fill = "surface_container" }, { content }),
   })
 end
 
@@ -1096,10 +1155,17 @@ end
 function update()
   if flow then
     apply({ type = "tick" })
+    if view.mode == "list" and previewing() and previewOf and not previewBusy then
+      requestPreview(previewOf)
+    end
   end
 end
 
 function onClose()
+  opens += 1
+  captures += 1
+  previewOf, previewBusy = nil, false
+  setPreview(nil)
   if flow then
     apply({ type = "close" })
   end
@@ -1117,7 +1183,7 @@ function onOpen(context)
   treeContext = nil
   pads, renaming, renameText, pendingId = {}, nil, nil, nil
   inputs += 1
-  previewOf = nil
+  previewOf, previewBusy = nil, false
   setPreview(nil)
   local decoded, err = noctalia.json.decode(context or "")
   request, problem = Request.merge(decoded, DEFAULTS, FLAG_CHORDS)

@@ -128,8 +128,14 @@ function M.merge(decoded, defaults, flagChords)
   if r ~= nil and not (type(r) == "number" and r >= 1 and r % 1 == 0) then
     return refuse("refresh is not a whole number of seconds, 1 or more")
   end
-  if merged.preview ~= nil and type(merged.preview) ~= "boolean" then
-    return refuse("preview is not a boolean")
+  if merged.preview ~= nil then
+    if kind == "rows" then
+      if type(merged.preview) ~= "boolean" and not isCommand(merged.preview) then
+        return refuse("preview is not a command")
+      end
+    elseif type(merged.preview) ~= "boolean" then
+      return refuse("preview is not a boolean")
+    end
   end
   return merged
 end

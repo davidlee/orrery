@@ -139,7 +139,8 @@ is an array of strings.
 | `actions` | optional. Run with the row's id appended; prints rows, one per action (`id` the action's id, `title` its label) |
 | `delete` | optional. Run with the row's id on Delete; the panel stays open and lists again |
 | `flags` | optional. `{"key", "arg", "label", "on"?}`: the chord (`ctrl+h` or `ctrl+o`) toggles `arg`, which is added to `source`. On when `on` is true, else off at each open; the hint line marks those on |
-| `refresh` | optional. A whole number of seconds, 1 or more: reruns the source that often while the list shows |
+| `refresh` | optional. A whole number of seconds, 1 or more: reruns the source and refreshes any selected-row preview that often while the list shows |
+| `preview` | optional argv. Open `pick-preview`; the command receives the selected row's id and prints a preview object |
 
 The id goes on as the row gives it, not as `@id`. A request breaks the rules,
 and is refused with a problem naming the field, when an argv is not a non-empty
@@ -147,6 +148,24 @@ array of strings whose first element is non-empty and which holds no NUL byte;
 when a flag lacks a part, repeats a key or names a key other than the two
 chords; when `paged` is not a boolean; or when `refresh` is not a whole number of 1 or more. The same checks
 apply to the other kinds' argvs.
+
+### A row preview
+
+Open the wide `orrery/picker:pick-preview` panel with a rows request such as
+`"preview": ["my-preview"]`. The picker adds the selected row's id as one
+argument when the selection settles. The command prints a JSON object with one
+or more of these fields:
+
+- `"capture": ["window", IDENTIFIER, WIDTH, HEIGHT]` or
+  `["box", CONTEXT, CONTAINER?]`: run the existing capture helper with an
+  output path supplied by the picker. All arguments are strings.
+- `"image": PATH`: an existing source-owned image (use a new path when
+  replacing its contents, as Noctalia caches by path).
+- `"text": TEXT`: plain monospace text, or a fallback if capture fails.
+
+Capture takes precedence over image and text. Each preview follows the row
+selection, and a pending reply is ignored when the user moves away or closes
+the panel.
 
 ### A row
 
