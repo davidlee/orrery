@@ -23,4 +23,18 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Exception: `projects.local.lisp`** (the private declarations) is not tracked, so git cannot restore it. PHASE-10 only copies from it and never edits, moves or deletes it. Do not commit it, or its copy at the new path, to any repository without the user's word.
 - **PHASE-11 is outside this run**: it needs the user's promotion and restart.
 
+### PHASE-01, done 2026-12-24 (0eba5061)
+
+- **Evidence (VA-1).** Entry baseline as above (EN-1). `nix develop -c just gate` green: 31150 unit checks, 269 in `orrery/projects-tests`, 0 lint warnings. A probe of 29 mutants of the library, one per rejection and rule, left no survivor.
+- **Wiring.** `orrery/projects` depends on `com.inuoe.jzon` and `bordeaux-threads`; `orrery` depends on it. `just test` runs `orrery/projects-tests` in a second process; `scripts/lint.lisp` counts both systems.
+- **Names added to the design's API:** `native-pathname (text &key directory)`, which every probe and file operation uses; `declaration-error` with readers `-record`, `-field`, `-problem`, `-other-record`.
+- **Library internals:** `build-snapshot (thunk generation)` is the one builder, `publish-snapshot (snapshot registry)` the one way to install.
+- **Trap.** `doctrine slice phase --status completed` and `record-delta` write `boundaries.toml` in the default checkout unless this workspace has its own under `.doctrine/state/slice/053/`. It now has one. Completing PHASE-01 left one row in the default checkout's copy; this workspace's row is the right one.
+- The unit suite reports about 10.8 s against its 5 s budget; whether that predates the slice was not measured.
+
 ## Autonomy log
+
+- PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
+- PHASE-01: a query given an unusable path signals an error rather than answering no match; the design rejects such paths without naming a form (decided).
+- PHASE-01: `declaration-error`, its readers and `native-pathname` are exported beyond the design's list, for the host and later phases (decided).
+- PHASE-01: seeded this workspace's own delta registry so that phase commands stop writing to the default checkout (decided).
