@@ -19,7 +19,7 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Baseline at 84884111.** gate, integration (220 tests, 1637 checks) and check-config pass. perturb was not run.
 - **New doctrine ids (user ruling, 2026-12-24).** Backlog items and other new records are created in the default checkout, `/home/david/dev/orrery`, so that ids do not collide when the slices merge. Only the seat does this: leave the item's text in the Autonomy log, and the seat mints it there and adds the id here. This is the one permitted write to that tree.
 - **SL-054 runs in parallel** in its own workspace and also edits `src/commands/commands.lisp` and `t/`. Keep changes to shared files small, put new code and tests in new files where the design allows, and avoid reformatting or moving code there.
-- **SL-054's code is complete, not landed (2026-12-24, 670f2ebe).** It expects to land first; this slice then rebases and repeats gate, integration and perturb. Order is the user's call, and nobody rebases during a phase. Both slices change `src/packages.lisp`, `src/wm/wm.lisp`, `t/fixtures/wm.lisp` and `t/seat.lisp`. At the rebase: `with-pad-departures` is `with-overlay-departures`, `strip-focus-window` is gone, and a seat with no focus history now gets a keyboard window whenever one is open. In `src/commands/commands.lisp` it changes the focus commands.
+- **SL-054's code is complete, not landed (2026-12-24, 670f2ebe).** It lands first (user ruling, 2026-12-24); this slice then rebases and repeats gate, integration and perturb. The seat rebases, between charters only. Both slices change `src/packages.lisp`, `src/wm/wm.lisp`, `t/fixtures/wm.lisp` and `t/seat.lisp`. At the rebase: `with-pad-departures` is `with-overlay-departures`, `strip-focus-window` is gone, and a seat with no focus history now gets a keyboard window whenever one is open. In `src/commands/commands.lisp` it changes the focus commands.
 - **River lock, shared with SL-054.** Every run that starts a river (integration, perturb, check-config, a single headless test) goes through one lock: `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration`. Exit 1 with no output means the lock was busy: run it again. Give the command a 10-minute timeout; run perturb in the background if waiting and running may exceed that. Never nest the lock. `just gate` needs no lock. Repeated flakiness runs release the lock between runs.
 - **Never** reload or restart the live session, or run a nested session on the user's desktop.
 - **Personal config is in git (user ruling, 2026-12-24).** `~/.config/orrery` is tracked by the repository at `$HOME` (a sparse checkout), so PHASE-10 needs no separate backup: this waives the backup in PHASE-10/EN-2, and git history is the rollback copy. Before the first edit, check that every file to be changed is tracked and clean, and record the commit to roll back to. Commit there with git, by explicit path only (`git commit <paths>`); never `git add .`, never push.
@@ -69,6 +69,18 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Merging with SL-054.** Helpers more than one file uses moved (STD-003): out of `t/session-script.lisp` into `t/headless.lisp`; out of `t/ticker.lisp`, `t/seat.lisp` and `t/headless.lisp` into `t/fixtures/`. `src/commands/commands.lisp` is untouched.
 - The unit suite now takes about 12.5 s against its 5 s budget; it took 10.8 s before this phase.
 
+### PHASE-04, done 2026-12-24 (0e52e955)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green: 31742 unit checks, 439 in `orrery/projects-tests`, 0 lint warnings. `integration` green: 226 tests, 1908 checks, 17.6 s. Ten mutants of the checks, the directory conversion and the `=` guard were all caught; the river test was not mutated.
+- **Interface (PHASE-05, PHASE-06, PHASE-08).** `(spawn COMMAND &key directory attributes match app-id lifetime)`.
+  - A list or vector of strings is launched word for word; a string is a shell command, unchecked. `:directory` alone makes no claim; any other keyword does, whatever its value, so a wrapper such as `open-terminal` must pass on only the claim options its caller gave.
+  - `:directory` is NIL or an absolute path as a string; a pathname, a relative path and `~` are refused. `current-working-directory` must answer a string.
+  - Refusals are plain errors, `orrery: spawn's INPUT ...`: `directory must be ...`, `command must be ...`, `program "x" was not found`, `program "x" is not executable`. The checks run before the test for a running WM.
+  - Launch with `spawn`, not `launch-client`: the latter checks nothing.
+- **Finding a program without launching it (PHASE-06, PHASE-08).** `src/session/programs.lisp`, internal to `orrery.session`: `program-on-path (name &optional directory)` answers the path; `program-problem (name directory)` answers why it cannot run, or NIL, for a pathname or a name.
+- **How it launches.** Through `env`, as before. A program whose name contains `=` goes through `nice -n 0 --`, because `env` would read it as an assignment; its argv and pid are unchanged.
+- **Test support.** `write-recorder` and `recorded-words` in `t/fixtures/stand-ins.lisp`: a stand-in that records its directory, display, token and arguments. `with-launch-site` in `t/spawn.lisp`.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -87,3 +99,8 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-03: a declaration file that calls `sb-ext:exit`, exhausts the heap or sets global values is not confined, as the init file is not; the source says so (decided, orchestrator).
 - PHASE-03: noctalia is launched by the absolute path found on PATH, so argv's first element is that path (decided, orchestrator).
 - PHASE-03: shared test helpers moved to where STD-003 wants them, some before SL-054's notice (decided, orchestrator).
+- PHASE-04: `:directory` must be absolute and a string; the design says only "a usable cwd", and a relative one would depend on where the WM was started (decided, orchestrator).
+- PHASE-04: a program name containing `=` is launched through `nice -n 0 --`, which execs it literally, rather than by replacing `env` for every launch (decided, orchestrator).
+- PHASE-04: the checks run once, on the calling thread, before the claim's unit; placement context and claim inputs are still taken in that unit (decided, orchestrator).
+- PHASE-04: with PATH unset, an argv spawn by bare name is refused, though exec would try the system's default path (decided, worker).
+- PHASE-04: VT-2's keyword `WAYLAND_DISPLAY` became `wayland-9`, the value the test reads; the variable's name is in the fixture (decided, orchestrator).

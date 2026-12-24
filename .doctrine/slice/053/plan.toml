@@ -121,7 +121,7 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "checks: malformed argv, NUL, unusable directory, missing and non-executable program, each signalled before a launch or a claim; a :directory-only spawn makes no claim.", test_file = "t/spawn.lisp", keywords = [":directory", "not executable", "window-claim"], waived = false },
-  { id = "VT-2", expects = "recording executables: exact argv with spaces and metacharacters, exact cwd under a directory named with [ and *, the environment, and an argv[0] containing =; string spawns as before.", test_file = "t/spawn.lisp", keywords = ["a[b]*c", "WAYLAND_DISPLAY", "="], waived = false },
+  { id = "VT-2", expects = "recording executables: exact argv with spaces and metacharacters, exact cwd under a directory named with [ and *, the environment, and an argv[0] containing =; string spawns as before.", test_file = "t/spawn.lisp", keywords = ["a[b]*c", "wayland-9", "="], waived = false },
   { id = "VT-3", expects = "in river: an argv spawn with a directory and attributes has its window claimed.", test_file = "t/spawn-headless.lisp", keywords = [":directory", ":attributes"], waived = false },
   { id = "VA-1", expects = "gate and integration results are recorded in notes.md." },
 ]
