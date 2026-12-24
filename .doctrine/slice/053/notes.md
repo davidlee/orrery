@@ -32,9 +32,27 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Trap.** `doctrine slice phase --status completed` and `record-delta` write `boundaries.toml` in the default checkout unless this workspace has its own under `.doctrine/state/slice/053/`. It now has one. Completing PHASE-01 left one row in the default checkout's copy; this workspace's row is the right one.
 - The unit suite reports about 10.8 s against its 5 s budget; whether that predates the slice was not measured.
 
+### PHASE-02, done 2026-12-24 (4866e25d)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green: 423 checks in `orrery/projects-tests`, 0 lint warnings. `nix develop -c just integration` green: 220 tests, 1637 checks, 16.3 s. Mutation probes of the lock, base check, replacement order, spent candidate, staged cleanup and escaping were all caught, except the gap below.
+- **Host interface (PHASE-03).**
+  - `(prepare-project-reload &key registry file json-path toml-path)` gives a candidate; `commit-project-reload` and `reload-projects` return the published snapshot, `export-projects` the snapshot it wrote; `discard-project-reload` returns nothing.
+  - Conditions, all `error`: `missing-declarations-error` (`-path`), `superseded-error` (`-base`, `-current`), `replacement-error` (`-destination`, `-replaced`, `-cause`), `declaration-error`. Coincident or unusable output paths and a spent candidate are plain errors. Errors from the declaration file and from staging pass through unchanged, so the host adds the file's path to its status.
+  - A failed or superseded commit spends the candidate: a retry prepares again. Discard never waits for a commit and does nothing to a spent candidate, so it is safe in any unwind.
+- **For PHASE-03 to consider.** A thread killed between prepare's return and commit's start leaves a hidden `.projects-XXXXXXXX` file. An output path equal to the declaration file is not refused and would overwrite it. SBCL prints to stderr when a declaration file fails to load.
+- **For PHASE-04.** Use `orrery.projects:native-pathname` for probes; pass literal strings to argv and the child's directory.
+- **Paths.** Relative file and output paths are taken from the home directory, like every path in the library.
+- **Test support** is in `projects/t/fixtures.lisp`: `with-site`, `declare-projects`, `reload-site`, `changes-nothing`, `signalled`. FiveAM's `signals` hides an outer `handler-bind`; put it inside.
+- **Evidence gap.** No test shows that an export checks the generation captured before staging rather than after, or that no lock is held during staging: both would need a hook between staging and the mutex. The code shows both.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
 - PHASE-01: a query given an unusable path signals an error rather than answering no match; the design rejects such paths without naming a form (decided).
 - PHASE-01: `declaration-error`, its readers and `native-pathname` are exported beyond the design's list, for the host and later phases (decided).
 - PHASE-01: seeded this workspace's own delta registry so that phase commands stop writing to the default checkout (decided).
+- PHASE-02: `reload-projects` is prepare then commit, with no discard of its own: commit cleans up however it ends, so a further cleanup could not be reached by a test (decided).
+- PHASE-02: a candidate is claimed by compare-and-swap, not under the commit mutex, so a discard never waits for a commit (decided).
+- PHASE-02: text that UTF-8 cannot hold (a surrogate) is refused in descriptions and paths, so that every declared project can be exported (decided).
+- PHASE-02: VT-1's keyword `prepare-project-reload` became `prepare-site`, the fixture through which that file calls it (decided).
+- PHASE-02: `src/session/restart-state.lisp` gained a comment naming `projects/staging.lisp`, the second write-then-rename; it is outside the design's targets, so conformance lists it as undeclared (deferred to audit).
