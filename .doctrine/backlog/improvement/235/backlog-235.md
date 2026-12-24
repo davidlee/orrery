@@ -25,3 +25,11 @@ the user when accepting SL-052 PHASE-10 (2026-12-24), as a follow-up.
 A config change first (PRD-003, "Prototype in config, promote what works").
 
 Related: SL-052, IMP-228.
+
+## Internal names the config reaches (SL-053 PHASE-11, 2026-12-24)
+
+The Emacs code in the user's `integrations.lisp` uses these names, which the facade
+does not export: `orrery.commands::app-windows`, `orrery.commands::focused-window`,
+`orrery.wm:cell-windows`, `orrery.wm:held-windows`, `orrery.wm:window-attributes`,
+`orrery.model:cycle-after` and `orrery.model:nanoid`. Each marks a missing extension
+point (DEC-223) or something to promote.

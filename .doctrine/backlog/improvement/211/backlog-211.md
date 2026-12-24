@@ -117,3 +117,11 @@ A private River fixture verified an untagged title match, an array on an
 explicit tag overriding the title, and a detached session. The Noctalia
 screenshot is in SL-055's state directory. Staged config compatibility
 passed.
+
+## Internal names the config reaches (SL-053 PHASE-11, 2026-12-24)
+
+The zmx picker in the user's `integrations.lisp` uses these names, which the facade
+does not export: `orrery.wm:attachable-windows`, `window-attributes`,
+`window-identifier`, `window-size`, `seat-history` and `current-seat`, and
+`orrery.model:occurrence-window`. Each marks a missing extension point (DEC-223) or
+something to promote.
