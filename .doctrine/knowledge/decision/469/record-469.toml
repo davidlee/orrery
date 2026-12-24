@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 469
+slug = "use-terminal-adapters-with-a-common-directory-and-command-launch-interface"
+title = "Use terminal adapters with a common directory and command launch interface"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Terminal emulators differ in working-directory and command argv conventions. Project terminal launching and zmx attachment need the same terminal selection, with app identity available for claimed windows."
+choice = "Use a common open-terminal launch interface accepting an optional directory and command argv. The configured terminal adapter handles its emulator's argument conventions and supplies app ID for window claims. Ship adapters for Foot, Ghostty and Kitty, with the same interface usable by config-defined adapters. The terminal role selects the adapter in one place."
+alternatives = ["Require every terminal emulator to use a guessed common command-line syntax.", "Introduce a broader named application registry."]
+rationale = "Ordinary terminals and optional integrations such as zmux can share one launch mechanism while accommodating actual terminal-specific behavior."
+consequences = ["Default Foot remains available as a stock choice.", "Adapter conventions are verified for directory/command combinations and application identity.", "Application-specific behavior such as prefill can remain in the relevant integration."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

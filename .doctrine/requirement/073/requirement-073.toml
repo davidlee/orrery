@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 73
+slug = "export-equivalent-versioned-project-data-in-json-and-toml"
+title = "Export equivalent versioned project data in JSON and TOML"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The registry supports versioned JSON and TOML export of the same declared project snapshot when requested by its publisher."
+tags = ["projects"]
+acceptance_criteria = [
+  "Independent decoders recover equivalent project data, with JSON v1 retaining its existing field types and TOML omitting absent nullable fields.",
+  "Each requested output is staged and replaced independently as a complete file. If a later replacement fails, the failure identifies any earlier replacement and the live snapshot remains unchanged.",
+  "Without explicit output destinations library reload writes no cache files. Orrery's host can supply both configurable export paths, including the existing JSON location.",
+]

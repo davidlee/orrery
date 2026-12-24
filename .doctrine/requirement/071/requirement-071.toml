@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 71
+slug = "resolve-local-roots-independently-of-project-identity-and-activity"
+title = "Resolve local roots independently of project identity and activity"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Project path resolution uses lexical local roots, with distinct primary and additional roots. Active status and availability do not determine identity."
+tags = ["projects"]
+acceptance_criteria = [
+  "Matching is boundary-aware and retains nested and overlapping project roots as independent entries. A project appears once, ranked by its most-specific matching root, with a stable tie order.",
+  "The convenience resolver returns the highest-ranked project and the plural resolver retains all matches. Inactive declarations participate in path resolution.",
+  "Roots can be absent or nonexistent. Literal path characters survive normalization and filesystem use.",
+]

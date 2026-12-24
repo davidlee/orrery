@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 467
+slug = "declare-direct-mutual-related-project-relationships-as-shared-data"
+title = "Declare direct mutual related-project relationships as shared data"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Two identified consumers are Postal's future project-link permissions and Orrery's embed picker. Project identity and resource association belong in the shared library; each consumer owns its own operational policy."
+choice = "Include explicit related-project declarations and direct lookup in the first registry. A relation is mutual between project IDs, may be declared once, and has no transitive expansion. Publish the related-project data through the shared registry/export contract. Leave Postal authorization and embed-picker behavior to their respective consumer changes."
+alternatives = ["Defer the entire relation field.", "Treat related-project relations as directional or transitive permission relationships."]
+rationale = "Two concrete consumers justify a small domain field. A mutual direct relation is compact to declare; keeping its policy interpretation in consumers preserves their independent boundaries."
+consequences = ["""Explicit declarations such as :related '("postal" "zmux") identify direct neighbors by stable ID.""", "The design must define deduplication, validity and export representation.", "A registry relationship itself neither changes Postal permissions nor constrains the existing embed picker; separate consumer changes can use it."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

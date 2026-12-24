@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 459
+slug = "the-project-library-is-a-separately-loadable-asdf-system-in-the-orrery-repository"
+title = "The project library is a separately loadable ASDF system in the Orrery repository"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Orrery is promoting the proven project registry, and a future sister application for planning will consume the same project domain. It may run in the same Lisp image as Orrery."
+choice = "Place the shared project library in the Orrery repository as a separately loadable ASDF system. Both Orrery and the future sister app depend on its independent public API, whose contract has its own technical specification."
+alternatives = ["Create and release a separate project-library repository now."]
+rationale = "The dependency boundary is independent of repository layout. Keeping one repository during development reduces packaging and coordination overhead; a later extraction remains possible."
+consequences = ["The project system must load independently of the WM, River and sister application.", "The shared project API has its own technical specification.", "No separate repository or release process is needed for this promotion."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

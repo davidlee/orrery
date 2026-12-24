@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 70
+slug = "declarative-projects-have-stable-identity-and-direct-relationships"
+title = "Declarative projects have stable identity and direct relationships"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Declarative projects carry stable IDs and directly related project references. Registry consumers can reuse identity without assuming a checkout or interpreting a project relation as application policy."
+tags = ["projects"]
+acceptance_criteria = [
+  "A project can declare its ID explicitly or default it from a lowercase basename-derived or overridden name. Explicit IDs survive changes of root or name.",
+  "Duplicate IDs or normalized names and invalid references are refused before publication. A rootless declaration can be identified by its explicit name or ID.",
+  "A relation declared once is discoverable in both directions and does not compose transitively. Duplicate declarations do not duplicate a relationship.",
+]

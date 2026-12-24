@@ -19,6 +19,7 @@ responsibilities = [
   "Coordinate the two-sequence stop and close the gate before releasing the connection.",
   "Serve the control socket: run commands and queries from the command table for external programs.",
 ]
+parent = "SPEC-007"
 
 # Code this spec governs. Component specs (arrangement engine, input) anchor
 # their own files; this spec cites them only where the manage sequence calls

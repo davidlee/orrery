@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 466
+slug = "the-initial-project-model-carries-intrinsic-identity-optional-local-roots-and-lightweight"
+title = "The initial project model carries intrinsic identity, optional local roots and lightweight descriptive metadata"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user's projects2.local.md explores richer project identity, path and resource associations, colour, and future consumers. Project identity is portable; local checkout availability and active status are independent."
+choice = "The initial shared model includes ID, name, optional description, nullable primary root, additional local roots, active status and optional colour. Path resolution returns multiple matches and offers a most-specific convenience query. Nested and overlapping roots are permitted as ordinary registry entries; no special hierarchy or inheritance follows from containment. Defer the general resource resolver, aliases, relationships, consumer preferences and change notifications to IDE-041 unless a narrower follow-up is expressly accepted."
+alternatives = ["Promote only the exact existing registry shape.", "Promote the full richer resource and consumer preference model now."]
+rationale = "These intrinsic fields and local roots serve the first project registry and its consumers while keeping the scope bounded. Broader associations and integration behavior can grow from actual use."
+consequences = ["Having a project, having an available checkout and being active are independent.", "Primary root can be absent; a project's additional local roots can also identify it for lookup.", "Multiple path matches remain observable; the convenience operation selects the most specific match.", "No project-specific UI colour implementation is implied."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

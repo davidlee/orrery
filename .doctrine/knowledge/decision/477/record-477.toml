@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 477
+slug = "use-a-neutral-declaration-path-and-orrery-as-the-initial-export-publisher"
+title = "Use a neutral declaration path and Orrery as the initial export publisher"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The shared registry will support both Orrery and a sister application. The prototype loads a project file inside the user init and writes an Orrery-named export. The sufficiency review identified startup error containment and competing writers across images."
+choice = "Default the declaration file to $XDG_CONFIG_HOME/projects/projects.lisp (with usual ~/.config fallback); preserve the existing JSON export path $XDG_CACHE_HOME/orrery/projects.json and add its TOML sibling. Paths are configurable. Initially Orrery owns the contained startup load and publishes exports on reload. A malformed declaration is reported while the window manager remains usable. A same-image sister application shares the registry; a separate-image consumer can read independently without being an automatic competing export publisher. Use a library-owned declaration load environment independent of the Orrery-user package."
+alternatives = ["Keep the declarations in Orrery's personal config directory.", "Automatically load and publish shared exports from every process that imports the library."]
+rationale = "Neutral declaration ownership permits reuse; the current JSON location preserves integration compatibility. One initial host publisher avoids ambiguous cross-image export ownership, and failure containment preserves the stock session."
+consequences = ["A standalone library load must not automatically launch an Orrery session or write competing exports.", "Expose a way to load the declaration data independently of the WM; publish exports only through an explicit owner path.", "Config migration relocates or points to existing private declarations while preserving IDs and settings.", "Startup load must not abandon the remainder of the user's init on a bad project declaration."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

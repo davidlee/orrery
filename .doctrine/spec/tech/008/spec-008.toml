@@ -1,0 +1,22 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 8
+slug = "shared-project-registry"
+title = "Shared project registry"
+status = "draft"
+kind = "tech"
+category = "projects"
+c4_level = "container"
+parent = "SPEC-007"
+tags = ["projects", "registry", "reload", "integration"]
+responsibilities = [
+  "Load declarative project data independently of the WM process.",
+  "Own project IDs, names, local root resolution and explicit project relationships.",
+  "Publish immutable snapshots and versioned JSON and TOML exports.",
+]
+
+[[source]]
+language = "lisp"
+identifier = "orrery.asd"
+module = "orrery/projects"

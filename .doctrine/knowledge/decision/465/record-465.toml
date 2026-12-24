@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 465
+slug = "default-lowercase-project-names-from-the-root-basename-with-stable-id-and-name-overrides"
+title = "Default lowercase project names from the root basename, with stable ID and name overrides"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user wants a shared naming convention across Orrery and tools such as zmux, which presently derives its project and worktree identifier from the path. The registry must allow two different projects with the same directory basename to be disambiguated."
+choice = "Use a lowercase project name, defaulted from the final directory component of its root and explicitly overridable. Default the stable ID to the name and allow an explicit ID where necessary to preserve identity through renames. Use the project name for its default context and zmux session prefix. Keep registry-based zmux naming optional, with its existing path derivation as the fallback."
+alternatives = ["Require every name and ID to be typed explicitly.", "Use the directory basename alone without overrides or a separate stable ID."]
+rationale = "The common declaration is short, disambiguation is explicit, and persisted associations can remain stable when a name changes."
+consequences = ["Name and identity are distinct concepts even when their default values coincide.", "The design must specify validation, normalization, rootless declarations, duplicate names and IDs, and migration of existing declarations.", "Zmux IMP-020 consumes the shared naming/export contract and retains its worktree and absent-registry fallbacks."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

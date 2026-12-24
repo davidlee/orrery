@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 72
+slug = "publish-complete-registry-snapshots-from-a-separately-loadable-system"
+title = "Publish complete registry snapshots from a separately loadable system"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The independent registry publishes complete snapshots through explicit preparation and commit. Readers do not observe partial declarations or mutate the published registry through its public API."
+tags = ["projects"]
+acceptance_criteria = [
+  "A fresh Lisp image loads the project system without WM/compositor dependencies or implicit export writes.",
+  "Readers retain an immutable generation while another task prepares declarations. An overtaken or discarded candidate cannot replace the live generation or exports.",
+  "A malformed or absent declaration file or failed export retains the previous live registry. Deliberately loading an existing empty file publishes an empty registry.",
+]

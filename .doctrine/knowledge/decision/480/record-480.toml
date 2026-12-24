@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 480
+slug = "specify-the-project-library-beside-the-wm-under-a-thin-system-context"
+title = "Specify the project library beside the WM under a thin system context"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The independently loadable project library needs its own technical specification (DEC-459), and an ownership edge beneath the WM process would misstate containment."
+choice = "Place a separate shared project-library technical spec and the existing WM process spec as siblings beneath a thin system-context spec. Use PRD-003 as the product rationale for the initial promotion; the sister application remains future scope."
+alternatives = ["Place the library contract inside the WM process specification or as a WM-owned component.", "Author a new sister-application PRD before the registry promotion."]
+rationale = "The corpus represents the library's independent containment and the WM's dependency on it while keeping the system context descriptive and product scope bounded."
+consequences = ["The library spec owns independent declaration, resolution, snapshot and export contracts.", "The WM specs retain their runtime and extension responsibilities and add only the integration boundary.", "The library spec and placement are required before SL-053 design lock."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

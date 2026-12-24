@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 464
+slug = "export-the-shared-project-registry-as-both-json-and-toml-on-reload"
+title = "Export the shared project registry as both JSON and TOML on reload"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "External consumers such as zmux, Emacs and goad will read project data. JSON version 1 already exists in the prototype, and the user wants TOML as an additional format."
+choice = "Produce versioned JSON and TOML exports automatically on reload, from the same Lisp registry data. Replace each output file atomically and report export failures. Keep the publication contract small; no multi-file transaction mechanism."
+alternatives = ["Publish only JSON or require consumers to convert it.", "Make TOML the sole format."]
+rationale = "Both data formats are cheap to consume from independent tools, while Lisp declarations remain the authoritative data source."
+consequences = ["Retain compatibility of the existing JSON schema.", "Use a TOML representation with version and project records equivalent to the JSON export; specify absent fields and chosen naming semantics in design.", "Each file replacement is atomic independently; design must specify failure after partial output replacement."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

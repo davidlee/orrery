@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 460
+slug = "publish-a-validated-project-registry-snapshot-on-declarative-reload"
+title = "Publish a validated project registry snapshot on declarative reload"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A shared project library has multiple readers, potentially in the same image, while declarations are managed in Lisp and reloaded explicitly."
+choice = "Load and validate declarations into a temporary registry. On success refresh the versioned JSON export and publish the new immutable project snapshot; on failure retain the prior registry and report the error. Use lightweight synchronization for concurrent access. IDs remain independent of display names."
+alternatives = ["Expose a mutable registry with incremental project editing."]
+rationale = "Declarative replacement matches the user's existing config workflow and keeps shared state and reload behavior simple. Incremental editing is a separate potential feature."
+consequences = ["Readers receive immutable project data.", "The design must specify synchronization and publication order, export failure behavior and registry validation.", "No interactive incremental project editor is required."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

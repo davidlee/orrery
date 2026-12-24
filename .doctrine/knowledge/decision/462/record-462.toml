@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 462
+slug = "configure-application-roles-once-for-ordinary-and-project-specific-launches"
+title = "Configure application roles once for ordinary and project-specific launches"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user wants to switch file managers in one place and make a stock Orrery usable without personal tools."
+choice = "Use simple configurable role settings for file manager, terminal, and editor. File manager and editor accept an executable or argument list, with a Lisp function for applications requiring special calling conventions. The terminal role selects an adapter value implementing the shared terminal interface (DEC-469, DEC-475). Ordinary and project-specific commands share the settings. Terminal launches inherit a valid project directory when available. Stock defaults are the Foot adapter for terminal, xdg-open for file manager/system handler, and EDITOR or vi through the preferred terminal for editor (DEC-476). Report unavailable configured executables."
+alternatives = ["Create a named application registry and select roles from registered named applications."]
+rationale = "A small set of replaceable defaults meets the current workflows and distribution goal without requiring a new extension kind."
+consequences = ["Config selects particular apps in one place; project and ordinary launch actions follow those settings.", "Application-specific integrations may define specialized role functions or commands using the public API.", "Document and verify the launch argument and working-directory contract, override behavior, and absent executable report."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

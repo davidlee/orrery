@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 475
+slug = "the-terminal-role-selects-an-adapter-value"
+title = "The terminal role selects an adapter value"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The sufficiency review identified a mismatch between DEC-462's simple role settings and DEC-469's required directory, command argv and app ID semantics for terminals."
+choice = "The configured terminal role always selects an adapter value implementing the common terminal launch interface. File manager and editor roles continue to accept executable strings, argv lists or functions. Shipped and config-defined terminal adapters share the same contract."
+alternatives = ["Permit bare terminal executable strings or argument lists with a reduced plain-launch contract.", "Register and look up named terminal adapters."]
+rationale = "Every selected terminal supports one complete terminal interface without guessing executable conventions or introducing a named registry."
+consequences = ["DEC-462's simple string/argv forms apply to the file manager and editor roles, not terminal selection.", "`*terminal*` selects a shipped or custom adapter value, for example `#'ghostty-terminal`."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

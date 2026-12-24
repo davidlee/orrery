@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 461
+slug = "a-project-can-have-many-associated-contexts-with-named-setup-as-a-convenience"
+title = "A project can have many associated contexts, with named setup as a convenience"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The current config supports on-demand setup of a project-named context, separate from selecting associated contexts. The user expects distinct work contexts for a project, for example orrery and orrery-sometask."
+choice = "Each context may reference one explicit project ID, and many independently named contexts may reference the same project. Set up project creates or visits the context named for the project. Visit project chooses among associated contexts or creates another. Refuse setup when the same-named context belongs to another project. Project renaming leaves existing context names and associations intact. Revalidate project ID on picker action."
+alternatives = ["Maintain a designated primary context per project."]
+rationale = "The name-based shortcut preserves the proven workflow without introducing a primary-context field; task-specific contexts remain independently usable."
+consequences = ["A project does not own context identity or names.", "A project display name change does not rewrite live or persisted context names.", "The setup operation must validate collisions before mutation; other associations use the existing explicit project ID attribute.", "Picking a project is not a restriction to one context."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

@@ -1,0 +1,15 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 7
+slug = "system-context"
+title = "Orrery system context"
+status = "draft"
+kind = "tech"
+category = "architecture"
+c4_level = "context"
+tags = ["runtime", "projects", "integration"]
+responsibilities = [
+  "Describe the boundary between the WM process and independently loadable shared libraries.",
+  "Name the external compositor, library consumers, and project snapshot consumers.",
+]

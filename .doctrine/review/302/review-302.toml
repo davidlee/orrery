@@ -1,0 +1,494 @@
+id    = 302
+slug  = "design-review-of-sl-053"
+title = "design review of SL-053"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed all seven sections of SL-053 design.md, SHA-256 e4bbbba9bb2a58f6c4cd9eb01904483eb26fae85c9286163cd51006454f4092c, design run revision 44. Section fingerprints: sec-01 ee1300915945, sec-02 5f281bef9eda, sec-03 cbc3aef1069d, sec-04 335c3f731509, sec-05 db92b701e568, sec-06 ed357da7b244, sec-07 39bd4fb399d1.
+
+Read against: slice scope; DEC-459/460/461/462/464-469/471/475-477; DEC-223, DEC-439, ADR-002, and part of SPEC-005; src/session main, session, control and command-table; src/wm/context; src/commands commands, queries and keymaps (relevant parts); src/model/attributes; the Noctalia picker's request, flow, destinations and rows code; bin/orrery; scripts/check-config (first part); flake.nix (relevant parts); the personal config prototype. Private declarations were not read, only counted by pattern.
+
+Ran: SBCL probes of uiop:directory-exists-p and launch-program :directory on names containing [ and *; an ASDF lookup of bordeaux-threads. An earlier probe confirmed the structure redefinition clash in sec-06.
+
+Not verified: terminal argument conventions and app IDs, emacsclient behaviour with no operand, River claims, SBCL thread behaviour at exit, and any Orrery test suite. ADR-003/005/006 and SPEC-001/003/004/006 were not re-read in full.
+
+Result: 11 findings: 3 major, 6 minor, 2 nit; no blockers."""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Verification turn on the revised SL-053 design.md, SHA-256 55e6509234513b176fbc0daa6a9d7ee40bbf11724f0eb76d2facc7d1340f2d70, design run revision 47. Section fingerprints: sec-01 9b24fed5110b, sec-02 5de968b943a4, sec-03 85cae64e8164, sec-04 97deaadc2b85, sec-05 8dc3aba870ee, sec-06 339bf9050d25, sec-07 30a0b9f3c2bc.
+
+Checked the ten responder answers against the new text, looked for regressions in the changed sections, and read the spec-coverage map. Verified F-1, F-2 and F-4 to F-11. F-3 stays open pending the user's spec-placement decision. Raised F-12 and F-13, both nits.
+
+Ran SBCL probes of native-path handling on a directory named a[b]*c, and of process exit with a hung thread. No Orrery suite, terminal, emacsclient or River behaviour was run. The coverage map's proposed spec structure was read, not independently assessed."""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Recheck of design run rev 52, design.md SHA-256 5b5f27c1b5c04f3ca206610059e2c86fc28e1e0aef22c7e0043ea7a227c43113. Diffed sections 1, 2, 3 and 7 against the rev 47 text and read the changes; sections 4, 5 and 6 have the same fingerprints as at rev 47. Read DEC-480, SPEC-007, SPEC-008, REQ-070 to REQ-073, REV-057 and their relations; ran spec validate (clean). F-3, F-12 and F-13 verified; F-14 (minor, REV-057 wording) raised. Attested fingerprints: sec-01 91e4d98cccc3, sec-02 7a67b8bd5cdf, sec-03 709d46d1963f, sec-04 97deaadc2b85, sec-05 8dc3aba870ee, sec-06 339bf9050d25, sec-07 6d96a765f53e. No Orrery tests, terminal or River behaviour were run. The first-load export-failure consequence (F-5) is left to the user's design acceptance."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-053"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The library API cannot provide the host's commit gate, and a hung declaration load cannot be recovered"
+detail = """
+Sections: sec-02 (library API, publication) and sec-03 (host settings and reload control).
+
+sec-03 requires a session-owned cancellation/commit gate that covers only the "brief file-replacement-and-publish boundary", with load and validation outside it, so shutdown can forbid the final commit. In sec-02 `reload-projects` is one synchronous call that takes registry, file and two paths. It loads, validates, stages, renames and publishes. Nothing lets a caller split preparation from commit or pass in a gate. A host worker built on the published API can gate only the whole call, which includes arbitrary user Lisp, or nothing. An implementer must therefore invent the seam that decides shutdown safety.
+
+Hung load. sec-02 serialises reloads on the handle's writer mutex, and the sequence diagram takes it before evaluating declarations. sec-03 refuses a reload while one is active, and shutdown does not wait for the task. If a declaration never returns:
+- status stays `loading` and every later reload is refused until the process ends;
+- a direct library reload or export on the default handle blocks on the writer mutex;
+- a second session in the same image (the case sec-03's gate exists for) would block its startup load on that mutex, on the thread that is holding restore.
+
+The first item follows from the text. The other two are inferences from the stated locking. sec-07 tests a late cancelled task, but not recovery from one that never returns.
+
+Suggested resolution: specify the seam, for example a prepare step that returns a candidate with staged files plus a commit step, or a documented commit-guard argument. Take the writer mutex for the commit only, with a rule for a candidate overtaken by a newer one. State what the user can do about a load that does not return."""
+disposition = "fix-now"
+route = "review"
+response = "Sections 2, 3 and 7 now specify prepare/commit/discard seams, staged candidate generation checks and a host ticket gate for final installation. No mutex is held across declaration evaluation. A later reload can supersede a hung preparation, bounded to two outstanding preparations; old tasks cannot publish after retry or owner retirement. Startup schedules through the same off-thread path. The verification witness blocks the old task, completes a newer one, then releases the old task and checks both outputs/status and retirement."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Sections 2, 3 and 7 now specify prepare/commit/discard seams, staged candidate generation checks and a host ticket gate for final installation. No mutex is held across declaration evaluation. A later reload can supersede a hung preparation, bounded to two outstanding preparations; old tasks cannot publish after retry or owner retirement. Startup schedules through the same off-thread path. The verification witness blocks the old task, completes a newer one, then releases the old task and checks both outputs/status and retirement."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against rev 47 text. Prepare/commit/discard gives the host the seam. No mutex spans declaration evaluation, a hung preparation can be superseded once, and a stale one is stopped by both the ticket and the base-generation check. Gate and state-lock order is consistent between the commit and retirement paths. The limit of two outstanding preparations leaves a stated process restart when two loads hang. I also ran SBCL exit with :timeout 2 and a looping, sleeping or interrupt-disabled thread: the process ended each time with the requested code, in at most about 2.3 s, so a hung preparation does not block process exit."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A missing declaration file counts as success, so a cutover or a wrong path silently empties the exports"
+detail = """
+Sections: sec-02 (publication), sec-03 (startup), sec-06 (migration steps 1-3).
+
+sec-02 makes a missing file "an empty successful declaration set", and sec-03 loads it "normally". A successful load replaces both exports. So a new core started before the declarations reach the neutral path, or with a mistyped path setting, overwrites the existing `$XDG_CACHE_HOME/orrery/projects.json` with an empty project list, publishes an empty registry and reports `ready`. DEC-477 kept that JSON path for compatibility, and external consumers would lose every project with no error anywhere.
+
+sec-06 contradicts this. Step 1 says a missing file "must be observable independently of other init success". Step 2 says a new core with an unmigrated declarations file "must report the chosen neutral path". No mechanism in sec-02 or sec-03 does either: the status values are only `loading`, `ready` and `failed`.
+
+The deployment check would not catch it. `scripts/check-config` links only the orrery config directory into its temporary XDG tree, so the neutral file is absent there. sec-06 step 3 plans to supply a fixture and report load failure, but under sec-02 absence is not a failure.
+
+The prototype also treats a missing file as empty, but its path is a sibling of the code that loads it. Moving the default path is what creates the risk.
+
+Suggested resolution: keep absence non-fatal, but report it distinctly with the path (status, log and command report). Decide explicitly whether absence may replace a non-empty export, or whether only a present file may. Add a sec-07 case: a populated export plus a missing file."""
+disposition = "fix-now"
+route = "review"
+response = "Sections 2, 3, 6 and 7 distinguish absent declarations from a valid empty file. Absent startup reports no-file and the configured path, explicit reload fails, and neither changes live state or existing exports. The paired migration check requires ready status with the expected path and ID set. Added a populated-export negative control for absent declarations."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Sections 2, 3, 6 and 7 distinguish absent declarations from a valid empty file. Absent startup reports no-file and the configured path, explicit reload fails, and neither changes live state or existing exports. The paired migration check requires ready status with the expected path and ID set. Added a populated-export negative control for absent declarations."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Absence is now distinct from an empty file: no candidate, no snapshot change and no export write. Startup reports no-file with the path, an explicit reload fails, and the deployment check requires ready with the expected path and IDs. sec-07 has the populated-export negative control. sec-02, sec-03, sec-06 and sec-07 agree."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "The design sets its own pre-lock conditions on specification ownership, and they are neither met nor tracked"
+detail = """
+Section: sec-07 (governing contracts and spec changes); also the closing sentence of sec-01's library paragraph.
+
+DEC-459 requires the shared library's contract to have its own technical specification. sec-07 says to "assess its tech-spec parent/descent placement and whether product intent needs an explicit shared-project capability anchor before locking this design", and to "follow the spec coverage/revision workflow before lock". Those are open questions inside the document proposed for locking. At design run revision 44 the run lists no open question for them, and the forward obligations I read (scope, selectors, passes, attestations, disposition, acceptance) do not name them. The run could lock with the design's own condition unmet.
+
+The answers affect content. They decide which document owns declaration semantics, the export schema and the public library names that sec-02 calls "provisional public names under the library's own specification".
+
+Two accepted records also need a named change, a named owner and a moment:
+- ADR-002 lists the state shared between threads and ends "Nothing else is shared". The registry handle is read by the WM thread and written by the reload worker. sec-07 proposes a revision but not when it must be approved relative to the code that depends on it.
+- DEC-439's recorded consequence is "The source scripts are config, not shipped". sec-05 ships one. sec-07 says to preserve its substance while extending its scope, but not how the record is amended.
+
+Suggested resolution: ask the user now about running the spec coverage assessment, as project CLAUDE.md directs, and record the placement decision. Then either satisfy "before lock" or reword it as an obligation on a named later stage. Say the same for the ADR-002 revision and the DEC-439 amendment."""
+disposition = "fix-now"
+route = "review"
+response = "The user approved the placement, recorded as DEC-480. SPEC-007 is the system context; SPEC-001 and the independent library SPEC-008 are sibling containers. SPEC-001 uses SPEC-008 and SL-053 links the new owners. REQ-070–073 specify the forward-intent library and corpus validation passes. Sections 1 and 7 cite those durable inputs. REV-057 names the actual ADR-002 proposal; the design owner must obtain approval and apply it before dependent implementation. DEC-468 authorizes this shipped source without changing DEC-439 off-WM enumeration or root capture."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The user approved the placement, recorded as DEC-480. SPEC-007 is the system context; SPEC-001 and the independent library SPEC-008 are sibling containers. SPEC-001 uses SPEC-008 and SL-053 links the new owners. REQ-070–073 specify the forward-intent library and corpus validation passes. Sections 1 and 7 cite those durable inputs. REV-057 names the actual ADR-002 proposal; the design owner must obtain approval and apply it before dependent implementation. DEC-468 authorizes this shipped source without changing DEC-439 off-WM enumeration or root capture."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design run rev 52. DEC-480 (accepted) records the placement; I rely on that record for the user's approval and did not witness it. SPEC-007 is a context spec with no parent or descent; SPEC-001 and SPEC-008 both have parent SPEC-007, matching the canonical container shape; SPEC-001 uses SPEC-008. REQ-070 to REQ-073 are pending members of SPEC-008 and agree with sec-02. `doctrine spec validate` reports the corpus clean. sec-07 now gives the ADR-002 change an owner and a moment (user approval and application of REV-057 before the first dependent phase). Treating DEC-468 as the later exception to DEC-439's config-only consequence is a fair reading: DEC-468 promotes the picker with its existing fd/jq mechanism. REV-057's wording is raised separately."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The library's default export behaviour is unspecified, and both readings cause a problem"
+detail = """
+Section: sec-02 (library API; initial load, explicit reload and publication).
+
+`(reload-projects &key registry file json-path toml-path)` is annotated "NIL paths disable export", and the text says a reader can "omit both output paths". The value of an omitted path is never stated, although a list of defaults follows under DEC-477. `export-projects` has the same gap.
+
+- If omitted means the default path, a sister application in another image that calls `(reload-projects)` writes the shared exports. DEC-477 rules that out.
+- If omitted means NIL, a REPL call to `(reload-projects)` in Orrery's image, which sec-03 describes as the synchronous route, publishes a new live registry and leaves both exports stale. It also bypasses the host's configured paths and its status report, so `project-registry-status` describes an older load.
+
+Suggested resolution: state the default for every keyword (NIL for the export paths fits DEC-477), and say which call a REPL user in Orrery should make to get the host's paths, exports and status."""
+disposition = "fix-now"
+response = "Section 2 states defaults for every library keyword: default handle and declaration path, NIL for both exports, and no write when both outputs are omitted. Section 3 names reload-project-registry as the supported live Orrery REPL/CLI entry point using the configured paths and reporting; library calls on independent handles remain synchronous."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 2 states defaults for every library keyword: default handle and declaration path, NIL for both exports, and no write when both outputs are omitted. Section 3 names reload-project-registry as the supported live Orrery REPL/CLI entry point using the configured paths and reporting; library calls on independent handles remain synchronous."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Every keyword default is stated: omitted or NIL export paths write nothing. sec-03 names reload-project-registry as the route for a running session. A bare library reload still defaults to the host's handle, but the design says that is outside the supported contract."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "At startup an export failure leaves valid declarations with no projects at all"
+detail = """
+Sections: sec-02 (publication) and sec-03 (startup).
+
+DEC-460 keeps the prior registry when a load fails, and the design counts export staging and replacement as part of the load. On a first load the prior registry is empty. A read-only or full cache directory therefore disables every project command although the declarations are valid and the commands never read the exports. It would recur at each start until the directory is fixed. sec-03 describes the empty fallback only for a malformed declaration.
+
+The design follows DEC-460 literally, so this is a consequence to accept knowingly, not a deviation. DEC-460's reason for keeping the old registry is that an old one exists, which is untrue at first load.
+
+Suggested resolution: put the case to the user. Either accept it and state it beside the malformed-declaration case, or publish on first load and report the export failure, which needs a dated amendment to DEC-460. Add the chosen behaviour to sec-07's startup row."""
+disposition = "aligned"
+response = "DEC-460's existing publication rule retains the previous snapshot on export failure, including an empty initial snapshot. Sections 2, 3 and 7 now state this consequence explicitly and require testing valid declarations with a failing output, usable ordinary WM and diagnostic/status. Fixing the output or disabling that destination enables retry. This does not silently amend the accepted publication decision; the user will see the consequence at review."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "DEC-460's existing publication rule retains the previous snapshot on export failure, including an empty initial snapshot. Sections 2, 3 and 7 now state this consequence explicitly and require testing valid declarations with a failing output, usable ordinary WM and diagnostic/status. Fixing the output or disabling that destination enables retry. This does not silently amend the accepted publication decision; the user will see the consequence at review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as a disclosed consequence of DEC-460: sec-02 and sec-03 state it and sec-07 tests it. The user has not ruled on it. The responder says the user will see it at review, so it should be named explicitly when asking for design acceptance."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The file source is resolved on the wrong process's PATH"
+detail = """
+Section: sec-05 (picker source executable).
+
+The source argv defaults to `("orrery-project-files")`, "resolved from the managed session PATH". Orrery does not run it. The Noctalia panel does, through `noctalia.runAsync` in `contrib/noctalia/picker/pick.luau`, with Noctalia's own environment. `flake.nix` records the same fact for the client: "the plugins run orrery from noctalia's PATH". A preflight in Orrery can therefore pass while the panel cannot start the program, or fail when the panel could. Documenting the expected PATH leaves the check and the use in different processes.
+
+Suggested resolution: resolve the executable to an absolute path in Orrery when the request is built, refuse there if it is missing, and put the absolute path in the request. Correct the sentence about which PATH applies. The bare `orrery` in action argvs has the same dependency on Noctalia's PATH, which is existing behaviour."""
+disposition = "fix-now"
+response = "Section 5 resolves both the file source and project-owned Orrery action executable to absolute paths before constructing the Noctalia request. Missing source refuses at the opener. Section 7 includes divergent host vs panel PATH and unavailable-source verification. Normal unrelated picker defaults retain their existing documented PATH behavior."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 5 resolves both the file source and project-owned Orrery action executable to absolute paths before constructing the Noctalia request. Missing source refuses at the opener. Section 7 includes divergent host vs panel PATH and unavailable-source verification. Normal unrelated picker defaults retain their existing documented PATH behavior."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Both the source and the project-owned orrery executable are resolved to absolute paths when the request is built, with refusal at the opener. sec-07 covers divergent PATH values."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Roots containing wildcard characters are promised, but the existing directory check signals on them"
+detail = """
+Sections: sec-02 (paths), sec-03 (`current-working-directory`), sec-04 (usable cwd check).
+
+sec-02 preserves "pathname wildcard-looking characters in string paths", and later sections test whether that root is a usable directory. The prototype's test, `(uiop:directory-exists-p (uiop:ensure-directory-pathname root))`, fails for such names. I ran it in SBCL on existing directories named `a[b]` and `a*c`; both signalled "Can't reliably convert wild pathname". So a promoted `current-working-directory` would signal instead of returning the root or NIL, and commands that use the ambient directory would fail in that context.
+
+Launching is not affected: `uiop:launch-program` with `:directory` given the same strings ran `pwd` correctly in both.
+
+Suggested resolution: name one native-path conversion for every filesystem probe of a root, declaration file or export path. sec-07 tests literal filename characters for path resolution and file actions; add a root with `[` and `*` to the availability and launch cases."""
+disposition = "fix-now"
+response = "Section 2 names uiop:parse-native-namestring as the literal filesystem boundary for roots, declaration and export paths. Section 4 applies it to cwd and executable probes. A local isolated SBCL probe with an actual a[b]*c directory passed; section 7 adds the corresponding availability and child launch witness."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 2 names uiop:parse-native-namestring as the literal filesystem boundary for roots, declaration and export paths. Section 4 applies it to cwd and executable probes. A local isolated SBCL probe with an actual a[b]*c directory passed; section 7 adds the corresponding availability and child launch witness."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reproduced independently in SBCL on a real directory named a[b]*c. With uiop:parse-native-namestring, these all worked: directory and file existence checks, load, ensure-directories-exist, and a same-directory temporary file followed by a rename. A child launched with the literal string as its directory also arrived there."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The example editor setting would not open the project directory"
+detail = """
+Section: sec-04 (application roles).
+
+The headline example sets `orrery:*editor*` to `'("emacsclient" "-nc")`. The rule below it says that, for a directory-only launch, a fixed argv editor gets the directory as its working directory and "receives no file operand". Project-mode `e` with this setting therefore runs `emacsclient -nc` with no operand. From my knowledge of emacsclient (inferred, not run), that opens a frame on the server's initial buffer, not on the project. The shipped prototype passes the directory as an operand and gets Dired (`open-emacs-window`, `config/projects.lisp`), and DEC-471 preserves the meaning of `e`.
+
+The design does allow a function role that visits the directory, so the contract is sufficient. The example shows the form that loses the behaviour, for the editor this user runs, and sec-06's migration does not say a function is needed.
+
+Suggested resolution: make the Emacs example a function handling `:directory` and `:file`, keep the argv example for an editor that uses its working directory, and list the editor function among the settings the migrated config must supply."""
+disposition = "fix-now"
+response = "Section 4 uses a function example that passes the directory or file operand explicitly to emacsclient, while fixed argv still uses child cwd. Section 6 requires the migrated Emacs role to preserve Dired behavior and section 7 calls for the directory operand check."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 4 uses a function example that passes the directory or file operand explicitly to emacsclient, while fixed argv still uses child cwd. Section 6 requires the migrated Emacs role to preserve Dired behavior and section 7 calls for the directory operand check."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The example is now a function that passes the directory or file operand, sec-06 requires it in the migrated config and sec-07 checks the operand. I read the function but did not run emacsclient."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "How inspect and reload report to a key user is not specified"
+detail = """
+Sections: sec-03 (reload reporting, command table) and sec-06 (mode table).
+
+`inspect-project` is bound to `i`, but the design never says what it shows or where. sec-03's command table omits it and says only that clear and inspect "respect the existing attribute API". In the prototype its entire effect is a Noctalia notification.
+
+Reload completion is reported "through the session's notification mechanism where available". I found no general notification function in `src/`: the only `notification-show` use is a shell fragment built inside one command (`src/commands/commands.lisp:1661`). The prototype's `notify` is config code. So the mechanism has to be built, and the design does not place it. Reload is now asynchronous, so without a notification a key user cannot tell that declarations were rejected unless they query the status or read the log.
+
+Suggested resolution: name one notification helper, its owner module and its behaviour without Noctalia, use it for both commands, and add `inspect-project` to sec-03's table with its output for the known, unknown-ID, inactive and unassociated cases. Give it a verification case."""
+disposition = "fix-now"
+response = "Section 3 assigns a shared reporting helper to src/session/projects.lisp, specifies literal Noctalia notification argv and diagnostic/query fallback, and defines inspect and reload messages including absent, inactive, unknown and malformed associations. Section 7 verifies reporting without a notification executable."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 3 assigns a shared reporting helper to src/session/projects.lisp, specifies literal Noctalia notification argv and diagnostic/query fallback, and defines inspect and reload messages including absent, inactive, unknown and malformed associations. Section 7 verifies reporting without a notification executable."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "One helper with a named owner module, defined behaviour without Noctalia, and inspect-project outputs for the known, inactive, unknown, malformed and absent cases, with verification."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Migration does not mention contexts that keep a capitalised project name"
+detail = """
+Section: sec-06 (migration steps 1 and 4).
+
+Names become lowercase, and DEC-461 leaves existing context names alone. `setup-project-context` finds its target by name. For a project whose old name had capitals, the live context keeps the capitalised name, so the next `Super+a s` creates a second, lowercase context beside it with the same project ID. At least one current declaration has a capitalised name (I counted matches without recording the content).
+
+This is the decided behaviour, and `visit-project` still reaches the old context. Suggested resolution: have step 4 list contexts whose name differs from their project's new name only by case, so the user can rename them once."""
+disposition = "fix-now"
+response = "Section 6 explicitly checks for case-only differences between existing context and normalized project name and documents the optional rename. Existing context identity and associations remain unchanged; named setup may create the lower-case context alongside the old one."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 6 explicitly checks for case-only differences between existing context and normalized project name and documents the optional rename. Existing context identity and associations remain unchanged; named setup may create the lower-case context alongside the old one."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-06 step 4 reports case-only name differences and offers an explicit rename."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "bordeaux-threads is a new dependency that the code impact does not list"
+detail = """
+Sections: sec-01 (library dependencies) and sec-07 (code impact).
+
+sec-01 makes the library depend on `bordeaux-threads`. The flake's `sbcl.withPackages` list does not include it, nothing in `vendor/` or `orrery.asd` names it, and in the development shell's SBCL `asdf:find-system` finds `com.inuoe.jzon` but returns NIL for `bordeaux-threads`. The flake.nix row in sec-07 covers only the source and package/install route.
+
+Suggested resolution: add the dependency to that row. If a portable lock is not needed yet, use the `sb-thread` mutex the rest of the code uses and drop the dependency."""
+disposition = "fix-now"
+response = "Section 7 lists the portable mutex dependency in the ASDF and flake impact and documents it for non-Nix builds. The dependency is not installed in the current ASDF environment, so the implementation must supply it explicitly."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 7 lists the portable mutex dependency in the ASDF and flake impact and documents it for non-Nix builds. The dependency is not installed in the current ASDF environment, so the implementation must supply it explicitly."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Listed in the orrery.asd and flake.nix impact rows, and documented for non-Nix builds."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "After a failed startup load, the project pickers look like an empty registry"
+detail = """
+Section: sec-03, as revised at design run revision 47.
+
+The initial load is now asynchronous and non-blocking. sec-03 says a command needing an unavailable project "during startup" reports the load state. It does not cover the time after a load has ended in `failed` or `no-file`. For that case the picker paragraph says `s` and `p` with no declarations "report an empty list".
+
+After a login with a broken declaration file, the failure notification may also be sent before Noctalia is running (inferred; I did not check start order). The key user then sees only an empty picker, with nothing pointing to the error.
+
+Suggested resolution: when the published registry is empty and the status is `loading`, `failed` or `no-file`, have the project pickers report that state and the path instead of opening an empty list. Add it to sec-07's startup row."""
+disposition = "fix-now"
+response = "Sections 3 and 7 now specify no-panel reporting for an empty active picker after loading, missing declarations or failure. The user sees the attempted path and status or a valid empty result. A failed refresh preserves selectable previously published active rows. The startup check asserts both diagnostics and absence of a panel launch."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Sections 3 and 7 now specify no-panel reporting for an empty active picker after loading, missing declarations or failure. The user sees the attempted path and status or a valid empty result. A failed refresh preserves selectable previously published active rows. The startup check asserts both diagnostics and absence of a panel launch."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design run rev 52. sec-03 covers s, p and project association without an ID: with an empty active list they report host state and declaration path without opening a panel; a loaded registry with no active entries gets its own message; a failed refresh keeps the previous rows. sec-07's startup row tests the message, the absence of a panel launch and the retained rows."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "The design cites a gitignored state file as the basis for spec placement"
+detail = """
+Section: sec-07 (governing contracts and spec changes), as revised at design run revision 47.
+
+sec-07 rests the placement decision on `.doctrine/state/slice/053/project-spec-coverage.md`. `.gitignore` line 6 excludes `.doctrine/state/`, so the file is not committed and the locked design would cite something a later reader may not have.
+
+Suggested resolution: move the coverage map beside the other evidence in `.doctrine/slice/053/research/` and update the citation, or cite the resulting decision record once the user rules."""
+disposition = "fix-now"
+response = "Section 7 now states the placement rationale directly and requires the durable decision and new tech spec links before lock. No design contract cites an ignored assessment file. The map remains working evidence for the pending F-3 placement decision."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Section 7 now states the placement rationale directly and requires the durable decision and new tech spec links before lock. No design contract cites an ignored assessment file. The map remains working evidence for the pending F-3 placement decision."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design run rev 52. sec-07 cites DEC-480, SPEC-007, SPEC-008 and REQ-070 to REQ-073; the .doctrine/state/ citation is gone."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = """REV-057 replaces ADR-002's exhaustive "Nothing else is shared" with a weaker sentence"""
+detail = """
+Target: REV-057's proposed ADR-002 text, cited by sec-07 as revised at design run revision 52. The design sections themselves do not need to change.
+
+ADR-002's Decision says the state shared between threads is "named and small", lists it, and ends "Nothing else is shared." The proposed text deletes that sentence and ends "No additional mutable WM state is shared." The new sentence limits only WM state. Under it, any later non-WM structure could be shared between threads without being named in ADR-002, which the current text forbids.
+
+The proposal also does not name the host's own coordination state. sec-03 has reload tickets, an owner state lock, a commit gate, a retired flag and an active-task count. Reload requests run on the WM thread and record a ticket; the task thread checks it; teardown marks the owner retired. That is mutable state shared between threads, of the same kind as the send gate and reply coordination ADR-002 already lists. "Coordinates ... through the registry and its host" does not say so.
+
+Suggested resolution: add two items to the list, the project registry handle (immutable snapshots, under its own locks) and the project host's reload coordination (ticket, status, task count, retirement and commit gate), and keep "Nothing else is shared." as the last sentence. Fix it before the user is asked to approve REV-057. It need not hold up the design lock."""
+disposition = "fix-now"
+response = "REV-057 now adds the independently locked registry handle and the host reload coordination (state lock, current ticket and commit state, task count, retirement and commit gate) to ADR-002’s exhaustive list and retains Nothing else is shared. The existing WM mailbox carries completion and the WM-owned job status remains distinct from shared coordination. ADR-002 has not been edited."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "REV-057 now adds the independently locked registry handle and the host reload coordination (state lock, current ticket and commit state, task count, retirement and commit gate) to ADR-002’s exhaustive list and retains Nothing else is shared. The existing WM mailbox carries completion and the WM-owned job status remains distinct from shared coordination. ADR-002 has not been edited."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the revised REV-057. The After text adds the registry handle and the host's reload coordination (state lock, ticket and commit state, task count, retirement, commit gate) to ADR-002's list and keeps "Nothing else is shared." Job status is WM-owned and updated through the mailbox, which agrees with sec-03. ADR-002 itself still has its original text. REV-057 is proposed with approval none; approval is the user's."""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

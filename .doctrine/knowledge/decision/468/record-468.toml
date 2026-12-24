@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 468
+slug = "promote-the-primary-root-project-file-picker-with-configurable-generic-actions"
+title = "Promote the primary-root project file picker with configurable generic actions"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The config prototype already finds files through the generic rows picker and off-thread fd/jq source, with extension-sensitive selectable actions. Project roots can be plural, with a primary root for default launching."
+choice = "Promote the current project file picker over the project's primary root, using existing Noctalia rows, fd and jq mechanisms as optional feature dependencies. Ship generic actions for preferred editor, system default application, preferred file manager at the containing directory, terminal at the containing directory, and copying absolute/relative paths. File actions are configurable, including extension-based preferences. Additional roots participate in identity lookup but selecting them as separate search roots is a follow-up."
+alternatives = ["Search all roots together immediately.", "Keep the whole file picker and file action vocabulary private to config."]
+rationale = "Promotes the proven interface and application-role leverage while preserving scope and the existing off-WM source/root-capture contract."
+consequences = ["Existing picker action and paging mechanism is reused.", "Additional-root picker selection and app-specific actions can be added separately.", "Optional tools' absence must not prevent ordinary WM or registry use."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

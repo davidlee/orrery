@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 471
+slug = "ship-the-project-mode-and-preserve-its-user-facing-workflow-on-promotion"
+title = "Ship the project mode and preserve its user-facing workflow on promotion"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user's config has demonstrated project mode, registry hot reload, context setup/visit, file selection, role-specific application commands and optional Emacs/zmux workflows. PRD-003 calls for supported promotion and retirement of config copies."
+choice = "Ship the existing Super+a project mode with its key meanings, using configured app roles for e, t and Shift+f, file picker for f, context project actions for s, p, a, c and i, and reload for r. Super+Return uses the selected terminal and ambient project directory. Keep declarations, personal application choices, Emacs mode and optional integration bindings in config. Verify independently loadable project library, stock Orrery use, promoted workflows, export compatibility and config migration."
+alternatives = ["Ship only registry APIs, leaving the whole project mode in personal config."]
+rationale = "Promote the daily workflow as usable default commands while allowing normal configuration and removing duplicated prototype code."
+consequences = ["The built-in project mode supports the demonstrated generic workflow and config can extend it.", "Migrate private declarations and personal app choices to the shipped API once a compatible core is deployed; retire the promoted config copies.", "Tests use isolated declarations and fake executables where appropriate, covering the standalone system and WM/CLI workflows."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

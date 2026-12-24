@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 476
+slug = "the-stock-editor-launches-through-the-preferred-terminal-using-editor-or-vi"
+title = "The stock editor launches through the preferred terminal using EDITOR or vi"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The generic project editor action needs to work for a project directory, an ordinary context and a file path. The prior xdg-open fallback would duplicate the file manager for a directory and cannot open without a path."
+choice = "Use the user's EDITOR setting, falling back to vi, through the preferred terminal adapter as the stock editor. Launch it in the project's directory when available and otherwise its ordinary default directory; pass a file path when editing a file. Allow custom editor adapters to handle project-directory and file actions differently (for example Emacs Dired). Keep xdg-open for file manager and system-handler actions. Defer wait/no-wait semantics."
+alternatives = ["Use xdg-open for the editor in all cases.", "Require a specific graphical editor or personal Emacs installation."]
+rationale = "This is a usable stock editor independently of desktop file associations, uses the terminal contract and accommodates the user's editor preference."
+consequences = ["The implementation must handle EDITOR command arguments and preserve file paths as arguments.", "A configured custom editor can act on the supplied project directory or file.", "Do not require wait/no-wait modes as part of this slice."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-053"

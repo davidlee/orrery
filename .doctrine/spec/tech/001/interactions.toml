@@ -1,3 +1,7 @@
+[[edge]]
+target = "SPEC-008"
+type = "uses"
+notes = "The WM host loads and publishes the project registry and resolves project IDs stored in context attributes."
 # Interactions — outbound spec -> spec edges (tech specs only).
 # Seeded empty; authored via `doctrine spec interactions add`:
 #   [[edge]]

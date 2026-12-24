@@ -5,10 +5,10 @@ id = 233
 slug = "a-command-reloads-the-project-registry-so-edited-projects-need-no-repl"
 title = "A command reloads the project registry, so edited projects need no REPL"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-24"
 tags = ["area:config", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
