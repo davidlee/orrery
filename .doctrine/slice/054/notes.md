@@ -177,6 +177,13 @@ fresh-as-of: 2026-12-24 · design, reviewing: RV-305 concluded, five findings ve
   `fix-rv305.lisp` then `fix-rv305-f3b.lisp`, loaded after `draft-all.lisp`. The unit suite over both: 12 failures,
   all listed in design section 7
 
+### Further review pass
+Written after RV-305 concluded on 2026-12-24. None proposed. The design changed after the pass opened only
+by the repairs to its five findings, and the reviewer checked each against its own fixture. A
+further pass would probe two things: river's real behaviour at an unlock with a held focus
+request (read in `Seat.zig`, not run), which the integration run is better placed to show; and
+the fallback in a context with no plan yet, where stored order is a stated limit.
+
 ### Learned
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
