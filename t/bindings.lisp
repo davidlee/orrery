@@ -278,8 +278,9 @@ one and focus falls back.
 Windows, oldest first: A and B record typed text; Super+Return adds the shell
 window C, which takes focus. History C B A. Super+Tab goes to B, a second
 Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
-  (with-saved-values (*root-keymap*)
-    (setf *root-keymap* (test-keymap "Super+Return" 'spawn-terminal
+  (with-saved-values (*root-keymap* orrery.commands::*terminal*)
+    (setf orrery.commands::*terminal* 'orrery.commands::foot-terminal
+          *root-keymap* (test-keymap "Super+Return" 'spawn-terminal
                                      "Super+Tab" 'focus-last
                                      "Super+Shift+q" 'close-window))
     (with-session (display)

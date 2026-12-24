@@ -204,3 +204,19 @@ project renames no context, and both associations come through a restart."
                                 (list (getf held :id) (getf held :project))))))
               (uiop:terminate-process restarted)
               (uiop:wait-process restarted))))))))
+
+;;; The terminal adapters (SL-053 PHASE-06, VT-4)
+
+(test open-terminals-foot-has-the-app-id-its-claim-waits-for
+  "Only river shows the app ID real foot's window carries, the one the claim
+holds windows for, and that the claim made through open-terminal is met."
+  (with-saved-values (orrery.commands::*terminal*)
+    (setf orrery.commands::*terminal* 'orrery.commands::foot-terminal)
+    (with-session ()
+      (wait-for-seat)
+      (orrery.commands::open-terminal :command '("sleep" "infinity")
+                                      :attributes '(("role" . "terminal")))
+      (is-eventually (equal '("foot")
+                            (in-wm (mapcar #'window-app-id
+                                           (windows-with-attribute "role" "terminal"))))
+                     "foot's window never carried the claim's attribute"))))

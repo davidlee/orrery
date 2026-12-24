@@ -564,7 +564,9 @@ mailbox and gate locks."))
   (:export
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:post-to-manage
-   #:spawn-environment #:main #:directory-text-p #:program-on-path
+   #:spawn-environment #:main
+   ;; for the commands layer only, off the facade
+   #:program-on-path #:directory-text-p #:checked-argv
    #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
@@ -624,6 +626,8 @@ mailbox and gate locks."))
   (:shadow #:orphans)
   (:export
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session #:quit
+   ;; the application roles
+   #:open-project-editor #:open-project-files #:edit-projects
    ;; shell commands
    #:define-shell-commands #:raise-volume #:lower-volume #:toggle-mute
    #:toggle-mic-mute #:toggle-playback #:previous-track #:next-track

@@ -254,7 +254,6 @@ from any thread."
 ;;; The default shell commands drive noctalia, the shell the default keymap is
 ;;; written for, and a few Wayland tools (IMP-070).
 (define-shell-commands
-  (spawn-terminal "foot" "Start a terminal, foot.")
   (toggle-bar "noctalia msg bar-toggle"
               "Hide noctalia's bar, or show it again. Hidden, it gives up its
 reserved space, and windows take it.")

@@ -76,6 +76,10 @@ root-keys-mode, which is empty already.")
 (defparameter *perturbations*
   `(("rules" "orrery.wm::*rules*" "(reverse old)")
     ("new-window-policy" "orrery.wm::*new-window-policy*" ":last")
+    ("terminal" "orrery.commands::*terminal*"
+     "(lambda (&key directory command) (declare (ignore directory command)) (error \"orrery perturb: a test used the shipped *terminal*\"))")
+    ("editor" "orrery.commands::*editor*" "\"orrery-perturb-editor\"")
+    ("file-manager" "orrery.commands::*file-manager*" "\"orrery-perturb-file-manager\"")
     ("cursor-theme" "orrery.wm::*cursor-theme*" "'(\"Adwaita\" . 32)")
     ("client-maximize" "orrery.wm:*client-maximize*" "(not old)")
     ("activation-wait" "orrery.wm:*activation-wait*" "7")

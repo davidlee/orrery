@@ -25,7 +25,7 @@
    #:replacement-error #:replacement-error-destination
    #:replacement-error-replaced #:replacement-error-cause
    ;; paths
-   #:native-pathname)
+   #:native-pathname #:usable-path)
   (:documentation
    "Declared projects: their identity, roots and direct relations, held as
 immutable snapshots in a registry handle."))
