@@ -90,7 +90,7 @@ caller-owned memory, shared memory, and statx."))
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
    #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds #:shown-tree
    #:embedded-p #:embedded-context-id
-   #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
+   #:tree-windows #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
@@ -194,13 +194,13 @@ caller-owned memory, shared memory, and statx."))
    #:drag-edge #:make-drag-edge #:drag-edge-p #:drag-edge-edge #:drag-edge-owner #:drag-edge-extent
    #:make-grip #:grip-cell #:grip-item #:grip-last
    #:drag-live-p #:drag-updated #:drag-moved #:drag-wrote #:resize-edges #:resized-trees
-   #:grow-edges #:drag-box-sides
+   #:grow-edges #:float-edges #:drag-box-sides
    #:grid-edges #:nearest-edge
    ;; the drop proposal and its pure applier
    #:proposal #:proposal-operation #:proposal-target #:proposal-where
    #:proposal-box #:proposal-window #:proposal-windows #:proposal-onto
    #:carried-item #:bar-carried-item #:dropped #:attached #:detached
-   #:drop-proposal #:drop-site #:layer-shows-p #:*drop-band-width* #:hint-box
+   #:drop-proposal #:drop-site #:press-site #:layer-shows-p #:*drop-band-width* #:hint-box
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
@@ -473,7 +473,7 @@ mailbox and gate locks."))
    #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
-   #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
+   #:enter-mode #:leave-mode #:end-gesture #:discard-pending #:leave-every-mode #:unbound-key
    #:modifiers-changed #:held-modifiers #:alt-held-p #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding #:scroll-binding #:stop-scroll

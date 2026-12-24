@@ -31,6 +31,26 @@ the start position 1."
     (is (eq :c (switch-candidate (switch-step (switch-at history 0) :previous)))
         ":previous from the first wraps to the last")))
 
+(test a-step-passes-over-a-candidate-the-predicate-refuses
+  ;; (position direction refused candidate), over a b c d
+  (loop for (position direction refused expected)
+          in '((1 :next (:c) :d)
+               (2 :previous (:b) :a)
+               (2 :next (:d) :a)
+               (1 :previous (:a) :d)
+               (1 :next (:c :d) :a)
+               (1 :previous (:a :d) :c)
+               ;; no other is accepted: it stays, itself accepted or not
+               (1 :next (:a :c :d) :b)
+               (1 :previous (:a :c :d) :b)
+               (1 :next (:a :b :c :d) :b)
+               (1 :previous (:a :b :c :d) :b))
+        do (is (eq expected
+                   (switch-candidate
+                    (switch-step (switch-at '(:a :b :c :d) position) direction
+                                 (lambda (entry) (not (member entry refused))))))
+               "~S from place ~D, refusing ~S" direction position refused)))
+
 (test switch-forget-cases
   (let ((history '(:a :b :c :d)))
     (flet ((candidate-after-forgetting (position window)

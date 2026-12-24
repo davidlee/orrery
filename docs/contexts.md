@@ -65,8 +65,10 @@ Super+Ctrl+l pins. The others have no key to begin with:
 ```
 
 Hiding the tier that has the keyboard gives the keyboard to the window you
-last used among the rest. `orrery tiers`, on the
-[control socket](control-socket.md), says which tiers are shown.
+last used among the rest. Where you have used none of a context's windows, its
+layout picks one, a tile before a float, and never a pin, a pad's window or a
+minimised one. `orrery tiers`, on the [control socket](control-socket.md), says
+which tiers are shown.
 
 A command that puts a window in view shows its tier too. `pin` shows the pins.
 `toggle-floating`, `move-window`, `unpin` and the commands that carry the

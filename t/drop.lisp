@@ -1243,3 +1243,55 @@
     (is (equal '(w b c) (proposal-windows (proposal :join :window 'w
                                                     :target 'b
                                                     :where '(:before c)))))))
+
+;;; What a press with a modifier hits
+
+(defparameter *fold-in-a-float* '(accordion () e (tabbed () c d))
+  "A float that shows e over the strip of a folded group of c and d.")
+
+(defun press-site-values (plan point)
+  "(window strip), what PRESS-SITE answers for POINT in PLAN."
+  (multiple-value-bind (window strip) (press-site plan point)
+    (list window strip)))
+
+(test press-site-acts-on-a-strip-in-a-float
+  (let* ((fold (float-over-tiles-plan `((,*fold-in-a-float*)) :history '(e a)))
+         (group (tree-container-of (bottom-float fold) 'c))
+         (in-group (bar-press-point fold group))
+         (bar (float-over-tiles-plan '(((share-v () c d) (:minimised :on)))
+                                     :history '(a))))
+    (loop for (case plan point window strip)
+            in (list (list "a folded group" fold in-group 'c group)
+                     (list "a float minimised to its bar" bar
+                           (bar-press-point bar (bottom-float bar))
+                           'c (bottom-float bar))
+                     (list "the caption window closed"
+                           (orrery.model::plan-without fold '(c)) in-group
+                           'd group)
+                     (list "the whole group closed"
+                           (orrery.model::plan-without fold '(c d)) in-group
+                           'e group))
+          do (is (equal (list window strip) (press-site-values plan point))
+                 "~A" case))))
+
+(test press-site-answers-the-window-under-the-pointer-and-no-strip-elsewhere
+  (let ((tabs (float-over-tiles-plan '(((tabbed () c d))) :history '(c a)))
+        (titles (float-over-tiles-plan '(((share-h () c d))) :history '(c a)
+                                       :style (barred-style :title-bars t)))
+        (tiled (barred-plan '(accordion () a (tabbed () b c)) :history '(a)))
+        (under (float-over-tiles-plan `((,*fold-in-a-float*) (g))
+                                      :history '(g e a))))
+    (loop for (case plan point window)
+            in (list (list "a tab: the window shown" tabs
+                           (bar-press-point tabs 'd) 'c)
+                     (list "a title" titles (bar-press-point titles 'd) 'd)
+                     (list "a folded group's strip among the tiles" tiled
+                           (bar-press-point
+                            tiled (tree-container-of (plan-tree tiled) 'b))
+                           nil)
+                     (list "a strip under another float" under
+                           (bar-press-point
+                            under (tree-container-of (bottom-float under) 'c))
+                           'g))
+          do (is (equal (list window nil) (press-site-values plan point))
+                 "~A" case))))

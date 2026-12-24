@@ -8,10 +8,13 @@ under [keys](keys.md#wheel).
 
 | drag | on a tile | on a floating window | on a floating container |
 |---|---|---|---|
-| Super+MouseLeft, anywhere on a window | places the window | moves the float | moves the whole float |
+| Super+MouseLeft, anywhere on a window, or on a folded strip in a float | places the window | moves the float | moves the whole float |
 | MouseLeft, on a title or tab | places the window | moves the float | places that window alone: drag it out, or elsewhere inside |
-| MouseLeft, on the strip of a folded container | places the container | | moves the float |
-| Super+MouseRight | resizes | resizes the box | resizes the edge under the pointer: a split inside, or the box |
+| MouseLeft, on the strip of a folded container | places the container | moves the float | places that container alone. On the bar of a minimised float: moves the float |
+| Super+MouseRight | resizes | resizes the box | resizes the edge under the pointer: a split inside, or the box. On the strip of a folded container: the box |
+
+A float minimised to its bar can be moved but not resized: Super+MouseRight on the bar
+does nothing. Super does nothing on a strip among the tiles.
 
 To **move** is to follow the pointer as a free box. To **place** is to put something in
 the layout: nothing changes until you let go, and an outline shows where it will land.
@@ -109,7 +112,9 @@ the pointer. That is also the longest time between the two clicks of a double-cl
 ## Resizing
 
 Super+MouseRight divides the window into a 3×3 grid. A corner cell moves that
-corner's two edges, a side cell moves one edge, and the centre moves the nearest.
+corner's two edges, a side cell moves one edge, and the centre moves the nearest. On the
+strip of a folded container in a float, the grid is over the whole float, and only the
+float's own edges move.
 
 ## Keys for the same things
 

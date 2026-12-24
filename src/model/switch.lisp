@@ -39,11 +39,17 @@ fewer than two entries."
   (when (rest history)
     (%make-pending-switch history 1)))
 
-(defun switch-step (switch direction)
-  "SWITCH moved one place, :NEXT (older) or :PREVIOUS (newer), wrapping over
-the snapshot."
-  (switch-at-position switch (+ (pending-switch-position switch)
-                                (ecase direction (:next 1) (:previous -1)))))
+(defun switch-step (switch direction &optional (offered-p (constantly t)))
+  "SWITCH moved :NEXT (older) or :PREVIOUS (newer), wrapping over the snapshot, to
+the first entry on the way that OFFERED-P accepts, by default the adjacent one. At the
+same place when it accepts no other."
+  (loop with step = (ecase direction (:next 1) (:previous -1))
+        for places from 1 below (length (pending-switch-snapshot switch))
+        for moved = (switch-at-position switch (+ (pending-switch-position switch)
+                                                  (* places step)))
+        when (funcall offered-p (switch-candidate moved))
+          return moved
+        finally (return switch)))
 
 (defun switch-candidate (switch)
   "The entry at SWITCH's position."

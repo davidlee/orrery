@@ -113,7 +113,7 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "two seats with different histories in one folded group: the second seat's arrow focuses the window its own history has first, which is what its press rule answers; a minimised window of the group is skipped.", test_file = "t/commands.lisp", keywords = ["an-arrow-onto-a-strip-follows-the-pressing-seats-history"], waived = false },
   { id = "VT-2", expects = "a strip whose windows a pad all covers is passed over and the window beyond takes the focus.", test_file = "t/commands.lisp", keywords = ["an-arrow-passes-over-a-covered-strip"], waived = false },
-  { id = "VT-3", expects = "a sibling step onto a container still answers its most recent open window: the existing sibling-step tests pass unedited.", test_file = "t/selection.lisp", keywords = ["sibling-step"], waived = false },
+  { id = "VT-3", expects = "a sibling step onto a container still answers its most recent open window: the existing sibling-step tests pass unedited.", test_file = "t/commands.lisp", keywords = ["a-sibling-step-passes-a-minimised-window"], waived = false },
   { id = "VA-1", expects = "strip-focus-window is named nowhere in src or t; notes.md records the red run and the green gate." },
 ]
 

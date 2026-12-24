@@ -857,6 +857,33 @@ esac")
       (is (null (seat-switch seat)))
       (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))))
 
+(test a-switcher-step-passes-over-a-window-that-is-not-shown
+  ;; f, in a tier hidden during the switch, stands between b and c
+  (loop for (tier place) in '((:floats :base) (:pinned :pins))
+        for wm = (seated-wm `(((:base :c) (,place :f) (:base :b :a)))
+                            (if (eq place :pins) :pins :floats) '(:f))
+        for seat = (wm-seat wm)
+        do (flet ((stepped (command)
+                    (run-command wm command)
+                    (window-proxy (candidate-window seat))))
+             (start-previewing wm seat :switch :b)
+             (setf (tier-shown-p tier wm) nil)
+             (is (eq :b (window-proxy (candidate-window seat))) "fixture: ~S: b left" tier)
+             (is (eq :c (stepped #'switch-next)) "~S: on from b" tier)
+             (is (eq :b (stepped #'switch-previous)) "~S: back from c" tier)
+             (setf (tier-shown-p tier wm) t)
+             (is (eq :f (stepped #'switch-next)) "~S: shown again" tier))))
+
+(test a-switcher-step-passes-over-a-window-that-just-closed
+  ;; b is in its cell still when the step runs, and is reaped after it
+  (with-drag-session
+    (let* ((wm (seated-wm '(((:base :d :c :b :a))) :tree '(share-h () :a :b :c :d)))
+           (seat (wm-seat wm)))
+      (start-previewing wm seat :switch :c)
+      (manage-after-posting wm (closing-item (called wm :b)) #'switch-previous)
+      (is (null (called wm :b)) "fixture: b was not reaped")
+      (is (eq :a (window-proxy (candidate-window seat)))))))
+
 (test committing-a-switch-keeps-every-other-cells-history
   (with-test-cancel-keys
     (let ((seat (seat-in-mode '*test-keymap*)))
@@ -3240,41 +3267,39 @@ a mode with a pending switch over that history: it previews b, and that is sent.
         "the seat is not at root after release")))
 
 (test a-covered-step-resolves-again-when-uncovered
-  (destructuring-bind (a b c) (adopted-windows :a :b :c)
-    (let* ((wm (make-pad-wm
-                :tree (list 'share-h nil a b)
-                :focus (list a b)
-                :contexts (list (list :tree (list 'share-h nil c)
-                                      :floating (floats-in-box b)
-                                      :name "background"))
-                :pinned nil))
-           (seat (wm-seat wm))
-           (base (presented-cell wm))
-           (background (find-context wm "background")))
-      (start-stepping seat base b)
-      (let ((step (seat-pending seat)))
-        (let ((candidate (orrery.wm::pending-candidate seat wm)))
-          (is (eq b (and candidate (occurrence-window candidate)))
-              "fixture: b does not resolve in the base")
-          (is (eq base (and candidate (occurrence-cell candidate)))
-              "fixture: b does not resolve in the base"))
-        (is (eq :moved (move-window-to-context wm seat b (pinned-context wm) background))
-            "fixture: the background occurrence did not move to the pins")
-        (is (eq step (seat-pending seat)) "covering b ended the step")
-        (is (null (orrery.wm::pending-candidate seat wm))
-            "the covered step still resolves")
-        (setf (tier-shown-p :pinned wm) nil)
-        (let ((candidate (orrery.wm::pending-candidate seat wm)))
-          (is (eq b (and candidate (occurrence-window candidate)))
-              "the uncovered step did not resolve again")
-          (is (eq base (and candidate (occurrence-cell candidate)))
-              "the uncovered step did not resolve in the base"))
-        (is (eq step (seat-pending seat)) "uncovering b ended the step")
-        (let ((*wm* wm))
-          (leave-mode seat :commit t))
-        (multiple-value-bind (window cell) (keyboard-focus seat wm)
-          (is (eq b window) "release did not commit b")
-          (is (eq base cell) "release did not commit b in the base"))))))
+  (let* ((wm (seated-wm '(((:base :b :a))) :tree '(share-h () :a :b) :pins '(:b)))
+         (seat (wm-seat wm))
+         (base (presented-cell wm))
+         (b (called wm :b)))
+    (start-stepping seat base b)
+    (let ((step (seat-pending seat)))
+      (is (null (orrery.wm::pending-candidate seat wm))
+          "fixture: the covered step resolves")
+      (setf (tier-shown-p :pinned wm) nil)
+      (let ((candidate (orrery.wm::pending-candidate seat wm)))
+        (is (eq b (and candidate (occurrence-window candidate)))
+            "the uncovered step did not resolve again")
+        (is (eq base (and candidate (occurrence-cell candidate)))
+            "the uncovered step did not resolve in the base"))
+      (is (eq step (seat-pending seat)) "uncovering b ended the step")
+      (let ((*wm* wm))
+        (leave-mode seat :commit t))
+      (multiple-value-bind (window cell) (keyboard-focus seat wm)
+        (is (eq b window) "release did not commit b")
+        (is (eq base cell) "release did not commit b in the base")))))
+
+(test a-move-into-the-pins-that-covers-a-steps-window-ends-the-step
+  ;; the window's occurrence in another context moves, not the one the step is on
+  (let* ((wm (seated-wm '(((:base :b :a))) :tree '(share-h () :a :b)
+                                           :there '(share-h () :c) :there-floats '(:b)))
+         (seat (wm-seat wm))
+         (b (called wm :b)))
+    (start-previewing wm seat :step :b)
+    (is (eq :moved (move-window-to-context wm seat b (pinned-context wm)
+                                           (find-context wm "there")))
+        "fixture: b did not move to the pins")
+    (is (null (seat-pending seat)) "the step is pending")
+    (is (equal '(:a) (keyboards wm)) "the keyboard is not on the committed focus")))
 
 (test escape-ends-an-unresolved-step
   (with-test-cancel-keys
@@ -4069,3 +4094,117 @@ model's *BUTTONS* table."
       (is (<= (length label) orrery.model::*report-length-limit*) "~D characters" (length label))
       (is (eql 0 (search "Super+x is bound to" label)) "~S" (subseq label 0 40))
       (is (not (find #\Newline label))))))
+
+;;; A seat with nothing to focus gets a window of the presented cell (DEC-472).
+;;; A MANAGE runs before each change, so that there is a plan to read the drawn
+;;; order from.
+
+(defun keyboards-around (wm change)
+  "Each seat's keyboard (KEYBOARDS) after one MANAGE of WM, and after CHANGE, a
+function of WM, and one more: a list of the two."
+  (flet ((managed ()
+           (manage-sent wm)
+           (keyboards wm)))
+    (list (managed)
+          (progn (funcall change wm)
+                 (managed)))))
+
+(defun minimising (&rest names)
+  "A change for KEYBOARDS-AROUND: minimise NAMES in the base cell."
+  (lambda (wm) (apply #'minimise-in wm :base names)))
+
+(defun entering-there (wm)
+  "A change for KEYBOARDS-AROUND: switch WM to the context \"there\"."
+  (run-command wm #'switch-to-context wm (find-context wm "there")))
+
+(defun check-fallback-rows (rows)
+  "Check each of ROWS, (WHAT REMEMBERED CHANGE BEFORE AFTER &REST OPTIONS):
+two seats that each remember REMEMBERED, as a SEATED-WM history, in a SEATED-WM
+of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
+  (with-drag-session
+    (loop for (what remembered change before after . options) in rows
+          for wm = (apply #'seated-wm (list remembered remembered) options)
+          do (is (equal (list (list before before) (list after after))
+                        (keyboards-around wm change))
+                 "~A" what))))
+
+(test a-seat-with-nothing-to-focus-gets-the-window-its-context-shows
+  (check-fallback-rows
+   (list (list "a pad hides" '((:pad :p))
+               (lambda (wm) (run-command wm #'hide-tier :pad))
+               :p :a :pads '(:p))
+         (list "the only remembered window is minimised" '((:base :b))
+               (minimising :b) :b :a)
+         (list "an unvisited context is entered" '((:base :b))
+               #'entering-there :b :x :there '(share-h () :x :y)))))
+
+(test a-fallback-is-never-a-pin-a-pad-or-a-minimised-window
+  (check-fallback-rows
+   (list ;; holds today
+         (list "every window is minimised" '((:base :b))
+               (minimising :a :b :c) :b nil)
+         ;; holds today
+         (list "the context entered is empty" '((:base :b))
+               #'entering-there :b nil :there '(share-h ()))
+         ;; holds today
+         (list "only a shown pin and pad are left" '((:base :a))
+               (minimising :a) :a nil :tree '(share-h () :a) :pins '(:p) :pads '(:q))
+         (list "a tile is left beside a shown pin and pad" '((:base :a))
+               (minimising :a) :a :b :pins '(:p) :pads '(:q))))
+  ;; a removed seat gets none; that its history is left alone holds today
+  (with-drag-session
+    (let* ((wm (seated-wm '(((:base :b)) ((:base :b)))))
+           (removed (second (wm-seats wm))))
+      (manage-sent wm)
+      (mark-seat-removed removed)
+      (minimise-in wm :base :b)
+      (let ((history (seat-stored-history removed)))
+        (manage-sent wm)
+        (is (equal '(:a) (keyboards wm)))
+        (is (eq history (seat-stored-history removed)))))))
+
+(test a-fallback-window-joins-the-history-last
+  ;; so what was focused before has the keyboard again when it is shown
+  (with-drag-session
+    (loop for (what remembered hidden offered)
+            in '(("only the float was focused" ((:base :f)) :a (:f :a))
+                 ;; holds today
+                 ("a tile was focused before the float" ((:base :b :f)) :b (:f :b)))
+          for wm = (seated-wm (list remembered) :floats '(:f))
+          do (flet ((change (change)
+                      (lambda (wm) (run-command wm change :floats))))
+               (is (equal (list '(:f) (list hidden))
+                          (keyboards-around wm (change #'hide-tier)))
+                   "~A: hiding the floats" what)
+               (is (equal (list (list hidden) '(:f))
+                          (keyboards-around wm (change #'show-tier)))
+                   "~A: showing them again" what)
+               (is (equal offered
+                          (mapcar (lambda (occurrence)
+                                    (window-proxy (occurrence-window occurrence)))
+                                  (switch-occurrences (wm-seat wm) wm)))
+                   "~A: the switcher" what)))))
+
+(test a-fallback-float-is-the-topmost-as-drawn
+  ;; no tile but a, and two floats: the first seat used the one stored first more
+  ;; recently than g, stored last, so it is drawn on top; the second remembers a
+  (with-drag-session
+    (loop for (what used expected . options)
+            in '(("a window" (:g :f) :f :floats (:f :g))
+                 ("a group, by its active window" (:g :f :h) :h
+                  :floats ((share-h () :f :h) :g))
+                 ("a group whose active window a pin holds" (:g :f :h) :f
+                  :floats ((share-h () :f :h) :g) :pins (:h)))
+          for wm = (apply #'seated-wm (list (list (cons :base used)) '((:base :a)))
+                          :tree '(share-h () :a) options)
+          do (manage-sent wm)
+             (is (not (eq (called wm :g)
+                          (car (last (drawn-floats (cell-plan (presented-cell wm)))))))
+                 "~A: fixture: g, stored last, is drawn on top" what)
+             (minimise-in wm :base :a)
+             (manage-sent wm)
+             (is (eq expected (second (keyboards wm))) "~A" what))
+    ;; without a plan, the last stored
+    (let ((wm (seated-wm '(((:base :g :f)) ()) :tree '(share-h ()) :floats '(:f :g))))
+      (manage-sent wm)
+      (is (equal '(:f :g) (keyboards wm))))))

@@ -4,8 +4,8 @@
 ;;; the display shows. Every pad operation is one. A seat whose focus left what
 ;;; the display draws drops its stored pointer, and a preview of a window the
 ;;; write moved or hid is discarded. The pad and tier writers (pads.lisp,
-;;; tier-visibility.lisp) run inside WITH-DEPARTURES, and WITH-PAD-DEPARTURES
-;;; (membership.lisp) runs a move with a pad at either end inside it. LEAVE-MODE is
+;;; tier-visibility.lisp) run inside WITH-DEPARTURES, and WITH-OVERLAY-DEPARTURES
+;;; (membership.lisp) runs a move with an overlay at either end inside it. LEAVE-MODE is
 ;;; defined in mode.lisp, after this file; declaring it here keeps the calls below free of
 ;;; undefined-function warnings.
 (declaim (ftype (function (t &key (:commit t)) t) leave-mode))

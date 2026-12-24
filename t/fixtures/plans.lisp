@@ -32,6 +32,18 @@ stacked by STACKING, by default the HISTORY."
         (show-floating plan (boxed-floating-list floating) stacking)
         plan)))
 
+(defun float-over-tiles-plan (floats &key history (style (barred-style)))
+  "The plan of a beside b in *WIDE-AREA* under STYLE, with each of FLOATS, a list
+\(ITEM [MARKS]), floated over the middle of it."
+  (evaluated-plan '(share-h () a b)
+                  :area *wide-area* :history history :style style
+                  :floating (loop for (item marks) in floats
+                                  collect (list item '(1/4 1/4 1/2 1/2) marks))))
+
+(defun bottom-float (plan)
+  "The item of the bottom float of PLAN."
+  (child-item (first (plan-floating plan))))
+
 (defun cell-inputs (cell area &rest inputs)
   "The plan inputs of CELL's own tree and floating list in AREA, under a zero style
 unless INPUTS, keywords of MAKE-PLAN-INPUTS that come first, say otherwise."

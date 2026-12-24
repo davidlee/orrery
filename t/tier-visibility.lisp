@@ -935,7 +935,7 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
             (is (equal (list x (presented-cell wm)) (multiple-value-list (keyboard-focus seat wm)))
                 "~A: the keyboard left the window" places)))))))
 
-(test pinning-a-previewed-window-into-shown-pins-keeps-the-preview
+(test pinning-a-previewed-window-into-shown-pins-ends-the-preview
   ;; Either seat previews x while the first pins it.
   (dolist (seats '(1 2))
     (let ((previewing (make-seat :previewing)))
@@ -948,9 +948,77 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
         (is (eq x (keyboard-focus previewing wm)) "fixture: no preview")
         (is (eq :moved (run-command wm #'pin-window x)) "not pinned")
         (run-command wm #'show-tier :pinned)
-        (is-true (seat-switch previewing) "~A seats: the switch ended" seats)
-        (is (equal (list x (pinned-cell wm)) (multiple-value-list (keyboard-focus previewing wm)))
-            "~A seats: the preview left the window" seats)))))
+        (is (null (seat-switch previewing)) "~A seats: the switch is pending" seats)
+        (is (equal (list a (presented-cell wm))
+                   (multiple-value-list (keyboard-focus previewing wm)))
+            "~A seats: the keyboard is not on the committed focus" seats)))))
+
+(defun is-gesture-after-moving (kept-p preview call places hidden
+                                &key same-seat-p (keyboard :a))
+  "Check that a switch and a step that preview the window PREVIEW are kept, or without
+KEPT-P ended, when CALL takes the window x out of one of PLACES with the tiers HIDDEN
+hidden, and that the previewing seat's keyboard is then on KEYBOARD. CALL is a command
+and its arguments, :X standing for x and :PINS for the pinned context. Another seat runs
+it, or with SAME-SEAT-P the previewing one."
+  (dolist (gesture '(:switch :step))
+    (let* ((moving (make-seat :moving))
+           (previewing (if same-seat-p moving (make-seat :previewing)))
+           (wm (placed-window-wm places
+                                 :hidden hidden :focused-p t
+                                 :seats (remove-duplicates (list previewing moving))))
+           (label (format nil "~S from ~S, ~S hidden, a ~(~A~) on ~S, ~:[another~;the same~] seat"
+                          call places hidden gesture preview same-seat-p)))
+      ;; the committed focus is the one of a and x that is not previewed
+      (dolist (name (if (eq preview :x) '(:x :a) '(:a :x)))
+        (take-focus previewing (called wm name) wm))
+      (start-previewing wm previewing gesture preview)
+      (is-true (nth-value 1 (warnings-from
+                             (lambda ()
+                               (apply #'run-command-as wm moving
+                                      (sublis (list (cons :x (called wm :x))
+                                                    (cons :pins (pinned-context wm)))
+                                              call)))))
+               "fixture: ~A: x did not move" label)
+      (is (eq kept-p (and (seat-pending previewing) t)) "~A: the gesture" label)
+      (is (eq (if kept-p '*test-release-keymap* '*root-keymap*) (seat-keymap previewing))
+          "~A: the mode" label)
+      (is (eq (called wm keyboard) (keyboard-focus previewing wm)) "~A: the keyboard" label))))
+
+(test moving-a-previewed-window-to-another-cell-ends-the-gesture
+  ;; the keyboard goes back to the committed focus, or with the window that the seat
+  ;; itself takes out of the pins
+  (dolist (same-seat-p '(t nil))
+    (loop for (call . places) in '(((pin) :tile :float)
+                                   ((pin-window) :tile :float)
+                                   ((move-window :x :pins) :float))
+          do (dolist (place places)
+               (dolist (hidden '(() (:pinned)))
+                 (is-gesture-after-moving nil :x call (list place) hidden
+                                          :same-seat-p same-seat-p))))
+    (dolist (call '((unpin) (move-window)))
+      (is-gesture-after-moving nil :x call '(:pin) '()
+                               :same-seat-p same-seat-p
+                               :keyboard (if same-seat-p :x :a)))))
+
+(test moving-another-window-keeps-the-gesture
+  ;; Every row holds today. A command without a window acts on the previewed one, so
+  ;; only another seat runs it here.
+  (loop for (call place . hidden-tiers) in '(((pin-window :x) :tile () (:pinned))
+                                             ((pin-window :x) :float () (:pinned))
+                                             ((move-window :x :pins) :float () (:pinned))
+                                             ((move-window :x) :pin ())
+                                             ((pin) :tile () (:pinned))
+                                             ((unpin) :pin ()))
+        do (dolist (hidden hidden-tiers)
+             (dolist (same-seat-p (if (rest call) '(t nil) '(nil)))
+               (is-gesture-after-moving t :a call (list place) hidden
+                                        :same-seat-p same-seat-p)))))
+
+(test unpinning-from-hidden-pins-keeps-the-preview-of-the-same-windows-tile
+  ;; holds today: the previewed tile stays where it was
+  (dolist (same-seat-p '(t nil))
+    (is-gesture-after-moving t :x '(unpin) '(:tile :pin) '(:pinned)
+                             :same-seat-p same-seat-p :keyboard :x)))
 
 (test a-group-moved-into-the-current-context-is-shown-with-the-keyboard-on-it
   ;; each row: the tiles of the current context, whose floats are hidden; its floats, before

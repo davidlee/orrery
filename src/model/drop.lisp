@@ -77,6 +77,23 @@ a bar is read before the body, the last bar holding POINT."
               (values window nil window)
               (values nil nil nil))))))
 
+(defun press-site (plan point)
+  "(values window strip): the window a press with a modifier at POINT, (x . y),
+acts on in PLAN, and the folded container whose strip in a float is there, or NIL.
+On such a strip the window is its caption window while PLAN places it, else an
+open one of the container, else of the float. Anywhere else it is HIT-TILE's."
+  (multiple-value-bind (caption placed item) (drop-site plan point)
+    (if (and placed
+             (eq :strip (bar-kind (placed-bar-bar placed)))
+             (container-p item)
+             (eq :floating (plan-layer plan item)))
+        (let ((float (child-item (holding-entry (plan-floating plan) item))))
+          (values (find-if (lambda (window) (plan-placement plan window))
+                           (cons caption (append (item-windows item)
+                                                 (item-windows float))))
+                  item))
+        (hit-tile plan point))))
+
 (defun folded-or-minimised-p (placed item)
   "True when PLACED, a placed bar, is a folded strip or a minimised bar. A :tab
 bar is minimised when the child of its subject that is ITEM is minimised."

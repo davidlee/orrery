@@ -34,19 +34,19 @@ the pair SHOWN-FOCUS answers."
     window))
 
 (defun plan-without (plan windows)
-  "PLAN less WINDOWS: each entry for a window of WINDOWS removed, and each bar
-whose subject is one of them. Every other slot is kept, so a plan still names
-its tree, history, floating list and zooms. PLAN itself when nothing is
-removed: no window entry and no bar."
+  "PLAN less WINDOWS: each entry and zoom for a window of WINDOWS removed, and
+each bar whose subject is one of them. Every other slot is kept, so a plan still
+names its tree, history and floating list. PLAN itself when nothing is removed:
+no window entry, no bar and no zoom."
   (flet ((excluded-p (subject) (member subject windows :test #'eq)))
-    (let ((entries (remove-if (lambda (entry) (excluded-p (car entry)))
-                              (plan-windows plan)))
-          (bars (remove-if (lambda (bar) (excluded-p (bar-subject bar)))
-                           (plan-bars plan))))
+    (let ((entries (remove-if #'excluded-p (plan-windows plan) :key #'car))
+          (bars (remove-if #'excluded-p (plan-bars plan) :key #'bar-subject))
+          (zooms (remove-if #'excluded-p (plan-zooms plan) :key #'car)))
       (if (and (= (length entries) (length (plan-windows plan)))
-               (= (length bars) (length (plan-bars plan))))
+               (= (length bars) (length (plan-bars plan)))
+               (= (length zooms) (length (plan-zooms plan))))
           plan
-          (plan-with plan :windows entries :bars bars)))))
+          (plan-with plan :windows entries :bars bars :zooms zooms)))))
 
 (defun owned-only (windows owned)
   "The windows of WINDOWS that OWNED holds, in WINDOWS' order."
@@ -155,21 +155,47 @@ WINDOWS), has in a tier's cell and lists; NIL when none does."
                                 (member window owned :test #'eq)))
           return window))
 
+(defun active-item (item plan)
+  "ITEM itself when it is a window; else what its active leaf in PLAN holds, or
+NIL without one."
+  (if (container-p item)
+      (let ((leaf (active-leaf item plan)))
+        (and leaf (child-item leaf)))
+      item))
+
+(defun float-window (float plan owned)
+  "The window of OWNED that FLOAT, a float's item in PLAN, shows: its active one,
+else the first of it that PLAN shows visible; NIL when there is neither."
+  (flet ((owned-p (window) (member window owned :test #'eq)))
+    (let ((active (active-item float plan)))
+      (if (owned-p active)
+          active
+          (find-if (lambda (window)
+                     (let ((placement (plan-placement plan window)))
+                       (and (owned-p window)
+                            placement
+                            (placement-visible-p placement))))
+                   (item-windows float))))))
+
 (defun layout-window (tier owned)
   "The window TIER's layout shows of OWNED, the windows it owns that may take the
 focus, in its order: for :TILED the active leaf of its plan when OWNED holds it,
 else the first of OWNED, as when the plan has no entry for its tree or is older
-than a minimise; for :FLOATING the last, the topmost uncovered float. NIL when
-OWNED is empty."
-  (ecase (tier-layer tier)
-    (:tiled
-     (let* ((plan (tier-plan tier))
-            (leaf (and plan (active-leaf (plan-tree plan) plan)))
-            (window (and leaf (child-item leaf))))
-       (if (member window owned :test #'eq)
-           window
-           (first owned))))
-    (:floating (car (last owned)))))
+than a minimise; for :FLOATING the window of the topmost float, as the plan draws
+them, that shows one of OWNED (FLOAT-WINDOW), else the last of OWNED, as without
+a plan. NIL when OWNED is empty."
+  (let ((plan (tier-plan tier)))
+    (ecase (tier-layer tier)
+      (:tiled
+       (let ((window (and plan (active-item (plan-tree plan) plan))))
+         (if (member window owned :test #'eq)
+             window
+             (first owned))))
+      (:floating
+       (or (and plan
+                (some (lambda (float) (float-window float plan owned))
+                      (reverse (drawn-floats plan))))
+           (car (last owned)))))))
 
 (defun tier-window (pair history)
   "The window PAIR, of FOCUSABLE-TIERS, answers for HISTORY, most recent first: its
