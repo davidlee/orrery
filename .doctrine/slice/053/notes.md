@@ -89,6 +89,20 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Flake builds.** A new file is in a flake build only once jj has recorded it in git's index or a commit; building after `jj commit` is enough.
 - The unit suite takes about 14 s against its 5 s budget; this phase added about 1.2 s.
 
+### PHASE-05, done 2026-12-24 (1c693d31, ea248d51)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green: 32935 unit checks, 439 in `orrery/projects-tests`, 0 lint warnings. `integration` green: 228 tests, 1954 checks, 18.1 s of 25. `check-config` clean against the unmigrated config, which redefines ten of the commands and queries. About 55 mutants of the commands, queries and requests were tried; the only survivor is equivalent (naming a new context before writing its attribute). `perturb` was not run; PHASE-09 runs it.
+- **Export rule (EX-8).** The facade gained the eleven commands and queries only: `available-projects`, `project-association`, `project-contexts`, `inspect-project`, `associate-project`, `associate-project-to`, `clear-project`, `setup-project-context`, `create-project-context`, `visit-project`, `visit-project-context`. The readers and `open-picker` share names with functions of the prototype and stay internal to `orrery.commands` until PHASE-10. `directory-text-p` and `program-on-path` are exported from `orrery.session`, and `json-object` from `orrery.model`: neither reaches the facade.
+- **Readers (PHASE-06, PHASE-08), in `src/commands/projects.lisp`, callable from any thread:** `current-project-id`, `current-project` (a record of `orrery.projects`, inactive too), `current-project-root` (declared, there or not), `current-working-directory` (an absolute string that `spawn`'s `:directory` takes, or NIL). All answer NIL with no WM running.
+- **Request helper (PHASE-08).** `(open-picker KIND PROMPT SOURCE ACTION &key actions flags paged)`, on the WM thread. SOURCE, ACTION and ACTIONS are lists of words; FLAGS is a list of `json-object`s with `key`, `arg`, `label` and `on`. The first word of each argv is made absolute from the session's PATH, and noctalia's too; a missing one is refused by name before the mode is left or anything is launched.
+  - It looks bare names up on PATH only: a program given as a path is refused as "not on PATH". PHASE-08's source prefix may be a path, so `resolved-argvs` must then accept one that can be run (`program-problem` in `src/session/programs.lisp`).
+  - It opens `pick` for rows and `pick-preview` for contexts.
+- **Refusals.** `(require-active-project ID)` answers the project or refuses; `(registry-trouble)` says why the published projects may not be the declared ones, NIL when the newest load is ready.
+- **For PHASE-09's docs.** A name typed in the picker with a leading `@` is read as an identity, so `visit-project` cannot make such a context; `create-project-context` can. A context that is not in the sequence (a pad, the pins) cannot take a project through these commands.
+- **For PHASE-11.** `visit-project` without an ID opens a second panel from the first one's action. The picker closes the first at once and the second opens only after a round trip through the CLI and the WM, so the order should hold (from the source; not tried on a real noctalia).
+- **Test support.** `with-declared-projects` (`t/fixtures/projects.lisp`); `context-state` in `t/fixtures/wm.lisp` now covers recency, overlays and attributes, so `is-refused-unchanged` sees all that a context command can change. `make-test-wm` has no WM thread: set `(wm-thread wm)` before a reader that uses `call-in-wm`.
+- The unit suite took 13.7 s in the last gate against its 5 s budget, no more than before the phase (about 14 s).
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -116,3 +130,15 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-07: the package's PATH also carries coreutils, which the script needs to run with an empty PATH (decided, orchestrator).
 - PHASE-07: the listing is staged in the page directory when there is one, so that the picker clears it even after killing a slow run; without pages, in a temporary directory that a killed run can leave behind (decided, orchestrator).
 - PHASE-07: a file name that is not UTF-8 reaches the picker with replacement characters, so its id names no file and an action on it fails; the prototype does the same, and JSON cannot carry the name (deferred to audit).
+- PHASE-05: an unnamed context is served by `project-contexts` as "Unnamed context", in JSON too, as the prototype did, so the picker shows that rather than "context N" (decided, orchestrator).
+- PHASE-05: `project-association` gained `active`; an unknown ID is told by its null name. A non-string value is no item there, and `inspect-project` reports it (decided, orchestrator).
+- PHASE-05: `associate-project-to` refuses a context outside the sequence, since `project-contexts` would never list it; the design names only a captured sequence context (decided, orchestrator).
+- PHASE-05: `associate-project` replaces a value of any form: it is the explicit correction the design asks for when setup refuses one (decided, orchestrator).
+- PHASE-05: the readers go to the WM thread by themselves; the commands, like every other, must be called on it (decided, orchestrator).
+- PHASE-05: the attribute patch is not checked separately: `set-context-attributes` runs `checked-merge-attributes`, and is the first change of each command, so its refusal changes nothing (decided, worker; accepted).
+- PHASE-05: an unknown ID is refused with the registry's state whenever that is not ready, not only while loading (decided, orchestrator).
+- PHASE-05: the second step of `visit-project` opens the wide panel with previews, as the ordinary context picker does. The preview and Ctrl+R there still run `orrery` from noctalia's PATH (decided, orchestrator).
+- PHASE-05: `json-object` is exported from `orrery.model`, for the requests (decided, worker; accepted).
+- PHASE-05: VT-2's keyword `overlay` became `outside the sequence`, the refusal the test matches; its overlay is a pad (decided, orchestrator).
+- PHASE-05: backlog text for the seat, an issue: "bin/orrery passes its arguments to jq without `--`, so an argument that starts with a hyphen (a project ID or a typed context name such as `-x`) fails with jq's unknown option, and a last argument that is exactly `-` is read from stdin. `jq --args -- "$@"` mends the first; the second needs a way to say a literal hyphen. Every picker that passes a typed name is affected, not only the project ones." Confirmed for jq; out of this phase's scope (deferred).
+- PHASE-05: friction text for the seat: "All test files share one package, so a new helper silently replaces one of the same name in another file; the gate does not catch it. It happened again in this phase and was found by the worker." (deferred).
