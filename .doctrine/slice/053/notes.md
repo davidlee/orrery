@@ -177,3 +177,4 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-08: `path-below` is a new export of `orrery.projects`, and `contains-p` is written on it, so that the slash-boundary rule is stated once (decided, orchestrator).
 - PHASE-08: `act-on-file` is to refuse a file that is not literally its own normal form, so any `..`, even one that stays inside the root (planned in the phase sheet, orchestrator).
 - PHASE-08: the green first part is committed and the phase marked blocked, after the permission check denied two commands (escalated).
+- PHASE-08: the user approved both denied steps on 2026-12-24: moving the shared test helpers from `t/applications.lisp` and `t/projects.lisp` into `t/fixtures/`, and creating `t/file-actions.lisp` with its entry in `orrery.asd`. Nothing wider was approved (user ruling).
