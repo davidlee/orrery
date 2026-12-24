@@ -10,3 +10,9 @@ whole float because a swap press anywhere else in that float, on a window, a tit
 does. It does not match a plain press: a plain drag on a nested strip takes that folded group
 alone (`bar-carried-item`; probed), and stays the way to pull the group out. The two agree
 only on the bar of a float minimised to it, where both take the whole float.
+
+Amended 2026-12-24 (SL-054 inquiry, user ruling "A"): a resize press on a folded strip in
+an open float picks its edges from the float's own outline, at the pointer, and moves the
+float's box, never a divider inside it. The pressed window's rect cannot serve: windows in a
+folded group have zero height, so at a strip along the bottom the present rule
+(`grow-edges`) picks a top edge (probed).

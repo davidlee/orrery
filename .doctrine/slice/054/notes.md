@@ -72,7 +72,8 @@ Needs a ruling, one at a time:
    DEC-470's premise is false. A plain press on a folded strip nested in a float takes
    that group alone, not the whole float (probed). Swap on a tab or title in a float
    already takes the whole float.
-4. DEC-470, resize on a folded strip in an open float. The existing edge rule reads the
+4. **Ruled 2026-12-24: edges from the float's own outline (DEC-470 amended).**
+   DEC-470, resize on a folded strip in an open float. The existing edge rule reads the
    hidden windows' zero-height rects: at the bottom strip it moves the float's top, or an
    inner top edge, by which window is picked.
 
