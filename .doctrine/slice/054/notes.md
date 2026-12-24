@@ -232,6 +232,29 @@ Commit acc7c410. Its boundary starts at e2f738d7, the fix to `grab-ready-wm`'s d
 - **Existing tests changed (EX-4):** none but the retired function's own, removed. One comment in `t/drag-session.lisp` was corrected.
 - **Green:** gate 31227 checks, lint 0 warnings. The count differs by one or two between runs of the same tree: a ticker test makes as many checks as it sees ticks (inferred from the logs).
 
+### PHASE-05, done (2026-12-24)
+
+Commit 670f2ebe. Boundary e1753575..670f2ebe.
+
+- **Red, unit** (`runs/p05-red-unit-final.log`, the final tests over the source before the change): 235 checks failed, all in the new tests and the changed
+  ones below. Passed before, and named so in the tests: selection-mode, a preview of another window, `focus-sibling` with a tile previewed (three rows), and
+  `unpinning-from-hidden-pins-keeps-the-preview-of-the-same-windows-tile`.
+- **What the gesture table cannot show:** in the no-target rows of `focus-last`, `focus-other-layer` and `toggle-pinned-focus` the preview has no target either, so
+  they show only that the gesture ends. The other rows check that the preview would have given another answer.
+- **Existing tests changed (EX-6), the seven and no other:**
+  - `a-sibling-step-while-the-switcher-previews-a-float-…`, now `…-ends-the-switch-and-steps`
+  - `focus-other-layer-while-the-switcher-previews-a-float-…`, now `…-ends-the-switch-and-moves`
+  - `pinning-a-previewed-window-into-shown-pins-…`, now `…-ends-the-preview`
+  - `a-window-pinned-while-it-is-the-candidate-…`, now `…-is-the-next-switchs-as-a-pin-both-cells`
+  - `a-move-between-contexts-keeps-a-pending-candidate-still-shown-both-cells`, now `a-candidate-moved-into-the-pins-ends-the-switch-and-is-offered-by-the-next-both-cells`
+  - `cancelling-a-switch-restores-the-earlier-focus-both-cells`: only its setup, a new switch after the pin
+  - `a-covered-step-resolves-again-when-uncovered`: starts on a window the pins already cover
+  - The tests of `t/pads.lisp` named after the macro are renamed with it.
+- **Closing runs (EX-8), all on 670f2ebe:** `just gate` 31770 checks, lint 0 warnings; `just integration` 221 tests, 1646 checks; `just perturb` "all: pass";
+  `just check-config` runs clean against the user's config. Logs `runs/p05-*.log`.
+- **Landing (EX-9):** `main` is at 2928d4bf, which holds SL-053's plan and none of its code. So SL-053 lands second: it rebases onto main once this slice is there,
+  and repeats the gate, the integration run and the perturbation run on the result.
+
 ## Autonomy log
 
 - PHASE-01: `empty-context-takes-the-keyboard` was refactored, not on EX-4's list: the new river test shares its body, and its checks are unchanged. Tier: decide.
@@ -246,10 +269,13 @@ Commit acc7c410. Its boundary starts at e2f738d7, the fix to `grab-ready-wm`'s d
 - PHASE-03: deferred, for a backlog item (chore). Title: "grab-ready-wm's docstring gives the focus order the wrong way round". Text: `grab-ready-wm` in `t/fixtures/drags.lisp` says FOCUS is most recent first; it passes it to `make-test-wm`, which takes the most recent last, as `pinned-grab-wm` says. Tier: defer. Seat: no item; a one-line fix, made before PHASE-04 in its own commit.
 - PHASE-04: VT-3 names `a-sibling-step-passes-a-minimised-window` in `t/commands.lisp`, which steps onto a container, in place of `t/selection.lisp`: that file is rightly unedited, so `verify-vt` could not attribute it. The tests of both files pass unedited. Tier: decide.
 - PHASE-04: deferred, for a backlog item (chore). Title: "recent-window has no caller left in src". Text: since `sibling-step` asks `subject-window`, `recent-window` (`src/model/plan.lisp`) is used only by its export and its tests in `t/plan.lisp`. Remove all three. SL-054's PHASE-04 allowed no other test to change. SL-054's design sec-5 cites it as a forward call from `selection.lisp`, which no longer holds. Tier: defer.
+- PHASE-05: a gesture that previews a window's tile is kept when `unpin` takes that window out of the hidden pins: the previewed tile stays where it was, which is the design's rule. EX-5's "with the pins shown or hidden" is read so for `unpin`, and a test pins it. Tier: decide.
+- PHASE-05: two tests beyond the plan, that one and `a-move-into-the-pins-that-covers-a-steps-window-ends-the-step`, which keeps the setup the covered-step test gave up. Tier: decide.
+- PHASE-05: deferred, for a backlog item (chore). Title: "docs/keys.md does not describe the reach commands". Text: the `reach-left` … commands (DEC-362, shipped on Super+Alt+arrow) appear in `docs/keys.md` only in the sentence SL-054 added on focus commands during a preview. Add them to the table of focus commands, with what a release and a cancel do. Tier: defer.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-01 to PHASE-04 done; next: PHASE-05 in .worktrees/sl-054
+fresh-as-of: 2026-12-24 · all five phases done in .worktrees/sl-054; next: audit
 
 ### Produced
 - `design.md`; design-target selectors
@@ -283,9 +309,10 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 
 ### Learned
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
+- a test that holds a container across `minimise-in` asks about the old tree: read it afterwards
 
 ### Open
-- execution: PHASE-05 remains; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
+- landing: SL-053 lands second (PHASE-05 above). SL-053 (shared projects) is under way in the jj workspace
   `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
   `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
