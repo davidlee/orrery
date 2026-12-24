@@ -1048,6 +1048,24 @@ ENTER-MODE as a key press does; return SEAT. A container is held by its id
   (enter-mode seat '*test-release-keymap* (step-onto subject cell))
   seat)
 
+(defun start-previewing (wm seat gesture name)
+  "Start GESTURE, :switch or :step, on SEAT, previewing the window NAME of WM where the
+display shows it, through ENTER-MODE as a key press does. An error when it previews
+another."
+  (let ((window (called wm name)))
+    (flet ((previewed-p ()
+             (let ((candidate (pending-candidate seat wm)))
+               (and candidate (eq window (occurrence-window candidate))))))
+      (ecase gesture
+        (:step (start-stepping seat (showing-cell window wm) window))
+        (:switch
+         (enter-mode seat '*test-release-keymap* (start-switch (switch-occurrences seat wm)))
+         (loop repeat (length (wm-windows wm))
+               until (previewed-p)
+               do (step-switch seat :next))))
+      (unless (previewed-p)
+        (error "The ~(~A~) does not preview ~S." gesture name)))))
+
 (defun start-pad-switch (wm windows)
   "Start a switch on WM's seat in its pad cell among WINDOWS, most recent last;
 return the switch. While the pad is hidden the switch previews nothing shown, so

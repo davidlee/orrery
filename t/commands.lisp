@@ -2823,31 +2823,114 @@ layered WM whose seat has focused FOCUS, the most recent last."
 
 ;;; The switcher previews a float
 
-(test a-sibling-step-while-the-switcher-previews-a-float-leaves-the-switch-pending
+(test a-sibling-step-while-the-switcher-previews-a-float-ends-the-switch-and-steps
   (let* ((wm (preview-candidate (layered-wm '(:f :a))))
          (seat (wm-seat wm)))
     (is (eq :f (focused-name wm)) "fixture: the float is previewed")
     (run-command wm #'focus-next-sibling)
-    (is-true (seat-switch seat) "the switch was discarded")
-    (is (eq :f (focused-name wm)))))
+    (is (null (seat-switch seat)) "the switch is pending")
+    (is (eq :b (focused-name wm)) "not the sibling of the committed a")))
 
-(test focus-other-layer-while-the-switcher-previews-a-float-leaves-the-preview-in-place
-  ;; stored history g f a; the preview is f, so the tile a is the other layer's
-  ;; most recent window
-  (flet ((previewing ()
-           (let ((wm (preview-candidate (layered-wm '(:a :f :g)))))
-             (is (eq :f (focused-name wm)) "fixture: the float is previewed")
-             (run-command wm #'focus-other-layer)
-             wm)))
-    (let ((wm (previewing)))
-      (is-true (seat-switch (wm-seat wm)) "the preview ended")
-      (is (eq :f (focused-name wm)) "the preview is still the focus")
-      (leave-mode (wm-seat wm) :commit t)
-      (is (equal '(:f :a) (subseq (history-names wm) 0 2))
-          "committed: the float, with the tile next"))
-    (let ((wm (previewing)))
-      (leave-mode (wm-seat wm))
-      (is (eq :a (focused-name wm)) "cancelled: the tile"))))
+(test focus-other-layer-while-the-switcher-previews-a-float-ends-the-switch-and-moves
+  ;; stored history g f a; the preview is f, and the tile a is the other layer's
+  ;; most recent window. Neither way out of the switcher changes anything after it
+  (dolist (commit '(t nil))
+    (let ((wm (preview-candidate (layered-wm '(:a :f :g)))))
+      (is (eq :f (focused-name wm)) "fixture: the float is previewed")
+      (run-command wm #'focus-other-layer)
+      (is (null (seat-switch (wm-seat wm))) "the switch is pending")
+      (is (eq :a (focused-name wm)) "the tile has not the focus")
+      (leave-mode (wm-seat wm) :commit commit)
+      (is (equal '(:a :g :f) (history-names wm)) "the preview was raised"))))
+
+;;; A focus command during a gesture (DEC-463)
+
+(test a-focus-command-ends-a-pending-gesture-and-measures-from-the-committed-focus
+  ;; (command preview answer other . options): from the committed focus, the last of the
+  ;; history, COMMAND answers ANSWER, the focus itself without a target; from the
+  ;; preview it would answer OTHER.
+  (with-zero-style
+    (loop for (command preview answer other . options)
+            in '((focus-next :c :b :d)
+                 (focus-previous :c :d :b)
+                 (focus-last :c :b :a)
+                 (focus-right :c :b :d)
+                 (focus-other-layer :g :f :a :history ((:base :g :f :a)) :floats (:f :g))
+                 (toggle-pinned-focus :p :q :a
+                  :history ((:pins :p :q) (:base :a)) :pins (:p :q))
+                 (focus-next-sibling :f :b :f :history ((:base :f :a)) :floats (:f))
+                 ;; the preview a tile: holds today
+                 (focus-next-sibling :c :b :d)
+                 (focus-previous-sibling :c :d :b)
+                 ;; no target
+                 (focus-left :c :a :b)
+                 (focus-next :f :a :g
+                  :history ((:base :g :f :a)) :tree (share-h () :a) :floats (:f :g))
+                 (focus-previous :f :a :g
+                  :history ((:base :g :f :a)) :tree (share-h () :a) :floats (:f :g))
+                 (focus-next-sibling :g :f :g :history ((:base :a :g :f)) :floats (:f :g))
+                 ;; holds today
+                 (focus-next-sibling :a :f :b :history ((:base :b :a :f)) :floats (:f))
+                 ;; no target from either: only the gesture's end shows
+                 (focus-last :b :a :a :history ((:base :b :a)) :minimised :b)
+                 (focus-other-layer :b :a :b)
+                 (toggle-pinned-focus :b :a :b))
+          do (destructuring-bind (&key (history '((:base :d :c :b :a)))
+                                       (tree '(share-h () :a :b :c :d))
+                                       floats pins minimised)
+                 options
+               (flet ((committed-wm ()
+                        (let ((wm (seated-wm (list history)
+                                             :tree tree :floats floats :pins pins)))
+                          (when minimised (minimise-in wm :base minimised))
+                          wm))
+                      (stored (wm)
+                        (mapcar (lambda (occurrence)
+                                  (window-proxy (occurrence-window occurrence)))
+                                (seat-stored-history (wm-seat wm)))))
+                 (let ((wm (committed-wm)))
+                   (take-focus (wm-seat wm) (called wm preview) wm)
+                   (run-command wm command)
+                   (is (eq other (focused-name wm))
+                       "fixture: ~S from ~S: ~S" command preview (focused-name wm)))
+                 (dolist (gesture '(:switch :step))
+                   (let* ((wm (committed-wm))
+                          (seat (wm-seat wm))
+                          (before (stored wm)))
+                     (start-previewing wm seat gesture preview)
+                     (run-command wm command)
+                     (is (null (seat-pending seat))
+                         "~S, ~S on ~S: still pending" command gesture preview)
+                     (is (eq '*root-keymap* (seat-keymap seat))
+                         "~S, ~S on ~S: the mode is up" command gesture preview)
+                     (is (eq answer (focused-name wm))
+                         "~S, ~S on ~S: ~S" command gesture preview (focused-name wm))
+                     (is (equal (cons answer (remove answer before)) (stored wm))
+                         "~S, ~S on ~S: the history is ~S"
+                         command gesture preview (stored wm)))))))))
+
+(test a-focus-command-leaves-selection-mode-up-within-a-cell
+  ;; Every row holds today. The keyboard is on a, a tile, when the mode starts, and then
+  ;; goes to FROM.
+  (with-zero-style
+    (loop for (command from answer up-p . options)
+            in '((focus-next :a :b t)
+                 (focus-previous :a :c t)
+                 (focus-last :a :b t)
+                 (focus-right :a :b t)
+                 (focus-other-layer :a :f t :floats (:f))
+                 (focus-other-layer :a :p nil :pins (:p))
+                 (toggle-pinned-focus :a :p nil :pins (:p))
+                 (focus-next-sibling :a :b nil)
+                 (focus-next-sibling :f :f t :floats (:f)))
+          do (let* ((wm (started (apply #'seated-wm '(((:base :c :b :a))) options)))
+                    (seat (wm-seat wm)))
+               (take-focus seat (called wm from) wm)
+               (is-true (seat-selecting-p seat) "fixture: ~S: no selection-mode" command)
+               (run-command wm command)
+               (is (eq answer (focused-name wm)) "~S from ~S: ~S"
+                   command from (focused-name wm))
+               (is (eq up-p (seat-selecting-p seat)) "~S from ~S: the mode" command from)))))
 
 ;;; Losing and gaining windows
 
@@ -3069,11 +3152,10 @@ lines of the windows in a minimised container."
             (is (member :d offered)
                 "the window a zoom hides is not offered: ~S" offered)))))))
 
-(test a-window-pinned-while-it-is-the-candidate-has-the-keyboard-as-a-pin-both-cells
+(test a-window-pinned-while-it-is-the-candidate-is-the-next-switchs-as-a-pin-both-cells
   (with-test-switcher ()
     (with-zero-style
       (multiple-value-bind (wm a f) (float-candidate-switcher-wm)
-        (declare (ignore a))
         (let ((seat (wm-seat wm))
               (pinned (pinned-cell wm)))
           (is (eq f (candidate-window seat))
@@ -3081,8 +3163,11 @@ lines of the windows in a minimised container."
           (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
                                                  (current-context wm)))
               "fixture: the candidate did not move into the pinned context")
-          (is-true (seat-switch seat)
-                   "moving the candidate into the pinned cell ended the switch")
+          (is (null (seat-switch seat))
+              "moving the candidate into the pinned cell left the switch pending")
+          (is (eq a (keyboard-focus seat wm))
+              "the keyboard did not return to the focus before the switch")
+          (run-command-as wm seat #'switch-window)
           (multiple-value-bind (window cell) (keyboard-focus seat wm)
             (is (eq f window)
                 "the pinned candidate did not take the keyboard")
@@ -3116,6 +3201,8 @@ lines of the windows in a minimised container."
           (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
                                                  (current-context wm)))
               "fixture: the candidate did not move into the pinned context")
+          ;; the move ended that switch
+          (run-command-as wm seat #'switch-window)
           (multiple-value-bind (window cell) (keyboard-focus seat wm)
             (is (eq f window)
                 "the preview did not hold the pinned candidate")
@@ -3161,7 +3248,7 @@ lines of the windows in a minimised container."
             (is (eq pinned cell)
                 "the keyboard is not in the pinned cell")))))))
 
-(test a-move-between-contexts-keeps-a-pending-candidate-still-shown-both-cells
+(test a-candidate-moved-into-the-pins-ends-the-switch-and-is-offered-by-the-next-both-cells
   (with-test-switcher ()
     (with-zero-style
       (destructuring-bind (a c f) (adopted-windows :a :c :f)
@@ -3181,10 +3268,9 @@ lines of the windows in a minimised container."
             (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
                                                    (current-context wm)))
                 "fixture: the candidate did not move into the pinned context")
-            (is-true (seat-switch seat)
-                     "moving a still shown candidate ended the switch")
-            (is (eq f (candidate-window seat))
-                "the move changed the switch's candidate")
+            (is (null (seat-switch seat))
+                "moving the candidate to another cell left the switch pending")
+            (run-command-as wm seat #'switch-window)
             (let ((after (switch-offerings seat)))
               (is (member f after)
                   "the switcher dropped the moved candidate: ~S"

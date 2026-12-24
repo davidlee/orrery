@@ -226,7 +226,7 @@
 
 ;;; The departures: with-departures (design § Focus)
 
-(test with-pad-departures-hiding-a-pad-under-a-seats-focus-clears-the-pointer
+(test with-overlay-departures-hiding-a-pad-under-a-seats-focus-clears-the-pointer
   (destructuring-bind (a p) (adopted-windows :a :p)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
                             :pinned '() :pads (floats-in-box p)
@@ -252,7 +252,7 @@
         (is (eq a window) "showing the pad again took the keyboard back to it")
         (is (eq base cell) "showing the pad again moved the keyboard")))))
 
-(test with-pad-departures-replacing-a-pad-with-an-empty-one-falls-back-to-the-base
+(test with-overlay-departures-replacing-a-pad-with-an-empty-one-falls-back-to-the-base
   (destructuring-bind (a p) (adopted-windows :a :p)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
                             :pinned '() :pads (floats-in-box p)
@@ -275,7 +275,7 @@
         (is (null (seat-stored-cell seat))
             "replacing the pad left the seat's pointer on the outgoing one")))))
 
-(test with-pad-departures-a-preview-of-the-outgoing-pad-its-switch-is-discarded
+(test with-overlay-departures-a-preview-of-the-outgoing-pad-its-switch-is-discarded
   (destructuring-bind (p q) (adopted-windows :p :q)
     (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p q)
                             :area '(0 0 100 100)))
@@ -295,7 +295,7 @@
       (is (null (seat-switch seat))
           "the outgoing pad's departure kept a preview of its own window"))))
 
-(test with-pad-departures-a-preview-of-a-pin-window-the-incoming-pad-takes-its-switch-is-discarded
+(test with-overlay-departures-a-preview-of-a-pin-window-the-incoming-pad-takes-its-switch-is-discarded
   ;; F-1: a second seat summons, so the previewing seat's switch ends only if
   ;; the departure rule discards it, never because the summon's own focus
   ;; request ended the gesture. The same-seat assertions the one-seat version
@@ -338,7 +338,7 @@
       (is (equal (list b q cell) (wm-pad-summoner wm))
           "the summon recorded another window or cell for the summoner"))))
 
-(test with-pad-departures-a-preview-whose-window-another-seat-sends-away-its-switch-is-discarded
+(test with-overlay-departures-a-preview-whose-window-another-seat-sends-away-its-switch-is-discarded
   ;; The F-11 case: without the rule the switch's drop moves it on to Y, which
   ;; sits in the same base cell, so the seat previews a window it never chose.
   (destructuring-bind (a x y) (adopted-windows :a :x :y)
@@ -366,7 +366,7 @@
       (is (eq base (seat-stored-cell two))
           "the send took the second seat's pointer off the base"))))
 
-(test with-pad-departures-a-pin-window-the-summoned-pad-takes-clears-the-pointer
+(test with-overlay-departures-a-pin-window-the-summoned-pad-takes-clears-the-pointer
   (destructuring-bind (a p) (adopted-windows :a :p)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
                             :pinned (floats-in-box p) :pads (floats-in-box p)
@@ -396,7 +396,7 @@
         (is (eq a window) "hiding the pad snapped the keyboard back to the pin")
         (is (eq base cell) "the keyboard is not in the base after the hide")))))
 
-(test with-pad-departures-a-fullscreen-window-over-an-overlay-the-pointer-is-kept
+(test with-overlay-departures-a-fullscreen-window-over-an-overlay-the-pointer-is-kept
   (with-zero-style
     (destructuring-bind (a p) (adopted-windows :a :p)
       (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
@@ -421,7 +421,7 @@
           (is (eq p window) "the pin lost the keyboard behind the fullscreen window")
           (is (eq pinned cell) "the keyboard left the pinned cell"))))))
 
-(test with-pad-departures-an-unrelated-preview-is-kept
+(test with-overlay-departures-an-unrelated-preview-is-kept
   (destructuring-bind (a x y p) (adopted-windows :a :x :y :p)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus '()
                             :floating (floats-in-box x y)
@@ -449,7 +449,7 @@
         (is (eq x window) "summoning the pad moved the preview off its window")
         (is (eq base cell) "summoning the pad moved the preview out of the base")))))
 
-(test with-pad-departures-a-gone-switch-is-discarded
+(test with-overlay-departures-a-gone-switch-is-discarded
   ;; The preview rule's first clause: the operation left no switch to keep.
   (destructuring-bind (p q) (adopted-windows :p :q)
     (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p q)
@@ -469,7 +469,7 @@
       (is (eq '*root-keymap* (seat-keymap seat))
           "a seat whose switch the operation left gone stayed in its mode"))))
 
-(test with-pad-departures-a-preview-no-cell-shows-switch-is-discarded
+(test with-overlay-departures-a-preview-no-cell-shows-switch-is-discarded
   ;; The preview's window resolves to no shown cell before the operation and
   ;; after it: a switch no cell can show is discarded, not kept in place.
   (destructuring-bind (p q) (adopted-windows :p :q)

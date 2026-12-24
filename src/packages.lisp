@@ -473,7 +473,7 @@ mailbox and gate locks."))
    #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
-   #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
+   #:enter-mode #:leave-mode #:end-gesture #:discard-pending #:leave-every-mode #:unbound-key
    #:modifiers-changed #:held-modifiers #:alt-held-p #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding #:scroll-binding #:stop-scroll

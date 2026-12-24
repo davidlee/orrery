@@ -345,14 +345,15 @@ over."
               (warn "orrery: ~D window~:P now in no context." orphaned)))
           (tidy-contexts wm))))))
 
-(defmacro with-pad-departures ((wm destination source) &body body)
+(defmacro with-overlay-departures ((wm destination source) &body body)
   "Run BODY, which writes a move from SOURCE to DESTINATION, inside
-WITH-DEPARTURES when either is a pad (DEC-284). Answers BODY's values."
+WITH-DEPARTURES when either is an overlay, the pins or a pad (DEC-284, DEC-363).
+Answers BODY's values."
   (let ((w (gensym "WM"))
         (write (gensym "WRITE")))
     `(let ((,w ,wm))
        (flet ((,write () ,@body))
-         (if (or (pad-context-p ,w ,destination) (pad-context-p ,w ,source))
+         (if (or (overlay-context-p ,destination) (overlay-context-p ,source))
              (with-departures (,w) (,write))
              (,write))))))
 
@@ -374,9 +375,9 @@ elsewhere: the one it occupies in a fresh plan, or NIL (PLACEMENT-TILE-BOX)."
 
 (defun detach-held (wm windows destination source)
   "Detach WINDOWS, all of which DESTINATION holds, from SOURCE in one pass, and
-open each in DESTINATION (RESTORE-ITEM, DEC-399). Runs in WITH-PAD-DEPARTURES
+open each in DESTINATION (RESTORE-ITEM, DEC-399). Runs in WITH-OVERLAY-DEPARTURES
 itself, so a caller adds none. Answers :DETACHED."
-  (with-pad-departures (wm destination source)
+  (with-overlay-departures (wm destination source)
     (detach-from-context wm windows source)
     (dolist (window windows)
       (restore-item (context-cell destination) window wm))
@@ -413,7 +414,7 @@ stores it."
                     ;; soon as its cell holds it
                     (ordered (departure-order wm seat source-cell
                                               (item-windows (child-item arriving)))))
-               (with-pad-departures (wm destination source)
+               (with-overlay-departures (wm destination source)
                  (let ((arrived (child-item
                                  (first (last (add-floating destination-cell arriving))))))
                    (remember-windows seat destination-cell ordered)
@@ -445,10 +446,10 @@ DESTINATION;
 (DEC-255); :UNCHANGED when SOURCE and DESTINATION are one context, which a
 command acting on a pin meets (DEC-266); and NIL when a refusal changed
 nothing (DEC-269). Every outcome is true and only a refusal answers NIL, so a
-caller asking whether the window arrived tests for :MOVED, never for truth. A
-pad at either end makes the move a pad operation: the departures settle
-every seat when it did :MOVED or :DETACHED, while :UNCHANGED and a refusal
-settle nothing (DEC-284)."
+caller asking whether the window arrived tests for :MOVED, never for truth. With an
+overlay at either end, the pins or a pad, the departures settle every seat when it did
+:MOVED or :DETACHED, so a gesture that previews WINDOW in SOURCE ends; :UNCHANGED and
+a refusal settle nothing (DEC-284, DEC-363)."
   (check-context-member wm destination)
   (check-context-member wm source)
   (let* ((source-cell (context-cell source))
@@ -476,7 +477,7 @@ settle nothing (DEC-284)."
              (if (and to-overlay (null box))
                  (refuse "orrery: window ~A could not be floated; nothing moved."
                          (window-id window))
-                 (with-pad-departures (wm destination source)
+                 (with-overlay-departures (wm destination source)
                    (cond (to-overlay
                           (add-floating destination-cell
                                         (child-with (fresh-child arriving) :box box))
