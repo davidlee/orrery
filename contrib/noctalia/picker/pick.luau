@@ -54,6 +54,7 @@ local LIST_MAX_PX = 1240 -- what fits in the manifest's max_height, less the hea
 -- A kind with a preview shows the selected item's image beside the list, in
 -- the wide panel (pick-preview). The list keeps the narrow panel's width.
 local LIST_PX = 736
+-- Command previews share this fixed viewport across images, text and refreshes.
 local PREVIEW_MIN_PX = 600
 local SETTLE_S = "0.12" -- the selection must rest this long before a capture
 
@@ -761,7 +762,7 @@ local function previewTarget()
 end
 
 -- The list, beside the selected item's preview when previewing.
-local function body(list)
+local function body(list, height)
   if not previewing() then
     return list
   end
@@ -771,14 +772,13 @@ local function body(list)
     setPreview(nil)
     requestPreview(target)
   end
-  local height = math.max(listPx or 0, PREVIEW_MIN_PX)
   local image = previewValue and previewValue.image
-  local text = previewValue and previewValue.text
+  local text = not image and previewValue and previewValue.text or nil
   local content
   if image then
     content = ui.image({ path = image, width = 800, height = height, fit = "contain" })
   elseif text then
-    content = ui.scroll({ key = "preview-" .. (target or ""), height = height, width = 800,
+    content = ui.scroll({ key = "preview-" .. (target or ""), flexGrow = 1, width = 800,
       padding = 12, stickToBottom = true, scrollToBottomRev = 1, align = "stretch", justify = "start" }, {
       ui.label({ text = text, fontFamily = "monospace", fontSize = 13,
         width = 776, maxWidth = 776, textAlign = "start" }),
@@ -786,10 +786,11 @@ local function body(list)
   else
     content = ui.label({ text = target and (previewBusy and "…" or "No preview") or "", color = "on_surface_variant" })
   end
-  return ui.row({ gap = 12, flexGrow = 1, align = "stretch" }, {
+  return ui.row({ gap = 12, height = flow and height, flexGrow = 1, align = "stretch" }, {
     ui.column({ width = LIST_PX, align = "stretch" }, { list }),
-    ui.column({ flexGrow = 1, align = text and not image and "stretch" or "center",
-      justify = text and not image and "start" or "center", radius = 8, fill = "surface_container" }, { content }),
+    ui.column({ flexGrow = 1, height = flow and height, align = text and "stretch" or "center",
+      justify = text and "start" or "center", clip = text ~= nil,
+      radius = 8, fill = "surface_container" }, { content }),
   })
 end
 
@@ -823,6 +824,10 @@ render = function()
   local rows = {}
   for index = 1, limit do
     table.insert(rows, rowView(shown[index], index))
+  end
+  local height = listPx
+  if previewing() then
+    height = flow and PREVIEW_MIN_PX or math.max(listPx or 0, PREVIEW_MIN_PX)
   end
   panel.render(ui.column({ padding = 12, gap = 8, flexGrow = 1, align = "stretch" }, {
     ui.row({ gap = 8, align = "center" }, {
@@ -872,9 +877,9 @@ render = function()
       end,
     }),
     -- A column holds the list's height: noctalia sizes a scroll by its rows alone.
-    body(ui.column({ height = previewing() and math.max(listPx or 0, PREVIEW_MIN_PX) or listPx, flexGrow = 1, align = "stretch" }, {
+    body(ui.column({ height = height, flexGrow = 1, align = "stretch" }, {
       ui.scroll({ key = "rows", flexGrow = 1, gap = ROW_GAP_PX, align = "stretch", revealKey = rowKey(selected) }, rows),
-    })),
+    }), height),
     ui.label({
       text = renaming and "Enter rename · Esc close" or (flow and view.hint) or (kind() and kind().hint) or "",
       fontSize = 11,
