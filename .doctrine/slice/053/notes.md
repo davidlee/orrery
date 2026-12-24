@@ -223,6 +223,16 @@ git -C ~ revert --no-edit 040d820a     # the config as at a8029759; revert later
 
 `projects.local.lisp` is where the old core reads it. `~/.config/projects/projects.lisp` can stay: the old core does not read it. After PHASE-11 has retired the branch, revert its config commits too.
 
+### PHASE-11, done 2026-12-24 (config e0c79d47 in the `$HOME` repository)
+
+- **Entry (EN-1).** The user promoted 5658ef59, the merge of this slice with the default checkout's line, and restarted. gate, integration (232 tests, 18.7 s of 25), perturb and check-config had passed on that commit. `orrery-project-files` is not installed on the host: the config names the script of the checkout the core runs from, as PHASE-10 decided.
+- **Status and associations (EX-1).** In the live session `project-registry-status` is `ready` with the expected path, 21 active, generation 2, so a reload has worked there. All three saved associations resolve by their old IDs.
+- **Confirmation (VH-1).** The user first reported `Super+a p`: it works, but the UX is bad. Asked whether `s`, `f`, `t`, `e`, `r` and `z` in the project mode and the two desktop pickers work, the user answered "yeap".
+- **Retirement (EX-2).** 11 files, 21 lines added, 550 removed. Gone from the active config: the registry, its test and example, the generic commands, the duplicated mode, `bin/project-files`, and the branch by core. The private declarations of the prototype, which git does not track, were moved to `~/.local/share/orrery/retired-prototype-2026-12-24/` (hash compared). check-config is clean, and with the installed declarations finds 22 of 22 IDs.
+- **`Super+a p`.** The config now binds it to `pick-project-place`, one list in place of two pickers: a prototype, IMP-239 (config 485f6471). The live session had not yet loaded it when this was written, so the user has not tried it. The shipped `visit-project` is unchanged.
+- **Follow-ups (EX-3).** zmux IMP-020 and IDE-041 hold theirs already. The internal names the personal integrations reach are listed on IMP-211 (zmx) and IMP-235 (Emacs).
+- **Rollback now** needs the config too: `git -C ~ revert --no-edit e0c79d47`, put `projects.local.lisp` back from the folder above, then `just promote 277bc816` and restart. Not rehearsed. This replaces PHASE-10's rollback.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -298,3 +308,5 @@ git -C ~ revert --no-edit 040d820a     # the config as at a8029759; revert later
 - PHASE-10: `check-config` redirects only the XDG directories, so a config that sets an absolute export path would write there (deferred to audit).
 - PHASE-10: a permission check denied a worker's own extra comparison of launched command lines (its cleanup used `rm -rf` on a temporary directory). No criterion asks for it; the step was dropped (escalated in the hand-back).
 - PHASE-10: friction text for the seat: "`link-to` is defined in both t/saver.lisp and t/headless.lisp, and one replaces the other (STD-003)" and "check-config reports only WARNING lines, so a config file's undefined-function STYLE-WARNINGs go unseen" (deferred).
+- PHASE-11: the seat did this phase itself: it is small, and all of it is in the personal config (decided, seat).
+- PHASE-11: the unit suite takes about 14 s against its 5 s budget; it took 10.7 s before the slice (for audit).
