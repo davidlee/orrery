@@ -30,7 +30,7 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Names added to the design's API:** `native-pathname (text &key directory)`, which every probe and file operation uses; `declaration-error` with readers `-record`, `-field`, `-problem`, `-other-record`.
 - **Library internals:** `build-snapshot (thunk generation)` is the one builder, `publish-snapshot (snapshot registry)` the one way to install.
 - **Trap.** `doctrine slice phase --status completed` and `record-delta` write `boundaries.toml` in the default checkout unless this workspace has its own under `.doctrine/state/slice/053/`. It now has one. Completing PHASE-01 left one row in the default checkout's copy; this workspace's row is the right one.
-- The unit suite reports about 10.8 s against its 5 s budget; whether that predates the slice was not measured.
+- The unit suite reports about 10.8 s against its 5 s budget. That predates the slice: the baseline gate at 84884111 reported 10.7 s.
 
 ### PHASE-02, done 2026-12-24 (4866e25d)
 
@@ -45,6 +45,11 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Test support** is in `projects/t/fixtures.lisp`: `with-site`, `declare-projects`, `reload-site`, `changes-nothing`, `signalled`. FiveAM's `signals` hides an outer `handler-bind`; put it inside.
 - **Evidence gap.** No test shows that an export checks the generation captured before staging rather than after, or that no lock is held during staging: both would need a hook between staging and the mutex. The code shows both.
 
+### Seat rulings for PHASE-03, 2026-12-24
+
+- An output path that is the declaration file is refused, by the library's existing check for coincident output paths. It would overwrite the user's only copy of their declarations. PHASE-03's first commit, with a test.
+- A leftover `.projects-XXXXXXXX` file after a killed thread is accepted unless the design says otherwise: it is hidden, small and harmless. No sweeping mechanism.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -56,3 +61,4 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-02: text that UTF-8 cannot hold (a surrogate) is refused in descriptions and paths, so that every declared project can be exported (decided).
 - PHASE-02: VT-1's keyword `prepare-project-reload` became `prepare-site`, the fixture through which that file calls it (decided).
 - PHASE-02: `src/session/restart-state.lisp` gained a comment naming `projects/staging.lisp`, the second write-then-rename; it is outside the design's targets, so conformance lists it as undeclared (deferred to audit).
+- PHASE-03 (seat): an output path equal to the declaration file is refused; leftover staging files after a killed thread are accepted (decided).
