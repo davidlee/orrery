@@ -18,5 +18,4 @@ Orrery b3c01c2d and home c4052bdf. The installed CLI uses history-search
 and history-select with --new-window. Luau suite and panel compile passed.
 The helper returned an empty list for a live leading-hyphen probe. Mocked
 snapshots covered missing, unique and ambiguous owners for both commands.
-Pending live check after reload: Super+k, older query, Enter for an existing
-tab, Shift+Enter for a new window, confirm Firefox focus in each case.
+The user confirmed the picker works live. Individual gestures were not reported separately.
