@@ -7,7 +7,7 @@ title = "A departure falls back per seat against what is drawn, and only then to
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-19"
+updated = "2026-12-24"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

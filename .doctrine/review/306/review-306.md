@@ -105,3 +105,30 @@ A revision row cannot target a decision; earlier reconciles appended dated notes
 - **DEC-250 (F-8)**: `strip-focus-window` is retired; a direction and a press share
   `subject-window`, by the pressing seat's history (DEC-474).
 - **DEC-284 (F-8)**: the two rules also run on a move into or out of the pins (DEC-363).
+
+## Reconciliation Outcome
+
+Reconciled 2026-12-24. The user agreed to the drafts ("y").
+
+### Direct edits applied
+
+- Selectors (F-4): `docs/contexts.md`, `docs/keys.md` and `docs/pointer.md` added as
+  design-target, mirrored in `design.md` section 7.
+- `design.md` section 6 (F-5 a, b): what ends a pending gesture; `unpin` from hidden pins.
+- `design.md` section 5 (F-5 c): the `recent-window` example removed.
+
+### REVs completed
+
+- REV-059 (`reconcile-sl-054`): done. SPEC-006 and REQ-066 (F-6); SPEC-003 and REQ-050
+  (F-7). Rationale in `revision-059.md`. The SPEC-003 file list also gained
+  `tier-visibility.lisp`, which the brief did not name.
+
+### Records (not by REV)
+
+- DEC-008, DEC-250, DEC-263, DEC-284 (F-8): dated notes appended.
+
+### No writes needed
+
+- F-1, F-2, F-3 and F-9 were fixed during the audit.
+
+Reconcile pass complete. Handoff to /close.

@@ -17,3 +17,7 @@ Amended 2026-12-15 (SL-030 reconcile, user ruling): unpinning a window the base 
 
 
 Amended 2026-12-19 (SL-041 reconcile, user agreed; DEC-361): departures apply to any pending gesture, a window switch or a reach step (DEC-284 gives the preview rule).
+
+
+
+Amended 2026-12-24 (SL-054 reconcile, RV-306 F-8; user agreed; DEC-472): "or clears focus" gains a step before it. A seat that remembers nothing drawn in the base takes the window the base shows, recorded last in its history; focus is cleared only when the base shows no open window.

@@ -208,7 +208,7 @@ because river matches modifiers exactly.
 A mode may serve a **gesture**, kept in the seat's `gesture` slot: a pending
 window switch, a pending reach step, or `:selecting` while a run of siblings is
 selected. `seat-pending` answers the pending switch or step; `seat-switch`
-answers only a switch (DEC-385). Two
+answers only a switch (DEC-385). Three
 functions end things, and they differ:
 
 - `leave-mode` is the way out of every mode. It returns the seat to root and
@@ -217,6 +217,10 @@ functions end things, and they differ:
 - `end-gesture` is for a user action that replaces the gesture, such as a
   click. It leaves the mode only when the mode serves a gesture, without
   committing. A mode with no gesture stays up (DEC-132 and its note).
+- `discard-pending` leaves the mode, without committing, only when it serves a
+  pending switch or step. Selection-mode stays up. The focus commands call it
+  before they read the focused window, so they measure from the committed focus
+  and not from the preview (DEC-463).
 
 `enter-mode` signals an error, and changes nothing, when its argument names
 no keymap, and does nothing for a removed seat. When the new mode exits on a modifier known to be up already, it
@@ -235,7 +239,8 @@ focus history, selection, the focus river was last sent, and who river has
 given its keyboard. Only the WM thread changes it. River's handlers post their
 changes to the mailbox, with two exceptions that write at once: `removed`
 marks the seat removed, and the three layer-focus events write the slots named
-in § Which window has the keyboard. `focus_none` also clears `sent-focus`.
+in § Which window has the keyboard. `focus_none` also forgets `sent-focus`
+(§ Asking for focus and sending it).
 
 When river removes a seat, `mark-seat-removed` clears its keymap, gesture
 and drag. The next sequence destroys its bindings, then its per-seat
@@ -271,7 +276,9 @@ The writers are few:
 - `(setf seat-focus)` raises an occurrence and records its cell as the
   active one.
 - `remember-window` adds an occurrence at the back and leaves the focus
-  alone.
+  alone. `remember-fallbacks` uses it in every manage sequence, before
+  `arrange`: a live seat with no keyboard focus remembers the window that the
+  presented cell shows (DEC-472; SPEC-003 § Focus across tiers).
 - `forget-occurrences` drops occurrences from every seat, and from pending
   switches. A pending step needs no drop: it derives its candidate on every
   read (§ Reach). The seat then falls back to what it remembers next.
@@ -299,9 +306,17 @@ filters drop it (REV-043, SL-036; SPEC-003 owns the rest).
 Presses on bars are read for the primary seat only.
 
 `send-focus` runs after every other focus write in a manage sequence. For
-each seat, it compares `keyboard-focus` with `sent-focus`, and sends
-`focus_window` or `clear_focus` only when they differ (REQ-066). Two cases
-follow from this:
+each seat, it compares `keyboard-focus` with `sent-focus` (REQ-066):
+
+| `sent-focus` | Means | `send-focus` sends |
+|---|---|---|
+| a window, or NIL | what river was last asked for | `focus_window` or `clear_focus`, when the focus differs |
+| `:forgotten` | send again (`forget-sent-focus`) | `focus_window` for a window. For none, `clear_focus` only when a window has the keyboard or river holds a request for one |
+| `:restored` | a new process: river's state is unknown | always, even for none (SPEC-004) |
+
+A forgotten focus with nothing to clear becomes NIL and nothing is sent. A
+`clear_focus` there would take the keyboard from a launcher that has it (DEC-478).
+Two cases follow from the comparison:
 
 - A passive change, such as the fallback after a close, sends a request only
   if the focus is now another window or none.
@@ -311,15 +326,15 @@ follow from this:
   surface has the keyboard.
 
 `send-focus` writes `sent-focus` after the request, so a failed send is
-tried again. `focus_window` can safely be sent twice. A restore sets the slot
-to `:restored`, which matches neither a window nor none, so the next `send-focus` states every
-seat's focus, even none (SPEC-004).
+tried again. `focus_window` can safely be sent twice.
 
 ### Which window has the keyboard
 
 `keyboard-focus` is what orrery wants. The event stream's `focus` reports what
-river did with it (DEC-300, DEC-305), from three more slots. They decide
-nothing about what `send-focus` sends.
+river did with it (DEC-300, DEC-305), from three more slots. `send-focus` reads two
+of them, `keyboard-window` and `requested-focus`, for one question: whether a
+forgotten focus leaves anything to clear (DEC-478). `layer-focus` decides nothing
+about what it sends.
 
 | Slot | Holds | Written by |
 |---|---|---|
@@ -360,7 +375,10 @@ Super.
   mid-switch keeps it a candidate (DEC-363). The snapshot
   fixes only the order of candidates.
 - **Step.** `switch-next` moves to an older window and `switch-previous` to
-  a newer one, wrapping.
+  a newer one, wrapping. A step passes over a window that has closed or that no
+  shown cell holds, for one circuit at most; with no other candidate it stays where
+  it is. The snapshot keeps those windows, so a layer shown again mid-switch is
+  offered again (DEC-479).
 - **Commit.** Releasing Super restores the candidate when it is minimised,
   with the containers above it, then stores the history with the candidate
   raised and makes the cell that shows it the seat's active cell. The focus is then
@@ -447,16 +465,21 @@ the first column's left edge starts a drag that moves nothing.
   key or a control call is refused (DEC-126).
 - The session is unlocked, the seat's slot is empty, and no seat has a drag
   running.
-- The pointer is over a window. `drag-start-site` looks through the tiers
+- The pointer is over a window, or over a folded container's strip in a float
+  (`press-site`). `drag-start-site` looks through the tiers
   from the top down. It reads their frame plans, so a press during a slide hits
   the tile drawn under the pointer, and it passes over a closed window to the
   open one beneath (DEC-332). It finds nothing when the display is not as the last
   render drew it, when a plan it looks through is stale, when a shown cell
-  has a fullscreen window, or when the cell it hits is zoomed. A drag acts
+  has a fullscreen window, or when an open window zooms the cell it hits. A drag acts
   only on what the user can see (DEC-128, DEC-133).
 - A tile's strip is at rest. A press on a tile of a sliding strip focuses the
   tile and starts no drag. A float's drag starts and runs while the strip beneath
   it slides (DEC-339).
+
+On a strip in a float the drag acts on the float, never on the tile beneath. A swap
+press takes hold of the whole float. A resize moves the sides of the float's own box,
+picked over its outline, and does nothing when the float is minimised (DEC-470).
 
 A press that finds a window focuses it as a click does, even when there is
 nothing to drag. The drag then takes a fresh plan, since that focus may have
@@ -590,13 +613,14 @@ differ, this spec follows the note and the code.
 
 - Keys and keymaps: DEC-003, DEC-004, DEC-006, DEC-012, DEC-013, DEC-113.
 - Bindings: DEC-007, DEC-009, DEC-010, DEC-052, DEC-114.
-- Modes: DEC-053 to DEC-057, DEC-061, DEC-062.
-- Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
-- The switcher: DEC-058, DEC-155, DEC-264.
+- Modes: DEC-053 to DEC-057, DEC-061, DEC-062, DEC-463.
+- Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132, DEC-472,
+  DEC-478.
+- The switcher: DEC-058, DEC-155, DEC-264, DEC-479.
 - Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
   DEC-133, DEC-134, DEC-321, DEC-323, DEC-332, DEC-333, DEC-339, DEC-344,
   DEC-371, DEC-372, DEC-374 to DEC-379, DEC-381, DEC-384, DEC-387, DEC-389,
-  DEC-390.
+  DEC-390, DEC-470.
 
 Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
 depend on the display. Pointer drags belong here. The selection belongs to
@@ -629,10 +653,6 @@ SPEC-002.
 
 ## Open questions
 
-- **Focus commands during a switch (IMP-090).** A click,
-  `focus-window` and the sibling focus commands discard a pending switch. The
-  directional, next, previous, last and other-layer commands, when called
-  through the control socket, do so only when they cross cells.
 - **Keys that pass through a mode (IMP-044).** Modes repeat the root keys
   they want to keep.
 - **Key repeat (IMP-072).** Opting in would amend DEC-010.

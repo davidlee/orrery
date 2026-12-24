@@ -82,6 +82,18 @@ intent = "design-target"
 selector = "src/packages.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "docs/contexts.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/keys.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/pointer.md"
+intent = "design-target"
+
 [[relation]]
 label = "references"
 role = "originates_from"

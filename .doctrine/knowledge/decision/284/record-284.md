@@ -12,3 +12,7 @@ Note 2026-12-16 (SL-035 reconcile, RV-222 F-1): the two rules now run on every v
 
 
 Amended 2026-12-19 (SL-041 reconcile, user agreed; DEC-361, DEC-363): the preview rule discards any pending gesture, a switch or a reach step, whose candidate occurrence or its resolved cell changed or went. A step resolves only while its cell is shown and owns the window, so hiding that cell ends a previewing step. A step that does not resolve previews nothing, is not captured, and stays pending across the write; a switch is captured even unresolved, so a write ends it, as before.
+
+
+
+Amended 2026-12-24 (SL-054 reconcile, RV-306 F-8; user agreed; DEC-363): the two rules also run on a move into or out of the pins, not on pad operations and visibility writes alone (`with-overlay-departures`).

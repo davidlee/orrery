@@ -314,8 +314,7 @@ that strip does enter the higher layer.
 `src/model/selection.lisp`, becomes
 `(subject-window sibling owned windows)`. The unit suite passes with both changed
 (probed). `subject-window` stays in `src/model/neighbour.lisp`. That file loads after
-`selection.lisp`, which already calls forward in this way (`recent-window`, in
-`plan.lisp`).
+`selection.lisp`, so the call is a forward one.
 
 `group` also calls `neighbour-on`. It uses the strip's container, not the window
 chosen in it, so its result does not change.
@@ -324,7 +323,9 @@ chosen in it, so its result does not change.
 ## The pending gesture
 
 One rule covers the three defects: **a pending gesture lasts while its preview
-stays where it was, and anything else the user asks for ends it uncommitted.**
+stays where it was; a focus command, a click, a context switch or cancel ends it
+uncommitted.** A command that moves no focus, such as `toggle-maximized`, acts on the
+preview and leaves the gesture pending.
 
 ```mermaid
 stateDiagram-v2
@@ -409,6 +410,8 @@ every seat, so a second seat's preview of the moved window ends too.
 **Boundaries.**
 
 - A gesture previewing some other window is kept.
+- `unpin` from hidden pins keeps a gesture that previews the same window's tile: the
+  preview stays where it was.
 - A move between two ordinary contexts is unchanged: the window leaves the
   display, and the switch drops it and goes on.
 - A reach step ends too when a move into the pins covers its window, as it does
@@ -441,6 +444,7 @@ every seat, so a second seat's preview of the moved window ends too.
 | `src/model/tree.lisp`, `src/model/selection.lisp` | `strip-focus-window` goes; `sibling-step` asks `subject-window` |
 | `src/commands/commands.lisp` | `focusing-seat` and its callers; `neighbour-on` |
 | `src/packages.lisp` | exports to match |
+| `docs/contexts.md`, `docs/keys.md`, `docs/pointer.md` | the fallback, the focus commands during a switch, and presses on a strip in a float |
 
 ### Existing tests that change
 

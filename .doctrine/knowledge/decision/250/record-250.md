@@ -47,3 +47,7 @@ Amended 2026-12-24 (SL-054 design, user agreed; DEC-474): one exception. When a 
 layer, a pad or the pins, covers every open window under the strip, a press takes the
 keyboard there and a direction does not. Directional focus stays within its layer
 (DEC-264).
+
+
+
+Note 2026-12-24 (SL-054 reconcile, RV-306 F-8; user agreed): `strip-focus-window` is retired. A direction and a press now share `subject-window` (`src/model/neighbour.lisp`), by the history of the seat that acts (DEC-474).

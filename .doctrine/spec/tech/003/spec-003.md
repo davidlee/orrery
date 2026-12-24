@@ -501,7 +501,11 @@ subject. This section states the rules that depend on the display.
   1. the next window it remembers drawn in its active tier;
   2. else its pointer returns to the base, and it takes the first window
      it remembers drawn there;
-  3. else focus is cleared.
+  3. else it takes the window the presented cell shows (`cell-window`): an open
+     tile first, else the topmost open float as drawn. `remember-fallbacks` adds
+     it last in the seat's history, so a window the seat used before still comes
+     first when it is shown again (DEC-472);
+  4. else, when the context shows no open window, focus is cleared.
 
   The keyboard follows a window into the base when the base presents it,
   and never into another overlay. The drawn guarantee holds for the
@@ -512,8 +516,8 @@ subject. This section states the rules that depend on the display.
   against the resulting stack (DEC-284). The macro `with-departures`
   wraps the state change of each setter, and `pad-arrival`. It is
   `capture-departures` before the change and `settle-departures` after.
-  A move with a pad at either end is wrapped too, by `with-pad-departures`
-  (`src/wm/membership.lisp`), around its writes only, so a refusal or `:unchanged`
+  A move with an overlay, the pins or a pad, at either end is wrapped too, by
+  `with-overlay-departures` (`src/wm/membership.lisp`), around its writes only, so a refusal or `:unchanged`
   settles nothing. `summon-pad` settles before it focuses.
   - **Pointer rule** (`departed-cell-p`). Reset the seat's active-cell
     pointer when its cell left the shown cells, or when it is an overlay
@@ -605,8 +609,9 @@ in `orrery.commands` (DEC-289):
     claim pending, is shown again, which relaunches it (DEC-287).
 
 A move of a window or a whole float with a pad at either end is a pad operation.
-The mover runs the departure rules itself, through `with-pad-departures`, once per
-`:moved` or `:detached` outcome.
+The mover runs the departure rules itself, through `with-overlay-departures`, once per
+`:moved` or `:detached` outcome. A move into or out of the pins runs them the same
+way.
 
 ## Window claims
 
@@ -652,11 +657,12 @@ oldest first, at most one per key.
 
 ## Source boundaries and verification
 
-Five files hold this spec's L2 core (`orrery.wm`), each using only those
+Seven files hold this spec's L2 core (`orrery.wm`), each using only those
 before it: `src/wm/context.lisp` (the context entity and the sequence),
 `src/wm/embeds.lisp` (what an embed resolves to), `src/wm/tiers.lisp` (the
-display's readers), `src/wm/pads.lisp` (the tier and pad primitives and the
-departure rules) and `src/wm/membership.lisp` (minimising, joining, leaving
+display's readers), `src/wm/departures.lisp` (the departure rules),
+`src/wm/pads.lisp` (the pad primitives), `src/wm/tier-visibility.lisp` (showing
+and hiding tiers) and `src/wm/membership.lisp` (minimising, joining, leaving
 and moving). The cross-tier focus readers (`active-cell`,
 `keyboard-focus`, `seat-focus-history`, `take-focus`) are in
 `src/wm/seat.lisp`, which this spec cites. The pure display functions live in `src/model/display.lisp` (L1):
@@ -708,7 +714,7 @@ listed with their subject.
 - Hidden tiers: DEC-315, DEC-317, DEC-320, DEC-322.
 - Minimising and suppression: DEC-326, DEC-328, DEC-331, DEC-336.
 - Focus across tiers: DEC-095, DEC-179, DEC-253, DEC-261, DEC-263 to
-  DEC-265, DEC-283, DEC-284, DEC-398.
+  DEC-265, DEC-283, DEC-284, DEC-363, DEC-398, DEC-472.
 - Pads and claims: DEC-278, DEC-279, DEC-282, DEC-287 to DEC-289 (DEC-286
   is superseded by DEC-289).
 - Across a restart: DEC-285, DEC-290, DEC-295, DEC-296 (SPEC-004).
@@ -729,7 +735,7 @@ listed with their subject.
   the floating list directly. No `window-arrived`, hint or seat runs. That
   is the point of a claim, but any new placement rule (DEC-190) must
   decide whether claims follow it.
-- **The departure rule spans four files.** `departed-cell-p` (`pads.lisp`) reads
+- **The departure rule spans four files.** `departed-cell-p` (`departures.lisp`) reads
   the seat's stored history (`seat.lisp`), `owned-windows` and
   `shown-cells` (`tiers.lisp`). `settle-departures` ends gestures
   through `leave-mode` (`mode.lisp`).

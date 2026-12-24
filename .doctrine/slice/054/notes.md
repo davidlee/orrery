@@ -275,7 +275,7 @@ Commit 670f2ebe. Boundary e1753575..670f2ebe.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · audit done, in the default checkout · dcbcde1b
+fresh-as-of: 2026-12-24 · reconciled, closing · dcbcde1b
 
 ### Produced
 - `design.md`; design-target selectors
@@ -300,7 +300,8 @@ fresh-as-of: 2026-12-24 · audit done, in the default checkout · dcbcde1b
   `fix-rv305.lisp` then `fix-rv305-f3b.lisp`, loaded after `draft-all.lisp`. The unit suite over both: 12 failures,
   all listed in design section 7
 
-- opened: RV-306 — audit; its Reconciliation Brief is reconcile's input
+- opened: RV-306 — audit, concluded and reconciled
+- REV-059 — SPEC-003, SPEC-006, REQ-050, REQ-066
 - minted in the run: ISS-077, CHR-055, CHR-056, CHR-057
 
 ### Further review pass
@@ -318,5 +319,4 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 
 ### Open
 - ISS-055's reproduction errored when rerun; its result is the third agent's
-- SPEC-003, SPEC-006, REQ-050, REQ-066, DEC-008, DEC-250, DEC-263, DEC-284 — for reconcile, as RV-306
-  lists. DEC-129 was checked and needs nothing
+- a gate run on a warm cache can hide a warning — ISS-040

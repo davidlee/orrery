@@ -11,11 +11,13 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "send-focus runs after every other focus write in a manage sequence. It sends river a seat's keyboard focus when that differs from what was last sent: focus_window for a window, clear_focus for none. A focus the user asked for (a click, a focus command, a switch that commits) forgets what was last sent, so it is sent even when unchanged and takes the keyboard back from a layer surface. River's report that no layer surface has the keyboard, and a restore, do the same. Any other focus that has not changed sends nothing (DEC-008, DEC-115, DEC-129)."
+description = "send-focus runs after every other focus write in a manage sequence. It sends river a seat's keyboard focus when that differs from what was last sent: focus_window for a window, clear_focus for none. A focus the user asked for (a click, a focus command, a switch that commits) forgets what was last sent, so a window is sent even when unchanged and takes the keyboard back from a layer surface. River's report that no layer surface has the keyboard, and an unlock, forget it too. When it is forgotten and the seat wants no window, clear_focus is sent only if a window has the keyboard or river holds a request that gives it to one. A restore sends every seat's focus, even none. Any other focus that has not changed sends nothing (DEC-008, DEC-115, DEC-129, DEC-478)."
 tags = []
 acceptance_criteria = [
   "Clicking the window that already has orrery's focus sends focus_window.",
   "A manage sequence that leaves a seat's focus unchanged, with no request from the user, no focus_none and no restore, sends that seat no focus request.",
   "A seat that loses its last focusable window is sent clear_focus once.",
   "The window is recorded as sent only after the request succeeds.",
+  "A click on the focused window and a switch to an empty context in one manage sequence send clear_focus.",
+  "An unlock over an empty context, with no window holding or about to get the keyboard, sends nothing, so a launcher keeps the keyboard.",
 ]
