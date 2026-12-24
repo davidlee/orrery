@@ -311,6 +311,28 @@ Also caught (the worker's run): the activation not recorded (test 1);
 - PHASE-09/EX-1: the full account of spawn's keywords is in docs/layout.md, under "Where new windows go"; README and docs/control-socket.md link to it. `bin/orrery` has no per-argument help to change. (decided)
 - PHASE-09/EX-2: the whole `just perturb` green (`all: pass`), gate 31150 checks and 0 lint warnings, integration 220 tests, 1637 checks, 16.2 s of 25 s. (decided)
 
+## PHASE-10 handoff (2026-12-24)
+
+- Promoted, flake updated (orrery at `feebe75b`) and logged back in by the user.
+- Live probe (EN-2): `focus-window 'sl052probe=no-such-window'` refused with
+  "no window has"; `windows-with-attribute` fbound in the live image; the live
+  river binary carries `river_activation_manager_v1`.
+- Config migrated (EX-1): `go-to-zmx-session` tags and finds by attribute `zmx`;
+  `Super+e d/f/g` tag and find by attribute `emacs` (role, then project id).
+  Copied to the live config, uncommitted there and not loaded into the session.
+  `check-config` clean, run in a bwrap sandbox.
+- Finding: Emacs sends the token only when it raises a *visible* frame
+  (`pgtk_raise_frame`), and `emacsclient --eval` does not raise. The bindings
+  wait for the frame to show, then raise it. Without the wait the first tagged
+  frame arrived untagged (2 of 2 traced runs); with it, all tagged (5 of 5).
+- Sandbox evidence for ASM-007, with real `emacsclient -nc` on a headless river:
+  tagged by token alone. VH-1 on the live session is still the witness.
+- INCIDENT: an earlier rehearsal ran on the host with DBUS_SESSION_BUS_ADDRESS
+  unset. D-Bus autolaunched a second xdg-document-portal, which mounted the
+  user's real shared documents inside the rehearsal's temp directory; the
+  cleanup's `rm -rf` deleted the originals (about 13 files). The user has
+  recovered most. Rehearsals since run in bwrap with an empty home.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-24 · PHASE-01..PHASE-09 complete at ea5545d2; PHASE-10 waits for the user's promote and restart
