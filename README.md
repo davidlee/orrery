@@ -26,14 +26,11 @@ See [the noctalia plugins](contrib/noctalia/README.md).
 
 ## Status
 
-The basics are quite solid, and it's designed for flexibility, extensibility and live prototyping - it's well modelled, with a lot of room to grow.
-
-Currently my daily driver, with a long list of planned improvements. YMMV.
+Solid enough for daily use (once set up), and extensive live prototyping without session loss.
 
 Currently supported:
 
 - interactive REPL
-- cli & JSON IPC
 - style & keybinding config; dynamic extension
 - i3 / sway style tiling
 - toggle windows between float / tile
@@ -62,31 +59,39 @@ Currently supported:
 - MRU fast application / context switching
 - 'raise or run'
 - session restore
+- project-aware contexts
 
 integrations:
 
-- set & retrieve metadata for integration
 - orrery cli (all commands, layout introspection; JSON support)
-- event stream API for consumers (orrery subscribe)
-- bar support (noctalia tested; others might work)
+- streaming event API for consumers (orrery subscribe)
+- set & retrieve arbitrary metadata on windows / contexts for integrations
+- command palette includes user-defined functions
+- 'claims' identify launched windows for targeting
+- BYO:
+  - launcher (vicinae, etc)
+  - bar (noctalia, waybar, ...)
 - noctalia for:
   - notifications
   - themes
   - wallpaper
   - idle lock / greeter
   - media keys / OSD
-- external launchers (vicinae)
-- noctalia pickers with visual preview:
-  - switch context
-  - attach window
-  - jump / current context tree view
+- custom noctalia pickers
+  - noctalia pickers with visual preview:
+    - switch context
+    - attach window
+    - jump / current context tree view
+  - keybindings / keymode help
+  - command palette
   - rename context
+  - fuzzy-find-in-project
 - screensharing, etc works for me (tm)
 - emacs (via SLYNK/SLIME)
 
 ## Try it
 
-You need Nix with flakes. The dev shell (`nix develop`, or direnv) brings
+Let's assume you're using Nix with flakes. The dev shell (`nix develop`, or direnv) brings
 SBCL, the Lisp libraries, river and foot.
 
 The safe way to look around is a nested river: a compositor in a window on
