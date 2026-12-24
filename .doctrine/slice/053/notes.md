@@ -19,6 +19,8 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Baseline at 84884111.** gate, integration (220 tests, 1637 checks) and check-config pass. perturb was not run.
 - **New doctrine ids** are minted from this tree only and can collide with other workspaces. Highest ids on any head at the start: ISS-076, IMP-236, CHR-054, RSK-016, IDE-041. Before minting, compare every head; otherwise leave the item in the Autonomy log for the seat.
 - **Never** reload or restart the live session, or run a nested session on the user's desktop.
+- **Personal config is in git (user ruling, 2026-12-24).** `~/.config/orrery` is tracked by the repository at `$HOME` (a sparse checkout), so PHASE-10 needs no separate backup: this waives the backup in PHASE-10/EN-2, and git history is the rollback copy. Before the first edit, check that every file to be changed is tracked and clean, and record the commit to roll back to. Commit there with git, by explicit path only (`git commit <paths>`); never `git add .`, never push.
+- **Exception: `projects.local.lisp`** (the private declarations) is not tracked, so git cannot restore it. PHASE-10 only copies from it and never edits, moves or deletes it. Do not commit it, or its copy at the new path, to any repository without the user's word.
 - **PHASE-11 is outside this run**: it needs the user's promotion and restart.
 
 ## Autonomy log
