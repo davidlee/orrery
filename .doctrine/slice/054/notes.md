@@ -58,7 +58,8 @@ Probes `suff*.lisp` and in-memory prototypes `fix*.lisp` are in
 
 Needs a ruling, one at a time:
 
-1. DEC-463, which window a command measures from. Preview b, committed a, tiles a b c d:
+1. **Ruled 2026-12-24: end first, measure from the committed focus (DEC-463 amended).**
+   DEC-463, which window a command measures from. Preview b, committed a, tiles a b c d:
    `focus-next` gives c from the preview, b if the switch ends first. `focus-previous`,
    `focus-last` and `focus :right` differ too. Same ruling settles a command with no target
    (today the switch stays up).
