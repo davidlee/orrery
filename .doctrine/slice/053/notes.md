@@ -172,6 +172,57 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **Test support.** `press-keys` in `t/projects.lisp`; the config home `stock`, whose init file makes a directory of the test's the whole PATH.
 - The unit suite took 14.0 s to 14.5 s, against its 5 s budget; no more than before the phase.
 
+### PHASE-10, done 2026-12-24 (d819de8c; config 040d820a in the `$HOME` repository)
+
+- **Evidence (VA-1).** On d819de8c with the installed config: `nix develop -c just gate` green, 0 lint warnings; `integration` green: 232 tests, 2006 checks, 18.8 s of 25; `perturb` passes. `check-config` exits 0 on the stable core (b2a39978, its own script) and on the candidate, both with `--projects` (state `ready`, the expected path, 22 of 22 IDs) and as promotion runs it. The missing-file control exits 1: state `no-file`, the populated scratch export unchanged. The unit suite took 13.9 s against its 5 s budget.
+- **Both cores compared.** A probe loaded the real config on each core and wrote down load order, keymaps, commands, roles and projects. On the stable core the keymaps, commands and queries equal those of the untouched config. On the candidate: the shipped `project-mode` plus the `z` row, the three roles and the file actions set, 21 active projects, no shipped function replaced by the config, no skipped event, no warning.
+- **Config (EX-1, EX-5).** `init.lisp` and `bindings.lisp` ask `shipped-project-mode-p`: PROJECT-MODE external in ORRERY. The branch was installed and passed the stable core before the facade grew.
+
+  | file | stable core | candidate |
+  |---|---|---|
+  | `integrations.lisp` (new: pickers, Emacs, zmx, moved out of `projects.lisp`) | yes | yes |
+  | `project-settings.lisp` (new: roles, file source, own file actions) | | yes |
+  | `projects.lisp`, `project-registry.lisp`, `projects.local.lisp` (prototype) | yes | |
+  | `project-mode.lisp` (new: the prototype's keys, moved out of `bindings.lisp`) | yes | |
+
+- **Declarations (EX-4).** Copied to `~/.config/projects/projects.lisp`, untracked, in no repository. All 22 IDs, roots and active flags are the old ones. One explicit name was added, where the default would have changed the name and collided with another; two names are now lower-case. No collision or invalid name otherwise. `projects.local.lisp` is untouched; until PHASE-11 a change to the declarations goes in both files.
+- **Case differences (EX-5).** One associated context differs from its project's name only by case. It was not renamed. This prints the command that renames it (read-only itself; either core):
+
+  ```sh
+  orrery --json contexts | jq -r --argjson p "$(orrery --json available-projects | jq 'map(.name|=ascii_downcase)')" \
+    '.[] | . as $c | $p[] | select(.id == $c.attributes.project and $c.name != null and .name != $c.name and .name == ($c.name|ascii_downcase)) | "orrery rename-context \(.name) @\($c.id)"'
+  ```
+- **Exports (EX-2).** The eighteen names. `open-picker` stays internal: the personal pickers need `refresh` and a preview command, which it lacks, and no document describes it. The settings and picker examples of `docs/projects.md`, `docs/keys.md` and `contrib/noctalia/README.md` were run in one image; every `orrery:` and `orrery.projects:` name in the documents is external.
+- **`check-config --projects DECLARATIONS IDS`.** IDS is a text file with an ID a line. Failures count IDs and do not print them.
+- **Live session.** It restarted at 20:05:43 on the stable core with the new config, and loaded clean. No command of this phase was running then that could reach it, so the user or another session did it (inferred). That start rewrote `~/.cache/orrery/projects.json` with the same bytes (0f1148f0).
+- **Not verified.** The command lines launched by the config before and after were not compared: the permission check denied the worker that script, and it was not tried another way. Emacs, Ghostty, Strata, `leaf` and the pickers were not launched from the new branch; it was read. PHASE-11/VH-1 covers them.
+
+#### For the user, in order
+
+1. **Before promotion, optional: install the file source.** It is in the flake only once this line is on GitHub's main. In `~/flakes/features/compositor.nix`, beside `orrery-cli`:
+
+   ```nix
+   home.packages = with inputs.orrery.packages.${pkgs.stdenv.hostPlatform.system}; [orrery-cli orrery-project-files];
+   ```
+
+   Then update the `orrery` input and rebuild. Until then the config names `bin/orrery-project-files` of the checkout the core runs from, the stable one in the session, so promotion need not wait. Once installed, the `*project-file-source*` form in `project-settings.lisp` can go.
+2. **Promote** from this workspace or wherever the line has landed: `just promote`. It needs main and stable as ancestors.
+3. **Restart orrery** (Super+Ctrl+Shift+r). Do not reload the config instead: the old definitions are in the image. The first start may fail once while the session's tools are rebuilt with `bordeaux-threads`, and then succeed.
+4. **PHASE-11 then checks:** `orrery project-registry-status` says `ready` with `~/.config/projects/projects.lisp` and 21 active; every context's `orrery project-association` has a name; Super+a s, p, f, t, e (Dired), r; the file actions, `leaf` among them; Super+e b, Super+Ctrl+Return, Super+a z. Then the prototype's files, the branch and `bin/project-files` are retired.
+
+#### Rollback, core and config together
+
+The config as it stands also runs on the old core, so going back to the core alone is enough while the branch is there. For both:
+
+```sh
+cd /home/david/dev/orrery
+just promote b2a39978                  # checks the config on the old core, moves main and stable back
+git -C ~ revert --no-edit 040d820a     # the config as at a8029759; revert later config commits first
+# then restart orrery: Super+Ctrl+Shift+r
+```
+
+`projects.local.lisp` is where the old core reads it. `~/.config/projects/projects.lisp` can stay: the old core does not read it. After PHASE-11 has retired the branch, revert its config commits too.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -238,3 +289,12 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-09: `docs/projects.md` is about 500 lines, which covers what EX-4 lists (accepted, orchestrator).
 - PHASE-09: that the first start on the new code may fail once is not in the documents: it belongs to the user's own launcher, not to `scripts/session` (decided, worker; accepted).
 - PHASE-09: `docs/control-socket.md` lists fullscreen, maximised and tier changes as unreported, though IMP-159 made them events: CHR-058, in the default checkout (deferred).
+- PHASE-10: the prototype's Emacs, picker and zmx code moved to `integrations.lisp`, loaded on both cores, rather than being copied into a new branch (decided, orchestrator).
+- PHASE-10: `*project-file-source*` names the script of the checkout the core was loaded from, not a literal stable path as EX-6 says: in the session it is the same file, and it cannot lag behind the core (decided, worker; accepted).
+- PHASE-10: `open-picker` is not exported (decided, orchestrator).
+- PHASE-10: the personal Emacs and zmx code still reaches layer packages and two `orrery.commands::` names, as before; for PHASE-11/EX-3 (deferred).
+- PHASE-10: the expected ID set is a file given to `check-config`, since the script cannot know it otherwise; the user's came from the old export (decided, orchestrator).
+- PHASE-10: a second positional argument to `check-config` is now a usage error; it was ignored (decided, worker; accepted).
+- PHASE-10: `check-config` redirects only the XDG directories, so a config that sets an absolute export path would write there (deferred to audit).
+- PHASE-10: a permission check denied a worker's own extra comparison of launched command lines (its cleanup used `rm -rf` on a temporary directory). No criterion asks for it; the step was dropped (escalated in the hand-back).
+- PHASE-10: friction text for the seat: "`link-to` is defined in both t/saver.lisp and t/headless.lisp, and one replaces the other (STD-003)" and "check-config reports only WARNING lines, so a config file's undefined-function STYLE-WARNINGs go unseen" (deferred).
