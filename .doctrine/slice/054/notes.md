@@ -275,7 +275,7 @@ Commit 670f2ebe. Boundary e1753575..670f2ebe.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · reconciled, closing · dcbcde1b
+fresh-as-of: 2026-12-24 · closed · dcbcde1b
 
 ### Produced
 - `design.md`; design-target selectors
