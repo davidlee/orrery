@@ -211,6 +211,17 @@ Commit c4779f0d. Boundary 6deee2f6..c4779f0d.
 - **Green:** gate 31190 checks, lint 0 warnings; integration, not asked of this phase, 221 tests, 1646 checks.
 - No forward `declaim` was needed: the lint reports none of the calls to later files.
 
+### PHASE-03, done (2026-12-24)
+
+Commit 73fda353. Boundary 8011a172..73fda353.
+
+- **Red, unit** (`runs/p03-red-unit.log`): the maximised closing float, the swap, the resize and the closed caption window on a strip, and
+  `plan-without`'s zoom all failed for the defect. The two `press-site-` tests and the `float-edges-` test failed only because the functions
+  did not exist. `a-press-as-a-fullscreen-float-closes-does-nothing` passed before: it pins behaviour that holds today.
+- **Existing tests changed (EX-6):** none; the diff of `t/` only adds lines.
+- **Green:** gate 31225 checks, lint 0 warnings; integration 221 tests, 1646 checks.
+- `docs/pointer.md` also had two cells wrong or empty for a plain MouseLeft on a strip in a float; both now follow DEC-470's first amendment.
+
 ## Autonomy log
 
 - PHASE-01: `empty-context-takes-the-keyboard` was refactored, not on EX-4's list: the new river test shares its body, and its checks are unchanged. Tier: decide.
@@ -218,10 +229,15 @@ Commit c4779f0d. Boundary 6deee2f6..c4779f0d.
 - PHASE-02: integration run as well, since `manage` changed. Tier: decide.
 - PHASE-02: deferred, for a backlog item (chore). Title: "The test fixture drawn-floats shares its name with the model's". Text: `drawn-floats` in `t/fixtures/plans.lisp` answers the windows a plan draws as floats; `orrery.model`'s `drawn-floats` (`src/model/chrome.lisp`) answers the floats' items, containers included. A test that calls it gets the fixture. Rename the fixture, for example to `drawn-float-windows`. Tier: defer. Seat: minted as CHR-055 in the default checkout.
 - PHASE-02: deferred, for a backlog item (chore). Title: "The unit suite runs over its 5 s budget". Text: `just gate` in `.worktrees/sl-054` reports 10.6 s, the same after PHASE-01 and PHASE-02, and 10.5 s with only PHASE-01's tests added. The time before the slice was not measured, nor the load on the machine. `scripts/time-tests.lisp` finds the slow tests. Tier: defer. Seat: no new item. CHR-027 covers it and records 10.4 s on 2026-12-23, before this slice.
+- PHASE-03: `site-drag` takes the strip as `&optional`, since an existing test calls it with five arguments. Tier: decide.
+- PHASE-03: the tiled strip of VT-2 is a folded container's, not a window's, so that the test covers the layer condition of `press-site`. Tier: decide.
+- PHASE-03: two cells of the drag table in `docs/pointer.md` corrected for a plain press on a strip in a float. Tier: decide.
+- PHASE-03: deferred, for a backlog item (issue). Title: "A resize press on a folded window's strip in a float takes an edge inside the float". Text: in a float `(accordion () e c d)` with e open, a resize pressed on d's strip along the bottom gets d's `:top` edge, owned by the accordion, from `grow-edges`, because d is folded to no height (probed as a pure function; what the drag then does was not followed). On a folded container's strip the press moves the float's own edge (DEC-470). SL-054's design leaves a window's strip to `hit-tile` on purpose; whether it should follow the container's rule is a decision. Tier: defer.
+- PHASE-03: deferred, for a backlog item (chore). Title: "grab-ready-wm's docstring gives the focus order the wrong way round". Text: `grab-ready-wm` in `t/fixtures/drags.lisp` says FOCUS is most recent first; it passes it to `make-test-wm`, which takes the most recent last, as `pinned-grab-wm` says. Tier: defer.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · PHASE-01 and PHASE-02 done; next: PHASE-03 in .worktrees/sl-054
+fresh-as-of: 2026-12-24 · PHASE-01 to PHASE-03 done; next: PHASE-04 in .worktrees/sl-054
 
 ### Produced
 - `design.md`; design-target selectors
@@ -257,7 +273,7 @@ the fallback in a context with no plan yet, where stored order is a stated limit
 - a fallback probe needs a `manage` before the change: without a plan there is no drawn order
 
 ### Open
-- execution: PHASE-03 to PHASE-05 remain; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
+- execution: PHASE-04 and PHASE-05 remain; see `plan.md` for working beside SL-053. SL-053 (shared projects) is under way in the jj workspace
   `.worktrees/sl-053`. Both slices edit `src/packages.lisp`, `src/commands/commands.lisp` and
   `t/`, in different definitions: 053 the terminal command, 054 the focus commands
 - ISS-055's reproduction errored when rerun; its result is the third agent's
