@@ -8,9 +8,162 @@ title = "design review of SL-054"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed SL-054 design sections 1–7 against slice scope, accepted decisions including dated amendments, relevant input/display specs and the current focus, manage, drag, display and gesture paths. Ran the bundled prototypes and unit suite in an isolated cache (4,774 tests, 10 reported failures), then ran independent fixture probes for lock/unlock, a closing strip caption, fallback on overlapping floats, selection across cells, and a close followed by switch-previous. The lock result was also traced through River's Seat.manageFinish. No real River session was run. F-1 through F-5 are open for response."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed the five findings against revision 37 and the repair prototypes. Verified F-1, F-2, F-4 and F-5. Contested F-3 with a partially covered floating group where an eligible visible leaf remains above the selected lower float. The prototype suite reported the 12 failures listed for replacement in section 7. No live River session was run."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-054"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "The forgotten-focus branch still lets a queued window claim the keyboard on unlock"
+detail = "Section 2 checks only seat-keyboard-window at design.md:67–73 and leaves requested-focus untouched. The existing F-9 row “the same, no window wanted (river keeps A, ISS-041)” is an exact counterexample (t/restore.lisp:914–920): send focus to A under lock, let an exclusive surface leave before unlock, then switch to an empty context in the unlock sequence. Orrery currently believes no window has the keyboard, but it still tracks an unconsumed request for A. River returns early while locked before clearing wm_requested.focus, then applies A on unlock unless this sequence overwrites it (local river/Seat.zig:1152–1188). The draft skips the clear, and settle-keyboards records the hidden A as having the keyboard. The belief DEC-478 relies on needs to account for a window request that will take effect in this sequence, while still preserving the empty-unlock launcher case when no such request exists. Cover both with the existing restore matrix. This is a legal event ordering the suite already models, with real river delivery inferred from its source."
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced on a fresh ASDF load. With DEC-478 as written the F-9 row sends nothing and the hidden A keeps the keyboard, in the next sequence too. The user agreed to amend DEC-478 on 2026-12-24 (dated amendment in the record). Section 2: the clear is skipped only when keyboard-window is NIL and requested-focus holds no window (keyboard-on-window-p). With that, the F-9 row sends one clear and leaves no window with the keyboard. The empty-unlock launcher case still sends nothing. Sections 1 and 7 and OQ-6 in slice-054.md follow; section 7 names both cases. It also lists a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten, whose setup must settle the focus it sent. Probe: probes/probe-rv305-f1.lisp with fix041c.lisp. River's side is read from Seat.zig, not run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced on a fresh ASDF load. With DEC-478 as written the F-9 row sends nothing and the hidden A keeps the keyboard, in the next sequence too. The user agreed to amend DEC-478 on 2026-12-24 (dated amendment in the record). Section 2: the clear is skipped only when keyboard-window is NIL and requested-focus holds no window (keyboard-on-window-p). With that, the F-9 row sends one clear and leaves no window with the keyboard. The empty-unlock launcher case still sends nothing. Sections 1 and 7 and OQ-6 in slice-054.md follow; section 7 names both cases. It also lists a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten, whose setup must settle the focus it sent. Probe: probes/probe-rv305-f1.lisp with fix041c.lisp. River's side is read from Seat.zig, not run."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the DEC-478 amendment, revised design and restore-matrix coverage. In my original fixture, the unlock starts with keyboard-window NIL and a held request for A. The repaired prototype sends exactly one CLEAR-FOCUS and leaves the hidden A without the keyboard. A separate unlock over an empty context with a non-exclusive launcher and no held window request sends nothing. River delivery remains source-traced."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A closed caption starts a drag that immediately dies while the floating strip survives"
+detail = "Section 4 uses drop-site's caption window even on the filtered pointer plan (design.md:184–199, 206–241). plan-without removes window entries but keeps the container, history and stacking. drop-site calls bar-caption-window on the container, which chooses from its tree and stacking, independent of surviving placements (src/model/drop.lisp:69–75, src/model/plan.lisp:363–372). Reproduced with the draft prototypes: floating accordion f / folded group (g h), focus order a,h,g,f. Post g closing immediately before a swap press on the group's strip. The hit remains the strip but its returned anchor is closed g. Orrery emits op-start-pointer and op-end in the same manage, although h and the outer float survive. Resolve the strip identity first and select a live anchor still owned by that tier, or refuse a stale strip when none survives. Test the closed-caption sequence through manage, including the operation surviving."
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced through manage for swap and resize: op-start-pointer and op-end in one sequence. Section 4: press-site keeps the caption window only while the press's plan still places it, else takes an open window of the group, then one of the float. Probed: with g closing, both drags survive the sequence, anchored on h, and h has the keyboard. With g and h both closing, a resize survives on f. A swap still ends there, because the float's container goes with the group and the item it carries is gone; section 4 states this as a boundary. The repair is in press-site alone. drop-site and bar-caption-window do not change, so captions and drops stay as they are. Section 7 adds the closing-caption sequence through manage, for both requests, with the drag still running at the end."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced through manage for swap and resize: op-start-pointer and op-end in one sequence. Section 4: press-site keeps the caption window only while the press's plan still places it, else takes an open window of the group, then one of the float. Probed: with g closing, both drags survive the sequence, anchored on h, and h has the keyboard. With g and h both closing, a resize survives on f. A swap still ends there, because the float's container goes with the group and the item it carries is gone; section 4 states this as a boundary. The repair is in press-site alone. drop-site and bar-caption-window do not change, so captions and drops stay as they are. Section 7 adds the closing-caption sequence through manage, for both requests, with the drag still running at the end."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the design repair against my original manage fixture. With g closing, press-site anchors the same folded strip on h, and the swap emits op-start-pointer with the drag still running at the end. Section 7 requires the same sequence for swap and resize. The stated all-children-close boundary is reasonable when reaping destroys the carried container itself."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "A seat with no history falls back to a lower float instead of the active float"
+detail = "Section 3 promises the window the layout shows (design.md:102–119; DEC-472). Its cell-window calls layout-window, whose floating branch takes the last focusable window in tier membership order, even when the render stacks floats differently (src/model/display.lisp:158–172,196–204; src/wm/tiers.lisp:49–62). Reproduced with the prototypes: a base with no open tiles, overlapping floats f and g stored in that order, seat 1 last focused f, seat 2 has no history. The display draws g then f, but desired keyboard focus is (f g). With fully overlapping bodies the new seat can type into an obscured lower window. Use the active/topmost eligible float from the relevant plan when choosing the fallback; include a two-seat overlapping-float case where stored and drawn order differ."
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted; reproduced. With pin a covering the active leaf of the top group (a b), the earlier repair gave seat 2 the lower float g. layout-window now answers, for each float from the top down, its active leaf when the cell owns it, else a visible owned window of the same float, before it goes on to the next. Probed with a shown pin holding a: seat 2 gets b, for a share-h and for an accordion. With both a and b pinned it gets g, the only float drawn. The seven earlier rows are unchanged, and the unit suite has the same 12 failures. Sections 3 and 7 say so, with the covered-group row. The first sequence of a context with no plan keeps stored order, as section 3 states; that residual is accepted as a limit, not repaired. Probe: probes/probe-rv305-f3b.lisp with fix-rv305-f3b.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced with two seats, stored order f g, drawn order g f: seat 2 fell back to g. The repair is in the shared rule, layout-window, whose description already promises the topmost float: it now takes the topmost float the plan draws (drawn-floats), and in a group the window the group shows (active-leaf). Stored order stays as the answer without a plan, or when the plan shows none of the windows. Probed: seat 2 gets f; with a group on top, its shown window; with the top float minimised, the next. focus-other-layer and toggle-pinned-focus read the same rule for a layer the seat remembers nothing in, so they change too, and section 3 says so. One existing test expects the stored order while describing the topmost float (another-layer-answers-an-open-window); section 7 lists it. Section 7 adds the two-seat case where the orders differ, and one with a group on top."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The repair works for two plain floats with an existing plan: after the tile minimises my fixture gives seat 2 F, which is drawn on top of G. It still fails on a partially covered floating group with an existing plan. Fixture: base tile D; two overlapping base floats in order G, (share-h A B); shown pins also hold A and seat 1 is on that pin. Seat 2 falls back to D. Minimise D, then run manage. The composed base floating plan has entries G and B, B is visible in the top group, and the group's active-leaf still points at A because plan-without preserves container entries. top-float-window rejects A and skips the entire top float; seat 2 receives G. Within each float, prefer its active leaf when eligible and otherwise try an eligible visible leaf from that same float before moving down the stack. Add this partially covered group row. Separately, a first manage with no prior plan can still record G permanently before it draws F above it; the revised draft explicitly allows stored order there, so that residual is distinct from the existing-plan failure above."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted; reproduced. With pin a covering the active leaf of the top group (a b), the earlier repair gave seat 2 the lower float g. layout-window now answers, for each float from the top down, its active leaf when the cell owns it, else a visible owned window of the same float, before it goes on to the next. Probed with a shown pin holding a: seat 2 gets b, for a share-h and for an accordion. With both a and b pinned it gets g, the only float drawn. The seven earlier rows are unchanged, and the unit suite has the same 12 failures. Sections 3 and 7 say so, with the covered-group row. The first sequence of a context with no plan keeps stored order, as section 3 states; that residual is accepted as a limit, not repaired. Probe: probes/probe-rv305-f3b.lisp with fix-rv305-f3b.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independently replayed the contested manage fixture with fix-rv305-f3b loaded. The composed plan still has G and visible B, and the top group's active leaf still names pinned A, but seat 2 now falls back to B rather than lower G. The plain overlapping-float control still gives F to both seats. Sections 3 and 7 specify the same-float fallback and the covered-group test. The documented stored-order fallback when no plan exists is outside this repair."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The selection-mode guarantee omits focus commands that cross a cell"
+detail = "Section 6 says selection-mode stays up and proposes a table that expects it to stay up (design.md:310–327, 440–441), but the new helper only changes what happens before choosing the target. take-focus still calls end-gesture on a cell change (src/wm/seat.lisp:359–371). The draft prototype moves from a base tile to a shown pin with focus-other-layer and returns to the root keymap, reproduced in a fixture. DEC-463 describes preserving selection-mode as today, while SPEC-003 specifies the existing cross-cell exit. State the same-cell boundary and test both paths, or obtain a ruling if the change is meant to preserve selection across cells. The explicitly retained focus-sibling exits also need their own expectations."
+disposition = "fix-now"
+response = "Accepted as a gap in the prose; no behaviour changes. Reproduced: focus-next within the cell keeps selection-mode, while focus-other-layer and toggle-pinned-focus onto a pin end it. That is today's behaviour through take-focus (SPEC-003), and the decision keeps it. Section 6 now states the same-cell boundary, and OQ-1 in slice-054.md says the same. Section 7 expects selection-mode to stay up within a cell, to end on crossing to a pin, and to end on focus-sibling from a tile but not from a float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted as a gap in the prose; no behaviour changes. Reproduced: focus-next within the cell keeps selection-mode, while focus-other-layer and toggle-pinned-focus onto a pin end it. That is today's behaviour through take-focus (SPEC-003), and the decision keeps it. Section 6 now states the same-cell boundary, and OQ-1 in slice-054.md says the same. Section 7 expects selection-mode to stay up within a cell, to end on crossing to a pin, and to end on focus-sibling from a tile but not from a float."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified sections 6 and 7 and slice OQ-1. My fixture still moves focus to the pin and leaves selection-mode on crossing the cell, as the revised prose requires. Same-cell preservation and both sibling expectations are now explicit."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "A switch can step onto a just-closed window and go the wrong way when it is reaped"
+detail = "Section 6 uses showing-cell as the live-offer predicate (design.md:329–345), but showing-cell checks tier membership and a close is reaped only after the mailbox drains (src/wm/tiers.lisp:94–106, src/wm/wm.lisp:521–528). Reproduced with the draft prototypes: snapshot A B C D, C previewed, B closes immediately before switch-previous in the same manage. The step accepts B, then switch-forget moves forward from removed B back to C (src/model/switch.lisp:52–64). DEC-479 instead calls for previous to reach A. Check that the window is not closed before accepting its shown cell. Add a manage-sequence test of the shipping step path, so an unconditional or membership-only caller fails even if the pure predicate tests pass."
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced: snapshot a b c d, c previewed, b closing before the step back leaves the preview on c. Section 6: step-switch accepts a window only when it is not closed and some shown cell holds it. Probed: the step reaches a, and the other seven combinations of closing window and direction are unchanged. Section 7 adds this sequence through manage, so a caller that reads membership alone fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted; reproduced: snapshot a b c d, c previewed, b closing before the step back leaves the preview on c. Section 6: step-switch accepts a window only when it is not closed and some shown cell holds it. Probed: the step reaches a, and the other seven combinations of closing window and direction are unchanged. Section 7 adds this sequence through manage, so a caller that reads membership alone fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed my original close-before-previous probe. Before and after reaping the preview is A, where the earlier draft visited closed B and returned to C. Section 7 now calls for this manage-level regression."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

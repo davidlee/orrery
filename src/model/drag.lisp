@@ -333,6 +333,15 @@ outer edge has no opposite-edge fallback: the box's side moves instead."
   (loop for edge in (window-grid-edges plan window point)
         collect (or (owned-drag-edge plan window (list edge)) edge)))
 
+(defun float-edges (plan window point)
+  "The sides of the box of the float that holds WINDOW which a resize grabbed at
+POINT, on a strip in it, moves (GRID-EDGES over the float's outline); NIL when the
+float is minimised."
+  (let* ((entry (holding-entry (plan-floating plan) window))
+         (outline (and (not (minimised-p entry))
+                       (plan-container-entry plan (child-item entry)))))
+    (and outline (grid-edges point (container-entry-rect outline)))))
+
 ;;; Each step
 
 (defun edge-fraction (drag-edge dx dy)

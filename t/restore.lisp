@@ -770,8 +770,9 @@ to WM's seat, in order. The seat gets a layer-shell seat when it has none."
                                   unless (eq key :window) append (list key value))))))
 
 (defun focus-requests-in (sent)
-  "The focus requests among the requests SENT."
-  (intersection '(:focus :clear-focus) (kinds sent)))
+  "The focus requests among the requests SENT, in order."
+  (remove-if-not (lambda (kind) (member kind '(:focus :clear-focus)))
+                 (kinds sent)))
 
 (defun forgetting-item (wm)
   "A mailbox item that forgets what was sent to WM's seat."
@@ -806,12 +807,12 @@ to WM's seat, in order. The seat gets a layer-shell seat when it has none."
          :complete '(nil :2) :early '(:b :1))
    (list :what "sent focus forgotten, then switch to empty 2 (F-1, second trace)"
          :items (in-scene (list (forgetting-item wm) (switching-item wm other)))
-         :sends-nothing t :complete '(:b :1) :early '(:b :1))
+         :sends-clear t :complete '(nil :2) :early '(:b :1))
    (list :what "sent focus forgotten, B's only context closed, then switch to empty 2"
          :items (in-scene (list (forgetting-item wm)
                                 (lambda () (remove-context wm (current-context wm)))
                                 (switching-item wm other)))
-         :b-in '() :sends-nothing t :complete '(:b nil) :early '(:b nil))
+         :b-in '() :sends-clear t :complete '(nil :2) :early '(:b nil))
    (list :what "B moves to 2, focus falls to A"
          :items (in-scene
                   (list (lambda ()
@@ -911,13 +912,13 @@ is cleared, with the surface still up."
                             (send-session-lock wm nil)
                             (layer-events wm :none))
          :complete '(:a :1) :early '(:a :1))
-   (list :what "F-9: the same, no window wanted (river keeps A, ISS-041)"
+   (list :what "F-9: the same, no window wanted: the clear replaces the held request"
          :prelude (in-scene (send-session-lock wm t)
                             (focus-under-surface wm a :exclusive)
                             (send-session-lock wm nil)
                             (layer-events wm :none))
          :items (in-scene (list (switching-item wm other)))
-         :sends-nothing t :complete '(:a :1) :early '(:a :1))
+         :sends-clear t :complete '(nil :2) :early '(:a :1))
    (list :what "F-9: the surface up across the unlock, closing later"
          :prelude (in-scene (send-session-lock wm t)
                             (focus-under-surface wm a :exclusive)
@@ -961,7 +962,9 @@ is cleared, with the surface still up."
                                        (focus-requests-in (manage-recorded wm)))
                                 "the clear_focus was not sent under the lock")
                             (send-session-lock wm nil))
-         :sends-nothing t :complete '(nil :2) :early '(nil :2)))
+         ;; a sequence that ends early has river apply the held clear_focus, and
+         ;; leaves none to send
+         :sends-clear :when-complete :complete '(nil :2) :early '(nil :2)))
   "The state table's rows about layer surfaces and the lock.")
 
 (defparameter *keyboard-seat-rows*
@@ -972,24 +975,28 @@ is cleared, with the surface still up."
          :prelude (in-scene (mark-seat-removed (first (wm-seats wm))))
          :items (in-scene (list (lambda () (take-focus (second (wm-seats wm)) a wm))))
          :complete '(:a :1) :early '(:a :1))
-   (list :what "primary seat removed, the next was sent nothing"
+   (list :what "primary seat removed, the next had focused nothing: it has a fallback"
          :seats #'two-seats
          :prelude (in-scene (mark-seat-removed (first (wm-seats wm))))
          :items (in-scene (list (lambda () (take-focus (second (wm-seats wm)) a wm))))
-         :complete '(:a :1) :early '(nil :1)))
+         :complete '(:a :1) :early '(:a :1)))
   "The state table's rows about seats.")
 
 (defun check-keyboard-row (row end)
   "Run ROW from a fresh WM: B is sent and published in the first context, then the
 prelude, then a sequence over the row's items, which completes when END is NIL
 and else is MANAGE-RECORDED with the keywords END (an early end). It leaves the
-fact the row names. Then a complete sequence leaves the :COMPLETE fact."
+fact the row names. Then a complete sequence leaves the :COMPLETE fact. Over
+those two sequences the focus requests are none when the row says
+:SENDS-NOTHING, and one clear_focus when it says :SENDS-CLEAR; with :SENDS-CLEAR
+:WHEN-COMPLETE, none when the sequence ends early."
   (destructuring-bind (&key what (seats #'one-seat) setup prelude items (b-in :skip)
-                         sends-nothing complete early)
+                         sends-nothing sends-clear complete early)
       row
     (with-saved-wm (wm a b calls :seats (funcall seats))
       (let ((first-context (current-context wm))
-            (other (find-context wm "other")))
+            (other (find-context wm "other"))
+            (requested '()))
         (labels ((in-scene-of (function)
                    (and function (funcall function wm a b other)))
                  (context-named (key)
@@ -1005,9 +1012,8 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
                            "~A, ~A: the keyboard is ~A, not ~A"
                            what when (keyboard-brief (published-keyboard calls))
                            (keyboard-brief literal)))))
-                 (check-sent (when sent)
-                   (when (and sends-nothing (focus-requests-in sent))
-                     (fail "~A, ~A: sent ~S" what when (kinds sent)))))
+                 (note-requests (sent)
+                   (setf requested (append requested (focus-requests-in sent)))))
           (in-scene-of setup)
           (let ((sent (manage-recorded wm)))
             (is (member :focus (kinds sent)) "~A: the first sequence sent ~S" what (kinds sent))
@@ -1015,15 +1021,22 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
           (in-scene-of prelude)
           (apply #'post-all wm (in-scene-of items))
           (let ((sent (apply #'manage-recorded wm end)))
-            (check-sent "the last sequence" sent)
+            (note-requests sent)
             (check (if end "the early end" "the complete sequence") (if end early complete)))
           (unless (eq b-in :skip)
             (is (equal (sort (mapcar #'context-id (mapcar #'context-named b-in)) #'string<)
                        (sort (mapcar #'context-id (window-contexts wm b)) #'string<))
                 "~A: B is held by ~S" what (mapcar #'context-id (window-contexts wm b))))
           (let ((sent (manage-recorded wm)))
-            (check-sent "after" sent)
-            (check "after" complete)))))))
+            (note-requests sent)
+            (check "after" complete))
+          (when (or sends-nothing sends-clear)
+            (is (equal (if (or sends-nothing
+                               (and end (eq sends-clear :when-complete)))
+                           '()
+                           '(:clear-focus))
+                       requested)
+                "~A: sent ~S" what requested)))))))
 
 (defun check-keyboard-rows (rows)
   "CHECK-KEYBOARD-ROW for each of ROWS, complete and then with a failing step."

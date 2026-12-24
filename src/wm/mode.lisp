@@ -45,6 +45,12 @@ mode up. For what the user does in place of finishing the gesture."
   (when (seat-gesture seat)
     (leave-mode seat)))
 
+(defun discard-pending (seat)
+  "Leave SEAT's mode when it serves a pending switch or step, uncommitted; leave
+selection-mode and any other mode up. Nothing when SEAT is NIL."
+  (when (seat-pending seat)
+    (leave-mode seat)))
+
 (defun enter-mode (seat keymap-symbol &optional gesture)
   "Make KEYMAP-SYMBOL SEAT's mode, serving GESTURE, a pending switch or step
 or :SELECTING, when given. Signal an error, changing nothing, when KEYMAP-SYMBOL is
@@ -93,8 +99,16 @@ the mode and commits. This is documented, not detected."
   (when (released-p (seat-mode-keymap seat) new (seat-known seat))
     (leave-mode seat :commit t)))
 
-(defun step-switch (seat direction)
-  "Move SEAT's pending switch one place, :NEXT (older) or :PREVIOUS. Does
-nothing without a pending switch."
+(defun step-switch (seat direction &optional (wm *wm*))
+  "Move SEAT's pending switch, :NEXT (older) or :PREVIOUS, to the next candidate that
+a shown cell of WM holds (DEC-479). One that closed is passed over too: its cell holds
+it until it is reaped. Without a WM every candidate is offered. Does nothing without a
+pending switch."
   (when (seat-switch seat)
-    (setf (seat-gesture seat) (switch-step (seat-switch seat) direction))))
+    (setf (seat-gesture seat)
+          (switch-step (seat-switch seat) direction
+                       (lambda (occurrence)
+                         (let ((window (occurrence-window occurrence)))
+                           (or (null wm)
+                               (and (not (window-closed-p window))
+                                    (showing-cell window wm)))))))))

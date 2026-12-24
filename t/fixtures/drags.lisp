@@ -171,7 +171,7 @@ of the adopted windows a and b; FORM may name c and d too. FLOATING, a list of
 \(ITEM BOX [MARKS]) as MAKE-TEST-WM's :FLOATING takes them but with each window
 a name, floats those windows as well: ITEM a name or a container literal. Its plan is stored by
 one MANAGE and drawn by one RENDER, so a grab can start; each seat of SEATS points
-at *GRAB-POINT*. FOCUS names the windows in focus, most recent first. With
+at *GRAB-POINT*. FOCUS names the windows in focus, most recent last. With
 SECOND-CONTEXT a further context holds c and d. Run under WITH-DRAG-SESSION."
   (let* ((windows (apply #'windows-by-name 'a 'b 'c 'd
                          (loop for (item) in floating

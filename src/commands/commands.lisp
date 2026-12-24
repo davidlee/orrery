@@ -41,6 +41,14 @@ ENTRY-PREDECESSOR.")
 pin as readily as a tile (KEYBOARD-FOCUS)."
   (nth-value 0 (keyboard-focus (current-seat))))
 
+(defun focusing-seat ()
+  "The current seat, or NIL, its pending switch or step discarded. A command that moves
+the focus binds its seat with this before it reads the focused window, so it measures
+from the committed focus, not the preview (DEC-463)."
+  (let ((seat (current-seat)))
+    (discard-pending seat)
+    seat))
+
 (defun focused-cell ()
   "The cell the current seat's keyboard is in, or the presented cell without a
 seat: where the focus and the selection are (KEYBOARD-FOCUS)."
@@ -190,12 +198,13 @@ layer's order, wrapping: the tree's order for a tile, the floating list's stored
 order for a float, less the windows that may not take the focus in that cell
 \(FOCUSABLE-WINDOWS). Does nothing
 without a focus in its layer."
-  (when-let* ((window (focused-window))
+  (when-let* ((seat (focusing-seat))
+              (window (focused-window))
               (cell (showing-cell window))
               (target (neighbour (owned-only (windows-in-layer-of window cell)
                                              (focusable-windows *wm* cell))
                                  window direction :wrap t)))
-    (take-focus (current-seat) target)))
+    (take-focus seat target)))
 
 ;;; Families of commands: one command of no arguments per value, so a key can
 ;;; bind each.
@@ -334,7 +343,7 @@ seat focused there before, when there is one."
   "Focus the current seat's previously focused window, if it has one: the second
 window SWITCH-WINDOW would offer that may take the focus in its cell
 \(FOCUSABLE-CELL), so a minimised offer is passed over."
-  (when-let* ((seat (current-seat))
+  (when-let* ((seat (focusing-seat))
               (occurrence (second (remove-if-not
                                    (lambda (occurrence)
                                      (eq (occurrence-cell occurrence)
@@ -394,9 +403,9 @@ The windows go from the most recently used to the least: the next is older."
 of the shown cells, bottom to top: each its most recent window of the focus
 history, else the window its layout shows, the tiles' active leaf or the topmost
 uncovered float. Nothing without a focus, or when no other tier has a window.
-Leaves a pending switch alone within the focus's cell; crossing to another cell
-ends it, as TAKE-FOCUS does."
-  (when-let* ((seat (current-seat))
+Ends a pending switch or step first (FOCUSING-SEAT). Selection-mode stays up within the
+focus's cell; crossing to another cell ends it, as TAKE-FOCUS does."
+  (when-let* ((seat (focusing-seat))
               (target (next-tier-window (wm-tiers *wm*) (seat-history seat)
                                         (focused-window))))
     (take-focus seat target)))
@@ -407,7 +416,7 @@ base's focus, its most recent window, else the window its layout shows; from the
 base to the most recent pin, else the topmost. Reaches a pin the seat does not
 remember. Nothing without a seat, or when the cell it goes to owns no window.
 Unbound by default."
-  (when-let* ((seat (current-seat))
+  (when-let* ((seat (focusing-seat))
               (pinned (context-cell (pinned-context *wm*)))
               (target (cell-window (wm-tiers *wm*)
                                    (if (eq pinned (nth-value 1 (keyboard-focus seat)))
@@ -510,15 +519,15 @@ otherwise select one level below the selection, stopping at the focused window."
   "Focus the DIRECTION sibling of the current seat's selected item in the focused
 cell and select it, passing over a sibling with no window that may take the focus
 there (FOCUSABLE-WINDOWS) as one of the same tree (FELLOW-WINDOWS).
-Nothing without a focus, at the root, or for an only child. Nothing while a
-float has the focus: that test comes before END-GESTURE, which otherwise goes
-first, as for CLICK-FOCUS.
+Nothing without a focus, at the root, or for an only child. A pending switch or step
+ends first (FOCUSING-SEAT). Nothing more while a float has the focus: that test comes
+before END-GESTURE, so selection-mode ends only from a tile.
 SIBLING-STEP holds every decision."
-  (unless (plain-float-focused-p)
-    (when-let ((seat (current-seat))
-               (cell (focused-cell)))
+  (when-let ((seat (focusing-seat)))
+    (unless (plain-float-focused-p)
       (end-gesture seat)
-      (let* ((focusable (owned-only (focusable-windows *wm* cell)
+      (let* ((cell (focused-cell))
+             (focusable (owned-only (focusable-windows *wm* cell)
                                     (fellow-windows cell (seat-focus seat cell))))
              (history (owned-only (seat-focus-history seat cell) focusable)))
         (multiple-value-bind (sibling window)
@@ -800,25 +809,29 @@ title bars are shown."
   "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
 windows that may not take the focus there (FOCUSABLE-WINDOWS) and those not AMONG the
 ones given, and the folded container it was reached through, if any (PLAN-NEIGHBOUR); NIL without WINDOWS,
-and for a window CELL does not own. A folded container answers the first window
-under it that may take the focus (STRIP-FOCUS-WINDOW), and is passed over when it
-holds none."
+and for a window CELL does not own. A folded container answers the window a press
+on its strip would take (SUBJECT-WINDOW, by the invoking seat's history) of those
+that may take the focus, and is passed over when it holds none."
   (when windows
     (let* ((focusable (owned-only (focusable-windows *wm* cell) among))
            (plan (owned-plan (fresh-plan *wm* cell) focusable)))
       (multiple-value-bind (window folded)
           (plan-neighbour plan windows side :into-folds t)
-        (values (if folded (strip-focus-window window folded focusable) window)
+        (values (if folded
+                    (subject-window folded focusable
+                                    (seat-owned-history (current-seat) cell))
+                    window)
                 folded)))))
 
 (defun focus (side)
   "Focus the window on SIDE of the focused one in the fresh plan of the cell
 that shows the focus, if there is one. A folded container is entered through
 the window a press on its strip would focus."
-  (when-let* ((window (focused-window))
+  (when-let* ((seat (focusing-seat))
+              (window (focused-window))
               (cell (showing-cell window))
               (target (neighbour-on side cell (list window))))
-    (take-focus (current-seat) target)))
+    (take-focus seat target)))
 
 (defun move-out-of-embed (embed side)
   "Attach the windows selected in EMBED to the focused cell's tiles, beside it on SIDE:

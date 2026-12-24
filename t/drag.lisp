@@ -806,6 +806,32 @@ moves: an (edge extent) spec for an inner edge, a bare side for the box's."
                                                 :floating *middle-float*)))
     (is (equal '(:right) (grow-edge-forms plan 'f 2 1)))))
 
+;;; A resize grabbed at a strip in a float takes the float's own sides
+
+(defun float-strip-edges (float &key history marks x)
+  "FLOAT-EDGES for a press on the strip of the group of g and h in FLOAT, floated
+with MARKS over (250 150 500 300) of *WIDE-AREA*: at the strip's middle, or at X."
+  (let* ((plan (float-over-tiles-plan (list (list float marks)) :history history))
+         (point (bar-press-point plan (tree-container-of (bottom-float plan) 'g))))
+    (float-edges plan 'g (cons (or x (car point)) (cdr point)))))
+
+(test float-edges-takes-the-sides-of-the-float-at-a-strip-in-it
+  (let* ((tree (stamped '(share-v () e (share-v () g h))))
+         (folded (tree-set-marks tree (tree-container-of tree 'g)
+                                 (constantly '(:minimised :on)))))
+    (loop for (case expected float . keys)
+            in `(("along the top" (:top) (accordion () (tabbed () g h) e)
+                  :history (e))
+                 ("along the bottom" (:bottom) (accordion () e (tabbed () g h))
+                  :history (e))
+                 ("a corner" (:left :top) (accordion () (tabbed () g h) e)
+                  :history (e) :x 255)
+                 ("a minimised group nested in an open float" (:bottom) ,folded)
+                 ("a minimised float" nil (share-v () g h)
+                  :marks (:minimised :on)))
+          do (is (equal expected (apply #'float-strip-edges float keys))
+                 "~A" case))))
+
 (test a-grow-of-inner-edges-lives-while-its-float-holds-the-tree-it-last-wrote
   (let* ((plan (floating-pair-plan))
          (drag (make-drag :kind :grow :cell :cell :window 'f :start '(450 . 300)

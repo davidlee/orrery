@@ -113,6 +113,10 @@ a minimised window looks like, and for what the pointer does.
 `focus-window` opens the window it focuses. Moving the focus by direction, by order or
 with the switcher passes minimised windows over.
 
+A focus command run while the switcher or a `reach-left` … step is previewing a window,
+from the [control socket](control-socket.md) say, drops the preview, then moves from the
+window that had the focus before. It drops it even when there is nowhere to move to.
+
 ### Modes
 
 | Super+ | mode | until |

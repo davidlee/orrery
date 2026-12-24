@@ -1,0 +1,146 @@
+# Implementation plan for SL-054 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-054"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+[[phase]]
+id        = "PHASE-01"
+name      = "What river was last told"
+objective = "Typing never goes to a window that is no longer shown: a forgotten focus is told apart from no focus, so an empty context clears the keyboard. Design sec-2; ISS-041; DEC-478."
+entrance_criteria = [
+  { id = "EN-1", text = "The jj workspace .worktrees/sl-054 exists on the commit that holds this plan, with .doctrine/state/slice/054 copied in, and its fasl cache is its own." },
+  { id = "EN-2", text = "In that workspace, before any SL-054 code, nix develop -c just gate and nix develop -c just integration are green, or each failure is filed and shown to predate the slice (result in notes.md)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "forget-sent-focus stores :forgotten. send-focus has three cases: the wanted focus equals the sent one, nothing is sent; no focus is wanted, the sent one was forgotten and keyboard-on-window-p is false, nothing is sent and NIL is stored; else it sends, as before. The docstrings and the sent-focus slot comment say so." },
+  { id = "EX-2", text = "keyboard-on-window-p is true when the seat has a keyboard-window, or its requested-focus is a window that river still holds a request for." },
+  { id = "EX-3", text = "Unchanged: a wanted window is always sent after a forget; an ordinary change to no focus sends one clear_focus; requested-focus is written only when something is sent; a send that fails is tried again; :restored stays a separate value and always sends." },
+  { id = "EX-4", text = "The existing tests that change are the three design section 7 lists for ISS-041 and no other: rows of the-keyboard-follows-focus-and-contexts and of the-keyboard-follows-layer-surfaces-and-the-lock, and a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten, which becomes one clear, is renamed to match, and settles the focus it sent in its setup." },
+  { id = "EX-5", text = "On a real river, one integration test modelled on empty-context-takes-the-keyboard refocuses the window and switches to an empty context in one sequence, then types; the window does not get the text. It is run before the fix. If it passes there, it is dropped, VT-4 is waived with that reason, and the finding is recorded in notes.md and on ISS-041." },
+  { id = "EX-6", text = "Each defect's test was seen to fail before the change; a test that pins behaviour which holds today is named as such. nix develop -c just gate and nix develop -c just integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "a seat whose sent focus was forgotten and which wants no window sends one clear when a window has the keyboard; sends nothing after an unlock over an empty context, with no keyboard window and no held request; the next focus is sent either way.", test_file = "t/layer-shell.lisp", keywords = ["a-seat-without-focus-sends-one-clear-after-its-sent-focus-was-forgotten", "nothing-is-cleared-when-no-window-has-the-keyboard"], waived = false },
+  { id = "VT-2", expects = "the keyboard state table: a refocus and a switch to an empty context in one sequence send one clear; a window request held under a lock and an exclusive surface, no window wanted, sends one clear; the other rows without a wanted window still send nothing.", test_file = "t/restore.lisp", keywords = [":sends-clear", ":sends-nothing", "the-keyboard-follows-layer-surfaces-and-the-lock"], waived = false },
+  { id = "VT-3", expects = "a failed focus request is sent again, and unchanged focus is not. The existing tests of these, of the restored focus after a restart (t/restore.lisp) and of the held request (t/layer-shell.lisp) pass unedited.", test_file = "t/layer-shell.lisp", keywords = ["a-focus-window-that-failed-is-sent-again"], waived = false },
+  { id = "VT-4", expects = "river, not orrery's belief: text typed after a refocus and a switch in one sequence does not reach the hidden window; text typed after returning does.", test_file = "t/context-headless.lisp", keywords = ["a-refocused-window-loses-the-keyboard-to-an-empty-context"], waived = false },
+  { id = "VA-1", expects = "The docstrings and the slot comment are updated. notes.md records the red run, the list of tests that changed, the integration test's result before the fix, and the green gate and integration runs." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "A fallback keyboard window"
+objective = "A seat has a keyboard window whenever its context shows an open one. Design sec-3; ISS-051; DEC-472; RV-305 F-3."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "manage runs remember-fallbacks after reap-removed-seats and before write-carried-boxes. For each live seat without a keyboard focus it asks cell-window of the presented cell with that seat's history and, when a window answers, adds it last in the seat's history with remember-window. keyboard-focus stays a pure read. manage's docstring names the step." },
+  { id = "EX-2", text = "Hiding a pad, minimising the only remembered window and entering an unvisited context each leave the first and a second seat with a window. With every window minimised, or an empty context, there is none. A pin or a pad never gives a fallback, and a removed seat gets none." },
+  { id = "EX-3", text = "Because the fallback is last, a window that went out of sight has the keyboard again when it is shown: hiding and showing the floats returns it to the float. The switcher offers the fallback window. a-window-maximised-and-pinned-leaves-the-base-unzoomed is not edited." },
+  { id = "EX-4", text = "layout-window answers, for floats, the topmost float as the plan draws it (drawn-floats); in a group its active window (active-leaf), or when a pin or pad has taken that one another visible window of the same group, before the next float down. With no plan, or when no float answers, it is the last in stored order." },
+  { id = "EX-5", text = "focus-other-layer and toggle-pinned-focus follow the same rule for a layer the seat remembers nothing in, through layout-window and with no code of their own." },
+  { id = "EX-6", text = "The existing tests that change are another-layer-answers-an-open-window and the-keyboard-follows-the-primary-seat-when-it-changes, and no other. docs/contexts.md says who gets the keyboard when no window of the context was used before." },
+  { id = "EX-7", text = "Each defect's test was seen to fail before the change; a test that pins behaviour which holds today is named as such. nix develop -c just gate is green." },
+]
+verification = [
+  { id = "VT-1", expects = "a table over a manage sequence: the three transitions, each for both seats; nothing open and an empty context give none; a shown pin or pad is not taken; a removed seat's history is untouched. Fixtures run a manage before the change, as a fallback needs a plan for the drawn order.", test_file = "t/seat.lisp", keywords = ["a-seat-with-nothing-to-focus-gets-the-window-its-context-shows", "a-fallback-is-never-a-pin-a-pad-or-a-minimised-window"], waived = false },
+  { id = "VT-2", expects = "floats focused, hidden, shown: a tile, then the float again; the switcher offers the fallback window.", test_file = "t/seat.lisp", keywords = ["a-fallback-window-joins-the-history-last"], waived = false },
+  { id = "VT-3", expects = "no open tile and two overlapping floats whose drawn and stored orders differ: a second seat gets the one on top; also when that one is a group, and when a shown pin holds the group's active window; without a plan, the last stored.", test_file = "t/seat.lisp", keywords = ["a-fallback-float-is-the-topmost-as-drawn"], waived = false },
+  { id = "VT-4", expects = "focus-other-layer and toggle-pinned-focus reach the topmost float or pin as drawn, not as stored.", test_file = "t/commands.lisp", keywords = ["another-layer-answers-an-open-window"], waived = false },
+  { id = "VA-1", expects = "manage's docstring names the new step and docs/contexts.md has the fallback. notes.md records the red run, the list of tests that changed and the green gate." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "What a press hits"
+objective = "A press acts on what is under the pointer: a closed float does not block it, and a folded strip in a float is not see-through. Design sec-4; ISS-050, ISS-056; DEC-470."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "plan-without removes the zooms of the windows it removes, a removal of zooms alone included, and drag-start-site reads the zooms from (open-plan (cell-plan cell)). A swap press as a maximised float closes takes the tile beneath; as a fullscreen one closes it does nothing. grab-bar keeps its check." },
+  { id = "EX-2", text = "press-site, beside drop-site in src/model/drop.lisp and a reader over it, answers (values window strip) for a container's strip in a float: the first window the plan still holds of the strip's caption, the group's windows, the float's windows. Everything else is hit-tile's answer, tabs, titles and tiled strips included. hit-tile does not change." },
+  { id = "EX-3", text = "drag-start-site calls press-site and answers the strip as a fifth value; grab-site passes it to site-drag. On a strip, a swap carries the whole float, open or minimised, through carried-item as it is; a resize moves the float's own edge at the pointer, or does nothing when the float is minimised." },
+  { id = "EX-4", text = "float-edges, beside grow-edges in src/model/drag.lisp, applies grid-edges to the float's outline and answers NIL when the float, not the pressed window, is minimised. A minimised group's strip nested in an open float still resizes the float. A divider inside the float never moves." },
+  { id = "EX-5", text = "A press whose caption window closes earlier in the same sequence starts a drag that is still running at the end of it. A strip under another float is not hit." },
+  { id = "EX-6", text = "No existing test changes. docs/pointer.md says what Super with either button does on a folded strip in a float." },
+  { id = "EX-7", text = "Each defect's test was seen to fail before the change; a test that pins behaviour which holds today is named as such. nix develop -c just gate and nix develop -c just integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "plan-without drops the zoom of a removed window and keeps the others.", test_file = "t/plan.lisp", keywords = ["plan-without-drops-the-zoom-of-a-removed-window"], waived = false },
+  { id = "VT-2", expects = "press-site on a strip, a tab, a title, a tiled strip, a strip under another float, and a strip whose caption, and whose whole group, the plan no longer holds.", test_file = "t/drop.lisp", keywords = ["press-site"], waived = false },
+  { id = "VT-3", expects = "float-edges for a strip along the top and along the bottom, a corner, a nested minimised group and a minimised float.", test_file = "t/drag.lisp", keywords = ["float-edges"], waived = false },
+  { id = "VT-4", expects = "over the session fixtures: the closing maximised and fullscreen floats; one swap and one resize on a strip in a float; the same two, in one test, with the caption window closing just before the press, the drag still running after manage.", test_file = "t/drag-session.lisp", keywords = ["a-press-as-a-maximised-float-closes-takes-the-tile-beneath", "a-press-as-a-fullscreen-float-closes-does-nothing", "a-swap-on-a-strip-in-a-float-carries-the-float", "a-resize-on-a-strip-in-a-float-moves-the-floats-edge", "a-drag-on-a-strip-outlives-its-closed-caption-window"], waived = false },
+  { id = "VA-1", expects = "docs/pointer.md has the strip in a float. notes.md records the red run, that no existing test changed, and the green gate and integration runs." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "An arrow onto a folded strip"
+objective = "Super+arrow onto a folded strip uses the pressing seat's own history, as a press does, and stays in its layer. Design sec-5; ISS-055; DEC-474."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "neighbour-on answers a folded strip's window with subject-window, over the focusable windows and the current seat's seat-owned-history in the cell." },
+  { id = "EX-2", text = "The arrow stays in its layer and skips minimised windows. A strip whose windows a pad or the pins all cover is passed over, to the window beyond." },
+  { id = "EX-3", text = "strip-focus-window, its export and its test are gone; sibling-step asks (subject-window sibling owned windows). subject-window stays in src/model/neighbour.lisp. group's result does not change." },
+  { id = "EX-4", text = "No existing test changes but the retired function's own, strip-focus-window-answers-the-window-a-strips-press-focuses, which is removed." },
+  { id = "EX-5", text = "Each new test was seen to fail before the change, except the pass-over case, which holds today and is pinned. nix develop -c just gate is green." },
+]
+verification = [
+  { id = "VT-1", expects = "two seats with different histories in one folded group: the second seat's arrow focuses the window its own history has first, which is what its press rule answers; a minimised window of the group is skipped.", test_file = "t/commands.lisp", keywords = ["an-arrow-onto-a-strip-follows-the-pressing-seats-history"], waived = false },
+  { id = "VT-2", expects = "a strip whose windows a pad all covers is passed over and the window beyond takes the focus.", test_file = "t/commands.lisp", keywords = ["an-arrow-passes-over-a-covered-strip"], waived = false },
+  { id = "VT-3", expects = "a sibling step onto a container still answers its most recent open window: the existing sibling-step tests pass unedited.", test_file = "t/commands.lisp", keywords = ["a-sibling-step-passes-a-minimised-window"], waived = false },
+  { id = "VA-1", expects = "strip-focus-window is named nowhere in src or t; notes.md records the red run and the green gate." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The pending gesture, and the slice's closing runs"
+objective = "One rule for a window switch or reach step in progress: it lasts while its preview stays where it was, and anything else the user asks for ends it uncommitted. Then the whole slice is shown green. Design sec-6; IMP-090, IMP-172, IMP-174; DEC-463, DEC-479, DEC-363."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "discard-pending in src/wm/mode.lisp leaves the seat's mode only when it serves a pending switch or step, uncommitted. focusing-seat in src/commands/commands.lisp answers the current seat with its pending gesture discarded. focus-next, focus-previous, focus-last, focus-other-layer, toggle-pinned-focus and directional focus bind their seat with it before they read the focused window, so they measure from the committed focus; one that finds no target has still ended the gesture." },
+  { id = "EX-2", text = "focus-sibling discards a pending gesture before its test for a focused float; its end-gesture stays after that test." },
+  { id = "EX-3", text = "Selection-mode stays up while these commands stay in one cell, ends through take-focus when the keyboard crosses to another cell, and ends on focus-sibling from a tile but not from a float." },
+  { id = "EX-4", text = "switch-step takes an optional predicate, by default accepting all, goes on in its direction to the next candidate it accepts for one circuit at most, and with no other stays at the same place. It is pure. step-switch takes the WM, *wm* by default, and passes: the window is not closed, and some shown cell holds it. Without a WM every candidate is accepted. The candidate list does not change." },
+  { id = "EX-5", text = "with-pad-departures is renamed with-overlay-departures, and runs its body inside with-departures when overlay-context-p holds of the destination or the source. pin, unpin and move-window so end any seat's gesture that previews the moved window, with the pins shown or hidden, and keep one that previews another window. A move between two ordinary contexts is unchanged. The comment in src/wm/departures.lisp and the tests of t/pads.lisp named after the macro follow the rename." },
+  { id = "EX-6", text = "The existing tests that change are the seven design section 7 lists for DEC-463 and DEC-363 and no other. a-covered-step-resolves-again-when-uncovered starts its step on a window the pins already cover, as an-unresolved-step-commits-nothing does, and still shows that uncovering it resolves the step (DEC-364)." },
+  { id = "EX-7", text = "The docstring of focus-other-layer no longer says it leaves a pending switch alone, and docs/keys.md says what a focus command does during a switch." },
+  { id = "EX-8", text = "Each defect's test was seen to fail before the change; a test that pins behaviour which holds today is named as such. nix develop -c just gate, just integration and just perturb are green, and just check-config passes against the user's config." },
+  { id = "EX-9", text = "If SL-053 is on main by then, the slice is rebased onto main and the three runs of EX-8 are repeated on the result. If not, notes.md says that SL-053 lands second and does this." },
+]
+verification = [
+  { id = "VT-1", expects = "one table over every command of EX-1 and focus-sibling, from a pending switch and from a reach step, with and without a target: the gesture is gone, uncommitted, and the focus is the command's answer from the committed focus.", test_file = "t/commands.lisp", keywords = ["a-focus-command-ends-a-pending-gesture-and-measures-from-the-committed-focus"], waived = false },
+  { id = "VT-2", expects = "one table over selection-mode: up within a cell, ended on crossing to a pin, ended by focus-sibling from a tile, up after it from a float.", test_file = "t/commands.lisp", keywords = ["a-focus-command-leaves-selection-mode-up-within-a-cell"], waived = false },
+  { id = "VT-3", expects = "switch-step with a predicate: both ways, wrapping, and nothing else accepted.", test_file = "t/switch.lisp", keywords = ["a-step-passes-over-a-candidate-the-predicate-refuses"], waived = false },
+  { id = "VT-4", expects = "a tier hidden mid-switch is passed over, and offered again once shown; through manage, with a b c d and c previewed, b closes just before a step back, which reaches a.", test_file = "t/seat.lisp", keywords = ["a-switcher-step-passes-over-a-window-that-is-not-shown", "a-switcher-step-passes-over-a-window-that-just-closed"], waived = false },
+  { id = "VT-5", expects = "pin, unpin and move-window with the pins shown and hidden, by the previewing seat and by another: the gesture ends; an unrelated preview is kept.", test_file = "t/tier-visibility.lisp", keywords = ["moving-a-previewed-window-to-another-cell-ends-the-gesture", "moving-another-window-keeps-the-gesture"], waived = false },
+  { id = "VT-6", expects = "the departure tests under the macro's new name.", test_file = "t/pads.lisp", keywords = ["with-overlay-departures-an-unrelated-preview-is-kept"], waived = false },
+  { id = "VA-1", expects = "focus-other-layer's docstring and docs/keys.md are updated. notes.md records the red run, the list of tests that changed, the commands and results of the closing runs, and which slice landed second. with-pad-departures is named nowhere in src or t." },
+]

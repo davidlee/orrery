@@ -5,10 +5,10 @@ id = 51
 slug = "a-seat-that-leaves-an-overlay-for-a-context-it-never-focused-in-has-no-keyboard-window-though-open"
 title = "A seat that leaves an overlay for a context it never focused in has no keyboard window, though open ones are shown"
 kind = "issue"
-status = "triaged"
+status = "started"
 resolution = ""
 created = "2026-12-17"
-updated = "2026-12-21"
+updated = "2026-12-24"
 tags = ["area:focus", "area:input", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
