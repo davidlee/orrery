@@ -71,12 +71,34 @@ project holds this directory", and gets one answer.
    asked for); then Postal (RSK-002), where the key is an authority boundary
    and a change of key needs care with mail already addressed.
 
+## Ruling: where the resolver lives (user, 2026-12-25)
+
+"There's already a notion of a 'sister' SBCL app that may be loaded into
+orrery but as a separate ASDF package (People for ex and Projects etc sit
+uneasily in a WM) - this is where it belongs."
+
+- **Ideal.** The resolver, like the project model itself, belongs to the
+  sister application (IDE-040, IDE-041): a Common Lisp program for projects,
+  people, intents and planning, which orrery may load as a separate ASDF
+  system. Orrery, zmux and Postal are its consumers.
+- **Current.** The only part of that application that exists is
+  `orrery/projects`, a separate ASDF system in this repository
+  (`projects/`), with tests that run in an image without orrery.
+- **Path (the author's reading, not the user's words).** The resolver is
+  written in `orrery/projects` and moves with that system when the sister
+  application gets a home of its own. It does not go into `src/` or beside
+  the `orrery` CLI.
+
+This replaces the two options the sketch first offered (beside the `orrery`
+CLI, or a new small package).
+
 ## Open
+
+- How do a shell script (zmux) and a TypeScript launcher (Postal) call a
+  Lisp system? A command built from the system (`sbcl` start time on each
+  session start), or the export plus a documented rule they each apply.
 
 - Worktrees and jj workspaces outside any declared root: resolve through the
   main repository, or require `additional_roots`?
 - A session or launch that started before the project was declared: keep
   its old project until it ends?
-- Does the resolver belong in this repository or beside the registry's
-  declaration file, given that zmux and Postal must not need orrery
-  installed?

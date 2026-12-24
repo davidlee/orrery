@@ -5,8 +5,8 @@ id = 81
 slug = "project-id-three-notions"
 title = "One repository has three project ids: the registry's, zmux's session label and Postal's base name"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-24"
 updated = "2026-12-24"
 tags = []
@@ -40,3 +40,7 @@ target = "IDE-041"
 [[relation]]
 label = "related"
 target = "IMP-211"
+
+[[relation]]
+label = "related"
+target = "IDE-040"
