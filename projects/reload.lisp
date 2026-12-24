@@ -30,14 +30,20 @@ and the staged FILES that go with it."
 
 ;;; Preparation: no lock is held
 
-(defun export-writers (json-path toml-path)
+(defun export-writers (json-path toml-path &optional file)
   "The (destination . writer) of each format that has a path, in the order of their
-replacement: JSON, the older format, last."
-  (let ((writers (loop for (path . writer) in `((,toml-path . ,#'write-toml)
-                                                (,json-path . ,#'write-json))
-                       when path collect (cons (usable-path path) writer))))
-    (when (and (rest writers) (string= (car (first writers)) (car (second writers))))
-      (error "Both exports would go to ~A." (car (first writers))))
+replacement: JSON, the older format, last. An error when two of the destinations
+and FILE, the declaration file if given, are one path."
+  (let* ((writers (loop for (path . writer) in `((,toml-path . ,#'write-toml)
+                                                 (,json-path . ,#'write-json))
+                        when path collect (cons (usable-path path) writer)))
+         (paths (append (and file (list (usable-path file))) (mapcar #'car writers)))
+         (shared (find-if (lambda (path) (< 1 (count path paths :test #'string=)))
+                          paths)))
+    (when shared
+      (error "~A is named twice: the declaration file and each export need a ~
+              path of their own."
+             shared))
     writers))
 
 (defun load-declarations (file)
@@ -54,7 +60,7 @@ replacement: JSON, the older format, last."
 each path given. The caller must commit or discard it, once. An error, such as
 MISSING-DECLARATIONS-ERROR or DECLARATION-ERROR, leaves nothing behind."
   (let* ((base (registry-generation (registry-snapshot registry)))
-         (writers (export-writers json-path toml-path))
+         (writers (export-writers json-path toml-path file))
          (snapshot (build-snapshot (lambda () (load-declarations file)) (1+ base))))
     (make-candidate :registry registry :base base :snapshot snapshot
                     :files (stage-files writers snapshot))))

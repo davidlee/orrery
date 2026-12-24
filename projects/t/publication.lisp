@@ -148,6 +148,23 @@
         (changes-nothing (signals error (apply write options)))
         (is (not (uiop:directory-exists-p (site-path "exports/"))))))))
 
+(test a-destination-that-is-the-declaration-file-is-refused
+  ;; rejects: a reload that writes an export over the only copy of the
+  ;; declarations, or that loads or stages before it looks
+  (with-site
+    (let ((declarations (site-path "projects.lisp"))
+          (contents "(error \"The file was loaded.\")"))
+      (write-file declarations contents)
+      (dolist (options (list (list :json-path (site-path "exports/../projects.lisp"))
+                             (list :toml-path (site-path "./projects.lisp"))))
+        (dolist (reload (list #'prepare-site #'reload-site))
+          (let ((condition (changes-nothing
+                            (signalled error (apply reload options)))))
+            (is (search declarations (princ-to-string condition))
+                "~S signalled ~A" options condition))
+          (is (equal contents (file-text declarations)))
+          (is (not (uiop:directory-exists-p (site-path "exports/")))))))))
+
 (test an-unusable-destination-is-refused
   (with-site
     (declare-projects '("a"))
