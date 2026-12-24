@@ -1,0 +1,280 @@
+# Implementation plan for SL-053 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-053"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber, so the id
+# sequence goes non-monotonic after a split and that is expected. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). The prefix is
+# the only mode marker; there is no mode field. Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+[[phase]]
+id        = "PHASE-01"
+name      = "The project library: declarations, identity and resolution"
+objective = "orrery/projects loads alone and answers questions about declared projects: IDs, names, roots, direct relations and which projects own a path. Nothing is read from disk or written yet. Design sec-01, sec-02 (Data and ownership; Paths and direct relationships; the readers of Library API); DEC-459, DEC-460, DEC-465, DEC-466, DEC-467."
+entrance_criteria = [
+  { id = "EN-1", text = "nix develop -c just gate and nix develop -c just integration are green before any SL-053 code, or each failure is filed and shown to predate SL-053 (result in notes.md)." },
+  { id = "EN-2", text = "REV-057 is approved and applied to ADR-002 (done 2026-12-24, 70a728ab)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "flake.nix lists bordeaux-threads in sbcl.withPackages and fd in the dev tools. orrery.asd defines orrery/projects over projects/, depending on ASDF/UIOP, jzon and bordeaux-threads only, and orrery/projects-tests; orrery depends on orrery/projects, never the inverse. notes.md records that the session's SBCL must have bordeaux-threads before this code is deployed." },
+  { id = "EX-2", text = "Package orrery.projects exports the design's Library API names that this phase implements (make-registry, *registry*, registry-snapshot, registry-generation, list-projects, active-projects, find-project, projects-for-path, project-for-path, related-projects, related-project-ids, the project readers, define-project). A small declaration package uses CL and imports define-project and no WM name. Loading the system writes no file and *registry* starts empty." },
+  { id = "EX-3", text = "define-project accepts a leading string ID or :id, not both, then the eight keys :id :name :description :root :additional-roots :active :colour :related; :active defaults to true. It rejects unknown or duplicate keys, wrong types, empty IDs and names, invalid paths, duplicate IDs and duplicate normalised names, with a condition naming the record and field (both records for a name collision). Outside a builder it signals. The builder is one internal function that tests and PHASE-02 share." },
+  { id = "EX-4", text = "Identity follows the design's field table: the name defaults to the root's last component, lowercased, '.' to '_', other characters outside [a-z0-9_-] to '-'; an explicit name is lowercased and must then satisfy the grammar; every name, derived ones included, has at least one alphanumeric; the ID defaults to the name; an explicit ID is kept exactly, case-sensitive, at most 256 characters and no control characters. A rootless declaration needs a name or an ID, and its name derives from the ID by the same folding; a root of / needs a name or an ID. Colour is #RRGGBB, stored lowercase." },
+  { id = "EX-5", text = "Paths normalise lexically as designed: ~ and relative paths against the home directory; repeated separators, '.' and '..' collapsed with a floor at /; no trailing separator but /; case and literal characters, * and [ included, kept; native pathnames accepted; NUL, empty and unconvertible paths rejected; the filesystem never probed. additional-roots are deduplicated against each other and the primary root. One exported or shared helper turns a literal path into a native pathname for filesystem use, through uiop:parse-native-namestring, with a final slash for a directory; PHASE-02 to PHASE-08 use it for every probe and file." },
+  { id = "EX-6", text = "projects-for-path matches on equality or a slash boundary, returns each project once, longest root first and declaration order for ties, inactive projects included; project-for-path returns its first or NIL." },
+  { id = "EX-7", text = "Relations are validated after the whole candidate is read: forward references work, an unknown ID or self-reference is an error, a pair declared once or twice gives one mutual edge, nothing is transitive, inactive neighbours are valid, and neighbours come in declaration order." },
+  { id = "EX-8", text = "A snapshot is immutable through the public API: readers return detached strings and lists, no setf writer is exported, each reader takes a captured snapshot or the default registry's, and no lock is held during enumeration. The handle owns the snapshot, a snapshot lock and a commit mutex; the generation increases monotonically within a handle." },
+  { id = "EX-9", text = "just test runs orrery/projects-tests in its own SBCL process, and fails when it fails; scripts/lint.lisp counts both new systems. nix develop -c just gate is green (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "fresh image: with orrery/projects-tests loaded, no ORRERY, CFFI or Wayland package or system is present, *registry* is empty and no file was written.", test_file = "projects/t/system.lisp", keywords = ["find-package", "cffi", "*registry*"], waived = false },
+  { id = "VT-2", expects = "declarations and identity: default, folded, explicit and positional forms; an explicit ID surviving a name or root change; rootless active and rooted inactive projects; every rejection in EX-3 and EX-4, with the condition naming its record and field.", test_file = "projects/t/declarations.lisp", keywords = ["define-project", "remote-only", ":additional-roots", "signals"], waived = false },
+  { id = "VT-3", expects = "paths: the src/river witness in plural and singular; a shared-root tie; the river-other sibling; /; several roots in one project; dot segments; ~ and relative paths; NUL and empty paths rejected; duplicate additional roots; literal [ and *, through the native-path helper too; a root that does not exist.", test_file = "projects/t/paths.lisp", keywords = ["projects-for-path", "project-for-path", "river-other", "a[b]*c", "parse-native-namestring", ":additional-roots"], waived = false },
+  { id = "VT-4", expects = "relations: A-B, B-C gives B both and A only B; declared on both sides; a forward reference; unknown and self references rejected; an inactive neighbour allowed.", test_file = "projects/t/relations.lisp", keywords = ["related-project-ids", "related-projects", "signals"], waived = false },
+  { id = "VT-5", expects = "detachment: changing any returned string or list, nested ones included, changes no later read of the same snapshot; generations increase within a handle and handles are independent.", test_file = "projects/t/snapshots.lisp", keywords = ["registry-snapshot", "registry-generation"], waived = false },
+  { id = "VA-1", expects = "The entry baseline, the asd dependency list, the lint and test wiring and a green gate are recorded in notes.md with their commands." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Reload, publication and exports"
+objective = "The library loads a declaration file, publishes a whole new snapshot or nothing, and writes the JSON and TOML exports. Design sec-02 (Library API; Initial load, explicit reload and publication; Export schema); DEC-460, DEC-464, DEC-477."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "prepare-project-reload captures the handle and base generation under the snapshot lock, then loads the file into a fresh builder with *package* bound to the declaration package, validates it and stages the requested outputs, holding no registry lock while it does so. The file defaults to uiop:xdg-config-home projects/projects.lisp and the registry to *registry*. The five reload and export functions of the design's API are exported with its keywords." },
+  { id = "EX-2", text = "A missing declaration file signals its own condition with the path, creates no candidate, changes no snapshot and writes nothing. An existing empty file publishes an empty registry." },
+  { id = "EX-3", text = "commit-project-reload takes the commit mutex, checks the base generation, replaces TOML first and JSON last, then publishes the next generation under the snapshot lock. A superseded candidate fails and replaces nothing. discard-project-reload deletes the staged files. reload-projects composes prepare, commit and cleanup; an abandoned candidate is cleaned up on unwind." },
+  { id = "EX-4", text = "json-path and toml-path omitted or NIL disable that format in every library call. export-projects stages the current snapshot, checks its generation under the commit mutex, replaces only the requested paths and changes no generation; with both paths NIL it writes nothing." },
+  { id = "EX-5", text = "A validation or staging failure leaves the snapshot and both files as they were. A failed final replacement keeps the live snapshot and reports the failing destination and any file already replaced; a retry repairs both. Coincident output paths are rejected before staging." },
+  { id = "EX-6", text = "Exports: version 1; every project, inactive included, in declaration order; the original id, name, root and active fields plus description, colour, additional_roots and related. JSON writes null for an absent optional and keeps false distinct from null; TOML omits it, uses [[projects]] tables, and writes projects = [] for none. TOML strings escape quotes, backslashes and control characters. Both are UTF-8 and related is the symmetric direct adjacency. Each file is replaced by a same-directory temporary file and a rename." },
+  { id = "EX-7", text = "nix develop -c just gate is green." },
+]
+verification = [
+  { id = "VT-1", expects = "reload: valid, malformed, missing and empty files; a malformed file, a duplicate and an unknown relation keep the prior snapshot and the bytes of both files; the declaration package is in force while loading.", test_file = "projects/t/reload.lisp", keywords = ["reload-projects", "prepare-project-reload", "discard-project-reload", "missing"], waived = false },
+  { id = "VT-2", expects = "publication: a barrier holds a candidate staged while a reader sees the whole old snapshot, then the whole new one; a stale candidate and a stale export fail and replace nothing; a disabled format, and both disabled, write nothing; a candidate is spent after one commit or discard; staged files are gone after discard and after an unwind.", test_file = "projects/t/publication.lisp", keywords = ["commit-project-reload", "export-projects", "registry-generation"], waived = false },
+  { id = "VT-3", expects = "failure injected before the first and after the first rename: the report names the failed and the replaced path, the live snapshot is kept, and a retry repairs both; coincident paths refused.", test_file = "projects/t/publication.lisp", keywords = ["replaced", "coincident"], waived = false },
+  { id = "VT-4", expects = "exports compared as values, TOML read by Python's tomllib and JSON by an independent decoder: spaces, quotes, backslashes, control characters, non-ASCII, absent optionals, empty arrays, an empty registry, and the exact version-1 fields. The suite runs in the library's own process, so the exports are shown without Orrery loaded.", test_file = "projects/t/exports.lisp", keywords = ["tomllib", "additional_roots", "version"], waived = false },
+  { id = "VA-1", expects = "A green gate is recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The host: startup load, reload control and status"
+objective = "Orrery loads the registry in the background after the init file, reloads it on request, and says what happened, whatever a declaration file does. Design sec-03 (Host settings and reload control), sec-01; ADR-002 as amended by REV-057."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete, gate green." },
+  { id = "EN-2", text = "ADR-002 names the registry handle and the project host's reload coordination, and MAIN, LOAD-INIT-FILE, RELEASE-RESTORE-HOLD, CALL-IN-WM and POST-NOW are as the design uses them." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/session/projects.lisp holds *project-registry-file*, *project-json-export-file* and *project-toml-export-file*, defaulting to the neutral declaration path and the XDG cache's orrery/projects.json and orrery/projects.toml; NIL disables an export; a change takes effect at the next request." },
+  { id = "EX-2", text = "After load-init-file returns or contains its own error, MAIN schedules the first load on the task path explicit reloads use, and releases the restore hold without waiting. A missing, malformed or hung declaration file stops neither the rest of init, nor restore, nor ordinary commands. A failing export at the first load leaves an empty registry, a diagnostic and a usable WM." },
+  { id = "EX-3", text = "reload-project-registry (a command, run on the WM thread) records a new ticket, prepares on a task thread and replies that the reload is scheduled. It revokes the ticket of a preparation in progress without waiting for it. At most two preparations are outstanding; a third request is refused with the reason and revokes nothing. A request during a commit reports busy and does not block the WM." },
+  { id = "EX-4", text = "A task takes the owner's commit gate off the WM thread, checks its ticket and a live owner under the state lock, marks itself committing, releases that lock, and commits inside the gate. A superseded, failed or retired task discards its candidate and publishes nothing. The outstanding count is kept apart from the ticket, so a late task changes neither the current status nor another task's slot." },
+  { id = "EX-5", text = "Teardown marks the owner retired under the state lock, then passes through the gate off the WM thread, so a commit already admitted finishes once and none is admitted later. Teardown joins no preparation, and a later host in the same image does not wait on one." },
+  { id = "EX-6", text = "project-registry-status, a query, reports the state (idle, loading, no-file, ready, failed), the declaration path, the published generation, the active count and a message. A missing file is no-file at startup and failed after an explicit reload. Only the active ticket's completion, posted through the mailbox, updates it." },
+  { id = "EX-7", text = "One reporting helper writes to the diagnostic stream and, when noctalia is executable, sends its message as literal argv. A failed or absent notifier changes no status. Success reports the active count and generation; failure the path, the cause and any replaced file. A missing file at startup is a diagnostic only, with no popup." },
+  { id = "EX-8", text = "Every session and in-image host the suites start has its declaration path, both export paths and XDG_CACHE_HOME in a test directory, and a noctalia that only records its argv: no test reads the user's declarations, writes the user's cache or notifies the user's desktop (STD-001)." },
+  { id = "EX-9", text = "Commands and queries are exported as they land. A non-command name the personal prototype also defines stays off the orrery facade until PHASE-10. just check-config passes with the unmigrated personal config; gate and integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "host, driven by barriers: B completes while A is blocked, and A's return neither commits nor changes the status; the third request is refused and the second still completes; busy during a commit; retirement before and after admission; a second host is not blocked by the first's stuck task. The three paths' defaults, a NIL export, and a path changed between two requests.", test_file = "t/project-host.lisp", keywords = ["reload-project-registry", "project-registry-status", "retire", "outstanding"], waived = false },
+  { id = "VT-2", expects = "reporting: success, failure with a replaced path, absent startup file, absent and failing notifier.", test_file = "t/project-host.lisp", keywords = ["notification-show", "no-file"], waived = false },
+  { id = "VT-3", expects = "real sessions with a valid, a missing, a malformed and an empty declaration file, and with an unwritable export: init marker, a context command and the status over the CLI; a populated export survives the missing file byte for byte.", test_file = "t/projects-headless.lisp", keywords = ["project-registry-status", "config_loaded", "projects.json", "malformed"], waived = false },
+  { id = "VT-4", expects = "the session launcher states the cache home and a recording noctalia in the test directory, one shared fixture binds the declaration and export paths for in-image hosts, so a session test finds its exports and messages there.", test_file = "t/headless.lisp", keywords = ["XDG_CACHE_HOME", "noctalia"], waived = false },
+  { id = "VA-1", expects = "gate, integration and check-config results, and the export rule of EX-9, are recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Spawn takes an argv and a directory"
+objective = "The existing launch edge accepts a literal argv and a child working directory, checked before anything starts; the shell-string form is unchanged. Design sec-04 (Launch primitive and errors); ADR-006, SL-052."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete (the native-path helper); gate green. The phase needs nothing of PHASE-02 or PHASE-03." },
+  { id = "EN-2", text = "SPAWN, SPAWN-CLAIMING, LAUNCH-SHELL and CHECK-SPAWN-INPUTS (src/session/session.lisp) and SPAWN's callers are re-read at entry." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "SPAWN takes a shell string or a nonempty proper list or vector of NUL-free strings, and :directory. The argv reaches the child word for word, one whose first word contains = included; no shell is added. A shell string behaves as before, with and without claims." },
+  { id = "EX-2", text = ":directory is the child's working directory through uiop:launch-program; the WM's own directory never changes. :directory alone makes no claim. Both forms carry the session environment, and the activation token when claiming; without activation support SL-052's fallback stands." },
+  { id = "EX-3", text = "Before launch or claim, SPAWN checks the argv's shape, that the directory is usable and that the program exists and is executable, by pathname or on PATH as seen from the child directory, and names the missing program. Directories and programs with literal [ and * work, through the one native-path helper. A shell string is not checked." },
+  { id = "EX-4", text = "The placement context is captured and the claim validated in the same WM unit as before. SPAWN's docstring states the new contract. gate and integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "checks: malformed argv, NUL, unusable directory, missing and non-executable program, each signalled before a launch or a claim; a :directory-only spawn makes no claim.", test_file = "t/spawn.lisp", keywords = [":directory", "not executable", "window-claim"], waived = false },
+  { id = "VT-2", expects = "recording executables: exact argv with spaces and metacharacters, exact cwd under a directory named with [ and *, the environment, and an argv[0] containing =; string spawns as before.", test_file = "t/spawn.lisp", keywords = ["a[b]*c", "WAYLAND_DISPLAY", "="], waived = false },
+  { id = "VT-3", expects = "in river: an argv spawn with a directory and attributes has its window claimed.", test_file = "t/spawn-headless.lisp", keywords = [":directory", ":attributes"], waived = false },
+  { id = "VA-1", expects = "gate and integration results are recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Contexts and projects"
+objective = "Commands and queries tie contexts to projects: associate, clear, inspect, set up, visit and create. Design sec-03 (Context association and resolution), sec-01; DEC-461, DEC-414, DEC-417, DEC-419, DEC-421, ADR-006."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 and PHASE-04 complete, gate green: the queries read the host's registry, and the panel opens through an argv spawn." },
+  { id = "EN-2", text = "CHECKED-MERGE-ATTRIBUTES, SET-CONTEXT-ATTRIBUTES, the context resolver and creation primitives, the contexts query's fields and the Noctalia rows and context kinds (contrib/noctalia/picker/lib) are as the design uses them, and SL-054's state in src/commands/commands.lisp is known." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/projects.lisp: current-project-id, current-project, current-project-root and current-working-directory follow the design: the raw string ID even when unknown, NIL for a missing or non-string value, an inactive project still resolved, the root kept though absent, and the working directory only when usable. They hold to the WM-thread contract, use one snapshot per operation, and add no field to the context record or the restart format." },
+  { id = "EX-2", text = "available-projects, project-association and project-contexts keep their existing line forms and JSON keys and add what the design's table adds. project-contexts emits every field the picker's context rows read, unnamed contexts included." },
+  { id = "EX-3", text = "associate-project ID acts on the current context; without an ID it opens the project picker over the active projects with the context's ID captured, and associate-project-to CONTEXT ID revalidates both, so a context switch does not redirect it. clear-project removes only the project key, and does nothing when there is none. Other attributes are kept." },
+  { id = "EX-4", text = "setup-project-context, given an ID or after the project picker, creates the context named by the project's name, adopts an unassociated regular one or reuses one already associated, sets the association and switches in one WM unit. It refuses another project's context, an overlay and a non-string project value, before any change." },
+  { id = "EX-5", text = "visit-project, given an ID or after the project picker, opens the context kind over project-contexts ID, whose ordinary behaviour is unchanged; visit-project-context ID CHOICE takes CHOICE as a string, reads only a leading @ as an identity, and otherwise creates a context of that literal name, digits included. create-project-context keeps its name. Each refuses a collision with any context, an inactive or unknown project, and a stale, retired, overlay or mismatched target, changing neither focus nor contexts." },
+  { id = "EX-6", text = "inspect-project reports name, ID, primary root and inactivity through the host's helper, and distinguishes no association, an unknown ID and an invalid value." },
+  { id = "EX-7", text = "One request helper builds rows and context requests as argv and JSON, with the orrery executable made absolute, and refuses when noctalia is absent; typed commands work without it. With no active project, the selection commands report the host's state (idle, loading, failed or no-file, with the path; or no active projects) and open no panel; a command given an ID the registry lacks while it loads reports that state too. A failed reload leaves the previous rows selectable." },
+  { id = "EX-8", text = "PHASE-03/EX-9 holds: commands exported, prototype non-command names held back, just check-config clean with the unmigrated config; gate and integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "readers and queries over a WM fixture and an isolated registry: known, inactive, unknown, absent and non-string associations; an absent root; wire lines and JSON keys; an unnamed context; inspect-project's report for each.", test_file = "t/projects.lisp", keywords = ["current-working-directory", "project-association", "project-contexts", "available-projects", "inspect-project"], waived = false },
+  { id = "VT-2", expects = "clear-project removes one key and is harmless twice; refusals change nothing: conflicting project, overlay, non-string value, full attribute record, taken name, inactive or unknown ID, retired and mismatched targets.", test_file = "t/projects.lisp", keywords = ["setup-project-context", "visit-project-context", "associate-project-to", "clear-project", "overlay"], waived = false },
+  { id = "VT-3", expects = "requests: captured context ID, literal argv, absolute orrery, noctalia absent, setup and visit without an ID opening the project picker, an unknown ID given while loading, and the empty-list message in each host state with no panel; a failed reload leaves the rows as they were.", test_file = "t/projects.lisp", keywords = ["idle", "loading", "no-file", "noctalia"], waived = false },
+  { id = "VT-4", expects = "over the real CLI and one key binding: setup creates one context and reuses it; a second context is visited; unrelated attributes survive; a rename and an explicit ID leave context names alone; both associations are restored after a restart.", test_file = "t/projects-headless.lisp", keywords = ["setup-project-context", "visit-project-context", "context-attributes", "restart"], waived = false },
+  { id = "VT-5", expects = "the context kind accepts the overridden source and action and forwards a typed digit name literally.", test_file = "contrib/noctalia/picker/test/request_test.luau", keywords = ["project-contexts", "visit-project-context"], waived = false },
+  { id = "VA-1", expects = "gate, integration and check-config results are recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Application roles and terminal adapters"
+objective = "One setting each for file manager, editor and terminal drives every command that launches one. Design sec-04; DEC-462, DEC-469, DEC-471, DEC-475, DEC-476."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 (argv spawn) and PHASE-05 (current-working-directory) complete, gate green." },
+  { id = "EN-2", text = "The installed foot, ghostty and kitty accept the design's directory, command and app-ID options, read from their own help; an emulator not installed is recorded as unconfirmed." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/applications.lisp: *file-manager* (default xdg-open) and *editor* each take an executable string, a nonempty argv list or a function returning argv; *terminal* takes an adapter function, default foot-terminal. Commands read them at each call. A function receives :directory, and for the editor :file. A string or list file manager gets the directory appended as one argument." },
+  { id = "EX-2", text = "foot-terminal, ghostty-terminal and kitty-terminal take :directory and :command and return the argv and app ID of the design's table, setting that app ID in the argv. An adapter launches nothing, and a malformed return is a contained error." },
+  { id = "EX-3", text = "open-terminal takes :directory, :command (argv or absent) and SPAWN's claim options, runs the adapter's argv in that directory, and passes the adapter's app ID only with a claim. It adds no shell. It never looks up a project: a caller wanting the ambient directory passes current-working-directory." },
+  { id = "EX-4", text = "The stock editor splits EDITOR into words (whitespace, single and double quotes, backslash; no expansion), or uses vi when it is unset or blank, and runs through the terminal role. Bad quoting, an unquoted shell operator and a missing program are refused before any launch. A fixed argv editor gets the file last when there is one, and only the working directory otherwise." },
+  { id = "EX-5", text = "spawn-terminal keeps its name, becomes a command over the terminal role, and starts in the current project's directory when usable, else as before. open-project-editor and open-project-files use the editor and file-manager roles there, or in the home directory for the file manager. edit-projects creates the declaration directory and opens the configured file, with that directory as the working directory. Paths are passed as absolute native strings, never shell-escaped." },
+  { id = "EX-6", text = "just check-config is clean with the unmigrated config; gate and integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "planners: each adapter with and without a directory and a command, exact argv order and app ID; string, list and function roles; a malformed adapter return.", test_file = "t/applications.lisp", keywords = ["foot-terminal", "ghostty-terminal", "kitty-terminal", "*file-manager*"], waived = false },
+  { id = "VT-2", expects = "EDITOR: arguments, both quotes, backslash, unset, blank, bad quoting, an operator, a missing program; a file path with spaces and metacharacters stays one word.", test_file = "t/applications.lisp", keywords = ["EDITOR", "vi", "*editor*"], waived = false },
+  { id = "VT-3", expects = "recording executables: changing one role changes every command that uses it; a function editor receives directory and file; the project directory, the ordinary fallback and a missing root; a claim is made only when asked for.", test_file = "t/applications.lisp", keywords = ["open-project-editor", "open-project-files", "spawn-terminal", "edit-projects"], waived = false },
+  { id = "VT-4", expects = "in river: real foot through open-terminal has the stated app ID and its claim is met.", test_file = "t/projects-headless.lisp", keywords = ["open-terminal", "app-id"], waived = false },
+  { id = "VA-1", expects = "The terminal options confirmed or not, and the gate, integration and check-config results, are recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-07"
+name      = "The project file source"
+objective = "orrery-project-files lists the files under a root for the rows picker, correctly or with an error, and is packaged with its tools. Design sec-05; DEC-439, DEC-468."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete (fd in the dev tools). The phase shares no file with PHASE-02 to PHASE-06 but orrery.asd and flake.nix." },
+  { id = "EN-2", text = "config/bin/project-files and the paged-source contract (contrib/noctalia/README.md) are re-read; the prototype answers a missing root with an empty success, which the design forbids." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "bin/orrery-project-files, POSIX sh, takes ROOT [hidden] [PAGES] and prints a JSON row array, or the page count with numbered files, within the documented page limits. Rows carry the absolute path as id and the relative path as title, with no leading slash; / works; enumeration is NUL-delimited; fd's ignore rules, the hidden toggle and its remembered state are kept." },
+  { id = "EX-2", text = "It uses ORRERY_FD when set, else fd, else fdfind. A missing fd or jq, an unreadable or missing root and a failed enumeration exit nonzero with a message on stderr, and print no page count." },
+  { id = "EX-3", text = "flake.nix packages it as orrery-project-files with fd and jq on its wrapper's PATH; the WM, the CLI and orrery/projects do not depend on it. just lint runs shellcheck on it. gate is green." },
+]
+verification = [
+  { id = "VT-1", expects = "over temporary roots: hidden and ignored files, punctuation, spaces and newlines in names, an empty root, / through a stub fd, more than one page complete and in order, and each failure of EX-2 with its exit status and no count.", test_file = "t/project-files.lisp", keywords = ["orrery-project-files", "hidden", "ORRERY_FD", "pages"], waived = false },
+  { id = "VT-2", expects = "the package exists with its runtime tools.", test_file = "flake.nix", keywords = ["orrery-project-files", "fd"], waived = false },
+  { id = "VA-1", expects = "nix build of the package, a run of the built program with an empty PATH, and a shellcheck run over it through just lint, are recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-08"
+name      = "The file picker and its actions"
+objective = "find-project-file opens the picker over the current project's root, and each action works on the file and root captured then. Design sec-05; SL-050, DEC-439, DEC-468."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 (request helper), PHASE-06 (roles) and PHASE-07 (source) complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "find-project-file captures the root and puts it in both source and action argvs. The source is a configurable argv prefix, default (\"orrery-project-files\"), made absolute on the session's PATH; a missing or non-executable one refuses before a panel opens. The request is paged, carries the hidden toggle and names file-actions as its action list. No query or WM-thread code lists files or runs a program, and no picker kind is added." },
+  { id = "EX-2", text = "The action list is a setting whose entries have an ID, a title, a function and optional preferred extensions. file-actions FILE returns id and title, the extension's preferred actions first and then the configured order; every entry applies, and Enter runs the first. The default is the design's six, in its order: edit, open, browse-parent, terminal-parent, copy-absolute, copy-relative; open is preferred for the media and document extensions the prototype lists." },
+  { id = "EX-3", text = "act-on-file ROOT FILE ACTION finds the action when it runs and refuses an unknown one; it refuses a file outside ROOT on a slash boundary, a .. escape and a sibling prefix; it reports a root no longer usable and never moves to another. Names reach the program literally. edit uses the editor role in the captured root; browse-parent and terminal-parent use the file-manager and terminal roles in the file's directory; copy-relative is relative to the captured root." },
+  { id = "EX-4", text = "open uses xdg-open; the copies use wl-copy --, and a missing wl-copy fails only them. A file directly under / has / as its containing directory. A config action receives the file and the captured root." },
+  { id = "EX-5", text = "just check-config is clean with the unmigrated config; gate and integration are green." },
+]
+verification = [
+  { id = "VT-1", expects = "actions: default order, media extension order, an overriding setting, an ID removed after the menu opened, containment and its lookalikes, a file under /, literal names, and each action's argv through recording executables, wl-copy absent included.", test_file = "t/file-actions.lisp", keywords = ["file-actions", "act-on-file", "browse-parent", "copy-relative", "wl-copy"], waived = false },
+  { id = "VT-2", expects = "requests: the root survives a context switch and a registry reload; source and orrery are absolute under a panel PATH that has neither; a missing or non-executable source opens nothing; the request is paged, with the hidden toggle and the file-actions list.", test_file = "t/file-actions.lisp", keywords = ["find-project-file", "PATH", "paged", "hidden"], waived = false },
+  { id = "VT-4", expects = "the picker accepts the file request: the paged source with its hidden flag, and its pages read to completion.", test_file = "contrib/noctalia/picker/test/pages_test.luau", keywords = ["orrery-project-files"], waived = false },
+  { id = "VT-3", expects = "over the CLI in a session: open the picker with a recording noctalia, switch context, run the recorded action, and see it act on the captured root.", test_file = "t/projects-headless.lisp", keywords = ["find-project-file", "act-on-file"], waived = false },
+  { id = "VA-1", expects = "gate, integration and check-config results are recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-09"
+name      = "The shipped project mode and documentation"
+objective = "A stock Orrery has the Super+a project mode and documents the whole feature. Design sec-06 (Shipped mode and public entry points), sec-07; DEC-471, REQ-042, POL-002."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-08 complete, so every command the mode binds exists; gate and integration green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "project-mode is a one-shot mode under Super+a with the design table's eleven keys (e t f Shift+f p Shift+p r a c i s), each also with Super held, calling ordinary commands. Super+Return still calls spawn-terminal. Both change through the ordinary key settings. The Super+Alt+p synonym is not shipped." },
+  { id = "EX-2", text = "scripts/perturb-defaults.lisp perturbs project-mode, the three roles, the action list, the file-source prefix and the three host paths; nix develop -c just perturb is green (POL-002)." },
+  { id = "EX-3", text = "A stock session with no declarations, no noctalia and no personal applications starts, serves contexts and launches the configured terminal." },
+  { id = "EX-4", text = "docs/projects.md covers declarations, identity and opting into an explicit ID before a rename, relations, reload and failure behaviour, the export schema, the library API and standalone use, commands, roles, file actions, optional tools, the PATH the WM and picker processes need, and non-Nix installation. docs/configuration.md, control-socket.md, keys.md, session.md, contrib/noctalia/README.md and README.md agree with it and link to it; the last keeps the user's concurrent edits. The docs say the shipped file source is authorised by DEC-468 as an exception to DEC-439's config-only sources." },
+  { id = "EX-5", text = "gate and integration are green, and just check-config is clean with the unmigrated config." },
+]
+verification = [
+  { id = "VT-1", expects = "every command the shipped mode binds is in the command table, whatever its keys; entering a project mode and pressing a key is shown with the test's own keymap.", test_file = "t/projects.lisp", keywords = ["project-mode", "find-entry"], waived = false },
+  { id = "VT-2", expects = "the new defaults are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["project-mode", "*file-manager*", "*editor*", "*terminal*", "*project-registry-file*"], waived = false },
+  { id = "VT-3", expects = "the stock session of EX-3.", test_file = "t/projects-headless.lisp", keywords = ["stock", "spawn-terminal"], waived = false },
+  { id = "VA-1", expects = "An agent that did not write the docs follows docs/projects.md from an empty directory to a declared project and both exports, using the library alone; gate, integration and perturb results, and a comparison of the shipped mode with the design's key table, are in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-10"
+name      = "Facade and paired config migration"
+objective = "The remaining public names reach the orrery facade together with a personal config that works on the old core and the new one. Design sec-06 (Paired, reversible migration), sec-07; STD-001, IMP-179."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-09 complete; gate, integration and perturb green." },
+  { id = "EN-2", text = "The personal config's current state is re-read, and an untouched private backup exists outside the active config and the repository." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Before the facade grows, the personal init chooses whole old or new files by find-package and find-symbol on a name only the finished core exports, without interning; bindings.lisp is guarded the same way, so no old defkeymap resets the shipped mode. On the current stable core the old branch runs and just check-config passes." },
+  { id = "EX-2", text = "The facade exports the project readers, project-mode, roles, adapters, open-terminal, the request and action settings and the three host paths; not the library's PROJECT structure name. t/layers.lisp lists them. A package that only uses orrery, with qualified orrery.projects names, can write the promoted workflow." },
+  { id = "EX-3", text = "scripts/check-config takes an explicit declaration file, links it into its temporary XDG config, waits for the registry's state, and fails unless it is ready with the expected path and ID set; without one it behaves as before. A missing file fails that check and leaves a populated scratch export unchanged. Exports and logs stay in its temporary directory." },
+  { id = "EX-4", text = "The migrated config is built in a scratch copy first. Private declarations move to the neutral path, or an override names them: existing IDs exact, names explicit where the default would change them, and a collision or invalid name stops the migration with a report. Nothing private enters the repository, its notes or its fixtures." },
+  { id = "EX-5", text = "The new branch keeps the user's applications, Emacs mode and commands, and the zmx binding, with an editor function that gives Emacs the directory; Super+a e opens Dired. It uses no layer-package name for the promoted workflow. Contexts whose name differs from the project's only by case are reported with how to rename them, not renamed; visit-project reaches either." },
+  { id = "EX-6", text = "One config passes check-config against the current stable core and against the candidate, with load order, bound mode, roles and project queries checked on each. gate, integration and perturb are green on the candidate. The rollback, core and config together, is written in notes.md. The live session is not reloaded." },
+]
+verification = [
+  { id = "VT-1", expects = "the facade's list, PROJECT absent from it.", test_file = "t/layers.lisp", keywords = ["open-terminal", "current-project-root", "project-mode"], waived = false },
+  { id = "VT-2", expects = "a fixture config in its own package, using only the facade and orrery.projects, sets the roles, adds a file action and calls the readers in a session.", test_file = "t/fixtures/config-homes/shared-projects/orrery/init.lisp", keywords = ["defpackage", "*editor*", "orrery.projects:"], waived = false },
+  { id = "VT-3", expects = "check-config's declaration input.", test_file = "scripts/check-config", keywords = ["project-registry-status", "ready"], waived = false },
+  { id = "VA-1", expects = "Both cores' check-config runs, the missing-file control, the declaration migration's outcome and the case-difference report are recorded in notes.md, without private content." },
+]
+
+[[phase]]
+id        = "PHASE-11"
+name      = "After promotion: retirement and acceptance"
+objective = "On the promoted core the user confirms the workflow, and the prototype is retired. Design sec-06 step 4."
+entrance_criteria = [
+  { id = "EN-1", text = "The session's SBCL loads bordeaux-threads, orrery-project-files is installed for the session, the user has promoted a commit containing PHASE-10 and restarted onto it." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "project-registry-status is ready with the expected path, and every saved association resolves by its old ID." },
+  { id = "EX-2", text = "After the user confirms the workflow, the old registry file, generic project commands, duplicated mode bindings, bin/project-files and the compatibility branch leave the active config; a rollback copy stays outside it. check-config is clean." },
+  { id = "EX-3", text = "Pending follow-ups (zmux IMP-020, IDE-041, any internal name the personal integrations still reach) are on their records." },
+]
+verification = [
+  { id = "VA-1", expects = "Status, association resolution, the retirement diff's shape, the follow-up records and check-config are recorded in notes.md without private content." },
+  { id = "VH-1", expects = "The user uses the project mode on the running build: set up, visit, find a file, terminal, Dired and reload." },
+]

@@ -1,0 +1,3254 @@
+# SL-053 commitment ledger: lib:reference/commitment-ledger.md
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "91e4d98cccc3"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "7a67b8bd5cdf"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "709d46d1963f"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "97deaadc2b85"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "8dc3aba870ee"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "339bf9050d25"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "6d96a765f53e"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''The library owns declarations, project identity, local root resolution, direct project relationships and immutable publication. Orrery owns its contexts, focus, window placement, application choices and picker commands.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-02/EX-3", "PHASE-05/EX-1"]
+how = "Library owns declarations and publication; WM commands consume it, dependency one way."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''A future planning application can load the library without loading Orrery or River; in a shared Lisp image it reads the same registry. External programs can consume its versioned JSON or TOML snapshot.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-02/EX-6"]
+how = "orrery/projects has no WM dependency, one *registry*, versioned exports."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''The first release does not own people, clients, tasks, timeblocks, live terminal sessions or agent permissions.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that the library holds no people, clients, tasks, timeblocks, terminal sessions or agent permissions."
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''The context stores only the project ID in the existing `project` attribute; the same ID may belong to many contexts.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-4", "PHASE-05/EX-2", "PHASE-05/EX-5"]
+how = "Only the project key is stored; several contexts may carry one ID."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''Commands resolve the current project through the registry, and use its primary directory where available.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-5"]
+how = "Readers resolve through the registry; launch commands use the usable root."
+needs = ["C-004"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''Changing the file manager or terminal role changes all generic commands that use it.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "Roles read at each call by every generic command."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''No project declarations are required to start Orrery.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-03/EX-2"]
+how = "Stock session with no declarations starts."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''Dashed arrows are independent external file readers, and never callbacks from the registry to consumers.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that the registry calls back into no external reader."
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''The `orrery/projects` secondary ASDF system (DEC-459) lives in `orrery.asd` and `projects/`, with public package `orrery.projects` and a small declaration package.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "System, directory, package and declaration package named."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''It depends on ASDF/UIOP, the existing JSON library, and a portable thread-lock library (`bordeaux-threads`); its fixed-shape TOML export needs no general TOML parser.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-6"]
+how = "Dependency list is exact; TOML is written from a fixed schema."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''It never depends on `orrery`, Wayland, the session command table or the user's config package.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "Dependencies are limited and the declaration package imports no WM name."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''Loading it has no file-writing side effect and the default registry is initially empty.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "Loading writes nothing and *registry* is empty."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''`orrery` depends on `orrery/projects`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "orrery depends on orrery/projects, never the inverse."
+needs = ["C-009"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''Domain symbols remain in `orrery.projects`; the WM facade exports the project-aware commands and the small config-facing reader/launch bridge. The declaration package exposes the declaration vocabulary without importing WM internals.'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-01/EX-2", "PHASE-05/EX-8"]
+how = "Facade exports the bridge; domain names stay in orrery.projects."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-015"
+kind = "implicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''No project model is added to the WM's live context record or restart format.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "No field added to the context record or restart format."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-016"
+kind = "implicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''The generic attribute, validation preview, detached native reader, persistence, queries and events from SL-048 (DEC-414/417/419/421) remain the mechanism.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "Keeps the generic attribute and restart format."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''No new arrangement behavior, project hierarchy, context grouping or permission rule derives from filesystem nesting or related-project metadata.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that no arrangement, hierarchy, grouping or permission rule reads path nesting or relations."
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''a command captures a consistent immutable library snapshot while the context operations themselves remain on the WM thread.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-01/EX-8"]
+how = "One snapshot per operation; WM-thread contract."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-01", heading = "1. Architecture and boundaries" }
+quote = '''Timing-sensitive file discovery stays in the external source process under DEC-439.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-07/EX-1"]
+how = "Only the external source lists files."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''Use one registry handle per consuming environment, and a default `orrery.projects:*registry*` initialized to an empty handle. The handle owns the last published snapshot, a short snapshot lock and a commit mutex. The commit mutex serializes only candidate installation and export replacement, never declaration execution or export staging.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-2", "PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "Handle owns snapshot, lock and mutex; no lock while preparing; mutex only at commit."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''A snapshot contains an ordered vector/list of immutable records and read-only derived lookup data (ID lookup and symmetric adjacency).'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-7"]
+how = "Immutable snapshot with declaration order and mutual adjacency."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''Private records contain owned strings and lists and are never mutably published across the API. Public accessors supply copies of mutable strings/sequences (including list elements); callers cannot use a `setf` writer or an implementation-specific shared mutable slot to change the registry through its public API. Internally, reads use a single captured snapshot, without a lock held during enumeration. The registry handle is explicit in API functions (default `*registry*`), supporting isolated tests and independent consumers without hidden global mutation.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-01/EX-2"]
+how = "Detached values, no writers, no lock during enumeration."
+needs = ["C-021"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''| `id` | Stable nonempty human-typeable identifier. Defaults to the chosen name; an explicit ID preserves references through name/root changes. Case-sensitive, retained exactly from existing declarations when valid. At most 256 Unicode scalar characters, excluding control characters, preserving the prototype’s printable-ID convention and the context attribute limit. Do not normalize explicitly chosen IDs or rely on their spelling as a shell/name fragment. |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-3"]
+how = "ID defaulting, exactness and limits; empty and duplicate IDs rejected."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''| `name` | Lowercase unique project name; defaults to last component of normalized primary root, explicitly overridable. Derive the name part by lowercasing ASCII letters, folding `.` to `_` and replacing characters outside `[a-z0-9_-]` with `-` as needed for compatible session names. Lowercase an explicit override and require it to satisfy the resulting grammar; report any normalization collision, naming both declarations. A name must contain at least one alphanumeric character. |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-3"]
+how = "Folding, grammar, an alphanumeric in every name, collision rejection."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''| `description` | Optional string; useful to pickers and external tools. |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-6"]
+how = ":description accepted, type-checked and exported."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''| `root` | Optional normalized absolute primary local path, independent of availability and active status. It is the default directory for WM/project launch and file picking. |
+| `additional-roots` | Ordered list of normalized absolute local paths. Deduplicate equal roots within the project, including duplicates of primary root. |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-05/EX-1", "PHASE-06/EX-5", "PHASE-08/EX-1"]
+how = "Roots normalised, additional roots deduplicated, used for launch and picking."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''| `active` | Boolean, default true; determines normal project picker membership, independently of root or directory existence. |
+| `colour` | Optional RGB hex colour string (`#RRGGBB`), normalized consistently; passive registry metadata in this slice. |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-05/EX-2"]
+how = "Keys accepted, :active defaults true, colour normalised, active entries listed."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''| `related` | Optional list of directly related project IDs. Declare one side or both; after validating all declarations, derive mutual, unique neighbors with no transitive closure (DEC-467). |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "One or both sides give one mutual edge, no closure."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''`define-project` supports the old positional ID with keyword options, and the shorter new declarations. Accept either a leading string ID or `:id`, not both, followed by keyword pairs. Recognized keys are `:id`, `:name`, `:description`, `:root`, `:additional-roots`, `:active`, `:colour`, and `:related`; validate option shape, reject unknown/duplicate keys, invalid types, duplicate normalized names or IDs, and empty IDs/names.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "Same forms, keys and rejections."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''A rootless declaration must provide a name or explicit ID; in the latter case default its name from that ID. A primary root of `/` likewise requires an explicit name or ID. An explicit ID must be usable as a context attribute; a name is never parsed as an ID on association.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-3"]
+how = "Rootless and / rules, ID limits; association takes IDs and refuses unknown ones."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''(define-project :root "~/dev/orrery")
+(define-project :root "~/clients/acme/site" :name "acme-site")
+(define-project "existing-id" :root "~/dev/renamed" :name "new-name")
+(define-project "remote-only" :active nil)'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "The four declaration forms are accepted and defaulted."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''There is no automatic identity inference across a declaration change. The migration retains existing positional IDs and makes the chosen lower-case name explicit when needed to preserve intended naming.'''
+satisfied_by = ["PHASE-10/EX-4", "PHASE-01/EX-4"]
+how = "Migration keeps IDs exact and names explicit."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-02", heading = "Data and ownership" }
+quote = '''A project with no checkout may still be active; directory presence is measured at point of use and never silently alters active status.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-01/EX-5"]
+how = "No probing at declaration; usability measured at use."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-02", heading = "Paths and direct relationships" }
+quote = '''Normalize POSIX path text lexically: expand `~` or `~/` relative to the home directory; other relative paths are also resolved against the home directory, consistent with the old `project-directory`. Collapse repeated separators, `.` and `..` with a floor at `/`, remove trailing separators except the root itself. Preserve case and literal filename characters, including shell metacharacters and pathname wildcard-looking characters in string paths. Accept strings and native pathnames convertible to literal path text; reject empty/invalid or NUL-containing paths. Normalization neither probes the path nor resolves symlinks.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "Lexical normalisation; native pathnames accepted."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-02", heading = "Paths and direct relationships" }
+quote = '''At a filesystem boundary convert literal string paths with `uiop:parse-native-namestring`. Add a final slash before this conversion for a directory probe, preserving `/` as-is. Use the resulting pathname for `uiop:directory-exists-p`, declarations, cache/output files, executable probes and file-based operations; pass literal native strings to subprocess argv and child cwd. Never reinterpret directories such as `a[b]*c` through `pathname` or `ensure-directory-pathname` on a raw string.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-3"]
+how = "One helper, final slash for directories, used for every probe and file."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-02", heading = "Paths and direct relationships" }
+quote = '''Containment is equality or a normalized root followed by a slash boundary (root `/` matches all absolute paths). `projects-for-path` returns matching distinct projects, ranked by longest matching root first and original declaration order to break ties. A project with several matching roots appears once, ranked by its longest. Include inactive projects in reverse resolution.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "Slash-boundary match, ranking and single appearance."
+needs = ["C-034"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-02", heading = "Paths and direct relationships" }
+quote = '''`project-for-path` returns the first of this list or NIL, retaining the existing most-specific behavior for ordinary callers. Nested roots are independent entries, and a tie from the same root does not erase either match. Authority-sensitive consumers must evaluate conflicts using the plural result rather than assuming a convenience result proves identity.
+
+For `src` rooted at `~/.local/src` and `river` at its `river/` child, a file under River yields `(river src)` and `project-for-path` returns `river`; a sibling with prefix `river-other` only matches `src`. Neither containment nor activity creates a relationship.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+how = "project-for-path is the head of the plural result."
+needs = ["C-036"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-02", heading = "Paths and direct relationships" }
+quote = '''Validate `:related` references after the complete candidate is read, so forward references work; reject unknown IDs and self-references, deduplicate a pair and derive the inverse even if only one project declared it. `related-projects` enumerates direct neighbors in declaration order; `related-project-ids` supplies their stable IDs. Inactive but declared related projects are valid. No relation is a permission grant by itself.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-01/EX-2"]
+how = "Whole-candidate validation, mutual edges, inactive neighbours valid, declaration order."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-02", heading = "Paths and direct relationships" }
+quote = '''Export the canonical symmetric adjacency list, so external tools need no inverse-edge inference. Unresolved IDs keep the prior published snapshot on a failed reload; known projects not checked out on this machine can be declared rootless.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-5", "PHASE-01/EX-7", "PHASE-01/EX-4"]
+how = "Symmetric adjacency exported; failed reload keeps snapshot; rootless allowed."
+needs = ["C-038"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-02", heading = "Library API" }
+quote = '''A `project-snapshot` is an opaque, immutable snapshot returned by `registry-snapshot`; read operations accept a captured snapshot (or the default registry snapshot) and return detached values. Where a caller needs multiple queries from one generation it captures and passes the same snapshot. Generation is monotonically increasing within a handle and is not persisted as project identity. A project's identity is independent of record identity.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "Immutable snapshot, explicit capture, monotonic generation."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-02", heading = "Library API" }
+quote = '''(make-registry)                       ; an empty independent handle
+(registry-snapshot &optional registry)
+(registry-generation snapshot)
+(list-projects &optional snapshot)
+(active-projects &optional snapshot)
+(find-project id &optional snapshot)
+(projects-for-path path &optional snapshot)
+(project-for-path path &optional snapshot)
+(related-projects id &optional snapshot)
+(related-project-ids id &optional snapshot)
+(project-id project)                  ; and project-name, project-root,
+                                      ; project-additional-roots, project-description,
+                                      ; project-active, project-colour'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-8"]
+how = "PHASE-01 exports each listed name."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-02", heading = "Library API" }
+quote = '''(define-project &rest declaration-options)
+(prepare-project-reload &key registry file json-path toml-path)
+(commit-project-reload candidate)
+(discard-project-reload candidate)
+(reload-projects &key registry file json-path toml-path)
+(export-projects &key registry json-path toml-path)'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "PHASE-01 and PHASE-02 implement and export the operations with the design's keywords."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-02", heading = "Library API" }
+quote = '''`define-project` is a declaration form/function for use within the temporary construction environment bound during `prepare-project-reload`. It is not a live incremental edit primitive. It may be used from a library-owned builder scope for programmatic/test declarations; tests can equivalently use an isolated registry and temporary declaration file. Reject calls outside a builder rather than silently creating a mutable parallel registry.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "Shared internal builder; signals outside it."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-02", heading = "Library API" }
+quote = '''The declaration file is trusted local Lisp loaded with `*package*` dynamically bound to a library declaration package using CL and importing `define-project` (qualified public calls also work). Arbitrary extensions and side effects of arbitrary Lisp are not part of the rollback contract; the library owns its candidate and export operations only.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-01/EX-2"]
+how = "Loaded with *package* bound to the declaration package."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-02", heading = "Library API" }
+quote = '''Error conditions include explanatory record/field/path information. A malformed declaration, duplicate ID/name, or invalid related reference is an error for the whole load.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-02/EX-5"]
+how = "Conditions name record and field; any error fails the load."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''The declaration default is `uiop:xdg-config-home "projects/projects.lisp"` (DEC-477). Registry keyword arguments default to `*registry*`; `file` defaults to that declaration path; omitted and explicit NIL `json-path`/`toml-path` both disable that format for every library call. `export-projects` with both paths NIL writes nothing. The library never automatically publishes on load.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4", "PHASE-01/EX-2"]
+how = "Registry and file defaults, NIL disables, nothing published on load."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''Orrery supplies its own configurable output paths (`uiop:xdg-cache-home "orrery/projects.json"` and `"orrery/projects.toml"`) through the host reload entry point. Separate-image readers can call the library with neither output and independent consumers use the same handle only when they deliberately share one. Use the Orrery command for reloading in a running Orrery image; direct library calls on a distinct handle are the synchronous development/standalone route. Direct library mutation of the host-owned handle bypasses the host and is outside its supported configuration contract.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-09/EX-4"]
+how = "Host paths and host reload entry point; library use documented."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''`prepare-project-reload` captures the handle and its base generation under the short snapshot lock, then reads a present declaration file into a fresh dynamic builder, validates the complete candidate and stages the requested outputs. No registry or host commit mutex is held while evaluating Lisp, validating, or writing temporary files.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-5"]
+how = "Capture under lock, load and stage without locks."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''A missing declaration file reports a distinct condition with the configured path. It creates no candidate, changes no snapshot and writes no export. Use an existing empty file to deliberately publish an empty registry.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "Distinct condition, nothing changed or written."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''A candidate owns all temporary paths and its immutable project data. The caller must either commit or discard the candidate once, with an unwind cleanup if it is abandoned.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "Discard and unwind cleanup; PHASE-02/VT-2 requires a candidate to be spent after one commit or discard."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''`commit-project-reload` takes the handle's commit mutex and checks its base generation against the current snapshot. A superseded candidate fails without replacing any path; cleanup discards its temporary files. A candidate prepared against the current generation replaces staged files, TOML first and the existing JSON last, and publishes a new generation through the short snapshot lock. Its mutex is held for this short boundary only. Readers see one complete immutable snapshot and do not wait on file evaluation.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-01/EX-8"]
+how = "Mutex, generation check, TOML then JSON, publish."
+needs = ["C-040"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''`reload-projects` is the synchronous convenience composition of prepare, commit and cleanup for independent callers. `discard-project-reload` releases staged files without publishing.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "reload-projects composes; discard deletes staged files."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''`export-projects` similarly captures and stages the current snapshot before taking the commit mutex and checking its generation, then replaces only requested paths without changing generation. A concurrent successful publication makes an older prepared candidate or export fail rather than reordering updates. A caller retries against the latest generation if it needs another write.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-3"]
+how = "Export checks generation and keeps it; stale candidates fail."
+needs = ["C-051"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''A validation or staging failure preserves the previous published snapshot and both existing files. A final replacement failure also retains the previous in-memory snapshot (DEC-460). If a previous rename already succeeded, its whole file may be ahead of the live registry until a successful retry. That is the explicit per-file atomicity boundary (DEC-464). Report the failing destination and any replaced output; reject coincident output paths before staging.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "Failure keeps snapshot and reports destinations."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-02", heading = "Initial load, explicit reload and publication" }
+quote = '''The same rule applies when the previous snapshot is empty, including first startup with valid declarations but an unwritable cache. With no prior successful publication this means the project features see an empty registry until the operator fixes output settings/permissions or disables that output and retries. Ordinary WM operations remain available. No automatic purge of a prior cache takes place just because declarations cannot presently be loaded. There is one intended host publisher of the default paths and no cross-image transaction.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-02/EX-5", "PHASE-02/EX-2"]
+how = "First-load export failure leaves an empty registry and usable WM."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-02", heading = "Export schema" }
+quote = '''Maintain JSON version `1` and its original `id`, `name`, `root` and `active` records, with additive optional metadata. Write all projects including inactive in declaration order. `root`, `description`, and `colour` are JSON null when absent; `additional_roots` and `related` are string arrays (empty when none), and `active` is a JSON boolean. `related` lists directly connected IDs symmetrically. Use the existing UTF-8 jzon serializer, preserving the Boolean/null distinctions.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "Version 1 field set, nulls and booleans."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-02", heading = "Export schema" }
+quote = '''TOML has the equivalent fields; omit optional fields when absent, write arrays as arrays and `[[projects]]` tables. For no projects write `version = 1` and `projects = []`. No generation-dependent identity field is required. Example:
+
+```toml
+version = 1
+[[projects]]
+id = "orrery"
+name = "orrery"
+root = "/home/user/dev/orrery"
+active = true
+additional_roots = []
+related = ["postal"]
+```'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "TOML shape including the empty case."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-02", heading = "Export schema" }
+quote = '''Serialize only this fixed schema (strings, booleans, integer version, arrays of strings and project tables), escaping TOML basic strings correctly, including quotes, backslashes and control characters, and writing UTF-8. No generic arbitrary plist serializer or runtime TOML reader is needed. Use an independent parser test such as Python's `tomllib` (Python is already in the development shell), compare normalized values to JSON, and test strings with spaces, quotes, non-ASCII and escapes, optional fields and empty arrays/registry.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "Escaping and UTF-8; tomllib comparison in PHASE-02/VT-4."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-02", heading = "Export schema" }
+quote = '''Export paths use the established same-directory temporary-file/rename method, with failed destinations tested before and after first replacement. No user-private declaration content is used in checked-in fixtures.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-5", "PHASE-10/EX-4"]
+how = "Temp file and rename; nothing private in fixtures."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''Orrery owns the configurable `*project-registry-file*`, `*project-json-export-file*` and `*project-toml-export-file*`. The stock host enables both exports, and NIL disables that destination. Config changes affect the next request. The supported REPL/CLI path for the running session is `reload-project-registry`, which captures those settings and the host's default registry handle. Independent `orrery.projects:reload-projects` calls can use their own registry without publishing either output by default.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-02/EX-4"]
+how = "Three settings, NIL disables, host command reloads."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''After `load-init-file` has completed or contained its own error, the main thread schedules the initial project load on the same task path used by explicit reloads, and releases restore hold without waiting for declaration evaluation. Bad or hung declarations cannot prevent init completion, context restore or normal WM operation. The first project actions read the last published snapshot (empty in a fresh image) until successful completion; status shows loading, no-file, ready or failed. A command that needs an unavailable project during startup reports the current load state rather than creating a context.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-6", "PHASE-05/EX-7"]
+how = "Background first load, states; selection and unknown-ID commands report the loading state."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''At startup only, missing declarations are a normal unconfigured state, reported as `no-file` with the attempted path and no export changes. Explicit reload of a missing path reports failure with the path. An explicitly empty file publishes empty outputs. Invalid declarations and valid declarations with an export failure both retain the previous generation. A first-load export failure means an empty registry plus the path-specific failure, and the WM remains usable.'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-02/EX-2", "PHASE-02/EX-5", "PHASE-03/EX-2"]
+how = "no-file at startup, failed on reload, empty file publishes."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''No error in project loading aborts other init forms. A deployment check requiring projects considers `no-file` or `failed` a failed project check.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-10/EX-3"]
+how = "Init continues; the deployment check fails unless ready."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''Each host reload request records a new ticket, runs library preparation on a task thread and returns scheduled. Publish/completion always match the originating host and ticket. An explicit reload while preparation is in progress revokes the previous ticket and starts another attempt so a stuck declaration does not prevent a corrected file from loading. An existing task that never returns is not force-terminated.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-5"]
+how = "Tickets, revocation, no termination of stuck tasks."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''Limit outstanding preparation tasks to two per host (one current plus one superseded) to avoid accumulating threads. If the limit is reached, report that a still-running preparation must finish or the process must restart; the ordinary WM and library reads are unaffected. A later session in the same image does not wait on stale preparations, since those hold neither a registry commit mutex nor the host publication gate. The explicit synchronous library APIs can operate on independent handles while a host task waits.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "Third request refused; later host not blocked."
+needs = ["C-064"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''The owner coordinates only a short final commit. A task first acquires the owner commit gate off the WM thread, then checks its ticket and live owner under a short state lock. Mark it committing before releasing the state lock. A superseded, failed or retired task discards its candidate and may not publish. If an operation is already committing, another reload reports busy without blocking the WM on filesystem work. The task calls `commit-project-reload` inside the owner gate. Its optimistic base-generation check prevents a stale result even if another explicit library caller prepared against the same handle.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-3", "PHASE-02/EX-3"]
+how = "Gate, ticket check, committing mark, busy reply."
+needs = ["C-064"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''Main/session teardown marks the owner retired under the short state lock, releases that lock, then synchronizes with the owner gate off the WM thread to finish any commit already admitted. No commit can be admitted after retirement. Teardown never joins arbitrary declaration evaluation, and a late result may clean up its own staged files but cannot touch the published paths or WM state. Track the active task count independently of the latest ticket, so a late result cannot overwrite the current status or accidentally free another task's slot.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-4"]
+how = "Retirement, gate pass, separate outstanding count."
+needs = ["C-065", "C-066"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''`project-registry-status` reports the host's current job state (`loading`, `no-file`, `ready`, `failed`, or pre-start `idle`), declaration path, currently published generation and active count, and an outcome/error message. The completion mailbox post updates the status only for the active ticket. The command reply means scheduled, not committed. Status is readable through the CLI without GUI notifications and does not require an event subscription.'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-3"]
+how = "Status fields and states; reply means scheduled."
+needs = ["C-064"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''In `src/session/projects.lisp`, use one host reporting helper for inspect and reload. It emits the message to the session's diagnostic stream and, when Noctalia is executable, sends `noctalia msg notification-show orrery MESSAGE` as literal argv. Catch notification failure separately so it cannot change project status or registry publication. An unavailable notifier leaves the diagnostic, `project-association` and `project-registry-status` usable; it never turns a successful reload into a failure.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-6"]
+how = "One helper for reload and inspect; notifier failure harmless."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-03", heading = "Host settings and reload control" }
+quote = '''Report active count and generation on successful reload, and path, failure and any replaced output on failure. A normal absent startup file is a diagnostic and `no-file` status, without a startup popup. `inspect-project` uses the same helper for an explicit invocation, so a key user sees the same project information as a query user.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-05/EX-6"]
+how = "Success and failure content; startup no popup; inspect shares helper."
+needs = ["C-069"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''Use the existing string-valued `project` key. A context's stable identity and name remain WM-owned; relation, root availability and active status cannot create, rename or move a context implicitly.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-1"]
+how = "Only the project key is read and written; PHASE-05/VT-4 shows renames leave context names."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''`current-project-id` returns the explicit string (including a removed ID), or NIL for no/string-incompatible data. `current-project` resolves against one captured snapshot, and `current-project-root` retains a declared primary root even if the directory is absent. `current-working-directory` returns that root only when it is usable for launching, else NIL. An already associated inactive project remains resolvable and launchable if its primary root exists. A missing or malformed key, unknown project or missing root falls back to the normal launch directory.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-5"]
+how = "Reader semantics and launch fallback."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''Preserve independent attribute keys and existing saved IDs across migration and registry reload. These readers and context commands run under the existing WM-thread contract, using `call-in-wm` at the public boundary when called off-thread. Move neither registry ownership nor validation I/O into WM context records.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-10/EX-4", "PHASE-11/EX-1"]
+how = "Other keys and saved IDs kept; WM-thread contract."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''At most one registry snapshot is used per WM operation. Resolve a selected active ID again at action time, prevalidate the proposed `project` patch using `checked-merge-attributes`, and apply through `set-context-attributes` in the same WM unit. Resolve an existing context by identity, confirm sequence membership where needed, and use the context's current attributes for preflight. A refusal changes neither focus nor context state.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "One snapshot, revalidation at action, no change on refusal."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-075"
+kind = "implicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''Existing `context_changed` events and restart state record the attribute; no new restart format or implicit registry-driven event is required.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "No new restart format."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `available-projects` | Active registry entries, snapshot order, compatible name/root/ID line output and existing JSON keys; include row `title` and optional description/root subtitle for the generic picker. A query for every project can expose equivalent public data if caller needs inactive entries; standalone readers and exports already expose them. |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "Keeps wire forms and adds the design table's fields."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `project-association [context]` | Current/selected context's raw string ID, resolved name and primary root when known; keep the existing line semantics when no explicit context is passed. A known inactive entry is reported as such. |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "Keeps wire forms and adds the design table's fields."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `project-contexts ID` | Sequence contexts associated with the exact ID, including unnamed ones, using ordinary ranked context items and retaining the legacy name/ID wire line projection. IDs identify rows; the name is presentation. |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "All context row fields, unnamed included."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `associate-project [ID]` | Apply to the current context when an ID is passed directly, or capture the current sequence context ID in the project picker request. Picker action `associate-project-to CONTEXT ID` validates the captured context and project still exist/are active at commit; a context switch does not redirect the action. Clear also respects the existing attribute API. |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "Captured context and revalidation."
+needs = ["C-074"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `inspect-project` | Report the project name, ID and known primary root, with an inactive indication when applicable. If absent report no association, if unknown include the unresolved ID, and if the `project` value exists in a non-string form report it as invalid. Use the host reporting helper. |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "Reports each association case through the helper."
+needs = ["C-069"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `setup-project-context [ID]` | Choose active project if no ID. Create the display-named context if absent, or use an existing regular one. An unassociated same-name context can be adopted; one already associated to this ID is reused; another project's ID or an overlay refuses. Treat a present non-string project value as a conflict requiring explicit correction. Preflight allocation/name and attribute patch before mutation. Set the association, then switch within the same WM unit. |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-7"]
+how = "Project picker or given ID, then create, adopt, reuse or refuse."
+needs = ["C-074"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `visit-project [ID]` | Choose active project, then open a project-scoped context picker. Visit a selected existing associated context or create a new typed context name. Existing selections are by stable `@id`; typed names are plain text. A new context may be created even when others exist. The action validates that existing choice still belongs to the project, or that the new name is free across all contexts. Refuse stale, retired, overlay or mismatched targets. |'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-7"]
+how = "Project picker or given ID, then context picker and refusals."
+needs = ["C-074", "C-078"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `create-project-context ID NAME` | Existing explicit create-and-switch entry, reusing the validated creation primitive. Refuse name collisions and invalid/inactive ID before touching the trailing blank. |'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "Keeps name; refuses before any change."
+needs = ["C-074"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''| `edit-projects` | Send the configured declarations file to the editor role. Ensure the containing directory exists so a missing file can be created on save. App and path checks precede spawn. |'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-04/EX-3"]
+how = "Creates the directory and opens the file after spawn checks."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''Reuse the generic rows picker for project rows. Its action receives the project ID as a literal argument, so it need not extract a field from a tab-delimited label. Reuse the Noctalia `context` kind for the second step of `visit-project` with an overridden source (`project-contexts ID`) and action (`visit-project-context ID`). It already renders create rows and forwards a typed name or `@id` for a selected context.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-05/EX-5"]
+how = "Rows and context requests with argv overrides."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''The action interprets only leading `@` as the reserved identity marker and uses the remainder as a literal name otherwise. A numeric typed name is never a sequence position in this path. The source filters by ID; the typed-name action validates against the whole WM rather than trusting the filtered names.'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-2"]
+how = "Only leading @ is identity; collisions checked against all contexts."
+needs = ["C-078"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''No change to ordinary context picker semantics is necessary. Context row actions that operate on an existing row, such as rename, use the row's unchanged stable ID. Scope remains project selection; related-project selection in the embed picker is follow-up work.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "The context picker kind's ordinary behaviour is unchanged."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''The generic Noctalia request helper checks availability of `noctalia` and reports an actionable refusal if absent. Direct typed CLI commands remain available without the picker. Use argv fields and JSON serialization for requests, not shell interpolation of selected names. If an ID is no longer active or is gone, no new context is made. Between reading and acting use the captured ID and revalidate current project state; no project-name string is substituted for it.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "noctalia check, argv and JSON, revalidation by ID."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-03", heading = "Context association and resolution" }
+quote = '''When the active project list is empty, the project selection entry points (`s`, `p`, and project association without an ID) report the host state through the reporting helper instead of opening an empty panel. For `loading`, `failed`, or `no-file` include the attempted declaration path and the available progress, failure, or missing-file message. For a successfully loaded registry without active entries, say that there are no active projects. A failed refresh does not hide active entries from the previous published snapshot.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "State message with path, or no active projects; no panel."
+needs = ["C-068", "C-069"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+The application role is a user-overridable value in Orrery config. Built-in generic commands all call the same role implementation, and the role values may be changed at the REPL;'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "Roles are settings read at each call."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "implicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+they are independent of the project model. They use existing public command/key settings (DEC-223, REQ-042) without introducing a separate named application registry.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-09/EX-1"]
+how = "Plain settings and key settings; open-terminal is project-blind."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`*file-manager*` is an executable string, a nonempty argv list with fixed arguments, or a function accepting `:directory` and returning argv for that directory.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "String, nonempty argv or function receiving :directory."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+For a string/list append the target directory as one argument. Use existing valid project directory or a normal home/default directory if none. The default is `xdg-open`. `open-project-files` and the file action to browse a containing directory use this same role. Give commands absolute native path strings rather than shell-escaped fragments.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5", "PHASE-08/EX-3"]
+how = "xdg-open default, directory appended as one argument; browse-parent uses the role."
+needs = ["C-203"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`*editor*` is an executable string, an argv list, or a function receiving `:directory` and `:file` (each optional) and returning its argv.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "String, argv or function receiving :directory and :file."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+A fixed argv editor appends the file when present and starts in the given working directory; for a directory-only launch its child cwd is the directory and it receives no file operand. The example function passes the directory operand to the Emacs daemon for Dired, since its buffer selection does not inherit the client cwd.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-10/EX-5"]
+how = "Fixed argv rule; Emacs function gets the directory."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`open-project-editor`, `edit-projects`, and the preferred-editor file action use this role. `xdg-open` remains a separate system-handler action.'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-08/EX-4", "PHASE-08/EX-3"]
+how = "Commands and the edit action use the editor role; open uses xdg-open."
+needs = ["C-205"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`*terminal*` always selects a terminal adapter, stock Foot. The plain string/argv formats are for the file manager and editor roles (DEC-475). The adapter is a config function taking `:directory` and optional `:command` argv, and returning terminal argv and a nonempty window app ID. It does not itself spawn.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "Adapter contract; adapter launches nothing."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`open-terminal` calls it and launches with the requested child directory, reusing the same claim mechanism as `spawn` if the caller supplies claim attributes or a matcher.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-04/EX-2"]
+how = "Adapter argv in the directory with SPAWN's claim options."
+needs = ["C-208"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`spawn-terminal` is the existing no-argument command used by `Super+Return` and project mode.'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-09/EX-1"]
+how = "spawn-terminal kept and bound."
+needs = ["C-209"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+Generic command launchers and optional integrations can call `open-terminal`; it uses an ambient project directory when asked by the calling command. An explicit provided directory overrides the ambient one. Custom adapters that use daemon or client modes can pass the directory explicitly and return their actual app ID.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-2"]
+how = "Caller passes the ambient or explicit directory; adapter returns its app ID."
+needs = ["C-209"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+`open-terminal` is a Lisp facade function with keyword directory, command, and the existing applicable spawn claim options. `command` is an argv vector/list of strings or absent (launch the terminal's ordinary shell). Final argv and claim identity are checked before a process starts.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-10/EX-2"]
+how = "Keyword function on the facade; checks before launch."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+No shell is implicitly inserted around user argv; filenames and flags with spaces or shell metacharacters remain single arguments. The adapter itself chooses its available command separator.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-06/EX-3"]
+how = "No shell; argv word for word."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "implicit"
+source = { section = "sec-04", heading = "4. Application roles and launching" }
+quote = '''
+The application-specific prefill behavior in the author's Ghostty workflow (enter text without executing it) stays in config. Wait/no-wait editor behavior is deferred (DEC-476).'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that the Ghostty prefill stays in config and no wait/no-wait editor behaviour was added."
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+Adapters for Foot, Ghostty, and Kitty satisfy DEC-469. Local installed help/config output confirms Foot positional command plus `--working-directory` and `--app-id`, Ghostty's `-e` plus `working-directory` and `class` config keys, and Kitty positional command plus `--directory` and `--app-id`. Validate the installed versions against these conventions during implementation.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Three adapters to the table; installed help checked by PHASE-06/EN-2."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+| `foot-terminal` | `foot` plus `--working-directory=DIR` when supplied, followed by optional command argv using Foot's positional command syntax. | `foot` |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Argv and app ID of the design table."
+needs = ["C-208"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+| `ghostty-terminal` | `ghostty` plus `--working-directory=DIR` when supplied; add `-e` then the command argv only when supplied. | `com.mitchellh.ghostty` |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Argv and app ID of the design table."
+needs = ["C-208"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+| `kitty-terminal` | `kitty` plus `--directory DIR` when supplied, followed by optional positional command argv. | `kitty` |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Argv and app ID of the design table."
+needs = ["C-208"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+The default adapter uses a stable app ID as listed, and the built-in arguments set that identity explicitly where required for claims. Confirm actual Wayland app IDs in the headless Foot check and provide argv-level checks of Ghostty/Kitty option ordering. Other terminal emulators are optional. If a user wants customized window identity or a launcher binary, a custom adapter can return it.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "App ID set in argv; real Foot and argv order in PHASE-06/VT-1 and VT-4."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+An unclaimed launch is unclaimed even though the adapter knows the app ID; `open-terminal` forwards it only alongside a claim request.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "App ID passed only with a claim."
+needs = ["C-209"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+`Super+Return` may launch a project terminal while the current context has an available primary root; outside projects use the ordinary terminal path and cwd behavior.'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-09/EX-1"]
+how = "Project directory when usable, else as before."
+needs = ["C-210"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+The stock editor role runs `$EDITOR` or `vi` (blank/unset EDITOR) through the selected terminal adapter, with cwd set by the launch intent and a file argument only for a file edit.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "EDITOR or vi through the terminal role."
+needs = ["C-205", "C-208"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+Parse EDITOR as executable argv words, with whitespace separation, single/double quotes and backslash quoting, and no shell expansion. Reject invalid quotes, missing executable, or unquoted shell operators; users needing shell evaluation can select a script or Lisp role function explicitly.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "Word splitting and refusals."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+File names enter the resulting argv as individual data operands. Test EDITOR with an executable plus arguments and a file path containing spaces/metacharacters.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+how = "File is one operand; never shell-escaped."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-04", heading = "Shipped adapters and stock editor" }
+quote = '''
+The fallback `vi` is checked through the same executable availability code. A missing editor or preferred terminal reports the problem before a GUI process is launched.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-04/EX-3"]
+how = "Missing programs refused before launch."
+needs = ["C-222"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+Extend the existing `spawn` edge (`src/session/session.lisp`) with a structured argv form and optional `:directory`; preserve the old shell-string form for existing callers.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "argv form and :directory; string form unchanged."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+A supplied directory is a child working directory, passed through `uiop:launch-program :directory`; a local probe verified the child can start in `/tmp` while its parent cwd stays unchanged.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "uiop:launch-program :directory; WM cwd unchanged."
+needs = ["C-226"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "implicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+The managed session's current Wayland/cursor environment and optional activation token are carried in both forms via the existing launch wrapper.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "Environment and token in both forms."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+`spawn` testing covers strings, literal argv and directory with and without claims. `:directory` by itself never requests a claim.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "Both forms, with and without claims; :directory alone claims nothing."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "implicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+Keep capture of placement context and prelaunch claim validation in the same WM unit (ADR-006, SL-052). Missing activation support retains SL-052's existing fallback.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-2"]
+how = "Same WM unit and SL-052 fallback."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+Validate proper nonempty argv, NUL-free strings, a usable cwd and executable availability before launch or claim registration.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-1"]
+how = "Shape, NUL, directory and program checked first."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+Use the one literal native path conversion from §2 for all availability probes, including wildcard-looking paths and argv executables with a pathname. Resolve by explicit pathname or PATH under the child cwd, following existing process search semantics; reject missing/non-executable programs with their program names. Do this for literal launch argv from settings, role functions and terminal adapters.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "Native-path helper, PATH from child directory, named program."
+needs = ["C-231"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "implicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+Keep the original shell-string escape hatch and contract; Orrery cannot preflight every command in arbitrary shell code.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "String behaves as before and is not checked."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-04", heading = "Launch primitive and errors" }
+quote = '''
+Conditions from malformed adapter returns are contained just like other config command failures. A successful exec attempt does not promise the external app creates a window. Stock role errors go through the existing command refusal/error surfaces, and missing Noctalia cannot prevent execution of a valid direct Lisp/CLI launcher.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-4", "PHASE-05/EX-7"]
+how = "Contained adapter errors; refusals; typed commands without noctalia."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+`find-project-file` uses a single captured current project and valid primary root to open the existing rows panel (SL-050, DEC-468). It includes that root in both the source and action argvs.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "Captured root in source and action argvs."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "implicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Additional roots stay usable for identity resolution and are not folded into this source in this slice.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that the file source is given the primary root only."
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+A context switch, registry reload or root change while the panel is open does not retarget file operations. If the captured root is no longer usable when an action needs it, report a path error rather than rebasing onto a new root.'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-08/EX-1"]
+how = "Captured root; unusable root reported, never rebased."
+needs = ["C-235"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Promote the current POSIX shell source to `bin/orrery-project-files`. It accepts `ROOT [hidden] [PAGES]` as argv and emits an ordinary JSON row array or the existing paged count and numbered JSON files.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "Script, arguments and output forms."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "implicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Preserve hidden toggle and previous setting persistence, use NUL-delimited enumeration, honor fd's normal ignore behavior, and preserve paging limits and completeness/failure semantics of the Noctalia rows protocol.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+how = "Toggle, NUL, ignore rules, page limits, failures."
+needs = ["C-238"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Use POSIX with fd and jq as optional feature dependencies.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-3"]
+how = "POSIX sh with fd and jq only in the package."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Fix the current `${1%/}` root edge: `/` remains `/`, and relative labels use one leading root separator. Keep a captured absolute root as input to the source and compute relative labels using path boundaries.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "/ works; relative titles with the single root separator stripped."
+needs = ["C-238"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Include platform-aware discovery of fd (packaged `fd`, or configurable wrapper such as `fdfind` on other distros) and actionable errors for missing dependencies or an unreadable root.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "ORRERY_FD, fd, fdfind; errors on stderr."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Invalid/failed enumeration must not print a successful page count.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "No page count on failure."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+No enumeration or subprocess runs in `defquery`; only the external source enumerates (DEC-439).'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "No query or WM code lists files or runs a program."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The picker source's executable is a configurable argv prefix, default `("orrery-project-files")`. Resolve its executable against the managed session's PATH when building the request and put the resulting absolute executable pathname in the source argv.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "Configurable prefix made absolute on the session PATH."
+needs = ["C-238"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Missing or non-executable source refuses before opening the panel.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "Missing or non-executable source refuses before a panel."
+needs = ["C-245"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Resolve the `orrery` executable similarly for the project-owned source/action requests. Noctalia starts those argvs in its own process environment, so successful execution does not depend on the panel process having the same PATH as the WM.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-05/EX-7"]
+how = "Source and orrery absolute in requests."
+needs = ["C-245"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "implicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The existing default source/action of unrelated ordinary picker kinds retains its own documented PATH contract.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that unrelated picker kinds keep their documented source and action PATH contract."
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The separate Nix `orrery-project-files` package installs that executable and supplies `fd` and `jq` in its wrapper PATH. Install it alongside `orrery-cli` and the Noctalia picker for this feature, while the WM, CLI and standalone registry have no dependency on the file-source package.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-09/EX-4"]
+how = "Separate package with fd and jq; nothing depends on it."
+needs = ["C-238"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+In a source checkout or non-Nix install, install `bin/orrery-project-files` on PATH or set the absolute source prefix, and install fd/jq.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "Non-Nix installation documented."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The Noctalia plugin remains optional and uses the existing `rows` request shape; there is no new project-files kind.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-09/EX-3", "PHASE-08/EX-1"]
+how = "Existing rows request; no picker kind added."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Document the expected PATH for processes started by the WM and picker.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "Docs name the PATH the WM and picker processes need."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The public source failure returns nonzero/stderr so the panel surfaces it through the same error handling as other rows.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "Nonzero exit with stderr."
+needs = ["C-238"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The packaged source carries its tool PATH; a source-checkout wrapper must make fd/jq available to its child or run them by absolute path.'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-09/EX-4"]
+how = "Wrapper PATH in the package; checkout install documented."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "implicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Commands that do not use this feature continue to operate without the source, Noctalia, fd, jq or wl-copy.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-08/EX-4", "PHASE-07/EX-3", "PHASE-05/EX-7"]
+how = "Stock and typed use work without the optional tools."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The file action list is a documented config setting with entries comprising a stable action ID, human title, implementation function and optional preferred extensions.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "Setting with ID, title, function, extensions."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Resolve it at selection time; a removed/unrecognized ID refuses, including when the menu was opened before config changed.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "Looked up when run; unknown refused."
+needs = ["C-256"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+`file-actions FILE` is a cheap JSON query returning `id`/`title`, sorted by first extension preferences and remaining configured order, matching the current stable prioritization. Tab requests actions for the selected file, and Enter runs the first applicable choice.'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-1"]
+how = "id/title query; the request names it as the action list; Enter first."
+needs = ["C-256"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+`act-on-file ROOT FILE ACTION` receives the captured root, exact absolute file text and chosen ID.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "act-on-file with the captured root and ID."
+needs = ["C-257"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Validate syntactically that the file is within ROOT on a slash boundary; string argv carries literal spaces, Unix wildcard characters and leading punctuation. Do not reinterpret typed paths through the shell.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "Slash-boundary containment, literal names."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+A config action can choose an application via the published launch functions or provide its own invocation; it receives the original file path and capture root. Fresh extension preferences can override default order.'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-08/EX-2"]
+how = "Config action gets file and root; preferences order."
+needs = ["C-259"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+| `edit` | Open in preferred editor; default for ordinary source/text/unknown extensions. |'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "edit is first by default and uses the editor role in the root."
+needs = ["C-207", "C-259"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+| `open` | Open in system default handler (`xdg-open FILE`); prefer common media/document extensions as the prototype does. |'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-08/EX-2"]
+how = "xdg-open, preferred for the prototype's media and document extensions."
+needs = ["C-259"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+| `browse-parent` | Open the containing directory with the preferred file manager. |'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-4", "PHASE-08/EX-3"]
+how = "Uses the file-manager role in the file's directory."
+needs = ["C-204", "C-259"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+| `terminal-parent` | Open the preferred terminal at that directory. |'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-4", "PHASE-08/EX-3"]
+how = "Uses the terminal role in the file's directory."
+needs = ["C-209", "C-259"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+| `copy-absolute` | Copy the absolute path using `wl-copy -- FILE`. |'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-08/EX-2"]
+how = "wl-copy -- for copies."
+needs = ["C-259"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+| `copy-relative` | Copy the path relative to the captured root using `wl-copy -- RELATIVE`. |'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "wl-copy -- of the path relative to the captured root."
+needs = ["C-259"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+The containing-directory helper handles an entry directly under `/`; relative path checks reject `..` escape and sibling-prefix lookalikes while preserving actual file characters.'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-08/EX-4"]
+how = "/ parent, .. and sibling refusals."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Copy is optional and a missing `wl-copy` reports only that action's failure.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "Only the copies fail."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+Media preferences and action IDs are inspectable and overrideable per REQ-042.'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-09/EX-2", "PHASE-10/EX-2"]
+how = "Settable, perturbed and exported."
+needs = ["C-256"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "implicit"
+source = { section = "sec-05", heading = "5. File picker, file actions and optional tools" }
+quote = '''
+App-specific actions such as opening an Emacs frame, custom Ghostty prefills, or attaching a zmx session remain supplied by config or optional adapters. These functions should depend on role/window APIs rather than on a particular installed tool in the core.'''
+satisfied_by = ["PHASE-10/EX-5", "PHASE-09/EX-3", "PHASE-08/EX-4", "PHASE-08/EX-3"]
+how = "Personal actions stay in config; core actions go through roles."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+Ship `project-mode` under `Super+a` as a one-shot mode, with plain and Super-held variants of its second keys as in the prototype (DEC-471).'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "One-shot mode under Super+a with both variants."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "implicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+The user's additional `Super+Alt+p` synonym can stay in config.'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "The synonym is not shipped, so it stays with the config."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+The keys call ordinary registered commands, so the same command table serves key help, the REPL and the control socket. Use the existing default override mechanisms (REQ-042).'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "Ordinary commands and key settings."
+needs = ["C-272"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+The optional zmux `z` binding and Emacs-specific mode come from config.'''
+satisfied_by = ["PHASE-10/EX-5", "PHASE-09/EX-1"]
+how = "zmx binding and Emacs mode from config; not among shipped keys."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+| `e` | `open-project-editor` using the editor role and ambient directory |
+| `t` | `spawn-terminal` using the terminal role and ambient directory |'''
+satisfied_by = ["PHASE-09/EX-1", "PHASE-06/EX-5"]
+how = "Keys e and t of the design table."
+needs = ["C-207", "C-210", "C-272"]
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+| `f` | `find-project-file` |
+| `Shift+f` | `open-project-files` using the file manager role |'''
+satisfied_by = ["PHASE-09/EX-1", "PHASE-08/EX-1", "PHASE-06/EX-5"]
+how = "Keys f and Shift+f of the design table."
+needs = ["C-204", "C-235", "C-272"]
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+| `p` | `visit-project` |
+| `Shift+p` | `edit-projects` |'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "Keys p and Shift+p of the design table."
+needs = ["C-272"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+| `r` | `reload-project-registry` |
+| `a` | `associate-project` |
+| `c` | `clear-project` |
+| `i` | `inspect-project` |
+| `s` | `setup-project-context` |'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "Keys r a c i s of the design table."
+needs = ["C-272"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "implicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+`Super+Return` keeps its existing shipped command name, now using the terminal role.'''
+satisfied_by = ["PHASE-09/EX-1", "PHASE-06/EX-5"]
+how = "Super+Return still calls spawn-terminal."
+needs = ["C-210"]
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+The facade exports these registered commands, `project-mode`, the role values/adapters, `open-terminal`, WM project readers and documented picker/action configuration.'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-03/EX-9", "PHASE-05/EX-8"]
+how = "Facade list plus commands exported as landed."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+Standalone registry APIs, declaration names and project record accessors are exported from `orrery.projects`; existing declaration file forms remain usable through the library-owned load environment. Do not export the library's struct symbol through the WM facade. Config can use qualified library names for domain readers and the facade for WM commands; it needs no layer-package internals for the promoted workflow.'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-01/EX-2", "PHASE-10/EX-5"]
+how = "Library exports, PROJECT withheld, qualified use and no layer-package names."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-06", heading = "Shipped mode and public entry points" }
+quote = '''
+External processes can read the versioned cache without starting a River session, and can use direct project commands/queries when there is a running session. Retain raw ID readout for associations and stable CLI names, and capture project IDs rather than display names in other tools' path resolution.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-05/EX-2", "PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "Versioned cache, stable lines and raw IDs."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "implicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Orrery's command table keys commands by their printed names, and a config package that `:use`s Orrery can inherit newly exported symbols. Loading `config/projects.lisp` from the older config with the new facade can redefine shipped commands or fail on a struct collision before bindings load. A synthetic SBCL probe reproduced incompatible structure redefinition when exporting `PROJECT`; see the independent sufficiency assessment and checked evidence in `research/research.md`. Passing just the new core's tests does not establish compatibility with the user's init.'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-6", "PHASE-03/EX-9"]
+how = "Guarded load and both cores checked."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Use a feature-detected migration of the actual personal config, with rollback of the config and core as a pair:'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-6"]
+how = "Feature detection and paired rollback."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+1. Construct the migrated configuration in a scratch copy for the new capability. Keep the private declarations separate from the repo. Preserve existing explicit IDs exactly, choose the intended normalized lowercase names (record explicit name wherever the new default would change the meaning), and move/copy them to the neutral path or set an explicit path override. Keep an untouched private backup during rollout. Stop with a clear report if a pre-existing ID/name cannot be represented or collides after normalization, rather than silently rewriting associations.'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "Scratch copy, IDs exact, names explicit, stop on collision; backup at PHASE-10/EN-2."
+needs = ["C-285"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Read the host startup status to verify the exact declaration path loaded. Missing/malformed declarations retain the prior export independently of other init success.'''
+satisfied_by = ["PHASE-10/EX-3", "PHASE-02/EX-2", "PHASE-02/EX-5"]
+how = "Check verifies state and path; failures keep the export."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+2. Add a short compatibility load branch in the personal init before shipping a core that exports the new commands. Detect the new library and facade symbols through `find-package`/`find-symbol` rather than interning or reading unavailable package-qualified forms.'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-03/EX-9", "PHASE-05/EX-8"]
+how = "Commands export as landed and are checked against the unmigrated config; the branch precedes the remaining facade names (see variance)."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Select whole old/new config files at load time; on a compatible core, load the retained Emacs/optional integration definitions and custom settings only. On old core, load the previous registry, commands and bindings using the old file. Guard the associated `bindings.lisp` branches as well; a `defkeymap` in old config must not reset the shipped mode.'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-5"]
+how = "Whole-file choice, bindings guarded."
+needs = ["C-288"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+A new core with an unmigrated local declarations file must report the chosen neutral path and allow a path override; it must not interpret the old file automatically in a package with conflicting symbols. Config using the compatibility branch may override the declaration path during cutover when that avoids two live copies of data.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6", "PHASE-10/EX-4"]
+how = "Status names the neutral path; setting overrides it."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+3. Before promotion, use a throwaway headless session to verify the compatible config against the old core and the new candidate, including load order, bound keymap, default/override roles and expected project queries.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "check-config on both cores with the listed checks."
+needs = ["C-289"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Require `ready` with the expected project ID set and path for the migration fixture. In the missing-file negative control keep a populated scratch export and observe no-file plus preservation, while the deployment check fails.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "ready with expected IDs; missing-file control."
+needs = ["C-291"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+`scripts/check-config` checks init and operations with isolated runtime/cache; it currently links only the Orrery config directory, so supply a test-owned or explicitly chosen declaration file into its temporary XDG config tree for the project check. Extend it with an explicit declaration fixture input and report startup project-load failure for that check.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "Declaration file input to check-config."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Do not read live user declarations in the repository's automated tests. An authorized deployment check may use a scratch copy of the user's declarations and config, with logs and export paths contained.'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-10/EX-3"]
+how = "Test-owned declarations; contained outputs."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Make the new branch pass the existing IMP-179 promotion check before moving bookmarks.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "Candidate passes check-config before promotion."
+needs = ["C-291"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+4. On the compatible promoted core the user's config uses shipped roles, projects and generic keys, retaining personal declarations, app choices, Emacs modes and the optional zmx binding. Verify saved context associations resolve by the exact old IDs.'''
+satisfied_by = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-10/EX-5"]
+how = "Old IDs resolve; prototype retired, personal choices kept."
+needs = ["C-291"]
+gated_by = ["PHASE-11/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Supply the Emacs editor function with the directory operand path as in §4, so `Super+a e` opens Dired as during the prototype.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "Editor function gives Emacs the directory; Super+a e opens Dired."
+needs = ["C-206", "C-207"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Case-only changes of project name do not rename an already-associated context. Report contexts whose name differs from what setup would find only by case, with the option to rename them explicitly. A newly created lower-case context and the former capitalised context can both legitimately retain the same association; `visit-project` reaches either.'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "Case differences reported with how to rename; visit reaches either."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Retire the legacy project-registry Lisp, generic command definitions and duplicated mode bindings after successful migration and compatibility confirmation. Keep the one-time rollback copy outside the active config; a rollback to the old core restores the matching config and previous declarations if the compatibility branch has already been retired.'''
+satisfied_by = ["PHASE-11/EX-2", "PHASE-10/EX-6"]
+how = "Retirement with rollback copy and paired rollback."
+needs = ["C-296"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Do not reload a live personal session unless the user requests it.'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "Live session not reloaded."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "implicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+This migration is specific to the single personal prototype. No general import, history or weak-table migration is introduced.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that no general import, history or weak-table migration was added."
+
+[[commitment]]
+id = "C-302"
+kind = "implicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+The exported v1 JSON path and original fields remain usable. Upgraded clients can read additional fields and TOML.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-03/EX-1"]
+how = "Original fields at the XDG cache path."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-303"
+kind = "implicit"
+source = { section = "sec-06", heading = "Paired, reversible migration" }
+quote = '''
+Zmux IMP-020 can be implemented after the naming and export contract is shipped; keep git worktree identity and existing path fallback when the optional registry cannot identify a project. Postal permission and embed-picker changes, additional project resource resolvers, and general release packaging are independent follow-ups (IDE-041).'''
+satisfied_by = ["PHASE-11/EX-3"]
+how = "Follow-ups recorded on their items."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Each suite supplies its own config, paths, PATH entries and declarations (STD-001). Unit tests drive public readers and launch planners; WM tests drive real commands and externally observable state, not just hand-constructed structs (STD-002/005). Use existing wait predicates, barriers and condition notifications rather than guessed timings (STD-004). Share test fixtures using the established `t/fixtures/` patterns (STD-003).'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "Suites' hosts use test paths; STD-001 to 005 bind the rest."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Load `orrery/projects` in a fresh image without `orrery`, CFFI, River, socket or user config. Exercise builder, readers and export there. Assert the rest of the WM package/systems stay unloaded and no outputs appear until explicit load/export.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-9", "PHASE-02/EX-6"]
+how = "The library's suite, exports included, runs in its own process without the WM."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Declare default basename/name, explicit disambiguated name, existing positional ID, explicit ID surviving name/root rename, a rootless active project and an inactive rooted one. Reject duplicate ID/normalized name, bad options and invalid paths.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "Declaration cases and rejections."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+For the `src`/`river` nesting witness verify the plural match order and singular result, shared root tie, literal filename characters, slash-boundary siblings, `/`, multiple roots in one project, dot segments and nonexistent roots.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-5"]
+how = "Path cases."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+A declares B and B declares C; assert B sees A and C, A does not see C, exports give canonical direct adjacency, duplicate declarations collapse, forward references work and an unknown ID/self-reference retains the previous snapshot. Related metadata alone causes no WM/Postal policy change.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-6", "PHASE-02/EX-5"]
+how = "Relation cases and exports; relations feed no WM policy."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Begin with valid generation and parse both outputs using independent decoders. Verify malformed declarations/export staging preserve both bytes and live state, and injection after one final rename reports the replaced path while retaining live snapshot. Retry repairs both.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6"]
+how = "Preserved bytes, replaced-path report, retry."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Drive a staged writer and reader with a barrier; readers see old complete values during staging, then new, and public returned lists/strings cannot mutate either snapshot.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-01/EX-8"]
+how = "Barrier test in PHASE-02/VT-2 and detachment."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Exercise no-project JSON/TOML, omitted optional fields, exact version-1 fields, UTF-8 and escapes.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "Exact export fields and escapes."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Start stock/configured isolated sessions with a missing file, a valid registry and malformed declarations. Show ordinary keymap/config markers and context commands are usable even when project loading fails.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "Missing, malformed and valid files leave the WM usable."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Keep a populated export, remove the declaration file, and verify startup no-file/explicit reload failure leave the bytes alone; then deliberately load an existing empty file and verify empty exports.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-6"]
+how = "Missing file writes nothing; empty file publishes."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+On first load with valid declarations and a failing export, verify the empty library state, diagnostic and usable ordinary WM.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "Empty registry, diagnostic, usable WM."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Block preparation A, start and complete preparation B against the corrected file without waiting for A, then let A return and prove it cannot commit or replace B's status.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "Revocation and no late commit."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Test the outstanding-task bound; the same session still serves windows/contexts, and a successor host in the same image is not blocked on A.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "Outstanding bound and successor host."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Verify a late task cannot publish after owner retirement and a commit admitted before retirement completes exactly once.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "Admitted commit finishes once, none later."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Check scheduled/ready/failed and active count through CLI and notification/log fallback with missing Noctalia.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6", "PHASE-03/EX-7"]
+how = "Scheduled reply, status, fallback reporting."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+After startup failure or no-file, invoke the project selection entry points with an empty active list and assert a path-specific message with no panel launch.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "State message with path and no panel."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Also verify a failed reload leaves the previous active rows selectable.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "Failed reload keeps rows selectable."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Via real CLI and a representative mode input create one named context on demand, reuse by name/ID, visit an additional context, preserve unrelated attributes and restore both associations under the same River after restart.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-3", "PHASE-05/EX-1"]
+how = "Setup, visit, attributes; PHASE-05/VT-4 covers restore after restart."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Retire a picker target or change context before approving selection and demonstrate correct refusal/captured-target behavior.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "Stale targets refused; captured context used."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Include inspect-project reports for known, inactive, unknown, malformed and absent associations.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "The association cases of inspect-project."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Check inactive or unknown direct action fails before mutation; already-associated inactive directory works; project rename and explicit ID do not rewrite context names.'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-1"]
+how = "Refusal before change, inactive directory works; PHASE-05/VT-4 covers renames."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Include same-name conflicting project, non-string attr, malformed registry and full attribute record witnesses.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-02/EX-5"]
+how = "Conflicting project, non-string value, malformed file; full record in PHASE-05/VT-2."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Fake executables recording literal argv, cwd and environment prove one configuration point changes all role call sites.'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-06/EX-1"]
+how = "Recording executables across call sites."
+needs = ["C-201"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Verify no argument splitting, missing program report, ordinary cwd fallback, editor file-versus-directory (including the Emacs directory operand), EDITOR tokens and vi default.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5", "PHASE-04/EX-3", "PHASE-10/EX-5"]
+how = "Argument, program, cwd, operand and EDITOR cases."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Put existing roots with literal `[` and `*` into the availability/launch cases and assert the child arrives at the literal path.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-01/EX-5"]
+how = "Literal [ and * through the helper."
+needs = ["C-232"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Test Foot/Ghostty/Kitty planners for no-command/command and explicitly requested cwd and app ID;'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "Planner cases for three adapters."
+needs = ["C-216", "C-217", "C-218"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+smoke real Foot inside headless River including the claimed-window path if supported.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-2"]
+how = "PHASE-06/VT-4 runs real foot with a claim."
+needs = ["C-219"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-331"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Ensure a `:directory`-only spawn does not allocate a claim, and existing string spawns retain the SL-052 contract.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-1"]
+how = "No claim from :directory; strings as before."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Test that uninstalled optional viewers/Noctalia/copier affect only their own commands.'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-05/EX-7", "PHASE-09/EX-3"]
+how = "Absent tools fail only their commands."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Feed temp roots to shipped source, including hidden/ignored paths and filename punctuation; exercise error/empty sources, `/` behavior and paged completeness with bounded fixtures/test FD.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+how = "Temporary-root source cases."
+needs = ["C-238"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Change the current context/root after opening the picker and inspect returned argv/action to prove the captured root survives.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
+how = "Captured root survives a switch."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Exercise default and override extension action ordering, invalid action ID, literal path containment, and all role call sites through a fake adapter.'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-06/EX-5"]
+how = "Ordering, unknown ID, containment, role call sites."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Open a panel request with divergent WM/Noctalia PATH values and verify the absolute source and action executable path survives the boundary; a missing source refuses at the opener.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-05/EX-7"]
+how = "Absolute paths across PATH difference; missing source refused."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Luau tests cover existing row/create and pager contracts when a request override is used.'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-08/EX-1"]
+how = "The context override is PHASE-05/VT-5; the paged request is PHASE-08/VT-4."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Verify facade exports and arbitrary config package caller usage; validate separate ASDF load closure; show CLI and optional packaged file-source binaries are discoverable by the launcher.'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-01/EX-1", "PHASE-08/EX-1", "PHASE-05/EX-7"]
+how = "Facade use, load closure, binaries resolved on PATH."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Headless check stock WM without projects, preferred personal apps or picker dependencies. Use isolated paired migration check and separately authorized personal deployment check; do not depend on private config in tests.'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-3", "PHASE-03/EX-8"]
+how = "Stock headless run and paired check without private config."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Use the focused standalone checks, `just gate`, `just integration` for real River behavior, and `just perturb` with explicitly supplied role settings/config.'''
+satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-5", "PHASE-01/EX-9", "PHASE-02/EX-7", "PHASE-06/EX-6", "PHASE-08/EX-5"]
+how = "gate, integration and perturb."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+Include new systems in zero-warning lint and add role/path/keymap values to default perturbation as appropriate (POL-001/002).'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-09/EX-2"]
+how = "Lint counts new systems; perturbation extended."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-342"
+kind = "implicit"
+source = { section = "sec-07", heading = "Behavioral evidence" }
+quote = '''
+The test process may use Python `tomllib` as an independent TOML oracle; the runtime does not require it.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "Runtime dependencies exclude Python; PHASE-02/VT-4 uses tomllib."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `orrery.asd`, `projects/**` | ASDF systems `orrery/projects` and independent checks, package, registry model, staged declarations and exports. Declare `bordeaux-threads` alongside existing jzon for portable mutexes. Add dependency from the WM system, never the inverse. |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "Systems, dependencies and direction."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp`, `src/session/session.lisp`, `src/session/projects.lisp`, `src/session/main.lisp` | Focused facade exports, existing launch/claim primitive with argv and cwd, host project owner/worker and startup/shutdown containment. |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-10/EX-2"]
+how = "Session files gain spawn, host owner and facade."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/commands/projects.lisp`, `src/commands/applications.lisp`, `src/commands/commands.lisp`, `src/commands/keymaps.lisp` | Context commands, row requests, file actions, role/adapter launches, replace the hardcoded terminal command and register default project mode. Reuse existing validation, command table, context and spawn mechanisms. |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-5", "PHASE-08/EX-3", "PHASE-09/EX-1"]
+how = "Command layer changes."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `bin/orrery-project-files`, `flake.nix`, `justfile`, `scripts/lint.lisp`, `scripts/perturb-defaults.lisp`, `scripts/check-config` | Source and optional package/install route, add `bordeaux-threads` to the Nix SBCL system package set and document it for stand-alone non-Nix builds, lint/check coverage and paired migration evidence with explicit declaration fixture. |'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-01/EX-1", "PHASE-10/EX-3", "PHASE-09/EX-4", "PHASE-09/EX-2"]
+how = "Packaging, dependency, check and docs."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `t/layers.lisp`, `t/projects.lisp`, `t/session-script.lisp`, `t/fixtures/config-homes/shared-projects/**` | Facade/layer checks and dedicated isolated host/WM/role/CLI/end-to-end fixtures; extend existing headless session tests. Standalone library tests live with the separate project system, and use shared fixtures where the system boundary permits. |'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-03/EX-8", "PHASE-01/EX-9"]
+how = "Layer checks and isolated fixtures."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-348"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `contrib/noctalia/README.md`, `contrib/noctalia/picker/test/**`, `docs/projects.md`, `docs/configuration.md`, `docs/control-socket.md`, `docs/keys.md`, `docs/session.md`, `README.md` | Document project choices, schema/public API and CLI, mode, optional dependencies and portable install paths; exercise picker request overrides in existing test suites, avoid adding a new kind. |'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "Lists every named document."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `config/**` | Compatibility branch, archived old prototype copy during rollout, confined temporary checks, migration of declared IDs and app choices, retirement of generic prototype code. Private declaration content stays out of the repository and fixtures. |'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-4", "PHASE-10/EX-3", "PHASE-11/EX-2"]
+how = "Compatibility branch, migration, retirement."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+No River fork change, new widget UI, shared configuration server, session protocol feature, project management database, or restart-schema change is required.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "No restart-schema change."
+needs = []
+verdict = "deferred"
+note = "Audit checks that no River fork change, widget UI, config server, session protocol feature or project database was added."
+
+[[commitment]]
+id = "C-351"
+kind = "implicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+Rediscovering project names from windows, broad release packaging, additional resource references and changes to other repositories are outside the design target.'''
+satisfied_by = []
+how = "No exit criterion states it."
+needs = []
+verdict = "deferred"
+note = "Audit checks that no project-name rediscovery from windows, release packaging, new resource references or changes to other repositories."
+
+[[commitment]]
+id = "C-352"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governing contracts and spec changes" }
+quote = '''
+The project registry is a new independent domain boundary. Its own tech specification will own declaration and normalized path semantics, IDs/relationships, prepare/commit and export contracts (DEC-459). PRD-003 supplies immediate config-promotion and integration intent. SPEC-001 owns runtime, command dispatch and spawning, SPEC-003 owns context semantics, SPEC-004 owns existing persistence, SPEC-005 owns config/facade defaults, and SPEC-006 owns input/keymaps. Keep cross-spec references at the boundary.'''
+satisfied_by = []
+how = "Spec ownership, not phase work."
+needs = []
+verdict = "deferred"
+note = "Deferred to /audit and /reconcile: SPEC and PRD ownership is reconciled there."
+
+[[commitment]]
+id = "C-353"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governing contracts and spec changes" }
+quote = '''
+DEC-480 places the shared project library (SPEC-008) and the existing WM process (SPEC-001) as sibling containers under the system context (SPEC-007). SPEC-001 uses SPEC-008; the library has no inverse dependency. SPEC-008 owns the independent declaration, root/relationship, publication and export contracts under the product rationale of PRD-003. The WM specifications own the host behavior at that boundary. REQ-070 through REQ-073 cover the planned library behavior.'''
+satisfied_by = []
+how = "Spec structure already drafted; not phase work."
+needs = []
+verdict = "deferred"
+note = "Deferred to /audit and /reconcile: check SPEC-008, its links and REQ-070 to REQ-073 against delivered behaviour."
+
+[[commitment]]
+id = "C-354"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governing contracts and spec changes" }
+quote = '''
+REV-057 proposes the ADR-002 clarification for the independent immutable project snapshot capture and off-WM reload worker. The design owner obtains the user’s approval and applies that revision through Doctrine before the first implementation phase introducing either handoff. The plan orders that governance change before the dependent implementation.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "REV-057 applied (70a728ab); entry criteria hold the order."
+needs = []
+gated_by = ["PHASE-01/EN-2", "PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-355"
+kind = "implicit"
+source = { section = "sec-07", heading = "Governing contracts and spec changes" }
+quote = '''
+Only the registry handle synchronizes its non-WM state; the WM thread owns project associations and receives job statuses through its existing mailbox. Keep reversible WM operations under ADR-006; registry publication and process effects sit outside WM rollback. This design does not authorize changing a governing ADR by itself.'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-3", "PHASE-05/EX-1", "PHASE-01/EX-8"]
+how = "Status by mailbox; associations on the WM thread; ADR change done by REV-057."
+needs = ["C-354"]
+gated_by = ["PHASE-01/EN-2", "PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-356"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governing contracts and spec changes" }
+quote = '''
+Preserve DEC-439’s governing off-thread source and captured-root rules. Its original config-only deployment was specific to SL-050; DEC-468 is the later accepted exception for shipping this project source, alongside other config sources. The design owner records that reading in the spec links/draft and the implementing phase documents the installed source as authorized by DEC-468; no broad change to DEC-439 is required.'''
+satisfied_by = ["PHASE-09/EX-4", "PHASE-08/EX-1", "PHASE-08/EX-3"]
+how = "Docs name DEC-468; off-thread source and captured root."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-357"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governing contracts and spec changes" }
+quote = '''
+Reflect the new configurable app roles and default mode in the owning specs without adding a formal extension kind. Reconcile delivered behavior and evidence into the owning specs after implementation.'''
+satisfied_by = []
+how = "Spec updates after implementation."
+needs = []
+verdict = "deferred"
+note = "Deferred to /audit and /reconcile."
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-5"
+proves = ["PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VT-4"
+proves = ["PHASE-08/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-09/EX-4", "PHASE-09/EX-5"]
+
+[[proof]]
+criterion = "PHASE-10/VT-1"
+proves = ["PHASE-10/EX-2"]
+
+[[proof]]
+criterion = "PHASE-10/VT-2"
+proves = ["PHASE-10/EX-2"]
+
+[[proof]]
+criterion = "PHASE-10/VT-3"
+proves = ["PHASE-10/EX-3"]
+
+[[proof]]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6"]
+
+[[proof]]
+criterion = "PHASE-11/VA-1"
+proves = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3"]
+
+[[proof]]
+criterion = "PHASE-11/VH-1"
+proves = ["PHASE-11/EX-2"]
+
+[[variance]]
+commitment = "C-079"
+class = "realisation"
+change = "clear-project removes only the project key and does nothing when the key is absent, as the prototype does."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-043"
+class = "realisation"
+change = "The builder scope for tests is one internal function, shared with the reload; it has no public name."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-065"
+class = "realisation"
+change = "A third reload while two preparations are outstanding is refused and revokes nothing."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-062"
+class = "realisation"
+change = "An explicit reload of a missing file gives state failed; no-file is for startup."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-030"
+class = "realisation"
+change = "The name of a rootless project is derived from its ID by the same folding as a root's basename."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-081"
+class = "realisation"
+change = "The display-named context is named by the project's name."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-211"
+class = "realisation"
+change = "The caller of open-terminal passes current-working-directory as the ambient directory; the function knows nothing of projects."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-219"
+class = "realisation"
+change = "Adapters always set their app ID in the argv."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-222"
+class = "realisation"
+change = "The working directory of a file action's edit is the captured root; for edit-projects it is the file's directory."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-258"
+class = "realisation"
+change = "Every configured action is applicable to every file; preferences only order them."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-242"
+class = "realisation"
+change = "The fd program is ORRERY_FD, else fd, else fdfind."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-288"
+class = "realisation"
+change = "commands are exported as they land, each phase checked against the unmigrated config; the compatibility branch precedes the remaining facade names in PHASE-10"
+basis = "plan.md, Keeping main promotable"
+phase = "plan"
+retires = false
+successor = ""
