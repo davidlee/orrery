@@ -81,6 +81,15 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - **How it launches.** Through `env`, as before. A program whose name contains `=` goes through `nice -n 0 --`, because `env` would read it as an assignment; its argv and pid are unchanged.
 - **Test support.** `write-recorder` and `recorded-words` in `t/fixtures/stand-ins.lisp`: a stand-in that records its directory, display, token and arguments. `with-launch-site` in `t/spawn.lisp`.
 
+### PHASE-07, done 2026-12-24 (2d3f6783)
+
+- **Evidence (VA-1).** `nix develop -c just gate` green, with shellcheck over the script in `just lint`: 31938 unit checks, 439 in `orrery/projects-tests`, 0 lint warnings. `nix build .#orrery-project-files` succeeds, and the script it runs is byte for byte the one in `bin/`. The built program, with an empty PATH, listed a root in both modes and exited 1 with a message and nothing on stdout for a missing root. After both phases: `integration` green (226 tests, 1908 checks, 17.5 s) and `check-config` clean against the unmigrated config. About 25 mutants of the script were caught.
+- **Interface (PHASE-08).** `orrery-project-files ROOT [hidden] [PAGES]`; ROOT must be absolute. Exit 1 with `orrery-project-files: MESSAGE` on stderr for a failure, 2 for wrong arguments, and nothing on stdout in either case. The order of the options fits the picker, which appends the flags and then the page directory.
+- **The hidden toggle.** Each successful set of checks writes or removes `${XDG_STATE_HOME:-~/.local/state}/orrery/project-files-hidden`, the prototype's file. The request's `on` for the `ctrl+h` flag is to be read from it. A test that runs the script must set `XDG_STATE_HOME`, or it changes the user's setting.
+- **For PHASE-09's docs.** The package puts its own fd first on PATH; `ORRERY_FD` still wins. Outside Nix the script needs fd or fdfind, jq, and `mktemp`. fd passes over subdirectories it cannot read and reports success, so only an unreadable root is an error, as in the prototype.
+- **Flake builds.** A new file is in a flake build only once jj has recorded it in git's index or a commit; building after `jj commit` is enough.
+- The unit suite takes about 14 s against its 5 s budget; this phase added about 1.2 s.
+
 ## Autonomy log
 
 - PHASE-01: an option given as NIL counts as absent, except `:active`; the design is silent (decided).
@@ -104,3 +113,7 @@ Seat: `/super-orchestrator`, started 2026-12-24. Read this before starting a pha
 - PHASE-04: the checks run once, on the calling thread, before the claim's unit; placement context and claim inputs are still taken in that unit (decided, orchestrator).
 - PHASE-04: with PATH unset, an argv spawn by bare name is refused, though exec would try the system's default path (decided, worker).
 - PHASE-04: VT-2's keyword `WAYLAND_DISPLAY` became `wayland-9`, the value the test reads; the variable's name is in the fixture (decided, orchestrator).
+- PHASE-07: a relative root is refused and wrong arguments exit 2; the design asks for a captured absolute root and names no form (decided, orchestrator).
+- PHASE-07: the package's PATH also carries coreutils, which the script needs to run with an empty PATH (decided, orchestrator).
+- PHASE-07: the listing is staged in the page directory when there is one, so that the picker clears it even after killing a slow run; without pages, in a temporary directory that a killed run can leave behind (decided, orchestrator).
+- PHASE-07: a file name that is not UTF-8 reaches the picker with replacement characters, so its id names no file and an action on it fails; the prototype does the same, and JSON cannot carry the name (deferred to audit).
