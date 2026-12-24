@@ -3788,7 +3788,7 @@ quote = '''
 satisfied_by = []
 how = "DEC-287 amendment"
 verdict = "deferred"
-note = "reconcile (revisions)"
+note = "reconciled: DEC-287 note, 2026-12-25"
 
 [[commitment]]
 id = "C-296"
@@ -3799,7 +3799,7 @@ quote = '''
 satisfied_by = []
 how = "DEC-178 amendment"
 verdict = "deferred"
-note = "reconcile (revisions)"
+note = "reconciled: DEC-178 note, 2026-12-25"
 
 [[commitment]]
 id = "C-297"
@@ -3810,7 +3810,7 @@ quote = '''
 satisfied_by = []
 how = "REQ-020 amendment"
 verdict = "deferred"
-note = "reconcile (revisions)"
+note = "reconciled: REQ-020 by revision"
 
 [[commitment]]
 id = "C-298"
@@ -3821,7 +3821,7 @@ quote = '''
 satisfied_by = []
 how = "DEC-100 amendment"
 verdict = "deferred"
-note = "reconcile (revisions)"
+note = "reconciled: DEC-100 note, 2026-12-25"
 
 [[commitment]]
 id = "C-299"
@@ -3832,7 +3832,7 @@ quote = '''
 satisfied_by = []
 how = "IMP-084 amendment"
 verdict = "deferred"
-note = "reconcile (revisions)"
+note = "reconciled: IMP-084 note, 2026-12-25"
 
 [[commitment]]
 id = "C-300"
@@ -3843,7 +3843,7 @@ quote = '''
 satisfied_by = []
 how = "DEC-336 amendment"
 verdict = "deferred"
-note = "reconcile (revisions)"
+note = "reconciled: DEC-336 note, 2026-12-25"
 
 [[commitment]]
 id = "C-301"

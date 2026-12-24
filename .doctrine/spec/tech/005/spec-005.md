@@ -91,8 +91,8 @@ The curated list, by group, as `src/packages.lisp` has it.
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
 | WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` `window-app-id` `window-title` |
-| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` `trailing-context` `sequence-context-p` |
-| Attributes | `checked-merge-attributes` (pure preview of a merge, never signals); from the commands layer `set-context-attributes`, `context-attributes` and `contexts` |
+| Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` `*activation-wait*` `trailing-context` `sequence-context-p` |
+| Attributes | `checked-merge-attributes` (pure preview of a merge, never signals) `windows-with-attribute`; from the commands layer `set-context-attributes`, `context-attributes` and `contexts` |
 
 The commands layer's exports join the facade whole. Beside its commands they
 include the defining forms and defaults `define-pad`, `pad-definition`,

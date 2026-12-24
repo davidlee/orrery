@@ -107,9 +107,11 @@ DEC-458; ASM-007):
 
 ## Risks, assumptions
 
-- **ASM-007:** clients send their token only after mapping; residual risk:
-  a client activating between initial commit and first configure falls to
-  the deadline, untagged.
+- **Early activation** (ASM-007, invalidated 2026-12-24): Emacs activates after
+  mapping, but foot does so before its first configure (EVD-004), where river
+  drops the activation. pid descent recognises foot. A client that activates that
+  early and does not descend from the spawn falls to the deadline, untagged
+  (IMP-232).
 - **pid matching is best effort** (DEC-457): reparenting misses; pid reuse
   can mis-tag.
 - **Fork maintenance:** the extension lives on a permanently maintained

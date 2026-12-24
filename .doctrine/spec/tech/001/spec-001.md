@@ -79,11 +79,13 @@ stop path.
    restore. An adoption right after a restore is quiet: it places the windows
    that opened while no orrery ran without taking the focus. Clear their chrome, every cell's
    stale plan and their tree entries before destroying the window and node proxies.
-   Drop the closed windows from each seat's focus history. Admit each new
-   window a pending window claim accepts into the claim's context as a
-   float (SPEC-003 § Window claims). Insert the other new
-   windows into the current context's tree and give each the primary seat's focus as it
-   arrives. Mark each tiled and ask it to omit client decorations.
+   Drop the closed windows from each seat's focus history. Place or keep each
+   window that waits for an activation token, then place each new window a
+   window claim accepts in the claim's context: as a float when the claim has a
+   box, and otherwise as any new window is. A window that a claim may still take
+   by token waits, hidden and in no context (SPEC-003 § Window claims). Insert
+   the other new windows into the current context's tree and give each the
+   primary seat's focus as it arrives. Mark each new window tiled and ask it to omit client decorations.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
    seats. Dependent binding objects are released before their seat proxy.
 4. Build and store a plan for each shown cell, then propose sizes from each
@@ -163,7 +165,10 @@ otherwise. The *ticker* (`src/session/ticker.lisp`) is a session thread that
 sleeps while it is empty. While it is full, the ticker sends `manage_dirty`
 through the gate every 1/60 s, so river opens a manage and then a render sequence
 for each frame. After a slide ends, at most two late sequences follow, and then
-nothing wakes river (DEC-341).
+the ticker does not wake river (DEC-341). The only other self-wake is the
+one-shot timer of a window that waits for a claim (`arm-wake`,
+`src/wm/claims.lisp`; SPEC-003 § Window claims). It asks once, at the wait's
+deadline, and decides nothing. A third should unify them (DEC-453).
 
 Then orrery uses the display: the tiers of each shown cell's frame plan, which is
 the stored plan shifted by the offset (SPEC-003 § Tiers). It sends each tier's window operations in plan order, bottom to
@@ -265,7 +270,8 @@ notice in PRD-001 REQ-021 is planned.
 
 `start` connects to the selected Wayland display, discovers globals and
 binds window management, xkb bindings, the compositor and shared memory.
-It binds layer shell when river offers it. If binding fails, it releases
+It binds layer shell when river offers it, and `river_activation_manager_v1`,
+an extension of the user's river fork, likewise (DEC-452). If binding fails, it releases
 what it has bound and disconnects. On success it publishes `*wm*`, starts the
 ticker and then the WM thread. A ticker that cannot be made is reported, and the
 session goes on with strips that jump. When the WM thread cannot be made, `start`
@@ -277,6 +283,17 @@ the WM's own never changes. Before it launches or claims anything, `spawn`
 signals for a malformed command, a directory that cannot be entered and, for a
 list or vector, a program that is not found or not executable. It does not check
 a shell command (`src/session/programs.lisp`).
+
+With `:attributes`, `:match`, `:app-id` or `:lifetime`, `spawn` also claims the
+window its command opens, for the context current at the call, in one call on the
+WM thread (DEC-455; SPEC-003 § Window claims). It writes `:attributes` to that
+window before placing it. It recognises the window by `:match`, or without one by
+its process descending from the launched one (DEC-457), and failing either by the
+activation token it gives the command in `XDG_ACTIVATION_TOKEN` (DEC-451).
+Without the activation extension there is no token, and no window waits.
+Recognition is best effort: a window not recognised in time is placed as usual,
+untagged. When the command that called `spawn` fails, its rollback drops the
+claim and the process runs on (ADR-006).
 
 `main` (`src/session/main.lisp`) starts through `start-restored`. It
 resolves the restart store (`restart-store`), starts the saver, reads the
@@ -465,7 +482,9 @@ events: no eval, and no text run as code or passed to a shell.
   `attributes` is an object of caller-chosen keys to
   a string or an array of strings; a window or context with none carries `{}`,
   never `null`. Lines carry ids as `@id`; a designator argument accepts the same
-  form.
+  form. A window designator may also be `KEY=VALUE`, the one window that has
+  that attribute with that value, or that value in its list. When none or several
+  do, it is refused (DEC-456).
 - **Attribute writes.** `set-window-attributes` takes a window designator and
   `set-context-attributes` a context designator (any role); each takes
   one `attributes` argument: JSON text holding an object of key to a string or

@@ -3,7 +3,7 @@ version = 1
 
 id = 52
 slug = "window-claim-once"
-title = "A window claim admits the first matching new window once, into its context as a float"
+title = "A window claim places one new window, matched by predicate or activation token, once, in its context"
 status = "pending"
 kind = "functional"
 
@@ -11,12 +11,15 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A window claim sends the first new window its predicate accepts to its context as a float at its box, with no seat focus, and runs its callback once after adoption. A claim binds to its window, expires unmatched after its lifetime, is dropped when its context goes, and treats a signalling predicate as no match (DEC-287)."
+description = "A window claim sends one new window to its context and runs its callback once after adoption. The window is the first its predicate accepts, or one that waits, hidden, and sends the claim's activation token. The claim writes its attributes to the window, then floats it at its box with no seat focus, or places it normally when it has no box. A claim binds to its window, expires unmatched after its lifetime, is dropped when its context goes or its window closes, and treats a signalling predicate as no match (DEC-287, DEC-451, DEC-453)."
 tags = []
 acceptance_criteria = [
-  "A matching new window enters the claim's cell as a float at the claim's box; the tree is not edited and no seat focuses it.",
+  "With a box, a matching new window enters the claim's cell as a float at the box; the tree is not edited and no seat focuses it.",
+  "Without a box, it is placed in the claim's context as any new window is, and takes the focus only when that context is current.",
+  "The claim's attributes are on the window before it is placed.",
+  "While a claim with a token is pending, a new window no predicate accepts waits, hidden and in no context. If it sends the token it is placed by the claim; otherwise it is placed untagged in the current context once the wait's deadline passes, with nothing else to wake orrery.",
   "A retried adoption neither inserts the window twice nor lets another window take the bound claim.",
   "The callback runs once, after the claim is removed; a signalling callback does not stop adoption.",
-  "An expired unmatched claim, a claim whose context is gone, and one whose bound window closed while new are dropped at the next adoption.",
+  "An expired unmatched claim, a claim whose context is gone, and one whose bound window closed are dropped at the next adoption.",
   "A predicate that signals counts as no match and the claim stays pending; a malformed box is refused when the claim is made.",
 ]

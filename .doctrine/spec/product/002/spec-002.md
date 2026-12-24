@@ -228,7 +228,7 @@ They follow that design and are reconciled when SL-005 closes.
 | query | An entry in the command table that returns items about WM state and changes nothing, such as `contexts`. |
 | request | One JSON line a client sends to the control socket. Its `cmd` key names a command or a query: the wire does not distinguish the two kinds. |
 | reply | One JSON line the control socket returns: `ok` with a value, or `err` with an error name and a message. |
-| designator | An argument that names a context or a window: `@id`, a position or a name. It is parsed on the socket thread and resolved on the WM thread. |
+| designator | An argument that names a context or a window: `@id`; for a context, also a position or a name; for a window, also `KEY=VALUE`, an attribute only that window has. It is parsed on the socket thread and resolved on the WM thread. |
 | refusal | A command's statement that it did not do what was asked, made with `refuse` before it changes anything. The client gets `refused`. |
 
 **The WM process**

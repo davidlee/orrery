@@ -94,3 +94,7 @@ is deferred to IMP-033.
 - How a list value is spelled from the shell without a lossy separator.
 - Whether a key is namespaced by convention (`doctrine.slice=SL-013`) once
   more than one integration writes them.
+
+## Note, 2026-12-25 (SL-052)
+
+"Nothing inside orrery reads attributes" no longer holds. The `KEY=VALUE` window designator and `windows-with-attribute` read them (DEC-456). Window rules still do not (IMP-033).

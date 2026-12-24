@@ -138,3 +138,33 @@ This was a self-audit: the same agent raised and answered.
 - IMP-084 (F-2): note that the window designator and `windows-with-attribute` now
   read attributes.
 - IMP-228: resolve at close.
+
+## Reconciliation Outcome
+
+2026-12-25. The user agreed to the drafts ("yes"). Every brief item is resolved
+except IMP-228, which `/close` resolves.
+
+### Direct edits applied
+
+- design.md sec-02 and sec-07, slice-052.md § Risks: ASM-007 is invalidated; what
+  Emacs and foot do; IMP-232 owns the early case (F-3).
+- design.md sec-04: the claim that goes without its callback (F-4).
+- Selector registry: the eleven paths added. Conformance now shows only notes.md
+  undeclared and flake.nix undelivered, both explained in F-5.
+- design.md sec-04 and sec-07: the contained wake, `place-adopted`, `seconds-after`,
+  the proxy's class, the impact table (F-5). The table also moves
+  `admit-claimed-window`, `mint-activation-token` and `window-activation-requested`
+  from the `wm.lisp` row to `claims.lisp`, where they are. The brief did not list that.
+- design.md sec-07 § Governance to reconcile names the specs (F-1).
+- commitment-ledger.toml: C-295 to C-300 say where each landed (F-2).
+- SPEC-005's facade list (F-1).
+- Dated notes on DEC-287, DEC-178, DEC-100, DEC-336 and IMP-084 (F-2).
+
+### REVs completed
+
+- REV-060 (`reconcile-sl-052`): SPEC-003, SPEC-001, SPEC-004, REQ-052, REQ-020 and
+  PRD-002 (F-1, F-2). Rationale in revision-060.md.
+
+### No reconcile write
+
+- F-6, F-7: fixed during the audit. F-8: follow-up, in IMP-232.

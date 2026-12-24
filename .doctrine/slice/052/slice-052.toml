@@ -94,6 +94,50 @@ intent = "design-target"
 selector = "scripts/perturb-defaults.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/layout.md"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/handoff.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/saver.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/README.md"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/cl-wayland-client/core.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/cl-wayland-client/generator.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/cl-wayland-client/protocol.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "references"
 role = "originates_from"

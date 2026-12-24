@@ -173,7 +173,8 @@ next float, in any context, starts from it.
   (`attachable-p`). Only attachable windows can be inserted.
 - An **orphan** is an attachable window in no context (`orphans`). It is
   hidden, and `attach-orphans` attaches every orphan to the current
-  context. The control interface lists orphans (DEC-117).
+  context. The control interface lists orphans (DEC-117). A window that
+  waits for a claim is one until it is placed (§ Window claims).
 - A window that a hidden tier holds and no shown one does is not drawn, and
   it is not an orphan: showing the tier reaches it (DEC-252, PRD-001
   reachability invariant).
@@ -496,8 +497,9 @@ subject. This section states the rules that depend on the display.
   have default keys.
 - **A client's request.** `minimize_requested` (`client-minimises`) marks
   the occurrence in the cell that `showing-cell` answers, and nothing else.
-  For a window not yet adopted it sets `minimize-requested-p`, and the
-  adoption marks the new occurrence (DEC-336).
+  For a window not yet adopted, or one that waits for a claim (§ Window
+  claims), it sets `minimize-requested-p`, and the placement marks the new
+  occurrence (DEC-336).
 - **Switching contexts.** A seat settles on its remembered focus in the
   incoming cell (DEC-095). A seat whose active cell is an overlay's keeps
   its window and its keyboard on the overlay across the switch (DEC-253).
@@ -622,35 +624,59 @@ way.
 
 ## Window claims
 
-A **window claim** is a one-shot promise: the first new window that a
-predicate accepts goes to a named context as a float, at a given box, and
-a callback runs once it is adopted (DEC-287; REQ-052). Claims are generic: pads use
-them, and window rules may later reuse them. `wm-window-claims` holds them
-oldest first, at most one per key.
+A **window claim** is a one-shot promise about one new window: the first
+that a predicate accepts, or, while that window waits, the one that sends the
+claim's activation token. The window goes to a named context, and a callback
+runs once it is adopted (DEC-287, DEC-451, DEC-453; REQ-052). Claims are
+generic: pads and `spawn` (SPEC-001 § Startup and shutdown) use them, and
+window rules may later reuse them. `wm-window-claims` holds them oldest first,
+at most one per key.
 
-- **Making a claim.** `add-window-claim` takes a key, predicate, context,
-  box, optional callback and lifetime (10 seconds by default). It replaces
-  any claim under the same key. A missing or malformed box signals and
-  stores nothing. `remove-window-claim` drops a claim by key.
+- **Making a claim.** `add-window-claim` takes a key, a predicate and a
+  context, and by keyword a box, attributes, a token with its expiry, app ids
+  that narrow which windows wait, a callback and a lifetime (10 seconds by
+  default). It replaces any claim under the same key. A malformed box, or
+  attributes that could not be written to a fresh window, signals and stores
+  nothing. `remove-window-claim` drops a claim by key.
   `window-claim-pending-p` is true while a claim waits, or is bound to a
-  window still being adopted.
+  window it has not finished placing.
+- **Placement.** The claim's attributes are written first, so whatever
+  placement runs sees the window tagged. With a box, the window is added to the
+  claim's cell as a float there: no seat focuses it, and the tree is not edited.
+  With none, it is placed in the claim's context as any adopted window is
+  (`place-adopted`), and takes the focus only when that context is current. A
+  window whose record has no room for the attributes is placed untagged, with a
+  warning.
 - **Adoption.** `adopt-new-windows` (SPEC-001 § Manage sequence) sweeps
   the claims first. It drops a claim that has expired unmatched, whose
-  context is gone, or whose bound window closed while still new. Then, for
-  each new window in no cell:
+  context is gone, or whose bound window closed. It then decides the waiting
+  windows (below). Then, for each new window in no cell:
   1. It takes the claim already bound to the window, else the oldest
-     unmatched claim whose predicate accepts it, and binds the two. A
-     predicate that signals counts as no match, and the claim stays
-     pending.
-  2. A claimed window is added to the claim's cell as a float at the
-     claim's box. No seat focuses it, and the tree is not edited.
-  3. An unclaimed window is placed in the current context
-     (`place-in-context`).
+     unmatched claim whose predicate accepts it, binds the two, and places the
+     window by the claim. A predicate that signals counts as no match, and the
+     claim stays pending.
+  2. A window no claim accepts waits, when some claim could still take it by
+     token.
+  3. Any other window is placed in the current context.
 
-  When adoption completes, the settled claims are removed first, and each
-  callback then runs once, guarded. Binding makes a retried adoption
-  neither insert the window twice nor let another window take the claim.
-- **Matching.** A claim matches at adoption only. A window whose app-id is
+  A claim settles when its window is in a context, no longer new and no longer
+  waiting. The settled claims are removed first, and each callback then runs
+  once, guarded. Binding makes a retried adoption neither insert the window
+  twice nor let another window take the claim.
+- **Waiting for a token.** A claim with a token makes a new window wait: the
+  window is adopted and hidden, in no context, for at most `*activation-wait*`
+  (0.5 s). The wait ends sooner when no such claim is left, or by then each will
+  have expired or its token will (DEC-458). `wm-holds` lists the waiting windows
+  with their deadlines. River reports a window's activation at any time, and it
+  is only recorded (`wm-activations`). Each adoption first binds the claims
+  whose tokens arrived, then asks the pure `hold-outcome` about each waiting
+  window: placed by its claim, placed in the current context untagged, forgotten
+  because it closed or something else placed it, or kept. An activation beats a
+  deadline that passes in the same sequence. Each wait has a one-shot timer that
+  asks for a manage sequence at the deadline (SPEC-001 § Render sequence); if it
+  cannot be made, the window is placed at once.
+- **Matching.** A claim matches at adoption, by its predicate, or later, by
+  its token, and in no other way. A window whose app-id is
   null never matches the empty string (ASM-006). Re-matching when an
   app-id arrives later is a recorded fallback, not built.
 - **A pad's claim** is keyed by the pad. Its match and box come from the
@@ -675,10 +701,11 @@ and moving). The cross-tier focus readers (`active-cell`,
 `src/wm/seat.lisp`, which this spec cites. The pure display functions live in `src/model/display.lisp` (L1):
 the `tier` value, `layer-plan`, `compose-display`, `owned-tiers`,
 `drawn-tiers` and the tier focus choices. Claims are in
-`src/wm/claims.lisp`, the only writer of `wm-window-claims` apart from
-restore. Workspaces are in `src/wm/workspaces.lisp`. The pad definitions
-and commands are in `src/commands/pads.lisp` (L5). The tier commands,
-`send-to-overlay`, `pin` and `unpin` are in `src/commands/tiers.lisp` (L5).
+`src/wm/claims.lisp`, the only writer of `wm-window-claims`, `wm-holds` and
+`wm-activations` apart from a unit's rollback. Workspaces are in
+`src/wm/workspaces.lisp`. The pad definitions and commands are in
+`src/commands/pads.lisp` (L5). The tier commands, `send-to-overlay`, `pin` and
+`unpin` are in `src/commands/tiers.lisp` (L5).
 
 This spec cites other files without governing them. `src/wm/cell.lisp`,
 the WM struct and `adopt-new-windows` in `src/wm/wm.lisp` are SPEC-001's.
@@ -697,6 +724,7 @@ detach and move. The dim's item is in `src/model/chrome.lisp` and
 | Active cell, keyboard focus and the covered-window filter | `t/seat.lisp`, `t/tiers.lisp`, `t/pads.lisp` |
 | Whole-float moves: the group, its box, overlaps, history and departures; moves, carries and `unpin` of a group | `t/floating-containers.lisp`, `t/tier-visibility.lisp` |
 | Pads: primitives, departures, summon, commands and claims | `t/pads.lisp`, `t/pads-headless.lisp` |
+| Claims without a box, waiting windows, tokens and the wake | `t/claims.lisp`; `t/spawn-headless.lisp` against river |
 | The dim | `t/chrome.lisp`, `t/chrome-applier.lisp` |
 | Workspaces | `t/workspaces.lisp`, `t/workspaces-headless.lisp` |
 
@@ -723,7 +751,7 @@ listed with their subject.
 - Focus across tiers: DEC-095, DEC-179, DEC-253, DEC-261, DEC-263 to
   DEC-265, DEC-283, DEC-284, DEC-363, DEC-398, DEC-472.
 - Pads and claims: DEC-278, DEC-279, DEC-282, DEC-287 to DEC-289 (DEC-286
-  is superseded by DEC-289).
+  is superseded by DEC-289), DEC-451, DEC-453, DEC-458.
 - Across a restart: DEC-285, DEC-290, DEC-295, DEC-296 (SPEC-004).
 
 ## Concerns
@@ -738,10 +766,11 @@ listed with their subject.
   (`src/wm/restore.lisp`). Each slot's single-writer claim
   therefore has restore as its one exception. SPEC-004 owns the
   other side of this seam.
-- **A claimed window bypasses placement.** `admit-claimed-window` adds to
-  the floating list directly. No `window-arrived`, hint or seat runs. That
-  is the point of a claim, but any new placement rule (DEC-190) must
-  decide whether claims follow it.
+- **A window claimed with a box bypasses placement.** `admit-claimed-window`
+  adds it to the floating list directly. No `window-arrived`, hint or seat runs.
+  That is the point of the box, but any new placement rule (DEC-190) must
+  decide whether such claims follow it. A claim without a box is placed
+  normally.
 - **The departure rule spans four files.** `departed-cell-p` (`departures.lisp`) reads
   the seat's stored history (`seat.lisp`), `owned-windows` and
   `shown-cells` (`tiers.lisp`). `settle-departures` ends gestures

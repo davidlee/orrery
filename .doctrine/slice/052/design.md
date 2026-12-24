@@ -199,10 +199,12 @@ through (DEC-452, DEC-458).
 The manager names the window by the window manager's own `river_window_v1`.
 A window that has no such object yet, because its first manage sequence has
 not run, gets no event: the activation is dropped, as today, and the token
-is used up, so the client cannot retry with it. ASM-007 records
-why this does not lose a spawn's token in practice. Clients that honour a
-token send it only after their window has mapped, and river maps a window only
-after a manage sequence has created its object.
+is used up, so the client cannot retry with it. Clients differ in when they
+activate. Emacs does so after its frame has mapped, and river maps a window only
+after a manage sequence has created its object, so its activation arrives. foot
+does so before its first configure (EVD-004), so its activation is dropped, and
+pid descent recognises it instead. A client that activates that early and does not
+descend from the spawn stays untagged; IMP-232 owns that case.
 
 Seat and serial are left out. wlroots checks the serial only when the client
 names a seat (`types/wlr_xdg_activation_v1.c:112`), and a WM-registered token
@@ -690,7 +692,10 @@ applier, `release-held-windows`, gathers each input from WM state, calls
 - `:drop` removes the entry and clears the minimise flag. If a claim is bound
   to the window, `:drop` removes that claim too, without its callback. The
   window left the hold some other way (a command attached it, or it closed),
-  so the claim did not place it. Its attributes may never have been written,
+  so the claim did not place it. There is one exception: a placement by the claim
+  that signals after the window reached its context is dropped here in the next
+  sequence, and the claim goes without its callback. No claim that can hold a
+  window has a callback today. Its attributes may never have been written,
   if an earlier placement fault unwound the pass before this window's turn.
 - `(:claim claim)` admits the window as an adoption match does (below), then
   removes the entry.
@@ -718,9 +723,9 @@ release-held-windows                    ; new: bind pass, then decide pass
 for each new, open window:
   unless a context holds it:            ; as today: only placement is guarded
     claim := window-claim-for           ; bound claim, else oldest whose predicate accepts
-    if claim:              admit-claimed-window claim window
+    if claim:              admit-claimed-window wm claim window
     elif holding claims:   decide to hold; deadline from the rule above
-    else:                  place-in-context (current context, usual focus)
+    else:                  place-adopted (current context, usual focus)
   greet-window
   held := decided to hold and hold-window window deadline   ; after the greet
   unless held:             clear minimise-requested
@@ -747,8 +752,9 @@ any placed window. No entry can exist without its wake.
    record may have been changed through `@ID` since the claim was made, so
    claim-time validation cannot rule this out.
 2. Place: with a box, float the window at the box in the claim's context, as
-   today. With NIL, `place-in-context` into the claim's context, with the
-   marks and focus rule above.
+   today. With NIL, `place-adopted` into the claim's context. `place-adopted` is
+   the one normal placement, with the marks and focus rule above; `:release`, an
+   unclaimed window and a hold that cannot arm its wake all use it.
 
 Attributes go before placement, so anything placement runs sees the window
 tagged.
@@ -773,7 +779,8 @@ the claim waits for the retried adoption instead of settling early.
 A bound held window that something else attached never settles its claim:
 its entry is still in the list until `:drop` removes the claim. That holds
 even when a fault aborts the release step before the window's turn and
-settlement runs in the cleanup. A claim settles only for a placement it made.
+settlement runs in the cleanup. A claim settles only for a placement it made,
+but not for every one: see the exception under `:drop`.
 
 **A bound window that closes.** `stale-claim-p` (`claims.lisp:66-75`) today
 treats a bound claim as stale only when its window closed while still new. A
@@ -796,11 +803,17 @@ A held window must be released at its deadline even if nothing else happens.
 ;; ticker (src/session/ticker.lisp): at a third case, unify them into one
 ;; wake service (SL-052 design, "The wake"; DEC-453).
 (sb-ext:schedule-timer
- (sb-ext:make-timer (lambda () (send-manage-request wm)) :thread t)
+ (sb-ext:make-timer
+  (lambda ()
+    (call-contained "a held window's wake" (lambda () (send-manage-request wm))))
+  :thread t)
  (max 0.001 (seconds-until deadline)))
 ```
 
-The timer only asks for a manage sequence. Every decision stays on the WM
+The request runs in `call-contained`, so a failure in the timer's thread is
+reported to the one sink. The deadline is computed with `seconds-after`
+(`src/model/handoff.lisp`), the one conversion from seconds to internal time,
+which stays exact in a long session. The timer only asks for a manage sequence. Every decision stays on the WM
 thread (ADR-002) and in `hold-outcome` (ADR-003). The ticker gets the
 matching comment, naming this site. A timer is not cancelled when its hold
 ends early: a manage sequence with nothing to release is harmless.
@@ -1355,16 +1368,17 @@ are then found by tag, and `go-to-zmx-session` finds its window by attribute
 
 ### Assumption to validate
 
-ASM-007 (clients that honour a token send it only after mapping) stays held
-until a real client is seen doing it. River test 1 cannot show that: it gates
-the activation itself. The witness is the acceptance by the user: an Emacs
-frame from `emacsclient -c`, spawned with attributes and no `:match`, tagged
+ASM-007 (clients that honour a token send it only after mapping) was invalidated
+on 2026-12-24: foot activates before its first configure (EVD-004). Emacs does
+behave as assumed, which is what the primary use case needs. River test 1 cannot
+show that: it gates the activation itself. The witness is the acceptance by the
+user (PHASE-10/VH-1): an Emacs frame from `emacsclient -c`, spawned with attributes and no `:match`, tagged
 through the token path. Its pid is the daemon's, which the spawn did not
 start, and there is no `:match`, so only the token can have tagged it. The
-frame's being tagged is the witness. At plan time, foot's natural activation timing is probed as well.
-The residual stays stated: a client that activates between its initial
-commit and its first configure finds its token unforwarded, and its window
-falls to the deadline, untagged.
+frame's being tagged is the witness. foot's timing was probed at plan time.
+The residual (IMP-232): a client that activates between its initial
+commit and its first configure finds its token unforwarded, and its window,
+unless pid descent recognises it, falls to the deadline, untagged.
 
 ### Code impact
 
@@ -1373,19 +1387,24 @@ falls to the deadline, untagged.
 | `src/model/process.lisp` (new) | `stat-fields`, `stat-parent-pid`, `descends-from-p` |
 | `src/model/attributes.lisp` | `attribute-key-char-p`; `parse-attribute-designator`; `attribute-matches-p` |
 | `src/model/control.lisp` | `parse-window-designator` accepts the attribute form |
+| `src/model/handoff.lisp` | `seconds-after`, the exact conversion from seconds to internal time |
 | `src/model/restart-state.lisp` | live window facts gain `pending-hold-p`; `saved-windows`; `encode-restart-state`, `same-saved-state-p` and `snapshot-equal` |
-| `src/wm/claims.lisp` | claim slots; `add-window-claim` keywords and copies; holds, `pending-hold-p`, release passes, `hold-outcome`, settlement and stale tests; the hold timer |
-| `src/wm/wm.lisp` | window `pid`; WM `holds` and `activations`; `adopt-new-windows`; `admit-claimed-window`'s attribute write and NIL box; `send` and `send-manage-request` moved here; `mint-activation-token`, `window-activation-requested`, `+activation-token-lifetime+`, `*activation-wait*`, `windows-with-attribute` |
+| `src/wm/claims.lisp` | claim slots; `add-window-claim` keywords and copies; `admit-claimed-window`'s attribute write and NIL box; `mint-activation-token`, `window-activation-requested`; holds, `pending-hold-p`, release passes, `hold-outcome`, settlement and stale tests; the hold timer |
+| `src/wm/wm.lisp` | window `pid`; WM `holds`, `activations` and the activation proxy (class `:e1`, as the other protocol objects); `adopt-new-windows`; `place-adopted`; `send` and `send-manage-request` moved here; `+activation-token-lifetime+`, `*activation-wait*`, `attachable-windows`, `windows-with-attribute` |
+| `src/wm/context.lisp`, `src/commands/queries.lisp` | read `attachable-windows`, in place of their own copies of the filter |
 | `src/wm/membership.lisp` | the minimise request is kept for a held window |
 | `src/wm/restore.lisp` | `state-windows` records `pending-hold-p` |
 | `src/river/river.lisp` | `unreliable_pid` handler; `activation_requested` method |
 | `src/session/session.lisp` | `spawn` keywords; `proc-parent`; binding the activation manager; `send` and `send-manage-request` removed |
 | `src/session/ticker.lisp` | the cross-reference comment |
+| `src/session/saver.lisp` | a docstring |
 | `src/commands/commands.lisp` | `window-resolver` |
 | `src/commands/pads.lisp` | `launch-into-pad` passes its box by keyword |
 | `src/packages.lisp`, `orrery.asd` | the new protocol system and `process` file; `spawn-headless` in `orrery/integration`; exports |
 | `flake.nix` | river pinned to the fork's `activation-3` tag (done, a3db884e) |
 | `scripts/perturb-defaults.lisp` | the `*activation-wait*` row |
+| `vendor/README.md`, `vendor/cl-wayland-client/core.lisp`, `generator.lisp`, `protocol.lisp` | two binding defects the new protocol exposed (`vendor/README.md` changes 8 and 9; DEC-001) |
+| `README.md`, `docs/control-socket.md`, `docs/layout.md` | `spawn`'s keywords and the `KEY=VALUE` designator |
 | `t/` | the tests above; `t/session-script.lisp`'s `process-alive-p`; the stranded-stop fixture's encapsulated name |
 
 Outside this repository: the river fork (`river/ActivationManager.zig`, the
@@ -1396,8 +1415,16 @@ carries the fork's axis-bindings fixes (`axis-bindings-4`), on which
 
 ### Governance to reconcile
 
-At reconcile, through revisions:
+At reconcile. The specs and requirements change through a revision; the decisions
+and IMP-084 take dated notes, and SPEC-005's list is edited directly. The audit
+(RV-301 F-1) added the specs, which this list first left out:
 
+- SPEC-003 and REQ-052: claims without a box, tokens, waiting windows and the wake.
+- SPEC-001: the release step, the second self-wake, the optional activation
+  global, `spawn`'s keywords, the `KEY=VALUE` designator.
+- SPEC-004: what the file and an install do with a waiting window.
+- SPEC-005: `windows-with-attribute` and `*activation-wait*` in the facade list.
+- PRD-002: "designator".
 - DEC-287: matching may follow adoption; a match floats only with a box; a
   claim may carry attributes and a token, and settles on placement.
 - DEC-178: the window attribute designator.

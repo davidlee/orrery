@@ -52,21 +52,26 @@ box it remembers from its last float, the attributes, and the client's two zoom 
 fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
 focus history, as `(context id . window)` pairs, which also carries each
 container's active child and the float stacking (DEC-195). A window in no
-cell keeps its id and facts. For the display: which pad is current, whether it
-is shown, and whether the primary seat's keyboard was in it (DEC-290).
+cell keeps its id and facts, unless it waits for a window claim (SPEC-003 §
+Window claims): the file leaves that one out (`saved-windows`), and after a
+restart it is adopted as a new window. For the display: which pad is current,
+whether it is shown, and whether the primary seat's keyboard was in it
+(DEC-290).
 
 Not saved: anything derived (plans, geometry, chrome), anything river sends
 again (title, app id, size), anything the init file rebuilds (keymaps,
 the global style, rules, defaults), and transient state (modes, selection, drags, the
 insertion hint, the last focus and zoom sent to river). The camera is not
 saved (DEC-220). Nor is a second seat's history, the minter's issued set,
-the pad's summoner, or a window claim. Every list is bounded by live state,
+the pad's summoner, a window claim, or the waits and activations that go with
+claims. Every list is bounded by live state,
 so the file does not grow with the session's age.
 
 Two values carry this state. `snapshot` holds live objects: the contexts,
 each with its tree and floating list by reference, window facts keyed by
 window, and focus by window. It also holds what only the event stream reads
-and no file has: each window's title, app id and reported size (SL-042),
+and no file has: each window's title, app id and reported size (SL-042), the
+windows that wait for a claim, each marked so,
 who has the keyboard, which keymap the primary seat is in (a restart starts at
 root), and when orrery started, loaded its init file and whether it restored
 (DEC-297). `saved-state` is what a file decodes to:
@@ -275,7 +280,7 @@ handler:
    besides minting), box, attributes and zoom requests;
 2. `wm-contexts` and `wm-overlays`, replacing what `start` made; the pad
    slot and flag as saved, or no pad, hidden (DEC-295); the summoner cleared;
-   every window claim dropped;
+   every window claim, wait and recorded activation dropped;
 3. the primary seat's stored history; every live seat's sent focus set
    to `:restored`, which no window equals, so the next focus step states
    focus to river. When the keyboard was in the shown pad, and a window that
@@ -315,11 +320,12 @@ The primary seat's history is mapped from cells to context ids, and an
 entry whose cell belongs to no context is dropped. Whether the keyboard is in
 the pad is read from the seat's pointer (`seat-stored-cell`), because after a
 close the newest history entry can be in another cell. Two comparisons exist.
-`same-saved-state-p` compares what a file holds: trees, floating lists and
-windows by `eq`, context and window facts by value, the focus list entry by
-entry (context id by value, window by `eq`), and the pad by value.
-`snapshot-equal` is that and the facts only the stream reads. It decides
-whether to publish: a publish with nothing changed hands nothing on (DEC-196).
+`same-saved-state-p` compares what a file holds, so it passes over a window that
+waits for a claim: trees, floating lists and windows by `eq`, context and window
+facts by value, the focus list entry by entry (context id by value, window by
+`eq`), and the pad by value. `snapshot-equal` is that, every window's facts, the
+waiting ones' included, and the facts only the stream reads. It decides whether
+to publish: a publish with nothing changed hands nothing on (DEC-196).
 Nothing is published while the restore is unsettled
 (DEC-202).
 
