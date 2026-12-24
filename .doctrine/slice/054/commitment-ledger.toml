@@ -1,0 +1,990 @@
+# SL-054 commitment ledger: lib:reference/commitment-ledger.md
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "f8f6bcf2be49"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "9ca83d7285cf"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "4724924ecd91"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "e6ccd465d6ff"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "a66bc21eab15"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "e2416d09d8d8"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "b8014fd418a9"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Each stands alone: none needs another to be in place.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-6", "PHASE-03/EX-6", "PHASE-04/EX-4", "PHASE-05/EX-6"]
+how = "each phase changes only its own listed tests"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The fallback comes before
+`arrange` because plans depend on the focus: which tab is open, which zoom shows
+and where a strip scrolls.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "the step's place in manage"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+Outside the boundary: the layout rules, the switcher's look, a layer whose
+windows are all minimised (IMP-236), presses on chrome by a second seat, and
+what to do with windows that had the keyboard only briefly (IDE-020).'''
+satisfied_by = []
+how = "no criterion adds any of these"
+verdict = "deferred"
+note = "Audit checks that the diff adds none of them."
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The design follows ADR-002 (the window manager thread owns all state), ADR-003
+(decisions are pure functions in `src/model/`; `src/wm/` applies them) and
+ADR-006 (a command is a transaction, so a command that signals an error also rolls
+back a gesture it ended).'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-05/EX-1", "PHASE-05/EX-4"]
+how = "decisions are pure functions in src/model, applied in src/wm; commands stay transactions"
+verdict = "deferred"
+note = "Placement is in the criteria; rollback of an ended gesture is ADR-006's own tested behaviour, looked at in audit."
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-2", heading = "What river was last told" }
+quote = '''
+`forget-sent-focus` stores `:forgotten`, a value no focus
+equals. `send-focus` then has three cases:'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "same value, same three cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-2", heading = "What river was last told" }
+quote = '''
+So
+nothing is sent when there is nothing to clear:'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "the middle case and its predicate"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-2", heading = "What river was last told" }
+quote = '''
+`requested-focus` keeps that request until then. Take a window sent under a lock and
+an exclusive layer surface that closes before the unlock. No window has the keyboard,
+but the held request is about to give it to one. A switch to an empty context in the
+unlock's sequence must send the clear, which replaces the request.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "a held window request counts as a window having the keyboard"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-2", heading = "What river was last told" }
+quote = '''
+`:restored`, set after a restart, stays a separate value. A new process does not
+know which window river's keyboard is on, so it must always send.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "named as unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-2", heading = "What river was last told" }
+quote = '''
+- A wanted window is always sent after a forget, as today (DEC-129).
+- An ordinary change to no focus sends one `clear_focus`, as today: the old
+  value is a window, not `:forgotten`.
+- `requested-focus`, which `settle-keyboards` reads, is written only when something
+  is sent, as today.
+- A send that fails leaves `sent-focus` as it was, so it is tried again.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "each boundary restated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+A new step of `manage`, `remember-fallbacks`, runs after
+`reap-removed-seats` and before `write-carried-boxes`. By then closed windows are
+gone and presses have acted; `arrange` comes after it:'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "same step, same place"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+`cell-window` answers the window the cell's layout shows,
+tiles first, and never a minimised one. Among floats its rule changes (below).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4"]
+how = "asked per seat, with that seat's history"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+`remember-window` adds the window **last** in the
+seat's history. Nothing else changes: with the window in the history,
+`keyboard-focus`, the switcher and the selection commands all find it.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "last, through remember-window; the switcher sees it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+A
+window that went out of sight gets the keyboard back when it is shown again.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "hide and show returns the keyboard to the float"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+`layout-window` now takes the
+topmost float *as the plan draws it* (`drawn-floats`). In a group it answers the
+active window (`active-leaf`). When a pin or a pad has taken that one, it answers
+another visible window of the same group before it tries the next float down. Without
+a plan, or when no float answers, the last in stored order is still the answer.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "the same order of answers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+`focus-other-layer` and `toggle-pinned-focus` ask the same rule for a layer the
+seat remembers nothing in, so they change too, to what their descriptions already
+say.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "through layout-window alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+`keyboard-focus` is
+read many times in a sequence and must stay a pure read.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+- Only the presented cell gives a fallback. A pin or a pad never takes the
+  keyboard by itself.
+- A context with nothing open leaves the seat with no window, and `clear_focus`
+  is sent.
+- Every live seat gets its own fallback. A removed seat gets none.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "each boundary restated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+- The write replaces the stored history, which voids a selection (DEC-083). A
+  selection is read from the seat's focused window, so a seat without one had
+  none to lose.'''
+satisfied_by = []
+how = "argued from how a selection is read; the fallback only writes for a seat with no focused window"
+verdict = "deferred"
+note = "No criterion: it states why nothing is lost. Audit re-reads it against the code."
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-3", heading = "A fallback keyboard window" }
+quote = '''
+`cell-window`
+  allows for that: a window that is gone or minimised is never its answer, and
+  without a plan it answers the first open tile.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "never a minimised window; no plan still answers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-4", heading = "What a press hits" }
+quote = '''
+A plain press on a bar has its own path
+(`press-chrome`) and does not change.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "no existing test changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-4", heading = "A float that closes (ISS-050)" }
+quote = '''
+`plan-without`, which takes windows out of a plan, takes their zooms
+out too. `drag-start-site` reads the zooms from `(open-plan (cell-plan cell))`,
+the plan less its closed windows, as it already does for the hit test.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "both halves restated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-4", heading = "A float that closes (ISS-050)" }
+quote = '''
+`plan-without` has two other uses, and both gain from this. The display is composed
+with it, and a drop reads its plan through it: a window that a higher tier covers
+no longer leaves its zoom in the tier below.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "the zoom goes from every plan plan-without answers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-4", heading = "A float that closes (ISS-050)" }
+quote = '''
+A press as a *fullscreen* float closes still does nothing. The stored plan hides
+every tile under it, so no tile was on screen.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-4", heading = "A float that closes (ISS-050)" }
+quote = '''
+`grab-bar` keeps its check: river
+names the bar that was on screen, and a bar beneath a zoom was not (inferred, not
+tested).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+A press gets a thin
+reader over it, beside it in `src/model/drop.lisp`:'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "same place, over drop-site"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+So the next choice is an open window of the group, then one of the float.
+One always exists, since a float with no window left is not in the plan.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
+how = "the order of choice; the drag goes on"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+Everything but a container's strip in a float is still `hit-tile`'s answer. In
+particular a swap press on a tab keeps carrying the window shown, and a strip
+among the *tiles* still takes no such press. `hit-tile` itself does not change.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "each case restated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+`drag-start-site` calls `press-site` and answers the strip as a fifth value.
+`grab-site` passes it to `site-drag`, which decides:'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+| press on the strip | float open | float minimised to its bar |
+|---|---|---|
+| swap | carries the whole float | carries the whole float |
+| resize | moves the float's own edge at the pointer | nothing |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "the four cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+`grid-edges` is the rule every resize uses: the outer thirds of the outline pick
+its sides, and a corner picks two. The sides are plain keywords, so the existing
+`:grow` drag moves the float's box and never a divider inside it. The pressed
+window's own rect cannot serve, since windows in a folded group have no height.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "grid-edges over the outline; no divider moves"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+- The test for "minimised" asks about the float, not the pressed window. A
+  minimised group's strip nested in an open float still resizes the float.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+- The press focuses the window `press-site` answers, normally the one the strip is
+  captioned with, as a plain hold does (`grab-bar`). That can open the group; the drag goes on, since it moves only
+  the box. A minimised window is refused the focus and the drag still starts.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "grab-site focuses the window press-site answers, as it does for a tile now"
+verdict = "weak"
+note = "No test on a minimised window's refused focus; behaviour of click-focus is unchanged. The phase sheet adds a case if a fixture is at hand."
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+- When every window of the group closed in the same sequence, a resize goes on. A
+  swap ends if the float's container goes with the group, since the item it carries
+  is gone.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
+how = "press-site falls to the float's windows"
+verdict = "weak"
+note = "The choice of window is tested; that a swap then ends is SETTLE-DRAGS' own rule, untouched."
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-4", heading = "A folded strip in a float (ISS-056)" }
+quote = '''
+- The strip is found per float, topmost first, so a strip under another float is
+  not hit.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-5", heading = "An arrow onto a folded strip" }
+quote = '''
+`neighbour-on` asks `subject-window`, the rule a press on a
+bar uses, with the seat's own history:'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-5", heading = "An arrow onto a folded strip" }
+quote = '''
+So the arrow
+stays in its layer and skips minimised windows (DEC-328). A strip whose windows a
+pad or the pins all cover is already left out of the plan the arrow measures, and
+the arrow goes on to the window beyond.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-5", heading = "An arrow onto a folded strip" }
+quote = '''
+**`strip-focus-window` is retired.** Its other caller, `sibling-step` in
+`src/model/selection.lisp`, becomes
+`(subject-window sibling owned windows)`.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "function, export and test go; same call"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-5", heading = "An arrow onto a folded strip" }
+quote = '''
+`group` also calls `neighbour-on`. It uses the strip's container, not the window
+chosen in it, so its result does not change.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-6", heading = "The pending gesture" }
+quote = '''
+**a pending gesture lasts while its preview
+stays where it was, and anything else the user asks for ends it uncommitted.**'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "the three edits together"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-6", heading = "Focus commands (IMP-090, DEC-463)" }
+quote = '''
+Each ends the pending gesture first, then measures from the committed
+focus. With tiles a b c d, the focus on a and b previewed, `focus-next` goes to b.
+A command that then finds no target has still ended the gesture.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "same order, same no-target rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-6", heading = "Focus commands (IMP-090, DEC-463)" }
+quote = '''
+Selection-mode is a gesture too, and it stays up while
+these commands stay in one cell. A command that takes the keyboard to another cell, as
+`focus-other-layer` does on reaching a pin, ends it through `take-focus`. Both are as
+today (SPEC-003).'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "stays within a cell, ends on crossing"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-6", heading = "Focus commands (IMP-090, DEC-463)" }
+quote = '''
+The commands reach it through one helper in `src/commands/commands.lisp`,
+`focusing-seat`: the current seat, its pending gesture discarded. Each command
+binds its seat with that, before it reads the focused window.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focusing-seat, bound first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-6", heading = "Focus commands (IMP-090, DEC-463)" }
+quote = '''
+`focus-sibling` does the same, before its test for a focused float. That removes
+its early return with the switch still up. Its `end-gesture` stays after the test:
+a sibling step on a tile leaves selection-mode, and on a float does nothing.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "order of the two ends and the test"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-6", heading = "A step (IMP-172, DEC-479)" }
+quote = '''
+`switch-step` takes a predicate and goes on in its direction to the
+next candidate it accepts, for one circuit at most. With no other, it answers a
+switch at the same place. It stays pure:'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "one circuit, same place otherwise"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-6", heading = "A step (IMP-172, DEC-479)" }
+quote = '''
+`step-switch` takes the WM, `*wm*` by default, and passes "this window is not closed,
+and some shown cell holds it" (`window-closed-p`, `showing-cell`). A closed window stays
+in its cell until the mailbox has drained. A step back onto one would move forward
+again when it is removed, to where the step began. Without a WM every candidate is accepted, as
+`pending-candidate` already reads the snapshot unfiltered then. The candidate list
+is not changed, so a layer shown again mid-switch is offered again.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "both conditions, no WM, unchanged list"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-6", heading = "A move to another cell (IMP-174, DEC-363)" }
+quote = '''
+The macro runs them when either end is an *overlay*, a pad or the
+pins, and is renamed `with-overlay-departures`; `src/wm/departures.lisp` names it in a
+comment.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "stated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-6", heading = "A move to another cell (IMP-174, DEC-363)" }
+quote = '''
+`pin`, `unpin` and `move-window` all go through the three functions it wraps
+(`move-window-to-context`, `move-float-to-context`, `detach-held`). It covers
+every seat, so a second seat's preview of the moved window ends too.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "any seat's gesture on the moved window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-6", heading = "A move to another cell (IMP-174, DEC-363)" }
+quote = '''
+- A gesture previewing some other window is kept.
+- A move between two ordinary contexts is unchanged: the window leaves the
+  display, and the switch drops it and goes on.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "both restated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-6", heading = "A move to another cell (IMP-174, DEC-363)" }
+quote = '''
+- A reach step ends too when a move into the pins covers its window, as it does
+  when a pad covers it. Today the step stays pending, previews nothing, and works
+  again if the pins are hidden before the modifier is released. This takes a window
+  held by two contexts, one of which sends its copy to the pins during the step. It
+  follows from DEC-284's preview rule, which this change runs for the pins. A step
+  that stops resolving outside such a move stays pending (DEC-364).'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "through the macro; the rewritten test keeps DEC-364's half"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-6", heading = "A move to another cell (IMP-174, DEC-363)" }
+quote = '''
+- `toggle-floating` on a window of the current context does not change its cell, and
+  already ends the commanding seat's switch. On a pin or a pad's window it moves the
+  window into the current context through `move-window-to-context`, so the rule
+  above covers it. The command itself is not touched.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "through move-window-to-context"
+verdict = "weak"
+note = "Covered by the shared function, not by a test of the command. Its present tests must pass unedited."
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-7", heading = "Existing tests that change" }
+quote = '''
+Each states behaviour a decision reverses. The list comes from running the unit
+suite over all the prototypes loaded together.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-6", "PHASE-04/EX-4", "PHASE-05/EX-6"]
+how = "the table split by phase, measured per mechanism at planning"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-7", heading = "Existing tests that change" }
+quote = '''
+`a-window-maximised-and-pinned-leaves-the-base-unzoomed` does **not** change. The tests in
+`t/pads.lisp` named after `with-pad-departures` are renamed with the macro.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-05/EX-5"]
+how = "both restated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+Each defect's probe becomes a failing test first. Decisions are tested as pure
+functions where one exists; the rest run a manage sequence over the fixtures
+(STD-002, STD-003).'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-05/EX-8"]
+how = "red before the change in every phase"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Sent focus:** a refocus and a switch to an empty context in one sequence send
+  one clear; after an unlock over an empty context, with no keyboard window and no
+  held request, nothing is sent. The restore matrix's row for a window request held
+  under a lock and an exclusive surface, with no window wanted, sends one clear.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4"]
+how = "PHASE-01/VT-1 and VT-2 hold the cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Fallback:** rows for hiding a pad, minimising the only remembered window and
+  entering an unvisited context, for both seats; all minimised leaves none; hiding
+  and showing the floats returns the keyboard to the float; the switcher offers the
+  fallback window. With no open tile and two overlapping floats whose drawn and stored
+  orders differ, a second seat gets the one on top; so too when the top one is a group,
+  and when a shown pin holds that group's active window.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "PHASE-02/VT-1 to VT-3 hold the cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Closing float:** a swap press as a maximised float closes takes the tile
+  beneath; as a fullscreen one closes, nothing.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "PHASE-03/VT-4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Strip in a float:** `press-site` on a strip, a tab, a title, a tiled strip and a
+  strip under another float; `float-edges` for a strip along the top and the
+  bottom, for a nested minimised group and for a minimised float; one session test
+  each for swap and resize. Two more run `manage` with the caption window closing just
+  before the press: the drag is still running at the end of the sequence.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "PHASE-03/VT-2 to VT-4 hold the cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Arrow:** the second seat's arrow follows its own history; an arrow passes over a
+  covered strip to the window beyond.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "PHASE-04/VT-1 and VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Focus commands:** one table over all of them, from a pending switch and from a
+  reach step, with and without a target; one over selection-mode, which stays up within
+  a cell, ends when the keyboard crosses to a pin, and ends on `focus-sibling` from a
+  tile but not from a float.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "PHASE-05/VT-1 and VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Step:** `switch-step` with a predicate, both ways, wrapping, and with nothing
+  else accepted. One runs `manage`: with a b c d and c previewed, b closes just before
+  a step back, which reaches a.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "PHASE-05/VT-3 and VT-4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+- **Move:** `pin`, `unpin` and `move-window` with the pins shown and hidden, by the
+  previewing seat and by another; an unrelated preview is kept.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "PHASE-05/VT-5"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+**On a real river (STD-005):** one test, modelled on
+`empty-context-takes-the-keyboard`. In one sequence it refocuses the window and
+switches to an empty context, then types. The window must not get the text. That
+river leaves the keyboard on a hidden window is inferred from its source. If the
+test passes before the fix, river does not show the difference; the test is then
+dropped and the finding recorded.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "one test, run before the fix, dropped if it passes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-7", heading = "New tests" }
+quote = '''
+The slice ends with `just gate`, `just integration` and `just perturb` green
+(POL-001, POL-002). No test reads shipped configuration (STD-001).'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "the closing runs; perturb is the evidence for STD-001"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-7", heading = "Left for reconcile" }
+quote = '''
+SPEC-006 (what `send-focus` reads), SPEC-003 (the departure rules at the pins; the
+fallback) and REQ-050 ("or with focus cleared") no longer describe the behaviour.
+DEC-008, DEC-129 and DEC-263 need checking against it.'''
+satisfied_by = []
+how = "left for reconcile by the design"
+verdict = "deferred"
+note = "Reconcile: SPEC-006, SPEC-003, REQ-050; check DEC-008, DEC-129, DEC-263."
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-6", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-6", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-5"
+proves = ["PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-6"
+proves = ["PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-05/EX-9"]
+
+[[variance]]
+commitment = "C-49"
+class = "realisation"
+change = "a-covered-step-resolves-again-when-uncovered starts on a window the pins already cover, instead of covering it by a move."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-63"
+class = "realisation"
+change = "Integration also runs in PHASE-01 and PHASE-03, and just check-config at the end."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
