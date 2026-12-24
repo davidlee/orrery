@@ -148,9 +148,10 @@ it them. Another session in the same directory finds what the last one left."
   (link-to (ensure-directories-exist
             (uiop:merge-pathnames* "common-lisp/" (uiop:xdg-cache-home)))
            (session-path "cache/common-lisp"))
-  (format nil "XDG_CONFIG_HOME='~A' XDG_CACHE_HOME='~A' PATH='~A':\"$PATH\""
+  (format nil "XDG_CONFIG_HOME='~A' XDG_CACHE_HOME='~A' XDG_STATE_HOME='~A' PATH='~A':\"$PATH\""
           (unslashed (session-path "config/"))
           (unslashed (session-path "cache/"))
+          (unslashed (session-path "state/"))
           (install-recording-noctalia *session-directory*)))
 
 (defun session-command (config-home marker socket &key status-file)

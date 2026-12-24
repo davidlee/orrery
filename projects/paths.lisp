@@ -49,11 +49,18 @@ text."
   (or (normalise-path path)
       (error "~S is not a usable path." path)))
 
+(defun path-below (root path)
+  "What of PATH lies below ROOT, both normalised: what follows ROOT and a slash.
+NIL when PATH is not below ROOT, ROOT itself included."
+  (let ((prefix (if (string= root "/") root (uiop:strcat root "/"))))
+    (and (uiop:string-prefix-p prefix path)
+         (< (length prefix) (length path))
+         (subseq path (length prefix)))))
+
 (defun contains-p (root path)
   "True when PATH, normalised, is ROOT or lies below it."
   (or (string= root path)
-      (uiop:string-prefix-p (if (string= root "/") root (uiop:strcat root "/"))
-                            path)))
+      (path-below root path)))
 
 (defun native-pathname (text &key directory)
   "The pathname of the literal path TEXT, pattern characters and all; with

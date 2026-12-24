@@ -78,3 +78,17 @@
     (let ((odd (native-pathname (path-in top "a[b]*c") :directory t)))
       (ensure-directories-exist odd)
       (is (uiop:directory-exists-p odd)))))
+
+(test path-below-is-what-follows-the-root-and-a-slash
+  (loop for (root path below)
+          in '(("/r" "/r/a" "a")
+               ("/r" "/r/a/b c" "a/b c")
+               ("/" "/f" "f")
+               ("/r/a[b]*c" "/r/a[b]*c/-x" "-x")
+               ("/r" "/r" nil)
+               ("/" "/" nil)
+               ("/r" "/r-x/f" nil)
+               ("/r" "/q/f" nil)
+               ("/r/a" "/r" nil))
+        do (is (equal below (orrery.projects:path-below root path))
+               "~S below ~S" path root)))

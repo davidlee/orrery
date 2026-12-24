@@ -1,12 +1,14 @@
 local check = require("../../check")
 local Pages = require("../lib/pages")
 local Rows = require("../lib/rows")
+local Request = require("../lib/request")
+local Flow = require("../lib/flow")
 
 local dir = "/tmp/orrery-picker.aBc123"
 local argv = { "list", "a root", "hidden" }
 
 -- Explicitly deliver each command and read callback, as the host would.
-local function fixture(before)
+local function fixture(before, source)
   local f = { calls = {}, queue = {}, active = true, delivered = 0, done = 0 }
   local host = {
     runAsync = function(args, cb)
@@ -31,7 +33,7 @@ local function fixture(before)
   function f.success(stdout)
     f.reply({exitCode = 0, stdout = stdout})
   end
-  Pages.fetch(host, Rows, argv, before, function() return f.active end, function(value, problem)
+  Pages.fetch(host, Rows, source or argv, before, function() return f.active end, function(value, problem)
     f.value, f.problem = value, problem
     f.delivered += 1
   end, function() f.done += 1 end)
@@ -137,6 +139,27 @@ check.test("pages-discard-produced-files-on-command-failure", function()
   f.reply({exitCode = 1, stderr = "producer failed"})
   check.eq(f.problem, "producer failed")
   check.eq(f.value, nil)
+  cleaned(f)
+end)
+
+-- The request the window manager's find-project-file sends (SL-053).
+check.test("pages-a-file-picker-request-is-fetched-with-its-hidden-flag", function()
+  local request = Request.merge({
+    kind = "rows", prompt = "demo", paged = true,
+    source = { "/bin/orrery-project-files", "/src/demo" },
+    action = { "/bin/orrery", "act-on-file", "/src/demo" },
+    actions = { "/bin/orrery", "--json", "file-actions" },
+    flags = { { key = "ctrl+h", arg = "hidden", label = "hidden", on = true } },
+  }, { rows = { prompt = "Pick" } }, { "ctrl+h" })
+  check.eq(request.paged, true)
+  local _, effects = Flow.open(request)
+  local f = fixture(nil, effects[1].argv)
+  manifest(f, 2)
+  check.eq(f.calls[2], { "/bin/orrery-project-files", "/src/demo", "hidden", dir })
+  f.reply("[a]")
+  f.reply("[b]")
+  check.eq(#f.value, 3)
+  check.eq(f.problem, nil)
   cleaned(f)
 end)
 
