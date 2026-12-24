@@ -67,19 +67,22 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
 
 ### Questions answered in design
 
-- **OQ-1 (IMP-090), answered (DEC-463):** the focus commands end a pending switch,
-  as a click does.
+- **OQ-1 (IMP-090), answered (DEC-463):** the focus commands end a pending switch
+  first, then measure from the committed focus. They leave selection-mode up.
 - **OQ-2 (IMP-174), answered (DEC-363):** a switch ends when `pin`, `unpin` or
   `move-window` takes its previewed window to another cell. `toggle-floating` ends
   it already.
 - **OQ-3 (ISS-056), answered (DEC-470):** on a floating container's bar, a swap press
-  takes the whole float; a resize press resizes it, or does nothing when it is
-  minimised.
+  takes the whole float; a resize press moves the edge of the float's outline nearest
+  the pointer, or does nothing when the float is minimised.
 - **OQ-4 (ISS-055), answered (DEC-474):** the key stays put. Super+arrow never
   enters a higher layer; the user selects the layer to do that.
 - **OQ-5 (ISS-051), answered (DEC-472):** the fallback window is recorded in the
   seat's history. Filtering out windows held only briefly is IDE-020, not this
   slice.
+- **OQ-6 (ISS-041), answered (DEC-478):** when the sent focus was forgotten and no window
+  is wanted, `clear_focus` goes only while orrery believes a window has the keyboard.
+- **OQ-7 (IMP-172), answered (DEC-479):** a step passes over a window no shown cell can show.
 
 ### Risks and assumptions
 
@@ -87,6 +90,7 @@ Affected surface: `src/wm/seat.lisp`, `src/wm/mode.lisp`, `src/wm/drag.lisp`,
   is today, not as it should be". It changes with the fix.
 - ISS-041's effect on the user, typing into a window out of sight, is inferred
   from river's source.
+- A press as a *fullscreen* float closes still does nothing: no tile was on screen.
 - `keyboard-focus` and `hit-tile` have many readers. A change there can reach
   drops, chrome colours and restore.
 

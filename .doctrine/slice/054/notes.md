@@ -52,7 +52,8 @@ others. "Told" marks what the user was told more firmly than the evidence allows
 
 ## Sufficiency assessment (2026-12-24, second agent)
 
-Verdict: **not yet sufficient**. The user has not accepted; nothing recorded on the run.
+Verdict: not sufficient when assessed. The four rulings, inq-6 and inq-7 are since settled;
+the user's acceptance of sufficiency is still to be asked.
 Probes `suff*.lisp` and in-memory prototypes `fix*.lisp` are in
 `.doctrine/state/slice/054/probes/` (gitignored); `suite.lisp` runs the unit suite over one.
 
@@ -87,7 +88,7 @@ Settled by probe, for the design:
   a clear is sent, and river (`Seat.zig` manageFinish) then takes the keyboard from the
   launcher. Skipping the clear when `keyboard-window` is NIL avoids it (`fix041b.lisp`); the
   rows left failing name ISS-041, plus one redundant clear after an unlock.
-- inq-7: passing over works both ways round; `step-switch` needs the WM as an argument.
+- inq-7, **ruled 2026-12-24 (DEC-479)**: passing over works both ways round; `step-switch` needs the WM as an argument.
 - DEC-363: `unpin` and `move-window` behave as `pin` does, for one seat and for a second
   seat's preview. `toggle-floating` ends only the commanding seat's switch, but it does not
   change cell, so DEC-363 does not ask more.
@@ -119,6 +120,5 @@ fresh-as-of: 2026-12-24 · design, inquiring · c2b41c5a
 - nothing recorded as memory
 
 ### Open
-- inq-6, inq-7 — proposals on the design run
-- the challenge list above
-- SPEC-003, SPEC-006, DEC-008, DEC-129, DEC-250 — revision candidates for reconcile
+- user acceptance of sufficiency; governance to be confirmed again
+- SPEC-003, SPEC-006, REQ-050, DEC-008, DEC-129, DEC-263 — revision candidates for reconcile

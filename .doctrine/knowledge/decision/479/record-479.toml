@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 479
+slug = "a-switcher-step-passes-over-a-window-that-cannot-be-shown"
+title = "A step of the switcher passes over a window no shown cell can show"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A pending switch fixes its candidates when it begins. When a layer is hidden during it, that layer's windows stay candidates, and a step onto one previews nothing (IMP-172)."
+choice = "A step goes on in its own direction to the next candidate a shown cell can show, for one circuit at most; with no other, the switch stays where it is. The candidate list is not changed, so a layer shown again mid-switch has its windows offered again. Hiding the previewed window still ends the switch (DEC-284)."
+alternatives = ["Drop a hidden layer's windows from the list when it is hidden: windows shown again mid-switch would be missing until the switcher is reopened, and every place that hides a layer would need it"]
+rationale = "The step is the one place that needs to know, and a step always shows something."
+consequences = ["step-switch needs the WM", "A remembered window no cell holds any more is passed over too"]
+decided_by = "user"
+decided_on = "2026-12-24"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-054"
