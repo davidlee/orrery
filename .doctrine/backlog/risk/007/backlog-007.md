@@ -70,3 +70,8 @@ Left:
 - The control socket: split to RSK-015 (user, 2026-12-23: later).
 - Verify under a nested river with a locker (VH: by the user): Super+Return
   does nothing, a volume key works, typing reaches the locker.
+
+## Live check passed (2026-12-24)
+
+The user reported the check under a locker done. Resolved as mitigated; the
+control socket stays open as RSK-015.

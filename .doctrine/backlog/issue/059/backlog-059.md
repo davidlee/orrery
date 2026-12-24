@@ -72,3 +72,7 @@ The fix is in place but not yet checked live. It is the user's check.
   noctalia owned by the watcher, and after orrery quits the bar and
   wallpaper come back (DEC-427; RV-286 F-8).
 - Until then this item stays open.
+
+## Live check passed (2026-12-24)
+
+The user reported the live check done. Resolved as fixed.

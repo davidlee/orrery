@@ -17,3 +17,7 @@ Inference: only reachable with absurd negative padding; it matters once the
 WM consumes shown plans (SL-020 PHASE-03). Options: check shown entries (as
 `show-floating` does with `unsendable-float`), or bound padding. Decide at
 SL-020 audit/reconcile.
+
+## Moved to post-v1 (user, 2026-12-24)
+
+Only absurd negative padding is known to reach it, so it does not gate v1.
