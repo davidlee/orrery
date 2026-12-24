@@ -2,8 +2,8 @@
 
 ## Produced
 
-Code change `oxvyyqvu` (`9d627cf6`) in the isolated jj workspace
-`.worktrees/imp-226-preview`. The user agreed to the prototype sketch on
+The picker prototype was developed in `.worktrees/imp-226-preview` and
+shipped to stable at `d23d34f2`. The user agreed to the prototype sketch on
 2026-12-24. The rows preview request and JSON reply extend existing picker
 machinery, including its capture script and 120 ms settle. Text is drawn with
 Noctalia's monospace font in a bottom-following scroll. The preview source is
@@ -11,10 +11,16 @@ invoked also on rows refresh ticks, with the current preview retained until
 the replacement arrives. Action rows retain the original session's preview.
 Close invalidates outstanding captures and removes picker-owned images.
 
-The trial opener and config-side adapter live beside this note. The opener
-must target a Noctalia instance loaded from the prototype plugin source.
-The deployed plugin source and user's actual config are untouched; a live
-trial and the promotion decision remain.
+The regular zmx picker uses the wide panel from the home config. Its
+source picks the most recently focused capturable window using a zmx
+attribute or the recognised Ghostty title, with scrollback as a fallback.
+A ▣ beside the project indicates an existing window. A single query on
+each list refresh supplies the window associations. The three config files
+are committed in the home dotfiles repository at `aaf5598c`.
+
+Command previews use an 800 logical pixel viewport. Short and long lists,
+images, and scrollback share its height. The tree and window picker keep
+their existing sizing.
 
 ## Evidence
 
@@ -49,39 +55,51 @@ trial and the promotion decision remain.
   (within 25 s). Initial attempts used the host read-only runtime directory
   and were interrupted after River AddSocketFailed; a private runtime
   resolved that environmental dependency. Full final log in the state directory.
+- The user confirmed the live zmx preview worked. The live query returned
+  a capture target for the attached session and the helper captured it.
+- In the taller 1920×1080 private trial, image, text, list refresh and actions
+  all measured 945 px for the whole panel. Screenshots are under
+  `.doctrine/state/slice/055/height/`.
+- Promotion of `d23d34f2` passed the gate, 220 integration tests with
+  1,637 passing checks, and the user's config compatibility check.
+- The open-window mark was verified in a private Noctalia session with
+  tagged, title-matched and detached rows. The staged config passed its
+  compatibility check. The live query later returned nine associations.
 
 ## Deliberate rough edges
 
 The attached terminal is scaled to fit 800 logical pixels like a tree
 capture; the 1920 px wide test window's text was quite small. The plain
 monospace preview was legible at 13 px. QUE-017 captures choosing between
-these forms for attached terminals. ANSI colours in fallback text, file
-picker migration, and a live trial with the user's usual terminals remain
-outside this prototype. Current zmx attachment mapping uses the `zmx`
-window attribute; sessions without a tagged window get history.
+these forms for attached terminals. ANSI colours in fallback text and file
+picker migration remain follow-ups under IMP-226. The title fallback
+recognises the exact session name in the zmux title. A window with neither
+an identifying title nor a zmx attribute falls back to history.
 
 ## Reviewer's brief
 
 Inspect correctness of the new request/reply contract, ownership of generated
 versus source-owned image paths, async selection and close guards, action
 list context, and whether the content is sufficiently readable for live use.
-The pure contract checks and private visual captures are evidence of the
-prototype; a live user trial will settle its design.
+The private visual captures and live user confirmation support the
+current config. The facade still lacks a window association and recency
+query that could replace the config's lower-layer reads.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · started · 9d627cf6
+fresh-as-of: 2026-12-24 · started · b1d3bbcc
 
 ### Produced
 
-- SL-055 — picker prototype, adapter and trial opener; code `9d627cf6`
-- IMP-226 — prototype evidence and remaining work captured
+- SL-055 — shipped command-backed preview and stable viewport at `d23d34f2`
+- IMP-211 — open-window marker and wider picker in dotfiles `aaf5598c`
+- IMP-226 — live capture and release verification recorded
 
 ### Learned
 
-- QUE-017 — real capture exposes the attached-terminal readability tradeoff
+- QUE-017 — large terminal captures can be hard to read at picker scale
 
 ### Open
 
-- DEC-473 — scope and shape of the experiment
-- QUE-017 — live readability and source preference
+- QUE-017 — attached-terminal preview preference
+- IMP-226 — project-file preview migration

@@ -29,9 +29,10 @@ as its fallback. Both capture and text previews worked in a private Noctalia
 session; the selected preview refreshed, stale replies were discarded and
 the tree picker still captured a window. The prototype workspace carries the
 adapter and a trial opener under SL-055 and visual evidence under its state
-directory. The actual live config and plugin source await the user's trial
-and promotion decision. QUE-017 captures the screenshot/text readability
-choice.
+directory. The user confirmed the live picker preview, and the taller
+version shipped at `d23d34f2`. The regular zmx binding uses the preview in
+home config commit `aaf5598c`. QUE-017 captures the screenshot/text
+readability choice. Project-file previews remain open.
 
 ## Config trial: most recently focused terminal (2026-12-24)
 
