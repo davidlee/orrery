@@ -53,9 +53,9 @@ argv that opens the terminal and its window's app ID. It launches nothing.")
   (or (functionp value) (and (symbolp value) (fboundp value))))
 
 (defun require-argv (source argv)
-  "ARGV, or an error naming SOURCE when it is neither a nonempty list nor a vector:
-SPAWN would run a string as a shell command."
-  (unless (typep argv '(or cons (and vector (not string))))
+  "ARGV, or an error naming SOURCE when it is not a nonempty list or vector: SPAWN
+would run a string as a shell command."
+  (unless (typep argv '(or cons (and vector (not string) (not (vector * 0)))))
     (error "orrery: ~(~A~) must be a nonempty list or vector of strings." source))
   argv)
 

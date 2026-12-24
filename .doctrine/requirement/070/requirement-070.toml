@@ -4,7 +4,7 @@ version = 1
 id = 70
 slug = "declarative-projects-have-stable-identity-and-direct-relationships"
 title = "Declarative projects have stable identity and direct relationships"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

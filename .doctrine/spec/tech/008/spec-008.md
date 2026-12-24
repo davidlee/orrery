@@ -2,7 +2,7 @@
 
 ## Purpose and load boundary
 
-This is the forward-intent contract for the independently loadable `orrery/projects` system. It implements the project promotion and integration intent of PRD-003 within the system context in SPEC-007. The registry has its own public Lisp package and can be used without River, the WM packages or the control socket. Orrery's host consumes it under SPEC-001. A separate application can use its own registry handle or share the same handle in one Lisp image.
+This is the contract of the independently loadable `orrery/projects` system (`projects/`). It implements the project promotion and integration intent of PRD-003 within the system context in SPEC-007. The registry has its own public Lisp package and can be used without River, the WM packages or the control socket. Orrery's host consumes it under SPEC-001. A separate application can use its own registry handle or share the same handle in one Lisp image. The library runs on SBCL only: its locks are portable (`bordeaux-threads`), but it checks characters with `sb-unicode` and commits a candidate once with `sb-ext:compare-and-swap`.
 
 ## Declarations and resolution
 
@@ -20,4 +20,4 @@ JSON v1 retains its original project ID, name, nullable root and Boolean active 
 
 ## Governing decisions
 
-DEC-459, DEC-460, DEC-464, DEC-465, DEC-466, DEC-467, DEC-477 and DEC-480 govern this boundary. The distribution, application roles, key bindings, context attributes, file picker and migration policy remain with Orrery's owning specifications. The capability is planned under SL-053; source anchors are expanded as the system lands.
+DEC-459, DEC-460, DEC-464, DEC-465, DEC-466, DEC-467, DEC-477 and DEC-480 govern this boundary. The distribution, application roles, key bindings, context attributes, file picker and migration policy remain with Orrery's owning specifications. SL-053 delivered the capability; its tests are in `projects/t/`.

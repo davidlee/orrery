@@ -32,3 +32,6 @@ SL-035's design applies the same rule to its own tests (§ Key tests).
 CHR-028 has the companion task: a simulated river for the integration suite.
 
 2026-12-23 (RV-283 F-5): unit suite at 10.4 s after SL-048; SL-048 added about 1 s (context attribute tests).
+
+2026-12-24 (SL-053, RV-307 F-9): unit suite at 14.1 to 14.7 s; 10.7 s before SL-053. The
+project host, file source and picker tests launch real processes.

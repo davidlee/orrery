@@ -269,15 +269,22 @@ It binds layer shell when river offers it. If binding fails, it releases
 what it has bound and disconnects. On success it publishes `*wm*`, starts the
 ticker and then the WM thread. A ticker that cannot be made is reported, and the
 session goes on with strips that jump. When the WM thread cannot be made, `start`
-tears the WM down before it signals the error, so it can be called again. `spawn` starts a shell command with the managed
-display in `WAYLAND_DISPLAY`.
+tears the WM down before it signals the error, so it can be called again. `spawn` starts a client with
+the managed display in `WAYLAND_DISPLAY`. It takes a shell command as a
+string, or a program and its arguments as a list or vector of strings, passed on
+word for word with no shell. `:directory` gives the client a working directory;
+the WM's own never changes. Before it launches or claims anything, `spawn`
+signals for a malformed command, a directory that cannot be entered and, for a
+list or vector, a program that is not found or not executable. It does not check
+a shell command (`src/session/programs.lisp`).
 
 `main` (`src/session/main.lisp`) starts through `start-restored`. It
 resolves the restart store (`restart-store`), starts the saver, reads the
 file, and starts the WM *held*, with what was read and with the saver
-subscribed. It starts the control socket, loads the init file, then
-releases the hold (`release-restore-hold`). The saver is stopped after the
-WM thread ends, before the control socket. SPEC-004 states the store, the
+subscribed. It starts the control socket, loads the init file,
+requests the first load of the project registry (§ The project host), then
+releases the hold (`release-restore-hold`). Nothing waits for that load. The
+saver is stopped after the WM thread ends, before the control socket. SPEC-004 states the store, the
 read and its degraded cases, the hold and the restore.
 
 The WM thread's first act is `wl_display.sync`. When river answers it,
@@ -285,6 +292,29 @@ The WM thread's first act is `wl_display.sync`. When river answers it,
 the WM is not finished, not stopping and has the layer shell bound (DEC-432).
 The line therefore means river has processed this instance's binds; a refused
 bind prints none. A REPL start passes no `:on-ready` and makes no sync.
+
+### The project host
+
+The project host (`src/session/projects.lisp`) loads the registry of SPEC-008
+for one WM. A declaration file is any Lisp, so each load runs on a thread of its
+own, and may take for ever without holding up the WM thread, startup or the end
+of the process. What acts on the whole process is not confined: a call of
+`sb-ext:exit`, an exhausted heap, a global value the file sets.
+
+- **Ticket.** The newest load alone may publish. A request replaces a load that
+  is still preparing. It is refused while a load is being published, and while
+  two are unfinished; two files that both hang need a restart of orrery.
+- **Gate.** A load commits inside the host's gate, after checking there that it
+  is still the newest and that the host has not retired. The WM thread never
+  takes the gate. It takes only a short lock on the ticket and the counts.
+- **Outcome.** The load gives back its place, then posts its status to the
+  mailbox. A failure keeps the published projects, and is told to the user, not
+  entered in `*error-log*`. A missing file at startup is no failure.
+- **Retirement.** A retired host admits no commit. One already admitted finishes
+  once, on its own thread.
+
+A request takes effect at once: a unit that fails after it does not take it back
+(ADR-006).
 
 ### Shutdown
 
@@ -313,7 +343,8 @@ from asking) asks river for one more, once per stop (DEC-424, DEC-431).
 
 When river reports `finished`, or refuses window management with
 `unavailable`, the dispatch loop ends. The WM thread closes the gate and the
-motion handoff, which ends the ticker. It then cleans up chrome, releases the
+motion handoff, which ends the ticker, and retires the project host without
+waiting for it. It then cleans up chrome, releases the
 globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
 
@@ -328,13 +359,16 @@ finished with the WM, else 1, so the init loop starts a fresh orrery.
 `main`'s cleanup begins by taking the claim and ignoring SIGTERM; the step
 into it cannot be interrupted. It then stops the saver, which writes the
 newest snapshot it holds; a publish after that is lost (DEC-203, SPEC-004
-§ Saving). It stops the control socket last, which ends each event stream
-(§ Control interface). Every wait in the cleanup is bounded, except a saver
+§ Saving). It stops the control socket, which ends each event stream
+(§ Control interface). Last, it waits at most 5 s for a commit the project host
+has admitted (`close-project-host`), and says on stderr when that runs out. Every wait in the cleanup is bounded, except a saver
 write that hangs in the kernel (DEC-425).
 
 Called from another thread, `stop` waits for the WM thread `:timeout`
 seconds in all (default 5): the call to `end-session` takes what it needs and
-the join the rest (DEC-423). It answers NIL when nothing was running and
+the join the rest (DEC-423). When the thread ends in time, `stop` waits for an
+admitted project commit with what is still left. When river ends a REPL session
+and no `stop` is waiting, nobody waits for that commit. `stop` answers NIL when nothing was running and
 `:stopped` when the thread ended in time. When the deadline passes under
 `main`, it calls `*stranded-stop-hook*` (`request-process-exit`) and answers
 `:exiting`: the process exits through `main`'s cleanup, which skips step 1,
@@ -527,8 +561,9 @@ change the order if it preserves the requirements.
   the gate, reply coordination, the restart-state handoff (immutable values
   only), the saver's set-aside mark (REV-023), each subscriber's change queue
   (immutable values only), the control server's list of subscribers
-  (REV-038) and the motion handoff, which says only whether a strip slides
-  (REV-041). Startup and shutdown
+  (REV-038), the motion handoff, which says only whether a strip slides
+  (REV-041), and the project host's lock and gate, beside the registry's own
+  immutable snapshots (REV-057). Startup and shutdown
   lifecycle state is still outside that list. ADR-004 also
   allows off-thread reads of immutable tree and plan values, while REQ-027
   reserves all WM state reads to the WM thread. The distinction is between

@@ -182,7 +182,8 @@ into orrery with tests and governance. The config copy is deleted, and the
 user-visible names stay the same. A promotion may move only the mechanism and
 leave the user's policy in config. SL-048 moved context attributes, the merge
 preview and two readers into orrery. The project registry, root resolution and
-launchers stayed in config. The config's private state (a weak table) and its
+launchers stayed in config then; SL-053 has since promoted them, and left the
+project declarations and the choice of applications in config. The config's private state (a weak table) and its
 reaches into layer packages were deleted.
 
 ## 7. Verification

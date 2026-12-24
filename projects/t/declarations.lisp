@@ -31,6 +31,7 @@
     (is (equal "remote-only" (project-name project)))
     (is (null (project-root project)))
     (is (not (project-active project))))
+  (is (project-active (only-project "remote-only")))
   (is (equal '("Remote.Only" "remote_only") (identity-of "Remote.Only")))
   (is (equal '("x" "x") (identity-of :name "X"))))
 

@@ -82,7 +82,7 @@ The curated list, by group, as `src/packages.lisp` has it.
 
 | Group | Names |
 |---|---|
-| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` `skipped-error-report` `skipped-error-kind` |
+| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `*project-registry-file*` `*project-json-export-file*` `*project-toml-export-file*` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` `skipped-error-report` `skipped-error-kind` |
 | Command authoring | `defcommand` `defquery` `refuse` |
 | Keymaps and modes | `bind` `bind-keys` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
 | Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-cross-rule` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` `*column-rule*` |
@@ -100,14 +100,22 @@ include the defining forms and defaults `define-pad`, `pad-definition`,
 `*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
 `*passthrough-keymap*` and the mode
 keymaps, the context readers `context-attributes` and `contexts`, and the functions `move`, `join`, `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
-`transfer-window` and `toggle-selection-floating`. The commands
+`transfer-window` and `toggle-selection-floating`. For projects and
+applications they include the roles `*file-manager*`, `*editor*` and `*terminal*`,
+the terminal adapters `foot-terminal`, `ghostty-terminal` and `kitty-terminal`,
+`open-terminal`, the file picker's `*project-file-source*`, `*file-actions*` and
+`default-file-actions`, and the readers `current-project-id`, `current-project`,
+`current-project-root` and `current-working-directory`. The commands
 themselves are listed by the command table, not here.
 
 The context readers and setter, `trailing-context` and `sequence-context-p`
 signal unless called on the WM thread (`call-in-wm`). Readers return records
 that share nothing with live state; the context's raw `extension-record`
 accessor stays in the WM layer (DEC-417, DEC-421). Context attributes are data
-on a context, not an extension kind (§ Extension kinds).
+on a context, not an extension kind (§ Extension kinds). The application roles
+are settings, not a kind either: the file manager and the editor are each a
+program, an argv or a function that returns one, and the terminal is an adapter
+function (DEC-462, DEC-475). The project readers may be called from any thread.
 
 **Changing this list.** A name not marked stable may be added, renamed or
 removed, and this section updated in the same change, without a revision
@@ -293,6 +301,9 @@ them past it today:
 | Policies | `*new-window-policy*`, `*entry-policy*`, `*column-rule*` | `setf`; per context, `context-new-window-policy`; per strip, its root's `:column-rule` param |
 | Commands | the command table | `defcommand` with the same name |
 | Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
+| Application roles | `*file-manager*`, `*editor*`, `*terminal*` | `setf` |
+| File picker | `*project-file-source*`, `*file-actions*` | `setf` |
+| Project files | `*project-registry-file*`, `*project-json-export-file*`, `*project-toml-export-file*` | `setf`, from the next load; NIL writes no export |
 | Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡, `*double-click-interval*` (milliseconds, 300 by default) | `setf` |
 
 A test that reads one of these supplies it (STD-001).

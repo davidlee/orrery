@@ -89,6 +89,13 @@ changes the record tidies the sequence; a refused or equal write does not
 
 Explicit close (`remove-context`) removes an attributed sequence context.
 
+One key has a meaning here: `project` holds the ID of the context's project, a
+string (SPEC-008). The project commands (`src/commands/projects.lisp`) read and
+write it, and leave every other attribute alone. They give a project only to a
+context of the sequence. An ID that no declaration has is kept, and resolves to
+no project; so many contexts may hold one ID, and a renamed project keeps them.
+Loading the registry never creates, renames or moves a context (DEC-461).
+
 A pure function in L1, `tidy-sequence`, decides what the rules require.
 `tidy-contexts` applies the result. Every context operation ends by
 calling it, except `enter-context`, which only its callers use:

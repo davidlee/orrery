@@ -20,3 +20,43 @@ responsibilities = [
 language = "lisp"
 identifier = "orrery.asd"
 module = "orrery/projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/packages.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/paths.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/project.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/registry.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/declarations.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/staging.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/exports.lisp"
+module = "orrery.projects"
+
+[[source]]
+language = "lisp"
+identifier = "projects/reload.lisp"
+module = "orrery.projects"
