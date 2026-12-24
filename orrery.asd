@@ -113,7 +113,7 @@
                              (:file "tiers" :depends-on ("commands"))
                              (:file "minimise" :depends-on ("commands"))
                              (:file "pads" :depends-on ("commands" "tiers"))
-                             (:file "projects")
+                             (:file "projects" :depends-on ("commands" "queries"))
                              (:file "keymaps" :depends-on ("commands" "tiers" "minimise")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
@@ -286,6 +286,7 @@
                (:file "skipping")
                (:file "init-file")
                (:file "project-host")
+               (:file "projects")
                (:file "spawn")
                (:file "project-files")
                (:file "slynk")

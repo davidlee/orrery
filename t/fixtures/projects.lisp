@@ -69,3 +69,15 @@ in it."
 (defun published-ids ()
   "The IDs of the projects published in the default registry."
   (mapcar #'orrery.projects:project-id (orrery.projects:list-projects)))
+
+(defun declare-projects (text)
+  "Publish the projects TEXT declares, in the site's registry, on this thread."
+  (write-text *project-registry-file* text)
+  (orrery.projects:reload-projects :registry orrery.projects:*registry*
+                                   :file *project-registry-file*))
+
+(defmacro with-declared-projects ((text) &body body)
+  "Run BODY in a project site whose published projects are those TEXT declares."
+  `(with-project-site
+     (declare-projects ,text)
+     ,@body))

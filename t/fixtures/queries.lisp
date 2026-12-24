@@ -13,7 +13,7 @@
 (defun shipped-table (wire-name)
   "A table holding the shipped entry WIRE-NAME and the parameter types the
 shipped queries and context commands take."
-  (reduce #'table-add-type '("context" "keymap" "attributes")
+  (reduce #'table-add-type '("context" "keymap" "attributes" "string")
           :key #'shipped-type
           :initial-value (table-add-entry (make-table) (shipped-entry wire-name))))
 

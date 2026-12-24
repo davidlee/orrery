@@ -734,9 +734,18 @@ focus history there and the cell's hint."
             (context-cells wm))))
 
 (defun context-state (wm)
-  "What a context command may change in WM, as data: the contexts in sequence
-order, their names and MEMBERSHIP-STATE. Compare with EQUAL."
-  (list (context-sequence wm) (context-names wm) (membership-state wm)))
+  "What a context command may change in WM, as data: the contexts in sequence and
+in recency order, the current one first, the overlays, the name and attributes of
+every context, and MEMBERSHIP-STATE, which holds the focus. Compare with EQUAL."
+  (list (context-sequence wm)
+        (recent-contexts wm)
+        (copy-list (orrery.wm::wm-overlays wm))
+        (mapcar (lambda (context)
+                  (list (orrery.wm::context-name context)
+                        (copy-attribute-record
+                         (orrery.wm::context-extension-record context))))
+                (orrery.wm::all-contexts wm))
+        (membership-state wm)))
 
 (defun error-text (function &rest arguments)
   "The text of the error calling FUNCTION on ARGUMENTS signals, or NIL."

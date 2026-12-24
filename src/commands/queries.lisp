@@ -31,7 +31,18 @@ context of the sequence; an overlay has neither."
                     (1+ (position context (recent-contexts *wm*))))
       (context-item context nil nil)))
 
-(defquery contexts (&optional (context context nil))
+(defmacro define-context-query (name lambda-list doc line &body body)
+  "Define NAME as a query, documented by DOC, of CONTEXT-ITEMs: every such query
+serves the same fields, and LINE names those of its line."
+  `(defquery ,name ,lambda-list
+     ,doc
+     (:fields (id :id) (position :integer) (recency :integer) (name :string)
+              (current :boolean) (windows :ids) (embeds :ids)
+              (attributes :attributes))
+     (:line ,@line)
+     ,@body))
+
+(define-context-query contexts (&optional (context context nil))
   "Every context of the WM, in sequence order, or only the one CONTEXT names (a
 context, its name, its 1-based position, or @id), which may be an overlay, the
 pinned context or a pad. Each item has the context's 1-based position, its
@@ -40,10 +51,7 @@ its name (null when it has none), whether it is current, the ids of the windows 
 its cell, the tree's, then the floats, the ids of the contexts it embeds, and its
 attributes: a JSON object of key to a string or an array of strings, {} when the
 context has none. A name or a position that names no context is refused."
-  (:fields (id :id) (position :integer) (recency :integer) (name :string)
-           (current :boolean) (windows :ids) (embeds :ids)
-           (attributes :attributes))
-  (:line name position id)               ; the designator last (DEC-178)
+  (name position id)                    ; the designator last (DEC-178)
   (check-wm-thread *wm*)
   (if context
       (with-contexts ((target context))

@@ -564,7 +564,7 @@ mailbox and gate locks."))
   (:export
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:post-to-manage
-   #:spawn-environment #:main
+   #:spawn-environment #:main #:directory-text-p
    #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table
@@ -682,6 +682,10 @@ mailbox and gate locks."))
    #:contexts #:context-attributes
    ;; the project registry
    #:reload-project-registry #:project-registry-status
+   ;; contexts and projects
+   #:available-projects #:project-association #:project-contexts
+   #:inspect-project #:associate-project #:associate-project-to #:clear-project
+   #:setup-project-context #:create-project-context #:visit-project-context
    ;; tiers
    #:show-tier #:hide-tier #:toggle-show-tier
    #:pin #:unpin #:pin-window
