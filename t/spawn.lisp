@@ -18,10 +18,12 @@
 
 (defun call-with-launch-site (function)
   "Call FUNCTION with a fresh directory holding plain, a file that cannot be run;
+program, one that can;
 folder/, a directory; locked/, one that cannot be entered; and a[b]*c/."
   (let* ((root (fresh-temporary-directory "orrery-spawn"))
          (locked (text-below root "locked/")))
     (write-text (file-below root "plain") "")
+    (write-script (file-below root "program") "exit 0")
     (dolist (name '("folder/" "locked/" "a[b]*c/"))
       (ensure-directories-exist (file-below root name)))
     (sb-posix:chmod locked 0)
@@ -46,7 +48,7 @@ launch site ROOT, and what its error says."
            collect (list '("command must be" "strings without NUL.") command nil))
      (loop for directory in (list "relative" "" "." 42 (file-below root "folder/")
                                   (text-below root "missing") (text-below root "plain")
-                                  (text-below root "locked")
+                                  (text-below root "program") (text-below root "locked")
                                   (uiop:strcat (text-below root "folder") nul))
            collect (list '("directory") "cmd" directory)
            collect (list '("directory") '("sh") directory))

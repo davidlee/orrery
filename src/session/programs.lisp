@@ -17,20 +17,19 @@ is none."
   (ignore-errors
    (sb-posix:stat-mode (sb-posix:stat (orrery.projects:native-pathname path)))))
 
-(defun executable-p (path &key directory)
-  "True when this process may run the file at PATH, a literal native namestring,
-or with DIRECTORY enter the directory there."
-  (ignore-errors
-   (sb-posix:access (orrery.projects:native-pathname path :directory directory)
-                    sb-posix:x-ok)
-   t))
+(defun executable-p (path type)
+  "True when the file at PATH, a literal native namestring, is of TYPE, a file type
+of its mode, and this process may execute it: for a directory, enter it."
+  (let ((mode (file-mode path)))
+    (and mode
+         (= type (logand sb-posix:s-ifmt mode))
+         (ignore-errors
+          (sb-posix:access (orrery.projects:native-pathname path) sb-posix:x-ok)
+          t))))
 
 (defun program-file-p (path)
   "True when PATH, a native namestring, is a regular file this process may run."
-  (let ((mode (file-mode path)))
-    (and mode
-         (= sb-posix:s-ifreg (logand sb-posix:s-ifmt mode))
-         (executable-p path))))
+  (executable-p path sb-posix:s-ifreg))
 
 (defun paths-on-path (name &optional directory)
   "Where PATH looks for NAME, in order. With DIRECTORY, a relative or empty entry
@@ -69,7 +68,7 @@ slash and else searched for on PATH; NIL when it can."
 process may enter."
   (and (word-p directory)
        (absolute-text-p directory)
-       (executable-p directory :directory t)))
+       (executable-p directory sb-posix:s-ifdir)))
 
 (defun checked-argv (command directory)
   "The argv SPAWN launches COMMAND with in DIRECTORY, or in the WM's own for NIL.
