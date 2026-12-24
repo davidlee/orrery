@@ -1,0 +1,36 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 11
+slug = "knowledge-and-policy"
+title = "Knowledge and policy: how independently owned facts, evidence, predicates and rules cooperate"
+status = "open"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "RFC-010"
+
+[[relation]]
+label = "related"
+target = "IMP-033"
+
+[[relation]]
+label = "related"
+target = "IDE-020"
+
+[[relation]]
+label = "related"
+target = "IDE-041"
+
+[[relation]]
+label = "related"
+target = "RFC-012"
+

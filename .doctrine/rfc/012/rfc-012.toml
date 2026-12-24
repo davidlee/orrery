@@ -1,0 +1,32 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 12
+slug = "programmable-participation"
+title = "Programmable participation: how outside actors observe, compose, extend and influence the environment"
+status = "open"
+created = "2026-12-24"
+updated = "2026-12-24"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "RFC-010"
+
+[[relation]]
+label = "related"
+target = "IDE-023"
+
+[[relation]]
+label = "related"
+target = "RSK-015"
+
+[[relation]]
+label = "related"
+target = "IMP-017"
+

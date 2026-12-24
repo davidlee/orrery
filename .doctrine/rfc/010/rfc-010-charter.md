@@ -799,9 +799,9 @@ right design for the *Emacs frontend* under B, not for the system.
 **Belongs to other investigations.** The review of this charter proposed, and
 this revision agrees, that two subjects are too large to settle here:
 
-- *Knowledge and policy*: how facts held by different owners, their evidence,
+- *Knowledge and policy* (RFC-011): how facts held by different owners, their evidence,
   predicates and rules work together. Section 7, Q5.
-- *Programmable participation*: how outside actors, agents among them,
+- *Programmable participation* (RFC-012): how outside actors, agents among them,
   observe, compose, extend and influence the environment; contributions that
   can be withdrawn; authority. Q5, Q9, Q10.
 
