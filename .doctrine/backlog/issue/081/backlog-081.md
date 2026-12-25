@@ -127,8 +127,11 @@ CLI, or a new small package).
 
 ## Open (2026-12-25, after the three rulings)
 
-- What the command reads: the declarations file, through the library's own
-  loader (`load-declarations`, `project-for-path`), or the JSON export, for
-  which the library has a writer and no reader.
+- **Ruled (user, 2026-12-25): the command reads the declarations file**
+  through the library's own loader (`load-declarations`,
+  `project-for-path`), not the JSON export, which the library writes and
+  cannot read. A declarations file that fails to load makes the command
+  print nothing and exit non-zero; the caller then uses its present rule.
+  Not yet measured: start time including that load.
 - Worktrees and jj workspaces outside any declared root (above).
 - Sessions started before their project was declared (above).
