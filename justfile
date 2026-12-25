@@ -46,7 +46,7 @@ style-independence: (perturb "style")
 # bin/orrery directly, not via the package's build: the gate runs in jails with
 # no nix daemon (CHR-021).
 lint:
-    shellcheck bin/orrery bin/orrery-project-files scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow
+    shellcheck bin/orrery bin/orrery-project-files bin/orrery-project-for scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 

@@ -46,6 +46,10 @@ and FILE, the declaration file if given, are one path."
              shared))
     writers))
 
+(defun declarations-file ()
+  "The user's declaration file."
+  (uiop:xdg-config-home "projects/projects.lisp"))
+
 (defun load-declarations (file)
   "Load FILE in the package for declarations."
   (let ((path (usable-path file))
@@ -54,7 +58,7 @@ and FILE, the declaration file if given, are one path."
         (error 'missing-declarations-error :path path))))
 
 (defun prepare-project-reload (&key (registry *registry*)
-                                 (file (uiop:xdg-config-home "projects/projects.lisp"))
+                                 (file (declarations-file))
                                  json-path toml-path)
   "A candidate made from the declarations in FILE, with an export staged beside
 each path given. The caller must commit or discard it, once. An error, such as

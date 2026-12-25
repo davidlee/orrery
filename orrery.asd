@@ -130,10 +130,12 @@
                (:file "paths")
                (:file "project")
                (:file "registry")
+               (:file "checkouts")
                (:file "declarations")
                (:file "exports")
                (:file "staging")
-               (:file "reload"))
+               (:file "reload")
+               (:file "command"))
   :in-order-to ((test-op (test-op "orrery/projects-tests"))))
 
 (defsystem "orrery/projects-tests"
@@ -150,7 +152,8 @@
                (:file "snapshots")
                (:file "exports")
                (:file "reload")
-               (:file "publication"))
+               (:file "publication")
+               (:file "checkouts"))
   :perform (test-op (o c) (symbol-call :orrery.projects/tests :run-tests)))
 
 (defsystem "orrery/layers"

@@ -325,6 +325,34 @@ then a directory: `PROGRAM ROOT [hidden] DIRECTORY`. A replacement must take the
 arguments and write its rows, one for each file with the absolute path as `id`, to that
 directory as a [paged source](../contrib/noctalia/README.md#paged-sources).
 
+## Asking from another program
+
+`orrery-project-for [PATH]` answers "which project holds this directory?" for a program
+that is not Lisp, such as a shell script that names a terminal session. It prints the
+project as one line of JSON, with the fields of a record in the [exports](#the-exports), and
+exits 0. PATH defaults to the working directory.
+
+```
+$ orrery-project-for ~/dev/orrery/src
+{"id":"orrery","name":"orrery","root":"/home/you/dev/orrery","active":true,…}
+```
+
+- The most specific project wins, as for `project-for-path`.
+- A path in a linked git worktree or a secondary jj workspace is taken as the same path
+  in the main checkout, wherever the worktree is. If that finds no project, the path as
+  given is tried.
+- With no project for the path it prints nothing and exits 1. It does the same when the
+  declaration file is missing or does not load, with the reason on standard error. A
+  caller can then fall back to a rule of its own.
+
+It reads the declaration file itself each time, so orrery need not be running and the
+exports need not exist. It takes about 0.3 s, which suits a session's start and not a
+prompt. Compare by `id`; `name` is for display.
+
+**With Nix**, install the flake's package `orrery-project-for`, which carries SBCL and the
+library. **Without Nix**, run `bin/orrery-project-for` from a checkout with `sbcl` on PATH
+and the checkout in `CL_SOURCE_REGISTRY`, the libraries as [below](#getting-the-libraries).
+
 ## What each part needs
 
 Everything here is optional. A missing program is reported when you use the feature, and

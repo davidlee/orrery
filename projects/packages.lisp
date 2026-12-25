@@ -8,7 +8,7 @@
    #:make-registry #:*registry* #:registry-snapshot #:registry-generation
    ;; queries
    #:list-projects #:active-projects #:find-project
-   #:projects-for-path #:project-for-path
+   #:projects-for-path #:project-for-path #:resolve-project
    #:related-projects #:related-project-ids
    ;; a project
    #:project-id #:project-name #:project-description #:project-root
@@ -24,6 +24,8 @@
    #:superseded-error #:superseded-error-base #:superseded-error-current
    #:replacement-error #:replacement-error-destination
    #:replacement-error-replaced #:replacement-error-cause
+   ;; the command
+   #:print-project-for #:main
    ;; paths
    #:native-pathname #:usable-path #:path-below)
   (:documentation

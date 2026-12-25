@@ -165,6 +165,23 @@
         '';
       };
 
+      # "Which project holds this directory?", for programs that are not Lisp
+      # (ISS-081): zmux and Postal ask it when a session starts. It carries
+      # sbcl and the project library's source, and nothing else of Orrery;
+      # ASDF compiles the library into the caller's cache on first use. It
+      # leaves here with the library, when that gets a repository of its own.
+      orrery-project-for = pkgs.writeShellApplication {
+        name = "orrery-project-for";
+        runtimeInputs = [(sbcl pkgs)];
+        text = ''
+          export CL_SOURCE_REGISTRY=${pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [./orrery.asd ./projects];
+          }}/
+          exec ${./bin/orrery-project-for} "$@"
+        '';
+      };
+
       # The noctalia plugins, for a Home Manager / Nix user to pin as a
       # read-only path source. The wrappers prefix PATH and keep the inherited
       # one: preview also runs `noctalia msg wallpaper-get`, and the plugins run
