@@ -108,6 +108,11 @@ module = "orrery.model"
 
 [[source]]
 language = "lisp"
+identifier = "src/model/process.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
 identifier = "src/session/command-table.lisp"
 module = "orrery.session"
 

@@ -447,9 +447,11 @@ events: no eval, and no text run as code or passed to a shell.
   `recency` are null and `current` false for an overlay; a designator naming no
   context is refused (DEC-416). The line stays `name position id`,
   `windows` and `orphans` (`id`, `app_id`, `title`, `identifier`, the
-  foreign-toplevel identifier, `width` and `height`, the size the client last
+  foreign-toplevel identifier, `pid`, the process id of the window's client,
+  null when river gave none, `width` and `height`, the size the client last
   reported, 0 until it reports one, `focused`, `contexts`, `minimised`,
-  `attributes`),
+  `attributes`). River calls the pid unreliable: a pid can be reused, and
+  several windows can share one,
   `keymap` (`heading`, `keys`, `command`, `arguments`, `doc`, `summary`), which
   takes an optional keymap name, the root keymap by default, and gives an item for
   each target under each heading (SPEC-006 § Keymaps), `command` null for a
@@ -502,7 +504,18 @@ events: no eval, and no text run as code or passed to a shell.
   never `null`. Lines carry ids as `@id`; a designator argument accepts the same
   form. A window designator may also be `KEY=VALUE`, the one window that has
   that attribute with that value, or that value in its list. When none or several
-  do, it is refused (DEC-456).
+  do, it is refused (DEC-456). It may also be `process=PID`, PID a positive
+  integer in ASCII digits: the window whose client is that process, or else
+  the nearest ancestor of it that is some window's client
+  (`windows-of-process`; `process-ancestry`, `src/model/process.lisp`). So a
+  program in a terminal names the terminal it runs in, and a terminal started
+  from another terminal's shell names itself. When the process is in no
+  window, or its client has several, it is refused, as for an attribute. This
+  form is read before `KEY=VALUE`: `process=42` never names an attribute
+  called `process`, and `process=` with any other value is an attribute
+  designator. Each resolution follows one process's parents through `/proc`
+  on the WM thread, for at most 64 steps. Orrery keeps no table of processes
+  and reads no process's arguments (DEC-496).
 - **Attribute writes.** `set-window-attributes` takes a window designator and
   `set-context-attributes` a context designator (any role); each takes
   one `attributes` argument: JSON text holding an object of key to a string or
@@ -529,9 +542,9 @@ events: no eval, and no text run as code or passed to a shell.
   (`src/model/events.lisp`), and `change-events` works them out from an old and
   a new snapshot. `docs/control-socket.md` documents them. The vocabulary is
   provisional: events and fields may be added at any time (DEC-304). An
-  event's window carries the `windows` query's fields, `identifier`, `width`
-  and `height` included; the size is the one at the last event, since a resize
-  alone sends no event. An event's context carries `id`, `name`, `position`,
+  event's window carries the `windows` query's fields, `identifier`, `pid`,
+  `width` and `height` included; the size is the one at the last event, since
+  a resize alone sends no event, and neither does a change of pid. An event's context carries `id`, `name`, `position`,
   `role` and `attributes`. `context_changed` reports a context present in both
   snapshots whose attributes differ; it follows `context_renamed` and precedes
   `contexts_reordered`. A context that opens or closes gets only
@@ -568,6 +581,7 @@ events: no eval, and no text run as code or passed to a shell.
 | Call abandonment, calls pending at shutdown, `refresh` racing `stop`, and a call that leaves without returning (`call-unwound`) | `t/shutdown.lisp` |
 | Command table, request parsing, outcomes and replies | `t/control.lisp` |
 | Query fields, their encodings and the `plan` query | `t/control.lisp` |
+| A process's ancestry, the window a process names, and its refusals | `t/process.lisp`, `t/commands.lisp` |
 | Socket lifecycle, deadlines, existing paths, the client | `t/control-headless.lisp` |
 | Events from two snapshots, their order and their lines | `t/events.lisp` |
 | Subscribing, each way a stream ends, limits, a stalled client, the stop | `t/subscribers.lisp` |

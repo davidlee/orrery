@@ -1,0 +1,23 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 75
+slug = "an-application-links-its-window-to-its-thing-by-general-means"
+title = "An application links its window to its thing by general means"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "An external program can find the window that shows one of its things, write that link and its facts onto the window, and clear them, with the general control interface alone. The application's side does this work and keeps the link true; orrery adds nothing made for one application."
+tags = ["surface:out-of-process"]
+acceptance_criteria = [
+  "A program whose process runs in the window names it by process=PID (REQ-020).",
+  "A program whose one process owns several windows finds each window once, by a token orrery gave at launch or by a marker it wrote in its own title, read from the windows query with its pid; afterwards it names the window by an attribute of its own.",
+  "Each key an application writes is under its own prefix, NAME/key; orrery's own keys have no prefix (DEC-490). A convention: orrery does not enforce it.",
+  "An application clears the link and the facts it wrote when the link ends. Orrery checks no link when an attribute is read: an application's attribute is right as of its asserter's last report.",
+  "No consumer reads a title as identity: not orrery, not a classifier, not a picker. Only the application's own side reads the marker it wrote (DEC-497).",
+  "Where one window shows several of an application's things, it holds what was reported last. Nothing promises one thing per window.",
+]

@@ -48,8 +48,10 @@ In scope:
   programs.
 - The path by which a feature prototyped in config moves into orrery.
 - The out-of-process surface as a boundary with a promise: what an external
-  program may rely on. The query and command interface itself stays in
-  PRD-001 (REQ-020); this spec adds its stability promise.
+  program may rely on, and what an application that writes facts onto its
+  windows owes in return (REQ-075). The query and command interface itself stays in
+  PRD-001 (REQ-020); this spec adds its stability promise and the division
+  of work between orrery and an application.
 - The platform surface: declared dependencies, their install and upkeep cost,
   features that need a non-upstream platform, and how orrery behaves without
   them.
@@ -92,6 +94,12 @@ Out of scope:
   forks it, orrery must keep working on mainline river, without the
   functionality the fork adds. A fork may add features; it may never become
   required (user, 2026-12-08).
+- **Orrery learns no application.** An application knows its own things: a
+  session, a frame, a browser window. The side that knows a thing links it to
+  its window and keeps the link true. Orrery offers general means to name a
+  window and to hold attributes. It parses no application's arguments or
+  titles, and it has no designator, table or rule made for one application
+  (DEC-496).
 
 ## 4. Requirements
 
@@ -186,6 +194,27 @@ launchers stayed in config then; SL-053 has since promoted them, and left the
 project declarations and the choice of applications in config. The config's private state (a weak table) and its
 reaches into layer packages were deleted.
 
+**Linking a window to an application's thing.** An application's side wants
+to write a fact about one of its things onto the window that shows it, or to
+let the user go to that window. It finds the window by one of three
+handshakes, according to how the application relates to its windows:
+
+- by process, when each window has a process of its own, as a terminal has:
+  it names the window by a process that runs in it;
+- by a token at launch, when orrery's command opens the window: the window
+  that returns the token gets the attributes the command asked for. This
+  needs the activation extension, which only the river fork has (REQ-045,
+  REQ-047). On mainline river no token arrives and the window is not tagged;
+- by a marker, when one process owns every window: it writes a marker in its
+  own title, finds the window with its pid and that marker, and writes its
+  attribute to that window by id.
+
+After the handshake every consumer names the window by the attribute. The
+application's side writes the link again on each report and clears it when
+the thing leaves the window. Known limits: a window is not addressable
+between opening and the first write; a window that shows several things
+holds the last one reported; a reused pid can name the wrong window.
+
 ## 7. Verification
 
 The in-process requirements (REQ-040 to REQ-044) are verified by pure and
@@ -201,6 +230,11 @@ against the previous release.
 The platform requirements (REQ-045, REQ-047) are verified by running orrery's
 session tests on mainline river, by a test that a fork-only binding is refused
 with its warning, and by a review of the declared dependency list at release.
+
+Orrery's side of REQ-075 is verified with REQ-020: tests of
+the process designator, the `pid` field and attribute writes. The
+application's side is a convention between programs. It is checked by review
+of each integration, not by orrery's tests.
 
 The success measures about the user's own config and promotions are checked by
 review, not by tests.

@@ -19,5 +19,6 @@ acceptance_criteria = [
   "The interface has the form QUE-002 settled: JSON lines on a Unix socket that serves only the command table (DEC-109, DEC-119, DEC-121).",
   "A script sets project=acme on a window by id, orrery --json windows reports it, and the record survives a tree edit and a context move.",
   "A command given KEY=VALUE for a window acts on the one window with that attribute, as in orrery focus-window 'project=acme', and is refused when none or several have it.",
+  "A program names the window it runs in as process=PID, as in orrery set-window-attributes \"process=$PPID\" '{\"role\":\"editor\"}', without knowing the window's id; it is refused when the process is in no window or its client has several. orrery --json windows reports each window's pid.",
   "A script sets and deletes keys of a context's attributes with set-context-attributes, and orrery --json contexts reports them ({} when empty); orrery --json contexts <designator> reads one context of any role, a pinned context or a pad by @id and a pad by its name.",
 ]

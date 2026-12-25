@@ -12,4 +12,5 @@ tags = ["runtime", "projects", "integration"]
 responsibilities = [
   "Describe the boundary between the WM process and independently loadable shared libraries.",
   "Name the external compositor, library consumers, and project snapshot consumers.",
+  "State the division of work between the WM and an application that writes facts onto its windows.",
 ]

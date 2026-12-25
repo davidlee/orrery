@@ -232,7 +232,11 @@ They follow that design and are reconciled when SL-005 closes.
 | request | One JSON line a client sends to the control socket. Its `cmd` key names a command or a query: the wire does not distinguish the two kinds. |
 | actor | Whose act a change was, as the event stream says: the user, an agent, an application or the system. A caller on the control socket declares its own; nothing checks it. One publication has one actor, and the user outranks the others. Not an *origin*, which is where a chrome item sits. |
 | reply | One JSON line the control socket returns: `ok` with a value, or `err` with an error name and a message. |
-| designator | An argument that names a context or a window: `@id`; for a context, also a position or a name; for a window, also `KEY=VALUE`, an attribute only that window has. It is parsed on the socket thread and resolved on the WM thread. |
+| designator | An argument that names a context or a window: `@id`; for a context, also a position or a name; for a window, also `KEY=VALUE`, an attribute only that window has, or `process=PID`, the window that process runs in. It is parsed on the socket thread and resolved on the WM thread. |
+| asserter | The party that writes an attribute and keeps it true: orrery, the user, or an application's side. A key's prefix names it, as `NAME/key`; a key with no prefix is orrery's own. This is a convention: orrery does not identify a writer (DEC-490). |
+| link | The fact that a window shows one of an application's things, such as a session, a frame or a browser window. It is an attribute under the application's prefix. The application's side makes it, keeps it true and clears it (DEC-496). |
+| handshake | The way an application's side finds its own window once, so that it can write a link: by its process, by a token given at launch, or by a marker. |
+| marker | A prefix that an application writes in its own title for a handshake. Only the application's own side reads it. A title is never a standing source of identity (DEC-497). |
 | refusal | A command's statement that it did not do what was asked, made with `refuse` before it changes anything. The client gets `refused`. |
 
 **The WM process**
