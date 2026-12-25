@@ -18,3 +18,13 @@ the errno is EAGAIN is inferred, not read. Nothing slides before SL-037 PHASE-04
 Ways out: let the binding treat EAGAIN as success; or have the ticker skip a tick while its last request is unanswered.
 
 Ruling (user, 2026-12-17): accepted for SL-037. Not seen in use; to be picked up if it comes up under normal use.
+
+## Probed (2026-12-26)
+
+libwayland-client 1.26.0 on a socket pair nobody reads, one 12-byte request and
+one flush at a time: the 278th flush answered -1 with errno EAGAIN (about 4.6 s
+at 60 a second, as the race review measured). 5000 requests later the display
+had no error, and once the socket was drained a flush sent the rest: 60000 bytes
+queued, 60000 received. So EAGAIN is confirmed as the errno, and treating it as
+success loses nothing. The unsent requests wait in libwayland's buffer, which
+grows.

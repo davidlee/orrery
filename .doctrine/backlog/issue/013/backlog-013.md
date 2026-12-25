@@ -38,3 +38,14 @@ So the fix is at the spawn boundary, not in the export.
 
 Precedent: `~/.config/river/init` already strips `FONTCONFIG_FILE` from the
 exports for the same reason.
+
+## Checked live (2026-12-26)
+
+Four running ghostty clients, children of the live orrery, carry
+`LD_LIBRARY_PATH`, `ASDF`, `CL_SOURCE_REGISTRY`, `ASDF_OUTPUT_TRANSLATIONS` and
+`WAYLAND_PROTOCOL_DIRS`; river's init shell, orrery's parent, has none of them.
+The ASDF names are not harmless as said above [inferred]: an `sbcl` run from
+such a terminal reads orrery's source registry.
+
+`PATH` leaks too: `~/.config/river/init` puts the dev tools' `bin` directories
+first, so a client finds orrery's `jq`, `foot` or `python3` before the host's.

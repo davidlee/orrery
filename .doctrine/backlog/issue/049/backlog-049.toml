@@ -5,10 +5,10 @@ id = 49
 slug = "a-flush-onto-rivers-full-socket-buffer-is-an-error-a-river-stalled-in-mid-slide-ends-animation-for"
 title = "A flush onto river's full socket buffer is an error: a river stalled in mid-slide ends animation for the session"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-16"
-updated = "2026-12-21"
+updated = "2026-12-25"
 tags = ["area:camera", "area:protocol", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
