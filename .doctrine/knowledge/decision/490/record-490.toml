@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 490
+slug = "attribute-key-prefix-names-asserter"
+title = "An attribute key's prefix names its asserter: NAME/key for every asserter but orrery, whose own keys have no prefix; a classifier ranks the prefixes"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Window and context attribute records hold one value per key, and the last writer of a key wins; a record does not say who wrote a key (SL-015, SL-048). RFC-011 asks how several parties (the user, an application, zmux, an agent) can assert the same fact about a window so that a user's correction survives the next assertion. SL-015's design already lets dots and slashes namespace keys. Orrery itself writes a bare project key on a context (SL-053)."
+choice = "The asserter of an attribute is its key's prefix, written NAME/key: zmux/state, user/project. Each asserter writes only keys under its own prefix. user/ is the user's own declarations and corrections. A key with no prefix is orrery's own (project on a context). Precedence between asserters of one fact is held by the classifier that reads them, in its order of trust; the store and the integrations hold none. This is a convention: orrery does not identify a writer and does not enforce it."
+alternatives = ["One key with a sibling key naming the writer (every integration must then check before writing)", "Asserter and time stored beside each value in the record (changes the record's grammar and wire format and merge; orrery would own trust policy)", "Orrery prefixes its own keys as orrery/ (a revision to SL-053 and a migration of saved context records)"]
+rationale = "A prefix needs no change to the record, the wire format or any command: the key grammar admits a slash and a KEY=VALUE designator parses one. A correction survives because no other asserter writes user/. Precedence in one function in config is visible and changeable, where precedence spread across integrations is neither. A whole prefix can be cleared when its asserter goes away. Leaving orrery's keys bare keeps the existing project key and gives a bare key one meaning."
+consequences = ["The config's launch tags zmx; emacs and emacs-frame are not adherent: CHR-059", "zmux writes zmux/project and zmux/state: zmux IMP-021", "Several asserters of one fact use several of a record's 32 keys", "Who may write a prefix is not settled here; authority belongs to RFC-012", "No new unprefixed key outside orrery's source"]
+decided_by = "user (RFC-011 question time, 2026-12-25: 'Y' to the prefix scheme; 'Y' to bare keys being orrery's own)"
+decided_on = "2026-12-25"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "CHR-059"
