@@ -1,0 +1,123 @@
+# Marks: classifiers as a kind, derived each manage sequence, with style keyed on a mark
+
+## User Impact
+
+Config can colour a window's chrome by a fact about the window. A classifier
+registered in config names a value for each window (`state` is `blocked`);
+the style lists what each value changes (`(state "blocked")` fills the
+inactive bar red). The colour follows the fact: when an agent's state is
+written to its window, the bar repaints in that manage sequence and no
+window moves.
+
+Each registered classifier is also a field of a query, so a picker or the
+shell can read and filter by it.
+
+## Context
+
+DEC-491 (accepted 2026-12-26) fixes the shape; this slice builds it. It came
+out of RFC-011, whose config prototype could only attach by wrapping the
+model's internal `frame-colours`, running user code inside drawing.
+
+IMP-033 (window rules that set a window's style) asked for the same thing in
+2026-12-04 and recorded constraints that still hold: resolve a window's
+style once, at arrange, and publish it in the plan (DEC-036, DEC-041: one
+reader of style); the model never reads a window's attributes; SL-005 left
+one accessor on the plan for a window's style. DEC-491 supplies what
+IMP-033 lacked: who matches (a classifier, a kind under DEC-223) and what
+may change (colours only). This slice delivers IMP-033's style half.
+
+## Scope & Objectives
+
+1. **The classifier kind** (DEC-223's shape: name, documentation,
+   registration, contract, stability mark). A definition form for config; a
+   listing of entries and where each came from. Provisional stability.
+2. **The derive step.** In each manage sequence, after the mailbox is
+   drained and before the arrangement, each registered classifier is called
+   once per window. The result, per window, is plain data handed to the
+   plan. The WM layer calls the classifiers; the model receives data only.
+3. **The guard.** An error in a classifier disables that entry and is
+   reported; a derivation that overruns a budget is reported.
+4. **The style's `:marks`.** An ordered list of mark to changes, checked
+   when the style is set: colours of the window's own chrome only (bar and
+   tab pairs; inner border, outer border and ring colours; the float
+   shadow's colour). A border entry gives colours and inherits the width.
+5. **The lookup.** Where chrome reads a window's style, the matching
+   entries are laid over it in list order. Drawing runs no user code.
+6. **A query** that serves every registered classifier as a field, with its
+   source, replacing the config's hand-written `classified-windows`.
+7. **Config.** The prototype's `state` and `project` classifiers move to the
+   new form, the wrap of `frame-colours` is removed, and the user's two
+   wishes are set as style: a solid red inactive tab and a dark red
+   minimised bar for a waiting agent. After promotion, not before
+   (the config must match the deployed build).
+8. **Docs and governance.** `docs/configuration.md`; SPEC-005 (Extension
+   API) gains the kind; the extension-point inventory.
+
+## Non-Goals
+
+- A fold, an order or any other layout keyed on a mark. Layout is not
+  disturbed by a fact changing (DEC-491; RFC-011).
+- Sizes: widths, bar height, title bars on or off.
+- Matching in the style on anything but a classifier's value. No matcher
+  language over attributes, app-id or title.
+- IMP-033's other actions: sending a window to a context (IMP-114), keeping
+  a window out of captures.
+- The readers a classifier needs from the facade (ISS-082), except any this
+  slice cannot do without.
+- Correlation (RFC-013, IMP-244) and anything in zmux.
+- Running classifiers off the WM thread.
+
+## Summary
+
+Affected surface, coarse:
+
+- `src/model/style.lisp`: the `:marks` setting, its check, the overlay.
+- `src/model/plan.lisp`, `src/model/chrome.lisp`: marks on the plan; the
+  style of a window's bar, tab, borders, rings and shadow read through them.
+- `src/wm/wm.lisp`: the derive step in `manage`, before `arrange`.
+- `src/session/command-table.lisp` or beside it: the kind's registration.
+- `src/commands/queries.lisp`: the query.
+- `src/packages.lisp`: exports, the facade's among them.
+- `t/`: pure tests for the overlay, the check and the derive step's guard;
+  one river test at most, for a repaint on an attribute write (STD-005).
+- `docs/configuration.md`, SPEC-005.
+- `~/.config/orrery/classify.lisp`, `init.lisp` (after promotion).
+
+Risks and assumptions:
+
+- **Chrome keyed on colour.** A changed mark must repaint exactly the
+  affected items. Assumed: chrome items are diffed by key and picture, so a
+  new colour replaces the item. To confirm in research.
+- **Where a window's style is read.** A bar's colours come from the plan's
+  one style by state (`state-colours`); tabs from `tab-colours`; borders
+  from `window-ring-strips`. Several readers, not one accessor. The design
+  must find one place to apply the overlay.
+- **Embeds and the pinned context.** `frame-colours` gives an embed's bar
+  its frame's colours, and `:pinned` lays its own changes over the style.
+  The order of the three overlays needs a ruling.
+- **Cost.** Classifiers times windows, every manage sequence. Assumed
+  microseconds each; the budget report measures it.
+- **Restart.** Marks are derived, so nothing joins restart state.
+
+Open questions:
+
+- **OQ-1, the word.** "Mark" is already a term here for a *stored*
+  per-window flag: the zoom marks (`zoom-mark`, `marks`, `with-mark`,
+  SL-013) and "the minimised mark" in the glossary (PRD-002). DEC-491 uses
+  it for a *derived* value. Raised with the user; DEC-491 and this slice's
+  title follow the answer.
+- **OQ-2.** Whether a classifier's source (the second value) travels on
+  the plan or is recomputed by the query.
+- **OQ-3.** Whether a classifier applies to a window or to an occurrence (a
+  window in one cell). RFC-011 S1 allowed either.
+
+Closure intent: the config prototype's behaviour reproduced with no reach
+into the model; the two styling wishes shown live; an agent's state change
+repaints its bar with no window moving; the default-perturbation run green
+(POL-002); zero warnings on a cold cache (POL-001).
+
+## Follow-Ups
+
+- Layout keyed on a mark, if it is ever wanted.
+- IMP-033's remaining actions.
+- A filtered embed keyed on a mark (IDE-043).
