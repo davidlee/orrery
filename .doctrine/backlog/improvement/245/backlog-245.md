@@ -6,25 +6,49 @@ old from one an hour old. The feed has no time on the state it describes:
 the model keeps most-recently-used order with no times, and an event's `ts`
 is the instant of publication.
 
-## Sketch (not agreed)
+## Sketch, 2026-12-26 (proposed, not agreed)
 
-- The model stores the instant the current focus began and the instant the
-  current context became current.
-- `focus` and `context_switched` carry how long the state they replace
-  lasted.
-- The snapshot carries `since` for the focus and for the current context,
-  so a client that connects late can compute the same.
+Read in source: `publish-state` (`src/wm/restore.lisp`), `focus-fact`,
+`focus-events` and `context-switched-events` (`src/model/events.lisp`), the
+two clocks (`src/wm/wm.lisp`).
+
+```
+  publish-state:  old ──┐
+                        ├─ stamp (pure) ─▶ new, with since ─▶ subscribers
+        new, instant ───┘
+     keyboard differs?  since = instant   : since = old's
+     current differs?   since = instant   : since = old's
+```
+
+- A pure function in the model stamps the new snapshot from the old one and
+  an instant. `since` is carried while the fact is unchanged, so two equal
+  states stay equal and nothing new is published.
+- Snapshot: `focus.since`, and `since` on the current context.
+- `focus` and `context_switched` carry `lasted`, milliseconds: the new
+  `since` less the old one.
+- A linger is a linger of the whole focus fact: window, context, layer,
+  locked. A lock ends one and begins its own, so the unlock says how long
+  the session was locked. So does a launcher: two seconds in a picker
+  restart the linger on the window behind it. A watcher that wants
+  attention to a window sums the pieces; orrery does not guess.
+- Wall clock, the clock `ts` is on, so that `since + lasted` is the next
+  `ts`. A step of the system clock shows in `lasted`. Stated as a limit.
+- A restart of orrery begins every linger again. The snapshot's `restored`
+  already tells a subscriber so.
+- Tests are pure: the stamp, and the two events, in `t/events.lisp`.
+- `docs/control-socket.md` gains the fields.
 
 ## Open
 
-- Which clock. `ts` is wall time; a duration wants the monotonic clock.
-- Whether a restart of orrery resets `since` or the restart state carries it.
+- `ts` is taken by each subscriber's own read of the clock, a moment after
+  the stamp. One instant per publication, read once and used for both,
+  would make them agree exactly.
+- Whether a spec governs the feed's fields (SL-033 built it); if so the
+  change goes through a revision.
 - Whether each window also carries when it was last focused. IDE-020
-  (activity-driven window order) would use it.
-- A lock, or a layer taking the keyboard, reads as no focus. Does that end
-  a linger or pause it? See IMP-246.
-
+  (activity-driven window order) would use it. Not in this item.
 - From IMP-246: whether orrery also publishes the instant of its last
-  pointer or bound-key interaction, as a coarse sign of presence.
+  pointer or bound-key interaction, as a coarse sign of presence. Not in
+  this item.
 
-The findings here are a delegate's report of the source, not checked.
+The premise (no times in the model) is a delegate's report.
