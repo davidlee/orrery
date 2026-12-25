@@ -59,3 +59,18 @@ Limits to settle:
 
 Related: IMP-243 (spawn cannot act after adoption), IMP-242 (write to every
 matching window), ISS-082.
+
+## Prototype (2026-12-25)
+
+In the user's `integrations.lisp`, recorded in RFC-013: the windows that show
+a zmx session are read from the process table (a `zmx attach NAME` process
+whose ancestry holds the window's pid), and `set-zmx-session-attributes`
+writes to each. Checked against the deployed build with real pids from the
+host; not yet run in the live session.
+
+It corrects the limit stated above: zmx does not expose a session's client
+pids, but the clients are `zmx attach NAME` processes, so they can be found
+by their arguments.
+
+Gaps it marks: `proc-parent` is internal; each call reads the whole process
+table (25 ms) on the WM thread.
