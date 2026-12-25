@@ -1,0 +1,221 @@
+# Implementation plan for SL-056 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-056"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber, so the id
+# sequence goes non-monotonic after a split and that is expected. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). The prefix is
+# the only mode marker; there is no mode field. Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+[[phase]]
+id        = "PHASE-01"
+name      = "The style's :classified setting"
+objective = "The style holds a checked, normalised list of classified entries, and the model can merge the changes of matching entries and lay them over a style with every size inherited. Pure; nothing reads the setting yet. Design sec-4, sec-5 (Merging; Inheriting sizes); DEC-491, DEC-492 (the opt-in), DEC-495, DEC-499."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-056's design run is locked and the gate is green before the first edit." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "make-style, style-with and set-style take :classified, an empty list by default. checked-classified answers a fresh normalised copy (names lowercased strings, colours integers) and is idempotent through style-with." },
+  { id = "EX-2", text = "The check refuses, with an error naming :classified and the entry, everything design sec-4 (The check) lists: sizes, :bar-border, :embed-border, :pinned, :classified, a NIL pair, a key given twice, an ill-typed value, an illegal name or value. An entry for an unregistered classifier and two entries for one classification are accepted." },
+  { id = "EX-3", text = ":pinned refuses :classified, so one list serves every context (DEC-499)." },
+  { id = "EX-4", text = "One function merges entries' colour changes in list order, leaf by leaf (a pair whole; each side of a border; each side of the ring at a position; the shadow's colour), and one turns the merged changes into style-with settings against a style, with widths, reserves and offsets inherited and no effect where the style has nothing to colour." },
+  { id = "EX-5", text = "The facade exports style-classified, as every-settable-style-slot-has-a-facade-reader requires (DEC-293), and *facade-exports* lists it." },
+  { id = "EX-6", text = "The perturbed style of scripts/perturb-defaults.lisp has a non-empty :classified, whose classifier name no test uses, and nix develop -c just perturb style is green." },
+  { id = "EX-7", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "entries are checked, normalised and idempotent; every refusal of EX-2 names the entry; :pinned refuses the setting", test_file = "t/style.lisp", keywords = ["classified-entries-are-checked-and-normalised", "classified-refuses-what-is-not-a-window-colour", "pinned-refuses-classified"], waived = false },
+  { id = "VT-2", expects = "leaf-by-leaf merging: focused from one entry and unfocused from a later one both hold; a later pair replaces a pair whole; NIL at a ring position leaves that ring; sizes inherited and no effect without a border, ring or shadow", test_file = "t/style.lisp", keywords = ["classified-changes-merge-leaf-by-leaf", "classified-changes-inherit-sizes"], waived = false },
+  { id = "VT-3", expects = "the facade carries the setting's reader", test_file = "t/layers.lisp", keywords = ["style-classified"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Classifications and subject styles on the plan"
+objective = "A plan made from inputs that carry classifications holds a resolved style for each subject an entry changes, containers included where the entry rises. No colour is drawn from it yet. Design sec-5 (The slots to Resolving a subject's style); DEC-492, DEC-498, DEC-499."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "plan-inputs and plan each have classifications, and plan has subject-styles; both -with functions name them. An evaluated rule plan and the empty plan have neither." },
+  { id = "EX-2", text = "classified-plan, a pure function of the finished plan, is shown-plan's last step, after any zoom. With no entry or no classification it walks nothing." },
+  { id = "EX-3", text = "subject-style answers the subject's style and the merged changes, or plan-style itself (EQ) and NIL." },
+  { id = "EX-4", text = "An entry with :rises reaches every container in its window's lineage, at any depth, in a float's own tree and through an embed; there only bar and tab pairs count. A container takes the union in the style's list order whatever the tree order, and an entry reached twice once." },
+  { id = "EX-5", text = "A subject's style differs from plan-style in colours only, tested over every setting an entry cannot name." },
+  { id = "EX-6", text = "plan-current-p compares neither slot and its docstring says why. Its only caller outside tests is still the drag guard, cell-plan-current-p." },
+  { id = "EX-7", text = "Every plan derived through plan-with keeps both slots: layer plan, float picture, plan less its closed windows, zoomed plan, frame plan." },
+  { id = "EX-8", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "list order with two and three entries; the colours-only invariant; rising at any depth, a float's tree and an embed included; not rising without the key; the union in list order for both tree orders; pairs only on a container; a window of another cell passed over", test_file = "t/plan.lisp", keywords = ["a-classified-window-takes-its-entries-in-list-order", "a-subject-style-differs-from-the-plans-in-colours-only", "a-rising-entry-colours-every-container-above-its-window", "an-entry-that-does-not-rise-stays-with-its-window", "a-container-takes-the-union-in-list-order", "a-container-takes-bar-and-tab-pairs-only", "a-window-of-another-cell-is-passed-over"], waived = false },
+  { id = "VT-2", expects = "derived plans keep the slots; equal geometry inputs with changed classifications are current", test_file = "t/plan.lisp", keywords = ["derived-plans-keep-the-classification-slots", "plan-current-p-ignores-classifications"], waived = false },
+  { id = "VT-3", expects = "classified changes lie over the pinned changes and a context's own", test_file = "t/context-style.lisp", keywords = ["classified-changes-are-laid-over-pinned-and-a-contexts-own"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Chrome draws a subject's own colours"
+objective = "Bars, tabs, window borders, rings and shadows are drawn in their subject's style, and a changed classification repaints exactly the affected items and moves nothing. Still pure, driven by hand-made classifications. Design sec-5 (Where chrome reads it to A worked case); DEC-037, DEC-346, DEC-492."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "child-bar-steps, bar-tab-steps, ring-strips and shadow-strips read the subject's style; widths, boxes, cuts, separators, bar borders, container frames, selection and split marks still come from plan-style." },
+  { id = "EX-2", text = "A bar's and a tab's pair is, in order, the classified pair, the embed's frame, the style's pair (DEC-492), with the minimised fallback of DEC-346 on the subject's style and the inactive embed tab's mixed rule kept where no entry sets the key." },
+  { id = "EX-3", text = "frame-colours keeps its name, its three arguments (subject state style) and its call from both readers: the live config wraps it until PHASE-08, and promotion runs that config." },
+  { id = "EX-4", text = "No existing chrome test is edited: with an empty list every subject's style is plan-style. A test that must change stops the phase for /consult." },
+  { id = "EX-5", text = "Two plans whose inputs differ only in classifications give one :draw per changed item and no other chrome operation, and EQUAL arrange-operations." },
+  { id = "EX-6", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "one assertion per reader; the minimised fallback and the classified minimised pair, bar and tab; the embed's order per state, bar and tab", test_file = "t/chrome.lisp", keywords = ["a-classified-bar-tab-border-ring-and-shadow-take-their-colours", "a-minimised-bar-falls-back-to-the-classified-inactive-pair", "a-classified-minimised-pair-wins", "an-embeds-bar-takes-a-risen-pair-then-its-frame-then-the-style"], waived = false },
+  { id = "VT-2", expects = "repaint without movement; the worked case in three steps, whose middle step yields no chrome operation", test_file = "t/chrome.lisp", keywords = ["a-changed-classification-repaints-and-moves-nothing", "the-last-match-leaving-a-container-reverts-its-bar", "arrange-operations"], waived = false },
+  { id = "VA-1", expects = "The diff of t/chrome.lisp adds tests and changes no existing one; recorded in notes.md." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "The classifier kind: registry, guard and budget"
+objective = "Config can define a classifier, and one function derives every window's classifications from the registry, containing a failing classifier and timing each. The WM does not call it yet. Design sec-2, sec-3 (What it computes; The guard; The budget); DEC-493, DEC-494, DEC-495, DEC-500, DEC-447."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete, gate green. The phase does not need PHASE-02 or PHASE-03." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/classifiers.lisp loads after scope.lisp and before wm.lisp in orrery.asd and treats windows as opaque. The default clock, motion-instant, is defined later in wm.lisp: it is declaimed as scope.lisp declaims its forward references, and a cold build has no warning." },
+  { id = "EX-2", text = "defclassifier defines the function and registers an entry under the lowercased name. A wrong lambda list, a missing docstring or an illegal name is an error at macroexpansion. Redefinition replaces the entry in place with fresh health; two symbols of one name are one entry." },
+  { id = "EX-3", text = "register-classifier, the one writer of *classifiers*, takes its own lock, calls own-global and stores a new list; a failed unit gets the old list back." },
+  { id = "EX-4", text = "classify-windows answers a derivation: values and sources, each an alist of window to a sorted record, strings copied, a source without a value dropped, no aggregate bound applied." },
+  { id = "EX-5", text = "Each classifier's pass is one call-contained step. A serious condition or a wrong-typed value or source disables that entry until it is redefined, drops its whole pass, is reported once, and leaves the other passes alone. The failure text comes from condition-report." },
+  { id = "EX-6", text = "A completed pass is timed against *classifier-budget* (1 ms). The third overrun in a row is reported once per definition as classifier-overrun; nothing is disabled; worst time and count are kept." },
+  { id = "EX-7", text = "The model exports attribute-key-p and attribute-string-p. defclassifier, window-attribute and *classifier-budget* are on the facade and in *facade-exports*; the budget has a perturbation row." },
+  { id = "EX-8", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "definition, definition errors, redefinition in place, one name from two packages, and the registry restored after a rolled-back unit", test_file = "t/classifiers.lisp", keywords = ["defclassifier-defines-a-function-and-an-entry", "a-rolled-back-unit-restores-the-registry"], waived = false },
+  { id = "VT-2", expects = "guard: a pass that fails on the second window is discarded whole and reported once, while another classifier's values stand; wrong types; a condition whose own report signals; returned strings copied; 33 classifiers on one window", test_file = "t/classifiers.lisp", keywords = ["a-failing-classifier-is-disabled-and-its-pass-discarded", "a-wrong-typed-value-or-source-disables", "a-condition-whose-report-signals-is-still-contained", "a-returned-string-is-copied", "reports-made-by"], waived = false },
+  { id = "VT-3", expects = "budget, with an injected clock: two overruns and a pass within budget report nothing, three in a row report once, a fourth does not, and a redefinition resets all", test_file = "t/classifiers.lisp", keywords = ["an-overrun-is-reported-at-the-third-in-a-row-once", ":clock"], waived = false },
+  { id = "VT-4", expects = "window-attribute answers a value or NIL", test_file = "t/classifiers.lisp", keywords = ["window-attribute-answers-a-value-or-nil"], waived = false },
+  { id = "VT-5", expects = "the new facade names are listed", test_file = "t/layers.lisp", keywords = ["defclassifier", "window-attribute", "*classifier-budget*"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The derive step in the manage sequence"
+objective = "Every manage sequence classifies every attachable window before it arranges, and the plans it makes carry the result, so an attribute write recolours chrome in its own sequence. Design sec-3 (Its place in the sequence; Where the result lives; Rollback); DEC-445, DEC-491, DEC-498."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 and PHASE-04 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "derive-classifications runs between write-carried-boxes and arrange, once per sequence, over attachable-windows, and not in the two stop phases. manage's docstring names it." },
+  { id = "EX-2", text = "The wm slot derived-classifications starts as an empty derivation, is written only by the derive step, and is excluded :e3 in define-owned-slots. It is not in restart state." },
+  { id = "EX-3", text = "plan-inputs hands every plan the slot's values, stored or not; no plan made between sequences calls a classifier." },
+  { id = "EX-4", text = "window-classifications answers a window's values and sources records from the slot, each NIL for a window not classified." },
+  { id = "EX-5", text = "A fault in the step outside any classifier ends the sequence and leaves the previous derivation." },
+  { id = "EX-6", text = "With no classifier registered the derivation is empty and every plan is as it was before the slice. nix develop -c just integration is green: the step now runs in every real session's sequences." },
+  { id = "EX-7", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "each classifier called once per window per sequence; a disabled one not called in the next sequence, and called again once redefined; its values absent from the WM's copy and from the plan in the sequence it fails", test_file = "t/classifiers.lisp", keywords = ["each-window-is-classified-once-per-sequence", "a-disabled-classifier-is-not-called-again"], waived = false },
+  { id = "VT-2", expects = "an attribute write is on the WM's copy, the stored plan and the subject's style after one sequence; a failed unit and a fault outside a classifier leave the slot", test_file = "t/classifiers.lisp", keywords = ["an-attribute-write-is-classified-in-its-own-sequence", "the-derivation-is-excluded-from-rollback", "a-fault-outside-a-classifier-keeps-the-previous-derivation"], waived = false },
+  { id = "VT-3", expects = "the slot audit passes with the new slot classified", test_file = "src/wm/wm.lisp", keywords = ["(derived-classifications :e3)", "derive-classifications"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Queries and the event feed"
+objective = "A client reads each window's classifications and sources from the window queries and from events, reads the kind's health from the classifiers query, and is told when a classification changes. Design sec-2 (The listing), sec-6; SPEC-001 § Event stream; DEC-493, DEC-498, DEC-500; RV-310 F-1."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "window-item and define-window-query serve classifications and classification-sources, {} for none. The windows query's documentation says when an answer is current, the one-sequence lag of a query queued behind a write included." },
+  { id = "EX-2", text = "The classifiers query lists each entry with the seven fields of design sec-2, in registry order." },
+  { id = "EX-3", text = "live-window-facts carries both maps, filled by state-windows; the feed's window item and window-fact carry both, after attributes. The queries and the feed change in this one phase, because the-window-fields-are-the-windows-querys holds them to each other; its assertions are unchanged and its world gains a classified window." },
+  { id = "EX-4", text = "window_changed also reports a window whose values or sources alone differ, and window-entry-live-equal-p compares both maps. No event name is added." },
+  { id = "EX-5", text = "The maps are in no saved state: snapshots that differ only in them are same-saved-state-p." },
+  { id = "EX-6", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001)." },
+  { id = "EX-7", text = "nix develop -c just integration is green." },
+]
+verification = [
+  { id = "VT-1", expects = "the window item's maps, {} for none and 33 keys; the write's own drain reads the previous derivation and the next sequence the new one, both through the mailbox; the listing with a disabled entry", test_file = "t/commands.lisp", keywords = ["a-window-item-serves-its-classifications-and-sources", "more-classifications-than-a-record-may-hold-are-served", "a-query-in-the-writes-drain-reads-the-previous-derivation", "a-query-in-the-next-sequence-reads-the-new-one", "classifiers-lists-each-entry-with-its-health"], waived = false },
+  { id = "VT-2", expects = "the wire shape of window_opened agrees with the windows item; a value alone and a source alone each give exactly one window_changed; nothing is saved for them; query and feed parity", test_file = "t/events.lisp", keywords = ["window-opened-carries-a-classified-windows-maps", "a-classification-change-alone-is-a-window-changed", "a-classification-change-saves-nothing", "the-window-fields-are-the-windows-querys"], waived = false },
+  { id = "VT-3", expects = "one completed manage sequence with an attribute write gives one window_changed holding the new attributes and maps", test_file = "t/events.lisp", keywords = ["an-attribute-write-is-one-window-changed-with-its-classification"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Documentation, whole-suite evidence and a rehearsed config"
+objective = "The slice is ready to promote: documented, green under perturbed defaults, loadable by today's config, and with the migrated config already checked against it. Design sec-2 (Provisional), sec-7, sec-8 (Gates)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 complete, gate and integration green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "docs/configuration.md documents the kind (marked provisional until IMP-104), its contract, the one-string rule for list-valued attributes, the budget, the :classified grammar, :rises and the order of changes. docs/control-socket.md documents the two fields, the wider window_changed, the classifiers query, the jq filter and when an answer is current." },
+  { id = "EX-2", text = "The whole nix develop -c just perturb is green (POL-002); just style-independence alone is not that evidence." },
+  { id = "EX-3", text = "nix develop -c just check-config passes with the unmigrated live config, whose wrap of frame-colours still works: promotion checks that config." },
+  { id = "EX-4", text = "A migrated copy of the config, made outside ~/.config/orrery, follows design sec-7 and passes check-config given as its directory. ~/.config/orrery is not changed and nothing is loaded into the live session." },
+  { id = "EX-5", text = "The unencapsulate line stays in the migrated classify.lisp, for a session that loaded the old file." },
+  { id = "EX-6", text = "nix develop -c just gate is green: every test passes and lint reports 0 warnings (POL-001). It is run once more on a cold cache." },
+]
+verification = [
+  { id = "VT-1", expects = "the documents hold the kind, the setting and its keys", test_file = "docs/configuration.md", keywords = ["defclassifier", ":classified", ":rises", "*classifier-budget*", "window-attribute", "provisional"], waived = false },
+  { id = "VT-2", expects = "the socket document holds the fields and the query", test_file = "docs/control-socket.md", keywords = ["classification-sources", "classifiers", "window_changed"], waived = false },
+  { id = "VA-1", expects = "The results and commands of the gate on a cold cache, integration, the whole perturb run and both check-config runs are in notes.md, with the path of the migrated copy." },
+  { id = "VA-2", expects = "The documents are read against the code as built: every example is evaluated, and each refusal named is seen." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "After promotion: the config moves and the user sees it"
+objective = "The live config uses the supported way, the prototype's reach into the model is gone, and the user has seen the two styling wishes and a live state change. Design sec-7, sec-8 (Live, at closure)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 complete." },
+  { id = "EN-2", text = "The user has promoted a build that holds PHASE-07 and it runs as the live session. Promotion is the user's act." },
+  { id = "EN-3", text = "The user has agreed to the change to ~/.config/orrery and to loading it." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "~/.config/orrery/classify.lisp and init.lisp are the rehearsed copy, rebased on any edit the user made since: defclassifier state and project, no classified-windows query, no wrap of frame-colours but the one line that removes it." },
+  { id = "EX-2", text = "check-config passes with the migrated live config against the deployed build." },
+  { id = "EX-3", text = "The classifiers and the marking of windows reach no internal of orrery.model but in the line that removes the old wrap. What else still reaches past the facade is what design sec-7 lists for ISS-082." },
+]
+verification = [
+  { id = "VA-1", expects = "orrery classifiers lists state and project enabled, with worst-ms recorded in notes.md against the 1 ms budget; orrery --json windows filtered by jq lists the blocked windows." },
+  { id = "VH-1", expects = "The user sees a blocked agent's inactive tab solid red and its minimised bar dark red." },
+  { id = "VH-2", expects = "The user sees an agent's state change repaint its bar with no window moving." },
+  { id = "VH-3", expects = "The user sees a blocked agent behind a folded container colour that container's strip, and the colour leave with the last one." },
+]
+specs             = []
+requirements      = []
