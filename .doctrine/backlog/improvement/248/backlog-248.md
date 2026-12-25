@@ -61,3 +61,11 @@ Left to do, in this order:
 Gaps, recorded in Panopticon's IDE-007: a window opened since the last
 listing has no attribute; writing at creation needs an extension change
 (option B). A window without Foxmacs's marker gets none.
+
+## 2026-12-26: live
+
+The user deployed the host and reloaded the extension. After one
+`panopticon tabs`, each of the four Firefox windows held `panopticon/window`.
+The patch is applied to the config's `bin/firefox-tabs`, which now parses no
+title. One selection through it raised the right window (exit 0, focus on
+the window that held the returned handle). The patch file is spent.
