@@ -115,6 +115,28 @@ phase; the seat adds what its preflight finds.
 
 - **Plan approved (user, 2026-12-26):** "yes, handover for
   /super-orchestrator with anthropic subagents to drive execution".
+- **Where (user ruling, 2026-12-26).** jj workspace `sl-056` at
+  `/home/david/dev/orrery/.worktrees/sl-056`, based on de739277. All edits,
+  builds and doctrine commands for this slice run there. The default workspace
+  (`/home/david/dev/orrery`) belongs to other sessions: never write to it. Phase
+  sheets, phase status and `boundaries.toml` live in this workspace's own
+  `.doctrine/state/`; the last is seeded, so that phase commands do not write to
+  the default checkout.
+- **main is merged in before PHASE-01** (8850bdb0: ISS-013, ISS-049), so that
+  their changes to `orrery.asd` and the test fixtures do not conflict at landing.
+  The line merges main and never rebases, so that the commit ids in
+  `boundaries.toml` stay valid. Only the seat merges, between charters.
+- **New doctrine ids.** Do not mint any here (backlog items, memories, other
+  records): ids collide across workspaces. Leave the item's text in the Autonomy
+  log; the seat mints it in the default checkout, its one permitted write there
+  (user, 2026-12-26).
+- **Shell.** The inherited shell's `CL_SOURCE_REGISTRY` may name the default
+  checkout, so a bare `sbcl` can test the wrong source; go through `just`, which
+  sets it.
+- **Live session.** Never reload or restart it, and run no nested session on the
+  user's desktop.
+- **Background tasks and spawn depth.** Neither variable is set: a spawn runs in
+  the background and its parent is woken by a notification.
 - **Workers (user ruling).** Anthropic subagents, not pi, as in SL-053. No
   quotient run, so no form probe is needed.
 - **Range: PHASE-01 to PHASE-07.** PHASE-08 needs the user's promotion and
@@ -124,8 +146,10 @@ phase; the seat adds what its preflight finds.
   `.doctrine` commits apart from code commits. Do not promote, push, rebase or
   move `main` or `stable`.
 - **Host gate:** `nix develop -c just gate`. Bare `just gate` fails in an
-  inherited shell. Baseline at bb4fb819e: 33395 and 488 checks, lint 0
-  warnings. Integration, perturb and check-config were not run at baseline.
+  inherited shell. Baseline at de739277, 2026-12-26, all green:
+  gate 33396 and 488 checks, lint 0 warnings; integration 233 tests, 2014
+  checks, 19.1 s of its 25 s budget; check-config; perturb (`all: pass`). The
+  unit suite reports 14.8 s over a 5 s budget: that predates the slice.
 - **River lock.** Every run that starts a river (integration, perturb,
   check-config, one headless test) goes through it, never nested, with a
   10-minute timeout: `flock -w 540 /run/user/1000/orrery-river.lock nix
