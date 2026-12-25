@@ -56,3 +56,10 @@ SBCL reports it while compiling `src/wm/context.lisp` and does not name the call
 reading, not tested, it is `#'context-cell` in `image-objects` (`src/wm/scope.lisp:67`,
 SL-051 PHASE-03): `scope` compiles before `context`, and has no `notinline` declaration,
 unlike the call in `src/wm/wm.lisp:1031`. The same declaration there should clear it.
+
+## 2026-12-26: the class came back, and was caught only by a cold lint
+
+`image-objects` in `src/wm/scope.lisp` (added 2026-12-24) calls
+`context-cell` before `context.lisp` defines the struct. A warm `just lint`
+passed; a lint with an empty `XDG_CACHE_HOME` reported it. Declared
+`notinline` there, as in `wm.lisp`. The gap this item names is unchanged.

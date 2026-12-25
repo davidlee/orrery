@@ -63,3 +63,32 @@ two clocks (`src/wm/wm.lisp`).
   this item.
 
 The premise (no times in the model) is a delegate's report.
+
+## Built 2026-12-26
+
+The user agreed the sketch with a 15 second default and one fact of memory
+("a real limitation but still probably solves the 80% case").
+
+- `next-linger`, `linger-lasted`, `stamp-lingers` in `src/model/events.lisp`,
+  pure. A snapshot has a `lingers` slot, which `snapshot-equal` does not
+  compare; `publish-state` stamps it.
+- `snapshot-with` moved from the test fixtures into the model, since the
+  stamp needs it.
+- Wire: `focus.since`; `lasted` on the `focus` event; `since` and `lasted`
+  on `context_switched`; `current_since` in the snapshot. The sketch said
+  "`since` on the current context": it is a field of the snapshot, not of
+  the context item, which every context shares.
+- `orrery:*linger-margin*`, milliseconds, default 15000; in the perturbation
+  table.
+- `docs/control-socket.md`: the fields and a section "How long".
+- No spec lists the feed's fields (SPEC-001 does not), so no revision.
+
+Order of work, plainly: the tests and the code were written together, not
+red first. The new tests were never seen to fail.
+
+Left open: one instant per publication for `ts` and the stamp (they differ
+by the time between two reads of the clock); a time of leaving per window;
+the instant of last interaction.
+
+Consumers: Panopticon's adapter and `orrery.el` read fields by name
+(reported, not run against this build). Neither uses the new ones yet.
