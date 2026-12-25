@@ -278,3 +278,20 @@ Options:
 Postal's own process (its boot file) requires a slice with a design and an
 approved plan before code changes, so either option is opened there, not
 done from here as zmux's was.
+
+## Postal moved (2026-12-25)
+
+The user ruled that this needed a backlog item and a sketch, not a slice.
+Option A was built as Postal IMP-012 (resolved; two commits in
+`~/dev/postal`, not pushed): the launcher asks `orrery-project-for --field
+name` and falls back to its own derivation. Postal's gate passed. Postal
+RSK-002 stays open, with a note there.
+
+All three programs now ask one resolver. What remains is outside the code:
+
+- Install the flake package `orrery-project-for` so the command is on PATH
+  (user's system configuration). Until then zmux and Postal behave as before.
+- Ship zmux (`just ship` there) and Postal (push; rebuild the homes).
+- Declare the repositories that should agree (`~/dev/orrery.el` is not
+  declared, so it keeps `orrery_el` in zmux and `orrery.el` in Postal).
+- IMP-211: the zmx picker filter should compare the project's name.
