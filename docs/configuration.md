@@ -125,6 +125,7 @@ These aren't part of the style. Set each with `setf` in your init file:
 | `:selection-colour` | the selection outline's colour |
 | `:split-width` | the width of the strip that marks a [pending split](layout.md), in pixels; 0 for none |
 | `:split-colour` | that strip's colour |
+| `:classified` | colour changes for windows by their [classification](#classifying-windows); the default, an empty list, changes nothing |
 | `:font-family`, `:font-size` | the label font, as fontconfig knows it, and its size in pixels |
 
 ## Colours
@@ -177,6 +178,115 @@ under it, and between an accordion's folded strips and its open child.
 
 Padding insets the whole area. At the screen edge it adds to the window's
 half-share of the gap, and a negative padding cancels that out.
+
+## Classifying windows
+
+A **classifier** is a function you define that says what state a window is in.
+A **classification** is a classifier's name with the string it answered for one
+window, such as `state` with `"blocked"`. The style's `:classified` setting
+colours windows by their classifications. orrery ships no classifier.
+
+This is provisional: its form may change until extension points gain a
+stability mark and an origin (backlog item IMP-104).
+
+### Defining a classifier
+
+```lisp
+(orrery:defclassifier state (window)
+  "The state a program reports in WINDOW's attribute agent/state."
+  (let ((value (orrery:window-attribute window "agent/state")))
+    (values (if (consp value) (first value) value)
+            (and value "agent/state"))))
+```
+
+`window-attribute` gives the value of one of a window's
+[attributes](control-socket.md#attributes): `nil`, a string or a list of
+strings. A classifier must answer one string, so the example takes the first of
+a list. Choose one string yourself in any classifier of an attribute. Otherwise
+a client that writes a list gets your classifier disabled.
+
+- It takes exactly one parameter, the window, and needs a docstring.
+- Its name, in lower case, is the classification's name. It must be a legal
+  [attribute key](control-socket.md#attributes).
+- It answers the value: a string of 1 to 256 characters, or `nil` for no
+  classification. It may answer a second value of the same kind, the source,
+  which says what decided.
+- orrery calls it on every window in every manage sequence (one pass of the
+  window manager over its state), on the WM thread, with no timeout. It must be
+  quick, change nothing in orrery and do no I/O.
+- One defined at the REPL is first called in the next manage sequence, which any
+  window event, command or query starts.
+- It is also defined as a function of that name. Lisp code that needs the
+  answer calls it.
+
+A classifier that signals an error, answers anything else or enters the
+debugger, `(break)` included, is disabled for every window until you define it
+again. Nothing it said in that pass counts. The other classifiers carry on.
+There is no way to remove a classifier: redefine it to answer `nil`.
+
+`orrery:*classifier-budget*` is the time, in milliseconds, that one classifier
+may take over all windows in one pass. The default is 1. The third pass in a row
+over it is logged, once per definition, and nothing is stopped. `nil`, or
+anything that is not a real number, means no limit.
+
+The [`classifiers` query](control-socket.md#classifiers) shows which classifiers
+are enabled and what they cost.
+
+### Colouring by classification
+
+`:classified` is an ordered list of entries. Each is
+`((name value) . changes)`: a classification, then the colours a matching window
+takes.
+
+```lisp
+(orrery:set-style
+ :classified
+ '(((state "working") :bar-inactive ("#3c3836" "#b8bb26"))
+   ((state "blocked") :rises t
+                      :bar-inactive ("#cc241d" "#fbf1c7")
+                      :tab-inactive ("#cc241d" "#fbf1c7"))))
+```
+
+A blocked window's inactive title bar or tab turns red, and so does that of every
+container that holds it.
+
+As with any setting, `set-style` replaces the whole list. An entry may hold
+these keys:
+
+| key | value |
+|---|---|
+| `:bar-focused`, `:bar-active`, `:bar-inactive`, `:bar-minimised` | `(fill text)`, not `nil` |
+| `:tab-focused`, `:tab-active`, `:tab-inactive` | the same |
+| `:inner-border`, `:outer-border` | `(:focused colour :unfocused colour)`, either side may be left out |
+| `:rings` | a list of such colours, one per ring, innermost first; `nil` leaves a ring as it is |
+| `:float-shadow` | a colour |
+| `:rises` | `t` or `nil` |
+
+An entry changes colours only. Widths, shadow offsets and whether a ring is
+reserved come from the style. A colour for a border, ring or shadow the style
+lacks has no effect.
+
+`set-style` refuses sizes and every other key, a key given twice, a `nil` pair,
+and a name or value that is not legal. It accepts an entry for a classifier that
+isn't defined: such an entry matches nothing.
+
+With `:rises t`, an entry also applies to every container that holds a matching
+window, at any depth. Containers take only its bar and tab pairs.
+
+Colours are applied in this order, the later winning colour by colour:
+
+1. the style;
+2. in the pinned context, the style's `:pinned` changes: a plist of settings for
+   that context alone;
+3. the context's own [gaps and title bars](#gaps-and-title-bars-in-one-context);
+4. the matching entries, in list order.
+
+So the pinned context cannot hide a classification, and `:classified` is refused
+inside `:pinned`. An embed's frame colour gives way to a classified pair. In a
+style without a `:bar-minimised` pair, an entry's `:bar-inactive` also colours a
+minimised window's bar, and its `:tab-inactive` a minimised window's tab.
+
+`defclassifier` and `:classified` change no size and move no window.
 
 ## Details
 

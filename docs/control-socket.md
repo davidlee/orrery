@@ -147,6 +147,8 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 | `minimised` | the ids of the contexts where it is minimised |
 | `fullscreen`, `maximised` | the ids of the contexts where it shows fullscreen, or maximised: orrery's toggle there, else what the program asked for. Fullscreen wins over maximised |
 | `attributes` | an object of the window's attributes, each a string or an array of strings; `{}` when it has none |
+| `classifications` | an object of the window's [classifications](#classifications), classifier name to string; `{}` when it has none |
+| `classification_sources` | an object of classifier name to source, what decided the classification; one with no source has no key here; `{}` when there is none |
 
 Each item of `orrery contexts` has `recency`, its 1-based rank by recent use, 1
 for the current context, and `embeds`, the ids of the contexts embedded in it;
@@ -224,6 +226,57 @@ a limit is `refused`, as is a context that names nothing, and nothing changes.
 
 A context with attributes is never blank, so a trailing one that gets some stays
 and a new blank follows it. See [Contexts](contexts.md#attributes-and-the-blank-context).
+
+### Classifications
+
+[Classifiers](configuration.md#classifying-windows), defined in your config, say
+what state each window is in. To list the windows whose `state` is `blocked`:
+
+```sh
+orrery --json windows | jq 'map(select(.classifications.state == "blocked"))'
+```
+
+With two keys:
+
+```sh
+orrery --json windows \
+  | jq 'map(select(.classifications.project == "orrery"
+                   and .classifications.state == "blocked"))'
+```
+
+Read a name that holds `/`, `.` or `-` as `.classifications["a/b"]`.
+
+orrery derives classifications once in each manage sequence (one pass of the
+window manager over its state), after the commands and queries waiting for it
+have run. So:
+
+- A query sent after the reply to an attribute write sees the write, unless that
+  manage sequence ended early because a step failed.
+- A query queued behind the write before its reply, from a second client or one
+  that doesn't wait, may be one sequence behind. Its `attributes` show the
+  write; its `classifications` do not.
+
+### Classifiers
+
+`orrery classifiers` lists the classifiers, in the order first defined:
+
+| field | value |
+|---|---|
+| `name` | the classifier's name |
+| `summary`, `doc` | the first line of its documentation, and all of it |
+| `enabled` | false once a failure has disabled it |
+| `failure` | what disabled it, null while enabled |
+| `worst_ms` | its longest pass over all windows, in milliseconds |
+| `overruns` | how many passes ran over the [budget](configuration.md#defining-a-classifier) |
+
+A line is the name, `true` or `false` for `enabled`, and the summary, with a tab
+between them:
+
+```
+$ orrery classifiers
+state	true	The state a program reports in WINDOW's attribute agent/state.
+broken	false	A number, which is refused.
+```
 
 ### Projects
 
@@ -493,7 +546,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 | `window_opened` | a window appears | `window` |
 | `window_closed` | a window goes | `window` |
 | `window_title` | a window's title changes | `window` |
-| `window_changed` | a window's app id or attributes change | `window` |
+| `window_changed` | a window's app id, attributes, classifications or their sources change | `window` |
 | `window_attached` | a window that was already open enters a context | `window`, `context` |
 | `window_detached` | a window that stays open leaves a context | `window`, `context` |
 | `window_minimised` | a window becomes minimised in a context, itself or with a container it is in | `window`, `context` |
@@ -554,6 +607,7 @@ A **window**:
 | `contexts` | the ids of the contexts that hold it, in the order of the snapshot's `contexts`; an empty array if none does |
 | `minimised` | the ids of those of them where it is minimised, itself or with a container it is in; an empty array if there is none |
 | `attributes` | an object with the window's attributes, each a string or an array of strings |
+| `classifications`, `classification_sources` | as in the [window fields](#window-fields) |
 
 A **container**, in `layout_changed`, has its `id` and its `rule`, the name of its
 layout rule, such as `tabbed`.
