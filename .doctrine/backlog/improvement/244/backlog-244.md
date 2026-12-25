@@ -92,3 +92,33 @@ Then zmux needs an item of its own to take over `zmx-clients`, the write and
 the sweep from the config's prototype.
 
 Not settled here: jails (RFC-013 question 8).
+
+## Built (2026-12-26)
+
+- `process=PID` is a window designator (`parse-process-designator`,
+  `src/model/control.lisp`). It resolves through `windows-of-process`
+  (`src/wm/wm.lisp`) to the windows on the nearest pid of the process's
+  ancestry that has any. Nearest matters: a terminal started from a terminal's
+  shell descends from the first terminal too. None, or several on that pid,
+  are refused (`the-one-window`, shared with the attribute designator).
+- `process-ancestry` (`src/model/process.lisp`) is new, and `descends-from-p`
+  is now written on it. One call reads one `/proc/PID/stat` for each ancestor.
+- `proc-parent` is exported from `orrery.session` for the commands layer. It
+  is still not on the facade (ISS-082).
+- `pid` is a field of the `windows` and `orphans` queries. One test requires
+  the state feed's window item to have the query's fields, so the feed's
+  window carries `pid` too (`live-window-facts`). A change of pid alone sends
+  no event, as for the size.
+- `process=N` with N a positive integer no longer reads an attribute named
+  `process`; any other value still does. An unprefixed key is orrery's own
+  (DEC-490).
+- Documented in `docs/control-socket.md`.
+
+Checked: unit tests and lint (0 warnings). In the agent's sandbox seven checks
+of the `project-files` tests fail, because the sandbox intercepts `rm`; they
+do not touch this change. Not checked: the integration suite, and a live
+window, which needs the build promoted.
+
+Left: zmux takes over the prototype's finding of clients, write and sweep
+(zmux backlog), then the config's `zmx-clients` and
+`set-zmx-session-attributes` go.
