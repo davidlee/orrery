@@ -208,3 +208,8 @@ phase; the seat adds what its preflight finds.
   by entry. Tier: decided.
 - PHASE-02: `+pair-keys+` made the one list of pair keys, used by the check and by
   the container filter. Tier: decided.
+- PHASE-01: reasoned, not tested: a circular list inside `:classified` is
+  refused, but printing the error might not terminate. For audit to weigh.
+  Tier: deferred (seat).
+- PHASE-01, PHASE-02: the unit check count varies by one between runs of one tree
+  (33593 or 33594), always all passing; not traced. Tier: deferred (seat).
