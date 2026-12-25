@@ -28,9 +28,10 @@ may change (colours only). This slice delivers IMP-033's style half.
 
 ## Scope & Objectives
 
-1. **The classifier kind** (DEC-223's shape: name, documentation,
-   registration, contract, stability mark). A definition form for config; a
-   listing of entries and where each came from. Provisional stability.
+1. **The classifier kind**: a name, documentation, a registry and a
+   listing, with a definition form for config. DEC-223 also asks for an
+   origin and a stability mark; no kind has either yet (IMP-104 builds
+   them), so the kind is documented as provisional and gets them there.
 2. **The derive step.** In each manage sequence, after the mailbox is
    drained and before the arrangement, each registered classifier is called
    once per window. The result, per window, is plain data handed to the
@@ -43,8 +44,10 @@ may change (colours only). This slice delivers IMP-033's style half.
    shadow's colour). A border entry gives colours and inherits the width.
 5. **The lookup.** Where chrome reads a window's style, the matching
    entries are laid over it in list order. Drawing runs no user code.
-6. **A query** that serves every registered classifier as a field, with its
-   source, replacing the config's hand-written `classified-windows`.
+6. **A query** that serves each window's classifications as one map of
+   classifier name to value, and one of name to source, replacing the
+   config's hand-written `classified-windows`. A field per classifier is
+   not possible: a query's fields are fixed when it is defined.
 7. **Config.** The prototype's `state` and `project` classifiers move to the
    new form, the wrap of `frame-colours` is removed, and the user's two
    wishes are set as style: a solid red inactive tab and a dark red
@@ -109,8 +112,16 @@ Open questions:
   `:style-class`.
 - **OQ-2.** Whether a classifier's source (the second value) travels on
   the plan or is recomputed by the query.
-- **OQ-3.** Whether a classifier applies to a window or to an occurrence (a
-  window in one cell). RFC-011 S1 allowed either.
+- **OQ-3. Settled by research, 2026-12-26.** A classifier applies to a
+  window: it reads a window's facts, which are not per cell. The result is
+  derived once per window and handed to each cell's plan (ADR-005).
+
+Research (`research/research.md`, 2026-12-26) confirmed the repaint
+assumption, found four readers of a window's colours where the scope hoped
+for one accessor, and found that DEC-447 permits the derive step's
+per-classifier containment if this slice names it. Rulings it leaves for
+design: an embed's frame colours against a classification; how long a
+failed classifier stays disabled; the budget.
 
 Closure intent: the config prototype's behaviour reproduced with no reach
 into the model; the two styling wishes shown live; an agent's state change
