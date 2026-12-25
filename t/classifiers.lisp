@@ -309,3 +309,196 @@ SERIOUS-CONDITION sees."))
     (is (equal "busy" (window-attribute window "zmux/state")))
     (is (equal '("one" "two") (window-attribute window "tags")))
     (is (null (window-attribute window "absent")))))
+
+;;; The derive step: a whole manage sequence (SL-056)
+
+(defmacro with-classifying-manage (&body body)
+  "Run BODY with an empty classifier registry, the globals a manage sequence
+reads bound to the tests' own, an empty root keymap and no classifier budget."
+  `(with-no-classifiers
+     (with-manage-config
+       (let ((*classifier-budget* nil)
+             (*root-keymap* (empty-keymap)))
+         ,@body))))
+
+(defun classifying-wm (windows &rest tiled)
+  "A WM with one output, its tree tiling TILED of WINDOWS, which it registers."
+  (apply #'register-windows
+         (make-test-wm :tree (list* 'share-h nil tiled) :area '(0 0 800 600))
+         windows))
+
+(defun stored-classifications (wm)
+  "The classifications of the plan WM's current cell stores."
+  (plan-classifications (on-screen-plan wm)))
+
+(defmacro define-counting-classifiers (calls &rest names)
+  "Define each of NAMES, a classifier that pushes (NAME window) on CALLS and
+answers its name."
+  `(progn
+     ,@(loop for name in names
+             collect `(defclassifier ,name (window)
+                        "Counts its calls."
+                        (push (list ',name (window-proxy window)) ,calls)
+                        ,(string-downcase name)))))
+
+(defun calls-once-each-p (calls names proxies)
+  "True when CALLS holds each of NAMES with each of PROXIES exactly once."
+  (and (= (length calls) (* (length names) (length proxies)))
+       (null (set-exclusive-or calls (alexandria:map-product #'list names proxies)
+                               :test #'equal))))
+
+(test each-window-is-classified-once-per-sequence
+  (with-classifying-manage
+    (let ((calls '()))
+      (define-counting-classifiers calls toy-one toy-two)
+      (destructuring-bind (a b closed) (adopted-windows :a :b :closed)
+        (let* ((new (make-window :new :new-node nil))
+               (wm (classifying-wm (list a b closed new) a b closed)))
+          (flet ((calls-of-a-sequence ()
+                   (setf calls '())
+                   (manage-sent wm)
+                   calls))
+            (setf (window-closed-p closed) t
+                  (wm-held-p wm) t)
+            (is (calls-once-each-p (calls-of-a-sequence) '(toy-one toy-two) '(:a :b))
+                "a held or closed window was classified, or one twice")
+            (is (null (window-classifications wm new)))
+            (setf (wm-held-p wm) nil)
+            (is (calls-once-each-p (calls-of-a-sequence)
+                                   '(toy-one toy-two) '(:a :b :new))
+                "a window adopted in the sequence was not classified in it")
+            (is (equal '(("toy-one" . "toy-one") ("toy-two" . "toy-two"))
+                       (window-classifications wm new))))
+          ;; no plan made between sequences calls a classifier
+          (setf calls '())
+          (dolist (classifications
+                   (list (plan-classifications (fresh-plan wm))
+                         (plan-classifications (display-plan wm))
+                         (plan-inputs-classifications (plan-inputs wm))))
+            (is (equal (stored-classifications wm) classifications)))
+          (is (null calls))
+          (dolist (phase '(:leaving :stopped))
+            (setf (wm-stopping wm) phase)
+            (manage-sent wm)
+            (is (null calls) "the ~S phase classified" phase)))))))
+
+(test a-disabled-classifier-is-not-called-again
+  (with-classifying-manage
+    (let ((calls 0))
+      (defclassifier toy-failing (window)
+        "Signals on :B."
+        (incf calls)
+        (if (eq (window-proxy window) :b) (error "boom") "fine"))
+      (defclassifier toy-standing (window)
+        "Answers for every window."
+        (declare (ignore window))
+        "up")
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let ((wm (classifying-wm (list a b) a b))
+              (standing '(("toy-standing" . "up"))))
+          (flet ((is-standing-alone ()
+                   (dolist (window (list a b))
+                     (is (equal standing (window-classifications wm window)))
+                     (is (equal standing
+                                (cdr (assoc window (stored-classifications wm))))))))
+            (is (equal '(("classifier toy-failing" simple-error))
+                       (contained-in (manage-sent wm))))
+            (is-standing-alone)
+            (setf calls 0)
+            (is (null (contained-in (manage-sent wm))))
+            (is (zerop calls) "a disabled classifier was called")
+            (is-standing-alone))
+          (defclassifier toy-failing (window)
+            "Mended."
+            (declare (ignore window))
+            (incf calls)
+            "mended")
+          (manage-sent wm)
+          (is (= 2 calls))
+          (is (equal '(("toy-failing" . "mended") ("toy-standing" . "up"))
+                     (window-classifications wm a))))))))
+
+(defun define-toy-state ()
+  "Define toy-state, which answers a window's attribute \"k\", sourced from it."
+  (defclassifier toy-state (window)
+    "The attribute k."
+    (values (window-attribute window "k") "k")))
+
+(defun write-k (window value)
+  "Set WINDOW's attribute \"k\" to VALUE, through its writer."
+  (write-window-attributes
+   window (orrery.model::make-attribute-payload :map `(("k" . ,value)))))
+
+(test an-attribute-write-is-classified-in-its-own-sequence
+  (with-classifying-manage
+    (define-toy-state)
+    (let ((*style* (classified-style '(((toy-state "blocked") :bar-focused (1 2))))))
+      (destructuring-bind (a) (adopted-windows :a)
+        (let ((wm (classifying-wm (list a) a)))
+          (manage-sent wm)
+          (is (null (window-classifications wm a)))
+          (manage-after-posting wm (lambda () (write-k a "blocked")))
+          (is (equal '((("toy-state" . "blocked")) (("toy-state" . "k")))
+                     (multiple-value-list (window-classifications wm a))))
+          (is (equal (list (cons a '(("toy-state" . "blocked"))))
+                     (stored-classifications wm)))
+          (is (equal '(1 2) (style-bar-focused
+                             (subject-style (on-screen-plan wm) a)))))))))
+
+(test the-derivation-is-excluded-from-rollback
+  (with-classifying-manage
+    (define-toy-state)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let* ((wm (classifying-wm (list a) a))
+             (*wm* wm))
+        (flet ((derivation () (orrery.wm::wm-derived-classifications wm))
+               (fail-after (thunk)
+                 (handler-case (call-atomically
+                                (lambda () (funcall thunk) (error "boom")))
+                   (simple-error () nil))))
+          (write-k a "kept")
+          (manage-sent wm)
+          (let ((before (derivation)))
+            (fail-after (lambda () (write-k a "lost")))
+            (is (equal "kept" (window-attribute a "k")))
+            (is (eq before (derivation)))
+            ;; and what a failed unit derived stands: no image holds the slot
+            (fail-after (lambda () (orrery.wm::derive-classifications wm)))
+            (is (not (eq before (derivation))))))))))
+
+(test a-fault-outside-a-classifier-keeps-the-previous-derivation
+  (with-classifying-manage
+    (define-toy-state)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (classifying-wm (list a) a)))
+        (write-k a "old")
+        (manage-sent wm)
+        (let ((before (orrery.wm::wm-derived-classifications wm))
+              (plan (on-screen-plan wm))
+              sent)
+          (write-k a "new")
+          ;; records of no window are made as usual, so that only a step that
+          ;; has windows to classify fails
+          (call-with-definitions
+           (list (cons 'orrery.wm::window-records
+                       (lambda (old windows &rest arguments)
+                         (when windows (error "boom"))
+                         (apply old windows arguments))))
+           (lambda () (setf sent (manage-sent wm)))
+           :wrapping t)
+          (is (= 1 (length (calls-named :error sent))) "the fault was contained")
+          (is (eq before (orrery.wm::wm-derived-classifications wm)))
+          (is (eq plan (on-screen-plan wm)) "the sequence went on to arrange")
+          (is (classifier-enabled-p (only-classifier))))))))
+
+(test with-no-classifier-nothing-is-classified
+  (with-classifying-manage
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (classifying-wm (list a) a)))
+        (is (null (plan-inputs-classifications (plan-inputs wm)))
+            "before any sequence")
+        (manage-sent wm)
+        (is (null (stored-classifications wm)))
+        (is (null (plan-subject-styles (on-screen-plan wm))))
+        (is (equal '(nil nil)
+                   (multiple-value-list (window-classifications wm a))))))))

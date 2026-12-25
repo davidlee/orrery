@@ -453,6 +453,7 @@ mailbox and gate locks."))
    #:set-hint #:clear-hint #:pending-split #:fresh-plan #:laid-out-output-rect #:display-plan
    ;; windows
    #:make-window #:announce-window #:window-by-id #:attachable-windows
+   #:window-classifications
    #:windows-with-attribute #:window-id #:window-proxy
    #:window-width #:window-height #:window-size #:window-min-size
    #:window-min-width #:window-min-height

@@ -345,7 +345,11 @@ subscribers, or NIL before the first publish. Only PUBLISH-STATE writes it.")
                       :documentation "The state subscribers, in the order they
 are called: those the WM was made with, then those ADD-STATE-SUBSCRIBER
 appended, less those it removed. Each is called with the old and the new
-snapshot.")))
+snapshot.")
+   (derived-classifications :initform (classify-windows '() :classifiers '())
+                            :accessor wm-derived-classifications
+                            :documentation "The DERIVATION the latest derive step
+made. Only DERIVE-CLASSIFICATIONS writes it.")))
 
 (define-owned-slots wm
   :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
@@ -358,7 +362,7 @@ snapshot.")))
              (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
              (workspace-group :e3) (default-layer-output :e3) (chrome :e3)
              (unmapped :e3) (rendered-layers :e3) (drawn-strips :e3)
-             (drawn-folds :e3)
+             (drawn-folds :e3) (derived-classifications :e3)
              (minter :e5)
              (activations :e6)
              (thread :e7) (mailbox :e7) (gate :e7) (motion-handoff :e7) (project-host :e7)
@@ -498,6 +502,12 @@ re-request of the stop asks again."
   (send-manage-dirty wm)
   (setf (wm-stopping wm) :leaving))
 
+(defun derive-classifications (wm)
+  "Classify every attachable window of WM and replace its derivation with the
+result, only once it is whole."
+  (setf (wm-derived-classifications wm)
+        (classify-windows (attachable-windows wm))))
+
 (defun manage (wm)
   "One manage sequence, shaped by the stop phase it starts in (design § Stop
 sequences that cannot strand the stop). :LEAVING sends stop, marks :STOPPED
@@ -520,7 +530,10 @@ sequence and the arrangement that follows its own. REMEMBER-FALLBACKS runs once
 closed windows and removed seats are gone and presses have acted, so each seat
 left with no window to focus has one before ARRANGE. WRITE-CARRIED-BOXES runs
 after the drain and before ARRANGE, so a carried float's box is written before
-its plan is drawn. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
+its plan is drawn. DERIVE-CLASSIFICATIONS runs after every step that changes a
+fact a classifier reads and right before ARRANGE, so this sequence's plans carry
+its classifications; a fault in it outside a classifier leaves the previous
+derivation. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence, and PROPOSE-DROPS runs
 right after it, storing each running carry's proposal and hint. A request to
 end the session goes after them all, so nothing orrery sends follows it (see
@@ -558,6 +571,7 @@ REQUEST-EXIT)."
              (reap-removed-seats wm)
              (remember-fallbacks wm)
              (write-carried-boxes wm)
+             (derive-classifications wm)
              (arrange wm)
              (settle-drags wm)
              (propose-drops wm)
@@ -620,6 +634,13 @@ minter, and add it last to WM's windows; return it."
   "The ATTACHABLE-P windows of WM, the ones an @ID can name, in WM order."
   (remove-if-not (lambda (window) (attachable-p wm window))
                  (wm-windows wm)))
+
+(defun window-classifications (wm window)
+  "WINDOW's records in WM's derivation: (values the classifications, their
+sources), each NIL for a window the latest derive step did not classify."
+  (let ((derivation (wm-derived-classifications wm)))
+    (values (cdr (assoc window (derivation-values derivation)))
+            (cdr (assoc window (derivation-sources derivation))))))
 
 (defun window-by-id (wm id)
   "The window of WM whose id is ID (compared with EQUAL, DEC-090) that is attachable
@@ -801,7 +822,8 @@ stacking is that history's windows CELL owns, suppressed ones too
 \(SEAT-OWNED-HISTORY): a shaded float keeps its place among the floats. The focus
 history is that less the windows the forest suppresses (SEAT-FOCUS-HISTORY). The
 camera follows the far end of the seat's run while it is selecting
-\(SELECTING-FAR-END). The only place they are chosen."
+\(SELECTING-FAR-END). The classifications are the values of WM's latest
+derivation; no classifier is called. The only place they are chosen."
   (let* ((seat (primary-seat wm))
          (forest (if preview (previewed-forest seat cell wm) (shown-forest wm cell)))
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
@@ -812,7 +834,9 @@ camera follows the far end of the seat's run while it is selecting
                       :style (cell-style wm cell)
                       :camera (cell-camera cell)
                       :stacking (seat-owned-history seat cell wm history)
-                      :follow (selecting-far-end seat cell wm))))
+                      :follow (selecting-far-end seat cell wm)
+                      :classifications (derivation-values
+                                        (wm-derived-classifications wm)))))
 
 (defun write-float-box (wm cell item box function)
   "Set ITEM's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
