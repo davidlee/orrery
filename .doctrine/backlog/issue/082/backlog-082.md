@@ -33,3 +33,11 @@ Also internal, and reached by `restore-blocked`:
 the config before this prototype.
 
 Same family as ISS-070 (parameter types) and ISS-074 (the windows query).
+
+## Two more reaches, 2026-12-25
+
+`project-of` now infers from the window's context, not from a title:
+
+- `orrery.wm:window-contexts`, not the facade's;
+- `orrery.commands::context-project-id`, internal. The facade has
+  `current-project-id` for the current context only.
