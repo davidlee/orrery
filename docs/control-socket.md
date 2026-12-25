@@ -415,14 +415,15 @@ is one JSON object. The snapshot is broken up here to fit the page:
              {"id":"5rk7b3c","name":null,"position":null,"role":"pinned","attributes":{}}],
  "windows":[{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}}],
  "current":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
+ "current_since":"2026-12-17T16:12:03.118+11:00",
  "keymap":{"name":"*root-keymap*","exit":null,"cancel":[],"doc":"The keymap a seat uses at root (DEC-005). defkeymap fills it."},
  "focus":{"window":{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}},
           "context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
-          "layer":false,"locked":false}}
+          "layer":false,"locked":false,"since":"2026-12-17T16:28:41.250+11:00"}}
 {"event":"context_changed","ts":"2026-12-17T16:30:27.912+11:00","context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{"role":"notes","tags":["a","b"]}}}
 {"event":"window_title","ts":"2026-12-17T16:30:29.484+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":[],"attributes":{}}}
 {"event":"window_minimised","ts":"2026-12-17T16:30:29.525+11:00","window":{"id":"zeq54ms","app_id":"foot","title":"notes.txt","contexts":["sprry58"],"minimised":["sprry58"],"attributes":{}},"context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}}}
-{"event":"focus","ts":"2026-12-17T16:30:29.525+11:00","window":null,"context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},"layer":false,"locked":false}
+{"event":"focus","ts":"2026-12-17T16:30:29.525+11:00","window":null,"context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},"layer":false,"locked":false,"since":"2026-12-17T16:30:29.525+11:00","lasted":108275}
 ```
 
 To print the name of the context you are in, each time you switch:
@@ -472,7 +473,7 @@ slightly different times for the same change.
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `keymap`, `focus`, `tiers` |
+| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `current_since`, `keymap`, `focus`, `tiers` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
@@ -489,10 +490,10 @@ slightly different times for the same change.
 | `window_restored` | it is no longer minimised there | `window`, `context` |
 | `window_zoomed` | a window goes fullscreen, is maximised, or leaves either, in a context | `window`, `context`, `zoom`: `fullscreen`, `maximised` or `none` |
 | `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
-| `context_switched` | another context becomes current | `context` |
+| `context_switched` | another context becomes current | `context`, `since`, `lasted` |
 | `tier_changed` | the current context's floats, the pinned windows or the pad are shown or hidden, as the `tiers` query reports them | `tier`: `floats`, `pinned` or `pad`; `shown` |
 | `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `doc` |
-| `focus` | the keyboard goes to another window, or any of these fields changes | `window`, `context`, `layer`, `locked` |
+| `focus` | the keyboard goes to another window, or `context`, `layer` or `locked` changes | `window`, `context`, `layer`, `locked`, `since`, `lasted` |
 | `stopping` | orrery, or its control socket, stops | none |
 
 A window that opens has no `window_attached`: its `contexts` say where it is, and its
@@ -515,8 +516,9 @@ In the snapshot:
 | `contexts` | every context: the sequence in order, then the pinned context and the pads |
 | `windows` | every window |
 | `current` | the current context |
+| `current_since` | since when it has been current, in the form of `ts`; see [How long](#how-long) |
 | `keymap` | an object with the four fields of a `keymap` event |
-| `focus` | an object with the four fields of a `focus` event |
+| `focus` | an object with the fields of a `focus` event, less `lasted` |
 | `tiers` | each tier with whether it is shown, as the `tiers` query serves them |
 
 A **context**. The pinned context's windows stay in view whichever context is
@@ -563,6 +565,29 @@ In **`focus`**:
 | `context` | the context orrery's focus is in, also while `layer` or `locked` is true; null if no context holds the window, or river has announced no seat yet |
 | `layer` | true while a layer surface, such as a launcher, has the keyboard |
 | `locked` | true while the session is locked; `layer` is then false |
+| `since` | since when these four have held, in the form of `ts` |
+| `lasted` | how long the four before them held, in milliseconds; null if orrery has published none before |
+
+#### How long
+
+`since` and `lasted` say how long the keyboard stayed where it was. `context_switched`
+has the same two fields for the current context, and the snapshot has
+`current_since`.
+
+A focus here is all four fields together. A lock or a launcher therefore ends one
+and begins its own, and the `focus` event at the unlock says in `lasted` how long
+the session was locked.
+
+A short absence doesn't count. If the keyboard comes back within
+`orrery:*linger-margin*` milliseconds, 15000 unless your init file sets it, to
+where it was just before, `since` is the earlier time, as if it had never left.
+That is how you tell: `since` is otherwise the event's own time. `lasted` of a
+focus that was continued this way includes the absence. Only one step back is
+remembered: by way of two other windows, the return begins again.
+
+The times are the system clock's, as `ts` is, so setting the clock shows in
+`lasted`. When orrery restarts, every `since` is the time it started publishing
+again; `restored` in the snapshot tells you so.
 
 The ids are the ones the queries give. To pass one to a command, put `@` before it.
 A context or window that has closed is described as it last was.

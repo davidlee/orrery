@@ -377,7 +377,8 @@ event table, each snapshot differing from BASE in that one fact."
                  :containers (list (list :id "225" :rule 'share-h))))
      (list "context-switched"
            (snapshot-with base :contexts (list b a c d e))
-           (list :context-switched :context (context-said "ctxb")))
+           (list :context-switched :context (context-said "ctxb")
+                 :since nil :lasted nil))
      (list "tier-changed: floats"
            (with-event-context base "ctxa" :floats-shown-p nil)
            (list :tier-changed :tier :floats :shown nil))
@@ -403,37 +404,43 @@ event table, each snapshot differing from BASE in that one fact."
            (list :focus
                  :window (window-said 'b)
                  :context (context-said "ctxa")
-                 :layer nil :locked nil))
+                 :layer nil :locked nil
+                 :since nil :lasted nil))
      (list "focus: no window"
            (snapshot-with base :keyboard (keyboard-literal :window nil))
            (list :focus
                  :window nil
                  :context (context-said "ctxa")
-                 :layer nil :locked nil))
+                 :layer nil :locked nil
+                 :since nil :lasted nil))
      (list "focus: context"
            (snapshot-with base :keyboard (keyboard-literal :context "ctxb"))
            (list :focus
                  :window (window-said 'a)
                  :context (context-said "ctxb")
-                 :layer nil :locked nil))
+                 :layer nil :locked nil
+                 :since nil :lasted nil))
      (list "focus: no context"
            (snapshot-with base :keyboard (keyboard-literal :context nil))
            (list :focus
                  :window (window-said 'a)
                  :context nil
-                 :layer nil :locked nil))
+                 :layer nil :locked nil
+                 :since nil :lasted nil))
      (list "focus: layer"
            (snapshot-with base :keyboard (keyboard-literal :layer t))
            (list :focus
                  :window (window-said 'a)
                  :context (context-said "ctxa")
-                 :layer t :locked nil))
+                 :layer t :locked nil
+                 :since nil :lasted nil))
      (list "focus: locked"
            (snapshot-with base :keyboard (keyboard-literal :locked t))
            (list :focus
                  :window (window-said 'a)
                  :context (context-said "ctxa")
-                 :layer nil :locked t)))))
+                 :layer nil :locked t
+                 :since nil :lasted nil)))))
 
 ;;; Changes that send no event
 

@@ -19,7 +19,8 @@
          (focus `((:window ,window)
                   (:context ,context)
                   (:layer :boolean)
-                  (:locked :boolean))))
+                  (:locked :boolean)
+                  (:since :time))))
     `((:snapshot
        (:started :time)
        (:restored :boolean)
@@ -27,6 +28,7 @@
        (:contexts (:items ,@(rest context)))
        (:windows (:items ,@(rest window)))
        (:current ,context)
+       (:current-since :time)
        (:keymap (:item ,@keymap))
        (:focus (:item ,@focus))
        (:tiers (:items (:tier :symbol) (:shown :boolean))))
@@ -47,10 +49,10 @@
       (:window-zoomed (:window ,window) (:context ,context) (:zoom :symbol))
       (:layout-changed (:context ,context)
                        (:containers (:items ,@container)))
-      (:context-switched (:context ,context))
+      (:context-switched (:context ,context) (:since :time) (:lasted :integer))
       (:tier-changed (:tier :symbol) (:shown :boolean))
       (:keymap ,@keymap)
-      (:focus ,@focus)
+      (:focus ,@focus (:lasted :integer))
       (:stopping)))
   "The event vocabulary: each row is an event name and its fields, each a field
 name and a type. The encoder reads it, and the tests check every event against
@@ -190,16 +192,62 @@ SNAPSHOT has no facts for."
 order, or NIL."
   (find-if #'sequence-p (snapshot-contexts snapshot)))
 
+(defun next-linger (linger fact instant margin)
+  "The linger after LINGER, or after none, when FACT holds at INSTANT: LINGER
+itself while FACT is its own. Otherwise (:fact FACT :since SINCE :before BEFORE),
+BEFORE being (:fact F :since S :left INSTANT) from LINGER, or NIL after none.
+SINCE is INSTANT, unless FACT is the one before LINGER's and was left no more
+than MARGIN ago: a return within the margin continues that linger, and only one
+fact back is remembered. Facts compare with EQUAL; times are milliseconds."
+  (if (and linger (equal fact (getf linger :fact)))
+      linger
+      (let ((before (getf linger :before)))
+        (list :fact fact
+              :since (if (and before
+                              (equal fact (getf before :fact))
+                              (<= (- instant (getf before :left)) margin))
+                         (getf before :since)
+                         instant)
+              :before (and linger
+                           (list :fact (getf linger :fact)
+                                 :since (getf linger :since)
+                                 :left instant))))))
+
+(defun linger-lasted (linger)
+  "How long the fact before LINGER's lasted, in milliseconds, a gap it continued
+across included; NIL when none came before."
+  (let ((before (getf linger :before)))
+    (and before (- (getf before :left) (getf before :since)))))
+
+(defun stamp-lingers (old new instant margin)
+  "NEW with its lingers: those of OLD, a snapshot or NIL, moved on by
+NEXT-LINGER at INSTANT with MARGIN, the focus to NEW's keyboard and the context
+to the id of its current context."
+  (let ((lingers (and old (snapshot-lingers old)))
+        (current (current-context new)))
+    (flet ((moved (which fact)
+             (next-linger (getf lingers which) fact instant margin)))
+      (snapshot-with new
+                     :lingers (list :focus (moved :focus (snapshot-keyboard new))
+                                    :context (moved :context
+                                                    (and current
+                                                         (live-context-id current))))))))
+
+(defun snapshot-linger (snapshot which)
+  "SNAPSHOT's linger of WHICH, :FOCUS or :CONTEXT, or NIL."
+  (getf (snapshot-lingers snapshot) which))
+
 (defun focus-fact (snapshot)
   "The focus fields of SNAPSHOT from its keyboard: the window and context
-items, or NIL, and the layer and locked flags."
+items, or NIL, the layer and locked flags, and since when."
   (let ((keyboard (snapshot-keyboard snapshot)))
     (list :window (window-fact snapshot (getf keyboard :window))
           :context (context-fact snapshot
                                  (snapshot-context snapshot
                                                    (getf keyboard :context)))
           :layer (getf keyboard :layer)
-          :locked (getf keyboard :locked))))
+          :locked (getf keyboard :locked)
+          :since (getf (snapshot-linger snapshot :focus) :since))))
 
 (defun snapshot-event (snapshot)
   "The snapshot event describing SNAPSHOT."
@@ -214,6 +262,7 @@ items, or NIL, and the layer and locked flags."
           :windows (mapcar (lambda (entry) (window-fact snapshot (car entry)))
                            (snapshot-windows snapshot))
           :current (context-fact snapshot current)
+          :current-since (getf (snapshot-linger snapshot :context) :since)
           :keymap (snapshot-keymap snapshot)
           :focus (focus-fact snapshot)
           :tiers (tiers-fact snapshot))))
@@ -406,11 +455,14 @@ changed containers, in NEW's display order."
 (defun context-switched-events (old new)
   "The context_switched event when the current context differs."
   (let ((before (current-context old))
-        (after (current-context new)))
+        (after (current-context new))
+        (linger (snapshot-linger new :context)))
     (unless (equal (and before (live-context-id before))
                    (and after (live-context-id after)))
       (list (list :context-switched
-                  :context (context-fact new after))))))
+                  :context (context-fact new after)
+                  :since (getf linger :since)
+                  :lasted (linger-lasted linger))))))
 
 (defun tier-changed-events (old new)
   "The tier_changed events, for each tier shown in one snapshot and not the
@@ -428,7 +480,8 @@ other, in *TIER-NAMES* order."
 (defun focus-events (old new)
   "The focus event when the keyboards of OLD and NEW differ."
   (unless (equal (snapshot-keyboard old) (snapshot-keyboard new))
-    (list (cons :focus (focus-fact new)))))
+    (list `(:focus ,@(focus-fact new)
+                   :lasted ,(linger-lasted (snapshot-linger new :focus))))))
 
 (defun change-events (old new)
   "The events between the snapshots OLD and NEW, in order, each a list of its

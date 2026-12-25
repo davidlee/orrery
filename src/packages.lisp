@@ -330,7 +330,8 @@ caller-owned memory, shared memory, and statx."))
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
-   #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:keyboard-fact
+   #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:snapshot-lingers
+   #:snapshot-with #:keyboard-fact
    #:live-context #:make-live-context #:live-context-p
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name
@@ -357,6 +358,7 @@ caller-owned memory, shared memory, and statx."))
    #:same-saved-state-p
    ;; events
    #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+
+   #:next-linger #:linger-lasted #:stamp-lingers
    #:unknown-event #:wanted-event-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
@@ -495,7 +497,7 @@ mailbox and gate locks."))
    #:greet-window
    ;; the publish point: what a sequence hands its subscribers
    #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
-   #:state-snapshot #:state-run #:publish-state
+   #:state-snapshot #:state-run #:publish-state #:*linger-margin*
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context
@@ -772,7 +774,7 @@ mailbox and gate locks."))
    #:clamp-transfer #:trade-weight
    ;; the cell
    #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
-   #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown*
+   #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown* #:*linger-margin*
    #:*double-click-interval*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param

@@ -72,14 +72,30 @@ as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD true
 when the primary seat's keyboard was in it, or NIL when no pad is current;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
 :context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
-seat's active keymap (see KEYMAP-FACT); and RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL)."
+seat's active keymap (see KEYMAP-FACT); RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL);
+and LINGERS, NIL or (:focus LINGER :context LINGER), since when the keyboard and
+the current context hold (see NEXT-LINGER), which the publish point stamps and
+SNAPSHOT-EQUAL does not compare."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
   (pad nil :read-only t)
   (keyboard nil :read-only t)
   (keymap nil :read-only t)
-  (run nil :read-only t))
+  (run nil :read-only t)
+  (lingers nil :read-only t))
+
+(defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
+                                 (windows (snapshot-windows snapshot))
+                                 (focus (snapshot-focus snapshot))
+                                 (pad (snapshot-pad snapshot))
+                                 (keyboard (snapshot-keyboard snapshot))
+                                 (keymap (snapshot-keymap snapshot))
+                                 (run (snapshot-run snapshot))
+                                 (lingers (snapshot-lingers snapshot)))
+  "A new snapshot like SNAPSHOT with the given parts replaced."
+  (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
+                 :keyboard keyboard :keymap keymap :run run :lingers lingers))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
   "A context in a snapshot: its facts, the cell's TREE and its FLOATING list."

@@ -228,7 +228,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     style-float-offset style-float-margin style-float-shadow style-inner-border
     style-outer-border style-container-border style-embed-border style-nested-gap style-strip-centre
     style-strip-centre-fitting style-with style-title-badge style-layout-icons style-icon-size
-    style-pinned pinned-style *layout-icons* *activation-wait*
+    style-pinned pinned-style *layout-icons* *activation-wait* *linger-margin*
     *project-registry-file* *project-json-export-file* *project-toml-export-file*)
   "The facade's names from below the commands: every one is curated.")
 

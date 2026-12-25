@@ -441,13 +441,18 @@ publish point)."
      :keymap (state-keymap wm)
      :run (state-run wm))))
 
+(defvar *linger-margin* 15000
+  "Milliseconds within which a return to the focus, or to the current context,
+left just before continues its linger: the feed's since stays the earlier one
+\(see NEXT-LINGER).")
+
 (defun publish-state (wm)
   "Hand WM's state subscribers the old and the new snapshot, in the order they
 were added, when the state differs from the last one published; store the new
-one first. Does nothing while the restore is unsettled. Signals nothing: the
-whole publish, and each subscriber, runs in CALL-CONTAINED, since it runs in
-MANAGE's cleanup, where a condition would replace the one unwinding the
-sequence."
+one first, stamped with its lingers (STAMP-LINGERS). Does nothing while the
+restore is unsettled. Signals nothing: the whole publish, and each subscriber,
+runs in CALL-CONTAINED, since it runs in MANAGE's cleanup, where a condition
+would replace the one unwinding the sequence."
   (call-contained
    "publishing state"
    (lambda ()
@@ -455,7 +460,8 @@ sequence."
        (let ((old (wm-published-state wm))
              (new (state-snapshot wm)))
          (unless (and old (snapshot-equal old new))
-           (setf (wm-published-state wm) new)
+           (setf new (stamp-lingers old new (clock-instant) *linger-margin*)
+                 (wm-published-state wm) new)
            (dolist (subscriber (wm-state-subscribers wm))
              (call-contained "a state subscriber"
                              (lambda () (funcall subscriber old new))))))))))

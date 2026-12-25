@@ -458,17 +458,6 @@ of each kind, and focus in more than one context."
                             :maximize-requested-p maximize-requested-p
                             :pending-hold-p pending-hold-p)))
 
-(defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
-                                 (windows (snapshot-windows snapshot))
-                                 (focus (snapshot-focus snapshot))
-                                 (pad (snapshot-pad snapshot))
-                                 (keyboard (snapshot-keyboard snapshot))
-                                 (keymap (snapshot-keymap snapshot))
-                                 (run (snapshot-run snapshot)))
-  "A new snapshot like SNAPSHOT with the given parts replaced."
-  (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
-                 :keyboard keyboard :keymap keymap :run run))
-
 (defun with-first-context (snapshot &rest overrides)
   "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."
   (snapshot-with snapshot

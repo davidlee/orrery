@@ -64,10 +64,11 @@
                                 (window-said 'h) (window-said 'g) (window-said 'p)
                                 (window-said 'o))
                  :current (context-said "ctxa")
+                 :current-since nil
                  :keymap (keymap-literal)
                  :focus (list :window (window-said 'a)
                               :context (context-said "ctxa")
-                              :layer nil :locked nil)
+                              :layer nil :locked nil :since nil)
                  :tiers (list (list :tier :floats :shown t)
                               (list :tier :pinned :shown t)
                               (list :tier :pad :shown t))))
@@ -85,7 +86,8 @@
       (is (equal (list expected) actual)
           "a run not restored with no config load: expected ~S, got ~S"
           (list expected) actual))
-    (let* ((focus (list :window nil :context nil :layer nil :locked nil))
+    (let* ((focus (list :window nil :context nil :layer nil :locked nil
+                        :since nil))
            (expected (cons :snapshot
                            (literal-with (rest event) (list :focus focus))))
            (actual (change-events
@@ -381,12 +383,13 @@
             (list :window-closed :window (window-said 'o))
             (list :context-closed :context (context-said "ctxc"))
             (list :context-switched
-                  :context (context-said "ctxb" :name "chat" :position 2))
+                  :context (context-said "ctxb" :name "chat" :position 2)
+                  :since nil :lasted nil)
             (cons :keymap (keymap-literal :name 'other-mode))
             (list :focus
                   :window (window-said 'e)
                   :context (context-said "ctxb" :name "chat" :position 2)
-                  :layer nil :locked nil))))
+                  :layer nil :locked nil :since nil :lasted nil))))
     (is (equal expected-events events)
         "the events: expected ~S, got ~S" expected-events events)))
 
@@ -977,7 +980,9 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                               (field-json "containers"
                                           "[{\"id\":\"225\",\"rule\":\"share-h\"}]")))
             (cons "context-switched"
-                  (event-json "context_switched" (field-json "context" ctxb-json)))
+                  (event-json "context_switched" (field-json "context" ctxb-json)
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "tier-changed: floats"
                   (event-json "tier_changed" (field-json "tier" "\"floats\"")
                               (field-json "shown" "false")))
@@ -1010,37 +1015,49 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                                        "[\"ctxa\"]" "{}"))
                               (field-json "context" ctxa-json)
                               (field-json "layer" "false")
-                              (field-json "locked" "false")))
+                              (field-json "locked" "false")
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "focus: no window"
                   (event-json "focus"
                               (field-json "window" "null")
                               (field-json "context" ctxa-json)
                               (field-json "layer" "false")
-                              (field-json "locked" "false")))
+                              (field-json "locked" "false")
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "focus: context"
                   (event-json "focus"
                               (field-json "window" a-json)
                               (field-json "context" ctxb-json)
                               (field-json "layer" "false")
-                              (field-json "locked" "false")))
+                              (field-json "locked" "false")
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "focus: no context"
                   (event-json "focus"
                               (field-json "window" a-json)
                               (field-json "context" "null")
                               (field-json "layer" "false")
-                              (field-json "locked" "false")))
+                              (field-json "locked" "false")
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "focus: layer"
                   (event-json "focus"
                               (field-json "window" a-json)
                               (field-json "context" ctxa-json)
                               (field-json "layer" "true")
-                              (field-json "locked" "false")))
+                              (field-json "locked" "false")
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "focus: locked"
                   (event-json "focus"
                               (field-json "window" a-json)
                               (field-json "context" ctxa-json)
                               (field-json "layer" "false")
-                              (field-json "locked" "true")))
+                              (field-json "locked" "true")
+                              (field-json "since" "null")
+                              (field-json "lasted" "null")))
             (cons "stopping" (event-json "stopping")))))
     (is (= (length cases) (length expected))
         "~D cases but ~D expected lines" (length cases) (length expected))
@@ -1098,6 +1115,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (window-json "wb" "null" "null" "\"b\"" "0" "0"
                                       "[\"ctxa\"]" "{}")))
             (field-json "current" ctxa-json)
+            (field-json "current_since" "null")
             (field-json "keymap"
                         (json-object-of
                          (field-json "name" "\"test-mode\"")
@@ -1109,7 +1127,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "window" a-json)
                          (field-json "context" ctxa-json)
                          (field-json "layer" "false")
-                         (field-json "locked" "false")))
+                         (field-json "locked" "false")
+                         (field-json "since" "null")))
             (field-json "tiers" (tiers-json t t t)))))
     (is (string= expected line)
         "the cut-down snapshot: expected ~S, got ~S" expected line))
@@ -1127,13 +1146,15 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
             (field-json "current" "null")
+            (field-json "current_since" "null")
             (field-json "keymap" "null")
             (field-json "focus"
                         (json-object-of
                          (field-json "window" "null")
                          (field-json "context" "null")
                          (field-json "layer" "false")
-                         (field-json "locked" "false")))
+                         (field-json "locked" "false")
+                         (field-json "since" "null")))
             (field-json "tiers" (tiers-json nil nil nil)))))
     (is (string= expected line)
         "the snapshot of nothing: expected ~S, got ~S" expected line)))
@@ -1290,13 +1311,15 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
             (field-json "current" "null")
+            (field-json "current_since" "null")
             (field-json "keymap" "null")
             (field-json "focus"
                         (json-object-of
                          (field-json "window" "null")
                          (field-json "context" "null")
                          (field-json "layer" "false")
-                         (field-json "locked" "false")))
+                         (field-json "locked" "false")
+                         (field-json "since" "null")))
             (field-json "tiers" (tiers-json nil nil nil)))))
     (is (string= expected line)
         "expected ~S, got ~S" expected line)))
@@ -1474,3 +1497,94 @@ restart file leaves out (SL-052)."
                                    (getf (getf (rest event) :window)
                                          :attributes)))
                            (change-events old new))))))))
+
+;;; Linger: how long a focus and a current context have lasted (IMP-245)
+
+(defun lingers-through (margin &rest steps)
+  "The linger after each of STEPS, (FACT INSTANT) ..., in turn from none, with
+MARGIN: the last one."
+  (let ((linger nil))
+    (loop for (fact instant) in steps
+          do (setf linger (next-linger linger fact instant margin)))
+    linger))
+
+(test a-linger-is-carried-while-its-fact-holds
+  "The first fact begins a linger, and the same fact later is that linger."
+  (let ((linger (lingers-through 15 '(a 100))))
+    (is (eql 100 (getf linger :since)))
+    (is (null (linger-lasted linger)) "nothing came before the first")
+    (is (eq linger (next-linger linger 'a 900 15)))))
+
+(test another-fact-begins-a-linger-and-says-how-long-the-last-was
+  (let ((linger (lingers-through 15 '(a 100) '(b 250))))
+    (is (eql 250 (getf linger :since)))
+    (is (eql 150 (linger-lasted linger)))))
+
+(test a-return-within-the-margin-continues-the-linger
+  "Back within the margin, the linger is the one left; the gap counts in it."
+  (let ((back (lingers-through 15 '(a 100) '(b 250) '(a 265))))
+    (is (eql 100 (getf back :since)) "a return at the margin continues")
+    (is (eql 15 (linger-lasted back)) "the interruption lasted its own time")
+    (is (eql 800 (linger-lasted (next-linger back 'b 900 15)))
+        "the continued linger counts from its first beginning")))
+
+(test a-return-after-the-margin-begins-again
+  (is (eql 266 (getf (lingers-through 15 '(a 100) '(b 250) '(a 266)) :since))))
+
+(test only-the-fact-before-is-remembered
+  "A return by way of two other facts begins again, though within the margin."
+  (is (eql 103 (getf (lingers-through 15 '(a 100) '(b 101) '(c 102) '(a 103))
+                     :since))))
+
+(test facts-compare-with-equal
+  (let ((linger (lingers-through 15 (list (list :window 'a :locked nil) 100))))
+    (is (eq linger (next-linger linger (list :window 'a :locked nil) 200 15)))))
+
+(defun lingering-pair (changed instant)
+  "The base snapshot with lingers from instant 1000, and CHANGED with those
+moved on at INSTANT, margin 15."
+  (let ((old (stamp-lingers nil (event-snapshot) 1000 15)))
+    (values old (stamp-lingers old changed instant 15))))
+
+(test the-snapshot-says-since-when
+  (let* ((old (lingering-pair (event-snapshot) 4000))
+         (event (first (change-events nil old))))
+    (is (eql 1000 (getf (event-fact event :focus) :since)))
+    (is (eql 1000 (event-fact event :current-since)))))
+
+(test equal-states-keep-their-lingers
+  (multiple-value-bind (old new) (lingering-pair (event-snapshot) 4000)
+    (is (equal (snapshot-lingers old) (snapshot-lingers new)))
+    (is (null (change-events old new)))))
+
+(test a-focus-event-says-since-and-how-long-the-last-focus-lasted
+  (multiple-value-bind (old new)
+      (lingering-pair (snapshot-with (event-snapshot)
+                                     :keyboard (keyboard-literal :window 'b))
+                      4000)
+    (let ((event (first (change-events old new))))
+      (is (eq :focus (first event)))
+      (is (eql 4000 (event-fact event :since)))
+      (is (eql 3000 (event-fact event :lasted))))))
+
+(test a-context-switch-says-since-and-how-long-the-last-context-lasted
+  (multiple-value-bind (old new)
+      (lingering-pair (second (assoc "context-switched"
+                                     (event-changes (event-snapshot))
+                                     :test #'string=))
+                      4000)
+    (let ((event (assoc :context-switched (change-events old new))))
+      (is (eql 4000 (event-fact event :since)))
+      (is (eql 3000 (event-fact event :lasted))))))
+
+(test the-publish-point-stamps-the-lingers
+  "A published snapshot says since when its focus and current context hold."
+  (with-held-window (wm window now) ()
+    (declare (ignorable window))
+    (multiple-value-bind (recorder calls) (publish-recorder)
+      (with-manage-config
+        (add-state-subscriber wm recorder)
+        (orrery.wm::publish-state wm))
+      (let ((new (second (first (last (funcall calls))))))
+        (is (integerp (getf (getf (snapshot-lingers new) :focus) :since)))
+        (is (integerp (getf (getf (snapshot-lingers new) :context) :since)))))))
