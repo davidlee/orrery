@@ -198,6 +198,7 @@
                              (:file "answers")
                              (:file "command-table")
                              (:file "queries")
+                             (:file "classifiers")
                              (:file "attributes")
                              (:file "claims")
                              (:file "launcher")

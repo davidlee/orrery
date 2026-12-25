@@ -814,7 +814,7 @@ ATTRIBUTES."
                     &optional (minimised "[]") (fullscreen "[]") (maximised "[]"))
   "The JSON text of a window whose literal parts are APP-ID, TITLE, IDENTIFIER,
 WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
-  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"pid\":null,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"attributes\":~A}"
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"pid\":null,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"attributes\":~A,\"classifications\":{},\"classification_sources\":{}}"
           id app-id title identifier width height contexts minimised fullscreen
           maximised attributes))
 
@@ -1170,10 +1170,30 @@ a window with no title or app id; a snapshot of nothing is exact too."
                (field-of (array-list (gethash "windows" decoded))
                          "wa" "title")))))
 
+(defun event-window-fields ()
+  "The fields of an event's window, as *EVENT-TABLE* gives them."
+  (let ((row (assoc :window-opened *event-table*)))
+    (rest (second (assoc :window (rest row))))))
+
+(defun is-the-querys-window (window query-windows)
+  "Each field of an event's window in WINDOW, decoded, is that of its item among
+QUERY-WINDOWS, the windows query's."
+  (let* ((id (item-field window "id"))
+         (item (find id query-windows
+                     :key (lambda (item) (item-field item "id"))
+                     :test #'string=)))
+    (is (not (null item)) "no windows query item for ~S" id)
+    (when item
+      (dolist (field (event-window-fields))
+        (let ((name (snake-case (first field))))
+          (is (string= (encode-reply (item-field window name))
+                       (encode-reply (item-field item name)))
+              "window ~S field ~S differs: ~S vs ~S"
+              id name (item-field window name) (item-field item name)))))))
+
 (test the-window-fields-are-the-windows-querys
   "WINDOW's fields are the windows query's, less focused, and values agree."
-  (let* ((row (assoc :window-opened *event-table*))
-         (window-fields (rest (second (assoc :window (rest row)))))
+  (let* ((window-fields (event-window-fields))
          (query-fields (remove "focused"
                                (entry-fields (shipped-entry "windows"))
                                :key (lambda (field) (snake-case (first field)))
@@ -1202,28 +1222,88 @@ a window with no title or app id; a snapshot of nothing is exact too."
               (orrery.wm::window-attributes window) '(("role" . "notes"))
               (orrery.wm::window-width window) 800
               (orrery.wm::window-height window) 600))
+      (with-no-classifiers
+        (define-toy-state)
+        (write-k (window-by-id wm "b") "blocked")
+        (orrery.wm::derive-classifications wm))
       (let* ((line (snapshot-line (state-snapshot wm)))
              (decoded (decoded-line line)))
         (let ((snapshot-windows (array-list (gethash "windows" decoded)))
-              (query-windows (served-items wm "windows"))
-              (fields (mapcar (lambda (field) (snake-case (first field)))
-                              window-fields)))
+              (query-windows (served-items wm "windows")))
           (is (= (length snapshot-windows) (length query-windows))
               "snapshot has ~D windows, the query ~D"
               (length snapshot-windows) (length query-windows))
           (dolist (window snapshot-windows)
-            (let* ((id (item-field window "id"))
-                   (item (find id query-windows
-                               :key (lambda (item) (item-field item "id"))
-                               :test #'string=)))
-              (is (not (null item)) "no windows query item for ~S" id)
-              (when item
-                (dolist (field fields)
-                  (is (string= (encode-reply (item-field window field))
-                               (encode-reply (item-field item field)))
-                      "window ~S field ~S differs: ~S vs ~S"
-                      id field (item-field window field)
-                      (item-field item field)))))))))))
+            (is-the-querys-window window query-windows)))))))
+
+;;; Classifications in the feed (SL-056)
+
+(test window-opened-carries-a-classified-windows-maps
+  (with-classifying-manage
+    (define-toy-state)
+    (let* ((a (identified-window "a" :identifier "river-a"))
+           (wm (classifying-wm (list a) a)))
+      (write-k a "blocked")
+      (manage-sent wm)
+      ;; a window river has not identified is in no snapshot
+      (setf (window-identifier a) nil)
+      (let ((before (state-snapshot wm)))
+        (setf (window-identifier a) "river-a")
+        (let ((opened (find :window-opened (change-events before (state-snapshot wm))
+                            :key #'first)))
+          (is (not (null opened)))
+          (let ((window (gethash "window" (decoded-line
+                                           (event-line opened 1796629000000
+                                                       (constantly 0))))))
+            (is (equal '(("toy-state" . "blocked"))
+                       (object-alist (item-field window "classifications"))))
+            (is (equal '(("toy-state" . "k"))
+                       (object-alist (item-field window "classification_sources"))))
+            (is-the-querys-window window (served-items wm "windows"))))))))
+
+(test a-classification-change-alone-is-a-window-changed
+  (let ((base (event-snapshot)))
+    (dolist (field '(:classifications :classification-sources))
+      (let ((changed (with-event-window base 'a field '(("toy-state" . "x")))))
+        (is (not (snapshot-equal base changed)) "~S alone is equal" field)
+        (is (equal '((:window-changed "wa"))
+                   (mapcar (lambda (event)
+                             (list (first event)
+                                   (getf (getf (rest event) :window) :id)))
+                           (change-events base changed)))
+            "~S alone" field)))))
+
+(test a-classification-change-saves-nothing
+  (let* ((base (event-snapshot))
+         (changed (with-event-window
+                   base 'a :classifications '(("toy-state" . "x"))
+                           :classification-sources '(("toy-state" . "k")))))
+    (flet ((saved (snapshot)
+             (with-output-to-string (stream)
+               (encode-restart-state snapshot '(1) stream))))
+      (is-true (same-saved-state-p base changed))
+      (is (string= (saved base) (saved changed))))))
+
+(test an-attribute-write-is-one-window-changed-with-its-classification
+  (with-classifying-manage
+    (define-toy-state)
+    (multiple-value-bind (recorder calls) (publish-recorder)
+      (let* ((a (identified-window "a" :identifier "river-a"))
+             (wm (classifying-wm (list a) a)))
+        (add-state-subscriber wm recorder)
+        (manage-sent wm)
+        (let ((published (call-count calls)))
+          (manage-after-posting wm (lambda () (write-k a "blocked")))
+          (is (= (1+ published) (call-count calls))))
+        (destructuring-bind (old new) (first (last (funcall calls)))
+          (let ((events (change-events old new)))
+            (is (equal '(:window-changed) (mapcar #'first events)))
+            (let ((window (getf (rest (first events)) :window)))
+              (is (equal '(("k" . "blocked")) (getf window :attributes)))
+              (is (equal '(("toy-state" . "blocked"))
+                         (getf window :classifications)))
+              (is (equal '(("toy-state" . "k"))
+                         (getf window :classification-sources))))))))))
 
 (test a-position-is-the-contexts-querys
   "A gap in the ordinals does not change a context's sequence position."

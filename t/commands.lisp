@@ -5341,3 +5341,129 @@ DESIGNATOR with PATCH: what it returned and the text of each refusal it warned."
   (let ((wm (wm-on-another-thread (tagged-wm))))
     (let ((text (error-text #'windows-with-attribute "project" "acme" :wm wm)))
       (is (and text (search "call-in-wm" text)) "~S" text))))
+
+;;; Classifications in the queries (SL-056)
+
+(defun object-alist (object)
+  "OBJECT, a decoded JSON object, as an alist sorted by name."
+  (sort (alexandria:hash-table-alist object) #'string< :key #'car))
+
+(defun classification-maps (item)
+  "The classifications and sources of ITEM, a decoded window item, as alists."
+  (list (object-alist (item-field item "classifications"))
+        (object-alist (item-field item "classification_sources"))))
+
+(test a-window-item-serves-its-classifications-and-sources
+  (with-classifying-manage
+    (define-toy-state)
+    (defclassifier toy-plain (window)
+      "A value with no source."
+      (and (window-attribute window "k") "yes"))
+    (let* ((a (query-window "a"))
+           (b (query-window "b"))
+           (o (query-window "o"))
+           (wm (classifying-wm (list a b o) a b)))
+      (write-k a "blocked")
+      (write-k o "busy")
+      (manage-sent wm)
+      (flet ((maps (query id)
+               (classification-maps
+                (find id (served-items wm query)
+                      :key (lambda (item) (item-field item "id"))
+                      :test #'string=))))
+        (is (equal '((("toy-plain" . "yes") ("toy-state" . "blocked"))
+                     (("toy-state" . "k")))
+                   (maps "windows" "a")))
+        (is (equal '(() ()) (maps "windows" "b")))
+        (is (equal '((("toy-plain" . "yes") ("toy-state" . "busy"))
+                     (("toy-state" . "k")))
+                   (maps "orphans" "o")))))))
+
+(test more-classifications-than-a-record-may-hold-are-served
+  (with-classifying-manage
+    (loop for i below 33
+          do (eval `(defclassifier ,(intern (format nil "TOY-~D" i)) (window)
+                      "One of many."
+                      (declare (ignore window))
+                      (values "on" "source"))))
+    (let* ((a (query-window "a"))
+           (wm (classifying-wm (list a) a)))
+      (manage-sent wm)
+      (dolist (map (classification-maps (first (served-items wm "windows"))))
+        (is (= 33 (length map)))))))
+
+(defun k-classified-wm ()
+  "A WM, inside WITH-CLASSIFYING-MANAGE, whose one window's \"k\" is \"old\" and
+classified as such, and that window."
+  (define-toy-state)
+  (let* ((a (query-window "a"))
+         (wm (classifying-wm (list a) a)))
+    (write-k a "old")
+    (manage-sent wm)
+    (values wm a)))
+
+(defun is-served-k (item attribute classification)
+  "ITEM, a window item, shows ATTRIBUTE under \"k\" and CLASSIFICATION of it."
+  (is (equal `(("k" . ,attribute)) (object-alist (item-field item "attributes"))))
+  (is (equal `((("toy-state" . ,classification)) (("toy-state" . "k")))
+             (classification-maps item))))
+
+(test a-query-in-the-writes-drain-reads-the-previous-derivation
+  (with-classifying-manage
+    (multiple-value-bind (wm a) (k-classified-wm)
+      (let (item)
+        (manage-after-posting
+         wm
+         (lambda () (write-k a "new"))
+         (lambda () (setf item (first (served-items wm "windows")))))
+        (is-served-k item "new" "old")))))
+
+(test a-query-in-the-next-sequence-reads-the-new-one
+  (with-classifying-manage
+    (multiple-value-bind (wm a) (k-classified-wm)
+      (let (item)
+        (manage-after-posting wm (lambda () (write-k a "new")))
+        (manage-after-posting
+         wm (lambda () (setf item (first (served-items wm "windows")))))
+        (is-served-k item "new" "new")))))
+
+(test classifiers-lists-each-entry-with-its-health
+  (with-no-classifiers
+    (defclassifier toy-zeta (window)
+      "Zeta of a window.
+More about zeta."
+      (declare (ignore window))
+      nil)
+    (defclassifier toy-alpha (window)
+      "Alpha of a window."
+      (declare (ignore window))
+      (surrogate-string))
+    ;; zeta takes 5 ms, and alpha fails, so its pass is never ended
+    (reports-made-by
+     (lambda ()
+       (classify-windows '(:a) :budget 1 :clock (scripted-clock 5 0))))
+    (classify-windows '(:a) :budget 1 :clock (scripted-clock 3))
+    (let ((wm (make-test-wm)))
+      (finishes (sb-ext:string-to-octets (served-text wm "classifiers")
+                                         :external-format :utf-8))
+      (destructuring-bind (zeta alpha) (served-items wm "classifiers")
+        (flet ((fields (item)
+                 (loop for key in '("name" "summary" "doc" "enabled" "worst_ms"
+                                    "overruns")
+                       collect (item-field item key))))
+          (is (equal (list "toy-zeta" "Zeta of a window."
+                           (format nil "Zeta of a window.~%More about zeta.")
+                           t 5d0 2)
+                     (fields zeta)))
+          (is (eq 'null (item-field zeta "failure")))
+          (is (equal (list "toy-alpha" "Alpha of a window." "Alpha of a window."
+                           nil 0d0 0)
+                     (fields alpha)))
+          (is (search "is not NIL or an attribute string"
+                      (item-field alpha "failure")))))
+      (is (equal (loop for (name enabled summary)
+                         in '(("toy-zeta" "true" "Zeta of a window.")
+                              ("toy-alpha" "false" "Alpha of a window."))
+                       collect (format nil "~A~C~A~C~A"
+                                       name #\Tab enabled #\Tab summary))
+                 (served-items wm "classifiers" :lines-p t))))))

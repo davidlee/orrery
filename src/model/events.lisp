@@ -13,7 +13,9 @@
                          (:width :integer) (:height :integer)
                          (:contexts :ids) (:minimised :ids)
                          (:fullscreen :ids) (:maximised :ids)
-                         (:attributes :attributes)))
+                         (:attributes :attributes)
+                         (:classifications :attributes)
+                         (:classification-sources :attributes)))
          (keymap '((:name :symbol) (:exit :symbol) (:cancel :strings) (:doc :string)))
          (container '((:id :id) (:rule :symbol)))
          (focus `((:window ,window)
@@ -169,8 +171,8 @@ context, answers a list with WINDOW in it, in display order."
 (defun window-fact (snapshot window)
   "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, identifier, pid and
 reported size, its contexts' ids and those of the contexts where it is
-minimised, both in display order, and attributes; NIL for a NIL window or one
-SNAPSHOT has no facts for."
+minimised, both in display order, attributes, classifications and their
+sources; NIL for a NIL window or one SNAPSHOT has no facts for."
   (let ((facts (and window (snapshot-window-facts snapshot window))))
     (when facts
       (list :id (window-facts-id facts)
@@ -185,7 +187,10 @@ SNAPSHOT has no facts for."
                                          #'context-suppressed-windows)
             :fullscreen (zoom-context-ids snapshot window :fullscreen)
             :maximised (zoom-context-ids snapshot window :maximised)
-            :attributes (window-facts-attributes facts)))))
+            :attributes (window-facts-attributes facts)
+            :classifications (live-window-facts-classifications facts)
+            :classification-sources
+            (live-window-facts-classification-sources facts)))))
 
 (defun current-context (snapshot)
   "The current context of SNAPSHOT: its first :sequence context in snapshot
@@ -502,9 +507,12 @@ name and a plist of facts; with NIL OLD, one snapshot event."
        (window-events :window-title new
                       (windows-differing old new #'live-window-facts-title))
        (window-events :window-changed new
-                      (windows-differing old new
-                                         #'live-window-facts-app-id
-                                         #'window-facts-attributes))
+                      (windows-differing
+                       old new
+                       #'live-window-facts-app-id
+                       #'window-facts-attributes
+                       #'live-window-facts-classifications
+                       #'live-window-facts-classification-sources))
        (window-attachment-events old new)
        (window-suppression-events old new)
        (window-zoom-events old new)

@@ -19,18 +19,25 @@ that fails, is silent: a report must not be the fault it reports."
 (defparameter *frame-limit* 40
   "The most frames a failure's backtrace names.")
 
+(defun surrogate-p (character)
+  "True when CHARACTER is a surrogate code point: SBCL can hold one, and no
+encoder accepts it."
+  (<= #xD800 (char-code character) #xDFFF))
+
 (defun bounded-line (control &rest arguments)
   "CONTROL formatted with ARGUMENTS as one bounded line: printing bounded in length,
 depth and cycles, never readably, cut to *REPORT-LENGTH-LIMIT* characters, line
-breaks as spaces."
+breaks as spaces and a surrogate as U+FFFD."
   (let ((text (let ((*print-length* 20)
                     (*print-level* 4)
                     (*print-circle* t)
                     (*print-readably* nil)
                     (*print-pretty* nil))
                 (apply #'format nil control arguments))))
-    (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return)))
-                   (subseq text 0 (min (length text) *report-length-limit*)))))
+    (substitute-if
+     (code-char #xFFFD) #'surrogate-p
+     (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return)))
+                    (subseq text 0 (min (length text) *report-length-limit*))))))
 
 (defun condition-report (condition)
   "CONDITION as one bounded line of text, for the error log and stderr. A

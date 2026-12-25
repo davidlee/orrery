@@ -94,7 +94,9 @@ contexts: a sequence one, a pinned one and a pad."
            :minimised (when (eq window 'p) contexts)
            :fullscreen '()
            :maximised '()
-           :attributes (when (eq window 'a) '(("role" . "scratch"))))
+           :attributes (when (eq window 'a) '(("role" . "scratch")))
+           :classifications nil
+           :classification-sources nil)
      overrides)))
 
 ;;; Changing, adding and removing parts of a snapshot

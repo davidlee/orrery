@@ -109,14 +109,17 @@ the last two and SNAPSHOT-EQUAL compares neither."
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
   "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
 sent, strings or NIL when river sent none, its client's PID or NIL, the size
-the client last reported, 0 until it reports one, and PENDING-HOLD-P, true while
-it waits to be claimed."
+the client last reported, 0 until it reports one, PENDING-HOLD-P, true while
+it waits to be claimed, and the CLASSIFICATIONS and CLASSIFICATION-SOURCES
+records of the latest derivation."
   (title nil :read-only t)
   (app-id nil :read-only t)
   (pid nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
-  (pending-hold-p nil :read-only t))
+  (pending-hold-p nil :read-only t)
+  (classifications nil :read-only t)
+  (classification-sources nil :read-only t))
 
 (defun keyboard-fact (window context-id windows &key locked-p layer-focus)
   "The keyboard fact for WINDOW, focused in CONTEXT-ID, among WINDOWS, the
@@ -1225,7 +1228,8 @@ shown and holding the keyboard alike. Strings compare case-sensitively."
 (defun window-entry-live-equal-p (one other)
   "True when window entries ONE and OTHER, (window . live-window-facts), are
 WINDOW-ENTRY-EQUAL-P and agree on the live facts: title and app id, strings
-compared case-sensitively, and whether the window is pending a hold."
+compared case-sensitively, whether the window is pending a hold, and its
+classifications and their sources."
   (let ((left (cdr one))
         (right (cdr other)))
     (and (window-entry-equal-p one other)
@@ -1233,7 +1237,11 @@ compared case-sensitively, and whether the window is pending a hold."
          (equal (live-window-facts-app-id left)
                 (live-window-facts-app-id right))
          (eql (live-window-facts-pending-hold-p left)
-              (live-window-facts-pending-hold-p right)))))
+              (live-window-facts-pending-hold-p right))
+         (equal (live-window-facts-classifications left)
+                (live-window-facts-classifications right))
+         (equal (live-window-facts-classification-sources left)
+                (live-window-facts-classification-sources right)))))
 
 (defun snapshot-equal (left right)
   "True when snapshots LEFT and RIGHT are the same saved state and hold the

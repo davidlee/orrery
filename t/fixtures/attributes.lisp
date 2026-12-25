@@ -118,3 +118,7 @@ both (see WITH-SAVED-VALUES)."
      (setf *command-table* (attribute-table))
      (setf *attribute-store* '())
      ,@body))
+
+(defun surrogate-string ()
+  "A fresh one-character string holding a surrogate code point."
+  (string (code-char #xD800)))

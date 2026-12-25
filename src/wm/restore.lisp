@@ -332,8 +332,9 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
 (defun state-windows (wm)
   "The windows snapshot WM holds now, as ((window . live-window-facts) ...): the
 saved facts of each window river has identified and not closed, with its title,
-app id, the size the client last reported and whether it is pending a hold, a
-window still marked new being listed only when a cell holds it."
+app id, the size the client last reported, whether it is pending a hold, and its
+classifications and their sources, a window still marked new being listed only
+when a cell holds it."
   (loop for window in (wm-windows wm)
         when (and (not (window-closed-p window))
                   (window-identifier window)
@@ -342,22 +343,26 @@ window still marked new being listed only when a cell holds it."
                       ;; for the lookup
                       (window-contexts wm window)))
           collect (multiple-value-bind (width height) (window-size window)
-                    (cons window
-                          (make-live-window-facts
-                           :identifier (window-identifier window)
-                           :id (window-id window)
-                           :box (window-remembered-box window)
-                           :attributes (window-attributes window)
-                           :fullscreen-requested-p
-                           (window-fullscreen-requested-p window)
-                           :maximize-requested-p
-                           (window-maximize-requested-p window)
-                           :title (window-title window)
-                           :app-id (window-app-id window)
-                           :pid (window-pid window)
-                           :width width
-                           :height height
-                           :pending-hold-p (pending-hold-p wm window))))))
+                    (multiple-value-bind (classifications sources)
+                        (window-classifications wm window)
+                      (cons window
+                            (make-live-window-facts
+                             :identifier (window-identifier window)
+                             :id (window-id window)
+                             :box (window-remembered-box window)
+                             :attributes (window-attributes window)
+                             :fullscreen-requested-p
+                             (window-fullscreen-requested-p window)
+                             :maximize-requested-p
+                             (window-maximize-requested-p window)
+                             :title (window-title window)
+                             :app-id (window-app-id window)
+                             :pid (window-pid window)
+                             :width width
+                             :height height
+                             :pending-hold-p (pending-hold-p wm window)
+                             :classifications classifications
+                             :classification-sources sources))))))
 
 (defun state-keyboard (wm windows)
   "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for

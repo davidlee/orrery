@@ -1,5 +1,5 @@
 ;;;; Queries over the WM's state for the socket: the contexts, the tiers, a
-;;;; keymap, the windows and the tree.
+;;;; keymap, the windows, the classifiers and the tree.
 ;;;; Each is a thin gather over readers the WM already has; none writes. See
 ;;;; SL-011 design § Queries.
 
@@ -131,30 +131,35 @@ sequence, then the overlays."
   "WINDOW as a plist for a window query: its id, app id and raw title, its
 identifier, its client's pid and reported size (width and height), whether the current seat
 focuses it, the ids of the contexts holding it and of those where it is
-minimised, fullscreen or maximised (HELD-ZOOM), all in display order, and its
-attributes."
+minimised, fullscreen or maximised (HELD-ZOOM), all in display order, its
+attributes, and its classifications and their sources as the latest derivation
+left them."
   (flet ((zoomed (zoom)
            (context-ids-where
             (lambda (cell)
               (eq zoom (held-zoom (cell-tree cell) (cell-floating cell) window
                                   #'window-zoom-requested-p))))))
     (multiple-value-bind (width height) (window-size window)
-      (list :id (window-id window)
-            :app-id (window-app-id window)
-            :title (window-title window)
-            :identifier (window-identifier window)
-            :pid (window-pid window)
-            :width width
-            :height height
-            :focused (eq window (focused-window))
-            :contexts (context-ids-where
-                       (lambda (cell) (cell-holds-window-p cell window)))
-            :minimised (context-ids-where
-                        (lambda (cell)
-                          (member window (cell-suppressed-windows cell) :test #'eq)))
-            :fullscreen (zoomed :fullscreen)
-            :maximised (zoomed :maximized)
-            :attributes (window-attributes window)))))
+      (multiple-value-bind (classifications sources)
+          (window-classifications *wm* window)
+        (list :id (window-id window)
+              :app-id (window-app-id window)
+              :title (window-title window)
+              :identifier (window-identifier window)
+              :pid (window-pid window)
+              :width width
+              :height height
+              :focused (eq window (focused-window))
+              :contexts (context-ids-where
+                         (lambda (cell) (cell-holds-window-p cell window)))
+              :minimised (context-ids-where
+                          (lambda (cell)
+                            (member window (cell-suppressed-windows cell) :test #'eq)))
+              :fullscreen (zoomed :fullscreen)
+              :maximised (zoomed :maximized)
+              :attributes (window-attributes window)
+              :classifications classifications
+              :classification-sources sources)))))
 
 (defmacro define-window-query (name doc windows)
   "Define NAME as a query, documented by DOC, serving a WINDOW-ITEM for each
@@ -164,7 +169,8 @@ window of the list the form WINDOWS returns."
      (:fields (id :id) (app-id :string) (title :string) (identifier :string)
               (pid :integer) (width :integer) (height :integer) (focused :boolean)
               (contexts :ids) (minimised :ids) (fullscreen :ids) (maximised :ids)
-              (attributes :attributes))
+              (attributes :attributes) (classifications :attributes)
+              (classification-sources :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
      (mapcar #'window-item ,windows)))
 
@@ -176,8 +182,14 @@ height (0 until the client reports one), whether the current seat focuses it,
 the ids of the contexts holding it (empty for an orphan), the ids of those where
 it is minimised, itself or by a container around it, the ids of those where it
 shows fullscreen and of those where it shows maximised (its marks there over its
-client's requests), and its attributes: a JSON
-object of key to a string or an array of strings, {} when the window has none."
+client's requests), its attributes: a JSON
+object of key to a string or an array of strings, {} when the window has none,
+and its classifications and their sources: two JSON objects of classifier name to
+a string, {} when the window has none; a classification with no source is absent
+from the second. Both are as the last manage sequence derived them. A query sent
+after an attribute write's reply sees the write, unless the write's sequence
+ended early; one queued behind the write in the same drain is one manage sequence
+behind."
   (attachable-windows *wm*))
 
 (define-window-query orphans
@@ -185,6 +197,30 @@ object of key to a string or an array of strings, {} when the window has none."
 serves it: PRD-001's \"show orphaned windows\", whose picker line ATTACH-WINDOW
 takes to bring one back (IMP-057)."
   (orrery.wm:orphans *wm*))
+
+;;; The classifiers: the registry of what derives a window's classifications.
+
+(defun classifier-item (classifier)
+  "CLASSIFIER as a plist for the CLASSIFIERS query."
+  (let ((doc (classifier-documentation classifier)))
+    (list :name (classifier-name classifier)
+          :summary (documentation-summary doc)
+          :doc doc
+          :enabled (classifier-enabled-p classifier)
+          :failure (classifier-failure classifier)
+          :worst-ms (classifier-worst-time classifier)
+          :overruns (classifier-overruns classifier))))
+
+(defquery classifiers ()
+  "Every classifier, in the order first defined, with its name, its
+documentation and the documentation's first line as its summary, and its health:
+whether it is enabled, the report of the failure that disabled it (null while
+enabled), its longest pass in milliseconds and how many passes ran over the
+budget."
+  (:fields (name :string) (summary :string) (doc :string) (enabled :boolean)
+           (failure :string) (worst-ms :number) (overruns :integer))
+  (:line name enabled summary)
+  (mapcar #'classifier-item (registered-classifiers)))
 
 ;;; The tree (SPEC-001): the context's own line, then an item a line, depth
 ;;; first. A container's line names its rule and params, a window's its app id,

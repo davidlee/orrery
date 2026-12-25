@@ -343,7 +343,8 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-tree #:live-context-floating
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
-   #:live-window-facts-pending-hold-p #:saved-windows
+   #:live-window-facts-pending-hold-p #:live-window-facts-classifications
+   #:live-window-facts-classification-sources #:saved-windows
    #:saved-state #:make-saved-state #:saved-state-p
    #:saved-state-contexts #:saved-state-windows #:saved-state-focus
    #:saved-state-pad
@@ -698,6 +699,8 @@ mailbox and gate locks."))
    #:set-window-attributes #:set-context-attributes
    ;; the context queries
    #:contexts #:context-attributes
+   ;; the classifier query
+   #:classifiers
    ;; the project registry
    #:reload-project-registry #:project-registry-status
    ;; contexts and projects

@@ -17,8 +17,8 @@ shipped queries and context commands take."
           :key #'shipped-type
           :initial-value (table-add-entry (make-table) (shipped-entry wire-name))))
 
-(defun served-reply (wm wire-name &key lines-p (arguments '()))
-  "The decoded reply of the shipped query WIRE-NAME, served from a table holding
+(defun served-text (wm wire-name &key lines-p (arguments '()))
+  "The reply text of the shipped query WIRE-NAME, served from a table holding
 it and the context and keymap parameter types, over WM with *WM* bound as on the WM thread.
 ARGUMENTS is the call's parsed arguments, as MAKE-CALL :arguments takes them:
 a list of designators."
@@ -26,7 +26,11 @@ a list of designators."
          (call (make-call :entry (find-entry table wire-name)
                           :arguments arguments :lines-p lines-p))
          (*wm* wm))
-    (com.inuoe.jzon:parse (reply-json call (perform-call call table)))))
+    (reply-json call (perform-call call table))))
+
+(defun served-reply (wm wire-name &rest keys)
+  "SERVED-TEXT of the shipped query WIRE-NAME, with KEYS, decoded."
+  (com.inuoe.jzon:parse (apply #'served-text wm wire-name keys)))
 
 (defun answered (request provider)
   "ANSWER's reply to REQUEST, a parsed request, under PROVIDER, decoded."

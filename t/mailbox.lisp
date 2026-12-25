@@ -283,6 +283,11 @@ an error on its Nth call. Return the count, and the error that escaped or NIL."
   (failing-sink (lambda ()
                   (is (null (call-contained "a step" (lambda () (error "boom"))))))))
 
+(test a-bounded-line-holds-no-character-an-encoder-refuses
+  (let ((line (bounded-line "a~Ab~%c" (surrogate-string))))
+    (finishes (sb-ext:string-to-octets line :external-format :utf-8))
+    (is (string= (format nil "a~Cb c" (code-char #xFFFD)) line))))
+
 (test condition-report-is-bounded-and-never-the-fault
   (is (search "boom" (condition-report (make-condition 'simple-error
                                                        :format-control "boom ~A"

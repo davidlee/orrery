@@ -95,10 +95,6 @@
 ;;; The checked merge: a native patch and a supplied record, validated and
 ;;; copied (SL-048 § Record grammar, preview and mutation)
 
-(defun surrogate-string ()
-  "A fresh one-character string holding a surrogate code point."
-  (string (code-char #xD800)))
-
 (defun circular-list (&rest items)
   "A fresh circular list of ITEMS."
   (let ((list (copy-list items)))

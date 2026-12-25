@@ -73,12 +73,11 @@ characters, the set a rule can match and a shell carries unquoted."
 
 (defun attribute-string-p (string)
   "True when STRING is an attribute string: 1 to +MAX-ATTRIBUTE-VALUE-LENGTH+
-Unicode scalar values. SBCL can hold a surrogate code point that no encoder
-accepts, so it is refused here, before any encoding."
+Unicode scalar values: a surrogate (SURROGATE-P) is refused here, before any
+encoding."
   (and (stringp string)
        (<= 1 (length string) +max-attribute-value-length+)
-       (notany (lambda (character) (<= #xD800 (char-code character) #xDFFF))
-               string)))
+       (notany #'surrogate-p string)))
 
 (defun attribute-string-list-p (strings)
   "True when STRINGS is a sequence of 1 to +MAX-ATTRIBUTE-ARRAY-LENGTH+

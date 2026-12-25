@@ -208,7 +208,8 @@ windows come sorted by identifier, since the design fixes no order for them."
 (defun window-facts-of (window options)
   "The live-window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS
 \(:id :identifier :title :app-id :width :height :box :attributes
-:fullscreen-requested-p :maximize-requested-p :pending-hold-p) over defaults
+:fullscreen-requested-p :maximize-requested-p :pending-hold-p
+:classifications :classification-sources) over defaults
 made from the symbol's name. A box is \(x y width height)."
   (destructuring-bind (&key (identifier (string-downcase window))
                          (id (format nil "w~(~A~)" window))
@@ -216,7 +217,8 @@ made from the symbol's name. A box is \(x y width height)."
                          (app-id (format nil "~(~A~) app" window))
                          (width 0) (height 0)
                          box attributes fullscreen-requested-p
-                         maximize-requested-p pending-hold-p)
+                         maximize-requested-p pending-hold-p
+                         classifications classification-sources)
       options
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id
@@ -225,7 +227,9 @@ made from the symbol's name. A box is \(x y width height)."
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p
                             :maximize-requested-p maximize-requested-p
-                            :pending-hold-p pending-hold-p)))
+                            :pending-hold-p pending-hold-p
+                            :classifications classifications
+                            :classification-sources classification-sources)))
 
 (defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :name
@@ -433,7 +437,8 @@ of each kind, and focus in more than one context."
 (defun facts-with (facts &rest overrides)
   "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
 :app-id :pid :width :height :box :attributes :fullscreen-requested-p
-:maximize-requested-p :pending-hold-p)."
+:maximize-requested-p :pending-hold-p :classifications
+:classification-sources)."
   (destructuring-bind (&key (identifier (window-facts-identifier facts))
                          (id (window-facts-id facts))
                          (title (live-window-facts-title facts))
@@ -448,7 +453,11 @@ of each kind, and focus in more than one context."
                          (maximize-requested-p
                           (window-facts-maximize-requested-p facts))
                          (pending-hold-p
-                          (live-window-facts-pending-hold-p facts)))
+                          (live-window-facts-pending-hold-p facts))
+                        (classifications
+                         (live-window-facts-classifications facts))
+                        (classification-sources
+                         (live-window-facts-classification-sources facts)))
       overrides
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id :pid pid
@@ -456,7 +465,9 @@ of each kind, and focus in more than one context."
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p
                             :maximize-requested-p maximize-requested-p
-                            :pending-hold-p pending-hold-p)))
+                            :pending-hold-p pending-hold-p
+                            :classifications classifications
+                            :classification-sources classification-sources)))
 
 (defun with-first-context (snapshot &rest overrides)
   "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."

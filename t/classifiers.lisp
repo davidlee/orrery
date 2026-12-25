@@ -6,23 +6,9 @@
 
 (def-suite* classifiers :in :unit)
 
-(defmacro with-no-classifiers (&body body)
-  "Run BODY with an empty classifier registry, then restore it, muffling the
-warning each redefinition of a toy gives."
-  `(with-saved-global *classifiers*
-     (setf *classifiers* '())
-     (handler-bind ((sb-kernel:redefinition-warning #'muffle-warning))
-       ,@body)))
-
 (defun derive-untimed (&rest windows)
   "The derivation of WINDOWS under the registry, no pass over its budget."
   (classify-windows windows :budget 1 :clock (constantly 0)))
-
-(defun scripted-clock (&rest durations)
-  "A clock for passes that take DURATIONS, milliseconds, in turn: each pass reads
-it as it starts and as it ends."
-  (let ((instants (loop for duration in durations append (list 0 duration))))
-    (lambda () (pop instants))))
 
 (defun registered-names ()
   "The names in the registry, in its order."
@@ -134,18 +120,6 @@ it as it starts and as it ends."
         (nstring-upcase source)
         (is (equal '((:a ("toy-held" . "busy"))) (derivation-values derivation)))
         (is (equal '((:a ("toy-held" . "key"))) (derivation-sources derivation)))))))
-
-(test more-classifications-than-a-record-may-hold-are-served
-  (with-no-classifiers
-    (loop for i below 33
-          do (eval `(defclassifier ,(intern (format nil "TOY-~D" i)) (window)
-                      "One of many."
-                      (declare (ignore window))
-                      (values "on" "source"))))
-    (let ((derivation (derive-untimed :a)))
-      (dolist (records (list (derivation-values derivation)
-                             (derivation-sources derivation)))
-        (is (= 33 (length (rest (assoc :a records)))))))))
 
 ;;; The guard
 
@@ -312,21 +286,6 @@ SERIOUS-CONDITION sees."))
 
 ;;; The derive step: a whole manage sequence (SL-056)
 
-(defmacro with-classifying-manage (&body body)
-  "Run BODY with an empty classifier registry, the globals a manage sequence
-reads bound to the tests' own, an empty root keymap and no classifier budget."
-  `(with-no-classifiers
-     (with-manage-config
-       (let ((*classifier-budget* nil)
-             (*root-keymap* (empty-keymap)))
-         ,@body))))
-
-(defun classifying-wm (windows &rest tiled)
-  "A WM with one output, its tree tiling TILED of WINDOWS, which it registers."
-  (apply #'register-windows
-         (make-test-wm :tree (list* 'share-h nil tiled) :area '(0 0 800 600))
-         windows))
-
 (defun stored-classifications (wm)
   "The classifications of the plan WM's current cell stores."
   (plan-classifications (on-screen-plan wm)))
@@ -417,17 +376,6 @@ answers its name."
           (is (= 2 calls))
           (is (equal '(("toy-failing" . "mended") ("toy-standing" . "up"))
                      (window-classifications wm a))))))))
-
-(defun define-toy-state ()
-  "Define toy-state, which answers a window's attribute \"k\", sourced from it."
-  (defclassifier toy-state (window)
-    "The attribute k."
-    (values (window-attribute window "k") "k")))
-
-(defun write-k (window value)
-  "Set WINDOW's attribute \"k\" to VALUE, through its writer."
-  (write-window-attributes
-   window (orrery.model::make-attribute-payload :map `(("k" . ,value)))))
 
 (test an-attribute-write-is-classified-in-its-own-sequence
   (with-classifying-manage
