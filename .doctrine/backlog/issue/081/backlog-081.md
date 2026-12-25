@@ -133,5 +133,47 @@ CLI, or a new small package).
   cannot read. A declarations file that fails to load makes the command
   print nothing and exit non-zero; the caller then uses its present rule.
   Not yet measured: start time including that load.
-- Worktrees and jj workspaces outside any declared root (above).
-- Sessions started before their project was declared (above).
+- **Ruled (user, 2026-12-25): the resolver finds the main repository
+  itself.** "If it's responsible it may as well do it right." A path in a
+  linked git worktree or a secondary jj workspace resolves as the same path
+  in the main repository.
+- **Chosen (agent, open to correction): the resolver is stateless.** A
+  caller resolves once when a session or launch starts and keeps that
+  answer until it ends, as zmux labels and Postal launch ids do now. A
+  project declared later applies to later sessions.
+
+## Agreed sketch (2026-12-25; the design details are the agent's proposal)
+
+```
+  PATH ──▶ in a linked worktree or secondary workspace?
+             │ yes: rewrite as MAIN-ROOT/relative-path
+             ▼
+           longest declared root (project-for-path)
+             │ none, and the path was rewritten: try the path as given
+             ▼
+           {"id","name","root"} on stdout, exit 0   |   nothing, exit 1
+```
+
+- **Rewrite, then match.** Mapping to the same relative path in the main
+  repository, not to its root, keeps a project declared on a subdirectory
+  of a repository correct in a worktree. The path as given is the second
+  try, so an explicit `additional_roots` entry still wins when the main
+  repository is undeclared.
+- **Finding the main repository reads files, runs nothing.** A linked git
+  worktree has a `.git` file naming its directory under the main
+  repository, which holds `commondir`. A secondary jj workspace has a
+  `.jj/repo` file naming the main `.jj/repo`. No `git` or `jj` on `PATH`,
+  no subprocess. To verify against both tools before relying on it.
+- **Layers.** The rewrite is a pure function over a file-reading step, in
+  `orrery/projects` beside `paths.lisp`; `project-for-path` is unchanged.
+  The command is a thin entry point: load declarations, resolve, print.
+- **Output.** One JSON object, `id`, `name`, `root`, the export's field
+  names. Exit 1 with no output for "no project" and for a declarations file
+  that does not load (the reason on stderr).
+- **Tests** (pure, in `orrery/projects-tests`, with fixture directories and
+  fixture declarations; none reads the user's files, STD-001): plain path;
+  path in a linked git worktree outside the root; path in a secondary jj
+  workspace outside the root; subdirectory project through a worktree;
+  undeclared; broken declarations.
+- **Out of scope here:** zmux (its IMP-020) and Postal (its RSK-002) change
+  in their own repositories, afterwards.
