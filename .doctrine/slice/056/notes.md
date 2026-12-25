@@ -283,6 +283,46 @@ phase; the seat adds what its preflight finds.
   `t/classifiers.lisp`, moved to `t/commands.lisp` and reads the query, as VT-1 asks.
 - `just perturb` was not run for PHASE-05 or PHASE-06; PHASE-07 runs it whole.
 
+### PHASE-07: documentation, evidence and the rehearsed config (68285329)
+
+All on 68285329, 2026-12-26, in `.worktrees/sl-056`; `LOCK` is `flock -w 540
+/run/user/1000/orrery-river.lock`, `RC` the rehearsed copy's path below.
+
+| evidence | command | result |
+|---|---|---|
+| gate | `nix develop -c just gate` | 33839 and 488 checks, lint 0 warnings |
+| gate, cold cache | `nix develop -c env XDG_CACHE_HOME=<empty dir> just gate` | 33840 and 488 checks, lint 0 warnings |
+| integration | `LOCK nix develop -c just integration` | 233 tests, 2014 checks, 19.0 s of 25 s |
+| perturb, whole | `LOCK nix develop -c env TMPDIR=/tmp/o56t just perturb` | `all: pass` |
+| the live config, unmigrated | `LOCK nix develop -c just check-config` | loads and runs clean |
+| the rehearsed config | `LOCK nix develop -c just check-config RC` | loads and runs clean |
+
+- **Rehearsed copy:** `/home/david/dev/orrery/.worktrees/sl-056/.doctrine/state/slice/056/config-rehearsal/`,
+  gitignored: it goes if the workspace is deleted. `config-rehearsal.diff` beside it
+  applies with `patch -p1 -d ~/.config/orrery`; tried on a copy of the live config,
+  it gives the rehearsed one.
+- It changes three files, not the two of design sec-7. The helper `attribute`, which
+  `classify.lisp` loses, has a caller in `integrations.lisp` (the query
+  `zmx-open-windows`), which now calls `window-attribute`. check-config does not run
+  that query, so it would have passed with the call broken.
+- Beyond check-config, a scratch variant of it, with the rehearsed copy on headless
+  river: `state` and `project` enabled, `worst_ms` under 0.01 with two windows; written
+  attributes classify, with sources; a list under `zmux/state` leaves the window
+  unclassified and the classifier enabled; both `jq` filters pick the right window;
+  `zmx-open-windows` and `restore-blocked` run; no skipped error. Loading it over the
+  live config in one session removes the wrap of `frame-colours`.
+- In such a session the old query `classified-windows` stays until orrery restarts:
+  loading a file does not undefine a query.
+- `~/.config/orrery` is unchanged: `bin/firefox-tabs` is its one modified file, as before.
+- VA-2: the Lisp examples were taken out of `docs/configuration.md` and evaluated, and
+  each refusal and failure it names was seen, in a process that printed this workspace
+  as its source. Rest on named tests, not a separate run: the embed's order
+  (`an-embeds-bar-takes-a-risen-pair-then-its-frame-then-the-style`), the minimised
+  bar (`a-minimised-bar-falls-back-to-the-classified-inactive-pair`), the overrun
+  report, the query's two orderings and `window_changed`. Rests on reading the code: a
+  minimised tab's fall-back to `:tab-inactive`, and the ended-early exception.
+- Not seen by anyone: the colours on a screen. PHASE-08's VH criteria are the first look.
+
 ## Autonomy log
 
 - PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
@@ -345,3 +385,13 @@ phase; the seat adds what its preflight finds.
 - PHASE-06: a surrogate in a classifier's own docstring would still make the
   `classifiers` reply fail to encode, as one in a command's docstring does for
   `commands`. Reasoned, not run; left as too unlikely to matter. Tier: deferred (seat).
+- PHASE-07: worker was one Sonnet `capsule-worker` (the docs); the orchestrator made
+  the rehearsed config itself, small and personal; no pi, no Opus. Tier: decided.
+- PHASE-07: plan adaptation: VT-2's keyword `classification-sources` is now
+  `classification_sources`, the wire's name. Tier: decided.
+- PHASE-07: the rehearsed config changes one call in `integrations.lisp`, which design
+  sec-7 calls untouched; that file calls the helper sec-7 removes. PHASE-08/EX-1 names
+  only `classify.lisp` and `init.lisp`: its config change is three files. Tier: decided.
+- PHASE-07: defining a classifier starts no manage sequence, so one defined at the REPL
+  first runs at the next; the design does not say. Read, not run; documented. Audit may
+  prefer that the form ask for one. Tier: deferred.

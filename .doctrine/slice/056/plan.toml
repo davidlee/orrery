@@ -190,7 +190,7 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "the documents hold the kind, the setting and its keys", test_file = "docs/configuration.md", keywords = ["defclassifier", ":classified", ":rises", "*classifier-budget*", "window-attribute", "provisional"], waived = false },
-  { id = "VT-2", expects = "the socket document holds the fields and the query", test_file = "docs/control-socket.md", keywords = ["classification-sources", "classifiers", "window_changed"], waived = false },
+  { id = "VT-2", expects = "the socket document holds the fields and the query", test_file = "docs/control-socket.md", keywords = ["classification_sources", "classifiers", "window_changed"], waived = false },
   { id = "VA-1", expects = "The results and commands of the gate on a cold cache, integration, the whole perturb run and both check-config runs are in notes.md, with the path of the migrated copy." },
   { id = "VA-2", expects = "The documents are read against the code as built: every example is evaluated, and each refusal named is seen." },
 ]
