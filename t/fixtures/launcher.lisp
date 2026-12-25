@@ -40,6 +40,15 @@ and an error that escapes THUNK are as for REQUESTS-SENT."
   "The argv of each launch of REQUESTS, oldest first."
   (mapcar #'second (calls-named :launch requests)))
 
+(defun without-env-words (argv)
+  "The program and arguments ARGV, a launch's, has env run: what follows env, the
+names it withholds and the variables it sets."
+  (loop for words = (rest argv) then (if (equal "-u" (first words))
+                                         (cddr words)
+                                         (rest words))
+        while (or (equal "-u" (first words)) (find #\= (first words)))
+        finally (return words)))
+
 (defun make-spawnable (wm &key (activation t))
   "WM, given the display name SPAWN reads and, unless ACTIVATION is false, the
 activation global."

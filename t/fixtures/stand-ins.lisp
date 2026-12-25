@@ -89,7 +89,7 @@ NIL and ARGV without its env words; (:ERROR TEXT) for an error that escapes."
         when (eq kind :launch)
           collect (let ((directory (getf keys :directory)))
                     (cons (and directory (uiop:native-namestring directory))
-                          (cddr value)))
+                          (without-env-words value)))
         when (eq kind :error)
           collect (list :error value)))
 

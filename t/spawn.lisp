@@ -158,3 +158,25 @@ stand-in left in RECORD."
                                                       :lifetime 10)))))))
           (is (stringp token))
           (is (equal (list directory "wayland-9" token "a b") words)))))))
+
+;;; What a launched program is not given (ISS-013)
+
+(test a-spawned-client-does-not-inherit-orrerys-own-environment
+  (with-launch-site (root)
+    (let ((record (merge-pathnames "record" root))
+          (own '("LD_LIBRARY_PATH" "ASDF" "CL_SOURCE_REGISTRY"
+                 "ASDF_OUTPUT_TRANSLATIONS" "WAYLAND_PROTOCOL_DIRS")))
+      (with-spawning-wm (wm)
+        (let ((given (call-with-environment-variables
+                      (acons "ORRERY_TEST_OTHER" "the user's"
+                             (loop for name in own collect (cons name "orrery's")))
+                      (lambda ()
+                        (launched-record
+                         record (format nil "env -0 >'~A'" (uiop:native-namestring record)))))))
+          (flet ((given-p (name)
+                   (find-if (lambda (word) (uiop:string-prefix-p (uiop:strcat name "=") word))
+                            given)))
+            (dolist (name own)
+              (is (null (given-p name)) "the client was given ~A" (given-p name)))
+            (is (equal "ORRERY_TEST_OTHER=the user's" (given-p "ORRERY_TEST_OTHER")))
+            (is (equal "WAYLAND_DISPLAY=wayland-9" (given-p "WAYLAND_DISPLAY")))))))))
