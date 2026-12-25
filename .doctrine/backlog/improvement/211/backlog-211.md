@@ -142,3 +142,11 @@ Gaps it marks: `orrery.session:define-parameter-type` and
 `*serving-table*`, `entry-parameters`, `entry-kind`, `entry-name`,
 `entry-documentation`, `parameter-type`, `parameter-optional-p` and `wire-name`,
 are outside the facade.
+
+## The project filter compares names (2026-12-25, ISS-081)
+
+`pick-zmx-session` in `~/.config/orrery/integrations.lisp` now passes the
+current project's name, not its ID, to `zmx-rows --project`. zmux labels a
+session with the registry's name (zmux IMP-020, the user's ruling in
+ISS-081). The file loads in a fresh image with no warning; not loaded into
+the live session, and not tried in the picker.
