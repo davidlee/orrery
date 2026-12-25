@@ -271,17 +271,22 @@ NIL is refused."
   (or (checked-colour-pair slot value)
       (bad-value slot value "a list of two colour designators")))
 
+(alexandria:define-constant +pair-keys+
+    '(:bar-focused :bar-active :bar-inactive :bar-minimised
+      :tab-focused :tab-active :tab-inactive)
+  :test #'equal
+  :documentation "The bar and tab colour pairs, the changes a container takes.")
+
 (defun change-check (key)
   "The check of the value a classified entry gives for KEY, or NIL where an
 entry may not give KEY."
-  (case key
-    ((:bar-focused :bar-active :bar-inactive :bar-minimised
-      :tab-focused :tab-active :tab-inactive)
-     #'checked-change-pair)
-    ((:inner-border :outer-border) #'checked-sides)
-    (:rings #'checked-ring-sides)
-    (:float-shadow #'checked-colour)
-    (:rises #'checked-boolean)))
+  (if (member key +pair-keys+)
+      #'checked-change-pair
+      (case key
+        ((:inner-border :outer-border) #'checked-sides)
+        (:rings #'checked-ring-sides)
+        (:float-shadow #'checked-colour)
+        (:rises #'checked-boolean))))
 
 (defun checked-entry (entry)
   "ENTRY of :classified, ((name value) . changes), as a fresh copy: the name a
@@ -521,6 +526,11 @@ order, as one plist in the same grammar, without :rises."
             (merged-plist merged (alexandria:remove-from-plist entry :rises)
                           #'merged-change))
           changes :initial-value '()))
+
+(defun pair-changes (changes)
+  "The bar and tab pairs of CHANGES."
+  (loop for (key change) on changes by #'cddr
+        when (member key +pair-keys+) append (list key change)))
 
 (defun recoloured (ring sides)
   "RING with the colours SIDES gives, its width and reserve kept; NIL for a

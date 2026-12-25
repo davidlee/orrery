@@ -4507,3 +4507,263 @@ rule without the collapses trait gives its children."
     (is (equalp run (floated-box plan '(a b) remembered))
         "a run took the remembered box")
     (is (equalp run (floated-box plan '(a b) nil)))))
+
+;;; Classifications and subject styles (SL-056)
+
+(def-suite* classified-plans :in :unit)
+
+(defun classified-style (entries &rest keys)
+  "A style with title bars, both borders, two rings, a shadow, a gap, a nested
+gap and ENTRIES as its :classified; KEYS override its slots. No colour is one an
+entry of these tests gives."
+  (apply #'barred-style
+         (append keys
+                 (list :classified entries
+                       :title-bars t
+                       :inner-gap 10 :nested-gap 4 :padding '(1 2 3 4)
+                       :inner-border (make-ring :width 3 :focused 11 :unfocused 12)
+                       :outer-border (make-ring :width 4 :focused 13 :unfocused 14)
+                       :float-shadow '((3 6) 15)
+                       :bar-minimised '(16 17) :bar-border 18
+                       :selection-width 2 :selection-colour 19
+                       :split-width 3 :split-colour 20
+                       :pad-dim 21 :float-offset '(24 -12) :float-margin 48
+                       :container-border 2 :strip-centre :always
+                       :title-badge "*" :icon-size 12))))
+
+(defun classified-inputs (tree classifications style &rest inputs)
+  "Plan inputs of TREE, a tree or a literal to stamp, in *WIDE-AREA* under STYLE,
+with CLASSIFICATIONS; INPUTS, keywords of MAKE-PLAN-INPUTS, come first."
+  (plan-inputs-with (apply #'make-plan-inputs
+                           (append inputs
+                                   (list :tree (if (container-p tree) tree (stamped tree))
+                                         :area *wide-area* :style style)))
+                    :classifications classifications))
+
+(defun classified-shown-plan (&rest arguments)
+  "The shown plan of CLASSIFIED-INPUTS of ARGUMENTS."
+  (shown-plan (apply #'classified-inputs arguments)))
+
+(defun item-at (tree &rest path)
+  "The item of TREE reached by the child indices of PATH."
+  (reduce (lambda (item index) (child-item (nth index (container-children item))))
+          path :initial-value tree))
+
+(defun records (&rest specs)
+  "Classifications from SPECS, (WINDOW (NAME VALUE) ...) each."
+  (loop for (window . pairs) in specs
+        collect (cons window (loop for (name value) in pairs
+                                   collect (cons name value)))))
+
+(defun subjects (plan)
+  "The subjects PLAN gives a style of their own."
+  (mapcar #'first (plan-subject-styles plan)))
+
+(defun changes-of (plan subject)
+  "The changes SUBJECT-STYLE answers for SUBJECT in PLAN."
+  (nth-value 1 (subject-style plan subject)))
+
+(defun same-subjects-p (expected plan)
+  "True when the subjects of PLAN are those of EXPECTED, in any order."
+  (and (= (length expected) (length (subjects plan)))
+       (null (set-difference expected (subjects plan)))))
+
+(test a-classified-window-takes-its-entries-in-list-order
+  (let ((both (records '(a ("state" "blocked") ("kind" "agent"))))
+        (blocked '((state "blocked") :bar-focused (1 2)))
+        (agent '((kind "agent") :bar-focused (3 4)))
+        (again '((state "blocked") :bar-focused (5 6))))
+    (flet ((bar (&rest entries)
+             (let ((plan (classified-shown-plan '(share-h () a) both
+                                                (classified-style entries))))
+               (multiple-value-bind (style changes) (subject-style plan 'a)
+                 (is (equal (style-bar-focused style) (getf changes :bar-focused)))
+                 (style-bar-focused style)))))
+      (is (equal '(3 4) (bar blocked agent)))
+      (is (equal '(1 2) (bar agent blocked)))
+      (is (equal '(5 6) (bar blocked agent again))
+          "entries of one classification are not one entry")))
+  ;; leaf by leaf, each entry setting one side of one border
+  (let ((plan (classified-shown-plan
+               '(share-h () a) (records '(a ("state" "blocked") ("kind" "agent")))
+               (classified-style '(((state "blocked") :inner-border (:focused 1))
+                                   ((kind "agent") :inner-border (:unfocused 2)))))))
+    (let ((border (style-inner-border (subject-style plan 'a))))
+      (is (equal '(1 2 3) (list (ring-focused border) (ring-unfocused border)
+                                (ring-width border)))))))
+
+(test a-subject-style-differs-from-the-plans-in-colours-only
+  (let* ((style (classified-style
+                 '(((state "blocked")
+                    :bar-focused (101 102) :bar-active (103 104)
+                    :bar-inactive (105 106) :bar-minimised (107 108)
+                    :tab-focused (109 110) :tab-active (111 112)
+                    :tab-inactive (113 114)
+                    :inner-border (:focused 115 :unfocused 116)
+                    :outer-border (:focused 117 :unfocused 118)
+                    :rings ((:focused 119 :unfocused 120) (:focused 121 :unfocused 122))
+                    :float-shadow 123))))
+         (plan (classified-shown-plan '(share-h () a)
+                                      (records '(a ("state" "blocked"))) style))
+         (own (subject-style plan 'a))
+         (coloured '("BAR-FOCUSED" "BAR-ACTIVE" "BAR-INACTIVE" "BAR-MINIMISED"
+                     "TAB-FOCUSED" "TAB-ACTIVE" "TAB-INACTIVE" "INNER-BORDER"
+                     "OUTER-BORDER" "RINGS" "FLOAT-SHADOW")))
+    (is (eq style (plan-style plan)))
+    (dolist (slot (sb-mop:class-slots (class-of style)))
+      (let ((name (sb-mop:slot-definition-name slot)))
+        (if (member (symbol-name name) coloured :test #'string=)
+            (is-false (equalp (slot-value style name) (slot-value own name))
+                      "fixture: ~A was not recoloured" name)
+            (is (equalp (slot-value style name) (slot-value own name))
+                "~A differs" name))))
+    (flet ((sizes (style)
+             (list (mapcar (lambda (ring) (list (ring-width ring) (ring-reserved-p ring)))
+                           (list* (style-inner-border style) (style-outer-border style)
+                                  (style-rings style)))
+                   (first (style-float-shadow style)))))
+      (is (equal (sizes style) (sizes own))))))
+
+(test a-rising-entry-colours-every-container-above-its-window
+  (let ((entries '(((state "blocked") :rises t :bar-focused (1 2))))
+        (blocked (records '(c ("state" "blocked")))))
+    ;; two containers deep, and hidden behind a tab
+    (let* ((tree (stamped '(share-h () a (share-v () b (tabbed () c d)) (share-v () e f))))
+           (plan (classified-shown-plan tree blocked (classified-style entries)
+                                        :history '(d))))
+      (is-false (placement-visible-p (plan-placement plan 'c)) "fixture: c is shown")
+      (is (same-subjects-p (list 'c (item-at tree 1 1) (item-at tree 1) tree) plan))
+      (is (equal '(:bar-focused (1 2)) (changes-of plan tree))))
+    ;; in a float that is a container: the tiled root is above nothing of it
+    (let* ((tree (stamped '(share-h () a b)))
+           (plan (classified-shown-plan
+                  tree blocked (classified-style entries)
+                  :floating (boxed-floating-list '(((share-v () c d) (0 0 1/2 1/2))))))
+           (float (child-item (first (plan-floating plan)))))
+      (is (same-subjects-p (list 'c float) plan)))
+    ;; through an embed
+    (let* ((tree (shown-tree (stamped (list 'share-h nil 'a (embed :k)))
+                             '(a)
+                             (constantly (stamped '(share-v () c d)
+                                                  (counting-minter)))))
+           (plan (classified-shown-plan tree blocked (classified-style entries)))
+           (embedded (item-at tree 1)))
+      (is (typep embedded 'orrery.model::embedded) "fixture: no embedded container")
+      (is (same-subjects-p (list 'c embedded tree) plan)))))
+
+(test an-entry-that-does-not-rise-stays-with-its-window
+  (dolist (entry '(((state "blocked") :bar-focused (1 2))
+                   ((state "blocked") :rises nil :bar-focused (1 2))))
+    (let ((plan (classified-shown-plan '(share-h () (share-v () a b))
+                                       (records '(a ("state" "blocked")))
+                                       (classified-style (list entry)))))
+      (is (equal '(a) (subjects plan)) "~S" entry)
+      (is (equal '(:bar-focused (1 2)) (changes-of plan 'a)))))
+  ;; beside an entry that does rise
+  (let* ((tree (stamped '(share-h () a b)))
+         (plan (classified-shown-plan
+                tree (records '(a ("state" "blocked")))
+                (classified-style '(((state "blocked") :bar-focused (1 2))
+                                    ((state "blocked") :rises t :bar-active (3 4)))))))
+    (is (equal '(:bar-active (3 4)) (changes-of plan tree)))))
+
+(test a-container-takes-the-union-in-list-order
+  (let ((entries '(((state "working") :rises t :bar-focused (1 1) :bar-active (2 2))
+                   ((state "blocked") :rises t :bar-focused (3 3) :tab-active (4 4))))
+        (classified (records '(a ("state" "blocked")) '(b ("state" "working")))))
+    (dolist (form '((share-h () a b) (share-h () b a)))
+      (let* ((tree (stamped form))
+             (plan (classified-shown-plan tree classified (classified-style entries)))
+             (changes (changes-of plan tree)))
+        (is (equal '((3 3) (2 2) (4 4))
+                   (list (getf changes :bar-focused) (getf changes :bar-active)
+                         (getf changes :tab-active)))
+            "~S" form))))
+  ;; the first entry, reached by two windows, is still first
+  (let* ((tree (stamped '(share-h () a b c)))
+         (plan (classified-shown-plan
+                tree (records '(a ("state" "blocked")) '(b ("state" "working"))
+                              '(c ("state" "blocked")))
+                (classified-style '(((state "blocked") :rises t :bar-focused (1 1))
+                                    ((state "working") :rises t :bar-focused (2 2)))))))
+    (is (equal '(2 2) (getf (changes-of plan tree) :bar-focused)))))
+
+(test a-container-takes-bar-and-tab-pairs-only
+  (let* ((entries '(((state "blocked") :rises t
+                     :bar-focused (1 1) :bar-active (2 2) :bar-inactive (3 3)
+                     :bar-minimised (4 4) :tab-focused (5 5) :tab-active (6 6)
+                     :tab-inactive (7 7) :inner-border (:focused 8)
+                     :outer-border (:focused 9) :rings ((:focused 10))
+                     :float-shadow 11)))
+         (tree (stamped '(share-h () a b)))
+         (classified (records '(a ("state" "blocked"))))
+         (plan (classified-shown-plan tree classified (classified-style entries))))
+    (is (null (set-exclusive-or
+               '(:bar-focused :bar-active :bar-inactive :bar-minimised
+                 :tab-focused :tab-active :tab-inactive)
+               (loop for key in (changes-of plan tree) by #'cddr collect key))))
+    (is-true (getf (changes-of plan 'a) :float-shadow) "fixture: the window took less")
+    (is (eq (style-inner-border (plan-style plan))
+            (style-inner-border (subject-style plan tree))))
+    ;; nothing left for a container: no style of its own
+    (let ((plan (classified-shown-plan
+                 tree classified
+                 (classified-style
+                  '(((state "blocked") :rises t :inner-border (:focused 8)))))))
+      (is (equal '(a) (subjects plan)))
+      (multiple-value-bind (style changes) (subject-style plan tree)
+        (is (eq (plan-style plan) style))
+        (is (null changes))))))
+
+(test a-window-of-another-cell-is-passed-over
+  (let ((plan (classified-shown-plan
+               '(share-h () a b)
+               (records '(z ("state" "blocked")) '(a ("state" "idle")))
+               (classified-style '(((state "blocked") :rises t :bar-focused (1 2)))))))
+    (is (null (plan-subject-styles plan)))
+    (is (eq (plan-style plan) (subject-style plan 'z)))))
+
+(test derived-plans-keep-the-classification-slots
+  (let* ((classified (records '(a ("state" "blocked")) '(f ("state" "blocked"))))
+         (style (classified-style '(((state "blocked") :rises t :bar-focused (1 2)
+                                     :rings ((:focused 3))))))
+         (inputs (classified-inputs
+                  '(share-h () a b) classified style
+                  :floating (boxed-floating-list '((f (1/4 1/4 1/2 1/2))))
+                  :history '(a)))
+         (plan (shown-plan inputs))
+         (zoomed (shown-plan (plan-inputs-with
+                              inputs :zoom (make-zoom-inputs
+                                            (lambda (window zoom)
+                                              (and (eq window 'a) (eq zoom :fullscreen)))
+                                            *output-rect*)))))
+    (is (same-subjects-p (list 'a 'f (plan-tree plan)) plan))
+    (is (eq :fullscreen (plan-zoom-of zoomed 'a)) "fixture: no zoom")
+    (is (eq classified (plan-classifications zoomed)))
+    (is (equalp (plan-subject-styles plan) (plan-subject-styles zoomed)))
+    (loop for (name copy)
+            in (list (list "the tiles'" (layer-plan plan :tiled))
+                     (list "the floats'" (layer-plan plan :floating))
+                     (list "a float's picture"
+                           (orrery.model::float-picture
+                            plan (child-item (first (plan-floating plan)))))
+                     (list "a covered" (orrery.model::plan-without plan '(b)))
+                     (list "a frame's" (frame-plan plan 5)))
+          do (is-false (eq plan copy) "fixture: ~A plan is no copy" name)
+             (is (eq classified (plan-classifications copy)) "~A plan" name)
+             (is (eq (plan-subject-styles plan) (plan-subject-styles copy))
+                 "~A plan" name)))
+  (dolist (bare (list (make-plan) (evaluated-plan '(share-h () a b))))
+    (is (null (plan-classifications bare)))
+    (is (null (plan-subject-styles bare)))))
+
+(test plan-current-p-ignores-classifications
+  (let* ((classified (records '(a ("state" "blocked"))))
+         (inputs (classified-inputs '(share-h () a) classified
+                                    (classified-style
+                                     '(((state "blocked") :bar-focused (1 2))))))
+         (plan (shown-plan inputs)))
+    (is-true (plan-current-p plan inputs))
+    (dolist (other (list '() (records '(a ("state" "idle")))))
+      (is-true (plan-current-p plan (plan-inputs-with inputs :classifications other))
+               "stale for ~S" other))))

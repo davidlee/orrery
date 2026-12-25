@@ -144,12 +144,14 @@ caller-owned memory, shared memory, and statx."))
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-stacking
    #:plan-camera
+   #:plan-classifications #:plan-subject-styles #:subject-style
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
    #:bar-orientation #:bar-minimised-p #:bar-caption-window
    #:bar-request-kind #:bar-request-height #:bar-request-orientation
    #:plan-inputs #:make-plan-inputs #:plan-inputs-with
    #:plan-inputs-tree #:plan-inputs-floating #:plan-inputs-area #:plan-inputs-history
    #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking #:plan-inputs-follow
+   #:plan-inputs-classifications
    #:make-zoom-inputs
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-centring
    #:camera-within #:camera-x

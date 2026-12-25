@@ -136,3 +136,24 @@
         (is (equal '(20 0 nil) (planned-settings wm overlay))
             "the ~A kept its title bars" place)
         (is (equal '(20 0 t) (planned-settings wm)) "the current context lost its title bars")))))
+
+;;; Classified changes (SL-056) lie over the pinned changes and a context's own.
+
+(test classified-changes-are-laid-over-pinned-and-a-contexts-own
+  (let* ((*style* (gap-of-20-style
+                   :bar-focused '(1 2) :bar-active '(3 4)
+                   :pinned '(:bar-focused (5 6) :bar-active (7 8))
+                   :classified '(((state "blocked") :bar-focused (9 10)))))
+         (wm (make-pinned-wm :area '(0 0 100 100)))
+         (pinned (pinned-context wm)))
+    (setf (context-style-changes pinned) '(:inner-gap 3))
+    (let* ((window (pinned-window wm))
+           (plan (shown-plan
+                  (plan-inputs-with (plan-inputs wm (context-cell pinned))
+                                    :classifications
+                                    (list (list window (cons "state" "blocked")))))))
+      (is (eq (context-style pinned) (plan-style plan)))
+      (let ((style (subject-style plan window)))
+        (is (equal '((9 10) (7 8) 3)
+                   (list (style-bar-focused style) (style-bar-active style)
+                         (style-inner-gap style))))))))

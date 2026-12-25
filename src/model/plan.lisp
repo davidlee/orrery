@@ -3,7 +3,7 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has eleven parts: its window entries, an alist
+;;;; A plan has thirteen parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order for the tiles, then the floats
 ;;;; bottom to top, each placement's rect its tile rounded to integers, then
 ;;;; inset by the gap share and reserved rings; its
@@ -16,7 +16,9 @@
 ;;;; with; the area it was evaluated in; the focus history that picked each
 ;;;; container's active child; the stacking, the windows its floats were stacked
 ;;;; by; the zoom it shows, nil in a rule plan; and the camera its tiles and
-;;;; container entries are moved by, nil until SHOW-CAMERA records one.
+;;;; container entries are moved by, nil until SHOW-CAMERA records one; the
+;;;; classifications it was shown with; and the style each subject they change
+;;;; is drawn with.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -47,7 +49,11 @@ tiles' first, or nil when it shows none; a rule plan from EVALUATE always has
 nil, a shown plan names each window that shows a zoom. CAMERA: the camera its
 tiles and container entries are shown from, nil in a rule plan from EVALUATE
 and in the empty plan. FOLLOW: the item its camera was asked to keep in view in
-place of the recent tile (SHOW-CAMERA), or nil. `(make-plan)` is the empty plan: no entries, no tree,
+place of the recent tile (SHOW-CAMERA), or nil. CLASSIFICATIONS: the latest
+derivation, ((window . ((name . value) ...)) ...), not filtered to the plan's
+windows. SUBJECT-STYLES: ((subject style . changes) ...), one for each window
+or container the classifications change (see SUBJECT-STYLE). A rule plan from
+EVALUATE and the empty plan have neither. `(make-plan)` is the empty plan: no entries, no tree,
 no floating list, no style, no area and no history, so it is current for no
 real layout. Readers return the stored values, which are shared with the
 plan and must not be modified. A slot added here is added to PLAN-WITH too,
@@ -63,7 +69,9 @@ or a shown plan loses it."
   (stacking '() :read-only t)
   (zooms '() :read-only t)
   (camera nil :read-only t)
-  (follow nil :read-only t))
+  (follow nil :read-only t)
+  (classifications '() :read-only t)
+  (subject-styles '() :read-only t))
 
 (defun plan-with (plan &rest changes)
   "A plan like PLAN with the slots named in the keyword plist CHANGES replaced.
@@ -81,7 +89,9 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :stacking (plan-stacking plan)
                        :zooms (plan-zooms plan)
                        :camera (plan-camera plan)
-                       :follow (plan-follow plan)))))
+                       :follow (plan-follow plan)
+                       :classifications (plan-classifications plan)
+                       :subject-styles (plan-subject-styles plan)))))
 
 ;;; What a plan is evaluated from
 
@@ -104,7 +114,9 @@ active child. STYLE: the style. CAMERA: the camera the tiles are shown from (see
 SHOW-CAMERA). STACKING: the windows the floats are stacked by, most recent first
 \(see SHOW-FLOATING). ZOOM: a ZOOM-INPUTS, or NIL for a plan that shows no zoom.
 FOLLOW: the item the camera keeps in view in place of the recent tile, as a
-selection's far end while it is extended, or NIL (see STRIP-CAMERA). A slot added
+selection's far end while it is extended, or NIL (see STRIP-CAMERA).
+CLASSIFICATIONS: the latest derivation, ((window . ((name . value) ...)) ...),
+the same for every cell. A slot added
 here is added to PLAN-INPUTS-WITH too."
   (tree nil :read-only t)
   (floating '() :read-only t)
@@ -114,7 +126,8 @@ here is added to PLAN-INPUTS-WITH too."
   (camera (origin-camera) :read-only t)
   (stacking '() :read-only t)
   (zoom nil :read-only t)
-  (follow nil :read-only t))
+  (follow nil :read-only t)
+  (classifications '() :read-only t))
 
 (defun plan-inputs-with (inputs &rest changes)
   "Plan inputs like INPUTS with the slots named in the keyword plist CHANGES
@@ -129,7 +142,8 @@ replaced. The one place, with PLAN-INPUTS, that names the slots for a copy."
                        :camera (plan-inputs-camera inputs)
                        :stacking (plan-inputs-stacking inputs)
                        :zoom (plan-inputs-zoom inputs)
-                       :follow (plan-inputs-follow inputs)))))
+                       :follow (plan-inputs-follow inputs)
+                       :classifications (plan-inputs-classifications inputs)))))
 
 ;;; The bars a plan publishes
 
@@ -1594,7 +1608,9 @@ the same children as FLOATING (SAME-MEMBERS-P), their boxes with them."
   "True when PLAN was evaluated and shown from INPUTS, a PLAN-INPUTS, whose zoom is
 not compared: its setting is theirs (PLAN-SETTING-CURRENT-P), PLAN-TREE is EQ their
 tree, PLAN-HISTORY and PLAN-STACKING are EQUAL to their history and stacking,
-PLAN-CAMERA is EQUALP their camera, and PLAN-FOLLOW is EQ the item they follow."
+PLAN-CAMERA is EQUALP their camera, and PLAN-FOLLOW is EQ the item they follow.
+Neither classifications nor subject styles are compared: they change colours
+only, so they are no geometry input."
   (and (plan-setting-current-p plan
                                (plan-inputs-floating inputs)
                                (plan-inputs-area inputs)
@@ -1827,16 +1843,82 @@ tile's zoom left them."
                          (zoom-subjects plan requested-p))
           :initial-value plan))
 
+;;; Subject styles: the colours classifications give a plan's windows and the
+;;; containers above them
+
+(defun entry-matches-p (entry record)
+  "True when RECORD, ((name . value) ...), has ENTRY's name and value."
+  (destructuring-bind (name value) (first entry)
+    (member (cons name value) record :test #'equal)))
+
+(defun entry-rises-p (entry)
+  "True when the :classified ENTRY reaches the containers above a window."
+  (getf (rest entry) :rises))
+
+(defun taken-entries (plan entries classifications)
+  "((subject . entries) ...) for each window PLAN places that matches some of
+ENTRIES by its record in CLASSIFICATIONS, and each container above one that
+matches an entry that rises. A subject's entries are in no order."
+  (let ((taken '()))
+    (flet ((take (subject matched)
+             (dolist (entry matched)
+               (pushnew entry (alexandria:assoc-value taken subject)))))
+      (loop for (window) in (plan-windows plan)
+            for record = (cdr (assoc window classifications :test #'eq))
+            for matched = (remove-if-not (lambda (entry) (entry-matches-p entry record))
+                                         entries)
+            for rising = (remove-if-not #'entry-rises-p matched)
+            do (take window matched)
+               (when rising
+                 (dolist (container (rest (lineage (plan-holding-tree plan window) window)))
+                   (take container rising)))))
+    taken))
+
+(defun subject-styles (plan entries classifications)
+  "PLAN's SUBJECT-STYLES for ENTRIES, its style's :classified, and
+CLASSIFICATIONS. Each subject takes its entries once each, in the order of
+ENTRIES, whatever order its windows come in."
+  (let ((style (plan-style plan)))
+    (loop for (subject . taken) in (taken-entries plan entries classifications)
+          for merged = (merged-classified-changes
+                        (loop for entry in entries
+                              when (member entry taken) collect (rest entry)))
+          for changes = (classified-settings
+                         (if (container-p subject) (pair-changes merged) merged)
+                         style)
+          when changes
+            collect (list* subject (apply #'style-with style changes) changes))))
+
+(defun classified-plan (plan classifications)
+  "PLAN with CLASSIFICATIONS and the subject styles they give it under its
+style's :classified entries. PLAN itself with no classifications."
+  (if classifications
+      (let ((entries (style-classified (plan-style plan))))
+        (plan-with plan
+                   :classifications classifications
+                   :subject-styles (and entries
+                                        (subject-styles plan entries classifications))))
+      plan))
+
+(defun subject-style (plan subject)
+  "The style SUBJECT's chrome is drawn with in PLAN, and as a second value
+the plist of the settings its matching :CLASSIFIED entries set. PLAN's own
+style and NIL for a subject no entry changes."
+  (destructuring-bind (&optional style &rest changes)
+      (cdr (assoc subject (plan-subject-styles plan) :test #'eq))
+    (values (or style (plan-style plan)) changes)))
+
 (defun shown-plan (inputs)
   "The plan of INPUTS, a PLAN-INPUTS: EVALUATE-SHOWN of them, then SHOW-ZOOM by
-their zoom when they have one."
+their zoom when they have one, then CLASSIFIED-PLAN by their classifications."
   (let ((plan (evaluate-shown inputs))
         (zoom (plan-inputs-zoom inputs)))
-    (if zoom
-        (show-zoom plan (zoom-inputs-requested-p zoom)
-                   (zoom-inputs-output-rect zoom)
-                   (zoom-inputs-owns-p zoom))
-        plan)))
+    (classified-plan (if zoom
+                         (show-zoom plan (zoom-inputs-requested-p zoom)
+                                    (zoom-inputs-output-rect zoom)
+                                    (zoom-inputs-owns-p zoom))
+                         plan)
+                     (plan-inputs-classifications inputs))))
 
 ;;; Operations
 
