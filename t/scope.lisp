@@ -412,6 +412,24 @@ report is reported, oldest first."
     (is (eq :failed (call-unit "a unit" (lambda () (error "boom"))
                                :on-failure (constantly :failed))))))
 
+(test a-unit-that-commits-notes-its-actor-and-one-that-fails-does-not
+  (let* ((wm (scope-fixture))
+         (*wm* wm))
+    (contained-reports
+     (lambda () (call-unit "a failing unit" (lambda () (error "boom")) :actor :user)))
+    (is (null (wm-actors wm)))
+    (call-unit "a unit" (constantly nil) :actor :agent)
+    (call-unit "a unit with no actor" (constantly nil))
+    (is (equal '(:agent) (wm-actors wm)))))
+
+(test a-joined-unit-notes-no-actor-of-its-own
+  (let* ((wm (scope-fixture))
+         (*wm* wm))
+    (call-unit "the outer unit"
+               (lambda () (call-unit "the inner unit" (constantly nil) :actor :user))
+               :actor :agent)
+    (is (equal '(:agent) (wm-actors wm)))))
+
 (test a-post-from-another-thread-survives-a-rollback-and-runs
   (let* ((*wm* (scope-fixture))
          (box (wm-mailbox *wm*))

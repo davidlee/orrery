@@ -296,7 +296,7 @@ caller-owned memory, shared memory, and statx."))
    #:*tier-names* #:parse-tier-name #:*pad-modes* #:parse-pad-mode
    #:*minimise-scopes* #:parse-minimise-scope
    #:request #:make-request #:request-p #:request-command #:request-arguments
-   #:request-lines-p
+   #:request-lines-p #:request-actor #:*actors* #:winning-actor
    #:subscription #:make-subscription #:subscription-p #:subscription-events
    #:request-error #:make-request-error #:request-error-p #:request-error-name
    #:request-error-message
@@ -331,6 +331,7 @@ caller-owned memory, shared memory, and statx."))
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
    #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:snapshot-lingers
+   #:snapshot-actor
    #:snapshot-with #:keyboard-fact
    #:live-context #:make-live-context #:live-context-p
    #:live-context-id #:live-context-role #:live-context-ordinal
@@ -358,7 +359,7 @@ caller-owned memory, shared memory, and statx."))
    #:same-saved-state-p
    ;; events
    #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+
-   #:next-linger #:linger-lasted #:stamp-lingers
+   #:next-linger #:linger-lasted #:stamp-lingers #:change-actor
    #:unknown-event #:wanted-event-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
@@ -384,7 +385,7 @@ mailbox and gate locks."))
    #:wm-started #:wm-restored-p #:wm-config-loaded #:clock-instant #:motion-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed #:wm-on-ready
    #:wm-quiet-adoption-p
-   #:wm-published-state #:wm-state-subscribers
+   #:wm-published-state #:wm-state-subscribers #:wm-actors #:note-actor
    ;; the atomic scope: what a unit owns, and its image
    #:define-owned-slots #:owned-classification #:wm-image #:restore-image
    #:call-atomically #:call-unit #:at-commit #:*scope* #:own-global

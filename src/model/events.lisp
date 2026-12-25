@@ -533,16 +533,22 @@ minutes east of UTC, with that offset: 2026-12-15T16:41:07.312+11:00."
                 year month day hour minute second milliseconds
                 (if (minusp offset) #\- #\+) offset-hours offset-minutes)))))
 
-(defun event-line (event instant offset-at)
+(defun change-actor (old new)
+  "The actor of the events between the snapshots OLD and NEW: the one NEW was
+published for. NIL with NIL OLD: a first snapshot describes a state, not a change."
+  (and old (snapshot-actor new)))
+
+(defun event-line (event instant offset-at &optional actor)
   "EVENT, as CHANGE-EVENTS gives it, as one line of JSON without a newline: its
-name, INSTANT as its ts, then the fields of its row in the table. OFFSET-AT is a
+name, INSTANT as its ts, ACTOR as its actor (see CHANGE-ACTOR), then the fields
+of its row in the table. OFFSET-AT is a
 function from an instant to its offset (see TIME-TEXT): each time in the line has
 its own, since a clock change can lie between two of them."
   (destructuring-bind (name . facts) event
     (encode-reply
-     (encode-item (list* '(:event :string) '(:ts :time)
+     (encode-item (list* '(:event :string) '(:ts :time) '(:actor :symbol)
                          (rest (assoc name *event-table*)))
-                  (list* :event (snake-case name) :ts instant facts)
+                  (list* :event (snake-case name) :ts instant :actor actor facts)
                   (lambda (time)
                     (time-text time (funcall offset-at time)))))))
 

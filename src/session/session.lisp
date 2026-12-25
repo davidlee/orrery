@@ -350,7 +350,7 @@ if SEMAPHORE was signalled."
         thereis (sb-thread:wait-on-semaphore semaphore :timeout (min 0.1 left))
         while (gate-open-p gate)))
 
-(defun call-in-wm (function &key (timeout 5))
+(defun call-in-wm (function &key (timeout 5) (actor :user))
   "Call FUNCTION on the WM thread during the next manage sequence and return
 its values. An error FUNCTION signals, or any serious condition such as stack
 exhaustion, is signalled again in the caller. A function that leaves without
@@ -360,7 +360,11 @@ error call-unwound.
 If the WM thread has not started FUNCTION within TIMEOUT seconds, or stops
 first, FUNCTION is abandoned: it never runs, and the caller gets an error. On the
 WM thread FUNCTION runs as one unit: an error puts back what it changed, and the
-caller hears of it after that. Called on the WM thread, it joins the open unit."
+caller hears of it after that. Called on the WM thread, it joins the open unit.
+
+ACTOR, one of *ACTORS*, is whose act the unit is, as the feed will say: the
+user's unless the caller says otherwise, since a call from the REPL is. A call
+that joins an open unit is that unit's actor's."
   (let ((wm (running-wm)))
     (if (eq sb-thread:*current-thread* (wm-thread wm))
         (funcall function)
@@ -386,6 +390,7 @@ caller hears of it after that. Called on the WM thread, it joins the open unit."
                                           (lambda ()
                                             (cons :values (multiple-value-list
                                                            (funcall function))))
+                                          :actor actor
                                           :on-failure (lambda (condition)
                                                         (cons :error condition))))
                         ;; FUNCALL left without returning or signalling: a

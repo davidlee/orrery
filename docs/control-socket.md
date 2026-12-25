@@ -108,6 +108,12 @@ reads it as an option of its own. Send such a request over
 if you like, and at most 3600. A value it can't read is an exit 2 before
 anything is sent.
 
+The client also says who is asking, which [the event stream](#who-did-it) passes
+on. It sends `ORRERY_ACTOR` as the request's `actor` if that is set. If it isn't,
+and one of `CLAUDECODE`, `PI_CODING_AGENT` or `CODEX_VERSION` is, it sends
+`agent`. Otherwise it sends nothing, and orrery takes the request for yours. Set
+`ORRERY_ACTOR=agent` in the environment of any other program that acts on its own.
+
 ### Installing it
 
 In the repository the client is `bin/orrery`. For daily use install the flake
@@ -365,6 +371,7 @@ path exists and runs without a socket.
 | `cmd` | string | the command or query, e.g. `"switch-context"` |
 | `args` | array of strings or integers | positional arguments; optional |
 | `lines` | boolean | for a query: reply with picker lines instead of objects |
+| `actor` | string | who is asking: `user`, `agent`, `application` or `system`; optional, and `user` if absent. See [Who did it](#who-did-it) |
 
 **Reply.** Either `ok`, or `err` with a `message`. For a query, `ok` holds an
 array of items. A command that did its work but has something to tell you adds
@@ -470,6 +477,9 @@ millisecond. The events of one change share one `ts`. A snapshot's is the time y
 subscribed or, if you subscribed before there was any state to send, the time of
 the first one. `stopping` has the time it was written. Two subscribers can get
 slightly different times for the same change.
+
+Every line also has `actor`: who made the change, or null on `snapshot` and
+`stopping`. See [Who did it](#who-did-it).
 
 | event | sent when | fields |
 |---|---|---|
@@ -591,6 +601,31 @@ again; `restored` in the snapshot tells you so.
 
 The ids are the ones the queries give. To pass one to a command, put `@` before it.
 A context or window that has closed is described as it last was.
+
+#### Who did it
+
+`actor` says whose act a change was:
+
+| `actor` | the change came from |
+|---|---|
+| `user` | a bound key, button or wheel; a press on a bar or a title; a drag; a workspace chosen in a bar; a request on the socket that declares nothing, or `user`; a call from the REPL |
+| `agent` | a request on the socket that declares `agent` |
+| `application` | a window that opened, closed or changed its title or app id, or asked to be activated, fullscreen, maximised or minimised |
+| `system` | anything else: a restore, a config load, a rule, a timer, an output that came or went, the session's lock |
+
+A program that acts on orrery and also watches it should declare `agent`, and
+skip the events that say so: otherwise it sees its own acts as yours.
+
+What to know before relying on it:
+
+- **It is declared, not checked.** Any program that can open the socket can say
+  it is the user. This tells honest callers apart, and is no protection.
+- **One actor for one change.** The events that share a `ts` share an actor. If
+  several acted before orrery published, the first of `user`, `agent`,
+  `application`, `system` among them is named. A window that opens in the moment
+  you press a key is reported as yours.
+- A request can declare `application` or `system` too. An actor outside the four
+  is `malformed`.
 
 ### The order
 

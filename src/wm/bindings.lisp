@@ -153,13 +153,15 @@ the WM as it was before the target (DEC-441)."
   (unless (seat-removed-p seat)
     (when (or (not (leaves-on-command-p (seat-mode-keymap seat)))
               (call-unit "leaving a one-shot mode"
-                         (lambda () (leave-mode seat) t)))
+                         (lambda () (leave-mode seat) t)
+                         :actor :user))
       (call-unit (press-label designator target)
                  (lambda ()
                    (ecase (target-kind target)
                      (:keymap (enter-mode seat target))
                      (:command (let ((*seat* seat) (*press* designator))
-                                 (multiple-value-call #'apply (target-call target))))))))))
+                                 (multiple-value-call #'apply (target-call target))))))
+                 :actor :user))))
 
 ;;; The bindings-seat: one river_xkb_bindings_seat_v1 per live seat, which
 ;;; eats unbound keys in a mode and reports watched modifiers. See design

@@ -328,6 +328,10 @@ sequence's adoption be quiet: the windows that opened while no orrery ran are
 placed without taking the restored focus (design § Applying a restore, step
 10). Only INSTALL-RESTORE sets it, and only ADOPT-NEW-WINDOWS reads and clears
 it.")
+   (actors :initform '() :accessor wm-actors
+           :documentation "The actors noted since the last publish point, newest
+first, each one of *ACTORS* (IMP-247). NOTE-ACTOR adds one and PUBLISH-STATE
+empties it. Owned, so a unit that fails takes back the note it made.")
    (published-state :initform nil :accessor wm-published-state
                     :documentation "The snapshot last handed to the state
 subscribers, or NIL before the first publish. Only PUBLISH-STATE writes it.")
@@ -340,7 +344,7 @@ snapshot.")))
 
 (define-owned-slots wm
   :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
-          holds copied-windows copied-context-id tile-drag-since-render-p)
+          holds copied-windows copied-context-id tile-drag-since-render-p actors)
   :excluded ((display :e1) (display-name :e1) (manager :e1) (seat-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
              (layer-shell :e1)
@@ -370,6 +374,12 @@ must be built with the WM's minter."
 
 (defvar *wm* nil
   "The running WM, or NIL.")
+
+(defun note-actor (wm actor)
+  "Note that ACTOR, one of *ACTORS*, acted on WM in this manage sequence; NIL is
+no note. The next publication carries the winner of those noted (WINNING-ACTOR)."
+  (when actor
+    (pushnew actor (wm-actors wm))))
 
 (defun check-wm-thread (wm)
   "Signal an error when called on a thread other than WM's, once WM has one:

@@ -796,8 +796,8 @@ context that holds it open is in neither."
   (format nil "[~{~A~^,~}]" items))
 
 (defun json-line (name ts &rest fields)
-  "The JSON text of an event line named NAME, time text TS and FIELDS."
-  (format nil "{\"event\":\"~A\",\"ts\":\"~A\"~{,~A~}}"
+  "The JSON text of an event line named NAME, time text TS, no actor and FIELDS."
+  (format nil "{\"event\":\"~A\",\"ts\":\"~A\",\"actor\":null~{,~A~}}"
           name ts fields))
 
 (defun event-json (name &rest fields)
@@ -1576,6 +1576,45 @@ moved on at INSTANT, margin 15."
     (let ((event (assoc :context-switched (change-events old new))))
       (is (eql 4000 (event-fact event :since)))
       (is (eql 3000 (event-fact event :lasted))))))
+
+;;; The actor of a change (IMP-247)
+
+(test the-user-wins-and-what-nobody-claimed-is-the-systems
+  (is (equal '(:user :agent :application :system) *actors*))
+  (is (eq :user (winning-actor '(:system :agent :user :application))))
+  (is (eq :agent (winning-actor '(:application :agent :system))))
+  (is (eq :application (winning-actor '(:application))))
+  (is (eq :system (winning-actor '()))))
+
+(test snapshots-that-differ-only-in-actor-are-equal
+  (let ((base (event-snapshot)))
+    (is (snapshot-equal base (snapshot-with base :actor :agent)))))
+
+(test an-event-line-says-the-actor-it-is-given
+  (is (string= (json-object-of (field-json "event" "\"stopping\"")
+                               (field-json "ts" "\"2026-12-15T16:41:07.312+11:00\"")
+                               (field-json "actor" "\"agent\""))
+               (event-line '(:stopping) 1797313267312 (constantly 660) :agent))))
+
+(test a-change-has-its-snapshots-actor-and-a-first-snapshot-none
+  (let ((new (snapshot-with (event-snapshot) :actor :agent)))
+    (is (eq :agent (change-actor (event-snapshot) new)))
+    (is (null (change-actor nil new)))))
+
+(test the-publish-point-stamps-the-winning-actor-and-forgets-the-notes
+  (with-held-window (wm window now) ()
+    (declare (ignorable window))
+    (multiple-value-bind (recorder calls) (publish-recorder)
+      (with-manage-config
+        (add-state-subscriber wm recorder)
+        (note-actor wm :agent)
+        (note-actor wm :user)
+        (orrery.wm::publish-state wm)
+        (name-context wm (current-context wm) "renamed")
+        (orrery.wm::publish-state wm))
+      (is (equal '(:user :system)
+                 (mapcar (lambda (call) (snapshot-actor (second call)))
+                         (funcall calls)))))))
 
 (test the-publish-point-stamps-the-lingers
   "A published snapshot says since when its focus and current context hold."

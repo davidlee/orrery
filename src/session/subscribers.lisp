@@ -26,12 +26,13 @@ minutes east of UTC, daylight saving included."
 ;;; Writing. Each function answers true when the client has taken what there was
 ;;; to write, and NIL when it takes no more.
 
-(defun write-event (subscriber event instant)
-  "Write EVENT, with INSTANT as its ts, as one line to SUBSCRIBER's client. True
+(defun write-event (subscriber event instant &optional actor)
+  "Write EVENT, with INSTANT as its ts and ACTOR as its actor, as one line to
+SUBSCRIBER's client. True
 when the client took it within the write deadline; NIL when it did not, or has
 gone, which is the client's doing and not reported."
   ;; The line is made outside the handler: a stream error there is a fault.
-  (let ((line (event-line event instant #'local-offset)))
+  (let ((line (event-line event instant #'local-offset actor)))
     (handler-case (progn (write-reply-line (subscriber-server subscriber)
                                            (subscriber-stream subscriber)
                                            line)
@@ -44,7 +45,8 @@ two snapshots, that SUBSCRIBER wants. True when the client took them all."
   (destructuring-bind (instant old new) change
     (loop for event in (change-events old new)
           always (or (not (wanted-event-p event (subscriber-events subscriber)))
-                     (write-event subscriber event instant)))))
+                     (write-event subscriber event instant
+                                  (change-actor old new))))))
 
 (defun write-changes (subscriber)
   "Write what SUBSCRIBER's queue gives until it is closed or the client takes no

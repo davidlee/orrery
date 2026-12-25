@@ -20,9 +20,15 @@ if ! jq -ne --arg w "$wait" --arg p "$socket" >/dev/null '
 fi
 for last; do :; done
 if [ "$last" = - ]; then IFS= read -r line || exit 1; fi
-request=$(jq -nc --argjson json "$json" --arg line "${line-}" '
+# Who is asking, for the feed: ORRERY_ACTOR if set; else an agent, when a coding
+# agent's harness marks the environment; else nothing, which orrery takes for
+# the user.
+actor=${ORRERY_ACTOR:-}
+if [ -z "$actor" ] && [ -n "${CLAUDECODE:-}${PI_CODING_AGENT:-}${CODEX_VERSION:-}" ]; then actor=agent; fi
+request=$(jq -nc --argjson json "$json" --arg line "${line-}" --arg actor "$actor" '
   $ARGS.positional as $p
-  | {cmd: $p[0], args: (if $p[-1] == "-" then $p[1:-1] + [$line] else $p[1:] end), lines: ($json | not)}' --args "$@")
+  | {cmd: $p[0], args: (if $p[-1] == "-" then $p[1:-1] + [$line] else $p[1:] end), lines: ($json | not)}
+  | if $actor == "" then . else . + {actor: $actor} end' --args "$@")
 status=0
 reply=$(printf '%s\n' "$request" | timeout "$wait" socat -t "$wait" - "UNIX-CONNECT:$socket") || status=$?
 if [ "$status" -eq 124 ]; then

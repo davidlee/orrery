@@ -520,7 +520,8 @@ and the others still run."
       (when (and role (eq seat (primary-seat wm)))
         (call-unit "a press on chrome"
                    (lambda ()
-                     (press-chrome wm seat role (seat-interaction-instant seat))))))))
+                     (press-chrome wm seat role (seat-interaction-instant seat)))
+                   :actor :user)))))
 
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,

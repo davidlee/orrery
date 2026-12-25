@@ -58,7 +58,13 @@ has then processed the binds made before. On the WM thread only. Sent at once."
   (unwind-protect (render *wm*)
     (river-window-manager-v1-render-finish manager)))
 
+(defun application-acted ()
+  "Note that what river reports now is an application's act (NOTE-ACTOR): a
+window opened, closed or renamed, or a request its client made."
+  (note-actor *wm* :application))
+
 (defmethod river-window-manager-v1-window ((manager river-window-manager-v1) proxy)
+  (application-acted)
   (let ((node (river-window-v1-get-node proxy (make-instance 'river-node-v1))))
     (announce-window *wm* proxy node)))
 
@@ -96,6 +102,7 @@ each seat's keyboard."
   (find proxy (wm-windows *wm*) :key #'window-proxy))
 
 (defmethod river-window-v1-closed ((proxy river-window-v1))
+  (application-acted)
   (setf (window-closed-p (window-of proxy)) t))
 
 (defmethod river-window-v1-dimensions ((proxy river-window-v1) width height)
@@ -134,9 +141,11 @@ each seat's keyboard."
   (setf (window-pid (window-of proxy)) (and (plusp pid) pid)))
 
 (defmethod river-window-v1-title ((proxy river-window-v1) title)
+  (application-acted)
   (setf (window-title (window-of proxy)) title))
 
 (defmethod river-window-v1-app-id ((proxy river-window-v1) app-id)
+  (application-acted)
   (setf (window-app-id (window-of proxy)) app-id))
 
 ;;; An activation is only recorded. River sends it at once, inside a manage
@@ -144,6 +153,7 @@ each seat's keyboard."
 
 (defmethod river-activation-manager-v1-activation-requested
     ((proxy river-activation-manager-v1) window-proxy token)
+  (application-acted)
   (window-activation-requested *wm* (window-of window-proxy) token))
 
 ;;; The four zoom requests a client makes; they request no manage sequence, as
@@ -152,9 +162,11 @@ each seat's keyboard."
 
 (defmethod river-window-v1-fullscreen-requested ((proxy river-window-v1) output)
   (declare (ignore output))
+  (application-acted)
   (client-requests *wm* (window-of proxy) :fullscreen t))
 
 (defmethod river-window-v1-exit-fullscreen-requested ((proxy river-window-v1))
+  (application-acted)
   (client-requests *wm* (window-of proxy) :fullscreen nil))
 
 ;;; Maximise is honoured only while *CLIENT-MAXIMIZE* is true; otherwise the
@@ -162,10 +174,12 @@ each seat's keyboard."
 
 (defmethod river-window-v1-maximize-requested ((proxy river-window-v1))
   (when *client-maximize*
+    (application-acted)
     (client-requests *wm* (window-of proxy) :maximized t)))
 
 (defmethod river-window-v1-unmaximize-requested ((proxy river-window-v1))
   (when *client-maximize*
+    (application-acted)
     (client-requests *wm* (window-of proxy) :maximized nil)))
 
 ;;; The request is made once and not kept: nothing minimises the window again after
@@ -175,6 +189,7 @@ each seat's keyboard."
 ;;; once: a restore, which runs before the mailbox, drops it.
 
 (defmethod river-window-v1-minimize-requested ((proxy river-window-v1))
+  (application-acted)
   (let ((window (window-of proxy)))
     (if (window-new-p window)
         (client-minimises *wm* window)

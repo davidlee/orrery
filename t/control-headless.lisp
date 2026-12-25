@@ -841,17 +841,24 @@ whether the command ran once the hold was released."
   "The path of bin/orrery."
   (uiop:native-namestring (asdf:system-relative-pathname "orrery" "bin/orrery")))
 
+(defparameter *client-actor-variables*
+  '("ORRERY_ACTOR" "CLAUDECODE" "PI_CODING_AGENT" "CODEX_VERSION")
+  "The variables the client reads to say who is asking.")
+
 (defun run-client (arguments &key socket (timeout "5") xdg-runtime-dir wayland-display
-                               input (bound 20))
+                               who input (bound 20))
   "RUN-BOUNDED's values for bin/orrery on ARGUMENTS. SOCKET, TIMEOUT,
-XDG-RUNTIME-DIR and WAYLAND-DISPLAY give the four variables the client reads; a
-NIL one is unset."
+XDG-RUNTIME-DIR and WAYLAND-DISPLAY give four of the variables the client reads,
+and WHO, an alist, those of *CLIENT-ACTOR-VARIABLES*; a NIL or absent one is
+unset, so a suite an agent runs is not taken for an agent's."
   (run-bounded (client-program) arguments
                :input input :bound bound
                :environment `(("ORRERY_SOCKET" . ,socket)
                               ("ORRERY_TIMEOUT" . ,timeout)
                               ("XDG_RUNTIME_DIR" . ,xdg-runtime-dir)
-                              ("WAYLAND_DISPLAY" . ,wayland-display))))
+                              ("WAYLAND_DISPLAY" . ,wayland-display)
+                              ,@(loop for name in *client-actor-variables*
+                                      collect (cons name (cdr (assoc name who :test #'equal)))))))
 
 (defun text-query (name function)
   "A query entry NAME that lists the strings FUNCTION returns, one per item."
@@ -992,6 +999,25 @@ connection would block. Return the sockets; the caller closes them."
       (is (eql 1 exit))
       (is (equal "" out))
       (is (equal "refused: nothing like that" (string-right-trim '(#\Newline) err))))))
+
+;;; Who is asking (IMP-247)
+
+(test the-client-says-who-is-asking
+  "ORRERY_ACTOR names the actor; without it a coding agent's environment makes
+the caller an agent, and any other leaves it the user."
+  (let ((noted '()))
+    (with-client-server (path (command-entry 'who (lambda ()
+                                                    (push (first (wm-actors *wm*)) noted))))
+      (dolist (who '((("ORRERY_ACTOR" . "system") ("CLAUDECODE" . "1"))
+                     (("CLAUDECODE" . "1"))
+                     (("PI_CODING_AGENT" . "true"))
+                     (("CODEX_VERSION" . "1.2"))
+                     ()))
+        (is (eql 0 (run-client '("who") :socket path :who who))
+            "~S: the client failed" who))
+      (is (eql 1 (run-client '("who") :socket path
+                                     :who '(("ORRERY_ACTOR" . "robot"))))))
+    (is (equal '(:system :agent :agent :agent :user) (reverse noted)))))
 
 (test arguments-arrive-as-strings-exactly-as-typed
   (let ((received :nothing))

@@ -127,4 +127,5 @@ published workspace."
           (call-unit "a workspace activation"
                      (lambda ()
                        (when (find-context wm context)
-                         (switch-to-context wm context)))))))))
+                         (switch-to-context wm context)))
+                     :actor :user))))))

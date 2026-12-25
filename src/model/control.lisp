@@ -180,11 +180,24 @@ one, or every window.")
   "The member of *MINIMISE-SCOPES* whose wire name is VALUE, or NIL."
   (find-by-wire-name value *minimise-scopes*))
 
+;;; Actors (IMP-247)
+
+(defparameter *actors* '(:user :agent :application :system)
+  "Who can be the actor of a change, the one that wins first: a publication has
+one actor, and the user's act outranks any it shares a manage sequence with.")
+
+(defun winning-actor (noted)
+  "The actor of a publication in whose manage sequence the actors NOTED acted:
+the first of *ACTORS* among them. What no actor claimed is the system's."
+  (or (find-if (lambda (actor) (member actor noted)) *actors*)
+      :system))
+
 ;;; Requests
 
 (defstruct request
-  "A request read from the wire: command, arguments and whether it wants lines."
-  command arguments lines-p)
+  "A request read from the wire: command, arguments, whether it wants lines, and
+the actor it declares itself to be."
+  command arguments lines-p actor)
 
 (defstruct subscription
   "A request for the event stream: the wanted EVENTS, their names as the client
@@ -233,7 +246,7 @@ request error."
 (defun parse-command-object (object command)
   "OBJECT, whose command string is COMMAND, as a request, or a :MALFORMED
 request error."
-  (unless (request-keys-p object '("cmd" "args" "lines"))
+  (unless (request-keys-p object '("cmd" "args" "lines" "actor"))
     (return-from parse-command-object
       (malformed-request "not a request object")))
   (multiple-value-bind (arguments arguments-p) (gethash "args" object)
@@ -244,11 +257,23 @@ request error."
       (when (and lines-p (not (or (eq lines t) (null lines))))
         (return-from parse-command-object
           (malformed-request "lines is not true or false")))
-      (make-request :command command
-                    :arguments (if arguments-p
-                                   (coerce arguments 'list)
-                                   '())
-                    :lines-p (eq lines t)))))
+      ;; A caller that declares nothing is taken for the user: a bound key's
+      ;; script and a picker arrive here too, and are the user's act.
+      (multiple-value-bind (declared declared-p) (gethash "actor" object)
+        (let ((actor (if declared-p
+                         (and (stringp declared)
+                              (find-by-wire-name declared *actors*))
+                         :user)))
+          (unless actor
+            (return-from parse-command-object
+              (malformed-request
+               (format nil "actor is not one of ~{~(~A~)~^, ~}" *actors*))))
+          (make-request :command command
+                        :arguments (if arguments-p
+                                       (coerce arguments 'list)
+                                       '())
+                        :lines-p (eq lines t)
+                        :actor actor))))))
 
 (defun parse-request-object (object)
   "OBJECT as a request, a subscription, or a :MALFORMED request error."

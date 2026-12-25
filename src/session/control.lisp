@@ -36,12 +36,13 @@ the threads of all its subscribers together.")
   "The command table now published: *command-table*, read when called."
   *command-table*)
 
-(defun reply-from-wm (function timeout reply)
-  "Call FUNCTION on the WM thread, which has TIMEOUT seconds to start it, and
+(defun reply-from-wm (function timeout actor reply)
+  "Call FUNCTION on the WM thread as ACTOR's act, which has TIMEOUT seconds to
+start it, and
 answer what REPLY, called here, makes of its value. When the call does not return
 one, answer an error reply: not-running, no-answer, or failed for a call that
 signalled a serious condition or left without returning."
-  (handler-case (call-in-wm function :timeout timeout)
+  (handler-case (call-in-wm function :timeout timeout :actor actor)
     ;; Outside the handlers: a fault in REPLY is not the call's, so it is not
     ;; failed (the serving loop's internal).
     (:no-error (value) (funcall reply value))
@@ -57,8 +58,9 @@ signalled a serious condition or left without returning."
 than a subscription's, against the table PROVIDER returns. Provider is called
 once, and that table serves lookup, validation and the call.
 A request that is malformed, names no command or has bad arguments is answered
-here, posting nothing to the WM thread; the rest is called on the WM thread,
-which has CALL-TIMEOUT seconds to start it (REPLY-FROM-WM)."
+here, posting nothing to the WM thread; the rest is called on the WM thread, as
+the act of the actor REQUEST declares, which has CALL-TIMEOUT seconds to start
+it (REPLY-FROM-WM)."
   (let* ((table (funcall provider))
          (call (if (request-error-p request)
                    request
@@ -68,6 +70,7 @@ which has CALL-TIMEOUT seconds to start it (REPLY-FROM-WM)."
          (request-error-reply call)
          (reply-from-wm (lambda () (perform-call call table))
                         call-timeout
+                        (request-actor request)
                         (lambda (outcome) (outcome-reply call outcome)))))))
 
 (defvar *start-step-hook* nil
@@ -372,6 +375,7 @@ the state subscriber."
               (lambda ()
                 (add-state-subscriber *wm* (state-queueing-subscriber *wm* queue)))
               (control-server-call-timeout server)
+              nil                       ; watching is no one's act
               (lambda (added)
                 (declare (ignore added))
                 (setf handed-over

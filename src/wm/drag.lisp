@@ -540,7 +540,8 @@ whether or not it failed."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
       (unwind-protect
-           (call-unit "a drag's release" (lambda () (release-drag-edits seat drag instant)))
+           (call-unit "a drag's release" (lambda () (release-drag-edits seat drag instant))
+                      :actor :user)
         (end-drag seat)))))
 
 (defun settle-drags (wm)

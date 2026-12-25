@@ -232,6 +232,18 @@
     (is (null (request-lines-p
                (parse-request "{\"cmd\":\"c\",\"lines\":false}"))))))
 
+(test a-request-declares-its-actor-and-an-undeclared-one-is-the-users
+  (is (eq :user (request-actor (parse-request "{\"cmd\":\"c\"}"))))
+  (dolist (actor *actors*)
+    (is (eq actor (request-actor
+                   (parse-request (format nil "{\"cmd\":\"c\",\"actor\":\"~(~A~)\"}"
+                                          actor)))))))
+
+(test an-actor-outside-the-vocabulary-is-malformed
+  (dolist (actor '("\"robot\"" "\"User\"" "\"\"" "1" "null" "true" "[\"agent\"]"))
+    (let ((line (format nil "{\"cmd\":\"c\",\"actor\":~A}" actor)))
+      (is (request-error-named-p :malformed (parse-request line)) "~S" line))))
+
 (test parse-request-calls-each-malformed-shape-malformed
   (dolist (line '("not json" "{\"cmd\":\"x\"} extra" "{\"cmd\":\"x\"}{}"
                   "[]" "\"x\"" "3"
@@ -471,7 +483,7 @@
                         (declare (ignore function arguments))
                         (error 'still-running)))
   (unwind-protect
-       (let ((reply (orrery.session::reply-from-wm (lambda () nil) 1 #'identity)))
+       (let ((reply (orrery.session::reply-from-wm (lambda () nil) 1 :user #'identity)))
          (is (search "\"err\":\"failed\"" (encode-reply reply))))
     (sb-int:unencapsulate 'call-in-wm 'still-running)))
 

@@ -196,11 +196,18 @@ One arriving after that step is delivered at that exit."
               (effect "draining interrupts at a commit" (constantly nil)))))
         (values-list results))))
 
-(defun call-unit (what thunk &rest keys)
-  "CALL-CONTAINED, with KEYS, around CALL-ATOMICALLY of THUNK: the unit of
-DEC-441. A failed unit is reported to the sink after its restore. Inside an open
-scope it only calls THUNK, as a same-thread CALL-IN-WM does: a joined unit has no
-containment of its own, so its failure fails the open unit whole (RV-298 F-3)."
+(defun call-unit (what thunk &rest keys &key actor &allow-other-keys)
+  "CALL-CONTAINED, with KEYS less ACTOR, around CALL-ATOMICALLY of THUNK: the
+unit of DEC-441. A failed unit is reported to the sink after its restore. ACTOR
+is whose act the unit is (NOTE-ACTOR), noted inside it, so only a unit that
+commits leaves the note. Inside an open scope it only calls THUNK, as a
+same-thread CALL-IN-WM does: a joined unit has no containment of its own, so its
+failure fails the open unit whole (RV-298 F-3), and no actor but that unit's."
   (if *scope*
       (funcall thunk)
-      (apply #'call-contained what (lambda () (call-atomically thunk)) keys)))
+      (apply #'call-contained what
+             (lambda ()
+               (call-atomically (lambda ()
+                                  (note-actor *wm* actor)
+                                  (funcall thunk))))
+             (alexandria:remove-from-plist keys :actor))))

@@ -74,8 +74,9 @@ KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
 :context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
 seat's active keymap (see KEYMAP-FACT); RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL);
 and LINGERS, NIL or (:focus LINGER :context LINGER), since when the keyboard and
-the current context hold (see NEXT-LINGER), which the publish point stamps and
-SNAPSHOT-EQUAL does not compare."
+the current context hold (see NEXT-LINGER), and ACTOR, NIL or the one of
+*ACTORS* whose act published it (see WINNING-ACTOR); the publish point stamps
+the last two and SNAPSHOT-EQUAL compares neither."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
@@ -83,7 +84,8 @@ SNAPSHOT-EQUAL does not compare."
   (keyboard nil :read-only t)
   (keymap nil :read-only t)
   (run nil :read-only t)
-  (lingers nil :read-only t))
+  (lingers nil :read-only t)
+  (actor nil :read-only t))
 
 (defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
                                  (windows (snapshot-windows snapshot))
@@ -92,10 +94,12 @@ SNAPSHOT-EQUAL does not compare."
                                  (keyboard (snapshot-keyboard snapshot))
                                  (keymap (snapshot-keymap snapshot))
                                  (run (snapshot-run snapshot))
-                                 (lingers (snapshot-lingers snapshot)))
+                                 (lingers (snapshot-lingers snapshot))
+                                 (actor (snapshot-actor snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
   (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
-                 :keyboard keyboard :keymap keymap :run run :lingers lingers))
+                 :keyboard keyboard :keymap keymap :run run :lingers lingers
+                 :actor actor))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
   "A context in a snapshot: its facts, the cell's TREE and its FLOATING list."
