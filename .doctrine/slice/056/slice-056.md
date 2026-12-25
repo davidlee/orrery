@@ -1,4 +1,4 @@
-# Marks: classifiers as a kind, derived each manage sequence, with style keyed on a mark
+# Classifications: classifiers as a kind, derived each manage sequence, with style keyed on a classification
 
 ## User Impact
 
@@ -37,7 +37,7 @@ may change (colours only). This slice delivers IMP-033's style half.
    plan. The WM layer calls the classifiers; the model receives data only.
 3. **The guard.** An error in a classifier disables that entry and is
    reported; a derivation that overruns a budget is reported.
-4. **The style's `:marks`.** An ordered list of mark to changes, checked
+4. **The style's `:classified`.** An ordered list of classification to changes, checked
    when the style is set: colours of the window's own chrome only (bar and
    tab pairs; inner border, outer border and ring colours; the float
    shadow's colour). A border entry gives colours and inherits the width.
@@ -55,7 +55,7 @@ may change (colours only). This slice delivers IMP-033's style half.
 
 ## Non-Goals
 
-- A fold, an order or any other layout keyed on a mark. Layout is not
+- A fold, an order or any other layout keyed on a classification. Layout is not
   disturbed by a fact changing (DEC-491; RFC-011).
 - Sizes: widths, bar height, title bars on or off.
 - Matching in the style on anything but a classifier's value. No matcher
@@ -71,8 +71,8 @@ may change (colours only). This slice delivers IMP-033's style half.
 
 Affected surface, coarse:
 
-- `src/model/style.lisp`: the `:marks` setting, its check, the overlay.
-- `src/model/plan.lisp`, `src/model/chrome.lisp`: marks on the plan; the
+- `src/model/style.lisp`: the `:classified` setting, its check, the overlay.
+- `src/model/plan.lisp`, `src/model/chrome.lisp`: classifications on the plan; the
   style of a window's bar, tab, borders, rings and shadow read through them.
 - `src/wm/wm.lisp`: the derive step in `manage`, before `arrange`.
 - `src/session/command-table.lisp` or beside it: the kind's registration.
@@ -85,7 +85,7 @@ Affected surface, coarse:
 
 Risks and assumptions:
 
-- **Chrome keyed on colour.** A changed mark must repaint exactly the
+- **Chrome keyed on colour.** A changed classification must repaint exactly the
   affected items. Assumed: chrome items are diffed by key and picture, so a
   new colour replaces the item. To confirm in research.
 - **Where a window's style is read.** A bar's colours come from the plan's
@@ -97,15 +97,16 @@ Risks and assumptions:
   The order of the three overlays needs a ruling.
 - **Cost.** Classifiers times windows, every manage sequence. Assumed
   microseconds each; the budget report measures it.
-- **Restart.** Marks are derived, so nothing joins restart state.
+- **Restart.** Classifications are derived, so nothing joins restart state.
 
 Open questions:
 
-- **OQ-1, the word.** "Mark" is already a term here for a *stored*
-  per-window flag: the zoom marks (`zoom-mark`, `marks`, `with-mark`,
-  SL-013) and "the minimised mark" in the glossary (PRD-002). DEC-491 uses
-  it for a *derived* value. Raised with the user; DEC-491 and this slice's
-  title follow the answer.
+- **OQ-1, the word. Settled 2026-12-26.** DEC-491 first said "mark", which
+  is already a stored per-window flag here (the zoom marks of SL-013, "the
+  minimised mark" in PRD-002). The user took "classification". DEC-491 is
+  amended. The slug keeps the old word. The style setting's name is the
+  design's: `:classified` is the working name; the user also raised
+  `:style-class`.
 - **OQ-2.** Whether a classifier's source (the second value) travels on
   the plan or is recomputed by the query.
 - **OQ-3.** Whether a classifier applies to a window or to an occurrence (a
@@ -118,6 +119,6 @@ repaints its bar with no window moving; the default-perturbation run green
 
 ## Follow-Ups
 
-- Layout keyed on a mark, if it is ever wanted.
+- Layout keyed on a classification, if it is ever wanted.
 - IMP-033's remaining actions.
-- A filtered embed keyed on a mark (IDE-043).
+- A filtered embed keyed on a classification (IDE-043).
