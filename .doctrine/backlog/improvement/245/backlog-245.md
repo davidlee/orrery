@@ -28,11 +28,20 @@ two clocks (`src/wm/wm.lisp`).
   `since` less the old one.
 - A linger is a linger of the whole focus fact: window, context, layer,
   locked. A lock ends one and begins its own, so the unlock says how long
-  the session was locked. So does a launcher: two seconds in a picker
-  restart the linger on the window behind it. A watcher that wants
-  attention to a window sums the pieces; orrery does not guess.
-- Wall clock, the clock `ts` is on, so that `since + lasted` is the next
-  `ts`. A step of the system clock shows in `lasted`. Stated as a limit.
+  the session was locked.
+- **Continuation (the user's proposal, 2026-12-26).** A return to the same
+  fact within a margin, say 15 seconds, continues the linger it left:
+  `since` is the earlier one. Two seconds in a launcher, or a glance at
+  another window, then do not restart it. The snapshot remembers the one
+  fact before the current, with its `since` and the instant it was left.
+  The margin is a variable; no test depends on its default.
+- On a `focus` event `since` is normally the event's own instant. An
+  earlier `since` is how a subscriber sees a continuation; no further field.
+- `lasted` is the instant of leaving less the `since` of what was left, so
+  a continued linger counts its short gap.
+- The same rule for the current context.
+- Wall clock, the clock `ts` is on, so that `since`, `lasted` and `ts` are
+  on one scale. A step of the system clock shows in `lasted`. Stated as a limit.
 - A restart of orrery begins every linger again. The snapshot's `restored`
   already tells a subscriber so.
 - Tests are pure: the stamp, and the two events, in `t/events.lisp`.
@@ -40,6 +49,8 @@ two clocks (`src/wm/wm.lisp`).
 
 ## Open
 
+- One fact back, or a time of leaving per window. One back covers a
+  launcher, a lock and a glance; it misses A, B, C, A inside the margin.
 - `ts` is taken by each subscriber's own read of the clock, a moment after
   the stamp. One instant per publication, read once and used for both,
   would make them agree exactly.
