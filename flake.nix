@@ -112,6 +112,8 @@
       ]);
 
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.
+    # A name here that is for orrery alone also goes in *own-environment*
+    # (src/session/session.lisp), or every client orrery spawns inherits it.
     projectEnv = pkgs: {
       LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibs pkgs);
       # fontconfig (via cairo, and foot) sees exactly these fonts.

@@ -300,7 +300,8 @@
                (:file "file-actions")
                (:file "slynk")
                (:file "generator")
-               (:file "proxies"))
+               (:file "proxies")
+               (:file "flush"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 
 (defsystem "orrery/integration"

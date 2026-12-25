@@ -433,12 +433,26 @@ file cannot be read or parsed."
     (stat-parent-pid (uiop:read-file-string
                       (format nil "/proc/~D/stat" pid)))))
 
+(defparameter *own-environment*
+  '("LD_LIBRARY_PATH" "ASDF" "CL_SOURCE_REGISTRY" "ASDF_OUTPUT_TRANSLATIONS"
+    "WAYLAND_PROTOCOL_DIRS")
+  "The environment variables that are for orrery alone: where its libraries, its
+Lisp systems and its protocol files are. flake.nix sets them (projectEnv, and the
+sbcl wrapper's). A client given them would load orrery's libraries before its
+own (ISS-013).")
+
+(defun without-own-environment ()
+  "The options with which env withholds *OWN-ENVIRONMENT* from what it runs."
+  (loop for name in *own-environment* collect "-u" collect name))
+
 (defun launch-client (wm argv &key token directory)
   "Launch ARGV, a program and its arguments, literally, as a client of WM's river
-session, with TOKEN, when given, in XDG_ACTIVATION_TOKEN and DIRECTORY, a native
-namestring, as its working directory; return the process."
+session, without orrery's own environment; with TOKEN, when given, in
+XDG_ACTIVATION_TOKEN and DIRECTORY, a native namestring, as its working directory.
+Return the process."
   (apply #'uiop:launch-program
-         (list* "env" (append (spawn-environment (wm-display-name wm))
+         (list* "env" (append (without-own-environment)
+                              (spawn-environment (wm-display-name wm))
                               (when token
                                 (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
                               ;; env reads a first word holding = as one more

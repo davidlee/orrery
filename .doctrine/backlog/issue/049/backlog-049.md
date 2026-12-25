@@ -28,3 +28,10 @@ had no error, and once the socket was drained a flush sent the rest: 60000 bytes
 queued, 60000 received. So EAGAIN is confirmed as the errno, and treating it as
 success loses nothing. The unsent requests wait in libwayland's buffer, which
 grows.
+
+## Fixed (2026-12-26)
+
+The binding's `wl-display-flush` answers 0 for EAGAIN and still signals any other
+failure (`t/flush.lisp`, through the real libwayland). The ticker still asks 60
+times a second while river is stalled; the other way out, skipping ticks while a
+request is unanswered, was left out as state for little gain.

@@ -172,9 +172,7 @@ else, for the whole of a PATH."
   "What COMMAND, run on WM, launches: the argv of each, less the env it runs under;
 and as a second value the refusals."
   (let ((refusals '()))
-    (values (mapcar (lambda (argv)
-                      (member-if-not (lambda (word) (or (equal word "env") (find #\= word)))
-                                     argv))
+    (values (mapcar #'without-env-words
                     (launched-argvs
                      (spawn-sent
                       (lambda ()

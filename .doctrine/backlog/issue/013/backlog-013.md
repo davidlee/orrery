@@ -49,3 +49,11 @@ such a terminal reads orrery's source registry.
 
 `PATH` leaks too: `~/.config/river/init` puts the dev tools' `bin` directories
 first, so a client finds orrery's `jq`, `foot` or `python3` before the host's.
+
+## Fixed (2026-12-26)
+
+Option 1: `launch-client` runs a client under `env -u` for each name of
+`*own-environment*` (`src/session/session.lisp`): `LD_LIBRARY_PATH`, the three
+ASDF names and `WAYLAND_PROTOCOL_DIRS`. A value the user had set before orrery
+started is withheld too. `PATH` is ISS-083. Takes effect in the live session once
+promoted and orrery restarted.

@@ -24,7 +24,9 @@ Each change is marked with an `orrery:` comment in the source.
    found by indexing the XML under those roots. A name defined twice resolves
    to the first root, then the first file in ascending subname order
    (`stable/` before `unstable/`). Upstream depended on `wayland` only.
-2. `protocol.lisp`: add `wl-display-flush` and `wl-display-roundtrip`.
+2. `protocol.lisp`: add `wl-display-flush` and `wl-display-roundtrip`. A flush
+   onto a full socket (`EAGAIN`) is not an error: libwayland keeps the rest for
+   a later flush (ISS-049).
 3. `codegen.lisp`: declare enum arguments as type `t`, not `*`. SBCL 2.6
    rejects `*` as a `FUNCTION` argument type.
 4. `com.andrewsoutar.cl-wayland-client.generator.asd`: map the package
@@ -54,7 +56,8 @@ Each change is marked with an `orrery:` comment in the source.
    next event for it signalled "No wayland-proxy found for pointer".
 
 `t/workspaces-headless.lisp` covers 6 and 7 end to end. Generating the
-`river-activation-v1` bindings exercises 8, and `t/proxies.lisp` covers 9.
+`river-activation-v1` bindings exercises 8, `t/proxies.lisp` covers 9,
+and `t/flush.lisp` covers 2's full socket.
 
 ## Known limits
 

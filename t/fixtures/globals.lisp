@@ -49,3 +49,12 @@ in this image and in what it launches; then restore it."
 (defmacro with-environment-variable ((name value) &body body)
   "Run BODY as CALL-WITH-ENVIRONMENT-VARIABLE describes."
   `(call-with-environment-variable ,name ,value (lambda () ,@body)))
+
+(defun call-with-environment-variables (variables function)
+  "Call FUNCTION with each of VARIABLES, conses of a name and its value, as
+CALL-WITH-ENVIRONMENT-VARIABLE does for one."
+  (if variables
+      (destructuring-bind ((name . value) . others) variables
+        (with-environment-variable (name value)
+          (call-with-environment-variables others function)))
+      (funcall function)))
