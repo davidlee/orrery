@@ -29,5 +29,10 @@ supersedes    = []   # record ids this one replaces (set by doctrine supersede)
 superseded_by = []   # set on superseded predecessor (verb-written)
 
 [[relation]]
+label = "references"
+role = "concerns"
+target = "RFC-013"
+
+[[relation]]
 label = "shapes"
 target = "IMP-244"
