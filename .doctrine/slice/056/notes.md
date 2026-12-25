@@ -395,3 +395,15 @@ All on 68285329, 2026-12-26, in `.worktrees/sl-056`; `LOCK` is `flock -w 540
 - PHASE-07: defining a classifier starts no manage sequence, so one defined at the REPL
   first runs at the next; the design does not say. Read, not run; documented. Audit may
   prefer that the form ask for one. Tier: deferred.
+- PHASE-07: `orrery classifiers` cuts off the summary of `state`, because design
+  sec-7's docstring wraps on its first line. Cosmetic. Tier: deferred.
+- Seat, after PHASE-07: the `call-contained` item is ISS-084, minted in the default
+  checkout and so not on this line until it is merged. `rect-form` got no item:
+  CHR-031 (open) proposes the check that would report it.
+
+### Handed back, 2026-12-26
+
+PHASE-01 to PHASE-07 are complete; the last commit of code or documents is
+68285329. PHASE-08 and `/audit` wait on the user. The rehearsed config and its diff are gitignored, in
+`.doctrine/state/slice/056/` of the `sl-056` workspace: keep that workspace until
+PHASE-08 has applied them.
