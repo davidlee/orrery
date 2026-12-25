@@ -32,3 +32,7 @@ superseded_by = []   # set on superseded predecessor (verb-written)
 label = "references"
 role = "concerns"
 target = "RFC-013"
+
+[[relation]]
+label = "shapes"
+target = "IMP-248"
