@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 496
+slug = "application-side-links-window-to-thing"
+title = "The application's side links a window to its thing and keeps the link as an attribute; orrery resolves an id, an attribute or a process to a window and learns no application"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Orrery manages windows; an application manages its own things (a zmx session; a browser window; a frame). Visiting a thing and writing a fact about it onto its window both need the relation 'window shows thing' (RFC-013). Each integration had found its own way; the config's prototype read the process table and parsed zmx attach arguments on the WM thread. A window designator was an id or one attribute (DEC-456) and a program in a terminal knew neither (IMP-244)."
+choice = "The party that knows the thing makes the link and keeps it true. It finds its own windows; writes the link as an attribute under its own prefix (DEC-490) with the facts it asserts; and clears them when the link ends (its own sweep; orrery checks no link on read). Orrery offers only general means to name a window: its id; one attribute (DEC-456); and process=PID which names the window whose client is PID or its nearest ancestor that has a window. The windows query serves each window's pid. Orrery parses no application's arguments and keeps no table of processes. A reporter that cannot see the host's processes (a jail) sends its value to a host process that holds the thing's name; no pid crosses the boundary. One window is named per call; a window that shows several things keeps what the last reporter wrote."
+alternatives = ["Orrery derives the link itself from the process table on each read (the config prototype: application knowledge in orrery and 25 ms on the WM thread)", "A table of process to window kept by orrery", "Checking the link on every read of an application's attribute", "A designator per integration", "pid=N matched exactly with the caller walking to the terminal"]
+rationale = "The shape of zmx attach is zmux's knowledge and a rule may read only what the window holds (RFC-011): so the knowing party writes and orrery stays general. One ancestry walk per call costs a few reads of /proc; a whole table on the WM thread did not. A maintained attribute is cheap to read on every manage sequence. Built and run live on three sides before this record: orrery IMP-244; zmux IMP-023; the jail relay of zmux IMP-022."
+consequences = ["An application whose one process owns every window needs a handshake of its own (a token at launch as Emacs has; or a marker it writes as agreed for Firefox)", "A window's application attributes are right as of the asserter's last report or sweep; not as of the read", "process=N with N a positive integer no longer reads an attribute named process", "A terminal with tabs or splits holds one session's tag though it shows several", "A wrong window can be written after pid reuse; river calls the pid unreliable"]
+decided_by = "user (RFC-013 question time 2026-12-26: 'reasonable and simple at least until something proves that it needs otherwise' to the split; 'agreed' to the last reporter standing; 'agreed' to no pid crossing a jail; sweep over read-time checks chosen 2026-12-25)"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "IMP-244"

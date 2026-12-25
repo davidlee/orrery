@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 497
+slug = "title-marker-is-a-handshake"
+title = "A title is never a standing source of identity; an application may mark its own title once to find its window and then names it by an attribute"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "An application whose one process owns every window cannot be told apart by process=PID: Firefox's five windows share one pid. Its extension writes '[ff:N] ' at the start of each title and the config's firefox-tabs parses that prefix on every focus. RFC-011 rejected titles as a source of facts: a title is what an application chose to print."
+choice = "A title marker may carry identity only as a handshake. The application's own side writes a marker in its title; reads the windows query for the window with its pid whose title starts with the marker; and writes an attribute under its own prefix to that window by id. Every consumer afterwards names the window by the attribute. Orrery; a classifier and a picker never parse a title. The marker must be one that only the application can write (a prefix set by the extension; not text a page controls)."
+alternatives = ["The title read as a standing identity by each consumer (as firefox-tabs does today)", "A new orrery primitive for applications with one process", "No identity for such applications"]
+rationale = "It keeps RFC-011's rule: the party that can keep a fact true asserts it under its prefix; and the id holds for the window's life. The pid in the windows query separates two profiles that give the same id. It needs nothing new in orrery."
+consequences = ["Not built: who runs the handshake for Firefox is open (Panopticon is the natural party; its IDE-007)", "A window is unaddressable between opening and the write", "firefox-tabs keeps parsing the title until the handshake exists", "Emacs is not affected: it has a token at launch which relies on river-activation-v1 in the user's river fork"]
+decided_by = "user (RFC-013 question time 2026-12-26: 'agreed')"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
