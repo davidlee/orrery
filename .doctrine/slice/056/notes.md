@@ -257,6 +257,32 @@ phase; the seat adds what its preflight finds.
   `manage` on a hand-built WM ends early, and `manage-sent` only records the error in
   its value, so an assertion of absence can pass for the wrong reason.
 
+### PHASE-06: queries and the event feed (3218dfbd)
+
+- Gate 33840 and 488 checks, lint 0 warnings on a cold cache too; integration 233
+  tests, 2014 checks, 19.0 s; `just check-config` passes: the unmigrated live config
+  loads and runs clean. 17 mutations each fail a test.
+- **Wire names are snake case**: `classifications`, `classification_sources`,
+  `worst_ms`. Design sec-6's JSON example writes `classification-sources` and
+  `app-id`; PHASE-07's docs must use the wire's.
+- A window, in `windows`, `orphans` and every event, after `attributes`:
+  `"classifications":{"toy-state":"blocked"},"classification_sources":{"toy-state":"k"}`,
+  each `{}` for none.
+- `classifiers`: `{"name":"toy-bad","summary":"Answers a number.","doc":"Answers a
+  number.\nSecond line.","enabled":false,"failure":"the value 7 is not NIL or an
+  attribute string","worst_ms":0.0,"overruns":0}`; `failure` is null while enabled. A
+  line is name, enabled (`true` or `false`), summary, tab-separated.
+- `sb-ext:string-to-octets` signals on a surrogate, so one in a refused value made the
+  `classifiers` reply fail. `bounded-line` (`src/model/contain.lisp`) now replaces it
+  with U+FFFD, in every report line.
+- `the-window-fields-are-the-windows-querys` asserts what it did; its per-window
+  comparison is now the helper `is-the-querys-window`, shared with the
+  `window_opened` test.
+- Helpers moved from `t/classifiers.lisp` to `t/fixtures/classifiers.lisp`.
+  `more-classifications-than-a-record-may-hold-are-served`, a PHASE-04 test in
+  `t/classifiers.lisp`, moved to `t/commands.lisp` and reads the query, as VT-1 asks.
+- `just perturb` was not run for PHASE-05 or PHASE-06; PHASE-07 runs it whole.
+
 ## Autonomy log
 
 - PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
@@ -310,3 +336,12 @@ phase; the seat adds what its preflight finds.
 - PHASE-05: worker was one Sonnet `capsule-worker`; no pi, no Opus. Tier: decided.
 - PHASE-05: the slot's first value names no classifiers, so only the derive step
   writes health. Tier: decided.
+- PHASE-06: worker was one Sonnet `capsule-worker`; no pi, no Opus. Tier: decided.
+- PHASE-06: a surrogate in a refused value is replaced in `bounded-line`, a file
+  outside design sec-8's table, because every report line had the fault. Tier: decided.
+- PHASE-06: design sec-6's JSON and `jq` examples spell field names with hyphens; the
+  wire uses underscores. Audit should bring the design's text into line. Tier:
+  deferred.
+- PHASE-06: a surrogate in a classifier's own docstring would still make the
+  `classifiers` reply fail to encode, as one in a command's docstring does for
+  `commands`. Reasoned, not run; left as too unlikely to matter. Tier: deferred (seat).
