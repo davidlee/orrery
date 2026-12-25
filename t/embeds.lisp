@@ -1490,21 +1490,12 @@ SAVED-STATE-NAMED takes them."
 
 ;;; The look: a frame clear of every border inside it, and a bar that names the home
 
-(defparameter *embed-focused* #x112233ff)
-(defparameter *embed-unfocused* #x445566ff)
-
-(defun embed-frame (width)
-  "An :embed-border WIDTH wide, in the colours above."
-  (list :width width :focused *embed-focused* :unfocused *embed-unfocused*))
-
 (defun embedded-plan (&key (host `(share-h () a (share-v () b c) ,(embed "k")))
                            (home '(share-v () x y)) history (style '()))
   "The plan of HOST, whose embed shows HOME, under BORDERED-STYLE with STYLE."
-  (let ((mint (counting-minter)))
-    (barred-plan (shown-tree (stamped host mint) '(a b c)
-                             (constantly (stamped home mint)))
-                 :history history
-                 :style (apply #'bordered-style style))))
+  (barred-plan (shown-host host home)
+               :history history
+               :style (apply #'bordered-style style)))
 
 (defun embed-entry (plan)
   "The container entry of PLAN that stands for an embed."

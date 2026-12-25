@@ -4297,3 +4297,213 @@ does."
                                               :cell :cell :title-p title-p)))))
     (is (equal '((:draw (:bar :child a)))
                (operation-keys (chrome-operations (list (item nil)) (list (item t))))))))
+
+;;; A subject's own colours (SL-056). Classifications are hand-made; every
+;;; colour of an entry is one no style of these tests gives.
+
+(defparameter *blocked-colours*
+  '(:bar-focused (#xb10000ff #xb20000ff)
+    :tab-active (#xb30000ff #xb40000ff)
+    :inner-border (:focused #xb50000ff :unfocused #xb60000ff)
+    :outer-border (:focused #xb70000ff :unfocused #xb80000ff)
+    :rings ((:focused #xb90000ff :unfocused #xba0000ff)
+            (:focused #xbb0000ff :unfocused #xbc0000ff))
+    :float-shadow #xbd0000ff)
+  "Changes to every part of a window a test here reads.")
+
+(defun blocked-entry (&rest changes)
+  "The :classified entry that makes CHANGES to a blocked window."
+  (list* '(state "blocked") changes))
+
+(defun blocked-records (&rest windows)
+  "Classifications that find each of WINDOWS blocked."
+  (apply #'records (loop for window in windows
+                         collect (list window '("state" "blocked")))))
+
+(defun bar-face (plan item focused)
+  "The (fill text) colours of the title or folded strip of ITEM in PLAN."
+  (subseq (step-colours (chrome-item-picture (bar-item-of plan item :focused focused)))
+          0 2))
+
+(defun tab-bar-colours (plan container focused)
+  "The colours of the shared tab bar of CONTAINER in PLAN, in step order."
+  (step-colours
+   (chrome-item-picture
+    (find (orrery.model::bar-key (container-id container))
+          (bars-of plan :focused focused)
+          :key #'chrome-item-key :test #'equal))))
+
+(defun first-tab-face (plan container focused)
+  "The (fill text) colours of the first tab of CONTAINER's bar in PLAN."
+  (subseq (tab-bar-colours plan container focused) 0 2))
+
+(defun kind-colours (items kind subject)
+  "The colours of the pictures of the items of KIND among ITEMS whose key names
+SUBJECT, as CHROME-KEY-WINDOW reads it, each once."
+  (remove-duplicates
+   (loop for item in (chrome-of-kind kind items)
+         when (equal subject (chrome-key-window (chrome-item-key item)))
+           append (step-colours (chrome-item-picture item)))))
+
+(test a-classified-bar-tab-border-ring-and-shadow-take-their-colours
+  (let* ((tree (stamped '(share-h () a b (tabbed () c d)
+                          (accordion () g (share-v () e f)))))
+         (style (classified-style
+                 (list (apply #'blocked-entry :rises t *blocked-colours*))))
+         (plan (classified-shown-plan
+                tree (blocked-records 'a 'c 'e 'h) style
+                :history '(a c g)
+                :floating (boxed-floating-list
+                           '(((share-v () h i) (0 0 1/2 1/2))))))
+         (items (chrome-of plan :focused 'a))
+         (rings (ring-colours-of items 'a))
+         (tabbed (item-at tree 2))
+         (strip (item-at tree 3 1)))
+    (is (equal '(#xb10000ff #xb20000ff) (bar-face plan 'a 'a)) "title bar")
+    (is (equal (append '(#xb30000ff #xb40000ff 18) (style-tab-inactive style) '(18))
+               (subseq (tab-bar-colours plan tabbed 'a) 0 6))
+        "the tab, the separator, the unclassified tab and the bar border")
+    (is (member #xb50000ff rings) "inner border")
+    (is (member #xb70000ff rings) "outer border")
+    (is (subsetp '(#xb90000ff #xbb0000ff) rings) "rings")
+    (is (equal '(#xbd0000ff) (kind-colours items :shadow 'a)) "shadow")
+    ;; the neighbour, and what takes no classification
+    (is (equal (style-bar-inactive style) (bar-face plan 'b 'a)))
+    (is (same-set-p '(12 14 #x111111ff #x222222ff)
+                    (remove-duplicates (ring-colours-of items 'b))))
+    (is (equal '(15) (kind-colours items :shadow 'b)))
+    (is (equal '(14) (kind-colours items :frame (orrery.model::child-bar-key strip)))
+        "the container's frame")
+    ;; in a float that is a container, whose picture is a plan of its own
+    (is (subsetp '(#xb60000ff #xb80000ff #xba0000ff #xbc0000ff)
+                 (ring-colours-of items 'h)))
+    (is (equal '(#xb10000ff #xb20000ff) (bar-face plan 'h 'h)))))
+
+(defun minimised-faces (changes &rest keys)
+  "The faces of a minimised title bar and of a minimised tab, their windows
+blocked, under an entry making CHANGES and the CLASSIFIED-STYLE of KEYS."
+  (let* ((tree (stamped '(share-h () (:minimised a) (tabbed () (:minimised c) d))))
+         (plan (classified-shown-plan
+                tree (blocked-records 'a 'c)
+                (apply #'classified-style (list (apply #'blocked-entry changes)) keys))))
+    (list (bar-face plan 'a nil) (first-tab-face plan (item-at tree 1) nil))))
+
+(test a-minimised-bar-falls-back-to-the-classified-inactive-pair
+  (let ((changes '(:bar-inactive (#xc10000ff #xc20000ff)
+                   :tab-inactive (#xc30000ff #xc40000ff))))
+    (is (equal '((#xc10000ff #xc20000ff) (#xc30000ff #xc40000ff))
+               (minimised-faces changes :bar-minimised nil)))
+    (is (equal '((16 17) (16 17)) (minimised-faces changes))
+        "a style's own minimised pair is not fallen past")))
+
+(test a-classified-minimised-pair-wins
+  (let ((changes '(:bar-minimised (#xc50000ff #xc60000ff)
+                   :bar-inactive (#xc10000ff #xc20000ff)
+                   :tab-inactive (#xc30000ff #xc40000ff))))
+    (dolist (keys '(() (:bar-minimised nil)))
+      (is (equal '((#xc50000ff #xc60000ff) (#xc50000ff #xc60000ff))
+                 (apply #'minimised-faces changes keys))
+          "~S" keys))))
+
+(defun embed-faces (embed-form history bar-focus tab-focus changes &rest keys)
+  "The faces of the bar and of the tab of an embed, written EMBED-FORM, whose
+home holds a blocked window x, under an entry that rises with CHANGES and the
+CLASSIFIED-STYLE of KEYS. The bar is that of a tile, the tab that of a tabbed
+child; each is read with its own focus."
+  (flet ((face (rule face focus)
+           (let ((tree (shown-host (list rule '() embed-form 'a)
+                                   '(share-v () x y) :owned '(a))))
+             (funcall face
+                      (classified-shown-plan
+                       tree (blocked-records 'x)
+                       (apply #'classified-style
+                              (list (apply #'blocked-entry :rises t changes))
+                              keys)
+                       :history history)
+                      tree focus))))
+    (list (face 'share-h (lambda (plan tree focus) (bar-face plan (item-at tree 0) focus))
+                bar-focus)
+          (face 'tabbed #'first-tab-face tab-focus))))
+
+(test an-embeds-bar-takes-a-risen-pair-then-its-frame-then-the-style
+  (let ((risen '((#xd10000ff #xd20000ff) (#xd30000ff #xd40000ff)))
+        (frame (embed-frame 3))
+        (style (classified-style '())))
+    (flet ((framed (fill) (list fill (orrery.model::legible-on fill))))
+      (loop for (state history bar-focus tab-focus keys other-key expected)
+              in (list (list :focused '(x a) 'x 'x '(:bar-focused :tab-focused) :bar-active
+                             (list (framed *embed-focused*) (framed *embed-focused*)))
+                       (list :active '(x a) 'a nil '(:bar-active :tab-active) :bar-inactive
+                             (list (framed *embed-unfocused*) (framed *embed-unfocused*)))
+                       (list :inactive '(a x) 'a 'a '(:bar-inactive :tab-inactive) :bar-focused
+                             (list (framed *embed-unfocused*)
+                                   (list (first (style-tab-inactive style))
+                                         *embed-unfocused*))))
+            for set = (loop for key in keys for pair in risen
+                            append (list key pair))
+            for unset = (list other-key (first risen))
+            for plain = (ecase state
+                          (:focused (list (style-bar-focused style)
+                                          (style-tab-focused style)))
+                          (:active (list (style-bar-active style)
+                                         (style-tab-active style)))
+                          (:inactive (list (style-bar-inactive style)
+                                           (style-tab-inactive style))))
+            do (flet ((faces (changes border)
+                        (embed-faces (embed "k") history bar-focus tab-focus changes
+                                     :embed-border border)))
+                 (is (equal risen (faces set frame)) "~A: a risen pair" state)
+                 (is (equal expected (faces unset frame)) "~A: the frame" state)
+                 (is (equal plain (faces unset nil)) "~A: the style" state))))
+    (is (equal '((16 17) (16 17))
+               (embed-faces (list :minimised (embed "k")) '(a x) 'a 'a
+                            '(:bar-inactive (#xd10000ff #xd20000ff))
+                            :embed-border frame))
+        "a minimised embed has no frame")))
+
+(test a-changed-classification-repaints-and-moves-nothing
+  (let* ((tree (stamped '(share-h () a (accordion () (share-v () b c) d))))
+         (strip (container-id (item-at tree 1 0)))
+         (style (classified-style
+                 (list (apply #'blocked-entry *blocked-colours*)
+                       '((state "waiting") :rises t
+                         :bar-inactive (#xe10000ff #xe20000ff)))))
+         (inputs (classified-inputs tree '() style :history '(a d)))
+         (bare (shown-plan inputs))
+         (classified (shown-plan
+                      (plan-inputs-with
+                       inputs :classifications
+                       (records '(a ("state" "blocked")) '(b ("state" "waiting"))))))
+         (repainted `((:draw (:ring a :top)) (:draw (:ring a :bottom))
+                      (:draw (:ring a :left)) (:draw (:ring a :right))
+                      (:draw (:shadow a 0 :right)) (:draw (:shadow a 0 :bottom))
+                      (:draw (:shadow a 1 :right)) (:draw (:shadow a 1 :bottom))
+                      (:draw (:bar :child a))
+                      (:draw (:bar :child ,strip)))))
+    (flet ((chrome (plan) (chrome-of plan :focused 'a)))
+      (loop for (from to) in (list (list bare classified) (list classified bare))
+            do (is (equal repainted
+                          (operation-keys (chrome-operations (chrome from) (chrome to)))))
+               (is (equal (arrange-operations from) (arrange-operations to)))
+               (is (equal (chrome-geometry (chrome from))
+                          (chrome-geometry (chrome to))))))))
+
+(test the-last-match-leaving-a-container-reverts-its-bar
+  (let* ((tree (stamped '(accordion () (tabbed () a b) c)))
+         (tabbed (item-at tree 0))
+         (style (classified-style
+                 (list (blocked-entry :rises t :bar-inactive '(#xe10000ff #xe20000ff))))))
+    (flet ((plan (&rest blocked)
+             (classified-shown-plan tree (apply #'blocked-records blocked) style
+                                    :history '(c a))))
+      (let ((both (plan 'a 'b))
+            (one (plan 'b))
+            (none (plan)))
+        (flet ((operations (from to)
+                 (chrome-operations (chrome-of from :focused 'c)
+                                    (chrome-of to :focused 'c))))
+          (is (null (operations both one)))
+          (is (equal '(#xe10000ff #xe20000ff) (bar-face one tabbed 'c)))
+          (is (equal `((:draw (:bar :child ,(container-id tabbed))))
+                     (operation-keys (operations one none))))
+          (is (equal (style-bar-inactive style) (bar-face none tabbed 'c))))))))

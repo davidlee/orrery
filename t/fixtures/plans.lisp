@@ -61,6 +61,36 @@ less than WIDTH by HEIGHT: a zero origin and that extent (IMP-091)."
   "The plan of the tree literal FORM in AREA under STYLE."
   (evaluated-plan form :area area :history history :style style))
 
+(defun shown-host (host home &key (owned '(a b c)))
+  "The tree a host that holds OWNED shows: that of the literal HOST, each embed
+in it showing the literal HOME."
+  (let ((mint (counting-minter)))
+    (shown-tree (stamped host mint) owned (constantly (stamped home mint)))))
+
+(defun classified-inputs (tree classifications style &rest inputs)
+  "Plan inputs of TREE, a tree or a literal to stamp, in *WIDE-AREA* under STYLE,
+with CLASSIFICATIONS; INPUTS, keywords of MAKE-PLAN-INPUTS, come first."
+  (plan-inputs-with (apply #'make-plan-inputs
+                           (append inputs
+                                   (list :tree (if (container-p tree) tree (stamped tree))
+                                         :area *wide-area* :style style)))
+                    :classifications classifications))
+
+(defun classified-shown-plan (&rest arguments)
+  "The shown plan of CLASSIFIED-INPUTS of ARGUMENTS."
+  (shown-plan (apply #'classified-inputs arguments)))
+
+(defun item-at (tree &rest path)
+  "The item of TREE reached by the child indices of PATH."
+  (reduce (lambda (item index) (child-item (nth index (container-children item))))
+          path :initial-value tree))
+
+(defun records (&rest specs)
+  "Classifications from SPECS, (WINDOW (NAME VALUE) ...) each."
+  (loop for (window . pairs) in specs
+        collect (cons window (loop for (name value) in pairs
+                                   collect (cons name value)))))
+
 (defun float-over-tiles-plan (floats &key history (style (barred-style)))
   "The plan of a beside b in *WIDE-AREA* under STYLE, with each of FLOATS, a list
 \(ITEM [MARKS]), floated over the middle of it."

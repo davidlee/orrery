@@ -113,3 +113,29 @@ its client; KEYS override its slots."
 (defun flat-parted-style (&rest keys)
   "PARTED-STYLE without a gap share or reserved ring; see FLAT-BARRED-STYLE."
   (apply #'parted-style :inner-gap 0 :rings '() keys))
+
+(defun classified-style (entries &rest keys)
+  "A style with title bars, both borders, two rings, a shadow, a gap, a nested
+gap and ENTRIES as its :classified; KEYS override its slots. No colour is one an
+entry of these tests gives."
+  (apply #'barred-style
+         (append keys
+                 (list :classified entries
+                       :title-bars t
+                       :inner-gap 10 :nested-gap 4 :padding '(1 2 3 4)
+                       :inner-border (make-ring :width 3 :focused 11 :unfocused 12)
+                       :outer-border (make-ring :width 4 :focused 13 :unfocused 14)
+                       :float-shadow '((3 6) 15)
+                       :bar-minimised '(16 17) :bar-border 18
+                       :selection-width 2 :selection-colour 19
+                       :split-width 3 :split-colour 20
+                       :pad-dim 21 :float-offset '(24 -12) :float-margin 48
+                       :container-border 2 :strip-centre :always
+                       :title-badge "*" :icon-size 12))))
+
+(defparameter *embed-focused* #x112233ff)
+(defparameter *embed-unfocused* #x445566ff)
+
+(defun embed-frame (width)
+  "An :embed-border WIDTH wide, in the colours above."
+  (list :width width :focused *embed-focused* :unfocused *embed-unfocused*))

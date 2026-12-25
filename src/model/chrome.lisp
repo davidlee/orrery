@@ -626,7 +626,7 @@ bar lies over a tile's inner border."
               append (window-ring-strips
                       window rect
                       (placement-lines (plan-placement plan window))
-                      style focused-p
+                      (subject-style plan window) focused-p
                       (unless (and focused-p tiled-p)
                         (giving-way-edge window (rect-y rect)
                                          (remove bar bars :test #'eq)
@@ -752,7 +752,7 @@ float keep theirs. A float's picture is passed the zooms of the plan it is of
                         window placed
                         (border-box (window-item-rect window placed bars style)
                                     style)
-                        style size-of
+                        (subject-style plan window) size-of
                         :bounds (unless floating-p
                                   (rect-box (window-tile-rect plan window placed bars)))
                         :cuts (unless floating-p bar-boxes)))))))
@@ -847,31 +847,35 @@ SHADED, or the text colour on a clear fill."
                                        (if (opaque-p fill) (shaded fill) text)
                                        style icon-size))))))))
 
-(defun tab-colours (child active style focused-p)
+(defun tab-colours (child active style focused-p &optional changes)
   "The (fill text) colours of the tab of CHILD in a shared tab bar, ACTIVE being
 its container's active child, or nil: STYLE's minimised bar colours for a
 minimised child, or its inactive ones when it has none; its focused colours for
 the active child when the container holds the focus (FOCUSED-P), its active
 colours otherwise, its inactive colours for every other child. A framed embed's tab is
-of its frame's colours (FRAME-COLOURS): whole when active, else its text alone."
+of its frame's colours (FRAME-COLOURS): whole when active, else its text alone.
+STYLE and CHANGES are SUBJECT-STYLE's two values for the child's item: a tab pair
+that CHANGES set wins over the frame (DEC-492)."
   (let ((inactive (style-tab-inactive style)))
-    (flet ((framed (state) (frame-colours (child-item child) state style)))
+    (flet ((framed (state key)
+             (unless (getf changes key)
+               (frame-colours (child-item child) state style))))
       (cond ((minimised-p child) (or (style-bar-minimised style) inactive))
             ((not (eq child active))
-             (let ((frame (framed :inactive)))
+             (let ((frame (framed :inactive :tab-inactive)))
                (if (and inactive frame)
                    (list (first inactive) (first frame))
                    inactive)))
-            (focused-p (or (framed :focused) (style-tab-focused style)))
-            (t (or (framed :active) (style-tab-active style)))))))
+            (focused-p (or (framed :focused :tab-focused) (style-tab-focused style)))
+            (t (or (framed :active :tab-active) (style-tab-active style)))))))
 
 (defun bar-tab-steps (placed plan label-of focused-p)
   "The tab steps of PLACED, a shared tab bar of PLAN: per child of its subject,
 in order, a separator in the style's bar border colour for each tab but the
-first, then the tab's fill and text. The separator is as wide as that
-border, and there is none, nor any column reserved for one, when the colour is
-not opaque; it is no wider than its tab. The steps cover the whole bar, which is its band; the border is
-drawn over them."
+first, then the tab's fill and text, in the child's own style (SUBJECT-STYLE).
+The separator is as wide as that border, and there is none, nor any column
+reserved for one, when the colour is not opaque; it is no wider than its tab.
+The steps cover the whole bar, which is its band; the border is drawn over them."
   (destructuring-bind (x y width height) (placed-bar-box placed)
     (declare (ignore x y))
     (let* ((bar (placed-bar-bar placed))
@@ -892,12 +896,15 @@ drawn over them."
               append (append
                       (when (plusp gap)
                         (fill-steps (list start 0 gap height) border))
-                      (tab-face-steps (tab-label child plan label-of)
-                                      (list (+ start gap) 0
-                                            (- end start gap) height)
-                                      (tab-colours child active style focused-p)
-                                      style
-                                      (bar-icon (child-item child) plan))))))))
+                      (multiple-value-bind (own changes)
+                          (subject-style plan (child-item child))
+                        (tab-face-steps (tab-label child plan label-of)
+                                        (list (+ start gap) 0
+                                              (- end start gap) height)
+                                        (tab-colours child active own focused-p
+                                                     changes)
+                                        own
+                                        (bar-icon (child-item child) plan)))))))))
 
 (defun child-bar-state (bar focused-p active-p)
   "The state BAR's face takes: :minimised when its subject is, :inactive for any
@@ -949,16 +956,22 @@ for a vertical bar, whose picture is composed lying down."
 
 (defun child-bar-steps (placed plan label-of state)
   "The face steps of PLACED, a title or folded strip of PLAN: its subject's label,
-inset as a tab's is, in STATE's pair, or a framed embed's (FRAME-COLOURS)."
-  (let ((style (plan-style plan))
-        (subject (bar-subject (placed-bar-bar placed))))
-    (multiple-value-bind (width height) (lying-size placed)
-      (tab-face-steps (item-label subject plan label-of)
-                      (list 0 0 width height)
-                      (or (frame-colours subject state style)
-                          (state-colours state style))
-                      style
-                      (bar-icon subject plan)))))
+inset as a tab's is, in STATE's pair of the subject's own style (SUBJECT-STYLE),
+or a framed embed's (FRAME-COLOURS) unless an entry set that pair (DEC-492)."
+  (let ((subject (bar-subject (placed-bar-bar placed))))
+    (multiple-value-bind (style changes) (subject-style plan subject)
+      (multiple-value-bind (width height) (lying-size placed)
+        (tab-face-steps (item-label subject plan label-of)
+                        (list 0 0 width height)
+                        (or (unless (getf changes (ecase state
+                                                    (:focused :bar-focused)
+                                                    (:active :bar-active)
+                                                    (:inactive :bar-inactive)
+                                                    (:minimised :bar-minimised)))
+                              (frame-colours subject state style))
+                            (state-colours state style))
+                        style
+                        (bar-icon subject plan))))))
 
 (defun bar-personal-steps (placed plan label-of focused-p)
   "The face steps of PLACED inside its rings: the tabs of a shared tab bar, whose

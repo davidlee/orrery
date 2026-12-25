@@ -4512,49 +4512,6 @@ rule without the collapses trait gives its children."
 
 (def-suite* classified-plans :in :unit)
 
-(defun classified-style (entries &rest keys)
-  "A style with title bars, both borders, two rings, a shadow, a gap, a nested
-gap and ENTRIES as its :classified; KEYS override its slots. No colour is one an
-entry of these tests gives."
-  (apply #'barred-style
-         (append keys
-                 (list :classified entries
-                       :title-bars t
-                       :inner-gap 10 :nested-gap 4 :padding '(1 2 3 4)
-                       :inner-border (make-ring :width 3 :focused 11 :unfocused 12)
-                       :outer-border (make-ring :width 4 :focused 13 :unfocused 14)
-                       :float-shadow '((3 6) 15)
-                       :bar-minimised '(16 17) :bar-border 18
-                       :selection-width 2 :selection-colour 19
-                       :split-width 3 :split-colour 20
-                       :pad-dim 21 :float-offset '(24 -12) :float-margin 48
-                       :container-border 2 :strip-centre :always
-                       :title-badge "*" :icon-size 12))))
-
-(defun classified-inputs (tree classifications style &rest inputs)
-  "Plan inputs of TREE, a tree or a literal to stamp, in *WIDE-AREA* under STYLE,
-with CLASSIFICATIONS; INPUTS, keywords of MAKE-PLAN-INPUTS, come first."
-  (plan-inputs-with (apply #'make-plan-inputs
-                           (append inputs
-                                   (list :tree (if (container-p tree) tree (stamped tree))
-                                         :area *wide-area* :style style)))
-                    :classifications classifications))
-
-(defun classified-shown-plan (&rest arguments)
-  "The shown plan of CLASSIFIED-INPUTS of ARGUMENTS."
-  (shown-plan (apply #'classified-inputs arguments)))
-
-(defun item-at (tree &rest path)
-  "The item of TREE reached by the child indices of PATH."
-  (reduce (lambda (item index) (child-item (nth index (container-children item))))
-          path :initial-value tree))
-
-(defun records (&rest specs)
-  "Classifications from SPECS, (WINDOW (NAME VALUE) ...) each."
-  (loop for (window . pairs) in specs
-        collect (cons window (loop for (name value) in pairs
-                                   collect (cons name value)))))
-
 (defun subjects (plan)
   "The subjects PLAN gives a style of their own."
   (mapcar #'first (plan-subject-styles plan)))
