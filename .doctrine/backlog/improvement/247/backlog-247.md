@@ -48,28 +48,68 @@ from code, and the user's rulings below removed most of them (withdrawn
 - Whether the command and its arguments travel with the origin (intent, in
   RFC-012's terms).
 
-## Where it stands, 2026-12-26
+## Built, 2026-12-26
 
-Triaged. No sketch yet, no code. Next: read the entry points, bring a sketch
-with the two decisions below, agree it, then build.
+The field is `actor`, not `origin`: the glossary (PRD-002) gives `origin` to a
+chrome item's position, and RFC-010 charter 4.5 uses it for where an
+interaction began. RFC-012 already defines an actor.
 
-### What the rulings leave
+### The user's decisions, 2026-12-26
 
-One origin per publication, "the user wins" when a sequence merges several.
-So the expected shape (an inference, not checked in code) is that of IMP-245,
-built the same day:
+1. Vocabulary: `user` > `agent` > `application` > `system`, in that rank.
+   What no actor claimed is the system's.
+2. A socket caller that declares nothing is the user. `bin/orrery` sends
+   `ORRERY_ACTOR` when set; when it is not and one of `CLAUDECODE`,
+   `PI_CODING_AGENT`, `CODEX_VERSION` is, it sends `agent` (the user's
+   addition).
 
-- something notes the origins seen during one manage sequence, set where a
-  change enters;
-- a socket request may carry a declared origin;
-- `publish-state` stamps the winner onto the snapshot, and events carry it.
+### Shape
 
-### Decisions for the sketch
+```
+ unit site (:actor)  ─┐
+ socket "actor" key  ─┼─► note-actor ─► wm-actors ─► winning-actor ─► snapshot-actor ─► "actor" on
+ river.lisp handlers ─┘   (owned slot)  (emptied at     (pure, L1)     (publish-state)    each event line
+                                         each publish)
+```
 
-1. The vocabulary. Candidates: user, agent, application, system.
-2. What a socket caller that declares nothing counts as. `bin/orrery` run
-   from a key binding is the user's act and arrives by the socket; so does a
-   picker the user drives (RFC-010 charter 4.5: one mechanism, not two).
+- `*actors*`, `winning-actor`, `request-actor`, `change-actor`
+  (`src/model/control.lisp`, `events.lisp`). A request's `actor` key is
+  optional; a value outside the four is `malformed`.
+- `call-unit` takes `:actor` and notes it inside the unit. `wm-actors` is an
+  owned slot, so a failed unit takes its note back with no code of its own. A
+  joined unit notes nothing.
+- User sites: a press's two units (`bindings.lisp`), a press on chrome
+  (`seat.lisp`), a drag's release (`drag.lisp`), a workspace activation
+  (`workspaces.lisp`). A claim's callback and a posted item name no actor, so
+  they are the system's.
+- `call-in-wm` takes `:actor`, default `:user` (the REPL). The socket passes
+  the request's; a subscription passes none.
+- Ten handlers in `src/river/river.lisp` call `application-acted`.
+- `actor` is an envelope field beside `ts` (`event-line`), not a row of
+  `*event-table*`, so no per-event expectation changed. It is null on
+  `snapshot` and `stopping`.
+- Documented in `docs/control-socket.md` (§ Who did it), SPEC-001 § Wire, and
+  the glossary. Both specs are drafts and were edited in place.
+
+### Verified
+
+Unit 33,395 checks, integration 2,014, `just perturb` (all), and a lint with an
+empty `XDG_CACHE_HOME`: 0 warnings. The model, scope and publish tests were
+red first. The test of `bin/orrery` was written after its code.
+
+### Known gaps
+
+- Config code that calls `call-in-wm` off the WM thread (`defkeymap` at
+  load) counts as the user, by the default. RFC-012's table calls a config
+  load the system's.
+- No variable is set in the dev-envs jails; the three harness marks cover
+  Claude Code, pi and Codex. Another agent needs `ORRERY_ACTOR=agent`.
+- An output that comes or goes, and the lock, are the system's, with no note.
+- Not built, and still open below: a free label naming which agent; intent
+  (the command and its arguments on the event); one actor per event.
+- Panopticon's adapter and other watchers do not read `actor` yet.
+
+## Kept from triage
 
 ### Terrain to ride (IMP-245, on main)
 

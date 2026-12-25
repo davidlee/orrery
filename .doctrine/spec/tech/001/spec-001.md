@@ -427,7 +427,8 @@ events: no eval, and no text run as code or passed to a shell.
   a type a pure parser (socket thread) and a resolver (WM thread, may refuse).
 - **Wire.** A request is one JSON line of at most 64 kB: `cmd` (a command or
   query name), `args` (strings or integers), `lines` (picker lines for a
-  query). The reply is one JSON line: `ok` (null for a command; items, or
+  query), `actor` (who is asking: `user`, `agent`, `application` or `system`;
+  `user` when absent; declared, not authenticated: IMP-247). The reply is one JSON line: `ok` (null for a command; items, or
   lines, for a query) with optional `warnings`, or `err` and `message`. Error
   names: `malformed`, `too-long`, `unknown-command`, `bad-arguments`,
   `refused`, `failed`, `no-answer`, `not-running`, `internal`. `ok` means the
