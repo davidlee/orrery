@@ -112,6 +112,11 @@ ignoring case. A window without an app id is of no app."
         (refuse "orrery: window's attributes exceed ~D keys or ~D UTF-8 bytes"
                 +max-attribute-keys+ +max-attribute-bytes+))))
 
+(defun window-attribute (window key)
+  "The value under KEY, a string, in WINDOW's attributes, a string or a list of
+strings; NIL when there is none."
+  (cdr (assoc key (window-attributes window) :test #'string=)))
+
 (defstruct (output (:constructor make-output (proxy)))
   proxy
   (x 0 :type integer)

@@ -6,19 +6,6 @@
 
 (def-suite* wm-error-skipping :in :unit)
 
-(defun call-unhandled (thunk &key (log (make-error-log)) fallback
-                                  (output (make-broadcast-stream)))
-  "Call THUNK inside a SKIP-EVENT restart, with the session debugger hook over
-FALLBACK, *ERROR-LOG* bound to LOG and *ERROR-OUTPUT* to OUTPUT. What THUNK
-signals goes straight to the debugger, as if unhandled: FiveAM would handle it
-first. Return :SKIPPED if the event was skipped, else THUNK's value."
-  (let ((sb-ext:*invoke-debugger-hook* (skipping-debugger-hook fallback))
-        (*error-log* log)
-        (*error-output* output))
-    (restart-case (handler-bind ((serious-condition #'invoke-debugger))
-                    (funcall thunk))
-      (skip-event () :skipped))))
-
 (defun logged-messages (log)
   (mapcar (lambda (entry) (princ-to-string (skipped-error-condition entry)))
           (recent-errors log)))

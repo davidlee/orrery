@@ -312,7 +312,7 @@ caller-owned memory, shared memory, and statx."))
    #:attribute-payload #:attribute-payload-map #:merge-attributes
    #:checked-merge-attributes #:copy-attribute-record #:attribute-payload-p
    #:attribute-value-p #:attribute-record-p #:within-record-bounds-p
-   #:parse-attributes
+   #:parse-attributes #:attribute-key-p #:attribute-string-p
    #:*attribute-operators* #:parse-attribute-designator #:attribute-matches-p
    #:+max-attribute-key-length+ #:+max-attribute-value-length+
    #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+
@@ -460,7 +460,8 @@ mailbox and gate locks."))
    #:window-of-app-p
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-proposed-p #:window-zoom-requested-p
-   #:window-attributes #:write-window-attributes #:window-identifier
+   #:window-attributes #:write-window-attributes #:window-attribute
+   #:window-identifier
    #:window-pid #:windows-of-process
    ;; the float box edits a resize goes through, and the floor they keep
    #:resized-float-box #:stretched-float-box
@@ -490,6 +491,12 @@ mailbox and gate locks."))
    #:output-height #:output-layer-output #:output-non-exclusive-area
    ;; the manage and render steps
    #:manage #:render
+   ;; classifiers: the form, the registry and the derivation
+   #:defclassifier #:*classifier-budget* #:*classifiers* #:register-classifier
+   #:registered-classifiers #:classifier-enabled-p #:classifier-name
+   #:classifier-documentation #:classifier-function #:classifier-failure
+   #:classifier-worst-time #:classifier-overruns #:classifier-overrun
+   #:classify-windows #:derivation #:derivation-values #:derivation-sources
    ;; ending the session, from a manage sequence
    #:end-session #:request-exit #:send-exit-session #:version-at-least-p
    #:release-proxy #:exit-session-supported-p #:exit-session-unsupported-text
@@ -791,6 +798,8 @@ mailbox and gate locks."))
    #:tier-shown-p #:reveal-float
    #:add-window-claim #:window-claim-pending-p #:remove-window-claim
    #:windows-with-attribute #:*activation-wait*
+   ;; classifiers
+   #:defclassifier #:window-attribute #:*classifier-budget*
    .
    ;; every name the commands layer exports: a command is defined, exported
    ;; from its layer, and so is in the facade
