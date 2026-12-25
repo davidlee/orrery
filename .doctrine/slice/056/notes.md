@@ -2,7 +2,7 @@
 
 ## Harvest
 
-fresh-as-of: design locked at run revision 73, review pass RV-310 conducted; plan written; head bb4fb819e (2026-12-26)
+fresh-as-of: slice ready, plan approved by the user, no phase started; design locked at run revision 73; RV-310 done; plan commit bce5f59e (2026-12-26)
 
 **Produced** (design inquiry, each decided by the user, 2026-12-26):
 
@@ -99,8 +99,7 @@ fresh-as-of: design locked at run revision 73, review pass RV-310 conducted; pla
   pass concluded, all eight sections attested (run revision 71). This
   supersedes the "still empty" statement above.
 - All nine findings are answered, `fix-now`, route `review`; each repair was
-  read in design.md. **Owed by the reviewer: `review verify` on each**, F-1
-  (a blocker) above all, since slice close refuses an unverified blocker.
+  read in design.md. The reviewer has verified all nine; RV-310 is done.
 - Locked at revision 73 on the user's words "accept the design, lock it and
   /plan".
 - Every function the design names was found in the tree. Baseline at
@@ -108,3 +107,32 @@ fresh-as-of: design locked at run revision 73, review pass RV-310 conducted; pla
   warnings). Outside `nix develop` the gate fails at `just test`.
 - The live config wraps `frame-colours` with three arguments, and promotion
   runs that config: the name and arguments must stay until PHASE-08.
+
+## Implementation run
+
+Prepared 2026-12-26 for a `/super-orchestrator` seat. Read before starting a
+phase; the seat adds what its preflight finds.
+
+- **Plan approved (user, 2026-12-26):** "yes, handover for
+  /super-orchestrator with anthropic subagents to drive execution".
+- **Workers (user ruling).** Anthropic subagents, not pi, as in SL-053. No
+  quotient run, so no form probe is needed.
+- **Range: PHASE-01 to PHASE-07.** PHASE-08 needs the user's promotion and
+  their agreement to change `~/.config/orrery`. No earlier phase edits that
+  directory or loads anything into the live session.
+- **Version control is jj**, never git for writes: `jj commit <paths> -m ...`.
+  `.doctrine` commits apart from code commits. Do not promote, push, rebase or
+  move `main` or `stable`.
+- **Host gate:** `nix develop -c just gate`. Bare `just gate` fails in an
+  inherited shell. Baseline at bb4fb819e: 33395 and 488 checks, lint 0
+  warnings. Integration, perturb and check-config were not run at baseline.
+- **River lock.** Every run that starts a river (integration, perturb,
+  check-config, one headless test) goes through it, never nested, with a
+  10-minute timeout: `flock -w 540 /run/user/1000/orrery-river.lock nix
+  develop -c just integration`. Exit 1 with no output means it was busy.
+- **Perturb.** To keep its log use a short TMPDIR inside the shell:
+  `nix develop -c env TMPDIR=/tmp/x just perturb`. A long one is reported to
+  hang the socket tests.
+- **Phase deltas.** On a line other sessions commit to, a late `completed`
+  flip can record their commits: compare `boundaries.toml` with the phase's
+  code commit, and repair with `slice record-delta --commit ... --force`.

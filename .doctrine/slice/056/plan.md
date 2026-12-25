@@ -62,9 +62,7 @@ exports.
 ## Notes
 
 - RV-310 routes every finding `review`: no criterion is owed to a probe, a
-  control or a demonstration. Its blocker, F-1 (event and query parity), is
-  answered but not yet verified by the reviewer. Slice close refuses an
-  unverified blocker, so the reviewer must verify RV-310 before `/close`.
+  control or a demonstration. The reviewer has verified all nine.
 - Two tests are placed or named otherwise than in design sec-8: the 33-key
   test is in the query phase, since "served" is its claim; and "not called in
   the next sequence" is a test of its own, since only the derive step can show
