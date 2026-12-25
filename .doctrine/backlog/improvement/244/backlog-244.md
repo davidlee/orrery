@@ -122,3 +122,10 @@ window, which needs the build promoted.
 Left: zmux takes over the prototype's finding of clients, write and sweep
 (zmux backlog), then the config's `zmx-clients` and
 `set-zmx-session-attributes` go.
+
+## Live (2026-12-26)
+
+Promoted by the user. `set-window-attributes process=PID '{}'` succeeds for a
+`zmx attach` client and is refused for pid 1; every window of the `windows`
+query has a `pid`. zmux IMP-023 writes through it. The config's prototype is
+replaced by readers of the tag (RFC-013, "After the build").
