@@ -32,7 +32,10 @@ Slice-sized. Not a small task.
 ## Open
 
 - Precision: a set of origins per publication, or one origin per event
-  (a snapshot per unit, or tagging at the point of change).
+  (a snapshot per unit, or tagging at the point of change). The user,
+  2026-12-26: a low-ranking concern. Manage sequences that merge causes are
+  expected to be rare enough that a simple policy such as "the user wins"
+  will do. To settle later.
 - What a caller declares, and where: per request or per connection; a free
   name, or a fixed set (user, agent, system) with a free label.
 - The default for a caller that declares nothing.

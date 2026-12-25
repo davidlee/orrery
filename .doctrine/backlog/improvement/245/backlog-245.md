@@ -24,4 +24,7 @@ is the instant of publication.
 - A lock, or a layer taking the keyboard, reads as no focus. Does that end
   a linger or pause it? See IMP-246.
 
+- From IMP-246: whether orrery also publishes the instant of its last
+  pointer or bound-key interaction, as a coarse sign of presence.
+
 The findings here are a delegate's report of the source, not checked.

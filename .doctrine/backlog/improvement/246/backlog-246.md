@@ -21,3 +21,21 @@ publish it. A subscriber cannot tell "the user is away behind a lock" from
   orrery (river reports bound keys only) and stays with Panopticon.
 
 Related: RSK-015 (a socket request runs while the session is locked).
+
+## Closed 2026-12-26: already provided
+
+Read in source (`src/model/events.lisp` `focus-fact`, `src/wm/restore.lisp`,
+`docs/control-socket.md`): the `focus` fact carries `locked`, true while the
+session is locked, in the snapshot and in every `focus` event; a change of
+the field alone publishes the event. The premise of this item was a
+delegate's misreading, repeated without checking.
+
+Two things remain, neither of them this item:
+
+- Panopticon's orrery adapter keeps only the focused window and context, so
+  a lock reaches SATAN as "no window". The repair is in Panopticon.
+- The documented limit stands: at a lock, `focus` can name a window with
+  `locked` false until river reports the lock screen on every output.
+
+The second open point (an instant of last interaction as a coarse sign of
+presence) moves to IMP-245.
