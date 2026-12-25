@@ -74,3 +74,21 @@ by their arguments.
 
 Gaps it marks: `proc-parent` is internal; each call reads the whole process
 table (25 ms) on the WM thread.
+
+## Shape agreed (2026-12-26)
+
+The user agreed to RFC-013's split (its "Positions taken", questions 7, 3, 6,
+5 and 1). For this item:
+
+- `process=N`: the window whose pid is N or an ancestor of N. Orrery walks
+  one ancestry, reusing `descends-from-p`. Several windows on one pid, or
+  none, are refused (DEC-456). `pid=N` is not needed.
+- The `windows` query serves each window's pid.
+- Nothing else. zmux finds a session's client pids, writes `zmx/session`
+  with its other keys to each, and runs the sweep from the query. Orrery
+  parses no `zmx attach` arguments and keeps no table of processes.
+
+Then zmux needs an item of its own to take over `zmx-clients`, the write and
+the sweep from the config's prototype.
+
+Not settled here: jails (RFC-013 question 8).
