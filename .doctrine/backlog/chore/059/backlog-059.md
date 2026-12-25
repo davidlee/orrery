@@ -26,16 +26,20 @@ tagged under the old keys in a running session.
 
 ## Done, 2026-12-25
 
-The user chose `launch/` as the prefix ("Launch seems ok"), over a prefix per
-integration (`zmx/session`, `emacs/role`), which the agent had recommended.
-The asserter named is the launch: the config that spawned the window and
-tagged it, and the helper that releases the tag for that launch.
+The prefix names the integration: the code that knows one owner (RFC-010's
+charter), which here spans the config's launcher and the helper inside
+Emacs that releases the role. The user chose this ("I meant A") over a
+`launch/` prefix. The agent first misread a reply and renamed to `launch/…`;
+that was redone the same day and nothing was loaded in between.
+
+Note: `zmx/` (this integration, for zmx sessions) and `zmux/` (the zmux
+program, zmux IMP-021) are different asserters with similar names.
 
 | Was | Is |
 |---|---|
-| `zmx` | `launch/zmx` |
-| `emacs` | `launch/emacs` |
-| `emacs-frame` | `launch/emacs-frame` |
+| `zmx` | `zmx/session` |
+| `emacs` | `emacs/role` |
+| `emacs-frame` | `emacs/frame` |
 
 Changed together:
 
@@ -63,8 +67,9 @@ To take effect in a running session, in this order:
 ```sh
 orrery --json windows | jq -c '
   .[] | . as $w
-  | [("zmx", "emacs", "emacs-frame") | select($w.attributes[.] != null)
-     | {("launch/" + .): $w.attributes[.], (.): null}] | add
+  | [{zmx: "zmx/session", emacs: "emacs/role", "emacs-frame": "emacs/frame"}
+     | to_entries[] | select($w.attributes[.key] != null)
+     | {(.value): $w.attributes[.key], (.key): null}] | add
   | select(.) | {id: $w.id, patch: .}' |
 while IFS= read -r row; do
   orrery set-window-attributes "@$(printf %s "$row" | jq -r .id)" \
