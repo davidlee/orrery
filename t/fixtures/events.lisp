@@ -87,6 +87,7 @@ contexts: a sequence one, a pinned one and a pad."
            :app-id (format nil "~(~A~) app" window)
            :title (format nil "~(~A~) title" window)
            :identifier (string-downcase window)
+           :pid nil
            :width 0
            :height 0
            :contexts contexts

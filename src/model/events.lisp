@@ -9,8 +9,9 @@
   (let* ((context '(:item (:id :id) (:name :string) (:position :integer) (:role :symbol)
                          (:attributes :attributes)))
          (window '(:item (:id :id) (:app-id :string) (:title :string)
-                         (:identifier :string) (:width :integer)
-                         (:height :integer) (:contexts :ids) (:minimised :ids)
+                         (:identifier :string) (:pid :integer)
+                         (:width :integer) (:height :integer)
+                         (:contexts :ids) (:minimised :ids)
                          (:fullscreen :ids) (:maximised :ids)
                          (:attributes :attributes)))
          (keymap '((:name :symbol) (:exit :symbol) (:cancel :strings) (:doc :string)))
@@ -164,7 +165,7 @@ context, answers a list with WINDOW in it, in display order."
           collect (live-context-id context)))
 
 (defun window-fact (snapshot window)
-  "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, identifier and
+  "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, identifier, pid and
 reported size, its contexts' ids and those of the contexts where it is
 minimised, both in display order, and attributes; NIL for a NIL window or one
 SNAPSHOT has no facts for."
@@ -174,6 +175,7 @@ SNAPSHOT has no facts for."
             :app-id (live-window-facts-app-id facts)
             :title (live-window-facts-title facts)
             :identifier (window-facts-identifier facts)
+            :pid (live-window-facts-pid facts)
             :width (live-window-facts-width facts)
             :height (live-window-facts-height facts)
             :contexts (context-ids-with snapshot window #'context-windows)

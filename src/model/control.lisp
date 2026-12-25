@@ -130,12 +130,22 @@ A picker line designates by its last tab-separated field."
 ;; in attributes.lisp, which loads after this file
 (declaim (ftype function parse-attribute-designator))
 
+(defun parse-process-designator (text)
+  "TEXT as (:process PID) when it is process=PID, PID a positive integer in
+ASCII digits (IMP-244), else NIL."
+  (let ((digits (and (uiop:string-prefix-p "process=" text)
+                     (subseq text (length "process=")))))
+    (when (and digits (ascii-digits-p digits) (plusp (parse-integer digits)))
+      (list :process (parse-integer digits)))))
+
 (defun parse-window-designator (value)
-  "VALUE as a window designator: (:id ID) for @ID, (:attribute KEY OP VALUE) for
-KEY=VALUE, or NIL. A picker line designates by its last tab-separated field."
+  "VALUE as a window designator: (:id ID) for @ID, (:process PID) for
+process=PID, (:attribute KEY OP VALUE) for any other KEY=VALUE, or NIL. A
+picker line designates by its last tab-separated field."
   (when (stringp value)
     (let ((text (text-after-last #\Tab value)))
       (or (parse-id-designator text)
+          (parse-process-designator text)
           (parse-attribute-designator text)))))
 
 (defun parse-string-argument (value)

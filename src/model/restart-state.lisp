@@ -88,10 +88,12 @@ seat's active keymap (see KEYMAP-FACT); and RUN, NIL or \(:started TIME :restore
 
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
   "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
-sent, strings or NIL when river sent none, the size the client last reported, 0
-until it reports one, and PENDING-HOLD-P, true while it waits to be claimed."
+sent, strings or NIL when river sent none, its client's PID or NIL, the size
+the client last reported, 0 until it reports one, and PENDING-HOLD-P, true while
+it waits to be claimed."
   (title nil :read-only t)
   (app-id nil :read-only t)
+  (pid nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
   (pending-hold-p nil :read-only t))

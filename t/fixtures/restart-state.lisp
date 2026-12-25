@@ -432,12 +432,13 @@ of each kind, and focus in more than one context."
 
 (defun facts-with (facts &rest overrides)
   "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
-:app-id :width :height :box :attributes :fullscreen-requested-p
+:app-id :pid :width :height :box :attributes :fullscreen-requested-p
 :maximize-requested-p :pending-hold-p)."
   (destructuring-bind (&key (identifier (window-facts-identifier facts))
                          (id (window-facts-id facts))
                          (title (live-window-facts-title facts))
                          (app-id (live-window-facts-app-id facts))
+                         (pid (orrery.model::live-window-facts-pid facts))
                          (width (orrery.model::live-window-facts-width facts))
                          (height (orrery.model::live-window-facts-height facts))
                          (box (window-facts-box facts))
@@ -450,7 +451,7 @@ of each kind, and focus in more than one context."
                           (live-window-facts-pending-hold-p facts)))
       overrides
     (make-live-window-facts :identifier identifier :id id
-                            :title title :app-id app-id
+                            :title title :app-id app-id :pid pid
                             :width width :height height :box box
                             :attributes attributes
                             :fullscreen-requested-p fullscreen-requested-p

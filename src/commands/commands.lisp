@@ -1097,28 +1097,39 @@ Any other parsed value (a position, a name) passes through unchanged."
             (refuse "orrery: no ~A has id ~A." noun (second value)))
         value)))
 
+(defun the-one-window (matches property)
+  "The one window of MATCHES, or NIL after a refusal that names PROPERTY, the
+text of what they were to have, when there are none or several."
+  (cond ((null matches) (refuse "orrery: no window has ~A." property))
+        ((rest matches)
+         (refuse "orrery: ~D windows have ~A." (length matches) property))
+        (t (first matches))))
+
 (defun window-by-attribute (key operator value)
   "The one window whose attribute KEY passes OPERATOR's test against VALUE, or
 NIL after a refusal when none or several do."
-  (let ((matches (windows-with-attribute
-                  key value
-                  :test (cdr (assoc operator *attribute-operators*
-                                    :test #'string=)))))
-    (cond ((null matches)
-           (refuse "orrery: no window has ~A~A~A." key operator value))
-          ((rest matches)
-           (refuse "orrery: ~D windows have ~A~A~A."
-                   (length matches) key operator value))
-          (t (first matches)))))
+  (the-one-window (windows-with-attribute
+                   key value
+                   :test (cdr (assoc operator *attribute-operators*
+                                     :test #'string=)))
+                  (format nil "~A~A~A" key operator value)))
+
+(defun window-by-process (pid)
+  "The one window that process PID is in (WINDOWS-OF-PROCESS, by /proc), or NIL
+after a refusal when it is in none or its client has several."
+  (the-one-window (windows-of-process pid #'proc-parent)
+                  (format nil "process ~D" pid)))
 
 (defun window-resolver ()
   "The window type's :resolve function: an (:attribute KEY OP VALUE) value
-becomes WINDOW-BY-ATTRIBUTE's answer, and any other is as ID-RESOLVER takes it."
+becomes WINDOW-BY-ATTRIBUTE's answer, a (:process PID) value
+WINDOW-BY-PROCESS's, and any other is as ID-RESOLVER takes it."
   (let ((by-id (id-resolver #'window-by-id "window")))
     (lambda (value)
-      (if (and (consp value) (eq :attribute (first value)))
-          (apply #'window-by-attribute (rest value))
-          (funcall by-id value)))))
+      (case (and (consp value) (first value))
+        (:attribute (apply #'window-by-attribute (rest value)))
+        (:process (window-by-process (second value)))
+        (t (funcall by-id value))))))
 
 (define-parameter-type context
   :parse #'parse-context-designator

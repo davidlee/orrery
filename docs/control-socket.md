@@ -134,6 +134,7 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 | `app_id` | the program's app id, null when it gave none |
 | `title` | the window's title, null when it gave none |
 | `identifier` | its foreign-toplevel identifier, null when river gave none; provisional, may change without notice |
+| `pid` | the process id of its client, null when river gave none. River calls it unreliable: a process id can be reused, and several windows can share one |
 | `width`, `height` | the size the client last reported, 0 until it reports one; provisional, may change without notice |
 | `focused` | true when the current seat focuses it |
 | `contexts` | the ids of the contexts holding it: the sequence in order, then the pinned context and the pads |
@@ -186,6 +187,20 @@ orrery focus-window 'project=acme'
 an array. If no window matches, or several do, the request is `refused`: it never
 falls back to the focused window.
 In Lisp, `(orrery:windows-with-attribute "project" "acme")` gives every match.
+
+A window argument can also name the window that a process is in, as
+`process=PID`:
+
+```sh
+orrery set-window-attributes "process=$PPID" '{"role":"editor"}'
+```
+
+It names the window whose client is that process or its nearest ancestor with a
+window, so a program in a terminal can name the terminal it runs in. If the
+process is in no window, or its client has several, the request is `refused`.
+A process that isn't a child of the terminal, such as one inside a detached
+session's server, is in no window. `process` is therefore not usable as an
+attribute key in a designator when its value is a number.
 To give a window attributes as you start it, see
 [windows you spawn](layout.md#windows-you-spawn).
 
@@ -522,6 +537,7 @@ A **window**:
 | `id` | a string; kept in the same way |
 | `app_id`, `title` | null if the program gave none |
 | `identifier` | its foreign-toplevel identifier; provisional, may change without notice |
+| `pid` | the process id of its client, null when river gave none. River calls it unreliable: a process id can be reused, and several windows can share one. A change alone sends no event |
 | `width`, `height` | the size the client last reported, 0 until it reports one; provisional, may change without notice. A resize alone sends no event |
 | `contexts` | the ids of the contexts that hold it, in the order of the snapshot's `contexts`; an empty array if none does |
 | `minimised` | the ids of those of them where it is minimised, itself or with a container it is in; an empty array if there is none |

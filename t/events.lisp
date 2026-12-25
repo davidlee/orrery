@@ -811,7 +811,7 @@ ATTRIBUTES."
                     &optional (minimised "[]") (fullscreen "[]") (maximised "[]"))
   "The JSON text of a window whose literal parts are APP-ID, TITLE, IDENTIFIER,
 WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
-  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"attributes\":~A}"
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"pid\":null,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"attributes\":~A}"
           id app-id title identifier width height contexts minimised fullscreen
           maximised attributes))
 

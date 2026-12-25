@@ -622,6 +622,17 @@ designator, to the command."
                                         :test test))
                  (attachable-windows wm)))
 
+(defun windows-of-process (pid parent-of &key (wm *wm*))
+  "The windows of WM, in WM order, among those an @ID can name, that process
+PID is in: those whose WINDOW-PID is the nearest pid of PID's PROCESS-ANCESTRY
+by PARENT-OF that any of them has. A terminal started from a terminal's shell
+is therefore not its parent's window. Signals off the WM thread
+\(CHECK-WM-THREAD)."
+  (check-wm-thread wm)
+  (let ((windows (attachable-windows wm)))
+    (loop for ancestor in (process-ancestry pid parent-of)
+          thereis (remove ancestor windows :key #'window-pid :test-not #'eql))))
+
 (defun reap-closed-windows (wm)
   "Drop every window river reported closed: first from every context's cell
 \(and the stale plan with it), then from every seat's history, then destroy its

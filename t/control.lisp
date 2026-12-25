@@ -174,6 +174,17 @@
          (,(tab-joined "foot" "@w") (:id "w"))
          (,(tab-joined "@w" "foot") nil)))))
 
+(test the-window-parser-reads-a-process-and-leaves-other-values-to-the-attribute
+  ;; rejects: a pid kept as text, and process=VALUE refused as malformed when
+  ;; VALUE is no pid, though it is a sound attribute designator
+  (is (parsed-as-expected-p
+       #'parse-window-designator
+       `(("process=42" (:process 42))
+         (,(tab-joined "foot" "process=42") (:process 42))
+         ("process=0" (:attribute "process" "=" "0"))
+         ("process=4x" (:attribute "process" "=" "4x"))
+         ("process=" nil)))))
+
 (test the-string-parser-keeps-the-whole-string
   (let ((text (format nil "a~Cb" #\Tab)))
     (is (string= text (parse-string-argument text))))
@@ -1040,6 +1051,14 @@
     (is (string= "Alpha" (field-of items "a" "title")))
     (is (string= "term" (field-of items "e" "app_id")))
     (is (eq 'null (field-of items "e" "title")))))
+
+(test a-window-reports-its-pid-or-null
+  ;; rejects: the pid left out, and 0 or false for a window river gave none
+  (let ((wm (query-world)))
+    (setf (orrery.wm::window-pid (window-by-id wm "a")) 4242)
+    (let ((items (served-items wm "windows")))
+      (is (eql 4242 (field-of items "a" "pid")))
+      (is (eq 'null (field-of items "b" "pid"))))))
 
 (test only-the-window-the-primary-seat-focuses-in-the-presented-cell-is-focused
   ;; rejects: focus from another cell (b at home), the first window of the

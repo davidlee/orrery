@@ -94,6 +94,22 @@ parent field, and nothing after it, when PARENT is NIL."
   (is-true (descends-from-p 100 36 #'1-))
   (is-false (descends-from-p 100 35 #'1-)))
 
+;;; Ancestry
+
+(test a-process-s-ancestry-is-itself-then-each-parent-up-to-pid-1
+  (is (equal '(10 9 8 1)
+             (process-ancestry 10 (parent-table '(10 . 9) '(9 . 8) '(8 . 1)
+                                                '(1 . 7)))))
+  (is (equal '(10) (process-ancestry 10 (parent-table)))))
+
+(test an-ancestry-ends-at-a-pid-it-has-seen-and-at-its-limit
+  (is (equal '(10 9) (process-ancestry 10 (parent-table '(10 . 9) '(9 . 10)))))
+  (is (equal '(100 99 98) (process-ancestry 100 #'1- :limit 2))))
+
+(test what-is-not-a-pid-has-no-ancestry
+  (dolist (bad '(0 -3 nil "7"))
+    (is (null (process-ancestry bad (parent-table (cons bad 7)))) "~S" bad)))
+
 ;;; The pid river sends
 
 (test river-s-unreliable-pid-event-is-recorded-when-positive

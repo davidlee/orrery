@@ -5262,6 +5262,64 @@ DESIGNATOR with PATCH: what it returned and the text of each refusal it warned."
           do (is (equal (list :refused (list refusal)) (window-argument wm text))
                  "~S: ~S" text (window-argument wm text)))))
 
+;;; A window argument by process (IMP-244)
+
+(defun wm-of-processes (&rest pids)
+  "TAGGED-WM, its windows given PIDS, a plist of window id to pid."
+  (let ((wm (tagged-wm)))
+    (loop for (id pid) on pids by #'cddr
+          do (setf (orrery.wm::window-pid
+                    (find id (wm-windows wm) :key #'window-id :test #'equal))
+                   pid))
+    wm))
+
+(test windows-of-process-are-those-of-its-nearest-ancestor-that-has-any
+  ;; rejects: a farther ancestor's window taken with or before the nearest
+  ;; one's (a terminal started from a terminal), a closed or an unadopted
+  ;; window matched, and only the first of several windows on one pid
+  (let ((wm (wm-of-processes "a" 100 "b" 200 "c" 300 "d" 300 "z" 400 "n" 500))
+        (parents (parent-table '(10 . 200) '(200 . 100) '(100 . 1)
+                               '(20 . 300) '(30 . 400) '(400 . 100)
+                               '(40 . 500))))
+    (flet ((found (pid)
+             (ids-of (windows-of-process pid parents :wm wm))))
+      (is (equal '("b") (found 10)))
+      (is (equal '("a") (found 100)))
+      (is (equal '("c" "d") (found 20)))
+      (is (equal '("a") (found 30)))
+      (is (null (found 40)))
+      (is (null (found 99))))))
+
+(test windows-of-process-off-the-wm-thread-names-call-in-wm
+  (let ((wm (wm-on-another-thread (tagged-wm))))
+    (let ((text (error-text #'windows-of-process 1 (parent-table) :wm wm)))
+      (is (and text (search "call-in-wm" text)) "~S" text))))
+
+(test a-process-designator-resolves-to-the-window-the-process-is-in
+  ;; the process table is the host's: this process, and its parent
+  (let* ((self (sb-unix:unix-getpid))
+         (parent (proc-parent self)))
+    (let ((wm (wm-of-processes "a" parent "b" self)))
+      (is (equal "b" (window-id (second (window-argument
+                                         wm (format nil "process=~D" self))))))
+      (is (equal "a" (window-id (second (window-argument
+                                         wm (format nil "process=~D" parent)))))))
+    (let ((wm (wm-of-processes "a" parent)))
+      (is (equal "a" (window-id (second (window-argument
+                                         wm (format nil "process=~D" self)))))
+          "the window of an ancestor was not found"))))
+
+(test a-process-designator-that-names-none-or-several-is-refused
+  (let* ((self (sb-unix:unix-getpid))
+         (text (format nil "process=~D" self)))
+    (loop for (wm refusal)
+            in (list (list (tagged-wm) "orrery: no window has process ~D.")
+                     (list (wm-of-processes "c" self "d" self)
+                           "orrery: 2 windows have process ~D."))
+          do (is (equal (list :refused (list (format nil refusal self)))
+                        (window-argument wm text))
+                 "~S" (window-argument wm text)))))
+
 (test windows-with-attribute-answers-the-matches-in-wm-order
   ;; rejects: the tree's order, a closed or unadopted window, an array matched
   ;; as a whole and a value that a designator could not carry

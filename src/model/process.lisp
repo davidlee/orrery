@@ -28,18 +28,22 @@ positive."
       (let ((pid (parse-integer field)))
         (and (pid-p pid) pid)))))
 
+(defun process-ancestry (pid parent-of &key (limit 64))
+  "PID, then each ancestor of it, nearest first: following PARENT-OF, a function
+of a pid to its parent's pid or NIL, for at most LIMIT steps. The walk ends
+after pid 1, and before anything PARENT-OF answers that is not a positive
+integer (NIL, 0, a negative number or a non-integer) or that it has passed. NIL
+when PID is not a positive integer."
+  (loop repeat (1+ limit)               ; PID itself, then LIMIT parents
+        for current = pid then (funcall parent-of current)
+        while (and (pid-p current) (not (member current ancestry)))
+        collect current into ancestry
+        until (= current 1)
+        finally (return ancestry)))
+
 (defun descends-from-p (pid ancestor parent-of &key (limit 64))
-  "True when PID is ANCESTOR or descends from it: following PARENT-OF, a
-function of a pid to its parent's pid or NIL, from PID reaches ANCESTOR within
-LIMIT steps. False when PID or ANCESTOR is not a positive integer, when
-PARENT-OF answers anything but a positive integer (NIL, 0, a negative number
-or a non-integer), when the walk reaches a pid it has seen or reaches 1
-without meeting ANCESTOR, or when it runs out of steps."
-  (and (pid-p pid)
-       (pid-p ancestor)
-       (loop repeat (1+ limit)         ; PID itself, then LIMIT parents
-             for current = pid then (funcall parent-of current)
-             while (and (pid-p current) (not (member current seen)))
-             thereis (= current ancestor)
-             until (= current 1)
-             collect current into seen)))
+  "True when PID is ANCESTOR or descends from it: ANCESTOR, a positive integer,
+is in PID's PROCESS-ANCESTRY by PARENT-OF within LIMIT steps."
+  (and (pid-p ancestor)
+       (member ancestor (process-ancestry pid parent-of :limit limit))
+       t))

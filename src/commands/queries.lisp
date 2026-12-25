@@ -129,7 +129,7 @@ sequence, then the overlays."
 
 (defun window-item (window)
   "WINDOW as a plist for a window query: its id, app id and raw title, its
-identifier and reported size (width and height), whether the current seat
+identifier, its client's pid and reported size (width and height), whether the current seat
 focuses it, the ids of the contexts holding it and of those where it is
 minimised, fullscreen or maximised (HELD-ZOOM), all in display order, and its
 attributes."
@@ -143,6 +143,7 @@ attributes."
             :app-id (window-app-id window)
             :title (window-title window)
             :identifier (window-identifier window)
+            :pid (window-pid window)
             :width width
             :height height
             :focused (eq window (focused-window))
@@ -161,7 +162,7 @@ window of the list the form WINDOWS returns."
   `(defquery ,name ()
      ,doc
      (:fields (id :id) (app-id :string) (title :string) (identifier :string)
-              (width :integer) (height :integer) (focused :boolean)
+              (pid :integer) (width :integer) (height :integer) (focused :boolean)
               (contexts :ids) (minimised :ids) (fullscreen :ids) (maximised :ids)
               (attributes :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
@@ -169,7 +170,8 @@ window of the list the form WINDOWS returns."
 
 (define-window-query windows
   "Every adopted, open window, with its id, app id and raw title (null when it
-has none), its identifier (null when river gave none) and reported width and
+has none), its identifier (null when river gave none), its client's pid (null
+when river gave none; several windows may share one) and reported width and
 height (0 until the client reports one), whether the current seat focuses it,
 the ids of the contexts holding it (empty for an orphan), the ids of those where
 it is minimised, itself or by a container around it, the ids of those where it

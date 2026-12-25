@@ -354,6 +354,7 @@ window still marked new being listed only when a cell holds it."
                            (window-maximize-requested-p window)
                            :title (window-title window)
                            :app-id (window-app-id window)
+                           :pid (window-pid window)
                            :width width
                            :height height
                            :pending-hold-p (pending-hold-p wm window))))))
