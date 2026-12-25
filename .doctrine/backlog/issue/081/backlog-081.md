@@ -94,10 +94,8 @@ CLI, or a new small package).
 
 ## Open
 
-- How do a shell script (zmux) and a TypeScript launcher (Postal) call a
-  Lisp system? A command built from the system (`sbcl` start time on each
-  session start), or the export plus a documented rule they each apply.
-
+- Settled below: how a shell script (zmux) and a TypeScript launcher
+  (Postal) call a Lisp system.
 - Worktrees and jj workspaces outside any declared root: resolve through the
   main repository, or require `additional_roots`?
 - A session or launch that started before the project was declared: keep
@@ -119,9 +117,18 @@ CLI, or a new small package).
 - **Reading (agent).** 0.3 s once per session or harness start is not
   prohibitive, so by the ruling no binary is built. The first run after a
   source change also compiles; not measured.
-- **Open: installation.** The loaded form needs `sbcl` and an ASDF source
-  registry that finds `orrery/projects` and jzon. Inside `nix develop` it has
-  them; a zmux session started elsewhere does not. The installed `orrery`
-  client is a shell script wrapped by the flake (`orreryRun`), and the flake
-  can wrap the resolver the same way. This is a packaging question, separate
-  from start time.
+- **Ruling: installation (user, 2026-12-25).** This repository's flake
+  installs the resolver as a second wrapped command beside `orrery`. The
+  loaded form needs `sbcl` and an ASDF source registry that finds
+  `orrery/projects` and jzon, which only `nix develop` supplies today; the
+  flake already wraps the `orrery` client with what it needs (`orreryRun`).
+  **Path, not ideal:** the wrapper moves when the sister application gets
+  its own home.
+
+## Open (2026-12-25, after the three rulings)
+
+- What the command reads: the declarations file, through the library's own
+  loader (`load-declarations`, `project-for-path`), or the JSON export, for
+  which the library has a writer and no reader.
+- Worktrees and jj workspaces outside any declared root (above).
+- Sessions started before their project was declared (above).
