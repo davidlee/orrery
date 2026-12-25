@@ -142,7 +142,7 @@ CLI, or a new small package).
   answer until it ends, as zmux labels and Postal launch ids do now. A
   project declared later applies to later sessions.
 
-## Agreed sketch (2026-12-25; the design details are the agent's proposal)
+## Proposed sketch (2026-12-25; awaiting agreement)
 
 ```
   PATH ──▶ in a linked worktree or secondary workspace?
@@ -162,7 +162,7 @@ CLI, or a new small package).
 - **Finding the main repository reads files, runs nothing.** A linked git
   worktree has a `.git` file naming its directory under the main
   repository, which holds `commondir`. A secondary jj workspace has a
-  `.jj/repo` file naming the main `.jj/repo`. No `git` or `jj` on `PATH`,
+  `.jj/repo` file naming the main `.jj/repo`, relative to its own `.jj` (seen in `.worktrees/sl-054`). No `git` or `jj` on `PATH`,
   no subprocess. To verify against both tools before relying on it.
 - **Layers.** The rewrite is a pure function over a file-reading step, in
   `orrery/projects` beside `paths.lisp`; `project-for-path` is unchanged.
