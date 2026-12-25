@@ -160,3 +160,51 @@ phase; the seat adds what its preflight finds.
 - **Phase deltas.** On a line other sessions commit to, a late `completed`
   flip can record their commits: compare `boundaries.toml` with the phase's
   code commit, and repair with `slice record-delta --commit ... --force`.
+
+### PHASE-01: the style's `:classified` (0d074291)
+
+- Gate 33499 and 488 checks, lint 0 warnings on a cold cache too; `just perturb
+  style` passes. Five mutations of the merge, the sizes and the check each fail
+  a test.
+- Names in `src/model/style.lisp`: `checked-classified` (a stored entry is
+  `((name value) . changes)`, the grammar's own shape, colours integers),
+  `merged-classified-changes` (entries' plists in list order to one plist),
+  `classified-settings` (that plist and a style to what `style-with` takes).
+- An empty side plist or ring list (`:inner-border ()`, `:rings ()`) is accepted
+  and changes no colour: the grammar lets both sides be left out.
+
+### PHASE-02: classifications and subject styles on the plan (77818455)
+
+- Gate 33594 and 488 checks, lint 0 warnings on a cold cache too; integration 233
+  tests, 2014 checks. Mutations of order, rising, holding tree, container
+  filter and the `-with` functions each fail a test. Two cannot be seen: an
+  entry applied twice in its own place, and classifying before the zoom, which
+  changes no entry or lineage.
+- Names: `classified-plan`, `subject-styles`, `subject-style` in
+  `src/model/plan.lisp`; `+pair-keys+` and `pair-changes` in `style.lisp`.
+  `orrery.model` exports `subject-style`, `plan-classifications`,
+  `plan-subject-styles`, `plan-inputs-classifications`.
+- For PHASE-03: `subject-style` answers (values style changes). The changes'
+  key order is unspecified; read them with `getf`. A subject with only an empty
+  side plist has an entry whose style equals the plan's.
+- For PHASE-05: `plan-inputs-with ... :classifications` takes
+  `((window . ((name . value) ...)) ...)`, names lowercased strings.
+- Test helpers beside the plan tests: `classified-style`, `classified-inputs`,
+  `classified-shown-plan`, `records`, `changes-of`. Move to `t/fixtures/` when
+  `t/chrome.lisp` uses them (STD-003).
+- Trap: the test files share one package, so a helper named like a fixture
+  replaces it with no warning and fails unrelated tests. Search `t/` first.
+- The unit suite's check count varies by one between runs of the same tree
+  (33593 or 33594), all passing. Not traced.
+
+## Autonomy log
+
+- PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
+  Tier: decided.
+- PHASE-01: an entry's empty side plist or ring list is accepted and changes
+  nothing; the design's grammar allows it and names no refusal. Tier: decided.
+- PHASE-02: entries are gathered per window, then each subject's are read out of
+  the style's list, as in the design's pseudocode; the sheet had suggested a walk
+  by entry. Tier: decided.
+- PHASE-02: `+pair-keys+` made the one list of pair keys, used by the check and by
+  the container filter. Tier: decided.
