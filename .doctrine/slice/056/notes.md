@@ -241,6 +241,22 @@ phase; the seat adds what its preflight finds.
 - For PHASE-05: tests that register a classifier can reuse `with-no-classifiers`
   of `t/classifiers.lisp`; move it to `t/fixtures/` then.
 
+### PHASE-05: the derive step (8825828a)
+
+- Gate 33781 and 488 checks, lint 0 warnings on a cold cache too; integration 233
+  tests, 2014 checks, 19.1 s. Twelve mutations each fail a test: the step's place
+  (late, early, in a stop phase, missing), the window set, containment, the slot's
+  class, its hand-off and its reader.
+- In `src/wm/wm.lisp`: the slot `derived-classifications` (`:e3`), its one writer
+  `derive-classifications`, called in `manage` right before `arrange`, and the reader
+  `(window-classifications wm window)`, two values, exported from `orrery.wm` only.
+- The slot starts as `(classify-windows '() :classifiers '())`, so that making a WM
+  times no registered classifier.
+- Test helpers in `t/classifiers.lisp`: `with-classifying-manage`, `classifying-wm`,
+  `define-toy-state`, `write-k`. They bind an empty root keymap: with the shipped one
+  `manage` on a hand-built WM ends early, and `manage-sent` only records the error in
+  its value, so an assertion of absence can pass for the wrong reason.
+
 ## Autonomy log
 
 - PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
@@ -291,3 +307,6 @@ phase; the seat adds what its preflight finds.
 - PHASE-04: from the Opus review, read and not run: a classifier registered on
   another thread is lost if a unit that also registers one fails at that moment.
   Left as too unlikely to matter. Tier: deferred (seat).
+- PHASE-05: worker was one Sonnet `capsule-worker`; no pi, no Opus. Tier: decided.
+- PHASE-05: the slot's first value names no classifiers, so only the derive step
+  writes health. Tier: decided.
