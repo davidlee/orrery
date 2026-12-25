@@ -23,3 +23,57 @@ config's. To do: choose the prefixes
 (these are launch tags, so the asserter is the launcher, not zmx or Emacs),
 rename writers and readers together, and decide what happens to windows
 tagged under the old keys in a running session.
+
+## Done, 2026-12-25
+
+The user chose `launch/` as the prefix ("Launch seems ok"), over a prefix per
+integration (`zmx/session`, `emacs/role`), which the agent had recommended.
+The asserter named is the launch: the config that spawned the window and
+tagged it, and the helper that releases the tag for that launch.
+
+| Was | Is |
+|---|---|
+| `zmx` | `launch/zmx` |
+| `emacs` | `launch/emacs` |
+| `emacs-frame` | `launch/emacs-frame` |
+
+Changed together:
+
+- `~/.config/orrery`: `integrations.lisp`, `desktop.lisp`,
+  `bin/orrery-dired.el`, `PROJECTS.md`;
+- `~/dev/orrery.el`: `orrery.el` (`orrery--match`), `test.el`, `river.py`,
+  `README.md`, `switch.md`.
+
+Nothing in `src/` named these keys.
+
+Checked: the config's Lisp files load with no warnings against the deployed
+checkout in a plain SBCL; orrery.el's unit tests pass (9 of 9);
+`orrery-dired.el` parses. Not checked: anything in a running session, and
+`river.py`, which starts a nested WM.
+
+To take effect in a running session, in this order:
+
+1. Reload the config from SLY: `(load "~/.config/orrery/init.lisp")`.
+2. In Emacs, reload `orrery.el` and
+   `~/.config/orrery/bin/orrery-dired.el`. The dired helper is loaded once
+   per Emacs (`featurep`), so the old one stays until reloaded.
+3. Rename the keys on the windows already tagged. Records are kept across a
+   restart, so the old keys do not go away by themselves:
+
+```sh
+orrery --json windows | jq -c '
+  .[] | . as $w
+  | [("zmx", "emacs", "emacs-frame") | select($w.attributes[.] != null)
+     | {("launch/" + .): $w.attributes[.], (.): null}] | add
+  | select(.) | {id: $w.id, patch: .}' |
+while IFS= read -r row; do
+  orrery set-window-attributes "@$(printf %s "$row" | jq -r .id)" \
+    "$(printf %s "$row" | jq -c .patch)"
+done
+```
+
+The script was not run. An Emacs frame also holds the token in its frame
+parameter `orrery-frame`, which is unchanged.
+
+Seen and left: `orrery-switch.el` reads a bare `project` attribute on a
+*window*. Nothing writes one; under DEC-490 a bare key would be orrery's.
