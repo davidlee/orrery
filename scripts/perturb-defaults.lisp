@@ -45,7 +45,11 @@
                  :layout-icons (list 'orrery.model:share-h \"#\"
                                      'orrery.model:tabbed
                                      (getf orrery.model:*layout-icons* 'orrery.model:tabbed))
-                 :icon-size 23)))
+                 :icon-size 23
+                 :classified (list (list (list \"orrery-perturb\" \"perturbed\")
+                                         :rises t
+                                         :bar-inactive (list \"#666666\" \"#999999\")
+                                         :inner-border (list :focused \"#123123\"))))))
         (orrery.wm:default-style))"
   "A form, evaluated in the child, whose value is a style unlike the shipped
 one; it also redefines default-style to answer it.")

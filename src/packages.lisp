@@ -56,7 +56,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting
-   #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:pinned-style
+   #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:style-classified #:pinned-style
    #:icon-p #:icon-steps #:*layout-icons*
    #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
@@ -767,7 +767,7 @@ mailbox and gate locks."))
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting #:style-with
-   #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:pinned-style
+   #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:style-classified #:pinned-style
    #:*layout-icons*
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children

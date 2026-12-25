@@ -3,6 +3,9 @@
 
 (in-package #:orrery.model)
 
+;; defined in attributes.lisp, after this file
+(declaim (ftype function attribute-key-p attribute-string-p))
+
 ;;; Rings
 
 (defstruct (ring (:constructor %make-ring (width focused unfocused reserved-p))
@@ -27,7 +30,8 @@
                        float-shadow inner-border outer-border
                        container-border embed-border nested-gap
                        strip-centre strip-centre-fitting
-                       title-badge layout-icons icon-size pinned))
+                       title-badge layout-icons icon-size pinned
+                       classified))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -65,7 +69,8 @@ the style and must not be modified."
   (title-badge nil :read-only t)
   (layout-icons '() :read-only t)
   (icon-size nil :read-only t)
-  (pinned '() :read-only t))
+  (pinned '() :read-only t)
+  (classified '() :read-only t))
 
 ;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
 ;;; the global style. One it does not give follows that style.
@@ -220,17 +225,84 @@ a string, or a drawn icon (IMP-218)."
 
 (defun checked-pinned (value)
   "VALUE, given for :pinned, as a fresh plist of style changes. It may not
-change :pinned, nor a setting a context has its own value for."
+change :pinned or :classified, nor a setting a context has its own value for."
   (unless (and (alexandria:proper-list-p value) (evenp (length value)))
     (bad-value :pinned value "a plist of style changes"))
   (loop for key in value by #'cddr
-        when (member key (cons :pinned +context-style-keys+))
+        when (member key (list* :pinned :classified +context-style-keys+))
           do (bad-value :pinned value
                         (format nil "changes to any setting but ~S" key)))
   (when value
     (handler-case (apply #'make-style value)
       (error (e) (bad-value :pinned value (format nil "valid style changes (~A)" e)))))
   (copy-list value))
+
+(defun checked-plist (slot value check-for)
+  "VALUE, given for SLOT, as a fresh plist, no key given twice. CHECK-FOR
+answers the check of a key's value, a function of key and value, or NIL for a
+key SLOT does not take."
+  (unless (and (alexandria:proper-list-p value) (evenp (length value)))
+    (bad-value slot value "a plist"))
+  (loop with seen = '()
+        for (key given) on value by #'cddr
+        for check = (funcall check-for key)
+        unless check do (bad-value slot value (format nil "a plist without ~S" key))
+        when (member key seen) do (bad-value slot value "a plist with no key twice")
+        do (push key seen)
+        append (list key (funcall check key given))))
+
+(defun checked-sides (slot value)
+  "VALUE, given for SLOT, as the colours of a border or ring: a fresh plist
+of :focused and :unfocused, either left out."
+  (checked-plist slot value
+                 (lambda (side)
+                   (and (member side '(:focused :unfocused)) #'checked-colour))))
+
+(defun checked-ring-sides (slot value)
+  "VALUE, given for SLOT, as a fresh list of ring colours, innermost first,
+each CHECKED-SIDES or NIL."
+  (unless (alexandria:proper-list-p value)
+    (bad-value slot value "a list of ring colours"))
+  (mapcar (lambda (sides) (checked-sides slot sides)) value))
+
+(defun checked-change-pair (slot value)
+  "VALUE, given for SLOT, as a colour pair. A change takes no colour away, so
+NIL is refused."
+  (or (checked-colour-pair slot value)
+      (bad-value slot value "a list of two colour designators")))
+
+(defun change-check (key)
+  "The check of the value a classified entry gives for KEY, or NIL where an
+entry may not give KEY."
+  (case key
+    ((:bar-focused :bar-active :bar-inactive :bar-minimised
+      :tab-focused :tab-active :tab-inactive)
+     #'checked-change-pair)
+    ((:inner-border :outer-border) #'checked-sides)
+    (:rings #'checked-ring-sides)
+    (:float-shadow #'checked-colour)
+    (:rises #'checked-boolean)))
+
+(defun checked-entry (entry)
+  "ENTRY of :classified, ((name value) . changes), as a fresh copy: the name a
+lowercased string, the colours integers."
+  (handler-case
+      (destructuring-bind ((name value) &rest changes) entry
+        (let ((name (string-downcase (the (or symbol string) name))))
+          (unless (attribute-key-p name)
+            (bad-value :name name "an attribute key"))
+          (unless (attribute-string-p value)
+            (bad-value :value value "an attribute string"))
+          (cons (list name (copy-seq value))
+                (checked-plist :changes changes #'change-check))))
+    (error (e)
+      (bad-value :classified entry (format nil "a valid entry (~A)" e)))))
+
+(defun checked-classified (value)
+  "VALUE, given for :classified, as a fresh list of checked entries."
+  (unless (alexandria:proper-list-p value)
+    (bad-value :classified value "a list of entries"))
+  (mapcar #'checked-entry value))
 
 (defun checked-font-family (value)
   "VALUE, given for :font-family, as a fresh string, or nil."
@@ -297,7 +369,7 @@ window. Signals an error on an invalid value."
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border embed-border nested-gap
                      (strip-centre :never) strip-centre-fitting
-                     title-badge layout-icons icon-size pinned)
+                     title-badge layout-icons icon-size pinned classified)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -331,8 +403,10 @@ STRIP-CENTRE and STRIP-CENTRE-FITTING are a scrolling strip's :centre and
 the label of every bar and tab. LAYOUT-GLYPHS is a plist of a rule and the
 string a bar shows at its right end for a container of that rule (BAR-GLYPH);
 GLYPH-SIZE is the font size it is drawn at, or nil for FONT-SIZE.
-PINNED is a plist of style changes laid over the style of the pinned context (PINNED-STYLE): any setting but PINNED itself and those
-a context has its own value for. Lists and strings are copied. Signals an error on an invalid
+PINNED is a plist of style changes laid over the style of the pinned context (PINNED-STYLE): any setting but PINNED, CLASSIFIED and those
+a context has its own value for. CLASSIFIED is a list of entries
+((name value) . changes), each a classification and the colours a matching
+subject takes, the later entry winning; CHECKED-CLASSIFIED. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -369,7 +443,8 @@ value."
                (checked-title-badge title-badge)
                (checked-layout-icons layout-icons)
                (and icon-size (checked-count :icon-size icon-size))
-               (checked-pinned pinned)))
+               (checked-pinned pinned)
+               (checked-classified classified)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -409,13 +484,73 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :title-badge (style-title-badge style)
                        :layout-icons (style-layout-icons style)
                        :icon-size (style-icon-size style)
-                       :pinned (style-pinned style)))))
+                       :pinned (style-pinned style)
+                       :classified (style-classified style)))))
 
 (defun pinned-style (style)
   "STYLE with its pinned changes laid over it: what the pinned context's plans
 read, less the context's own changes. STYLE itself when it has none."
   (let ((changes (style-pinned style)))
     (if changes (apply #'style-with style changes) style)))
+
+;;; Classified changes: the colours that matching entries give a subject, merged
+;;; leaf by leaf, then laid over a style, whose sizes they inherit.
+
+(defun merged-plist (earlier later &optional (combine (lambda (key old new)
+                                                       (declare (ignore key old))
+                                                       new)))
+  "A fresh plist of EARLIER with each value of LATER put under its key, as
+COMBINE, a function of key, earlier value and later value, answers it."
+  (let ((merged (copy-list earlier)))
+    (loop for (key value) on later by #'cddr
+          do (setf (getf merged key) (funcall combine key (getf merged key) value)))
+    merged))
+
+(defun merged-change (key old new)
+  "The changes OLD and NEW of KEY as one, NEW winning leaf by leaf."
+  (case key
+    ((:inner-border :outer-border) (merged-plist old new))
+    (:rings (loop for i below (max (length old) (length new))
+                  collect (merged-plist (nth i old) (nth i new))))
+    (t new)))
+
+(defun merged-classified-changes (changes)
+  "The CHANGES of the entries a subject matches, a list of plists in list
+order, as one plist in the same grammar, without :rises."
+  (reduce (lambda (merged entry)
+            (merged-plist merged (alexandria:remove-from-plist entry :rises)
+                          #'merged-change))
+          changes :initial-value '()))
+
+(defun recoloured (ring sides)
+  "RING with the colours SIDES gives, its width and reserve kept; NIL for a
+NIL RING."
+  (and ring (%make-ring (ring-width ring)
+                        (getf sides :focused (ring-focused ring))
+                        (getf sides :unfocused (ring-unfocused ring))
+                        (ring-reserved-p ring))))
+
+(defun classified-setting (key change style)
+  "The value STYLE-WITH takes for KEY to lay CHANGE over STYLE, or NIL where
+STYLE has nothing for CHANGE to colour."
+  (case key
+    (:inner-border (recoloured (style-inner-border style) change))
+    (:outer-border (recoloured (style-outer-border style) change))
+    (:rings (let ((rings (style-rings style)))
+              (and (loop for nil in rings for sides in change thereis sides)
+                   (loop for ring in rings
+                         for i from 0
+                         collect (recoloured ring (nth i change))))))
+    (:float-shadow (let ((shadow (style-float-shadow style)))
+                     (and shadow (list (first shadow) change))))
+    (t change)))
+
+(defun classified-settings (changes style)
+  "The plist STYLE-WITH takes to lay CHANGES, as MERGED-CLASSIFIED-CHANGES
+answers them, over STYLE."
+  (loop for (key change) on changes by #'cddr
+        for value = (classified-setting key change style)
+        when value append (list key value)))
 
 ;;; Derived values
 

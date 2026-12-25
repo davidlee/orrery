@@ -48,7 +48,8 @@
     (is (eql 0 (style-split-colour style)))
     (is (equal '(16 16) (style-float-offset style)))
     (is (eql 32 (style-float-margin style)))
-    (is (equal '((3 6) #x00000014) (style-float-shadow style)))))
+    (is (equal '((3 6) #x00000014) (style-float-shadow style)))
+    (is (null (style-classified style)))))
 
 (test make-style-stores-what-it-is-given
   (let* ((ring (make-ring :width 2))
@@ -84,7 +85,9 @@
     (is (eql 3 (style-selection-width style)))
     (is (eql #x83a598ff (style-selection-colour style)))
     (is (eql 12 (style-split-width style)))
-    (is (eql #x8ec07c80 (style-split-colour style)))))
+    (is (eql #x8ec07c80 (style-split-colour style))))
+  (is (equal '((("state" "blocked") :rises t))
+             (style-classified (make-style :classified '(((state "blocked") :rises t)))))))
 
 (test make-style-stores-the-float-values-it-is-given
   (let ((style (make-style :float-offset '(-3 7) :float-margin 0
@@ -486,6 +489,7 @@ differs from the defaults in the shadow only."
                            (list :selection-colour (first bad-colours))
                            (list :split-width negative)
                            (list :split-colour (first bad-colours))
+                           (list :classified (list text))
                            ;; one good change does not rescue a bad one
                            (list :inner-gap 4 :bar-height negative)))
       (let ((result :untouched))
@@ -511,7 +515,8 @@ differs from the defaults in the shadow only."
                     (setf style-tab-inactive) (setf style-font-family)
                     (setf style-font-size) (setf style-selection-width)
                     (setf style-selection-colour)
-                    (setf style-split-width) (setf style-split-colour)))
+                    (setf style-split-width) (setf style-split-colour)
+                    (setf style-classified)))
     (is-false (fboundp writer) "~S exists" writer)))
 
 (test style-and-ring-have-no-copier
@@ -524,13 +529,19 @@ differs from the defaults in the shadow only."
          (rings (list ring))
          (tab (list "#000000" "#ffffff"))
          (family (copy-seq "Some Font"))
+         (value (copy-seq "blocked"))
+         (entry (list (list "state" value) :bar-focused tab))
          (style (make-style :padding padding :rings rings :tab-focused tab
                             :tab-active tab :tab-inactive tab
-                            :font-family family)))
+                            :font-family family :classified (list entry))))
     (setf (first padding) 99
           (first rings) nil
           (first tab) 99
-          (char family 0) #\X)
+          (char family 0) #\X
+          (char value 0) #\X
+          (second entry) :rises)
+    (is (equal '((("state" "blocked") :bar-focused (#x000000ff #xffffffff)))
+               (style-classified style)))
     (is (equal '(1 2 3 4) (style-padding style)))
     (is (equal (list ring) (style-rings style)))
     (is (equal '(#x000000ff #xffffffff) (style-tab-focused style)))
@@ -544,12 +555,16 @@ differs from the defaults in the shadow only."
          (rings (list ring))
          (tab (list 1 2))
          (family (copy-seq "Some Font"))
+         (entry (list (list "state" "blocked") :rises t))
          (style (style-with (make-style) :padding padding :rings rings
-                                         :tab-focused tab :font-family family)))
+                                         :tab-focused tab :font-family family
+                                         :classified (list entry))))
     (setf (first padding) 99
           (first rings) nil
           (first tab) 99
-          (char family 0) #\X)
+          (char family 0) #\X
+          (third entry) nil)
+    (is (equal '((("state" "blocked") :rises t)) (style-classified style)))
     (is (equal '(1 2 3 4) (style-padding style)))
     (is (equal (list ring) (style-rings style)))
     (is (equal '(1 2) (style-tab-focused style)))
@@ -678,3 +693,160 @@ differs from the defaults in the shadow only."
       (is (equal '(5 6) (style-bar-focused pinned)))
       (is (equal "p " (style-title-badge pinned)))
       (is (eql 3 (style-inner-gap pinned)) "an unrelated setting was lost"))))
+
+;;; The classified changes (SL-056): :classified is a list of entries, each a
+;;; classification and the colours a matching subject takes.
+
+(defun one-line (value)
+  "VALUE as an error message prints it, on one line."
+  (let ((*print-pretty* nil))
+    (prin1-to-string value)))
+
+(defun style-refusal (&rest keys)
+  "The message MAKE-STYLE refuses KEYS with, or NIL when it takes them."
+  (handler-case (progn (apply #'make-style keys) nil)
+    (error (e)
+      (let ((*print-pretty* nil))
+        (princ-to-string e)))))
+
+(test classified-entries-are-checked-and-normalised
+  (let* ((given (list '((:project "Orrery") :inner-border (:focused "#458588"))
+                      '(("State" "working")
+                        :rises nil
+                        :bar-inactive ("#3c3836" "#b8bb26")
+                        :outer-border (:unfocused "#000000" :focused 7)
+                        :rings (nil (:unfocused "#000000"))
+                        :float-shadow "#00000080")
+                      ;; an unregistered classifier, and a classification again
+                      '((no-such-classifier "x") :tab-focused (1 2))
+                      '((state "working") :rises t)))
+         (before (one-line given))
+         (expected '((("project" "Orrery") :inner-border (:focused #x458588ff))
+                     (("state" "working")
+                      :rises nil
+                      :bar-inactive (#x3c3836ff #xb8bb26ff)
+                      :outer-border (:unfocused #x000000ff :focused 7)
+                      :rings (nil (:unfocused #x000000ff))
+                      :float-shadow #x00000080)
+                     (("no-such-classifier" "x") :tab-focused (1 2))
+                     (("state" "working") :rises t)))
+         (style (make-style :classified given)))
+    (is (equal expected (style-classified style)))
+    (is (equal before (one-line given)) "the caller's list was changed")
+    (is (equal expected (style-classified (style-with style :inner-gap 7))))
+    (is (equal expected (style-classified (style-with (make-style)
+                                                      :classified (style-classified style))))))
+  (dolist (pair '(:bar-focused :bar-active :bar-inactive :bar-minimised
+                  :tab-focused :tab-active :tab-inactive))
+    (is (null (style-refusal :classified `(((a "b") ,pair (1 2)))))
+        "~S was refused" pair)))
+
+(test classified-refuses-what-is-not-a-window-colour
+  (let ((good '((state "working") :bar-focused (1 2))))
+    (dolist (bad (list* "not-an-entry" 3 '() '(state "a") '((state) :rises t)
+                        '((state "a" "b")) '((state . "a")) '((state "a") . 3)
+                        '((state "a") :rises t . 3) '((state "a") :rises)
+                        ;; names and values
+                        '(("sta te" "a")) '((3 "a")) '((#\a "a")) '(("" "a"))
+                        '((state "")) '((state 3)) '((state working))
+                        (mapcar (lambda (changes) (cons '(state "a") changes))
+                                '(;; sizes, and what is not a window's own
+                                  (:inner-gap 3) (:bar-height 3) (:container-border 1)
+                                  (:bar-border 1) (:embed-border (:focused 1))
+                                  (:inner-border (:width 2)) (:outer-border (:reserved-p t))
+                                  (:rings ((:width 1))) (:float-shadow ((2 4) 1))
+                                  (:pinned ()) (:classified ()) (:no-such-key 1)
+                                  ;; a pair takes nothing away
+                                  (:bar-focused nil)
+                                  ;; a key given twice
+                                  (:bar-focused (1 2) :bar-focused (3 4))
+                                  (:inner-border (:focused 1 :focused 2))
+                                  (:rings ((:unfocused 1 :unfocused 2)))
+                                  ;; ill-typed
+                                  (:bar-focused (1)) (:tab-active "#000000")
+                                  (:tab-inactive (1 "#12")) (:inner-border "#000000")
+                                  (:inner-border (:focused "#12")) (:inner-border (:focused nil))
+                                  (:inner-border (:focused . 1)) (:outer-border (:focused 1 . 2))
+                                  (:rings 3) (:rings (3)) (:rings (nil . 3))
+                                  (:float-shadow nil) (:rises 1)))))
+      (let ((message (style-refusal :classified (list good bad))))
+        (is (and message
+                 (search ":CLASSIFIED" message)
+                 (search (one-line bad) message)
+                 (not (search (one-line good) message)))
+            "~S gave ~S" bad message))))
+  (dolist (bad (list "entries" 3 (cons '((state "a")) 3)))
+    (let ((message (style-refusal :classified bad)))
+      (is (and message
+               (search ":CLASSIFIED" message)
+               (search (one-line bad) message))
+          "~S gave ~S" bad message))))
+
+(test pinned-refuses-classified
+  (let ((message (style-refusal :pinned '(:classified (((state "a") :rises t))))))
+    (is (and message (search ":PINNED" message) (search ":CLASSIFIED" message))
+        "got ~S" message)))
+
+(test classified-changes-merge-leaf-by-leaf
+  (let* ((earlier '(:rises t :bar-focused (1 2) :tab-active (3 4)
+                    :inner-border (:focused 10) :outer-border (:focused 11 :unfocused 12)
+                    :rings ((:focused 20) (:focused 21)) :float-shadow 30))
+         (later '(:bar-focused (5 6) :rises nil
+                  :inner-border (:unfocused 13) :outer-border (:focused 14)
+                  :rings (nil (:unfocused 22) (:focused 23))))
+         (before (one-line (list earlier later)))
+         (merged (orrery.model::merged-classified-changes (list earlier later))))
+    (flet ((leaf (&rest path)
+             (reduce (lambda (value step)
+                       (if (integerp step) (nth step value) (getf value step)))
+                     path :initial-value merged)))
+      (is (equal '(5 6) (leaf :bar-focused)) "a later pair replaces a pair whole")
+      (is (equal '(3 4) (leaf :tab-active)))
+      (is (eql 10 (leaf :inner-border :focused)))
+      (is (eql 13 (leaf :inner-border :unfocused)))
+      (is (eql 14 (leaf :outer-border :focused)))
+      (is (eql 12 (leaf :outer-border :unfocused)))
+      (is (eql 20 (leaf :rings 0 :focused)) "a NIL position leaves the ring")
+      (is (eql 21 (leaf :rings 1 :focused)))
+      (is (eql 22 (leaf :rings 1 :unfocused)))
+      (is (eql 23 (leaf :rings 2 :focused)))
+      (is (eql 30 (leaf :float-shadow)))
+      (is (eq :absent (getf merged :rises :absent))))
+    (is (equal before (one-line (list earlier later))) "an entry was changed"))
+  (is (eql 2 (getf (orrery.model::merged-classified-changes
+                    '((:float-shadow 1) (:float-shadow 2)))
+                   :float-shadow)))
+  (is (null (orrery.model::merged-classified-changes '()))))
+
+(defun classified-over (style changes)
+  "STYLE with the merged classified CHANGES laid over it."
+  (apply #'style-with style (orrery.model::classified-settings changes style)))
+
+(defun ring-values (ring)
+  (list (ring-width ring) (ring-focused ring) (ring-unfocused ring) (ring-reserved-p ring)))
+
+(test classified-changes-inherit-sizes
+  (let* ((style (make-style :inner-border '(:width 2 :focused 1 :unfocused 2)
+                            :outer-border '(:width 3 :focused 3 :unfocused 4 :reserved-p nil)
+                            :rings (list (make-ring :width 4 :focused 5 :unfocused 6)
+                                         (make-ring :width 5 :focused 7 :unfocused 8
+                                                    :reserved-p nil))
+                            :float-shadow '((2 5) 9)))
+         (new (classified-over style '(:bar-inactive (40 41)
+                                       :inner-border (:focused 10)
+                                       :outer-border (:unfocused 11)
+                                       :rings (nil (:focused 12) (:focused 13))
+                                       :float-shadow 14))))
+    (is (equal '(40 41) (style-bar-inactive new)))
+    (is (equal '(2 10 2 t) (ring-values (style-inner-border new))))
+    (is (equal '(3 3 11 nil) (ring-values (style-outer-border new))))
+    (is (equal '((4 5 6 t) (5 12 8 nil)) (mapcar #'ring-values (style-rings new))))
+    (is (equal '((2 5) 14) (style-float-shadow new)))
+    (is (null (orrery.model::classified-settings '(:rings (nil nil (:focused 1))) style))
+        "colours past the last ring set nothing"))
+  (let ((bare (make-style :float-shadow nil)))
+    (is (null (orrery.model::classified-settings
+               '(:inner-border (:focused 1) :outer-border (:focused 1)
+                 :rings ((:focused 1)) :float-shadow 1)
+               bare)))
+    (is (equal '(1 2) (style-bar-focused (classified-over bare '(:bar-focused (1 2))))))))
