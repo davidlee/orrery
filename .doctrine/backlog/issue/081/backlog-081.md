@@ -210,9 +210,13 @@ Not done, and why the issue stays open:
   its own repository.
 - **The command is not installed.** The package exists in this flake; adding
   it to the system configuration is the user's.
-- **Orrery's own lookups** (`project-for-path` callers in `src/`) do not use
-  `resolve-project`, so orrery and the command can still disagree for a
-  worktree outside every root. Not examined; a candidate follow-up.
+- **Orrery has no lookups to move** (checked 2026-12-25, correcting an
+  earlier entry here that said it had). Nothing in `src/` or the user's
+  config calls `project-for-path` or `projects-for-path`: orrery gets a
+  project from the current context (`find-project` by id), never from a
+  path. So orrery and the command cannot disagree today. The first orrery
+  feature that maps a path to a project (a window's working directory, say)
+  should call `resolve-project`.
 - A cold-cache lint shows 2 style warnings in `src/wm/context.lisp`
   (`context-cell` called before its `defstruct`). They are not from this
   work and the warm gate does not see them: the class ISS-040 describes.
