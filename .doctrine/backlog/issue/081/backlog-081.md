@@ -220,3 +220,18 @@ Not done, and why the issue stays open:
 - A cold-cache lint shows 2 style warnings in `src/wm/context.lisp`
   (`context-cell` called before its `defstruct`). They are not from this
   work and the warm gate does not see them: the class ISS-040 describes.
+
+## zmux moved (2026-12-25)
+
+- **Ruling (user): zmux uses the registry's `name`, not its `id`,** for both
+  the `project` label and the session-name prefix. A zmux label holds only
+  `[a-zA-Z0-9_-]`; a name always fits and is unique, an id need not fit.
+  This replaces "id for identity" in the sketch above, for zmux. Consequence
+  for IMP-211: the zmx picker's project filter must compare the project's
+  name with the label. Postal's choice is still open.
+- `orrery-project-for --field NAME` prints one text field alone, for callers
+  with no JSON parser.
+- zmux IMP-020 is resolved in `~/dev/zmux` (two commits, not pushed):
+  `zmx-new` asks the command when it is on PATH, and falls back silently.
+  Tried against the built command in real directories with `--identity`.
+- Still to do: install the flake package (user); Postal (its RSK-002).
