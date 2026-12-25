@@ -177,3 +177,42 @@ CLI, or a new small package).
   undeclared; broken declarations.
 - **Out of scope here:** zmux (its IMP-020) and Postal (its RSK-002) change
   in their own repositories, afterwards.
+
+## Done here (2026-12-25): the resolver and its command
+
+The user agreed the sketch and the name. Built in `orrery/projects`:
+
+- `projects/checkouts.lisp`: `resolve-project` (exported). It rewrites a path
+  in a linked git worktree or secondary jj workspace to the same path in the
+  main checkout, then calls `project-for-path`, then tries the path as given.
+- `projects/command.lisp`: `print-project-for` and `main`.
+- `bin/orrery-project-for [PATH]`, the flake package `orrery-project-for`, a
+  section in `docs/projects.md`.
+
+Evidence:
+
+- `just gate` green: 474 checks in the library's suite (13 new tests), 33319
+  in orrery's, lint 0 warnings.
+- With the rewrite disabled the new tests fail (12 failure lines), so they
+  test it.
+- Real layouts, by hand: a `git worktree add` beside its repository and a
+  `jj workspace add` beside its repository both resolve to the main
+  checkout's project. Both tools write relative pointers in some cases; both
+  forms are handled. A jj workspace also carries a `.git` file.
+- The built flake package, run with an empty environment from `/`, answers
+  in 0.29 s once compiled. Its first run compiles the library into
+  `~/.cache/common-lisp` and prints the compiler's notes on standard error.
+
+Not done, and why the issue stays open:
+
+- **zmux** (its IMP-020) and **Postal** (its RSK-002) still derive their own
+  project. The defect ends when they call the command. Each is a change in
+  its own repository.
+- **The command is not installed.** The package exists in this flake; adding
+  it to the system configuration is the user's.
+- **Orrery's own lookups** (`project-for-path` callers in `src/`) do not use
+  `resolve-project`, so orrery and the command can still disagree for a
+  worktree outside every root. Not examined; a candidate follow-up.
+- A cold-cache lint shows 2 style warnings in `src/wm/context.lisp`
+  (`context-cell` called before its `defstruct`). They are not from this
+  work and the warm gate does not see them: the class ISS-040 describes.
