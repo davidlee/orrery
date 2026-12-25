@@ -235,3 +235,46 @@ Not done, and why the issue stays open:
   `zmx-new` asks the command when it is on PATH, and falls back silently.
   Tried against the built command in real directories with `--identity`.
 - Still to do: install the flake package (user); Postal (its RSK-002).
+
+## Postal: survey and sketch (2026-12-25; no code changed, awaiting a ruling)
+
+Survey by a delegate, read-only. Spot-checked by the author: the launcher's
+derivation (`launcher/postal-launch.ts`, `projectAndWorktree`), the rally
+refusal (`broker/core/rally.lisp`, `string/=` on project) and the listing
+query (`broker/store.lisp`, `l.project = …`). The rest is the delegate's
+report, not verified.
+
+What the project is in Postal:
+
+- One string, computed in one place (the launcher), compared exactly.
+- It gates two things: which agents an agent may **list**, and whether two
+  agents may **open a rally**. Send and reply are addressed by launch id and
+  work across projects.
+- Stored in `launches.project` and `rallies.project`. Mail, deliveries and
+  claims reference launch ids, so a changed string orphans no mail.
+- A running agent keeps its string until its harness is started again. The
+  hazard of any change is a mixed period: agents of one repository under two
+  strings cannot list each other or rally until the old ones restart.
+
+What the registry name does and does not fix:
+
+- It gives Postal the same project as orrery and zmux (this issue).
+- It does **not** close Postal RSK-002 (same-named repositories share an
+  authority scope). An undeclared directory still falls back to its base
+  name, which can equal a declared project's name.
+
+Options:
+
+- **A. Launcher only.** `projectAndWorktree` asks `orrery-project-for
+  --field name` first and falls back to today's derivation. No broker
+  change, no migration. Uses `name`, as zmux does, so a session's label and
+  its agents' project agree.
+- **B. A, plus a separate authority key.** A new registration field (the
+  declared project's root, else the real path of the git common directory)
+  that the broker compares for listing and rallies; `project` becomes the
+  display label. Broker, both validators, a migration. This is the fix
+  RSK-002 itself names.
+
+Postal's own process (its boot file) requires a slice with a design and an
+approved plan before code changes, so either option is opened there, not
+done from here as zmux's was.
