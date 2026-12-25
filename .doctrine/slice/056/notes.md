@@ -197,6 +197,24 @@ phase; the seat adds what its preflight finds.
 - The unit suite's check count varies by one between runs of the same tree
   (33593 or 33594), all passing. Not traced.
 
+### PHASE-03: chrome draws a subject's own colours (9d07fd64)
+
+- Gate 33629 and 488 checks, lint 0 warnings on a cold cache too; integration 233
+  tests, 2014 checks. Mutations of each reader (bar, tab, ring, shadow), the
+  order against the frame (bar, tab), the minimised fallback (bar, tab) and the
+  mixed inactive tab each fail a test; so do an entry that widens a ring and a
+  proposal that depends on a classification.
+- VA-1: `jj diff --git t/chrome.lisp` for 9d07fd64 has no removed line: 210 lines
+  added at the end, six tests and their helpers. No existing chrome test changed.
+- `frame-colours` is unchanged and still called from `child-bar-steps` and
+  `tab-colours`, but not where an entry set the state's pair, so a classified
+  pair wins over the live config's wrap too, as plan.md expects. That config
+  classifies nothing until PHASE-08.
+- `tab-colours` takes the subject's changes as an optional fifth argument.
+- Helpers moved to `t/fixtures/`: `classified-style` and `embed-frame` with its two
+  colours (`styles.lisp`); `classified-inputs`, `classified-shown-plan`, `item-at`,
+  `records` (`plans.lisp`), and a new `shown-host`, which `embedded-plan` now uses.
+
 ## Autonomy log
 
 - PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
@@ -213,3 +231,11 @@ phase; the seat adds what its preflight finds.
   Tier: deferred (seat).
 - PHASE-01, PHASE-02: the unit check count varies by one between runs of one tree
   (33593 or 33594), always all passing; not traced. Tier: deferred (seat).
+- PHASE-03: worker was one Sonnet `capsule-worker`; no pi, no Opus. Tier: decided.
+- PHASE-03: `tab-colours` gained an optional argument, because existing tests call
+  it with four. Tier: decided.
+- PHASE-03: `embed-frame` and its colours moved out of `t/embeds.lisp`, which loads
+  after `t/chrome.lisp`; no embed test changed. Tier: decided.
+- PHASE-03: item for the seat to mint: the test helper `rect-form` is defined twice,
+  in `t/tree-literal.lisp` and `t/fixtures/oracle.lisp`; with equal
+  bodies, so harmless today (STD-003). It predates the slice. Tier: deferred.
