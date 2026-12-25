@@ -288,3 +288,6 @@ phase; the seat adds what its preflight finds.
 - PHASE-04: for PHASE-06: a refused value with a surrogate character is quoted in
   `classifier-failure`; check that the query can encode it. Not tested. Tier:
   deferred.
+- PHASE-04: from the Opus review, read and not run: a classifier registered on
+  another thread is lost if a unit that also registers one fails at that moment.
+  Left as too unlikely to matter. Tier: deferred (seat).
