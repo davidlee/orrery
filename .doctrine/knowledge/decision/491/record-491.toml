@@ -5,7 +5,7 @@ id = 491
 slug = "marks-seam-for-derived-presentation"
 title = "Derived presentation attaches through marks: a registered classifier's name and value on a window, derived each manage sequence, with style keyed on it declaratively"
 record_kind = "decision"
-status = "proposed"
+status = "accepted"
 created = "2026-12-25"
 updated = "2026-12-25"
 tags = []
@@ -16,8 +16,8 @@ choice = """A classifier is a seventh kind under DEC-223: registered under a nam
 alternatives = ["A function from a window to a style called while drawing (the prototype)", "A mark as a bare name with one function each", "Classifiers run when a fact they read changes with a record of what each reads", "Classifiers run off the WM thread on a snapshot", "First matching mark only or a priority number per entry", "Marks that may change sizes so that a fact changing reflows windows"]
 rationale = "Drawing stays pure (ADR-003) and user code runs once per window per sequence. All WM state changes inside a manage sequence (ADR-002); so deriving each sequence is deriving on change without tracking what a classifier reads. Outside facts already enter as attributes written by an asserter (RFC-011 Q4); so a classifier has no need of I/O. Off the thread a classifier could not have the real WM objects (RFC-011 S1) and marks would arrive late. One registration gives a query field; a filter key and a style key. List order is how :pinned already composes. Colours only means a fact changing repaints and moves nothing."
 consequences = ["Extends DEC-223: classifiers are a kind; with built-ins as entries", "Revises RFC-011 S3: a classifier has a name outside Lisp", "The order of a style's :marks list is meaningful", "The config prototype's wrap of frame-colours is retired when this is built", "A fold or an order keyed on a mark is layout and is not covered here", "Needs a slice: the kind; the derive step; marks on the plan; the style's :marks and its check; the lookup in chrome"]
-decided_by   = ""
-decided_on   = ""
+decided_by = "user (RFC-011, 2026-12-26: 'yes' to DEC-491 as written; each of its points agreed singly on 2026-12-25 and 26)"
+decided_on = "2026-12-26"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []
