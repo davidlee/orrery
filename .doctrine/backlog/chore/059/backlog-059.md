@@ -82,3 +82,10 @@ parameter `orrery-frame`, which is unchanged.
 
 Seen and left: `orrery-switch.el` reads a bare `project` attribute on a
 *window*. Nothing writes one; under DEC-490 a bare key would be orrery's.
+
+## Resolved, 2026-12-25
+
+The user ran the three steps ("mkay done"). Read from the live session
+afterwards: no window holds any of the old keys. No window held any
+attribute at all at that moment, so the script had nothing to rename, and a
+tagged window under the new keys has not been observed yet.
