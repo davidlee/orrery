@@ -29,3 +29,35 @@ Not settled:
 
 Orrery itself needs nothing new: the `windows` query serves `pid` (IMP-244).
 Most of the work is outside this repo.
+
+## 2026-12-26: Panopticon's host does the handshake
+
+Settled with the user (option A, lazy):
+
+- who: Panopticon's native host. It is a child of Firefox, so its parent's
+  pid is the `pid` that the `windows` query reports for every window of that
+  browser (checked live: 5 of 5 windows matched).
+- when: before it answers `tabs`, `focus-tab` or `history-select`. A picker
+  lists first, so every listed window holds its attribute before a selection.
+- key: `panopticon/window`. Its value is the picker's window handle, a UUID
+  that is random per extension connection. Two profiles cannot share one, so
+  a consumer needs no pid. A stale handle matches nothing and the next
+  listing overwrites it.
+- the marker stays in the title. Foxmacs owns it.
+
+Built in `~/dev/panopticon` (commit 3149900, `firefox_host/handshake.py`).
+No extension change, and nothing in orrery's source.
+
+Left to do, in this order:
+
+1. deploy the new host (a rebuild of the panopticon package; the host
+   restarts with Firefox or with a reload of the extension);
+2. apply `.doctrine/state/imp-248-firefox-tabs.patch` to the config's
+   `bin/firefox-tabs`. `owner` then reads the attribute and parses no title.
+   Applied before step 1 it breaks the picker;
+3. check live: the picker raises a window, and `orrery windows` shows the
+   attribute.
+
+Gaps, recorded in Panopticon's IDE-007: a window opened since the last
+listing has no attribute; writing at creation needs an extension change
+(option B). A window without Foxmacs's marker gets none.
