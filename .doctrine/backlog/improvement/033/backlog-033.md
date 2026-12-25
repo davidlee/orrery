@@ -45,3 +45,18 @@ As umbriel's `block_capture = true` does, for example on 1Password and
 Signal. river gives a WM no way to exclude a window from capture, so this
 needs a mitigation or a river change. IDE-030 § "Keeping windows out of
 shares" covers both.
+
+## Titles as a match key (noted 2026-12-26, after RFC-013)
+
+Agent's note, not a decision. Two later positions bear on matching by title:
+
+- RFC-011 (open) rejected inference from titles: a title is what an
+  application chose to print.
+- DEC-497 (accepted): a title is never a standing source of an application
+  thing's identity. An application's side writes an attribute, and consumers
+  read that (PRD-003 REQ-075).
+
+Neither forbids a rule that matches a title for style or placement, and
+PRD-001's "Later" list still names "app id/title". A design for this item
+should prefer attributes and classifications (DEC-491, SL-056) as match keys,
+and should say why if it keeps title matching.
