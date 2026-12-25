@@ -261,7 +261,7 @@ phase; the seat adds what its preflight finds.
 
 - Gate 33840 and 488 checks, lint 0 warnings on a cold cache too; integration 233
   tests, 2014 checks, 19.0 s; `just check-config` passes: the unmigrated live config
-  loads and runs clean. 17 mutations each fail a test.
+  loads and runs clean. 16 mutations each fail a test.
 - **Wire names are snake case**: `classifications`, `classification_sources`,
   `worst_ms`. Design sec-6's JSON example writes `classification-sources` and
   `app-id`; PHASE-07's docs must use the wire's.
