@@ -61,6 +61,9 @@ and the slot. EXCLUDED lists (SLOT REASON), each REASON one of
 (defun image-objects (wm)
   "The objects of WM that hold owned slots: WM, each context and its cell, each
 seat, each window and each window claim."
+  ;; CONTEXT's DEFSTRUCT comes after this file: a cold build warns of a call it
+  ;; could not inline, as at the use in wm.lisp (ISS-040).
+  (declare (notinline context-cell))
   (let ((contexts (all-contexts wm)))
     (append (list wm)
             contexts
