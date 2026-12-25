@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 491
+slug = "marks-seam-for-derived-presentation"
+title = "Derived presentation attaches through marks: a registered classifier's name and value on a window, derived each manage sequence, with style keyed on it declaratively"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-011 lets a policy derive presentation from held facts on every manage sequence and store nothing (question 7). The deployed build gives that nowhere to attach: a style belongs to a plan and a bar's colours follow only its state. A config prototype coloured a waiting agent's title bar by wrapping the model's internal frame-colours; so user code ran inside drawing; once per bar per draw; outside any transaction. DEC-223 names six kinds of extension point and requires a decision for a seventh."
+choice = """A classifier is a seventh kind under DEC-223: registered under a name; a function of a window that returns a value and its source. A mark is a classifier's name with its value on a window; written (state "blocked") in a style. Marks are derived and never stored. They are derived in a step of each manage sequence; after the mailbox is drained and before the arrangement; once per window; and are carried on the plan as plain data. A classifier's contract: it is a function of WM state; does no I/O; writes nothing. An error disables that classifier and is reported; a derivation that overruns a budget is reported. The style has an ordered :marks list of mark to changes. Every matching entry is laid over the style in list order and the later wins where two change one setting. A mark may change only colours of the window's own chrome: bar and tab pairs; inner border; outer border and ring colours; the float shadow's colour. Anything else is refused when the style is set. Drawing runs no user code."""
+alternatives = ["A function from a window to a style called while drawing (the prototype)", "A mark as a bare name with one function each", "Classifiers run when a fact they read changes with a record of what each reads", "Classifiers run off the WM thread on a snapshot", "First matching mark only or a priority number per entry", "Marks that may change sizes so that a fact changing reflows windows"]
+rationale = "Drawing stays pure (ADR-003) and user code runs once per window per sequence. All WM state changes inside a manage sequence (ADR-002); so deriving each sequence is deriving on change without tracking what a classifier reads. Outside facts already enter as attributes written by an asserter (RFC-011 Q4); so a classifier has no need of I/O. Off the thread a classifier could not have the real WM objects (RFC-011 S1) and marks would arrive late. One registration gives a query field; a filter key and a style key. List order is how :pinned already composes. Colours only means a fact changing repaints and moves nothing."
+consequences = ["Extends DEC-223: classifiers are a kind; with built-ins as entries", "Revises RFC-011 S3: a classifier has a name outside Lisp", "The order of a style's :marks list is meaningful", "The config prototype's wrap of frame-colours is retired when this is built", "A fold or an order keyed on a mark is layout and is not covered here", "Needs a slice: the kind; the derive step; marks on the plan; the style's :marks and its check; the lookup in chrome"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "RFC-011"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "DEC-223"
