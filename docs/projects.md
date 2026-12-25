@@ -327,7 +327,7 @@ directory as a [paged source](../contrib/noctalia/README.md#paged-sources).
 
 ## Asking from another program
 
-`orrery-project-for [PATH]` answers "which project holds this directory?" for a program
+`orrery-project-for [--field NAME] [PATH]` answers "which project holds this directory?" for a program
 that is not Lisp, such as a shell script that names a terminal session. It prints the
 project as one line of JSON, with the fields of a record in the [exports](#the-exports), and
 exits 0. PATH defaults to the working directory.
@@ -337,6 +337,8 @@ $ orrery-project-for ~/dev/orrery/src
 {"id":"orrery","name":"orrery","root":"/home/you/dev/orrery","active":true,…}
 ```
 
+- `--field name` prints that field alone, as plain text, for a caller with no JSON
+  parser. It serves the fields whose value is text: `id`, `name`, `root`.
 - The most specific project wins, as for `project-for-path`.
 - A path in a linked git worktree or a secondary jj workspace is taken as the same path
   in the main checkout, wherever the worktree is. If that finds no project, the path as

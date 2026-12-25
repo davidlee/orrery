@@ -85,12 +85,14 @@ that do not exist yet."
 
 ;;; The command
 
-(defun answer (path)
-  "What the command prints for PATH with the site's declarations, and its value."
+(defun answer (path &rest options)
+  "What the command prints for PATH with the site's declarations, but for
+OPTIONS, and its value."
   (let (value)
     (values (with-output-to-string (stream)
-              (setf value (print-project-for path :file (site-path "projects.lisp")
-                                                  :stream stream)))
+              (setf value (apply #'print-project-for path
+                                 :file (site-path "projects.lisp") :stream stream
+                                 options)))
             value)))
 
 (test the-command-prints-the-project-as-the-export-does
@@ -115,3 +117,24 @@ that do not exist yet."
     (signals missing-declarations-error (answer (site-path "a/f")))
     (declare-projects '("a") '("a"))
     (signals declaration-error (answer (site-path "a/f")))))
+
+(test the-command-prints-one-field-as-it-is
+  (with-site
+    (declare-projects `("a \"b\"" :root ,(site-path "a") :name "alpha"))
+    (is (equal (format nil "alpha~%") (answer (site-path "a/f") :field "name")))
+    (is (equal (format nil "a \"b\"~%") (answer (site-path "a/f") :field "id")))
+    (is (equal "" (answer (site-path "b/f") :field "name")))
+    ;; Only text has a form of its own: a shell caller gets no JSON to parse.
+    (dolist (field '("active" "related" "colour" "nonesuch"))
+      (signals error (answer (site-path "a/f") :field field)))))
+
+(test the-command-reads-its-arguments
+  (flet ((options (&rest arguments)
+           (orrery.projects::command-options arguments)))
+    (is (equal '(".") (options)))
+    (is (equal '("/p") (options "/p")))
+    (is (equal '("/p" :field "name") (options "--field" "name" "/p")))
+    (is (equal '("." :field "name") (options "--field" "name")))
+    (signals error (options "--field"))
+    (signals error (options "/p" "/q"))
+    (signals error (options "--nonesuch" "/p"))))

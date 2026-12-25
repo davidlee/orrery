@@ -1,11 +1,12 @@
 #!/bin/sh
-# orrery-project-for [PATH]: the declared project that holds PATH, the working
-# directory by default, as one line of JSON with the fields of an export
-# (docs/projects.md): id, name, root and the rest. A path in a linked git
+# orrery-project-for [--field NAME] [PATH]: the declared project that holds
+# PATH, the working directory by default, as one line of JSON with the fields of
+# an export (docs/projects.md): id, name, root and the rest. With --field, only
+# the text of that field, for a caller with no JSON parser. A path in a linked git
 # worktree or a secondary jj workspace is taken as the same path in the main
 # checkout. Exit 1 and print nothing when no project holds PATH, or when the
-# declaration file does not load (the reason on standard error), so a caller
-# can fall back to a rule of its own.
+# declaration file does not load or the arguments are wrong (the reason on
+# standard error), so a caller can fall back to a rule of its own.
 #
 # It reads ~/.config/projects/projects.lisp itself: no Orrery need be running.
 # It needs sbcl, and the system orrery/projects where ASDF finds it; the flake's
