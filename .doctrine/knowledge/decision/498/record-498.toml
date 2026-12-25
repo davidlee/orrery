@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 498
+slug = "wm-keeps-latest-classification-derivation"
+title = "The WM keeps the latest derivation of classifications; the plan is handed values only, and the query reads the WM's copy"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A classifier returns a value and its source. Chrome needs the value; the query needs both. SL-056's OQ-2 asked whether the source travels on the plan or the query recomputes it. SL-056 design, inq-6."
+choice = "The derive step's result, per window a map of classifier name to value and one of name to source, is held in a slot of the WM object and replaced whole in each manage sequence. Each cell's plan is handed the values only. The query reads the WM's copy. The slot is never persisted and is excluded from restart state (DEC-445). A window adopted since the last manage sequence has no entry; the query serves two empty maps for it."
+alternatives = ["The query calls the classifiers again", "The source travels on the plan"]
+rationale = "Classifiers are called in one place, so there is one guard and one budget measurement. The query reports what is painted. The model receives only what it reads (ADR-003). DEC-491's 'derived and never stored' concerns restart state and a fact outliving its cause; a slot overwritten by the next manage sequence is within it (agent's reading, accepted by the user)."
+consequences = ["One transient slot on the WM object, to be classified under DEC-445", "Closes SL-056 OQ-2"]
+decided_by = "user (SL-056 design, 2026-12-26: 'y')"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"

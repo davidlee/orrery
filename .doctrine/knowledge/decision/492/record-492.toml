@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 492
+slug = "classifications-rise-to-containers-opt-in"
+title = "A classification may rise to the containers that hold its window, as an opt-in; a container holds the union of its windows' classifications"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-491 lets a classification change only the colours of the window's own chrome. A container drawn as one piece of chrome (a minimised bar, an inactive tab in a tabbed parent, a folded strip; an embed likewise) then hides a blocked agent inside it. SL-056 design, inq-9."
+choice = "A container's bar or tab may take classifications from the windows it holds, at any depth. A container holds the union of its windows' classifications; the style's ordered list resolves several values of one classifier as it does for one window: every matching entry is laid in list order and the later wins. Rising is an opt-in, so that a classification such as a project does not colour every ancestor. On a container only bar and tab pairs apply; borders, rings and the shadow stay per window. Extends DEC-491's 'the window's own chrome'."
+alternatives = ["The window's own chrome only, with the gap as a follow-up", "The caption window's classifications only", "Every classification rises, with no opt-in"]
+rationale = "The user: more useful, at least for urgency markers, to propagate up through parents; a question of cost. The cost is small: list order is already the merge rule, the lookup function is being written in SL-056 anyway, and no user code runs in drawing. Without an opt-in a project colour would spread to every ancestor."
+consequences = ["Where the opt-in sits (style entry or classifier) is ruled in SL-056 design", "An embed's frame colours can now collide with a classification; needs a ruling", "A container's tab can take a colour while its label shows another window's title"]
+decided_by = "user (SL-056 design, 2026-12-26: 'yes' to propagation to containers in this slice, as an opt-in)"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"

@@ -1,0 +1,249 @@
+id    = 310
+slug  = "design-review-of-sl-056"
+title = "design review of SL-056"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Adversarial review of sections 1–8 through revision 67, fingerprints unchanged at 70. Checked plan proposals and chrome precedence, classifier failure containment and snapshot ownership, query timing and event parity against SPEC-001 and the existing event test, config migration and verification cases. The revised design addresses F-1 through F-9. No remaining design objection. Runtime validation belongs to implementation."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-056"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "Preserve SPEC-001 event window parity"
+detail = "Earlier §6 omitted the query maps from events, violating SPEC-001:545 and t/events.lisp:1173. Resolved in revision 67 §§6/8 by live maps, snapshot equality, windows-differing readers and source-only and parity tests."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in design.md sec-6 and sec-8. The snapshot and the feed's window item carry both maps; window_changed also reports a window whose classifications or sources differ, and window-entry-live-equal-p compares both. The user ruled for parity over an exception to SPEC-001 on 2026-12-26. Tests cover the wire shape, a classification-only and a source-only change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in design.md sec-6 and sec-8. The snapshot and the feed's window item carry both maps; window_changed also reports a window whose classifications or sources differ, and window-entry-live-equal-p compares both. The user ruled for parity over an exception to SPEC-001 on 2026-12-26. Tests cover the wire shape, a classification-only and a source-only change.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Compare dimensions across classification changes"
+detail = "The original zero geometry operation oracle fails because arrange-operations proposes unchanged sizes too. §§1/8 now require equal proposals and a draw per changed picture."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-1 and sec-8, and in slice-056.md. The claim is equal size proposals before and after, with one draw per changed picture, not the absence of proposals.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-1 and sec-8, and in slice-056.md. The claim is equal size proposals before and after, with one draw per changed picture, not the absence of proposals.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Define aggregate classification map bounds"
+detail = "33 valid classifiers exceed attribute-record-p limits. §§3/8 now separate derived maps from write bounds and test both maps with 33 keys."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-8. A derived record has the shape of an attribute record and is exempt from its aggregate write bounds; each key and value stays bounded singly. A test serves 33 classifiers on one window, values and sources.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-8. A derived record has the shape of an attribute record and is exempt from its aggregate write bounds; each key and value stays bounded singly. A test serves 33 classifiers on one window, values and sources.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "Contain failures during condition reporting"
+detail = "A broken condition printer could interrupt later passes after unwind. §§3/8 now specify condition-report and a hostile printer test."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-8. The failure text is made by condition-report, which never signals, and the on-failure function does nothing else. A test uses a condition whose own report signals.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-8. The failure text is made by condition-report, which never signals, and the on-failure function does nothing else. A test uses a condition whose own report signals.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "Keep derived strings stable across sequences"
+detail = "A reused mutable result could change the published snapshot retroactively. §§3/8 now copy values and sources and test mutation."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-8. Each value and source is copied as it is kept, and a test modifies the returned string afterwards.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-8. Each value and source is copied as it is kept, and a test modifies the returned string afterwards.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "Merge partial colours before inheriting sizes"
+detail = "Two matches setting different border states could lose the first colour. §5 now merges per leaf and ring position and §8 tests it."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-5 and sec-8. Changes merge per colour leaf, ring position included, before sizes are inherited once. A test sets a border's focused and unfocused colours from two entries.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-5 and sec-8. Changes merge per colour leaf, ring position included, before sizes are inherited once. A test sets a border's focused and unfocused colours from two entries.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Specify minimised tab fallback"
+detail = "The tab key shorthand missed the minimised bar pair and inactive tab fallback. §5 now specifies both and §8 tests them."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-5 and sec-8. A minimised tab reads the minimised bar pair, then the inactive tab pair. Tests cover the fallback and the classified minimised pair.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-5 and sec-8. A minimised tab reads the minimised bar pair, then the inactive tab pair. Tests cover the fallback and the classified minimised pair.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Qualify query and feed freshness"
+detail = "An aborted sequence may publish changed attributes with old maps. §§3/6 now distinguish same-drain reads, failed sequences and later successful publication."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-6. The text separates a read in the write's own drain, a sequence that fails before its derive step, and a later successful publication, which is not guaranteed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-3 and sec-6. The text separates a read in the write's own drain, a sequence that fails before its derive step, and a later successful publication, which is not guaranteed.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "Expose the model validators used by the registry"
+detail = "The two attribute predicates were internal to the model. §§2/8 now include attribute-key-p and attribute-string-p exports."
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-2 and the code-impact table of sec-8. The model exports attribute-key-p and attribute-string-p for the WM layer.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, repaired in sec-2 and the code-impact table of sec-8. The model exports attribute-key-p and attribute-string-p for the WM layer.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

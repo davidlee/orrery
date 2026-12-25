@@ -9,8 +9,8 @@ inactive bar red). The colour follows the fact: when an agent's state is
 written to its window, the bar repaints in that manage sequence and no
 window moves.
 
-Each registered classifier is also a field of a query, so a picker or the
-shell can read and filter by it.
+Each registered classifier is also a key in a query's map of a window's
+classifications, so a picker or the shell can read and filter by it.
 
 ## Context
 
@@ -36,18 +36,30 @@ may change (colours only). This slice delivers IMP-033's style half.
    drained and before the arrangement, each registered classifier is called
    once per window. The result, per window, is plain data handed to the
    plan. The WM layer calls the classifiers; the model receives data only.
-3. **The guard.** An error in a classifier disables that entry and is
-   reported; a derivation that overruns a budget is reported.
+3. **The guard.** An error in a classifier disables that entry until it is
+   redefined and is reported (DEC-493). Each classifier's pass over the
+   windows is timed against a budget of 1 ms; an overrun in three manage
+   sequences running is reported once (DEC-494).
 4. **The style's `:classified`.** An ordered list of classification to changes, checked
    when the style is set: colours of the window's own chrome only (bar and
    tab pairs; inner border, outer border and ring colours; the float
    shadow's colour). A border entry gives colours and inherits the width.
-5. **The lookup.** Where chrome reads a window's style, the matching
-   entries are laid over it in list order. Drawing runs no user code.
+5. **The lookup.** When a plan is made, the matching entries are laid over
+   the plan's style in list order, per subject, and the result is stored on
+   the plan; chrome's readers are handed a subject's style (DEC-498,
+   DEC-499). Drawing runs no user code.
+5a. **Rising.** An entry may opt in to colour the bar or tab of every
+   container that holds a matching window: a container holds the union of
+   its windows' classifications. A risen pair beats an embed's frame
+   colours (DEC-492).
 6. **A query** that serves each window's classifications as one map of
    classifier name to value, and one of name to source, replacing the
    config's hand-written `classified-windows`. A field per classifier is
    not possible: a query's fields are fixed when it is defined.
+6a. **The event feed.** An event's window carries the same two maps, since
+   it carries the `windows` query's fields (SPEC-001), and a change of
+   classification is reported as `window_changed` (user, design review,
+   2026-12-26).
 7. **Config.** The prototype's `state` and `project` classifiers move to the
    new form, the wrap of `frame-colours` is removed, and the user's two
    wishes are set as style: a solid red inactive tab and a dark red
@@ -78,11 +90,17 @@ Affected surface, coarse:
 - `src/model/plan.lisp`, `src/model/chrome.lisp`: classifications on the plan; the
   style of a window's bar, tab, borders, rings and shadow read through them.
 - `src/wm/wm.lisp`: the derive step in `manage`, before `arrange`.
-- `src/session/command-table.lisp` or beside it: the kind's registration.
-- `src/commands/queries.lisp`: the query.
+- `src/wm/classifiers.lisp` (new): the kind's registry and the derivation
+  (DEC-500: the registry is the WM layer's, not the session's).
+- `src/commands/queries.lisp`: the queries.
+- `src/model/restart-state.lisp`, `src/model/events.lisp`,
+  `src/wm/restore.lisp`: the two maps in the snapshot and the feed.
 - `src/packages.lisp`: exports, the facade's among them.
 - `t/`: pure tests for the overlay, the check and the derive step's guard;
-  one river test at most, for a repaint on an attribute write (STD-005).
+  no river test: the repaint is proved pure, as one `:draw` per changed
+  item and size proposals equal to those before (a proposal is sent in
+  every sequence, so "no geometry operation" was wrong), and shown live at
+  closure.
 - `docs/configuration.md`, SPEC-005.
 - `~/.config/orrery/classify.lisp`, `init.lisp` (after promotion).
 
@@ -110,8 +128,9 @@ Open questions:
   amended. The slug keeps the old word. The style setting's name is the
   design's: `:classified` is the working name; the user also raised
   `:style-class`.
-- **OQ-2.** Whether a classifier's source (the second value) travels on
-  the plan or is recomputed by the query.
+- **OQ-2. Settled in design, 2026-12-26 (DEC-498).** The WM keeps the
+  latest derivation, values and sources; the plan is handed the values; the
+  query reads the WM's copy.
 - **OQ-3. Settled by research, 2026-12-26.** A classifier applies to a
   window: it reads a window's facts, which are not per cell. The result is
   derived once per window and handed to each cell's plan (ADR-005).
@@ -123,9 +142,20 @@ per-classifier containment if this slice names it. Rulings it leaves for
 design: an embed's frame colours against a classification; how long a
 failed classifier stays disabled; the budget.
 
+Design rulings, 2026-12-26 (inquiry of the design run; each decided by the
+user): DEC-492 (rising to containers, opt-in on the style entry, against an
+embed's frame), DEC-493 (a failed classifier), DEC-494 (the budget), DEC-495
+(a value is one string), DEC-498 (how classifications travel and where a
+subject's colours are resolved), DEC-499 (the order of changes), DEC-500
+(`defclassifier`, the registry, the `classifiers` query, no built-ins). Also
+ruled: the setting is `:classified`; the facade gains `window-attribute` and
+the rest of ISS-082 stays there. These supersede the two risks above on
+where a style is read and on embeds, and research finding 4.
+
 Closure intent: the config prototype's behaviour reproduced with no reach
 into the model; the two styling wishes shown live; an agent's state change
-repaints its bar with no window moving; the default-perturbation run green
+repaints its bar with no window moving; a blocked agent behind a collapsed container marks that container's bar or
+tab; the default-perturbation run green
 (POL-002); zero warnings on a cold cache (POL-001).
 
 ## Follow-Ups

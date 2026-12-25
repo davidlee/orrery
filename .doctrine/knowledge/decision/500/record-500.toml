@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 500
+slug = "classifier-kind-form-registry-listing"
+title = "The classifier kind: defclassifier defines a function and an entry named by a string; the registry is the WM layer's; a classifiers query lists it; no built-in entries"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-491 makes classifiers a seventh kind under DEC-223 and leaves the defining form, the registry and the listing to the slice that builds it. defcommand and defquery define a function and publish an entry under a lock; register-keymap is a plain function. SL-056 design, inq-1."
+choice = "(defclassifier name (window) docstring body...) defines a function NAME and an entry. The body returns the value, a string or NIL (DEC-495), and as a second value the source, a string or NIL. Evaluating the form again replaces the entry and resets its disabled state and its timings (DEC-493, DEC-494). The entry's name is the symbol's lowercased name, a string; that string is the key on the plan, in the query's maps and in a style entry. The registry is in the WM layer, since the derive step in manage reads it. An entry holds the name, documentation, function, the disabling condition if any, the worst time, the overrun count and the current run of overruns. A query, classifiers, lists the entries for the shell and the REPL. The kind has no origin and no stability mark until IMP-104, and is documented as provisional. Orrery ships no classifier: the only new shipped defaults are an empty :classified and the budget."
+alternatives = ["A registering function, as register-keymap, with the function defined apart", "A macro that defines no function"]
+rationale = "The form keeps name, documentation and function together, as defcommand does. A defined function can be called and tested from config. The WM layer may not depend on the session layer, where the command table is. One query serves the shell and the REPL, as commands does."
+consequences = ["The registry follows the command table's pattern, an immutable table replaced under a lock; how its counters stand with rollback (DEC-445) is stated in the design", "PRD-003 and SPEC-005: six kinds become seven, at reconcile", "Two classifiers whose symbols share a name in different packages are one entry"]
+decided_by = "user (SL-056 design, 2026-12-26: 'yes', parts 1 to 6)"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"

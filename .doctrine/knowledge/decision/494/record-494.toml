@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 494
+slug = "classifier-budget-per-pass-one-millisecond"
+title = "The classifier budget: each classifier's pass over all windows is timed against 1 ms, and an overrun in three manage sequences running is reported once per definition"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-491 says a derivation that overruns a budget is reported. It leaves open what is timed, the figure, and how often the report repeats. No manage step is timed today. SL-056 design, inq-3."
+choice = "The derive step times each classifier's pass over all windows, classifiers outermost. The budget is 1 ms per classifier per manage sequence, a config variable. A classifier that overruns in three manage sequences running is reported once; it keeps running. The kind's listing shows its worst time and its overrun count, which count every overrun. Redefining the classifier resets these, as it resets a disabled state (DEC-493). An overrun disables nothing."
+alternatives = ["Time the whole derive step", "Time each call of a classifier on a window", "Report on the first overrun", "Report every overrun, throttled"]
+rationale = "The report must name what to fix, which the whole step cannot. Timing each call multiplies clock reads and makes one garbage-collection pause look like an overrun. Classifiers outermost is also the loop the guard needs. 1 ms is far above a few attribute lookups per window and well below a frame. Three running guards against a pause landing inside an innocent pass; that SBCL's pauses are of that order is the agent's expectation, not measured."
+consequences = ["A registry entry carries a worst time, an overrun count and a run of consecutive overruns", "A new config variable, a shipped default (POL-002: a row in the perturbation run if it applies)", "Two clock reads per classifier per manage sequence"]
+decided_by = "user (SL-056 design, 2026-12-26: 'yes')"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"

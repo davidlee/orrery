@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 499
+slug = "classified-changes-laid-last"
+title = "Classified changes are laid last: over the plan's one style, after :pinned and a context's own changes; the minimised fallback reads the result"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window's colours can be changed by the global style, by :pinned in the pinned context, by a context's own changes, and now by :classified entries. DEC-346's minimised fallback and an embed's frame colours also choose a pair. The order was unstated. SL-056 design, inq-10."
+choice = "The plan's one style is still the global style with :pinned and then the context's own changes over it (context-style, unchanged). A window's matching :classified entries are laid over that in list order where chrome reads a colour. DEC-346's fallback (the minimised pair, else the inactive pair) reads the changed pairs. An embed's frame colours apply only where no classified pair does (DEC-492). When the style is set, :classified is refused inside :pinned, and :pinned and :classified are refused inside an entry: there is one list for all contexts."
+alternatives = ["Classified changes before :pinned", "A :classified list of its own inside :pinned"]
+rationale = "context-style and its cache need no change, and the plan carries exactly one style, still comparable with EQ. A marker that a context's theme can hide is not a marker. The fallback behaves as DEC-346 says, on the changed pairs."
+consequences = ["An entry that sets only :bar-inactive also colours that window's minimised bar when the style has no :bar-minimised", "SPEC-003 needs the order of style changes revised at reconcile"]
+decided_by = "user (SL-056 design, 2026-12-26: 'yes', with both refusals)"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"

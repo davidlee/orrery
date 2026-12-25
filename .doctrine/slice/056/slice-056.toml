@@ -1,7 +1,7 @@
 id = 56
 slug = "marks-classifiers-and-style"
 title = "Classifications: classifiers as a kind, derived each manage sequence, with style keyed on a classification"
-status = "proposed"
+status = "plan"
 created = "2026-12-25"
 updated = "2026-12-25"
 tags = []
@@ -12,39 +12,67 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/style.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/plan.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/wm.lisp"
-intent = "scope-relevant"
-
-[[selector]]
-selector = "src/session/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/queries.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "docs/configuration.md"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/classifiers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/attributes.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/events.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

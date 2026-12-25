@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 495
+slug = "classifier-value-is-one-string"
+title = "A classifier's value is one string, valid as an attribute string, or NIL for unclassified; a style entry matches it with string="
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-491 says a classifier returns a value and its source, and does not say what a value may be. The value is written in a style entry, served by a query and later written in a designator. SL-056 design, inq-4."
+choice = "A classifier's value is one string that is valid as an attribute string, or NIL for unclassified. A style entry matches it with string=, so case counts. A value of any other type breaches the contract and is treated as an error: the classifier is disabled and reported (DEC-493). A window's classifications are therefore an attribute record, and a query serves them with the existing :attributes field type."
+alternatives = ["A string or T, for a predicate", "Any attribute value, a list of strings included", "Any Lisp atom, matched with equal"]
+rationale = "Both prototype classifiers return one string. The checked type and the query field type already exist, so no encoding or matching rule is written. RFC-011 left open whether any consumer needs a predicate by name, and none exists; T can be added later without changing this."
+consequences = ['A yes-or-no classifier returns a string such as "yes" until a true value is wanted', "The match is case-sensitive"]
+decided_by = "user (SL-056 design, 2026-12-26: 'yes')"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"

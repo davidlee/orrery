@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 493
+slug = "failed-classifier-disabled-until-redefined"
+title = "A classifier that signals an error stays disabled until it is redefined; while disabled it classifies no window, and the listing shows it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-25"
+updated = "2026-12-25"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-491 says an error disables that classifier and is reported. It does not say for how long, nor what its windows show meanwhile. SL-056 design, inq-2."
+choice = "A classifier that signals an error is disabled until its defining form is evaluated again (at the REPL or by reloading config), which installs a fresh, enabled entry. While disabled it gives no classification to any window, so its style entries do not apply and those windows show the plain style. The kind's listing shows a disabled entry and the condition that disabled it."
+alternatives = ["Retry after a pause of some manage sequences or seconds", "Never disable: contain each failing call and leave that window unclassified", "Keep the last values while disabled"]
+rationale = "By contract a classifier is a pure function of WM state with no I/O, so an error is a bug or an unexpected input, not a passing condition; retrying on the same state fails again. No timer and no throttle are needed: call-contained reports once per stopped failure. Keeping the last values would make a derived value a stored one, against DEC-491."
+consequences = ["One report per failure", "A registry entry carries an enabled state and the disabling condition", "Reloading config re-enables every classifier it defines"]
+decided_by = "user (SL-056 design, 2026-12-26: 'A', with both details)"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-056"
