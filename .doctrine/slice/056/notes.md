@@ -215,6 +215,32 @@ phase; the seat adds what its preflight finds.
   colours (`styles.lisp`); `classified-inputs`, `classified-shown-plan`, `item-at`,
   `records` (`plans.lisp`), and a new `shown-host`, which `embedded-plan` now uses.
 
+### PHASE-04: the classifier kind (3504e98d)
+
+- Gate 33743 and 488 checks, lint 0 warnings on a cold cache too; integration 233
+  tests, 2014 checks; `just perturb classifier-budget` passes (both suites). Each
+  rule of the guard, the budget and the registry was broken in turn and a test
+  failed: 16 mutations.
+- `src/wm/classifiers.lisp`: `(classify-windows windows &key classifiers budget
+  clock)` answers a `derivation`; `derivation-values` and `derivation-sources` are
+  `((window . ((name . string) ...)) ...)`, sorted by name, in the order of
+  WINDOWS, with no entry for an unclassified window. The values are the shape
+  `plan-inputs-with ... :classifications` takes.
+- Health for PHASE-06's query, all exported readers: `classifier-failure` (NIL or
+  one bounded line; NIL means enabled, see `classifier-enabled-p`),
+  `classifier-worst-time` (milliseconds, an exact rational: make it a float before
+  JSON), `classifier-overruns`.
+- An Opus review found two escapes, both fixed. A budget that is not a real number
+  signalled outside the guard; it now means no limit. `(break)`, or `error` of a
+  condition that is not serious, reached the session's debugger hook, which skips
+  the whole sequence and leaves the classifier enabled; `run-classifier` now binds
+  that hook, so both disable the classifier.
+- Left as they are: a classifier that invokes a restart or throws to an outer tag
+  escapes; one that never returns hangs the WM thread (the design has no timeout).
+- `call-unhandled` moved from `t/skipping.lisp` to `t/fixtures/faults.lisp`.
+- For PHASE-05: tests that register a classifier can reuse `with-no-classifiers`
+  of `t/classifiers.lisp`; move it to `t/fixtures/` then.
+
 ## Autonomy log
 
 - PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
@@ -239,3 +265,26 @@ phase; the seat adds what its preflight finds.
 - PHASE-03: item for the seat to mint: the test helper `rect-form` is defined twice,
   in `t/tree-literal.lisp` and `t/fixtures/oracle.lisp`; with equal
   bodies, so harmless today (STD-003). It predates the slice. Tier: deferred.
+- PHASE-04: workers were one Sonnet `capsule-worker` (twice: the phase, then the
+  review's fixes) and one read-only Opus `capsule-worker` (the guard's review);
+  no pi. Tier: decided.
+- PHASE-04: a `*classifier-budget*` that is not a real number means no limit, NIL
+  above all; the design does not say. Otherwise one setting breaks every manage
+  sequence. Tier: decided.
+- PHASE-04: entering the debugger inside a classifier disables it, although the
+  condition is not serious. This goes beyond design sec-3, "The guard" (a serious
+  condition), and keeps its purpose. A `(break)` in a classifier opens no debugger.
+  Audit should bring the design's text into line. Tier: decided.
+- PHASE-04: item for the seat to mint: `call-contained` handles only a
+  SERIOUS-CONDITION, so in every other contained step a `(break)`, or `error` of a
+  condition with no serious parent, still reaches the session's hook and skips the
+  whole event. If it is fixed there, `fail-at-debugger` in
+  `src/wm/classifiers.lisp` goes. Tier: deferred.
+- PHASE-04: for PHASE-07's docs: the design's own example, `state`, returns
+  `window-attribute`'s answer as it is, so one client that writes a list under
+  `zmux/state` disables the classifier for every window until config is reloaded.
+  That follows DEC-493 and DEC-495; the documented example should choose one
+  string. Tier: deferred.
+- PHASE-04: for PHASE-06: a refused value with a surrogate character is quoted in
+  `classifier-failure`; check that the query can encode it. Not tested. Tier:
+  deferred.
