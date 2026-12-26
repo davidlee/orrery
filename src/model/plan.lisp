@@ -556,16 +556,6 @@ when the result cannot be used."
               (t (error 'invalid-placements
                         :rule (container-rule container))))))))
 
-(defun params-over (params defaults)
-  "PARAMS with every key of DEFAULTS that PARAMS lacks: PARAMS wins key by key,
-and the result keeps PARAMS' own key order."
-  (append params
-          (loop for tail on defaults by #'cddr
-                for key = (first tail)
-                unless (loop for (own nil) on params by #'cddr
-                             thereis (eq own key))
-                  append (list key (second tail)))))
-
 (defun rule-call-params (container style)
   "The params CONTAINER's rule is called with: those its rule derives from the
 effective STYLE, under the container's own, which win key by key. The

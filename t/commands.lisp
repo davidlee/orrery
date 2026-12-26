@@ -139,7 +139,7 @@ test that cycles a rule supplies the order it steps through.")
       (run-command wm #'cycle-rule))
     (let ((after (cell-tree (presented-cell wm))))
       (is (eq 'master-stack (container-rule after)))
-      (is (equal '(:ratio 1/3 :left-max 2) (rule-params after))))))
+      (is (equal '(:ratio 1/3 :left-max 2) (stored-rule-params after))))))
 
 (test cycle-rule-reaches-an-accordion-listed-after-tabbed
   ;; a cycle that lists accordion after tabbed offers it next, then wraps to the
@@ -439,7 +439,7 @@ EXPECTED and STATUS, or TREE itself for an EXPECTED of :same."
          (back (tree-set-rule (tree-set-rule strip :root 'share-h) :root 'run-h))
          (after (tree-cycle-column-width back 'b '(1/4 1/2))))
     (is (equal (strip-pair 1/4 3/4 :widths '(1/4 3/4) :width 1/5) (tree-form after)))
-    (is (eq widths (getf (rule-params after) :widths)))
+    (is (eq widths (getf (stored-rule-params after) :widths)))
     (is (equal '(1/4 3/4) widths))))
 
 (defparameter *malformed-presets*
@@ -1288,7 +1288,7 @@ once; return the tree's literal. The seat's focus history is HISTORY."
     (run-command wm (lambda ()
                       (edit-tree (presented-cell)
                                  (lambda (tree)
-                                   (container-with-rule-params tree '(:marker t))))))
+                                   (container-with-param tree :marker t)))))
     (is (null (selected-container wm)) "fixture: the unrelated edit voided it")
     (run-command wm #'unwrap)
     (is (null (selected-container wm))

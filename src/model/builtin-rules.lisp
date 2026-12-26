@@ -99,12 +99,10 @@ anything else."
   "CONTAINER, a master-stack, showing LEFT of its stack children left of the
 master: stored as :all when that is all of them, so the master stays on the
 right as the stack grows. CONTAINER itself when it already shows that many."
-  (let ((n (length (rest (container-children container))))
-        (params (rule-params container)))
-    (if (= left (left-count (getf params :left-max 0) n))
+  (let ((n (length (rest (container-children container)))))
+    (if (= left (left-count (getf (rule-params container) :left-max 0) n))
         container
-        (container-with-rule-params
-         container (params-with params :left-max (if (= left n) :all left))))))
+        (container-with-param container :left-max (if (= left n) :all left)))))
 
 (defun left-max-adjusted (container delta)
   "CONTAINER, a master-stack, with its visible left count moved by DELTA and

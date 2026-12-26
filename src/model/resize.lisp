@@ -85,15 +85,13 @@ side columns that hold a window when the master grows and its negation when a
 side column does. The master and each side column keep *MINIMUM-SHARE*, and a
 side already under it may grow but never shrink. CONTAINER itself when the
 dividers do not move."
-  (let* ((params (rule-params container))
-         (ratio (master-ratio params))
+  (let* ((ratio (master-ratio (rule-params container)))
          (moved (min (max ratio (- 1 (* (abs factor) *minimum-share*)))
                      (max (min ratio *minimum-share*)
                           (+ ratio (* factor delta))))))
     (if (= moved ratio)
         container
-        (container-with-rule-params container
-                                    (params-with params :ratio moved)))))
+        (container-with-param container :ratio moved))))
 
 (defun move-stack-edge (container child edge delta)
   "CONTAINER with the top or bottom EDGE of CHILD, a window of one of the side

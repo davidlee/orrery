@@ -104,9 +104,11 @@ caller-owned memory, shared memory, and statx."))
    #:occurrence-child #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
    #:tree-group #:tree-joined
-   #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
+   #:tree-set-rule #:tree-set-param #:tree-clear-param #:container-with-rule
+   #:edit-container
    #:tree-cycle-column-width #:tree-cycle-share
-   #:rule-params-key #:rule-params #:container-with-rule-params
+   #:rule-params-key #:rule-params #:stored-rule-params
+   #:container-with-param
    #:tree-equal-p
    ;; seat selection
    #:selected-lineage #:selection-level #:selection-extent
@@ -758,7 +760,7 @@ mailbox and gate locks."))
    ;; rules
    #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:accordion
    #:placement
-   #:rule-params #:rule-params-key #:container-with-rule-params
+   #:rule-params #:rule-params-key #:container-with-param
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-with #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
@@ -799,6 +801,7 @@ mailbox and gate locks."))
    #:*double-click-interval*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
+   #:tree-clear-param
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
    #:window-app-id #:window-title
@@ -827,7 +830,7 @@ edit-tree.
 A container's params are a plist of entries, one per rule that has used the
 container, each keyed by the rule's name as a keyword (master-stack gives
 :master-stack) and holding that rule's own params plist. A rule reads its entry
-with rule-params and a handler writes it with container-with-rule-params, so no
+with rule-params and a handler writes it with container-with-param, so no
 rule reads a key another rule wrote; container-params returns every entry.
 The :params argument of container is that stored value, so the flat form
 (:ratio 1/3) is a type error.

@@ -46,7 +46,7 @@
 
 (defun item-form (item)
   (if (container-p item)
-      (list* (container-rule item) (rule-params item)
+      (list* (container-rule item) (stored-rule-params item)
              (mapcar #'child-form (container-children item)))
       item))
 

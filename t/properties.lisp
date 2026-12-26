@@ -1979,13 +1979,15 @@ master or an absent item."
             ((holds-p right) (values :right right))))))
 
 (defun hop-defect (container child side answer)
-  "NIL, or what is wrong with ANSWER, (:replace CHILDREN ENTRY), to CHILD of the
-master-stack CONTAINER moving towards SIDE, judged by its result: placed with
-those CHILDREN and ENTRY, the master is another, another window changed column,
-CHILD's tile is not on the far side of the master's from the column it left, or
-it is not at the end of that column SIDE names."
-  (destructuring-bind (children entry) (rest answer)
-    (let* ((item (child-item child))
+  "NIL, or what is wrong with ANSWER, (:replace CHILDREN . CHANGES), to CHILD of
+the master-stack CONTAINER moving towards SIDE, judged by its result: applied
+and placed, the master is another, another window changed column, CHILD's tile is
+not on the far side of the master's from the column it left, or it is not at the
+end of that column SIDE names."
+  (let ((moved (orrery.model::replaced-parent container answer)))
+    (let* ((children (container-children moved))
+           (entry (rule-params moved))
+           (item (child-item child))
            (old-children (container-children container))
            (old-entry (rule-params container))
            (from (column-side old-children old-entry item)))
@@ -2052,22 +2054,21 @@ answers there were, and how many of them were hops."
       (is (null (hop-defect container child :top hop)))
       ;; r1 stays in its own column, whatever the order
       (is (hop-defect container child :top
-                      (list :replace (reordered 'm 'l1 'l2 'r2 'r1)
-                            (rule-params container))))
+                      (list :replace (reordered 'm 'l1 'l2 'r2 'r1))))
       ;; r1 reaches the left column, but at the bottom, not the top it moved to
       (is (hop-defect container child :top
-                      (list :replace (reordered 'm 'l1 'l2 'r1 'r2) (third hop))))
+                      (list* :replace (reordered 'm 'l1 'l2 'r1 'r2)
+                             (cddr hop))))
       ;; r1 reaches the top of the left column, but the cap is stale, so l2
       ;; moves right
       (is (eq :another-window-changed-column
               (hop-defect container child :top
-                          (list :replace (reordered 'm 'r1 'l1 'l2 'r2)
-                                (rule-params container)))))
+                          (list :replace (reordered 'm 'r1 'l1 'l2 'r2)))))
       ;; r1 reaches the top of the left column, but r2 became the master
       (is (eq :master-changed
               (hop-defect container child :top
-                          (list :replace (reordered 'r2 'r1 'l1 'l2 'm)
-                                (third hop))))))))
+                          (list* :replace (reordered 'r2 'r1 'l1 'l2 'm)
+                                 (cddr hop))))))))
 
 (test handlers-agree-with-geometry
   (with-fixed-random-state

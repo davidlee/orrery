@@ -82,3 +82,13 @@ itself when KEY already holds a value EQL to VALUE."
     (if (and tail (eql (second tail) value))
         params
         (list* key value (alexandria:remove-from-plist params key)))))
+
+(defun params-over (params defaults)
+  "PARAMS with every key of DEFAULTS that PARAMS lacks: PARAMS wins key by key,
+and the result keeps PARAMS' own key order."
+  (append params
+          (loop for tail on defaults by #'cddr
+                for key = (first tail)
+                unless (loop for (own nil) on params by #'cddr
+                             thereis (eq own key))
+                  append (list key (second tail)))))

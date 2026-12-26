@@ -263,7 +263,7 @@ first. CHILD is ITEM's child record in its parent, nil for the root."
       (cond
         ((container-p item)
          (let ((rule (container-rule item))
-               (params (rule-params item)))
+               (params (stored-rule-params item)))
            (cons (entry "container" (container-id item)
                         (tree-line depth "~(~a~)~@[ ~s~]~a"
                                    rule params

@@ -835,13 +835,14 @@ PARAMS, when given, win over the style's by key."
         (let ((plan (evaluated-plan (list* probe nil '(a))
                                     :style (barred-style))))
           (is (equal '(:probe-bar 20 :probe-gap 10) (first seen)))
-          (is (null (rule-params (plan-tree plan)))))
+          (is (null (stored-rule-params (plan-tree plan)))))
         (setf seen nil)
         (let ((plan (evaluated-plan (list probe '(:probe-bar 7) 'a)
                                     :style (barred-style))))
           (is (equal '(:probe-bar 7 :probe-gap 10) (first seen)))
           ;; stored params stay as supplied: the style default is not written
-          (is (equal '(:probe-bar 7) (rule-params (plan-tree plan)))))))))
+          (is (equal '(:probe-bar 7)
+                     (stored-rule-params (plan-tree plan)))))))))
 
 (test normalise-keeps-a-one-child-accordion
   ;; the container is kept, so the rule and its identity survive a second child
@@ -1171,6 +1172,10 @@ divider ratio is RATIO."
              (move-edge-form '(master-stack () m) 'm :right 1/10))))
 
 ;;; master-stack-move-edge: the columns
+
+(test a-divider-that-does-not-move-stores-nothing
+  (let ((tree (tree-of '(master-stack () m a))))
+    (is (eq tree (tree-move-edge tree 'm :right 0)))))
 
 (defun ratio-after (form window edge delta)
   "The master's :ratio of the tree FORM after moving WINDOW's EDGE by DELTA."

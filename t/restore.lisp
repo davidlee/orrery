@@ -2769,7 +2769,7 @@ otherwise."
                                (test-style :bar-height 20))))
           (is (eq 'accordion (container-rule tree))
               "~S: the saved rule name did not resolve" fold)
-          (is (equal entry (rule-params tree))
+          (is (equal entry (stored-rule-params tree))
               "~S: the params are not the saved data" fold)
           ;; folding is bars only: the open child's title, then two strips
           ;; below the open child's content, each the saved strip height
