@@ -97,7 +97,8 @@ defaults per context (IMP-108); moving style-derived params into the table.
 symbol to params plist.")
 
 (defun rule-defaults (rule)
-  "The default params of RULE, a plist; empty when it has none."
+  "The default params of RULE, a plist; empty when it has none. The table's own
+list: read it, never modify it."
   (rest (assoc rule *rule-defaults*)))
 
 (defun (setf rule-defaults) (defaults rule)
@@ -118,8 +119,13 @@ symbol to params plist.")
 - **Never modified in place.** Each setter builds a new list and stores it whole.
   The shipped literal is safe, a `let` binding does not leak, and a reader on
   another thread sees the old table or the new one, never a part.
-- **Exact numbers.** `exact-params` makes a float a rational, as
-  `tree-set-param` does for a stored value: layout is exact.
+- **Read-only to its readers.** `rule-defaults` answers the table's own list, as
+  `container-params` does the tree's. The setters are the only way to change it:
+  a `(setf (getf ...))` on what it answers would modify the shipped literal.
+- **Exact numbers, and a copy.** `exact-params` answers a fresh list with each
+  float made a rational, as `tree-set-param` does for a stored value, since
+  layout is exact. Two rules therefore never share a list, even when one was
+  given the other's defaults.
 - **Not checked.** A default nobody can use fails as the same stored value does
   today. A bad `:duration` or `:easing` means no motion and a warning (DEC-342).
 
@@ -162,7 +168,8 @@ its rule is called. It is handed the stored entry and the style, and
 would let a configured `:bar-height` default beat the style there, and lose to it
 everywhere else. So `container-reserve` passes `rule-call-params`, `tabbed`
 declares `:style-params 'bar-params`, and `tab-reserve` reads its height from the
-params alone.
+params alone. A test that calls `tab-reserve` directly passes it a height; that
+the style wins over a default is tested where the params are composed.
 
 ### The fallbacks go
 
@@ -265,11 +272,16 @@ gave that answer a whole entry; it now carries changes:
 (:replace CHILDREN :left-max 2)          ; reordered, one param stored
 ```
 
-`replaced-parent` applies each change with `container-with-param`. Until now an
-answer without an entry was an error and one with a nil entry cleared the
-params. Both forms lose their meaning: no entry is the ordinary case, and no
-handler clears params. A handler that loses or duplicates a child is still an
-error.
+`replaced-parent` applies each change with `container-with-param`. An answer with
+no change was an error until now and is the ordinary case from here on.
+
+A handler written for the old answer must not pass unnoticed. Its nil entry, or
+its plist in one piece, leaves an odd number of elements after CHILDREN, which a
+loop over pairs would store as a param named nil or named by a list. So
+`replaced-parent` signals an error unless the changes come in pairs, as it does
+when a handler loses or duplicates a child. Orrery's two handlers are the only
+ones known; SPEC-002 and the facade's documentation state the new form for any
+other.
 
 ### The `tree` query
 
@@ -355,10 +367,19 @@ only columns made after it.
 
 A plan is a value, and a drag asks whether the stored one is still current
 before it acts on it (`plan-current-p`). That test does not look at the
-defaults. It could, by storing the table on every plan, but the gain is one case:
-config is evaluated while a tile is being dragged, and the button is released
-before the next pass. The drop then goes where the screen showed it, and the
-next pass applies the new default to the result. No state is damaged, so the
+defaults, and presses, resizes and releases are handled **before** `arrange`. So
+when config is evaluated during a drag or just before a press, one pass can
+combine the geometry on screen with the new defaults:
+
+| input | what can happen |
+|---|---|
+| a press that starts a drag | the window is the one shown under the pointer; which edge it owns is decided by the new columns, so the grab may take another edge or none |
+| a running resize | each step is worked out again from the tree at the grab, so the edge can jump once, as a column without a width of its own starts from the new `:width` |
+| the release of a carried tile | the drop goes where the hint showed it, and the same pass lays the result out by the new defaults |
+
+Each result is a valid tree that the user could have made by hand, and the next
+input sees the new layout. Preventing it means storing the table on every plan.
+That is not worth its cost for config evaluated in the middle of a drag, so the
 plan carries nothing more.
 
 <!-- doctrine:section sec-5 -->
@@ -380,7 +401,10 @@ each decision below, under a table of unusual values:
 - the tree **without** the param, and the same tree with the table's value
   **stored**, give the same outcome: the same placements for a rule or camera,
   the same children, columns and effective params for an edit;
-- after an edit, the first tree stores the changed key and no other.
+- after an edit, the first tree stores the key the edit changes and no other;
+- an edit that changes no param stores nothing: a window that passes a bar while
+  the columns stay as they are, and a left count or a ratio that is already the
+  one asked for. A default changed afterwards is then followed.
 
 | param | decisions |
 |---|---|
@@ -391,7 +415,7 @@ each decision below, under a table of unusual values:
 | `:column-rule` | a window put above or below a column; a join in a strip |
 | `:duration`, `:easing` | the slide of a strip; the fold of an accordion |
 
-The second bullet is DEC-504's evidence.
+The second and third bullets are DEC-504's evidence.
 
 ### The other behaviours
 
@@ -401,7 +425,8 @@ The second bullet is DEC-504's evidence.
 | changing a default | the next plan follows it; a container that stores the param does not move; a rule's other defaults are kept; an earlier value of the table, and a list handed to a setter, are unchanged; a float becomes a rational |
 | overrides | a stored value equal to the default survives a changed default, and a save and restore; once cleared, the container follows the new default |
 | clearing | only the key named goes; the other params and other rules' entries stay; the same tree when nothing was stored |
-| step answers | reordered with no change keeps the params; with a change stores it and keeps the rest; a lost or repeated child is an error |
+| step answers | reordered with no change keeps the params; with a change stores it and keeps the rest; a lost or repeated child is an error, and so is an answer in the old form, with a nil or a plist in one piece |
+| the column rule, with `tabbed` as the default | an absent `:column-rule` gives `tabbed`; a stored nil gives `share-v`; a stored rule that no longer exists at a restart is dropped, so the strip then gives `tabbed` |
 | derived rule | with the built-in's traits and defaults copied it lays out as the built-in; a later change to the built-in's default does not reach it |
 | the `tree` query | reports stored params only |
 | default rule | the first context and a new one take it, `run-h` included, whatever `*rules*` holds |
@@ -498,6 +523,7 @@ waits until the build that has it is promoted.
 | SPEC-002 (arrangement engine) | the params model and its three sources; the `:replace` answer; reserves handed the params in effect; `cross-rule`; `tree-clear-param`; the defaults of `accordion` and `run-h` come from the table |
 | SPEC-004 (restart state) | the default rule is `*default-rule*`; the substitution below the root; an unresolved `:column-rule` then follows the default |
 | SPEC-005 (extension API) | the facade table; `*rules*` as cycle only, in its prose and in REQ-062; the column rule's home |
+| DEC-194 | the fallback at restore is `*default-rule*`, and below a root never a root-only rule; the note names the rule taken |
 | DEC-205 | the answer carries changes, not an entry |
 | DEC-206 | `rule-params` includes the defaults; `stored-rule-params` is the entry |
 | DEC-221, DEC-330 | the settings stay params of the root; their defaults are now config's to change, with a perturbation row |
