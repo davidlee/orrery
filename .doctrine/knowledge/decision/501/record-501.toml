@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 501
+slug = "rule-params-read-with-defaults"
+title = "A rule's params are read with its defaults already laid under them; a separate accessor reads what is stored"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Each reader of a rule param has its own fallback, and about twenty places read the stored entry directly. REQ-034 (criterion 4) forbids a rule to read a special variable for policy, so a rule cannot consult a defaults table."
+choice = "rule-params returns the stored entry laid over the rule's defaults. The fallbacks in the per-key readers go. A separate accessor returns only the stored entry, for code that writes it back. For the rule call the evaluator lays the stored entry over the style-derived params, and those over the defaults, so style beats a default for any key both give."
+alternatives = ["rule-params stays raw and each decision site calls a new effective-params: writers are safe, but a missed reader silently ignores the configured default", "each per-key reader consults the table: smallest change, but rules call those readers, which REQ-034 forbids"]
+rationale = "There are fewer writers than readers, and a test can check directly that no default is ever stored. Existing readers, config's among them, become right without edits."
+consequences = ["a writer that starts from rule-params would store the defaults, so each writer must use the stored accessor", "functions that read a value and write the entry back need both accessors"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
