@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 507
+slug = "default-rule-and-nested-restore"
+title = "*default-rule* names a new root's rule; at restore, a root-only default gives way to a share below the root"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The first of *rules* is the rule of a new cell's root and of a restored container whose saved rule does not resolve, at any depth. run-h is allowed only at a root. With run-h as the default, restore could nest a strip; nothing seen in the rebuild checks this."
+choice = "*default-rule*, master-stack as shipped, sits beside *rules* in wm/cell.lisp. make-cell and resolve-rule with no names read it, and nothing else does. A restored container below the root whose rule does not resolve takes it too, unless it is root-only: then the share along its axis, share-h for run-h."
+alternatives = ["a fixed fallback such as share-v below the root: ignores the configured default even where it would work", "no guard: restore can build a state the commands refuse"]
+rationale = "A strip is a likely default, and the guard is small: tree.lisp already makes the same substitution."
+consequences = ["*rules* is the cycle only; DEC-294's account of a new root's rule is amended", "the design finds one home for the substitution, shared with tree.lisp's"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
