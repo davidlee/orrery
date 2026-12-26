@@ -49,6 +49,24 @@ replaces it. What changed or was missed:
 - Several master-stack functions read a default and write the stored entry in
   one function (`direction.lisp`, `resize.lisp`): they need both values.
 
+## Points for the draft (advisory review by orrery.113, 2026-12-26)
+
+Received over postal; each was weighed against the code as read, none is a ruling.
+
+- Perturbation rows build on OLD without modifying it, and give run-h and the
+  accordion motion values unlike each other's and both shipped pairs. The runner
+  checks only that the whole variable changed, so check that all nine defaults
+  did.
+- The perturbation run finds tests that read a default, not a decision path left
+  with a hardcoded one. Test each path with the key unset under an unusual
+  default.
+- A stored value equal to the default is still an override: it survives a change
+  of the default and a save and restore; clearing it then follows the new default.
+- `(setf (rule-default ...))` keeps the rule's other defaults and builds a new
+  value: it never modifies a shared or literal list.
+- DEC-507: choose the fallback a container really gets before the restore note is
+  written, since the note names it (`rule-from-saved` formats the default today).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
