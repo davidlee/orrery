@@ -1,9 +1,9 @@
 id = 55
 slug = "picker-preview-prototype"
 title = "Command-backed picker previews prototype"
-status = "started"
+status = "reconcile"
 created = "2026-12-24"
-updated = "2026-12-24"
+updated = "2026-12-26"
 tags = []
 
 [relationships]

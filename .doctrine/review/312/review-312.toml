@@ -1,0 +1,208 @@
+id    = 312
+slug  = "reconciliation-review-of-sl-055"
+title = "reconciliation review of SL-055"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The three code commits of SL-055 and the picker as it stands on main, against design.md, the scope, DEC-473, PROTOTYPE.md, the README contract and the noctalia source for ticks. Gate green; two private headless trials of the panel. The config's zmx adapter was read, not run against a real session here; the user confirmed it live."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-055"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected the pane to keep a row's preview while it is deleted; it went blank"
+detail = "startDelete in lib/flow.luau set no row, so previewTarget (pick.luau) found none in the deleting mode and cleared the pane until the delete finished. Seen with a 3 s delete in a private headless session. The design keeps a selection's preview until it is replaced."
+disposition = "fix-now"
+response = 'startDelete records the row; toList already clears it. Test: flow_test "a Delete keeps its row for the preview until the list is back", red first. The repeated headless trial shows the preview held during the delete.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'startDelete records the row; toList already clears it. Test: flow_test "a Delete keeps its row for the preview until the list is back", red first. The repeated headless trial shows the preview held during the delete.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "Expected a rows request's preview to be a command; `true` was accepted and did nothing"
+detail = 'Request.merge let any boolean through for the rows kind. The README documents an argv and says a bad field is refused with a problem naming it. `"preview": true` opened the wide panel with an empty wide layout and no message.'
+disposition = "fix-now"
+response = "Refused unless it is a command or false (off). preview_test covers true, false and a bad argv, red first. The user's config sends only commands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Refused unless it is a command or false (off). preview_test covers true, false and a bad argv, red first. The user's config sends only commands."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "pick.luau's header says lib/flow.luau decides every command and reply; the preview's are decided in pick.luau"
+detail = "requestPreview runs the preview commands and judges their replies itself, for every kind. The header also did not mention the rows kind's preview."
+disposition = "fix-now"
+response = "The header now says the preview is outside that flow and where it lives. The placement is right as it stands: the other kinds have no Flow state. Moving the decisions into a pure module is F-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The header now says the preview is outside that flow and where it lives. The placement is right as it stands: the other kinds have no Flow state. Moving the decisions into a pure module is F-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The preview's stale-reply, close and image-ownership guards have no automated test"
+detail = "preview_test.luau covers the request and the reply only. The guards are closures over the host API in pick.luau, checked by hand in SL-055 and again in this audit. A regression would show only on screen or as leaked files."
+disposition = "follow-up"
+response = "IMP-253: a pure state machine for the preview, tested as lib/flow.luau is. Not done here because it redesigns code shared by every picker kind, and the guards were shown to hold on the shipped code."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "IMP-253: a pure state machine for the preview, tested as lib/flow.luau is. Not done here because it redesigns code shared by every picker kind, and the guards were shown to hold on the shipped code."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The slice describes a trial with promotion out of scope; it was promoted, and details changed since"
+detail = "slice-055.md lists promotion and live config reload as non-goals, but the user approved promotion and it shipped at d23d34f2. design.md matches a window by the `zmx` attribute through `windows`; the config now uses `zmx/session` through its own query zmx-preview-target. It omits the fixed 800 px viewport and Ctrl+T (IMP-249)."
+disposition = "design-wrong"
+response = "Reconciliation brief, per-slice: slice-055.md and design.md. DEC-473 is in the brief too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation brief, per-slice: slice-055.md and design.md. DEC-473 is in the brief too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "The slice folder still holds two trial scripts that the config has replaced"
+detail = "zmx-preview reads the retired `zmx` attribute, and open-zmx-preview calls `zmx-actions`. The live copy is ~/.config/orrery/bin/zmx-preview. A reader could take these for current."
+disposition = "design-wrong"
+response = "Reconciliation brief, per-slice: remove both; history keeps them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconciliation brief, per-slice: remove both; history keeps them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Conformance is unavailable: the slice has no phases and no recorded source deltas"
+detail = "`doctrine slice conformance SL-055` reports no recorded source deltas, and the selectors are scope-relevant only."
+disposition = "tolerated"
+response = "PROTOTYPE.md tells a prototype run to skip `slice plan` and move status by hand, so there is no phase to record against. Checked by hand instead: the three code commits (1d2e4c74, 2e2c2806, 5bfcb52c) touch only contrib/noctalia/README.md and contrib/noctalia/picker/**, which the selectors name."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "PROTOTYPE.md tells a prototype run to skip `slice plan` and move status by hand, so there is no phase to record against. Checked by hand instead: the three code commits (1d2e4c74, 2e2c2806, 5bfcb52c) touch only contrib/noctalia/README.md and contrib/noctalia/picker/**, which the selectors name."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = 'A failed refresh replaces a good preview with "No preview"; a failed list refresh keeps its rows'
+detail = "finish(nil) clears the shown value when the preview command fails or times out, until the next refresh succeeds."
+disposition = "tolerated"
+response = "Keeping the old picture would show a dead session as live, and the pane has no place to say it is stale. A failure lasts one refresh, 2 s in the zmx picker."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Keeping the old picture would show a dead session as live, and the pane has no place to say it is stale. A failure lasts one refresh, 2 s in the zmx picker."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

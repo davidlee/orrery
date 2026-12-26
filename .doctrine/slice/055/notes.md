@@ -87,19 +87,20 @@ query that could replace the config's lower-layer reads.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-24 · started · b1d3bbcc
+fresh-as-of: 2026-12-26 · audited (RV-312) · 27e33d4a
 
 ### Produced
 
 - SL-055 — shipped command-backed preview and stable viewport at `d23d34f2`
 - IMP-211 — open-window marker and wider picker in dotfiles `aaf5598c`
 - IMP-226 — live capture and release verification recorded
+- RV-312 — audit; three fixes at `27e33d4a`
 
 ### Learned
 
-- QUE-017 — large terminal captures can be hard to read at picker scale
+- QUE-017 — answered: screenshot by default, Ctrl+T for text (IMP-249)
 
 ### Open
 
-- QUE-017 — attached-terminal preview preference
+- IMP-253 — the preview's guards as a tested pure module
 - IMP-226 — project-file preview migration
