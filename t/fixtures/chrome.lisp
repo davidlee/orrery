@@ -9,6 +9,12 @@
                    (eq kind (chrome-key-kind (chrome-item-key item))))
                  items))
 
+(defun desired-chrome (plan size-of label-of focused outlined &key split drag cell)
+  "The chrome PLAN asks for, flat: CHROME-PARTS, whose arguments these are, joined
+bottom to top."
+  (joined-chrome (chrome-parts plan size-of label-of focused outlined
+                               :split split :drag drag :cell cell)))
+
 (defun step-colours (steps)
   "The colours of the fill and text STEPS, in order."
   (loop for step in steps

@@ -1081,7 +1081,7 @@ chrome would stay on screen without it.
 An undrawn tier's entry is NIL. The tier of the shown pad also asks for the pad dim, at the front of its first
 part, while it is drawn and its plan places a visible window where the output
 and style are known. WINDOW and CELL are the pair the primary seat's
-KEYBOARD-FOCUS answers."
+SHOWN-FOCUS answers."
   ;; the context structure is defined later, in context.lisp
   (declare (notinline context-cell))
   (let* ((seat (primary-seat wm))
@@ -1119,17 +1119,6 @@ KEYBOARD-FOCUS answers."
                            (dim (and (eq that-cell pad-cell)
                                      (pad-dim-chrome plan output))))
                       (cons (append dim (first parts)) (rest parts)))))))
-
-(defun wm-desired-chrome (wm)
-  "The chrome the display asks for, flat: TIER-CHROME of WM's tiers, joined
-bottom to top. The focus rings go to the tier holding the window the primary
-seat's shown focus names (SHOWN-FOCUS), as does the selection outline (DEC-008, DEC-081),
-the running carry's outlines to the drawn tier of the drag's cell that holds
-ITEM, a tier above one showing a fullscreen window draws none, and the shown
-pad's tier begins with the pad dim while it draws a window."
-  (multiple-value-bind (window cell) (shown-focus (primary-seat wm) wm)
-    (loop for parts in (tier-chrome wm (wm-tiers wm) window cell)
-          append (joined-chrome parts))))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window
