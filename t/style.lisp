@@ -101,6 +101,33 @@
     (is (eql 48 (style-float-margin style)))
     (is (equal '((2 5) #x33445566) (style-float-shadow style)))))
 
+(defun documented-style-slots ()
+  "The keywords in the first column of the table \"What you can set\" of the user
+docs, in order."
+  (let* ((lines (uiop:read-file-lines
+                 (asdf:system-relative-pathname "orrery" "docs/configuration.md")))
+         (section (rest (member "## What you can set" lines :test #'string=)))
+         (table (ldiff section (member "## " section :test #'uiop:string-prefix-p))))
+    (loop for line in table
+          when (uiop:string-prefix-p "| `:" line)
+            append (loop for (nil name) on (uiop:split-string
+                                            (second (uiop:split-string line :separator "|"))
+                                            :separator "`")
+                           by #'cddr
+                         when name
+                           collect (alexandria:make-keyword
+                                    (string-upcase (string-left-trim ":" name)))))))
+
+(test the-user-docs-describe-every-style-slot-once
+  (let ((documented (documented-style-slots)))
+    (is (null (set-difference +style-slots+ documented))
+        "slots docs/configuration.md leaves out: ~S"
+        (set-difference +style-slots+ documented))
+    (is (null (set-difference documented +style-slots+))
+        "settings docs/configuration.md describes that no style has: ~S"
+        (set-difference documented +style-slots+))
+    (is (= (length documented) (length (remove-duplicates documented))))))
+
 ;;; colour
 
 (test colour-forms-give-one-integer
