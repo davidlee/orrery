@@ -42,6 +42,8 @@ values.
   decision reads through it (DEC-501). For the rule call the order is
   stored entry > style-derived params > table default. Hardcoded `getf`
   fallbacks for tabled keys are removed, making the table the single source.
+  A reserve function is handed the same composition as its rule. A config rule
+  derived from a built-in copies its defaults explicitly, as it does its traits.
 - **Writers name the change.** `container-with-param` lays one key over the
   stored entry and replaces the exported `container-with-rule-params`; a step
   answer carries its change, not an entry. No default is ever stored (DEC-504).
@@ -72,8 +74,8 @@ values.
   tabled default and `*default-rule*`, so the default-perturbation run
   (`POL-002`) mechanically names any test still reading a shipped default.
 - **Docs and spec amendments.** `docs/layout.md`, `docs/architecture.md`,
-  `SPEC-002` (rule params/defaults), `SPEC-004` (restore fallback),
-  `SPEC-005` and `DEC-294`'s account of the new-root rule source.
+  `SPEC-002` (rule params/defaults), `SPEC-004` (restore fallback) and
+  `SPEC-005`; the decisions listed in the design's last section are amended.
 
 ## Out of Scope
 
