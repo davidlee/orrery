@@ -1,9 +1,9 @@
 id = 56
 slug = "marks-classifiers-and-style"
 title = "Classifications: classifiers as a kind, derived each manage sequence, with style keyed on a classification"
-status = "started"
+status = "reconcile"
 created = "2026-12-25"
-updated = "2026-12-25"
+updated = "2026-12-26"
 tags = []
 
 [relationships]

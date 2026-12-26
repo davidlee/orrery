@@ -2,7 +2,7 @@
 
 ## Harvest
 
-fresh-as-of: slice ready, plan approved by the user, no phase started; design locked at run revision 73; RV-310 done; plan commit bce5f59e (2026-12-26)
+fresh-as-of: PHASE-01 to PHASE-08 complete and live at 64bc3d8e; audit RV-311 done, its brief handed to /reconcile (2026-12-26). The rest of this section is from the design stage
 
 **Produced** (design inquiry, each decided by the user, 2026-12-26):
 
@@ -427,3 +427,16 @@ PHASE-01 to PHASE-07 are complete; the last commit of code or documents is
 68285329. PHASE-08 and `/audit` wait on the user. The rehearsed config and its diff are gitignored, in
 `.doctrine/state/slice/056/` of the `sl-056` workspace: keep that workspace until
 PHASE-08 has applied them.
+
+## Audit (RV-311, 2026-12-26)
+
+- Eleven findings, no blocker, no code change asked for. `doctrine show RV-311` has the
+  evidence, the synthesis and the brief for `/reconcile`.
+- Measured: laying classifications adds 0.007 ms to a pure plan of 20 windows with 3
+  blocked, 0.029 ms with 20. The risk plan.md names (one `make-style` per subject per
+  plan) needs no cache.
+- For `/close`: IMP-033's style half is delivered here; its other actions (IMP-114, no
+  capture) stay open. ISS-082 loses one reader, `window-attribute`; the rest stand.
+- Open, cosmetic: `orrery classifiers` cuts the live `state` summary, since its
+  docstring's first line wraps. The config's one-time `unencapsulate` line can go: no
+  session has the old wrap.

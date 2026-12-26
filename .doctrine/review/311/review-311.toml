@@ -1,0 +1,368 @@
+id    = 311
+slug  = "reconciliation-review-of-sl-056"
+title = "reconciliation review of SL-056"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+The whole source, script and docs diff of SL-056 at 64bc3d8e read against design sec-1 to sec-8; path conformance and VT verification; the gate rerun on the audited tree; promotion's integration and config runs; PHASE-07's perturbation and cold-cache runs, no code having changed since; the live classifiers and windows queries; probes of plan cost and of a circular entry; the governing specs searched for text the slice makes stale. Test files were not read line by line; the phases' mutation evidence was taken from notes.md.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-056"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Seven governing documents describe the system before classifiers; the design's reconcile list misses SPEC-004"
+detail = """
+Expected: the governing specs describe the shipped system.
+Observed: they describe it before the slice. SPEC-005 and PRD-003 § 6 count six extension kinds and list no classifier; SPEC-005's export table lacks defclassifier, window-attribute, style-classified and *classifier-budget*. SPEC-001's manage sequence has no derive step, its failure table no classifier row, its query list neither the two window fields nor the classifiers query, and its event stream no word on a changed classification. SPEC-002's plan table and ADR-004 § 6 lack the classifications and the subject styles. SPEC-003 § Style changes stops before the :classified layer (DEC-499). PRD-002 has none of the new terms.
+Beyond the design's own list ("Left for reconcile"): SPEC-004 § The snapshot, to which SPEC-001 hands the snapshot's contents and equality, does not name the two maps.
+"""
+disposition = "design-wrong"
+response = """
+Planned from the start: design sec-8 leaves the specs to reconcile. Mapped in the Reconciliation Brief, Governance/spec, with SPEC-004 added.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Planned from the start: design sec-8 leaves the specs to reconcile. Mapped in the Reconciliation Brief, Governance/spec, with SPEC-004 added.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Design writes the query's field names with hyphens; the wire uses underscores"
+detail = """
+Expected (design sec-2 The listing, sec-6): fields worst-ms and classification-sources, and a JSON example with app-id and classification-sources.
+Observed: the wire is snake case, as for every field: worst_ms, classification_sources, app_id. Seen live on 2026-12-26 and in t/commands.lisp; docs/control-socket.md has the wire's names.
+"""
+disposition = "design-wrong"
+response = """
+The code follows the project's wire convention; the design's examples are wrong. Correct them (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code follows the project's wire convention; the design's examples are wrong. Correct them (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The guard and the budget do more than the design says: the debugger disables a classifier, and a budget that is no real number is no limit"
+detail = """
+Expected (design sec-3 The guard): a pass fails on a serious condition or a wrong type.
+Observed: entering the debugger inside a classifier, by (break) or by error of a condition that is not serious, also disables it (fail-at-debugger, src/wm/classifiers.lisp). And a *classifier-budget* that is not a real number means no limit, which the design does not say. Both came from the PHASE-04 review, have tests, and are in docs/configuration.md.
+"""
+disposition = "design-wrong"
+response = """
+Both keep the guard's purpose: without them one classifier, or one setting, ends every manage sequence. The design's text is to say so (brief). The general case, every other contained step, is ISS-084.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Both keep the guard's purpose: without them one classifier, or one setting, ends every manage sequence. The design's text is to say so (brief). The general case, every other contained step, is ISS-084.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "src/model/contain.lisp was changed and is not declared"
+detail = """
+Expected: every touched path has a design-target selector.
+Observed: slice conformance reports src/model/contain.lisp undeclared. PHASE-06 added surrogate-p there and made bounded-line replace a surrogate with U+FFFD, because one in a refused value made the classifiers reply fail to encode. src/model/attributes.lisp now shares surrogate-p. (notes.md, also reported, is the slice's own record.)
+"""
+disposition = "design-wrong"
+response = """
+The change is right where it is: every report line had the fault, and one predicate replaces a copied range test. Declare it: `doctrine slice selector add` for src/model/contain.lisp, mirrored in design sec-8's Code table (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The change is right where it is: every report line had the fault, and one predicate replaces a copied range test. Declare it: `doctrine slice selector add` for src/model/contain.lisp, mirrored in design sec-8's Code table (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "The config migration changed integrations.lisp, which the design calls untouched"
+detail = """
+Expected (design sec-7 What does not change; sec-8): integrations.lisp is untouched, and the config change is classify.lisp and init.lisp.
+Observed: integrations.lisp called the helper `attribute` that sec-7 removes, so its query zmx-open-windows now calls window-attribute. The live config change was three files, applied 2026-12-26.
+"""
+disposition = "design-wrong"
+response = """
+The design missed a caller. Correct sec-7 and sec-8 (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The design missed a caller. Correct sec-7 and sec-8 (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "The design's example classifier is disabled by a list-valued attribute"
+detail = """
+Expected: design sec-2's example of the form is one a user can copy.
+Observed: it returns window-attribute's answer as it is. An attribute may be a list of strings, so one client that writes a list under zmux/state disables the classifier for every window. Sec-6 itself warns of this. The documented example and the live config choose one string.
+"""
+disposition = "design-wrong"
+response = """
+Take docs/configuration.md's example into sec-2 (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Take docs/configuration.md's example into sec-2 (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "A classifier defined at the REPL first runs in the next manage sequence; the design does not say so"
+detail = """
+Expected: the design says when a new definition first acts.
+Observed: it does not. register-classifier starts no manage sequence, so a classifier defined, or defined again after a failure, at the REPL first runs in the next one. set-style, by contrast, runs in a sequence and shows at once. docs/configuration.md states the behaviour.
+"""
+disposition = "design-wrong"
+response = """
+Keep the behaviour. The registry knows nothing of the WM object by design, and any window event, command or query starts a sequence. The design is to state it (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Keep the behaviour. The registry knows nothing of the WM object by design, and any window event, command or query starts a sequence. The design is to state it (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Two of the design's three cost assumptions are now measured and hold"
+detail = """
+Expected (design sec-8 Assumptions carried): none of the cost assumptions is measured.
+Observed: two now are. Live, 17 windows, about 4.5 minutes: worst pass 0.273 ms (project) and 0.168 ms (state), no overrun: at worst about 16 microseconds a window. Pure plan of 20 windows, 2000 runs each: 0.020 ms with no classification, 0.027 ms with 3 windows blocked (5 subjects), 0.049 ms with all 20 (26 subjects). That includes the assoc walk and one style-with per subject, the cost plan.md lists as a risk. Not measured: the length of a garbage-collection pause.
+"""
+disposition = "design-wrong"
+response = """
+The figures hold the assumptions; no caching is called for. Record them in sec-8 (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The figures hold the assumptions; no caching is called for. Record them in sec-8 (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed against the tree; its entry is in the Reconciliation Brief."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "A circular list inside a :classified entry exhausts the heap instead of being refused"
+detail = """
+Expected: a bad :classified is refused with an error.
+Observed: a circular list inside an entry exhausts the heap: checked-entry prints the inner error with ~A, with no bound on circular structure. Probe: style-with with a circular :bar-inactive pair, heap-exhausted-error at 2 GB; the same pair given to the style directly is a simple-error. checked-pinned prints its inner error the same way and predates the slice; it was not tried.
+"""
+disposition = "tolerated"
+response = """
+Tolerated. A quoted list in a config file is not circular unless someone writes #1= syntax or mutates it on purpose, and the older :pinned check has the same form. If either is touched again, print through condition-report, which is bounded.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. A quoted list in a config file is not circular unless someone writes #1= syntax or mutates it on purpose, and the older :pinned check has the same form. If either is touched again, print through condition-report, which is bounded.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted: no likely use reaches it, or it predates the slice."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "A failed unit's rollback can drop a classifier registered meanwhile on another thread"
+detail = """
+Expected: a registration is never lost.
+Observed, by reading, not run: own-global puts back the whole list, so if a unit that registers a classifier fails, a classifier registered by another thread between the two is lost with it.
+"""
+disposition = "tolerated"
+response = """
+Tolerated. Config registers at load, outside any unit. The loss needs two threads defining classifiers in the same moment and one failing; evaluating the form again repairs it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. Config registers at load, outside any unit. The loss needs two threads defining classifiers in the same moment and one failing; evaluating the form again repairs it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted: no likely use reaches it, or it predates the slice."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "The unit suite's check count varies by one between runs; it did before the slice"
+detail = """
+Expected: a run of one tree makes the same number of checks.
+Observed: the unit suite's count varies by one, all passing: 33839 and 33840 on PHASE-07's tree. It predates the slice: 33395 at bb4fb819e and 33396 at de739277, which do not differ in src, t, scripts or orrery.asd.
+"""
+disposition = "tolerated"
+response = """
+Tolerated here: not this slice's, every check passes, and nothing asserts the count. Named so that a later reader does not chase it as a regression.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated here: not this slice's, every check passes, and nothing asserts the count. Named so that a later reader does not chase it as a regression.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted: no likely use reaches it, or it predates the slice."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
