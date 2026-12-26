@@ -43,7 +43,7 @@ caller-owned memory, shared memory, and statx."))
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
-   #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
+   #:style #:+style-slots+ #:make-style #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
    #:style-bar-active #:style-bar-inactive #:style-bar-minimised
