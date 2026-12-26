@@ -87,9 +87,44 @@ decisions is still complete against the code as built.
   adds it. `master-stack-run-rule` also reads it, but asks only for the master,
   which does not depend on it.
 
+## Implementation run
+
+Prepared 2026-12-26 for a `/super-orchestrator` seat. Read before starting a
+phase; the seat adds what its preflight finds.
+
+- **Plan accepted (user, 2026-12-26):** "check the repairs; when they're green I
+  accept and you can handover for /super-orchestrator with anthropic subagents
+  (not pi)". RV-314 and RV-315 are verified in full.
+- **Workers (user ruling).** Anthropic subagents, not pi. No quotient run, so no
+  form probe is needed.
+- **Range: PHASE-01 to PHASE-05**, then stop for `/audit`. No phase edits
+  `~/.config/orrery`, loads anything into the live session, or runs a nested
+  session on the user's desktop.
+- **Version control is jj**, never git for writes: `jj commit <paths> -m ...`.
+  `.doctrine` commits apart from code commits. Do not promote, push, rebase, or
+  move `stable`.
+- **Shell.** Go through `nix develop -c just ...`. The inherited shell can be
+  stale, and its `CL_SOURCE_REGISTRY` may name another checkout, so a bare `sbcl`
+  can test the wrong source.
+- **River lock.** Every run that starts a river (integration, perturb,
+  check-config, one headless test) goes through it, never nested, with a
+  10-minute timeout: `flock -w 540 /run/user/1000/orrery-river.lock nix develop
+  -c just integration`. Exit 1 with no output means it was busy.
+- **Perturb.** Use a short TMPDIR inside the shell: `nix develop -c env
+  TMPDIR=/tmp/x just perturb NAME`.
+- **Baseline:** at the source of 9aa8aebe, 2026-12-26, all green: gate 33868
+  and 488 checks, lint 0 warnings; integration 234 tests, 2020 checks, 20.2 s of
+  its 25 s budget; check-config; perturb (`all: pass`). The unit suite reports
+  16.1 s over a 5 s budget: that predates the slice.
+- **Traps other runs recorded** (SL-053, SL-056): the test files share one
+  package, so a helper named like a fixture replaces it with no warning; search
+  `t/` first. In a workspace, `doctrine slice phase --status completed` writes
+  `boundaries.toml` in the default checkout unless the workspace has its own under
+  `.doctrine/state/slice/039/`. Mint new doctrine ids only in the default checkout.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-26 · plan drafted, five phases, awaiting the user's review · on main
+fresh-as-of: 2026-12-26 · plan accepted, slice ready, no phase started · on main
 
 ### Produced
 
@@ -108,6 +143,4 @@ fresh-as-of: 2026-12-26 · plan drafted, five phases, awaiting the user's review
 
 - RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4. The raiser has verified
   all five findings of RV-313, at design level.
-- RV-314 and RV-315, the plan reviews, are answered; neither raiser has verified
-  the answers.
 - At reconcile: the specs and decisions listed in the design's last section.

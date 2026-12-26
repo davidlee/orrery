@@ -22,7 +22,7 @@ ref   = "SL-039"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "VT-2 can pass without observing the motion defaults"
 detail = "PHASE-01/VT-2 (plan.toml:43) compares placements or edit results. src/model/animation.lisp:107–110,173–190 chooses duration and easing after placement. A reader using a valid constant instead of the composed duration or easing can leave both trees and placements identical, and PHASE-03/VT-5 checks invalid settings only. Require a due slide and fold with the expected unusual duration and easing on the resulting motion in both arms. Keep this in the existing table."
@@ -38,6 +38,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-01/VT-2 now requires a due slide and a due fold to start motions with the table's own duration and easing, in both trees, as rows of the same table."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "9aa8aebe plan.toml:43 requires both due motions to start with the configured duration and easing in both inherited and stored cases. A constant that preserves placement now fails the stated criterion. Plan verification only."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -17,17 +17,22 @@ act = "conclude"
 role = "raiser"
 note = "Coverage, quotes, wording and proofs of plan.toml and the commitment ledger against design.md sec-1 to sec-6, by a pi judgement run; its twelve findings transcribed, shortened, by the planner. It read documents only, not the tree."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Second and third passes: every answer checked against plan.toml, the ledger and the code it names; F-1 contested once, repaired, verified."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-039"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The equivalence test has no exit criterion"
 detail = "PHASE-01/VT-2 and VT-3 carry design sec-5's comparison of an unset with a stored param, but no EX claims it or its set of decisions (ledger C-41)."
 disposition = "fix-now"
-response = "Accepted. PHASE-01/EX-9 claims the table of decisions. Checking the readers also found a decision that design sec-5 omits, master-stack-run-edge; EX-9 adds it."
+response = "Accepted. PHASE-01/EX-9 claims the table of decisions, with master-stack-run-edge, which design sec-5 omits; PHASE-03/EX-3 claims the :column-rule rows."
 
 [[finding.turn]]
 act = "raise"
@@ -39,9 +44,25 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-01/EX-9 claims the table of decisions. Checking the readers also found a decision that design sec-5 omits, master-stack-run-edge; EX-9 adds it."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) EX-9 excepts the :column-rule rows and no PHASE-03 exit criterion claims them."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-01/EX-9 claims the table of decisions, with master-stack-run-edge, which design sec-5 omits; PHASE-03/EX-3 claims the :column-rule rows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) Third pass: PHASE-03/EX-3 claims the rows."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "No criterion says that the plan carries nothing more"
 detail = "Ledger C-04 and C-39 cite PHASE-01/EX-2, which says nothing of plan-current-p or plan slots."
@@ -58,9 +79,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-01/EX-2 says it; VA-1 reads it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) The plan slot and plan-current-p are in PHASE-01/EX-2 and VA-1."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "When a change shows is claimed by no criterion"
 detail = "Ledger C-38 quotes that a hidden context is planned when next shown, and that a new default rule or column rule affects only what is made after it. No EX covers it."
@@ -77,9 +103,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted for the documents: PHASE-01/EX-7, PHASE-03/EX-7 and PHASE-04/EX-5 now say it. No test is added: the slice builds nothing for it, it follows from arrange as it is."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) The documents say when a change shows, in all three phases; the slice adds no mechanism to test."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03/VT-3 omits the condition that makes it bite"
 detail = "Design sec-5 has the vanished column rule under tabbed as the default. The criterion says only 'the default', which passes with the shipped share-v."
@@ -96,9 +127,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. VT-3 names tabbed, and EX-3 states the drop."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) VT-3 names tabbed; EX-3 states the drop."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Exports and documents are proved by a check that reads neither"
 detail = "PHASE-01/VA-1 is the only proof of EX-7 and mentions neither."
@@ -115,9 +151,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-01/VT-9 is the facade test in t/layers.lisp; VA-1 reads the documents."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) VT-9 covers the exports, VA-1 the documents."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The perturbation key check has no automated test"
 detail = "PHASE-02/VT-1 checks only that it is present; VA-1 shows it by hand in a scratch copy."
@@ -134,9 +175,14 @@ role = "responder"
 disposition = "tolerated"
 response = "Declined. The script is outside every ASDF system by design, and the check runs in each perturbation run. A test harness for the script costs more than the hand check it replaces."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) The reason holds: the script is in no system, and the check runs in each perturbation run."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Clearing a style-derived param is claimed by nothing"
 detail = "Design sec-3: clearing is, for a style-derived param, the way back to the style. PHASE-01/VT-6 tests only the default."
@@ -153,9 +199,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. VT-6 covers it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) VT-6 clears a style-derived param."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "River tests: no criterion limits the change"
 detail = "Design sec-5: river tests change only in what they bind; none is added. PHASE-02/EX-3 and PHASE-04/EX-4 do not say so."
@@ -172,9 +223,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Both say so."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) Both criteria say it."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The dated-note form of an amendment is not claimed"
 detail = "Design sec-6: decisions are amended by a dated note. PHASE-05/EX-4 omits it."
@@ -191,9 +247,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. EX-4 says it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) PHASE-05/EX-4 says it."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The reserve's order of sources is only partly tested"
 detail = "PHASE-03/VT-4 omits each source absent in turn, and a stored nil."
@@ -210,9 +271,14 @@ role = "responder"
 disposition = "tolerated"
 response = "Declined. One function composes for the rule, the bars and the reserve; PHASE-01/VT-1 tests its cases. VT-4 need only show that the reserve is handed its answer."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) The reason holds: one composition serves the rule, bars and reserve."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/VT-3 is said to prove EX-5"
 detail = "VT-3's text is about stored keys, not the step answer."
@@ -229,9 +295,14 @@ role = "responder"
 disposition = "aligned"
 response = "Declined. EX-5 also says that hop-answer and bar-pass-answer name :left-max or nothing, which VT-3 shows through real moves."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) The reason holds: hop-answer and bar-pass-answer produce the :left-max changes that VT-3 checks."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The tree printer has no test of its own"
 detail = "PHASE-01/EX-6 covers the query and the printer; VT-7 only the query."
@@ -247,6 +318,11 @@ act = "dispose"
 role = "responder"
 disposition = "tolerated"
 response = "Declined. Every test that compares a tree with a literal exercises the printer: printing defaults would fail them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "(pi judgement run, second pass; transcribed by the planner) The reason holds: tree-literal comparisons exercise the printer."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
