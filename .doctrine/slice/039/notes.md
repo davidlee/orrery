@@ -165,6 +165,37 @@ phase; the seat adds what its preflight finds.
   source function too (`edited-tree` did): search `src/` as well as `t/`. A table row
   holding `#'fn` does not see `fn` redefined in a running image, so mutate the source.
 
+### PHASE-02 (completed 2026-12-26)
+
+- **Gates:** gate 33950 and 488 checks, lint 0 warnings; integration 234 tests, 2020 checks, 20.7 s of 25 s. Each of the
+  rows `rule-defaults-master-stack`, `rule-defaults-run-h`, `rule-defaults-accordion`,
+  `rules`, `column-rule` and `style` passes alone, both suites. 50 checks fewer than after
+  PHASE-01: the deleted tests below.
+- **Measured before the fixes:** master-stack 53 unit tests, run-h 3, accordion none;
+  integration none under any row.
+- **Workers:** three Sonnet (rows and measurement; direction and rules; the rest), then a
+  cold Opus review: no blocker or major, 2 minor, 5 nits. Its 17 source mutations were each
+  caught by the same tests before and after the change. The unit suite also passes under four
+  further unusual tables.
+- **VA-1:** in a scratch copy, a row without `:margin` and a row that keeps `:ratio` 1/2 each
+  stop the run; the log, not the console, names the key.
+- **New names.** `t/fixtures/rules.lisp`: `with-defaults-of ((rule plist) body)` replaces one
+  rule's entry and keeps the rest of the table; `with-master-left` states master-stack's
+  `:ratio 1/2 :left-max 0`. Script: `rule-defaults-form`, both arguments as text.
+- **Deleted tests**, each asserting only a shipped default:
+  `master-stack-without-a-left-cap-answers-as-with-cap-0`,
+  `a-strip-slides-for-180-milliseconds-by-default`, and the `'()` check in
+  `run-duration-and-run-easing-read-the-params`.
+- **For PHASE-03.** Tests that call a rule or reader directly with partial params read the
+  literal fallbacks in `src/`, which no row can name: such as
+  `a-column-without-a-width-or-a-root-width-is-half-the-rect` (EX-6). In the `run-h` row write
+  `:column-rule orrery.model:tabbed`, with its package. To bind a default column rule use
+  `with-defaults-of`, and state all of `run-h`'s entry: it replaces the entry whole. The two
+  tests that bind `run-h` now (the slide in `t/motion.lisp`, `*followed-run-h*` in
+  `t/properties.lisp`) leave `:column-rule` out.
+- **Trap.** Helpers that bind `with-master-left` override a test's own master-stack table;
+  their docstrings say so. None does that today.
+
 ## Autonomy log
 
 - PHASE-01: split into three code commits and one of review repairs, each green. Why:
@@ -209,3 +240,12 @@ fresh-as-of: 2026-12-26 · PHASE-01 completed · in jj workspace sl-039
 - RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4. The raiser has verified
   all five findings of RV-313, at design level.
 - At reconcile: the specs and decisions listed in the design's last section.
+- PHASE-02: tests beyond those the three rows name also state their params or went: three that
+  only a second unusual table showed (`t/tree.lisp`, `t/span-commands.lisp`), and two pins of
+  the literal fallbacks (`t/rules.lisp`). Why: the phase's objective is no test on a shipped
+  default. Tier: decided.
+- PHASE-02: the key check also refuses a key the shipped entry lacks. Why: a misspelt key
+  would perturb nothing. Tier: decided.
+- PHASE-02: a rule that gains an entry in the table without a row is not noticed; design
+  section 5's "a default added later without a perturbation fails there" holds only for a new
+  key of a rule that has a row. Why: EX-2 asks no more. Tier: deferred to audit.
