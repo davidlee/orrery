@@ -131,6 +131,10 @@ phase; the seat adds what its preflight finds.
   the background and its parent is woken by a notification.
 - **Workspace baseline** at dd003fcd: `nix develop -c just gate` green, lint 0
   warnings.
+- **PHASE-06 added (user ruling, 2026-12-26):** "yeah fix it in the slice", on the
+  init-file gap PHASE-04 found. The seat amended design section 4 and appended the
+  phase by hand, after the lock and without a review round; the audit should read
+  both. The managed design run in the default checkout does not have the passage.
 - **Traps other runs recorded** (SL-053, SL-056): the test files share one
   package, so a helper named like a fixture replaces it with no warning; search
   `t/` first. In a workspace, `doctrine slice phase --status completed` writes
