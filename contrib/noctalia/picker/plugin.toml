@@ -30,4 +30,4 @@ max_height     = 1400
 placement      = "floating"
 position       = "center"
 keyboard_focus = "exclusive"
-capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "shift+enter", "ctrl+r", "tab", "shift+tab", "delete", "ctrl+h", "ctrl+o"]
+capture_keys   = ["up", "down", "left", "right", "shift+left", "shift+right", "ctrl+p", "ctrl+n", "enter", "shift+enter", "ctrl+r", "tab", "shift+tab", "delete", "ctrl+h", "ctrl+o", "ctrl+t"]

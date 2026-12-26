@@ -45,4 +45,13 @@ check.test("unusable command replies never display output", function()
   check.eq(reply(nil), nil)
 end)
 
+check.test("preferring text drops the other forms only when there is text", function()
+  local both = {capture = {"window", "id", "800", "600"}, image = "/tmp/a.png", text = "line"}
+  check.eq(Rows.previewForm(both, true), {text = "line"})
+  check.eq(Rows.previewForm(both, false), both)
+  local capture = {capture = {"window", "id", "800", "600"}}
+  check.eq(Rows.previewForm(capture, true), capture)
+  check.eq(Rows.previewForm(nil, true), nil)
+end)
+
 check.done("preview")

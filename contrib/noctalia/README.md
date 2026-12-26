@@ -165,7 +165,9 @@ or more of these fields:
   replacing its contents, as Noctalia caches by path).
 - `"text": TEXT`: plain monospace text, or a fallback if capture fails.
 
-Capture takes precedence over image and text. Each preview follows the row
+Capture takes precedence over image and text. Ctrl+T prefers the text instead,
+for every row whose preview has some; the choice holds until it is pressed
+again or the plugin reloads, and the hint line marks it. Each preview follows the row
 selection, and a pending reply is ignored when the user moves away or closes
 the panel.
 
@@ -198,12 +200,13 @@ is dropped.
 | list | Tab | opens the row's action list (needs `actions`) |
 | list | Delete | runs `delete` |
 | list | a flag's chord | toggles the flag and lists again, keeping the query and the selection |
+| list, action list | Ctrl+T | with a `preview`: prefers its text to its image, or stops doing so |
 | action list | Enter | runs the chosen action and closes |
 | action list | Tab, Shift+Tab | back to the list, with its query and selection |
 
 In the action list the query filters the actions, and flags and Delete do
 nothing. Enter, Tab and Delete need an active selected row. A held key never
-toggles a flag or repeats Enter, Tab or Delete. While Enter looks up the
+toggles a flag or the preview's form, nor repeats Enter, Tab or Delete. While Enter looks up the
 actions, or a Delete runs, the input and the clicks are off; Escape still
 closes. The actions are fetched again on every Tab and Enter, never cached. A
 refresh keeps the query, the flags and the selection by id (else its position),
@@ -211,8 +214,8 @@ pauses in the action list and runs at once on return; a failed one keeps the
 rows and shows the problem.
 
 The panel captures `ctrl+h` and `ctrl+o` in `plugin.toml`, and they never reach
-the query input, in any kind. If you rebind noctalia's Cancel to one of them,
-the host wins and the panel loses that flag. A flag chord wins over a Validate
+the query input, in any kind. The wide panel also captures `ctrl+t`. If you rebind noctalia's Cancel to one of them,
+the host wins and the panel loses that key. A flag chord wins over a Validate
 rebound to it.
 
 ### Sources are commands

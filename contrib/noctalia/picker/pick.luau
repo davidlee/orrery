@@ -53,6 +53,7 @@ local LIST_SLACK_PX = 16 -- the scroll's own inset, found by trying
 local LIST_MAX_PX = 1240 -- what fits in the manifest's max_height, less the header
 -- A kind with a preview shows the selected item's image beside the list, in
 -- the wide panel (pick-preview). The list keeps the narrow panel's width.
+-- A command preview may come as an image and as text: Ctrl+T prefers the text.
 local LIST_PX = 736
 local PREVIEW_MIN_PX = 600
 -- Command previews share a fixed viewport across images, text and refreshes.
@@ -101,6 +102,7 @@ local opens = 0
 local listPx -- the list's height, fixed when the source arrives
 local previewOf, previewValue -- the preview target and its displayed result
 local previewBusy = false
+local preferText = false -- Ctrl+T's choice, kept from one open to the next
 local captures = 0 -- counts capture requests; a later one supersedes the rest
 -- noctalia caches an image by its path, so no name may come back, even after a
 -- reload resets CAPTURES: names carry the time the script loaded.
@@ -732,7 +734,7 @@ local function requestPreview(target)
       table.insert(argv, target)
       if not noctalia.runAsync(argv, function(result)
         if current() then
-          show(Rows.previewReply(result, noctalia.json.decode))
+          show(Rows.previewForm(Rows.previewReply(result, noctalia.json.decode), preferText))
         end
       end) then
         finish(nil)
@@ -746,8 +748,13 @@ local function requestPreview(target)
   end
 end
 
+-- Whether a command of the request's makes the previews.
+local function commandPreview()
+  return flow ~= nil and type(request.preview) == "table"
+end
+
 local function previewing()
-  return request ~= nil and ((flow and type(request.preview) == "table")
+  return request ~= nil and (commandPreview()
     or (request.preview == true and kind().preview ~= nil))
 end
 
@@ -793,6 +800,18 @@ local function body(list, height)
       justify = text and "start" or "center", clip = text ~= nil,
       radius = 8, fill = "surface_container" }, { content }),
   })
+end
+
+-- The keys that act now, for the line under the list.
+local function hintLine()
+  if renaming then
+    return "Enter rename · Esc close"
+  end
+  local hint = flow and view.hint or (kind() and kind().hint) or ""
+  if commandPreview() then
+    hint ..= " · Ctrl+T text" .. (preferText and " ✓" or "")
+  end
+  return hint
 end
 
 render = function()
@@ -882,7 +901,7 @@ render = function()
       ui.scroll({ key = "rows", flexGrow = 1, gap = ROW_GAP_PX, align = "stretch", revealKey = rowKey(selected) }, rows),
     }), height),
     ui.label({
-      text = renaming and "Enter rename · Esc close" or (flow and view.hint) or (kind() and kind().hint) or "",
+      text = hintLine(),
       fontSize = 11,
       color = "on_surface_variant",
     }),
@@ -1147,13 +1166,26 @@ local function moveSelection(chord)
   render()
 end
 
+-- Show the selected row's preview in its other form. The one on screen stays
+-- until the new one arrives, as on a refresh.
+local function togglePreviewText()
+  preferText = not preferText
+  requestPreview(previewOf)
+  render()
+end
+
 function onKey(chord, pressed, repeated)
   if not pressed then
     return
   end
-  if flow then
+  repeated = repeated == true or repeated == "true"
+  if chord == "ctrl+t" then
+    if commandPreview() and not repeated then
+      togglePreviewText()
+    end
+  elseif flow then
     if not moves[chord] then
-      step({ type = "key", chord = chord, repeated = repeated == true or repeated == "true", item = shown[selected] })
+      step({ type = "key", chord = chord, repeated = repeated, item = shown[selected] })
     elseif view.input and not searching() then
       moveSelection(chord)
     end

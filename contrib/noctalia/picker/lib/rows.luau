@@ -418,5 +418,14 @@ function M.previewReply(result, decode)
   return { capture = capture, image = image, text = text }
 end
 
+-- The preview VALUE as the user asked to see it: its text alone when they
+-- prefer text and it has some, else every form it came with.
+function M.previewForm(value, preferText)
+  if preferText and value and value.text then
+    return { text = value.text }
+  end
+  return value
+end
+
 
 return M
