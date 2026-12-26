@@ -33,14 +33,17 @@ values.
   exported through `orrery`. Shipped entries cover current constant fallbacks:
   - `master-stack`: `:ratio 1/2`, `:left-max 0`
   - `run-h`: `:width 1/2`, `:margin 32`, `:duration 180`, `:easing :cubic-out`
-  - `run-h`: `:column-rule share-v`, from SL-046 (DEC-410). Whichever slice ships
-    second moves it here; until then one variable holds it.
+  - `run-h`: `:column-rule share-v`, from SL-046 (DEC-410). `*column-rule*` is
+    removed, and a nil `:column-rule` is no longer special (DEC-503).
 - **Effective params.** One internal composition:
   stored entry > style-derived params > table default. Every layout, handler,
   reserve, resize, drag and motion decision reads through it. Write paths keep
   using the raw stored entry as their base and never persist a default.
   Hardcoded `getf` fallbacks for tabled keys are removed, making the table the
   single source.
+- **Clearing a param.** `tree-clear-param` removes one key from the entry of a
+  container's current rule, so its default applies again; exported through
+  `orrery` (DEC-503, added in design, 2026-12-26).
 - **Default context rule.** `*default-rule*`, defaulting to `master-stack`,
   exported through `orrery`. `make-cell` seeds an empty root with it, covering
   the first context and every context created after; restore's unresolved-rule

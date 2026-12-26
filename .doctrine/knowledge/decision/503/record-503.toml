@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 503
+slug = "column-rule-default-and-clearing-a-param"
+title = "The column rule's default moves to *rule-defaults*, nil is not special in it, and a stored param can be cleared"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-410 says the exported *column-rule* gives way to this slice's table. Today a stored :column-rule of nil means the variable. Under DEC-501 a stored value always beats the default. For :widths and :centre-fitting a stored nil means off, so nil cannot mean 'use the default' for every param. No param has a way back to its default once set."
+choice = "*column-rule* is removed; its value is run-h's :column-rule in *rule-defaults*, share-v as shipped. A :column-rule of nil is treated as any unusable rule: share-v. A new tree edit, tree-clear-param, removes one key from the entry of a container's current rule, so the default applies again."
+alternatives = ["nil is not special and nothing clears a param: no way back to the default", "nil keeps meaning 'use the default' for this key only: an exception in the reader and a second place that consults the table"]
+rationale = "One principle for every param: what is stored wins. Configurable defaults make 'back to the default' a likelier wish, and clearing serves it for every rule."
+consequences = ["the slice's scope grows by tree-clear-param, exported through the facade", "tests that bind *column-rule* bind *rule-defaults*", "the perturbation row for *column-rule* moves to *rule-defaults*"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
