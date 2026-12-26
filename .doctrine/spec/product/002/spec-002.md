@@ -208,6 +208,16 @@ They follow that design and are reconciled when SL-005 closes.
 | live chrome, desired chrome † | The chrome items that are on screen now, and the chrome items the frame plan asks for. |
 | selection outline | The drawn marker of a seat selection that is a container: four strips inside its container entry's rect (DEC-077). |
 
+**Classification**
+
+| term | meaning |
+|---|---|
+| classifier | A function of a window, registered under a name, that says what state the window is in. Config defines it (DEC-491). |
+| classification | A classifier's name with the value it answered for one window, such as `state` with `"blocked"`. It is derived in each manage sequence and never saved. |
+| source | Of a classification: what decided the value, as the classifier says it, such as an attribute's key (DEC-495). |
+| subject | What a bar or a tab stands for: a window or a container. |
+| rise | What a classified entry of the style does when it applies to the containers that hold a matching window as well as to the window. An entry rises only when it says so (DEC-492). |
+
 **Bindings, commands and appliers**
 
 | term | meaning |

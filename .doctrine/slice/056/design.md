@@ -135,8 +135,12 @@ fixes its form, its registry and its listing. Orrery ships no classifier.
 (defclassifier state (window)
   "The state of the agent in WINDOW, in zmux's words."
   (let ((value (window-attribute window "zmux/state")))
-    (values value (and value "zmux/state"))))
+    (values (if (consp value) (first value) value)
+            (and value "zmux/state"))))
 ```
+
+An attribute's value may be a list of strings and a classifier's may not, so
+the body chooses one (§ Queries and the facade).
 
 `(defclassifier name (window) docstring body...)` does two things, as
 `defcommand` does:
@@ -244,7 +248,7 @@ that no pass is writing.
 | `doc` | string | its documentation |
 | `enabled` | boolean | false while disabled |
 | `failure` | string | the report of the condition that disabled it, else null |
-| `worst-ms` | number | its longest pass, in milliseconds |
+| `worst_ms` | number | its longest pass, in milliseconds |
 | `overruns` | integer | its passes over the budget |
 
 The line is `name enabled summary`.
@@ -287,6 +291,9 @@ It comes after everything in the sequence that can change a fact a
 classifier reads: a message's attribute write, an adoption, a press. It
 comes before `arrange`, so the plans of this sequence carry this sequence's
 classifications. A window adopted in this sequence is classified in it.
+
+`defclassifier` starts no manage sequence. A classifier defined at the REPL is
+first called in the next one, which any window event, command or query starts.
 
 The step is skipped with the others in the two stop phases, where `manage`
 runs no ordinary step.
@@ -382,6 +389,13 @@ step, so a wrong type takes the same path as any other failure. Then:
 - Every other classifier's pass stands. Passes share no state: each builds
   its own rows, and the result is assembled after.
 
+**The debugger.** `(break)`, and `error` of a condition that is not serious,
+pass `call-contained`'s handler and would reach the debugger, where the session
+skips the whole event and the classifier stays enabled. So the pass binds
+`sb-ext:*invoke-debugger-hook*` to `fail-at-debugger`, which signals an error
+for the condition: entering the debugger fails the pass and disables the
+classifier like any other failure.
+
 "Serious condition" is wider than DEC-493's "signals an error": it includes
 stack exhaustion and an interrupt that lands in the classifier.
 `call-contained` is the one handler DEC-444 provides, and a narrower one
@@ -397,7 +411,8 @@ derivation.
 
 `*classifier-budget*` is a new config variable in `orrery.wm`, exported by
 the facade: the milliseconds one classifier's pass over all windows may
-take. Its shipped default is 1 (DEC-494).
+take. Its shipped default is 1 (DEC-494). NIL, or anything else that is not a
+real number, is no limit.
 
 After a pass that completes, with `elapsed` its time on the monotonic clock:
 
@@ -422,8 +437,8 @@ pause too; "three running" is the guard against that (DEC-494). The clock
 is a parameter so that a test can inject one.
 
 Not measured, and so assumed: a classifier costs microseconds per window;
-SBCL's pauses are of the order of milliseconds. The listing's `worst-ms`
-is the measurement.
+SBCL's pauses are of the order of milliseconds. The listing's `worst_ms`
+is the measurement; § Code impact and verification has the first figures.
 
 ### Where the result lives
 
@@ -910,7 +925,7 @@ query serves, gains two fields:
 | field | type | value |
 |---|---|---|
 | `classifications` | `:attributes` | classifier name to value, `{}` when the window has none |
-| `classification-sources` | `:attributes` | classifier name to source, `{}` when none; a classification with a NIL source has no key here |
+| `classification_sources` | `:attributes` | classifier name to source, `{}` when none; a classification with a NIL source has no key here |
 
 So `windows` and `orphans` serve them, and any later query built with
 `define-window-query`. The `:line` of those queries is unchanged. A field
@@ -924,10 +939,10 @@ did not classify: a window with no classification, or one adopted since the
 derive step.
 
 ```json
-{"id": "w12", "title": "zmux: orrery", "app-id": "ghostty",
+{"id": "w12", "title": "zmux: orrery", "app_id": "ghostty",
  "attributes": {"zmux/state": "blocked", "zmux/project": "orrery"},
  "classifications": {"project": "orrery", "state": "blocked"},
- "classification-sources": {"project": "zmux/project", "state": "zmux/state"}}
+ "classification_sources": {"project": "zmux/project", "state": "zmux/state"}}
 ```
 
 (Other fields left out.) The maps are sorted by name. They may hold more
@@ -1102,8 +1117,10 @@ the text colour.
 
 ### What does not change
 
-`integrations.lisp`, zmux and the `zmux/state` attribute are untouched: the
-fact still arrives as an attribute write, and the classifier reads it.
+zmux and the `zmux/state` attribute are untouched: the fact still arrives as an
+attribute write, and the classifier reads it. `integrations.lisp` changes one
+call: it used `classify.lisp`'s `attribute` helper, and now calls
+`window-attribute`.
 
 <!-- doctrine:section sec-8 -->
 ## Code impact and verification
@@ -1118,6 +1135,7 @@ fact still arrives as an attribute write, and the classifier reads it.
 | `src/model/plan.lisp` | `classifications` on `plan-inputs` and `plan`, `subject-styles` on `plan`, both in the two `-with` functions; `classified-plan` as the last step of `shown-plan`; `subject-style`; `plan-current-p`'s docstring |
 | `src/model/chrome.lisp` | `child-bar-steps`, `bar-tab-steps`, `ring-strips`, `shadow-strips` pass the subject's style; `tab-colours` and `child-bar-steps` apply the order classified pair, frame, style |
 | `src/model/attributes.lisp`, `src/packages.lisp` | the model exports `attribute-key-p` and `attribute-string-p`; `orrery.wm` exports the kind's names; the facade gains `defclassifier`, `window-attribute`, `style-classified`, `*classifier-budget*` |
+| `src/model/contain.lisp` | `condition-report`'s text is made safe to print and to send: `surrogate-p` and `bounded-line` |
 | `src/model/restart-state.lisp`, `src/model/events.lisp`, `src/wm/restore.lisp` | `live-window-facts` gains the two maps and `window-entry-live-equal-p` compares them; `*event-table*`'s window item and `window-fact` gain the two fields; `window_changed` also reports a window whose maps differ; `state-windows` fills them |
 | `src/commands/queries.lisp` | `window-item` and `define-window-query` gain the two map fields; the `classifiers` query |
 | `scripts/perturb-defaults.lisp` | a row for `*classifier-budget*`; the perturbed style gains a non-empty `:classified` (POL-002) |
@@ -1126,8 +1144,8 @@ fact still arrives as an attribute write, and the classifier reads it.
 `src/session/**` is not touched: the registry is the WM layer's (DEC-500),
 so the slice's selector for it is dropped.
 
-Not in this repository, and after promotion: `~/.config/orrery/classify.lisp`
-and `init.lisp` (§ Config).
+Not in this repository, and after promotion: `classify.lisp`, `init.lisp` and
+one call in `integrations.lisp`, in `~/.config/orrery` (§ Config).
 
 ### Existing tests that change
 
@@ -1269,13 +1287,16 @@ classifiers` lists `state` and `project` enabled.
 
 ### Assumptions carried
 
-None is measured; the listing's `worst-ms` and a profile would falsify
-them.
+The first and third were measured at PHASE-08 and the audit (RV-311 F-8) and
+hold; the second is still assumed.
 
-- A classifier costs microseconds per window.
+- A classifier costs microseconds per window. Live, 17 windows: the worst pass
+  was 0.273 ms (`project`) and 0.168 ms (`state`), so at most 16 µs a window.
 - SBCL's garbage-collection pauses are of the order of milliseconds, so
   three overruns in a row are not a pause.
-- An `assoc` per placed window over tens of classified windows is cheap.
+- An `assoc` per placed window over tens of classified windows is cheap. A plan
+  of 20 windows took 0.020 ms with none classified, 0.027 ms with 3 and
+  0.049 ms with all.
 
 ### Decisions and open questions
 
@@ -1304,6 +1325,9 @@ facade).
 No question is open that blocks the plan.
 
 ### Left for reconcile
+
+Done in the revision "reconcile SL-056", which also covers SPEC-004 (the
+snapshot's two maps) and REQ-061 (the kinds it names).
 
 - PRD-003 and SPEC-005: six kinds become seven; the kind's forms, its
   registry and listing, marked provisional until IMP-104.

@@ -98,3 +98,27 @@ All from F-1.
   saved. Not in the design's own list.
 - ADR-004 § 6: the plan also carries the classifications and a style per changed
   subject.
+
+## Reconciliation Outcome
+
+Every item of the brief is resolved, 2026-12-26.
+
+### Direct edits applied
+
+- design.md sec-2, sec-3, sec-6: the wire's names `worst_ms`,
+  `classification_sources`, `app_id` (F-2); the debugger entry and the budget with no
+  limit (F-3); an example that chooses one string (F-6); a classifier defined at the
+  REPL waits for the next sequence (F-7).
+- design.md sec-7, sec-8: `integrations.lisp`'s one call (F-5); a row for
+  `contain.lisp` (F-4); the measured costs (F-8).
+- Selector `src/model/contain.lisp` added; `slice conformance` now lists no
+  undeclared code, only `notes.md` (F-4).
+
+### REVs completed
+
+- REV-065 (`reconcile-sl-056`): done. SPEC-001 to SPEC-005, PRD-002, PRD-003,
+  ADR-004 § 6 and REQ-061 (F-1). Its § Approval states the basis.
+
+### Withdrawn / tolerated
+
+- F-9, F-10, F-11: tolerated; reasons in each disposition.

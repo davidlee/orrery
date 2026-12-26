@@ -33,8 +33,8 @@ intended parts are not verified.
  └────────────────────────────────────────────────────────────────┘
         │ a kind = defining form + registry + contract + mark + listing
         ▼
-  rules · policies · commands · keymaps · context setups · style
-  (SPEC-002) (IMP-107) (SPEC-001)  (L4)      (SPEC-003 pads)  (*style*)
+  rules · policies · commands · keymaps · context setups · style · classifiers
+  (SPEC-002) (IMP-107) (SPEC-001)  (L4)      (SPEC-003 pads)  (*style*)  (L2)
 ```
 
 ## The facade
@@ -82,17 +82,18 @@ The curated list, by group, as `src/packages.lisp` has it.
 
 | Group | Names |
 |---|---|
-| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `*project-registry-file*` `*project-json-export-file*` `*project-toml-export-file*` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` `skipped-error-report` `skipped-error-kind` |
+| Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `still-running` `start-control-socket` `stop-control-socket` `*project-registry-file*` `*project-json-export-file*` `*project-toml-export-file*` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` `skipped-error-report` `skipped-error-kind` |
 | Command authoring | `defcommand` `defquery` `refuse` |
-| Keymaps and modes | `bind` `bind-keys` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
+| Keymaps and modes | `bind` `bind-keys` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` `*scroll-threshold*` `*scroll-cooldown*` |
 | Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-with` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-cross-rule` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` `*column-rule*` |
-| Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-minimised` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `embed-border` `nested-gap` `strip-centre` `strip-centre-fitting` `title-badge` `pinned`; and `pinned-style` |
+| Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-minimised` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `embed-border` `nested-gap` `strip-centre` `strip-centre-fitting` `title-badge` `pinned` `classified` `split-width` `split-colour` `layout-icons` `icon-size`; and `pinned-style` and `*layout-icons*` |
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
-| The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` |
+| The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` `*double-click-interval*` `*linger-margin*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
 | WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` `window-app-id` `window-title` |
 | Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` `*activation-wait*` `trailing-context` `sequence-context-p` |
-| Attributes | `checked-merge-attributes` (pure preview of a merge, never signals) `windows-with-attribute`; from the commands layer `set-context-attributes`, `context-attributes` and `contexts` |
+| Classifiers | `defclassifier` `*classifier-budget*` |
+| Attributes | `checked-merge-attributes` (pure preview of a merge, never signals) `windows-with-attribute` `window-attribute`; from the commands layer `set-context-attributes`, `context-attributes` and `contexts` |
 
 The commands layer's exports join the facade whole. Beside its commands they
 include the defining forms and defaults `define-pad`, `pad-definition`,
@@ -141,8 +142,8 @@ export carries one. How a mark is stored is its design.
 
 ## Extension kinds
 
-DEC-223 names six kinds and gives each one shape. A seventh kind needs a new
-decision. Built-ins are entries of their kind like any other: a built-in that
+DEC-223 names six kinds and gives each one shape. A further kind needs a new
+decision; classifiers are the seventh, by DEC-491 and DEC-500. Built-ins are entries of their kind like any other: a built-in that
 needs something config cannot reach shows a missing point.
 
 | Element | What it means |
@@ -170,6 +171,7 @@ What each kind has today:
 | Keymaps | `defkeymap`, `bind`, `bind-keys`, `unbind` | none; one variable per keymap | none | this spec | IMP-104 |
 | Context setups | none (pads: `define-pad`, `*pads*`) | none (pads: `*pads*`) | `contexts` query, socket only | SPEC-003 | IMP-108 |
 | Style | `set-style`, `make-style` | `*style*`, one value | none | chrome (CHR-039) | IMP-104 |
+| Classifiers | `defclassifier` | `*classifiers*` | `classifiers` query, socket only | this spec (§ Classifiers) | IMP-104 (origin, marks) |
 
 ### Rules
 
@@ -286,6 +288,48 @@ bar and tab (DEC-346). Unset, a minimised bar uses `:bar-inactive` and a
 minimised tab uses `:tab-inactive`. The facade exports its reader
 `style-bar-minimised` with the other slot readers (DEC-293).
 
+`:classified` is an ordered list of entries, empty by default. Each names a
+classification (§ Classifiers) and the colour changes a matching window takes:
+`((name value) . changes)`. An entry may set the bar and tab pairs, and the
+colours of the borders, the rings and the float shadow; sizes come from the
+style, and `set-style` refuses any other key. With `:rises t` the entry also
+applies to every container that holds a matching window, at any depth, for its
+bar and tab pairs only (DEC-492). Matching entries apply in list order, the later
+winning colour by colour. `docs/configuration.md` gives the grammar, and SPEC-003
+§ Contexts the order against the other style changes.
+
+### Classifiers
+
+A **classifier** is a function of one window that config registers under a name.
+It answers a **classification**: the value, one attribute string or nil, and as a
+second value the source, what decided it (DEC-495). orrery ships none. The kind
+is provisional until IMP-104 gives it an origin and a mark.
+
+`defclassifier` defines the function and registers it under its name in lower
+case, which must be a legal attribute key. A docstring is required. Defining the
+name again replaces the entry with a fresh one; there is no removal form.
+`*classifiers*` holds the entries, in L2 (`src/wm/classifiers.lisp`). A unit that
+fails puts the registry back.
+
+**Contract.** A classifier is a function of WM state: no writes, no I/O, and quick.
+orrery calls it on every open window in every manage sequence, on the WM thread
+(SPEC-001 § Manage sequence), and never while drawing (DEC-491). The contract is
+documented, not enforced: there is no timeout, so one that never returns hangs the
+WM.
+
+**Failure.** Each classifier's pass over the windows is one contained step. One
+that signals, answers anything else or enters the debugger is reported once and
+disabled for every window until it is defined again, and nothing it said in that
+pass counts. The others are unaffected (DEC-493).
+
+**Budget.** `*classifier-budget*` is the milliseconds one pass may take, 1 by
+default; anything that is not a real number is no limit. The third pass in a row
+over it is reported, once for each definition. Nothing is disabled (DEC-494).
+
+The model and chrome receive the values as data and call no classifier (DEC-498).
+The `classifiers` query lists each entry with its health (SPEC-001 § Control
+interface).
+
 ## Defaults
 
 REQ-042 asks that every default be replaceable from config. Every shipped
@@ -304,7 +348,7 @@ them past it today:
 | Application roles | `*file-manager*`, `*editor*`, `*terminal*` | `setf` |
 | File picker | `*project-file-source*`, `*file-actions*` | `setf` |
 | Project files | `*project-registry-file*`, `*project-json-export-file*`, `*project-toml-export-file*` | `setf`, from the next load; NIL writes no export |
-| Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡, `*double-click-interval*` (milliseconds, 300 by default) | `setf` |
+| Tunables | `*resize-step*`, `*column-width-presets*`, `*minimum-share*`‡, `*client-maximize*`‡, `*double-click-interval*` (milliseconds, 300 by default), `*classifier-budget*` (milliseconds, 1 by default) | `setf` |
 
 A test that reads one of these supplies it (STD-001).
 
@@ -313,9 +357,10 @@ A test that reads one of these supplies it (STD-001).
 | File | Holds |
 |---|---|
 | `src/packages.lisp` | the `orrery` package: the curated exports and the commands layer's |
+| `src/wm/classifiers.lisp` | the classifier kind: its form, registry, guard and budget |
 
-The file is shared with SPEC-001, which owns the layer packages in it. Each
-kind's defining forms are anchored by their owning specs: `src/model/rule.lisp`
+`src/packages.lisp` is shared with SPEC-001, which owns the layer packages in it.
+The other kinds' defining forms are anchored by their owning specs: `src/model/rule.lisp`
 and `src/model/builtin-rules.lisp` (SPEC-002), `src/session/command-table.lisp`
 (SPEC-001), `src/commands/pads.lisp` (SPEC-003). Cited, not governed:
 `src/session/keymaps.lisp`, `src/model/style.lisp`, `src/wm/cell.lisp`
@@ -325,6 +370,8 @@ and `src/model/builtin-rules.lisp` (SPEC-002), `src/session/command-table.lisp`
 |---|---|
 | The facade's export set, both directions; every command exported | `t/layers.lisp` |
 | Every `set-style` keyword has a facade reader (DEC-293) | `t/layers.lisp` (`every-settable-style-slot-has-a-facade-reader`) |
+| Classifiers: the form, the registry, the guard, the budget | `t/classifiers.lisp` |
+| `:classified`: its check, merging and rising | `t/style.lisp`, `t/plan.lisp` |
 | Each kind's shape | the tests of IMP-104 to IMP-108, as they land |
 
 User documentation: `docs/session.md` (the init file), `docs/layout.md`
@@ -337,6 +384,7 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 - The model: DEC-223 (supersedes DEC-019).
 - The facade: DEC-292 (rule-author API), DEC-293 (style readers).
 - Rules: DEC-294 (registry and cycles).
+- Classifiers: DEC-491 to DEC-495, DEC-498 to DEC-500.
 - Policies today: DEC-065, DEC-097, DEC-404, DEC-410.
 
 ## Concerns

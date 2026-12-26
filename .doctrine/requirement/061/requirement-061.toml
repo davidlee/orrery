@@ -7,7 +7,7 @@ title = "Every extension kind has one shape: defining form, registry with origin
 status = "pending"
 kind = "functional"
 
-description = "Each of DEC-223's kinds (rules, placement policies, commands, keymaps, context setups, style) registers its entries through a defining form into a registry that records each entry's documentation, origin (built-in or config) and stability mark, and the REPL lists them. Built-ins register through the same form as config."
+description = "Each of DEC-223's kinds (rules, placement policies, commands, keymaps, context setups, style) and classifiers (DEC-491) registers its entries through a defining form into a registry that records each entry's documentation, origin (built-in or config) and stability mark, and the REPL lists them. Built-ins register through the same form as config."
 
 # description — the requirement statement (structured, queryable; `show` renders
 # it as the statement line — the storage rule forbids deriving it from prose).

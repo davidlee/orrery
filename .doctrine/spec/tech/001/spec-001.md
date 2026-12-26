@@ -88,7 +88,11 @@ stop path.
    primary seat's focus as it arrives. Mark each new window tiled and ask it to omit client decorations.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
    seats. Dependent binding objects are released before their seat proxy.
-4. Build and store a plan for each shown cell, then propose sizes from each
+4. Classify the windows (`derive-classifications`): call every enabled classifier
+   on every adopted open window, and replace the WM's copy of the result
+   (SPEC-005 § Classifiers, DEC-498). Everything that can change a fact a
+   classifier reads comes before it, so this sequence's plans carry this
+   sequence's classifications. Then build and store a plan for each shown cell, then propose sizes from each
    tier of the display at rest (`target-tiers`). So a client is never resized to a
    size that a fold only passes through.
 5. Send focus changes. The final step uses the focus after commands, window
@@ -258,6 +262,7 @@ Reloading a protocol system by itself replaces orrery's event methods
 | A unit (ADR-006): a command, press, posted item, cross-thread call, claim callback, drop or workspace activation | CALL-UNIT. A unit that does not return normally leaves the WM's owned state as it was before it and sends nothing it deferred. Its failure is reported once, after the restore. A restore that fails ends the WM thread without publishing. |
 | Mailbox dispatch | Each message runs in CALL-CONTAINED, the one containment primitive. A message that signals any serious condition is reported once through the error log. Later messages and the rest of the sequence still run (REQ-030). |
 | Arrange and advance-folds | Each shown cell is contained. A failed evaluation is reported; arrange stores the empty plan and keeps the camera, and advance-folds draws the cell at rest on its stored plan. Send focus still runs (REQ-030). |
+| A classifier's pass | One contained step for each classifier. A failure, entering the debugger included, is reported once and disables that classifier until it is defined again; its answers in that pass are dropped. The other classifiers and the rest of the sequence still run (DEC-493). |
 | Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. Under `main`, the session debugger hook chooses it. |
 | Off-thread `call-in-wm` | Any serious condition the function signals is delivered to its caller, after the unit's commit actions (REQ-028). |
 | The ticker | A condition is reported and ends the thread, which closes the motion handoff and asks for one last manage sequence, so a strip in mid-slide goes to rest. From then on strips jump. A river that stalls for about 5 s in mid-slide can cause this (ISS-049). |
@@ -450,7 +455,12 @@ events: no eval, and no text run as code or passed to a shell.
   foreign-toplevel identifier, `pid`, the process id of the window's client,
   null when river gave none, `width` and `height`, the size the client last
   reported, 0 until it reports one, `focused`, `contexts`, `minimised`,
-  `attributes`). River calls the pid unreliable: a pid can be reused, and
+  `attributes`, `classifications`, an object of classifier name to value, and
+  `classification_sources`, of classifier name to source, each `{}` when there
+  are none). The two maps are those of the last manage sequence that classified
+  the windows, which are the ones painted: a query run in the same drain as an
+  attribute write, behind it, sees the new attribute and the old classification
+  (DEC-498). River calls the pid unreliable: a pid can be reused, and
   several windows can share one,
   `keymap` (`heading`, `keys`, `command`, `arguments`, `doc`, `summary`), which
   takes an optional keymap name, the root keymap by default, and gives an item for
@@ -484,6 +494,9 @@ events: no eval, and no text run as code or passed to a shell.
   height tier id`. It serves nothing without a laid-out output, or with a
   warning when evaluation fails. Floats are served whatever the floats tier
   shows.
+  `classifiers` (`name`, `summary`, `doc`, `enabled`, `failure`, the report of
+  what disabled it, else null, `worst_ms`, its longest pass, and `overruns`, its
+  passes over the budget), an item for each registered classifier (DEC-500).
   `run` (`started`, `restored`, `config_loaded`), one item for this run of
   orrery: when it started, whether it restored a saved state, and when the init
   file last loaded completely, null until it has; times in milliseconds since
@@ -544,7 +557,9 @@ events: no eval, and no text run as code or passed to a shell.
   provisional: events and fields may be added at any time (DEC-304). An
   event's window carries the `windows` query's fields, `identifier`, `pid`,
   `width` and `height` included; the size is the one at the last event, since
-  a resize alone sends no event, and neither does a change of pid. An event's context carries `id`, `name`, `position`,
+  a resize alone sends no event, and neither does a change of pid.
+  `window_changed` reports a window whose app id, attributes, classifications or
+  classification sources differ. An event's context carries `id`, `name`, `position`,
   `role` and `attributes`. `context_changed` reports a context present in both
   snapshots whose attributes differ; it follows `context_renamed` and precedes
   `contexts_reordered`. A context that opens or closes gets only
@@ -583,6 +598,7 @@ events: no eval, and no text run as code or passed to a shell.
 | Query fields, their encodings and the `plan` query | `t/control.lisp` |
 | A process's ancestry, the window a process names, and its refusals | `t/process.lisp`, `t/commands.lisp` |
 | Socket lifecycle, deadlines, existing paths, the client | `t/control-headless.lisp` |
+| Classifying the windows in the sequence, and what a query sees | `t/classifiers.lisp`, `t/commands.lisp` |
 | Events from two snapshots, their order and their lines | `t/events.lisp` |
 | Subscribing, each way a stream ends, limits, a stalled client, the stop | `t/subscribers.lisp` |
 | The stream against scripted commands on a real headless river | `t/events-headless.lisp` |

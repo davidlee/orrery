@@ -58,7 +58,7 @@ restart it is adopted as a new window. For the display: which pad is current,
 whether it is shown, and whether the primary seat's keyboard was in it
 (DEC-290).
 
-Not saved: anything derived (plans, geometry, chrome), anything river sends
+Not saved: anything derived (plans, geometry, chrome, classifications), anything river sends
 again (title, app id, size), anything the init file rebuilds (keymaps,
 the global style, rules, defaults), and transient state (modes, selection, drags, the
 insertion hint, the last focus and zoom sent to river). The camera is not
@@ -70,7 +70,8 @@ so the file does not grow with the session's age.
 Two values carry this state. `snapshot` holds live objects: the contexts,
 each with its tree and floating list by reference, window facts keyed by
 window, and focus by window. It also holds what only the event stream reads
-and no file has: each window's title, app id and reported size (SL-042), the
+and no file has: each window's title, app id and reported size (SL-042), its
+classifications and their sources (SPEC-005 § Classifiers), the
 windows that wait for a claim, each marked so,
 who has the keyboard, which keymap the primary seat is in (a restart starts at
 root), and when orrery started, loaded its init file and whether it restored

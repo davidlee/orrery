@@ -165,6 +165,11 @@ nothing yields the shipped behaviour.
 contexts, a default rule and bindings. While that context is current its
 bindings apply, and keys it does not bind fall through to the global keymap.
 
+**Classifying windows.** The user defines a classifier, which says what state a
+window is in, and lists colours by its answer in the style. Bars, tabs and
+borders take those colours, and change as the answer changes. No window moves. An
+error in the classifier disables it until it is defined again, and is reported.
+
 **Discovering.** At the REPL the user lists extension points, their entries,
 which entries came from config, and each one's documentation and stability.
 
@@ -272,7 +277,8 @@ review, not by tests.
   (today the keywords of DEC-065 and DEC-097) become named entries of the same
   kind (OQ-2). The contract's shape is design work (REQ-041).
 - **OQ-7 — DEC-019 refinement.** Settled (user, 2026-12-08): DEC-223
-  supersedes DEC-019. Extension points are six named kinds (rules, placement
-  policies, commands, keymaps, context setups, style) with one shape: name,
+  supersedes DEC-019. Extension points are named kinds (rules, placement
+  policies, commands, keymaps, context setups, style, and since DEC-491
+  classifiers, the seventh) with one shape: name,
   documentation, registration, contract, stability mark. DEC-019's no-hooks
   and no-in-process-shell-UI stances carry over unchanged.

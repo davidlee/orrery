@@ -57,6 +57,11 @@ changes of the pinned context or the pad when the keyboard is in it, else the
 current context's (IMP-216). Opening the gaps drops the context's values, so the
 style's own return; a title choice stays whatever `*style*` becomes (IMP-192).
 
+The style's `:classified` entries that match a window are laid last, for each
+window or container when the plan is made: over `*style*`, then `:pinned`, then
+the context's own changes. So a context's look cannot hide a classification, and
+`:pinned` may not hold `:classified`: there is one list for all contexts (DEC-499).
+
 ### The sequence
 
 `wm-contexts` is the sequence in most-recently-used order. Its first

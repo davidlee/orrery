@@ -475,6 +475,8 @@ The two 50 px tiles still meet at their shared edge.
 | Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box the bar shares with what it titles. A bar appears ahead of bars from its descendants. |
 | Stacking | The owned focus history before suppressed windows are dropped. Floats stack by it, so a shaded float keeps its place. It is the `stacking` of the `plan-inputs` record (SL-036, CHR-048). |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
+| Classifications | Each classified window's values, by classifier name, as the WM process supplied them (DEC-498). Not limited to the plan's own windows. |
+| Subject styles | For each window or container that a `:classified` entry changes, the style its bar, tab, border, rings and shadow are drawn with (`subject-style`). It differs from the plan's style in colours only, so no classification moves a window. A container takes only the bar and tab pairs of entries that rise (DEC-492). Any other subject is drawn with the plan's style. |
 
 A container entry refers to a container in that plan's tree. A consumer
 that tracks a container across edits uses its id. A shared tab bar uses
