@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 504
+slug = "params-writers-name-the-change"
+title = "A writer of rule params names the change, not the entry, so no default can be stored by mistake"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Under DEC-501 rule-params includes the defaults. A writer that reads the whole entry, changes a key and stores the entry back would store every default. The six writers (tree-set-param, with-left-count, move-divider, master-stack-mirror, hop-answer, bar-pass-answer) each change one key."
+choice = "container-with-param CONTAINER KEY VALUE lays one change over the stored entry and replaces the exported container-with-rule-params. A step answer (:replace) carries its change instead of an entry. The stored-only accessor of DEC-501 is internal: for this function, tree-clear-param, and any query that reports what is stored."
+alternatives = ["writers keep passing whole entries and must start from stored-rule-params: less code changes, but the mistake stays easy, config included, and only a test catches it"]
+rationale = "The mistake cannot be made where no writer handles an entry, and the writers get shorter."
+consequences = ["the facade's exports change", "a test runs each writer under unusual defaults and checks that only the changed key is stored; the perturbation run would not catch it reliably"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
