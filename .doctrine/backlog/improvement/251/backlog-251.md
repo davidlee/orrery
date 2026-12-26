@@ -14,21 +14,47 @@ from the desk.
   Inferred, not tried.
 - A client asks for a timeout and hears `idled` and `resumed`. It reads no
   keys and needs no `input` group.
+- `ext_idle_notifier_v1` version 2 has two requests: one that treats an idle
+  inhibitor (a video playing) as activity, and one that ignores inhibitors.
+- River asks for no manage sequence after an idle event, and orrery publishes
+  only at the end of one. The handler must ask for it.
+- No spec lists the feed's fields (IMP-245 checked), so no revision.
 
-## Sketch (proposed, not agreed)
+## Sketch, 2026-12-26 (proposed, not agreed)
 
-- Orrery binds the notifier with one timeout, a variable.
-- An `idle` fact in the snapshot, with its `since`, and an event on a change:
-  the same treatment as `locked`.
+```
+  river: idled / resumed
+        │  post to the mailbox, with the instant; ask for a manage sequence
+        ▼
+  wm: idle slot ─▶ snapshot ─▶ next-linger (IMP-245) ─▶ `idle` event
+```
 
-## Open
+- **Bind.** `ext_idle_notifier_v1`, optional as `wp_viewporter` is
+  (`src/session/session.lisp`), released in `tear-down`. Without it `idle` is
+  null and no event is sent.
+- **Ask.** One notification for the primary seat, once its `wl_seat` is bound
+  (`src/wm/seat.lisp`). The timeout is a variable, `*idle-timeout*`, 120000 ms,
+  read when the notification is made.
+- **Feed.** An event `idle` with `idle` (true or false), `since` and `lasted`;
+  the snapshot has `idle` with the first two. `since` of an idle spell is the
+  last input: the notice less the timeout. So the timeout only delays the news,
+  and the figures stay true. `lasted` on the return is how long the user was away.
+- **Reuse.** `next-linger` with a margin of 0 keeps `since` and `lasted`. No
+  second mechanism for times.
+- **Actor.** The return is the user's (`note-actor`); going idle is the system's.
+- **Tests.** Pure: the stamp with its back-dated instant, both events, the
+  snapshot, the encoding. One river test, with a short timeout and the virtual
+  pointer: idle is published and input ends it. It also shows the bind works.
+- `docs/control-socket.md` gains the event and the snapshot field.
 
-- Whether idleness ends a linger, as a lock does, or is reported beside it.
-- The instant of the last input is the notice less the timeout; whether
-  `since` is that instant.
-- An inhibitor (a video playing) counts as not idle. Newer versions of the
-  protocol can ignore inhibitors; which of the two is wanted.
-- `docs/control-socket.md` gains the fields. Whether a spec governs them.
+## For the user to decide
+
+1. Whether going idle ends a focus linger, as a lock does. Recommended: no.
+   A `focus` event would then report a move of the keyboard that did not
+   happen, and five minutes of reading would split one visit. A subscriber
+   subtracts the idle spells it was told of.
+2. Whether a playing video counts as present. Recommended: yes, by the request
+   that honours inhibitors. The cost: an inhibitor left on hides a real absence.
 
 Neighbours: IDE-020 has river's one-shot notice of the next key press, a
 finer signal of engagement; IDE-018 wants waking on any input.
