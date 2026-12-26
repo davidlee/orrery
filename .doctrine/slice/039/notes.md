@@ -196,6 +196,36 @@ phase; the seat adds what its preflight finds.
 - **Trap.** Helpers that bind `with-master-left` override a test's own master-stack table;
   their docstrings say so. None does that today.
 
+### PHASE-03 (completed 2026-12-26)
+
+- **Gates:** gate 33986 and 488 checks, lint 0 warnings, also with an empty
+  `XDG_CACHE_HOME`; integration 234 tests, 2020 checks, 20.7 s of 25 s; check-config clean;
+  `rule-defaults-master-stack`, `-run-h` and `-accordion` pass, each alone, both suites.
+- **Workers:** two Sonnet (the column rule; the fallbacks, reserve and derived rules), then a
+  cold Opus review with 21 source mutations: no blocker or major, 2 minor (wording in the
+  documents), 5 nits. The sub-orchestrator repaired all but the one logged below.
+- **VA-1:** no `getf` of a tabled key in `src/` has a fallback. `run-column-rule`'s `share-v` is
+  EX-3's answer for nil. `*column-rule*` is gone from `src/`, `t/`, `docs/` and `scripts/`.
+- **A nil that no source gives:** `:ratio`, `:width` and `:margin` signal inside a cell or a
+  command, `:duration` and `:easing` warn and stop the motion, `:left-max` reads as 0,
+  `:column-rule` as `share-v`. The review found none that escapes to a manage or render sequence.
+- **New names,** test support only: `with-column-rule ((rule) body)` and `*master-params*` in
+  `t/fixtures/rules.lisp`; `strip-over-pin-wm` takes an optional root; `with-derived-rule` in
+  `t/rule-defaults.lisp`.
+- **Deleted tests,** each asserting only a shipped default or a fallback that is gone:
+  `master-stack-two-children-split-the-width-at-the-default-ratio`,
+  `a-column-without-a-width-or-a-root-width-is-half-the-rect`,
+  `tab-reserve-takes-the-bar-height-of-the-style-when-the-param-is-unset`,
+  `an-accordion-folds-for-220-milliseconds-along-expo-in-out-by-default`.
+- **For PHASE-04.** The `rules` row stays beside a new `default-rule` row. `docs/layout.md` line
+  23 still says that a new context starts with the first of `*rules*`.
+- **For PHASE-05.** `docs/layout.md` states the shipped defaults in one table only, "Params and
+  their defaults". `docs/architecture.md` was not touched in this phase.
+- **Traps.** A mutated source restored with its old timestamp leaves the mutated fasl in use:
+  restore with a fresh one. A command over 180 s may be put in the background: a second batch of
+  mutations then overlaps the first. When a perturbation row's key check stops the run, the
+  console prints an empty `failed tests:`; the reason is in the log file.
+
 ## Autonomy log
 
 - PHASE-01: split into three code commits and one of review repairs, each green. Why:
@@ -217,10 +247,31 @@ phase; the seat adds what its preflight finds.
   twice, the later silently replacing the earlier, as the build log's "redefining" lines
   show: `rect-form` (`t/fixtures/oracle.lisp`, `t/tree-literal.lisp`), `focused-after`,
   `link-to`. Tier: deferred.
+- PHASE-02: tests beyond those the three rows name also state their params or went: three that
+  only a second unusual table showed (`t/tree.lisp`, `t/span-commands.lisp`), and two pins of
+  the literal fallbacks (`t/rules.lisp`). Why: the phase's objective is no test on a shipped
+  default. Tier: decided.
+- PHASE-02: the key check also refuses a key the shipped entry lacks. Why: a misspelt key
+  would perturb nothing. Tier: decided.
+- PHASE-02: a rule that gains an entry in the table without a row is not noticed; design
+  section 5's "a default added later without a perturbation fails there" holds only for a new
+  key of a rule that has a row. Why: EX-2 asks no more. Tier: deferred to audit.
+- PHASE-03: `placements-of` in `t/rules.lisp` puts `*master-params*` under a direct
+  `master-stack` call's params, instead of each call stating them. Why: EX-6 with STD-003; its
+  docstring says so. Tier: decided.
+- PHASE-03: no test notices a fallback put back at a `:left-max` read, since `left-count` reads
+  nil as 0; only VA-1's grep guards it. Why: a test would pin an accident of `left-count`. A rule
+  derived from `master-stack` with no `:left-max` therefore does not fail, against the letter of
+  EX-5; one with no `:ratio` does. Tier: decided; for audit.
+- PHASE-03: `docs/layout.md` tells a rule that uses `orrery.model:tab-reserve` to supply
+  `:bar-height`. Why: the reserve no longer reads the style. Neither name is exported by
+  `orrery`. Tier: decided.
+- PHASE-03, for the backlog (not minted): `scripts/perturb-defaults.lisp` prints an empty
+  `failed tests:` when a row's own check stops the run; it should print the error. Tier: deferred.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-26 · PHASE-01 completed · in jj workspace sl-039
+fresh-as-of: 2026-12-26 · PHASE-03 completed · in jj workspace sl-039
 
 ### Produced
 
@@ -240,12 +291,3 @@ fresh-as-of: 2026-12-26 · PHASE-01 completed · in jj workspace sl-039
 - RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4. The raiser has verified
   all five findings of RV-313, at design level.
 - At reconcile: the specs and decisions listed in the design's last section.
-- PHASE-02: tests beyond those the three rows name also state their params or went: three that
-  only a second unusual table showed (`t/tree.lisp`, `t/span-commands.lisp`), and two pins of
-  the literal fallbacks (`t/rules.lisp`). Why: the phase's objective is no test on a shipped
-  default. Tier: decided.
-- PHASE-02: the key check also refuses a key the shipped entry lacks. Why: a misspelt key
-  would perturb nothing. Tier: decided.
-- PHASE-02: a rule that gains an entry in the table without a row is not noticed; design
-  section 5's "a default added later without a perturbation fails there" holds only for a new
-  key of a rule that has a row. Why: EX-2 asks no more. Tier: deferred to audit.
