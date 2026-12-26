@@ -180,6 +180,10 @@ and string, and signals an error that names the slot and the value. `style-with`
 new style with some slots changed, checked the same way. There is no writer and no
 copier, so a style that exists is valid, and one shared by a plan cannot change under it.
 
+One table, `define-style`, gives each slot its default, check and meaning. The structure,
+`make-style`, `style-with` and the list of slots all come from it, and a test holds the
+user docs' table of settings to that list.
+
 Not every slot is about chrome. It is still one value, because a border's width decides
 both where a window goes and what is drawn, and the two must agree.
 
@@ -394,8 +398,6 @@ versions would break them more often than orrery would.
 - **Two known drawing faults**: a tiled bar can lose an edge to a float's bar that lines
   up with it (ISS-052), and a title can be drawn on a tile with no height (ISS-053).
 - **A character the font lacks is drawn as a box** (IMP-212).
-- **Entry points that only tests use, stale docstrings and undocumented style slots**
-  (CHR-061).
 
 Shapes past rects are possible since `:shape`, but every cut and every overlap check
 reasons in rects. A bar with a chipped corner (IDE-025) has to settle that first.

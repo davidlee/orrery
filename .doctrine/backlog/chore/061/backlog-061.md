@@ -24,3 +24,19 @@ changes what is drawn.
    design change, so agree a sketch first.
 
 When done, remove the entry from SPEC-010 § Concerns.
+
+## Outcome (2026-12-26)
+
+All four parts are done, as sketched and agreed.
+
+1. `desired-chrome` moved to `t/fixtures/chrome.lisp` and takes `:split`.
+   `wm-desired-chrome` is gone; the fixtures `tier-chromes-of` and `desired-chrome-of`
+   call `tier-chrome` with `shown-focus`, as `render` does. (`tier-chromes-of` used
+   `keyboard-focus`.)
+2. The docstrings of `chrome-item`, `make-style` and `tier-chrome` say what the code does.
+3. `docs/configuration.md` describes all 35 slots. The test
+   `the-user-docs-describe-every-style-slot-once` compares its table with `+style-slots+`.
+4. `define-style` in `src/model/style.lisp` is the one table: slot, default, check,
+   meaning. Every check now takes the slot and the value.
+
+Checked: unit tests, integration, `just perturb`, and lint from an empty cache.
