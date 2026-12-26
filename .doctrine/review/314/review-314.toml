@@ -8,9 +8,36 @@ title = "plan review of SL-039: sequencing"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "sequencing"
 responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "fc9e66cc SL-039 plan, phase gates and commitment ledger against design and source. Checked writer cutover, temporary fallbacks, column variable precedence, reserve and motion timing, old step forms and reader oracles. No sequencing blocker. Static review only."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-039"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "VT-2 can pass without observing the motion defaults"
+detail = "PHASE-01/VT-2 (plan.toml:43) compares placements or edit results. src/model/animation.lisp:107–110,173–190 chooses duration and easing after placement. A reader using a valid constant instead of the composed duration or easing can leave both trees and placements identical, and PHASE-03/VT-5 checks invalid settings only. Require a due slide and fold with the expected unusual duration and easing on the resulting motion in both arms. Keep this in the existing table."
+disposition = "fix-now"
+response = "Accepted. PHASE-01/VT-2 now requires a due slide and a due fold to start motions with the table's own duration and easing, in both trees, as rows of the same table."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-01/VT-2 now requires a due slide and a due fold to start motions with the table's own duration and easing, in both trees, as rows of the same table."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

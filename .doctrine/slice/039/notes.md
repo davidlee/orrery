@@ -96,8 +96,8 @@ fresh-as-of: 2026-12-26 · plan drafted, five phases, awaiting the user's review
 - Design, locked at run revision 48: `design.md`
 - DEC-501 to DEC-507
 - RV-313, the review pass
-- `plan.toml`, `plan.md`, `commitment-ledger.toml`; RV-315, the plan's commitments
-  review, answered
+- `plan.toml`, `plan.md`, `commitment-ledger.toml`; RV-314 and RV-315, the
+  plan's reviews
 
 ### Learned
 
@@ -106,9 +106,8 @@ fresh-as-of: 2026-12-26 · plan drafted, five phases, awaiting the user's review
 
 ### Open
 
-- RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4; the raiser has not
-  verified the transcription.
-- RV-314, the plan's sequencing review, has no findings yet: orrery.113 was asked
-  and wants the user's direct word first.
-- RV-313 F-2 to F-5 are answered; the reviewer has not verified the repairs.
+- RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4. The raiser has verified
+  all five findings of RV-313, at design level.
+- RV-314 and RV-315, the plan reviews, are answered; neither raiser has verified
+  the answers.
 - At reconcile: the specs and decisions listed in the design's last section.

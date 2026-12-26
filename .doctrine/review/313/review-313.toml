@@ -22,7 +22,7 @@ ref   = "SL-039"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "An old-form step answer stores a junk param silently"
 detail = "Section 3, src/model/direction.lisp:354. (:replace children nil) or (:replace children (:left-max 2)) leaves an odd number of changes; a loop over pairs stores a param named nil, or named by a list. Raised as medium."
@@ -56,9 +56,14 @@ disposition = "fix-now"
 route = "probe"
 response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was. Carried by SL-039 PHASE-01: exit criterion EX-5, test criterion VT-4."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design sec-3 rejects unpaired changes and PHASE-01 EX-5 VT-4 probes both legacy forms through edit-tree with tree identity. Design evidence only."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "rule-defaults hands out the table's own list"
 detail = "Section 2. Config that modifies the answer in place changes a shipped literal, or two rules at once after a copy."
@@ -75,9 +80,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Documented as read-only; the setters store a fresh list, so two rules never share one."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Design sec-2 specifies read-only access and fresh setter lists."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Direct tab-reserve tests rely on the style fallback that goes"
 detail = "Section 2, builtin-rules.lisp:429, t/rules.lisp:518 and 558."
@@ -94,9 +104,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Direct calls pass a height; the order is tested where the params are composed."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Section 2 composes height before reserve and phase 03 EX-6 supplies direct heights."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Input handled before arrange is not argued"
 detail = "Section 4, src/wm/drag.lisp:122 and 522, resize.lisp:163. That every sequence ends in a replan does not show that input before it is consistent."
@@ -113,9 +128,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Section 4 goes through a press, a running resize and a release; the results are valid trees, so the table stays off the plan."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Section 4 covers pre-arrange press, resize and release with the visible transient documented."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The test table omits edits that store nothing and the column rule's nil, absent and vanished cases"
 detail = "Section 5, direction.lisp:127, restart-state.lisp:1069. DEC-194 is also missing from section 6."
@@ -131,6 +151,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. Both are in section 5, and DEC-194 is in section 6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Section 5 covers no-op writers and absent, nil and vanished column rules. Section 6 includes DEC-194."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
