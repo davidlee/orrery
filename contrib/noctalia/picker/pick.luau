@@ -10,7 +10,8 @@
 -- pick in a panel. Nothing goes back to the caller. An optional DELETE (argv)
 -- runs the same way on Delete, and the panel stays open over SOURCE fetched again.
 -- With "preview":true, opened as orrery/picker:pick-preview (the wide panel), a
--- kind that can shows the selected item's image beside the list.
+-- kind that can shows the selected item's image beside the list; the rows kind
+-- takes a command there, which makes the selected row's image or text.
 --
 -- The send kind (IMP-208) lists the contexts, then the pads, and runs its own
 -- commands (lib/destinations.luau), not ACTION: Enter sends the selection (the
@@ -26,7 +27,9 @@
 -- (lib/rows.luau), ranked and drawn as the other kinds are. Every decision of
 -- what a key does, which command runs and when a reply counts is lib/flow.luau's;
 -- this file turns host callbacks into its events, runs the effects it returns,
--- ranks, moves the selection and draws what its view says.
+-- ranks, moves the selection and draws what its view says. The preview is not
+-- part of that flow: requestPreview, shared by every kind, runs its commands and
+-- drops the replies of a row or an open since left.
 
 local Tree = require("./lib/tree.luau")
 local Rows = require("./lib/rows.luau")

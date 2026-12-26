@@ -357,6 +357,12 @@ end)
 
 -- Delete ---------------------------------------------------------------------
 
+check.test("a Delete keeps its row for the preview until the list is back", function()
+  local s, fx = Flow.step(listed(request({ delete = { "del" } })), key("delete", A))
+  check.eq(s.row, A, "the row being deleted")
+  check.eq(Flow.step(s, doneOf(fx[1], true)).row, nil, "none once done")
+end)
+
 check.test("Delete runs delete ++ id with a ticket, and its done reloads rows", function()
   local s = listed(request({ delete = { "del", "--yes" } }))
   s = Flow.step(s, query("al"))

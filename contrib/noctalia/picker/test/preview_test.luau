@@ -15,8 +15,12 @@ check.test("rows accepts a preview argv with literal arguments", function()
   }
   local merged = Request.merge(decoded, { rows = {} })
   check.eq(merged.preview, decoded.preview)
-  decoded.preview = {"preview", 1}
-  check.eq(Request.merge(decoded, { rows = {} }), nil)
+  for _, bad in { {"preview", 1}, true } do
+    decoded.preview = bad
+    check.eq(Request.merge(decoded, { rows = {} }), nil)
+  end
+  decoded.preview = false
+  check.eq(Request.merge(decoded, { rows = {} }).preview, false)
 end)
 
 check.test("a capture can carry a text fallback", function()

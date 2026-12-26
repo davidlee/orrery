@@ -104,6 +104,7 @@ end
 
 local function startDelete(s, item)
   s.mode = "deleting"
+  s.row = item
   s.expect.rows = nil -- a rows reply from before the Delete would show the old list
   return { { type = "run", slot = "delete", ticket = ticketFor(s, "delete"), argv = argvOf(s.request.delete, item.id) } }
 end
