@@ -5,10 +5,10 @@ id = 39
 slug = "author-the-chrome-tech-spec-under-spec-001-pads-coverage-map-gap-3"
 title = "Author the chrome tech spec under SPEC-001 (pads coverage map gap 3)"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-15"
-updated = "2026-12-21"
+updated = "2026-12-26"
 tags = ["area:chrome", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
