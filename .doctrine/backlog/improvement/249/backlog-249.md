@@ -32,4 +32,5 @@ held through a refresh and a reopen; a row with only a capture kept it; typing
 still reached the query. At most one capture file was kept, and none after
 closing. Not tried: a real zmx session, or a full-screen program's text.
 
-Open until promoted and tried by the user, whose view settles QUE-017.
+Promoted at 4d20e2e7. The user tried it live on 2026-12-26: it works, and the
+screenshot stays the default (QUE-017).
