@@ -117,8 +117,10 @@
     (is (equal '(:ratio 1/3 :left-max 2) (stored-rule-params tree))
         "the original changed")
     ;; the container then follows the default, as one that never stored it
-    (is (equalp (windows-literal (evaluated-plan '(master-stack (:left-max 2) m a b)))
-                (windows-literal (evaluated-plan cleared))))))
+    (with-rule-defaults '((master-stack :ratio 1/4))
+      (flet ((windows (tree) (windows-literal (evaluated-plan tree))))
+        (is (equalp (windows '(master-stack (:ratio 1/4 :left-max 2) m a b))
+                    (windows cleared)))))))
 
 (test tree-clear-param-answers-the-tree-when-nothing-is-stored
   (let ((tree (tree-of '(outer (:side :left) a (inner () b c)))))
@@ -135,7 +137,11 @@
              (cleared (tree-clear-param stored :root :bar-height)))
         (is (not (equalp (rects plain) (rects stored)))
             "fixture: the stored height shows")
-        (is (equalp (rects plain) (rects cleared)))))))
+        (with-rule-defaults '((share-v :bar-height 40))
+          (is (equalp (rects (tree-set-param plain :root :bar-height 20))
+                      (rects cleared))
+              "the style's height, not the default")
+          (is (equalp (rects plain) (rects cleared))))))))
 
 ;;; structs
 

@@ -465,6 +465,19 @@ and reads them back."
     (is (note-mentions-p "master-stack" notes) "notes: ~S" notes)
     (is (note-mentions-p "hook" notes) "notes: ~S" notes)))
 
+(test a-param-stored-at-its-default-survives-a-restart
+  (with-rule-defaults '((share-h :size 1/3 :gap 5))
+    (let* ((tree (container-with-param (tree-of '(share-h () a b)) :size 1/3))
+           (snapshot (snapshot-of :contexts (list (list :tree tree))))
+           (saved (round-trip snapshot))
+           (context (first (saved-state-contexts saved))))
+      (is (equal '(:share-h (:size 1/3)) (fourth (saved-context-tree context)))
+          "the saved params")
+      (setf (rule-defaults 'share-h) '(:size 1/2 :gap 9))
+      (let ((restored (rebuild-context context (snapshot-window-alist snapshot))))
+        (is (eql 1/3 (getf (rule-params restored) :size)))
+        (is (eql 9 (getf (rule-params restored) :gap)))))))
+
 (test a-file-of-the-previous-format-is-not-the-current-one
   (with-input-from-string (stream (restart-file-text (body-literal) (header-for :format 5)))
     (is (not (eql +restart-state-format+ (read-restart-header stream))))))

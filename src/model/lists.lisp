@@ -75,6 +75,15 @@ blank."
     (values kept
             (not (and kept (funcall blank-p (first (last kept))))))))
 
+(defun exact-value (value)
+  "VALUE, a float made a rational: layout is exact."
+  (if (floatp value) (rational value) value))
+
+(defun exact-params (params)
+  "A new plist of PARAMS' keys and values, each float value a rational."
+  (loop for (key value) on params by #'cddr
+        nconc (list key (exact-value value))))
+
 (defun params-with (params key value)
   "The plist PARAMS with KEY set to VALUE, replacing any earlier KEY. PARAMS
 itself when KEY already holds a value EQL to VALUE."

@@ -108,6 +108,7 @@ caller-owned memory, shared memory, and statx."))
    #:edit-container
    #:tree-cycle-column-width #:tree-cycle-share
    #:rule-params-key #:rule-params #:stored-rule-params
+   #:*rule-defaults* #:rule-defaults #:rule-default
    #:container-with-param
    #:tree-equal-p
    ;; seat selection
@@ -761,6 +762,7 @@ mailbox and gate locks."))
    #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:accordion
    #:placement
    #:rule-params #:rule-params-key #:container-with-param
+   #:rule-defaults #:rule-default
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-with #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
@@ -829,11 +831,26 @@ edit-tree.
 
 A container's params are a plist of entries, one per rule that has used the
 container, each keyed by the rule's name as a keyword (master-stack gives
-:master-stack) and holding that rule's own params plist. A rule reads its entry
-with rule-params and a handler writes it with container-with-param, so no
-rule reads a key another rule wrote; container-params returns every entry.
-The :params argument of container is that stored value, so the flat form
+:master-stack) and holding that rule's own params plist, its stored entry: no
+rule reads a key another rule wrote. container-params returns every entry. The
+:params argument of container is that stored value, so the flat form
 (:ratio 1/3) is a type error.
+
+A param's value comes from the first of three that has the key, a nil included:
+the container's stored entry, what the rule derives from the style, and the
+rule's defaults. rule-params reads the stored entry over the defaults; only the
+params a rule is called with hold what comes from the style too.
+\(rule-defaults 'run-h) answers the defaults of a rule: read what it answers,
+never modify it. (setf (rule-default 'run-h :width) 1/3) sets one, and
+\(setf rule-defaults) replaces all of a rule's with a plist; each keeps a float
+as a rational.
+
+container-with-param stores one param of a container's rule, the default's own
+value too, which then stays when the default changes. tree-set-param does so in
+a tree, and tree-clear-param removes a stored param, so that the style or the
+default applies again. A step handler that reorders its container's children
+answers (:replace CHILDREN), or (:replace CHILDREN KEY VALUE ...) to store
+params as well; anything but pairs after CHILDREN is an error.
 
 Pick up code changes by reloading orrery, never a protocol system: reloading
 the protocol would regenerate bindings the running WM holds proxies for.
@@ -844,7 +861,7 @@ A scrolling strip: (set-rule 'run-h :root) makes each child of the cell's root a
 column of the full height, laid left to right from the root's left edge and
 running on past it. A column is as wide as the width set on it, a fraction of the
 viewport, or else the root's :width, and is shown at most 2 viewports wide. :width
-\(1/2 when unset) and :margin (32 when unset, the pixels the camera keeps inside
+\(1/2 by default) and :margin (32 by default, the pixels the camera keeps inside
 the viewport's edge) are params of the root:
 
   (set-rule 'run-h :root)
@@ -864,8 +881,8 @@ root sets its own:
              (lambda (tree) (tree-set-param tree :root :centre :always)))
 
 When the strip scrolls to follow the focus, it slides. Two more params of the root,
-set the same way, say how: :duration, in milliseconds (180 when unset, 0 for no
-slide), and :easing, :cubic-out (when unset) or :linear.
+set the same way, say how: :duration, in milliseconds (180 by default, 0 for no
+slide), and :easing, :cubic-out (the default) or :linear.
 
 The resize commands, such as grow-right, change a column's width.
 cycle-column-width steps the focused column through *column-width-presets*, or

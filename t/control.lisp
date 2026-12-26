@@ -1349,6 +1349,15 @@ last; a window held open, or in no context, has an empty array."
     (is (null (item-field window-c "focused")))
     (is (eql 1.0d0 (item-field window-c "weight")))))
 
+(test the-tree-query-reports-stored-params-only
+  (with-rule-defaults '((share-h :size 3) (tabbed :size 4))
+    (let ((items (rest (served-items
+                        (named-tree-wm '(share-h () (tabbed (:active 1) a b)) 'a)
+                        "tree"))))
+      (is (eq 'null (item-field (first items) "params")))
+      (let ((params (item-field (second items) "params")))
+        (is (equal '("active") (alexandria:hash-table-keys params)))))))
+
 (test a-minimised-containers-window-is-not-itself-minimised
   ;; rejects: minimised derived from the enclosing containers rather than the
   ;; item's own child record

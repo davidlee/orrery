@@ -538,9 +538,17 @@ symbol's name interned as a keyword (DEC-207)."
 stores none."
   (getf (container-params container) (current-rule-params-key container)))
 
+(defun params-in-effect (container style-params)
+  "CONTAINER's stored entry over STYLE-PARAMS, those over its rule's defaults:
+the first of the three that has a key gives it, a nil value included."
+  (params-over (stored-rule-params container)
+               (params-over style-params
+                            (rule-defaults (container-rule container)))))
+
 (defun rule-params (container)
-  "The params of CONTAINER's current rule: its stored entry."
-  (stored-rule-params container))
+  "The params of CONTAINER's current rule, its defaults included. What the rule
+derives from the style is not here: only the evaluator has the style."
+  (params-in-effect container '()))
 
 (defun container-with-entry (container entry)
   "CONTAINER with ENTRY as its current rule's params entry, the other entries
@@ -556,7 +564,7 @@ kept; CONTAINER itself when ENTRY equals the entry it has."
   "CONTAINER with VALUE stored as param KEY of its current rule, a float as a
 rational, and nothing else changed. CONTAINER itself when it stores that
 already."
-  (let ((value (if (floatp value) (rational value) value))
+  (let ((value (exact-value value))
         (entry (stored-rule-params container)))
     ;; asked of the value, as PARAMS-WITH would move an EQUAL copy's key forward
     (if (and (get-properties entry (list key))

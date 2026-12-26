@@ -24,6 +24,14 @@ expectation is written down from the shipped floor."
   `(let ((*minimum-share* 1/10))
      ,@body))
 
+;;; A test supplies the rule defaults it reads (STD-001).
+
+(defmacro with-rule-defaults (table &body body)
+  "Run BODY with TABLE, a form answering an alist of rule symbol to params
+plist, as the whole table of rule defaults."
+  `(let ((*rule-defaults* ,table))
+     ,@body))
+
 (defun columns (left master right &key params)
   "The master-stack tree literal that shows the forms LEFT in the column left
 of MASTER and the forms RIGHT in the column right of it. PARAMS, a flat plist
@@ -58,13 +66,13 @@ COLUMN-ITEMS answers them; they are the ones it shows while nothing is minimised
   (second (shown-columns container)))
 
 (defun shown-layout (container)
-  "The columns the master-stack CONTAINER shows, as item literals, and its
-:left-max param: (LEFT MASTER RIGHT LEFT-MAX)."
+  "The columns the master-stack CONTAINER shows, as item literals, and the
+:left-max it stores: (LEFT MASTER RIGHT LEFT-MAX)."
   (destructuring-bind (left master right) (shown-columns container)
     (list (mapcar #'item-form left)
           (and master (item-form master))
           (mapcar #'item-form right)
-          (getf (rule-params container) :left-max))))
+          (getf (stored-rule-params container) :left-max))))
 
 ;;; Rules written as data in the tests, and a reserve, that ask for bars
 ;;; (SL-024). A bar request rides a placement, so a rule may ask for one for any

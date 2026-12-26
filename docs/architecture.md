@@ -117,6 +117,7 @@ new tree.
 | `model/geometry.lisp` | `rect` in exact rationals, weighted splits |
 | `model/side.lisp` | the side vocabulary: which way a side points along an axis |
 | `model/rule.lisp` | `placement` and `rule-traits`: what a rule declares about itself |
+| `model/rule-defaults.lisp` | what each rule's params are where a container stores none |
 | `model/tree.lisp` | `container`, `child`, tree queries and edits |
 | `model/builtin-rules.lisp` | the built-in rules and their traits |
 | `model/plan.lisp` | evaluates a tree into a plan |
