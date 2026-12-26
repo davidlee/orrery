@@ -7,3 +7,11 @@ The user agreed on 2026-12-24 to a small prototype using the existing tree picke
 `zp`'s installed script uses `ZMX_SESSION_PREFIX= zmx history NAME | tail -n 200`. The local zmx source also documents `history --screen` and `--scrollback N`; use bounded recent history where supported, with a compatibility fallback. The existing `orrery --json windows` query provides attributes, foreign-toplevel identifier and size. The config-side command uses the `zmx` attribute to identify a candidate, and returns recent text for detached sessions or capture failure. The existing helper `contrib/noctalia/picker/preview` uses grim and ImageMagick to capture and crop a terminal window. No zmx knowledge enters the shipped plugin.
 
 Visual unknowns: mono text width, scroll position, padding and whether refreshing screenshots flickers. Resolve by looking at both forms before promotion.
+
+## As shipped (2026-12-26, RV-312 F-5)
+
+The sketch above holds, except:
+
+- The config finds a session's window through its own query, `zmx-preview-target`, by the `zmx/session` attribute that zmux writes: the most recently focused window that can be captured. It no longer reads a `zmx` attribute from `orrery --json windows`.
+- Command previews share a fixed viewport of 800 logical pixels, so the panel keeps its height across images, text and refreshes.
+- Capture wins over text unless the user presses Ctrl+T, which prefers text (IMP-249). The screenshot stays the default (QUE-017).

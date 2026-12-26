@@ -22,6 +22,10 @@ Command previews use an 800 logical pixel viewport. Short and long lists,
 images, and scrollback share its height. The tree and window picker keep
 their existing sizing.
 
+The trial's scripts, `zmx-preview` and `open-zmx-preview`, were removed from
+this folder at reconcile (RV-312 F-6). The live one is
+`~/.config/orrery/bin/zmx-preview`.
+
 ## Evidence
 
 - Real installed zmx 1.0.2, isolated ZMX_DIR: created a scratch session, ran

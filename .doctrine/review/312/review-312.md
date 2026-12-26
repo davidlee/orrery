@@ -61,3 +61,26 @@ owns that, chosen by the user in SL-050's reconcile.
 ### Governance/spec (REV)
 
 - None. IMP-234 carries the missing spec.
+
+## Reconciliation Outcome
+
+The user agreed to the edits on 2026-12-26.
+
+### Direct edits applied
+
+- slice-055.md: promotion and live config reload dropped from the non-goals; an
+  Outcome section added (F-5).
+- design.md: "As shipped" added (F-5).
+- `zmx-preview` and `open-zmx-preview` removed from the slice folder; notes.md
+  names the live copy (F-6).
+- DEC-473: dated amendment (F-5).
+
+### REVs completed
+
+- None needed.
+
+### Fixed, followed up or tolerated
+
+- F-1, F-2, F-3: fixed at `27e33d4a`.
+- F-4: IMP-253.
+- F-7, F-8: tolerated, with the rationale in each disposition.
