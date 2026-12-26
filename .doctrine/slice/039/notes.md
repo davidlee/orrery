@@ -137,9 +137,59 @@ phase; the seat adds what its preflight finds.
   `boundaries.toml` in the default checkout unless the workspace has its own under
   `.doctrine/state/slice/039/`. Mint new doctrine ids only in the default checkout.
 
+### PHASE-01 (completed 2026-12-26)
+
+- **Gates:** gate 34000 and 488 checks, lint 0 warnings, also with an empty
+  `XDG_CACHE_HOME`; integration 234 tests, 2020 checks, 20.3 s of 25 s. Perturb not
+  run: PHASE-02's rows.
+- **Workers:** three Sonnet (writers; table and documents; decision table), then a
+  cold Opus review: no blocker or major, 4 minor, 3 nits. VA-1 read by the
+  sub-orchestrator.
+- **New names.** `orrery`: `rule-defaults` (settable), `(setf rule-default)`,
+  `tree-clear-param`, `container-with-param`. Model only: `*rule-defaults*`,
+  `stored-rule-params`. Internal: `params-in-effect`, `container-with-entry`,
+  `container-without-param`, `exact-value`, `exact-params`.
+- **Test support.** `with-rule-defaults TABLE` (`t/fixtures/rules.lisp`) binds the
+  whole table. `t/rule-defaults.lisp`: `decision` rows in `*default-decisions*`, `$`
+  standing for the params under test; `*hardcoded-values*` is what a row must be told
+  apart from. `item-form` takes the params reader to print with.
+- **For PHASE-02.** Tests that mean the stored entry already say `stored-rule-params`;
+  those left on `rule-params` read values in effect. Bind defaults by
+  `with-rule-defaults`. The table lacks `run-h`'s `:column-rule` until PHASE-03, so the
+  perturbation row for it cannot name that key yet.
+- **For PHASE-03.** `docs/layout.md` says a style setting beats a default; that is not
+  yet so for a tab bar's reserve, until EX-4. No row guards `beside-rule` or the two
+  `invalid-motion-params` reads. One test expects a type error from a stored nil
+  `:bar-height`, the only sign through a plan that the nil won.
+- **Traps.** The test package uses the source packages, so a test helper can replace a
+  source function too (`edited-tree` did): search `src/` as well as `t/`. A table row
+  holding `#'fn` does not see `fn` redefined in a running image, so mutate the source.
+
+## Autonomy log
+
+- PHASE-01: split into three code commits and one of review repairs, each green. Why:
+  the writers' conversion stands alone as a refactoring. Tier: decided.
+- PHASE-01: `docs/control-socket.md`, which EX-7 does not list, now says the query's
+  `params` are the stored ones. Why: this change made its wording ambiguous. Tier: decided.
+- PHASE-01: `*default-decisions*` has rows beyond design section 5's table: the camera
+  that centres (`:width`), an edge facing the master and a refit past a column of bars
+  (`:left-max`). Why: readers no listed decision reaches. Tier: decided; design drift for
+  audit.
+- PHASE-01: the mirror always stores `:left-max`, even when that equals the default (a
+  default of 1 with one window a side). Why: EX-4 asks only `with-left-count` and
+  `move-divider` to compare, and it cannot happen as shipped; design section 5's "an edit
+  that changes no param stores nothing" reads wider. Tier: deferred to audit.
+- PHASE-01: `fold-frames`' set-up moved from `t/animation.lisp` to `t/fixtures/plans.lisp`,
+  an edit outside EX-8's three kinds. Why: STD-003, two users; no expectation changed.
+  Tier: decided.
+- PHASE-01, defect for the backlog (predates the slice; not minted): test helpers defined
+  twice, the later silently replacing the earlier, as the build log's "redefining" lines
+  show: `rect-form` (`t/fixtures/oracle.lisp`, `t/tree-literal.lisp`), `focused-after`,
+  `link-to`. Tier: deferred.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-26 · plan accepted, slice ready, no phase started · on main
+fresh-as-of: 2026-12-26 · PHASE-01 completed · in jj workspace sl-039
 
 ### Produced
 
