@@ -856,8 +856,10 @@ answers (:replace CHILDREN), or (:replace CHILDREN KEY VALUE ...) to store
 params as well; anything but pairs after CHILDREN is an error.
 
 A new context's root takes *default-rule*, and *rules* is only what cycle-rule
-steps through. A container restored after its rule has gone takes the default
-too; below a root, a root-only default gives way to the share along its axis.
+steps through. The first context and the pinned one are made before the init file
+loads: unless a saved state replaces them, their roots take the default it sets,
+or keep what it gave them. A container restored after its rule has gone takes the default too; below a
+root, a root-only default gives way to the share along its axis.
 
 Pick up code changes by reloading orrery, never a protocol system: reloading
 the protocol would regenerate bindings the running WM holds proxies for.

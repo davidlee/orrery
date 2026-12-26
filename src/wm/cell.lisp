@@ -9,15 +9,17 @@
 ;;; stores: each container of a cell's tree carries an id from that minter.
 ;;;
 ;;; Writers are few by design. EDIT-TREE and STORE-EDITED-TREES are the only
-;;; writers of the tree, and both store only stamped trees. EDIT-FLOATING is the
-;;; only writer of the floating list, so it is where a window that stops floating
-;;; remembers its box; its users are FLOAT-ITEM, UNFLOAT-ITEM, ADD-FLOATING,
-;;; CELL-REMOVE-WINDOWS, CELL-REMOVE-FLOATS, FLOATING-BOX's setf, and EDIT-HOLDING-TREE
-;;; and EDIT-MARKS on a float. REPLAN and EXPECT-DEPARTURE are the only writers of the plan, and REPLAN
-;;; the only writer of the camera stored beside it. SET-HINT, TAKE-HINT, CLEAR-HINT and
-;;; EXPECT-DEPARTURE are the only writers of the insertion hint. Everything
-;;; else reads CELL-TREE, the floating list through CELL-FLOATING, CELL-PLAN
-;;; and CELL-CAMERA; PENDING-SPLIT alone reads CELL-HINT, but for the tests.
+;;; writers of the tree, and both store only stamped trees; storing any tree, the
+;;; one held included, ends the root's following of the default rule
+;;; (FOLLOW-DEFAULT-RULE). EDIT-FLOATING is the only writer of the floating list,
+;;; so it is where a window that stops floating remembers its box; its users are
+;;; FLOAT-ITEM, UNFLOAT-ITEM, ADD-FLOATING, CELL-REMOVE-WINDOWS,
+;;; CELL-REMOVE-FLOATS, FLOATING-BOX's setf, and EDIT-HOLDING-TREE and
+;;; EDIT-MARKS on a float. REPLAN and EXPECT-DEPARTURE are the only writers of the
+;;; plan, and REPLAN the only writer of the camera stored beside it. SET-HINT,
+;;; TAKE-HINT, CLEAR-HINT and EXPECT-DEPARTURE are the only writers of the insertion
+;;; hint. Everything else reads CELL-TREE, the floating list through CELL-FLOATING,
+;;; CELL-PLAN and CELL-CAMERA; PENDING-SPLIT alone reads CELL-HINT, but for the tests.
 
 ;; REMEMBER-BOX is defined in wm.lisp, after this file; declaring it here keeps
 ;; the call below free of undefined-function warnings.
@@ -29,7 +31,9 @@ supplies a layout.")
 
 (defvar *default-rule* 'master-stack
   "The rule a new cell's root container takes. Any rule will do, one that is
-root-only included.")
+root-only included. The first context and the pinned one, when no saved state
+replaces them, take the value the init file leaves, unless it edited their root
+\(FOLLOW-DEFAULT-RULE).")
 
 (defun default-style ()
   "The style orrery starts with: an inner gap of 8, padding of 4 on every
@@ -113,11 +117,13 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   (camera (origin-camera))
   (hint nil)
   ;; the last shown tree and what it was made from; only REMEMBERED-TREE uses it
-  (shown nil))
+  (shown nil)
+  ;; true while TAKE-DEFAULT-RULE is still to give the root the default rule
+  (follows-default-p nil))
 
 (define-owned-slots cell
   :conc-name "CELL-%"
-  :owned (tree floating plan camera hint)
+  :owned (tree floating plan camera hint follows-default-p)
   :excluded ((minter :e5) (shown :e4)))
 
 (defun cell-tree (cell)
@@ -154,16 +160,30 @@ CELL's minter. Stores nothing."
 (defun edit-tree (cell function)
   "Replace CELL's tree with EDITED-TREE's result for FUNCTION; return the new
 tree. One of the two writers of the tree."
-  (setf (cell-%tree cell) (edited-tree cell function)))
+  (let ((tree (edited-tree cell function)))
+    (setf (cell-%follows-default-p cell) nil
+          (cell-%tree cell) tree)))
 
 (defun store-edited-trees (cell tree other-cell other-tree)
   "Store TREE in CELL and OTHER-TREE in OTHER-CELL, each the tree EDITED-TREE
-returned for its cell. Two slot writes and nothing else: no call that can
-signal comes between them: both cells' types are checked on entry, before the
-first."
+returned for its cell. Slot writes and nothing else: no call that can signal
+comes between them: both cells' types are checked on entry, before the first."
   (declare (type cell cell other-cell))
-  (setf (cell-%tree cell) tree
+  (setf (cell-%follows-default-p cell) nil
+        (cell-%follows-default-p other-cell) nil
+        (cell-%tree cell) tree
         (cell-%tree other-cell) other-tree))
+
+(defun follow-default-rule (cell)
+  "Have TAKE-DEFAULT-RULE give CELL's root the default rule of that moment,
+unless a tree is stored in CELL first."
+  (setf (cell-%follows-default-p cell) t))
+
+(defun take-default-rule (cell)
+  "Give the root of a CELL that follows the default rule *DEFAULT-RULE*; it
+follows no longer. Any other cell is left alone."
+  (when (cell-%follows-default-p cell)
+    (edit-tree cell (lambda (tree) (container-with-rule tree *default-rule*)))))
 
 (defun edit-floating (cell function)
   "Replace CELL's floating list with the result of calling FUNCTION on it, each entry

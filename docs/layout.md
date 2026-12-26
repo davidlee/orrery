@@ -30,9 +30,10 @@ choose it:
 (setf orrery:*default-rule* 'orrery:run-h)
 ```
 
-A change affects only the contexts made after it. orrery makes its first context,
-and the pinned one, before it loads your init file, so a default set there reaches
-the contexts that follow, not those two. Set their rule with one of the ways below.
+A default set in your init file reaches the first context and the pinned one too,
+unless the file changed that context's root itself. Contexts that come back after a
+[restart](session.md#what-survives-a-restart) keep the rules they had. A later
+change affects only the contexts made after it.
 
 A container restored after a [restart](session.md#what-survives-a-restart) whose
 saved rule no longer exists takes the default rule too. Below a context's root,

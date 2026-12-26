@@ -288,12 +288,16 @@ is published in the meantime (see RESTORE-UNSETTLED-P)."
                 (wm-pending-restore wm) nil))))))
 
 (defun release-restore (wm)
-  "The mailbox item main posts once the init file has loaded: clear the hold
-and apply the restore WM owes. Does nothing once a stop was requested. The
+  "The mailbox item main posts once the init file has loaded: clear the hold,
+give *DEFAULT-RULE* to the roots made with the WM and not edited since, and
+apply the restore WM owes. Does nothing once a stop was requested. The
 items queued before it ran against the old state; those after it, and this
 sequence's later steps, see the restored one."
   (unless (wm-stopping wm)
     (setf (wm-held-p wm) nil)
+    ;; contained: a default that is no rule must not hold up the restore
+    (call-contained "giving the first contexts the default rule"
+                    (lambda () (mapc #'take-default-rule (context-cells wm))))
     (settle-restore wm)))
 
 ;;; The publish point: MANAGE's cleanup hands the state subscribers what the

@@ -317,11 +317,15 @@ WM's minter (MINTED-CONTEXT), and return it."
 (defun initialize-contexts (wm cell)
   "Give WM its first context, wrapping CELL when one is given, mark it visited,
 tidy the sequence, then give it its pinned context, outside the sequence. Made
-last, the pinned context leaves the sequence's ids as they were."
+last, the pinned context leaves the sequence's ids as they were. On a held WM
+their roots follow the default rule until the release (FOLLOW-DEFAULT-RULE):
+the init file has yet to load."
   (let ((context (add-context wm cell)))
     (setf (context-visited-p context) t)
     (tidy-contexts wm)
     (add-overlay wm :pinned)
+    (when (wm-held-p wm)
+      (mapc #'follow-default-rule (context-cells wm)))
     context))
 
 (defun drop-homeless-embeds (contexts)

@@ -198,3 +198,12 @@ sequence that runs it."
                                       (snapshot-run new))
                                "~A: the first snapshot's run fact is ~S" how
                                (snapshot-run new))))))))))))
+
+(test an-init-files-default-rule-reaches-the-first-context
+  (call-with-init-file "(setf orrery:*default-rule* 'orrery:run-h)"
+    (lambda (path)
+      (with-restore (wm () calls :held-p t) nil
+        (load-recorded wm path)
+        (recorded-send wm (lambda () (release-restore-hold wm)))
+        (manage-recorded wm)
+        (is (eq 'run-h (container-rule (cell-tree (presented-cell wm)))))))))
