@@ -409,7 +409,7 @@ whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
 replaced by its context's id; the current pad, shown or not, with whether that
 seat's keyboard is in it; the keyboard fact of the primary seat among those
-windows, and its keymap fact; and the run fact.
+windows, its keymap fact and its idleness; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
   (let ((windows (state-windows wm)))
@@ -444,6 +444,7 @@ publish point)."
                                      (seat-stored-cell (primary-seat wm))))))
      :keyboard (state-keyboard wm windows)
      :keymap (state-keymap wm)
+     :idleness (let ((seat (primary-seat wm))) (and seat (seat-idleness seat)))
      :run (state-run wm))))
 
 (defvar *linger-margin* 15000

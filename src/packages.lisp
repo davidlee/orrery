@@ -332,7 +332,7 @@ caller-owned memory, shared memory, and statx."))
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
-   #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:snapshot-lingers
+   #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:snapshot-lingers #:snapshot-idleness
    #:snapshot-actor
    #:snapshot-with #:keyboard-fact
    #:live-context #:make-live-context #:live-context-p
@@ -379,7 +379,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter
-        #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-idle-notify/ext-idle-notify-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    ;; the WM and its state, for the layers above and the REPL
@@ -396,7 +397,7 @@ mailbox and gate locks."))
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-project-host #:wm-gate #:wm-seats #:wm-outputs
    #:wm-seat-binder #:wm-motion-handoff
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
-   #:wm-workspace-manager #:wm-viewporter
+   #:wm-workspace-manager #:wm-idle-notifier #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
@@ -510,6 +511,9 @@ mailbox and gate locks."))
    ;; the publish point: what a sequence hands its subscribers
    #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
    #:state-snapshot #:state-run #:publish-state #:*linger-margin*
+   ;; idleness: the timeout, what a seat keeps, and what river's events record
+   #:*idle-timeout* #:seat-idleness #:seat-idle-notification
+   #:reconcile-idle-notifications #:record-idleness #:idle-notification-timeout
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context
@@ -553,7 +557,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-axis-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-idle-notify/ext-idle-notify-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
   (:export #:skip-event #:request-ready)
@@ -573,7 +578,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter
-        #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-idle-notify/ext-idle-notify-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
@@ -789,6 +795,7 @@ mailbox and gate locks."))
    ;; the cell
    #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown* #:*linger-margin*
+   #:*idle-timeout*
    #:*double-click-interval*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param

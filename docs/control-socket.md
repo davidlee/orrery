@@ -536,7 +536,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `current_since`, `keymap`, `focus`, `tiers` |
+| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `current_since`, `keymap`, `focus`, `tiers`, `idle` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
@@ -555,6 +555,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 | `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
 | `context_switched` | another context becomes current | `context`, `since`, `lasted` |
 | `tier_changed` | the current context's floats, the pinned windows or the pad are shown or hidden, as the `tiers` query reports them | `tier`: `floats`, `pinned` or `pad`; `shown` |
+| `idle` | there has been no input for a while, or it comes back | `idle`, `since`, `lasted`; see [Idle](#idle) |
 | `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `doc` |
 | `focus` | the keyboard goes to another window, or `context`, `layer` or `locked` changes | `window`, `context`, `layer`, `locked`, `since`, `lasted` |
 | `stopping` | orrery, or its control socket, stops | none |
@@ -583,6 +584,7 @@ In the snapshot:
 | `keymap` | an object with the four fields of a `keymap` event |
 | `focus` | an object with the fields of a `focus` event, less `lasted` |
 | `tiers` | each tier with whether it is shown, as the `tiers` query serves them |
+| `idle` | an object with `idle` and `since`, as in an `idle` event; null when the compositor does not say. See [Idle](#idle) |
 
 A **context**. The pinned context's windows stay in view whichever context is
 current, and a pad is shown over it when you ask:
@@ -656,13 +658,32 @@ again; `restored` in the snapshot tells you so.
 The ids are the ones the queries give. To pass one to a command, put `@` before it.
 A context or window that has closed is described as it last was.
 
+#### Idle
+
+`idle` is true once there has been no input for `orrery:*idle-timeout*`
+milliseconds, 120000 unless your init file sets it, and false again at the next
+input. A key, pointer motion, a button, scrolling, touch and a tablet all count. So
+does a program that keeps the session awake, as a player does while a video plays.
+
+| field | value |
+|---|---|
+| `idle` | true or false |
+| `since` | since when. For true it is the time of the last input, not the time the timeout ran out |
+| `lasted` | milliseconds the spell before lasted: when `idle` turns false, how long there was no input; null when not known |
+
+It says that nobody touched the machine, not that nobody was there: two minutes spent
+on one page look the same as two minutes away.
+
+Going idle doesn't end a focus or the time in a context: `lasted` of either includes
+the idle time in it. Take the `idle` events off it if you want the time in use.
+
 #### Who did it
 
 `actor` says whose act a change was:
 
 | `actor` | the change came from |
 |---|---|
-| `user` | a bound key, button or wheel; a press on a bar or a title; a drag; a workspace chosen in a bar; a request on the socket that declares nothing, or `user`; a call from the REPL |
+| `user` | input after an idle spell; a bound key, button or wheel; a press on a bar or a title; a drag; a workspace chosen in a bar; a request on the socket that declares nothing, or `user`; a call from the REPL |
 | `agent` | a request on the socket that declares `agent` |
 | `application` | a window that opened, closed or changed its title or app id, or asked to be activated, fullscreen, maximised or minimised |
 | `system` | anything else: a restore, a config load, a rule, a timer, an output that came or went, the session's lock |
@@ -687,7 +708,7 @@ The events of one change come in this order: `config_loaded`, `context_opened`,
 `window_opened`, `context_renamed`, `context_changed`, `contexts_reordered`, `window_title`,
 `window_changed`, `window_attached`, `window_detached`, `window_minimised`,
 `window_restored`, `layout_changed`, `window_closed`, `context_closed`,
-`context_switched`, `keymap`, `focus`. So whatever `focus` names has been described by the
+`context_switched`, `idle`, `keymap`, `focus`. So whatever `focus` names has been described by the
 time it arrives.
 
 orrery keeps one blank context at the end of the sequence. Using it opens the next

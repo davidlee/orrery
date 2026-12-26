@@ -18,7 +18,8 @@
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-activation-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter"
-               "com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1")
+               "com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/staging/ext-idle-notify/ext-idle-notify-v1")
   :pathname "src/"
   :serial t
   :components ((:file "packages")
@@ -263,6 +264,7 @@
                (:file "switch")
                (:file "seat")
                (:file "layer-shell")
+               (:file "idle")
                (:file "workspaces")
                (:file "cell")
                (:file "scope")

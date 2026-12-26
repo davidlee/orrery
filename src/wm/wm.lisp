@@ -248,6 +248,10 @@ when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")
                       :documentation "The river_workspace_manager_v1 global proxy,
 or NIL when river does not offer it. Bound, contexts show as workspaces in bars
 (IMP-062).")
+   (idle-notifier :initarg :idle-notifier :initform nil :reader wm-idle-notifier
+                  :documentation "The ext_idle_notifier_v1 global proxy, or NIL
+when river does not offer it. Bound, river says when a seat has had no input for
+a while (IMP-251).")
    (viewporter :initarg :viewporter :initform nil :accessor wm-viewporter
                :documentation "The wp_viewporter global proxy, or NIL when river
 does not offer it. Bound with WM-SINGLE-PIXEL-BUFFERS, the pad dim is one pixel
@@ -357,7 +361,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
   :excluded ((display :e1) (display-name :e1) (manager :e1) (seat-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
              (layer-shell :e1)
-             (workspace-manager :e1) (viewporter :e1) (single-pixel-buffers :e1)
+             (workspace-manager :e1) (idle-notifier :e1) (viewporter :e1) (single-pixel-buffers :e1)
              (compositor :e1) (shm :e1)
              (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
              (workspace-group :e3) (default-layer-output :e3) (chrome :e3)
@@ -564,6 +568,7 @@ REQUEST-EXIT)."
              (reconcile-bindings wm)
              (reconcile-cursor-themes wm)
              (reconcile-layer-seats wm)
+             (reconcile-idle-notifications wm)
              (reconcile-layer-outputs wm)
              (reconcile-workspaces wm)
              (act-on-presses wm)

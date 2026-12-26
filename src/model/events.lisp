@@ -22,7 +22,8 @@
                   (:context ,context)
                   (:layer :boolean)
                   (:locked :boolean)
-                  (:since :time))))
+                  (:since :time)))
+         (idle '((:idle :boolean) (:since :time))))
     `((:snapshot
        (:started :time)
        (:restored :boolean)
@@ -33,7 +34,8 @@
        (:current-since :time)
        (:keymap (:item ,@keymap))
        (:focus (:item ,@focus))
-       (:tiers (:items (:tier :symbol) (:shown :boolean))))
+       (:tiers (:items (:tier :symbol) (:shown :boolean)))
+       (:idle (:item ,@idle)))
       (:config-loaded (:config-loaded :time))
       (:context-opened (:context ,context))
       (:context-closed (:context ,context))
@@ -53,6 +55,7 @@
                        (:containers (:items ,@container)))
       (:context-switched (:context ,context) (:since :time) (:lasted :integer))
       (:tier-changed (:tier :symbol) (:shown :boolean))
+      (:idle ,@idle (:lasted :integer))
       (:keymap ,@keymap)
       (:focus ,@focus (:lasted :integer))
       (:stopping)))
@@ -270,7 +273,8 @@ items, or NIL, the layer and locked flags, and since when."
           :current-since (getf (snapshot-linger snapshot :context) :since)
           :keymap (snapshot-keymap snapshot)
           :focus (focus-fact snapshot)
-          :tiers (tiers-fact snapshot))))
+          :tiers (tiers-fact snapshot)
+          :idle (snapshot-idleness snapshot))))
 
 ;;; Comparing snapshots
 
@@ -477,6 +481,17 @@ other, in *TIER-NAMES* order."
         unless (eq shown (snapshot-tier-shown-p old tier))
           collect (list :tier-changed :tier tier :shown shown)))
 
+(defun idle-events (old new)
+  "The idle event when the idleness of OLD and NEW differ: NEW's, and how long
+OLD's lasted, in milliseconds, or NIL when it was unknown."
+  (let ((before (snapshot-idleness old))
+        (after (snapshot-idleness new)))
+    (unless (equal before after)
+      (list `(:idle :idle ,(getf after :idle)
+                    :since ,(getf after :since)
+                    :lasted ,(and before after
+                                  (- (getf after :since) (getf before :since))))))))
+
 (defun keymap-events (old new)
   "The keymap event when the keymap facts of OLD and NEW differ."
   (unless (equal (snapshot-keymap old) (snapshot-keymap new))
@@ -521,6 +536,7 @@ name and a plist of facts; with NIL OLD, one snapshot event."
        (context-events :context-closed old (contexts-only-in old new))
        (context-switched-events old new)
        (tier-changed-events old new)
+       (idle-events old new)
        (keymap-events old new)
        (focus-events old new))))
 

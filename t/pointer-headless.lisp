@@ -144,3 +144,26 @@ by the shadow's width, at its middle height."
                 (is-eventually (eq tile (primary-seat-focus))
                                "the click on the shadow did not focus the tile; focus is ~S"
                                (primary-seat-focus))))))))))
+
+;;; Idleness (IMP-251): the bind, the notification and input's end of it.
+
+(test the-feed-says-when-input-stops-and-comes-back
+  (with-saved-values (*idle-timeout*)
+    (setf *idle-timeout* 200)
+    (with-session (display)
+      (wait-for-seat)
+      (with-control-socket (server)
+        (with-virtual-pointer (display)
+          (with-event-stream (stream server "idle")
+            (labels ((next (idle-p)
+                       (loop for event = (next-event stream :timeout 10)
+                             while event
+                             when (and (equal "idle" (event-name event))
+                                       (eq idle-p (and (fact event "idle") t)))
+                               return event)))
+              (is-true (next t) "input stopped and the feed never said so")
+              (pointer-move-to 40 50)
+              (let ((back (next nil)))
+                (is-true back "input came back and the feed never said so")
+                (is (equal "user" (fact back "actor")))
+                (is (<= 200 (fact back "lasted")))))))))))

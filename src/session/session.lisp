@@ -78,12 +78,13 @@ such name."
 (defun release-global (proxy)
   "Release PROXY, a bound global, by its destructor request. wl_compositor has
 one from version 7 and wl_shm from version 2; bound at a lower version, they are
-destroyed on the client side only. wp_viewporter and
+destroyed on the client side only. wp_viewporter, ext_idle_notifier_v1 and
 wp_single_pixel_buffer_manager_v1 send their destroy requests."
   (typecase proxy
     (wl-compositor (release-proxy proxy 7 #'wl-compositor-release))
     (wl-shm (release-proxy proxy 2 #'wl-shm-release))
     (wp-viewporter (wp-viewporter-destroy proxy))
+    (ext-idle-notifier-v1 (ext-idle-notifier-v1-destroy proxy))
     (wp-single-pixel-buffer-manager-v1
      (wp-single-pixel-buffer-manager-v1-destroy proxy))
     (t (wayland-destroy proxy))))
@@ -138,6 +139,11 @@ bound, and the connection."
                            :workspace-manager (bind "river_workspace_manager_v1"
                                                     'river-workspace-manager-v1
                                                     :if-absent nil)
+                           ;; Optional: without it the feed does not say
+                           ;; whether the user is idle.
+                           :idle-notifier (bind "ext_idle_notifier_v1"
+                                                'ext-idle-notifier-v1
+                                                :if-absent nil)
                            ;; Optional: without either, the pad dim uses
                            ;; wl_shm rather than one pixel scaled.
                            :viewporter (bind "wp_viewporter"
@@ -197,6 +203,7 @@ publishing is not waited for here, on the WM thread."
                                                        (wm-compositor wm) (wm-shm wm)
                                                        (wm-layer-shell wm)
                                                        (wm-workspace-manager wm)
+                                                       (wm-idle-notifier wm)
                                                        (wm-axis-bindings wm)
                                                        (wm-activation-manager wm)
                                                        (wm-xkb-bindings wm)

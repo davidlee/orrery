@@ -71,7 +71,8 @@
                               :layer nil :locked nil :since nil)
                  :tiers (list (list :tier :floats :shown t)
                               (list :tier :pinned :shown t)
-                              (list :tier :pad :shown t))))
+                              (list :tier :pad :shown t))
+                 :idle nil))
          (actual (change-events nil base)))
     (is (equal (list event) actual)
         "the base snapshot event: expected ~S, got ~S" (list event) actual)
@@ -995,6 +996,11 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
             (cons "tier-changed: no pad"
                   (event-json "tier_changed" (field-json "tier" "\"pad\"")
                               (field-json "shown" "false")))
+            (cons "idle: no input for a while"
+                  (event-json "idle"
+                              (field-json "idle" "true")
+                              (field-json "since" "\"2026-12-07T18:40:00.000+11:00\"")
+                              (field-json "lasted" "null")))
             (cons "keymap: another mode"
                   (event-json "keymap"
                               (field-json "name" "\"other-mode\"")
@@ -1129,7 +1135,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "layer" "false")
                          (field-json "locked" "false")
                          (field-json "since" "null")))
-            (field-json "tiers" (tiers-json t t t)))))
+            (field-json "tiers" (tiers-json t t t))
+            (field-json "idle" "null"))))
     (is (string= expected line)
         "the cut-down snapshot: expected ~S, got ~S" expected line))
   (let* ((snapshot (snapshot-of :contexts nil :windows nil :focus nil
@@ -1155,7 +1162,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "layer" "false")
                          (field-json "locked" "false")
                          (field-json "since" "null")))
-            (field-json "tiers" (tiers-json nil nil nil)))))
+            (field-json "tiers" (tiers-json nil nil nil))
+            (field-json "idle" "null"))))
     (is (string= expected line)
         "the snapshot of nothing: expected ~S, got ~S" expected line)))
 
@@ -1400,7 +1408,8 @@ QUERY-WINDOWS, the windows query's."
                          (field-json "layer" "false")
                          (field-json "locked" "false")
                          (field-json "since" "null")))
-            (field-json "tiers" (tiers-json nil nil nil)))))
+            (field-json "tiers" (tiers-json nil nil nil))
+            (field-json "idle" "null"))))
     (is (string= expected line)
         "expected ~S, got ~S" expected line)))
 
@@ -1412,7 +1421,8 @@ QUERY-WINDOWS, the windows query's."
                  "window_opened" "window_closed" "window_title"
                  "window_changed" "window_attached" "window_detached"
                  "window_minimised" "window_restored" "window_zoomed"
-                 "layout_changed" "context_switched" "tier_changed" "keymap" "focus"
+                 "layout_changed" "context_switched" "tier_changed" "idle" "keymap"
+                 "focus"
                  "stopping")))
     (is (= (length *event-table*) (length names)))
     (is (null (unknown-event nil)))
@@ -1656,6 +1666,32 @@ moved on at INSTANT, margin 15."
     (let ((event (assoc :context-switched (change-events old new))))
       (is (eql 4000 (event-fact event :since)))
       (is (eql 3000 (event-fact event :lasted))))))
+
+;;; Idleness (IMP-251)
+
+(defun idleness-pair ()
+  "The base snapshot with input since instant 1000, and the same with none since
+5000."
+  (let ((base (event-snapshot)))
+    (values (snapshot-with base :idleness '(:idle nil :since 1000))
+            (snapshot-with base :idleness '(:idle t :since 5000)))))
+
+(test the-snapshot-says-whether-the-user-is-idle-and-since-when
+  (is (equal '(:idle t :since 5000)
+             (event-fact (first (change-events nil (nth-value 1 (idleness-pair))))
+                         :idle))))
+
+(test an-idle-event-says-how-long-the-last-spell-lasted
+  (multiple-value-bind (busy idle) (idleness-pair)
+    (is (equal '((:idle :idle t :since 5000 :lasted 4000)) (change-events busy idle)))
+    (is (null (change-events idle idle)))))
+
+(test idleness-does-not-end-a-linger
+  (multiple-value-bind (busy idle) (idleness-pair)
+    (let* ((old (stamp-lingers nil busy 1000 15))
+           (new (stamp-lingers old idle 9000 15)))
+      (is (not (snapshot-equal old new)))
+      (is (equal (snapshot-lingers old) (snapshot-lingers new))))))
 
 ;;; The actor of a change (IMP-247)
 

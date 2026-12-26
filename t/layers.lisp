@@ -229,6 +229,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     style-outer-border style-container-border style-embed-border style-nested-gap style-strip-centre
     style-strip-centre-fitting style-with style-title-badge style-layout-icons style-icon-size
     style-pinned style-classified pinned-style *layout-icons* *activation-wait* *linger-margin*
+    *idle-timeout*
     defclassifier window-attribute *classifier-budget*
     *project-registry-file* *project-json-export-file* *project-toml-export-file*)
   "The facade's names from below the commands: every one is curated.")

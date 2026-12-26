@@ -393,6 +393,9 @@ event table, each snapshot differing from BASE in that one fact."
      (list "tier-changed: no pad"
            (snapshot-with base :pad nil)
            (list :tier-changed :tier :pad :shown nil))
+     (list "idle: no input for a while"
+           (snapshot-with base :idleness '(:idle t :since 1796629200000))
+           (list :idle :idle t :since 1796629200000 :lasted nil))
      (list "keymap: another mode"
            (snapshot-with base :keymap (keymap-literal :name 'other-mode))
            (list :keymap :name 'other-mode :exit :sticky :cancel '("F12")

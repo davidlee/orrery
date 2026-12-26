@@ -395,6 +395,28 @@ binding no seat holds or a designator with no target."
         (bits (car new)))
     (when seat (post (wm-mailbox *wm*) (lambda () (modifiers-changed seat bits))))))
 
+;;; ext_idle_notification_v1
+;;;
+;;; River follows neither event with a manage sequence, and the feed publishes in
+;;; one, so each asks for it. A proxy no seat holds changes nothing.
+
+(defun idleness-changed (proxy idle-p instant)
+  "Record that the seat whose idle notification is PROXY is idle, when IDLE-P, or
+not, since INSTANT, and ask for the sequence that publishes it."
+  (let ((seat (find proxy (wm-seats *wm*) :key #'seat-idle-notification)))
+    (when seat
+      (record-idleness seat idle-p instant)
+      (unless (wm-stopping *wm*)
+        (send-manage-dirty *wm*)))))
+
+(defmethod ext-idle-notification-v1-idled ((proxy ext-idle-notification-v1))
+  ;; Idle since the last input, not since the timeout ran out.
+  (idleness-changed proxy t (- (clock-instant) (idle-notification-timeout proxy))))
+
+(defmethod ext-idle-notification-v1-resumed ((proxy ext-idle-notification-v1))
+  (note-actor *wm* :user)
+  (idleness-changed proxy nil (clock-instant)))
+
 ;;; river_layer_shell_seat_v1
 ;;;
 ;;; Each event records in the seat what river last said of its layer surfaces.

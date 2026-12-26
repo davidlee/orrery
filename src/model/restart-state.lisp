@@ -72,7 +72,8 @@ as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD true
 when the primary seat's keyboard was in it, or NIL when no pad is current;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
 :context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
-seat's active keymap (see KEYMAP-FACT); RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL);
+seat's active keymap (see KEYMAP-FACT); IDLENESS, NIL when unknown or whether the
+primary seat has had no input for a while (:idle BOOLEAN :since TIME); RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL);
 and LINGERS, NIL or (:focus LINGER :context LINGER), since when the keyboard and
 the current context hold (see NEXT-LINGER), and ACTOR, NIL or the one of
 *ACTORS* whose act published it (see WINNING-ACTOR); the publish point stamps
@@ -83,6 +84,7 @@ the last two and SNAPSHOT-EQUAL compares neither."
   (pad nil :read-only t)
   (keyboard nil :read-only t)
   (keymap nil :read-only t)
+  (idleness nil :read-only t)
   (run nil :read-only t)
   (lingers nil :read-only t)
   (actor nil :read-only t))
@@ -93,12 +95,14 @@ the last two and SNAPSHOT-EQUAL compares neither."
                                  (pad (snapshot-pad snapshot))
                                  (keyboard (snapshot-keyboard snapshot))
                                  (keymap (snapshot-keymap snapshot))
+                                 (idleness (snapshot-idleness snapshot))
                                  (run (snapshot-run snapshot))
                                  (lingers (snapshot-lingers snapshot))
                                  (actor (snapshot-actor snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
   (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
-                 :keyboard keyboard :keymap keymap :run run :lingers lingers
+                 :keyboard keyboard :keymap keymap :idleness idleness :run run
+                 :lingers lingers
                  :actor actor))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
@@ -1246,11 +1250,12 @@ classifications and their sources."
 (defun snapshot-equal (left right)
   "True when snapshots LEFT and RIGHT are the same saved state and hold the
 same windows, held ones included, in the same order with the same facts, saved
-and live, and the same keyboard, keymap and run, plists compared with EQUAL.
+and live, and the same keyboard, keymap, idleness and run, plists compared with EQUAL.
 Strings compare case-sensitively."
   (and (same-saved-state-p left right)
        (pairwise-equal-p #'window-entry-live-equal-p
                         (snapshot-windows left) (snapshot-windows right))
        (equal (snapshot-keyboard left) (snapshot-keyboard right))
        (equal (snapshot-keymap left) (snapshot-keymap right))
+       (equal (snapshot-idleness left) (snapshot-idleness right))
        (equal (snapshot-run left) (snapshot-run right))))

@@ -29,6 +29,9 @@
   (chrome-press nil)                          ; a chrome-press, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
+  (idle-notification nil)                     ; an idle-notification, or NIL
+  (idleness nil)                              ; (:idle BOOLEAN :since INSTANT), or NIL
+                                              ; while river is not asked
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
   (layer-focus nil)                           ; :exclusive, :non-exclusive, or NIL
   (sent-focus nil)                            ; the window last sent focus_window, NIL
@@ -52,7 +55,8 @@
   :owned (keymap gesture %focus-history %active-cell %selection drag
           pressed-modifiers clicks)
   :excluded ((proxy :e1) (wl-seat :e1) (wl-pointer :e1) (xkb-seat :e1)
-             (layer-seat :e1)
+             (layer-seat :e1) (idle-notification :e1)
+             (idleness :e2)
              (modifiers :e2) (known :e2) (pointer-position :e2)
              (chrome-buttons :e2) (layer-focus :e2) (keyboard-window :e2)
              (removed-p :e2)
@@ -620,8 +624,8 @@ in WM that is not removed, or NIL. On the WM thread only."
              (primary-seat wm))))
 
 (defun reap-removed-seats (wm)
-  "Destroy each removed seat's bindings-seat and layer-shell seat, then its seat
-proxy, and drop its record. Its bindings went earlier, when the keymap was
+  "Destroy each removed seat's bindings-seat, layer-shell seat and idle
+notification, then its seat proxy, and drop its record. Its bindings went earlier, when the keymap was
 reconciled (DEC-007). No cancel is sent: the eat flag goes with river's seat."
   (let ((live '()))
     (dolist (seat (wm-seats wm))
@@ -632,6 +636,7 @@ reconciled (DEC-007). No cancel is sent: the eat flag goes with river's seat."
              (when (seat-layer-seat seat)
                (river-layer-shell-seat-v1-destroy (seat-layer-seat seat))
                (setf (seat-layer-seat seat) nil))
+             (forget-idle-notification seat)
              (release-chrome-pointer seat)
              (when (seat-wl-seat seat)
                (release-proxy (seat-wl-seat seat) 5 #'wl-seat-release)
@@ -784,6 +789,53 @@ layer-shell global."
         (ensure-protocol-object (seat-layer-seat seat)
             (layer-seat (make-instance 'river-layer-shell-seat-v1))
           (river-layer-shell-v1-get-seat layer-shell layer-seat (seat-proxy seat)))))))
+
+;;; Idleness: one idle notification per live seat while the notifier global is
+;;; bound. River says when the seat has had no input for the timeout, and when
+;;; input comes back; an idle inhibitor, such as a video playing, counts as input
+;;; (IMP-251).
+
+(defvar *idle-timeout* 120000
+  "Milliseconds without input after which the feed says the user is idle. A new
+value takes effect at the next manage sequence.")
+
+(defclass idle-notification (ext-idle-notification-v1)
+  ((timeout :initarg :timeout :reader idle-notification-timeout))
+  (:documentation "What a seat holds to hear of its idleness, and the timeout, in
+milliseconds, it was asked for with."))
+
+(defun record-idleness (seat idle-p instant)
+  "Record that SEAT is idle, when IDLE-P, or not, since INSTANT; change nothing
+when that is what it was."
+  (let ((idleness (seat-idleness seat)))
+    (unless (and idleness (eq idle-p (getf idleness :idle)))
+      (setf (seat-idleness seat) (list :idle idle-p :since instant)))))
+
+(defun forget-idle-notification (seat)
+  "Destroy SEAT's idle notification, if it has one."
+  (let ((notification (seat-idle-notification seat)))
+    (when notification
+      (ext-idle-notification-v1-destroy notification)
+      (setf (seat-idle-notification seat) nil))))
+
+(defun reconcile-idle-notifications (wm)
+  "Give each live seat of WM that has a wl_seat an idle notification of
+*IDLE-TIMEOUT*, in place of one with another timeout, when WM has the notifier
+global. River takes a seat for active when it is asked, and so does the seat."
+  (let ((notifier (wm-idle-notifier wm))
+        (timeout *idle-timeout*))
+    (when notifier
+      (dolist (seat (live-seats wm))
+        (let ((notification (seat-idle-notification seat)))
+          (when (and notification
+                     (/= timeout (idle-notification-timeout notification)))
+            (forget-idle-notification seat)))
+        (when (seat-wl-seat seat)
+          (ensure-protocol-object (seat-idle-notification seat)
+              (notification (make-instance 'idle-notification :timeout timeout))
+            (record-idleness seat nil (clock-instant))
+            (ext-idle-notifier-v1-get-idle-notification
+             notifier notification timeout (seat-wl-seat seat))))))))
 
 (defun request-close (window)
   "Ask river to close WINDOW. A client may ignore or delay the request; the

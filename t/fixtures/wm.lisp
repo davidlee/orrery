@@ -126,7 +126,8 @@ to the tests' own values: WITH-MANAGE-RULES' and the style a plan is evaluated i
                        (manager (river-manager)) (xkb-bindings :xkb-bindings)
                        axis-bindings activation-manager layer-shell
                        workspace-manager contexts minter floating seat-binder
-                       subscribers pending-restore held-p on-restore-failed on-ready)
+                       subscribers pending-restore held-p on-restore-failed on-ready
+                       idle-notifier)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
@@ -144,7 +145,8 @@ up-to-date version (RIVER-MANAGER); XKB-BINDINGS a keyword stand-in the request
 recorders ignore; AXIS-BINDINGS the river_axis_bindings_v1 proxy,
 ACTIVATION-MANAGER the river_activation_manager_v1 proxy, LAYER-SHELL the
 river_layer_shell_v1 proxy and WORKSPACE-MANAGER the river_workspace_manager_v1
-proxy, each by default NIL: not bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and ON-RESTORE-FAILED are the WM's
+proxy, and IDLE-NOTIFIER the ext_idle_notifier_v1 proxy, each by default NIL: not
+bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and ON-RESTORE-FAILED are the WM's
 initargs of those names (state subscribers, the restore it waits for, whether the hold is on, and what its failure calls), by
 default none. The WM and its cells share
 one new counting minter, or MINTER when given. A cell stores its tree stamped, a copy whenever the tree
@@ -170,7 +172,7 @@ plan from that, never from the literal."
                      :axis-bindings axis-bindings
                      :activation-manager activation-manager
                      :layer-shell layer-shell :workspace-manager workspace-manager
-                     :seat-binder seat-binder
+                     :seat-binder seat-binder :idle-notifier idle-notifier
                      :cell (new-cell tree plan)
                      :subscribers subscribers :pending-restore pending-restore
                      :held-p held-p :on-restore-failed on-restore-failed

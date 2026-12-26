@@ -22,6 +22,8 @@
                     (#:wl-core #:com.andrewsoutar.cl-wayland-client/core)
                     (#:spb
                      #:com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1)
+                    (#:idle
+                     #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-idle-notify/ext-idle-notify-v1)
                     (#:xdg #:com.andrewsoutar.cl-wayland-client.protocol/stable/xdg-shell/xdg-shell)
                     (#:xa
                      #:com.andrewsoutar.cl-wayland-client.protocol/staging/xdg-activation/xdg-activation-v1))
