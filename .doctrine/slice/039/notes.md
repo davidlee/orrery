@@ -32,6 +32,23 @@ Inference, unverified: accordion's `:open-min` reads two different literal
 fallbacks (0 at `builtin-rules.lisp:384`, 1 at :394/:428). Out of scope
 (style-derived), noted for a backlog item.
 
+## Design resumed (2026-12-26)
+
+The survey above is out of date; `research/research.md` (local, git-ignored)
+replaces it. What changed or was missed:
+
+- REQ-034, criterion 4: a rule reads no special variable for policy. So a rule
+  cannot consult the defaults itself; the evaluator hands it complete params.
+- The accordion has defaults of its own since SL-047: `:duration` 220 and
+  `:easing` `:expo-in-out` (`fold-after`). The scope does not list them (inq-6).
+- `*column-rule*` exists, is exported, and is to give way to the table (DEC-410;
+  inq-7).
+- DEC-221 and DEC-330 chose root params without a shipped special, to keep one
+  home and to spare perturbation rows. This slice reverses that part. The rows
+  no longer lengthen the run: one child makes every perturbation (ISS-027).
+- Several master-stack functions read a default and write the stored entry in
+  one function (`direction.lisp`, `resize.lisp`): they need both values.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
