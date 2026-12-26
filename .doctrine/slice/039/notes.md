@@ -390,7 +390,7 @@ Added by PHASE-06, a default set in the init file:
 - PHASE-01: `fold-frames`' set-up moved from `t/animation.lisp` to `t/fixtures/plans.lisp`,
   an edit outside EX-8's three kinds. Why: STD-003, two users; no expectation changed.
   Tier: decided.
-- PHASE-01, defect for the backlog (predates the slice; not minted): test helpers defined
+- PHASE-01, defect for the backlog (predates the slice; added to ISS-075): test helpers defined
   twice, the later silently replacing the earlier, as the build log's "redefining" lines
   show: `rect-form` (`t/fixtures/oracle.lisp`, `t/tree-literal.lisp`), `focused-after`,
   `link-to`. Tier: deferred.
@@ -413,7 +413,7 @@ Added by PHASE-06, a default set in the init file:
 - PHASE-03: `docs/layout.md` tells a rule that uses `orrery.model:tab-reserve` to supply
   `:bar-height`. Why: the reserve no longer reads the style. Neither name is exported by
   `orrery`. Tier: decided.
-- PHASE-03, for the backlog (not minted): `scripts/perturb-defaults.lisp` prints an empty
+- PHASE-03, for the backlog (minted as ISS-085 in the default checkout): `scripts/perturb-defaults.lisp` prints an empty
   `failed tests:` when a row's own check stops the run; it should print the error. Tier: deferred.
 - PHASE-04: the restore note says "it takes the rule X", not "the default rule X". Why: below a
   root the rule taken may not be the default. Tier: decided.
