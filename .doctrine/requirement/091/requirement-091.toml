@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 91
+slug = "each-surface-and-buffer-is-released-once"
+title = "Each chrome surface and buffer is released once, when nothing can show it"
+status = "pending"
+kind = "quality"
+
+description = "Each surface, role, viewport, buffer, pool, mapping and descriptor is released once: a buffer when river no longer reads it, a surface when the frame no longer shows it (DEC-044, DEC-448)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["chrome", "resources"]
+acceptance_criteria = [
+  "A replaced buffer is freed only after river releases it, or with its surface.",
+  "A destroy that fails part way keeps what it has not released, and the next render finishes it without releasing anything twice.",
+  "Teardown destroys every surface, live and unmapped, and tries each one even when another fails.",
+  "A failure in the cleanup of a failed create or draw strands nothing (RSK-006; not met today).",
+]

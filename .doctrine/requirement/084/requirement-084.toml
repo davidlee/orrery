@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 84
+slug = "the-screen-shows-the-chrome-the-plan-asks-for"
+title = "After a render the chrome on screen is what the drawn plans ask for"
+status = "pending"
+kind = "functional"
+
+description = "After a render, the live chrome items are those the drawn tiers' plans ask for, matched by key, each at its origin with its size and picture, and stacked in the order raise-operations gives (DEC-041, DEC-043)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["chrome"]
+acceptance_criteria = [
+  "Applying chrome-operations to any live items gives the desired items, for random trees, focus, labels and client sizes.",
+  "A piece of chrome that no plan asks for is taken off the screen with the frame.",
+  "A tier above one that shows a fullscreen window draws no chrome.",
+  "A client that takes another size than it was given moves no ring and no bar.",
+]

@@ -54,3 +54,27 @@ changed bars, minimised children, embeds, press regions (CHR-036) and motion.
 **In flight:** SL-039 (workspace `.worktrees/sl-039`) changes `plan.lisp`,
 `animation.lisp`, `rule.lisp` and `packages.lisp`, but none of the files above. Check
 whether it has landed before stating anything about plans or motion.
+
+## Drafted (2026-12-26): SPEC-010, for review
+
+The user settled the three boundary questions ("yes" to each):
+
+- **Style**: SPEC-010 owns the value, its checks, fallbacks and merging. SPEC-002 keeps
+  what slots do to geometry, SPEC-003 the order of the layers, SPEC-005 config's view.
+- **Press regions**: SPEC-010 owns the regions and finding the one pressed. SPEC-006 owns
+  whether it still holds and what the press does.
+- **Icons**: `src/model/icon.lisp` belongs to SPEC-010.
+
+Requirements REQ-084 to REQ-091. Faults found in the code and docs are in CHR-061. SL-039
+had not landed, so plans are described as on `main`.
+
+**Left, once the spec is accepted:** edits to the neighbours, under one revision.
+
+- SPEC-001: cite SPEC-010 in § Render sequence. It says the selection outline is drawn
+  only by the tiles tier; `tier-chrome` gives it to the tier that holds the focus, a
+  float's included.
+- SPEC-002 § Source boundaries: `desired-chrome` is not the entry point; the key moves here.
+- SPEC-003 § The dim, SPEC-005 (kinds table, § Style): cite SPEC-010 in place of CHR-039,
+  and drop what it now states.
+- SPEC-006 § Presses on bars: the check that a region still holds; an interaction edge.
+- PRD-002: a picture has four kinds of step, not only fill and text.

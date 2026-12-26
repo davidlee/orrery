@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 85
+slug = "chrome-is-current-or-absent"
+title = "A chrome item that fails to update is absent, never stale"
+status = "pending"
+kind = "functional"
+
+description = "When creating, drawing or moving a chrome item fails, the item is taken off the screen and out of the live table, the failure is reported, and the other operations go on. The next render creates it again (DEC-045, DEC-051)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["chrome", "failure"]
+acceptance_criteria = [
+  "A failure at any step of a draw leaves no surface that shows the old picture at the new place, or the old picture at all.",
+  "One operation or raise that fails does not stop the next one.",
+  "sync_next_commit is never sent without the commit that must follow it, so a failure never ends river's connection.",
+  "The live table never holds an item whose content was not committed.",
+]
