@@ -323,6 +323,19 @@ All on 68285329, 2026-12-26, in `.worktrees/sl-056`; `LOCK` is `flock -w 540
   minimised tab's fall-back to `:tab-inactive`, and the ended-early exception.
 - Not seen by anyone: the colours on a screen. PHASE-08's VH criteria are the first look.
 
+### PHASE-08: the config moves (in progress)
+
+- On the user's words "land on main, promote, resume final phase" (2026-12-26) the
+  agent ran `just promote`: `main`, `stable` and the stable checkout are at 64bc3d8e,
+  the merge of this line and the default line. Integration 233 tests, 2014 checks.
+- The rehearsed diff applied cleanly to `~/.config/orrery` (three files); the result
+  equals the rehearsed copy (EX-1). `just check-config` passes in this workspace, whose
+  tree was the deployed commit's (EX-2). The files as they were:
+  `.doctrine/state/slice/056/config-before-phase-08/` (gitignored).
+- EX-3 read in `classify.lisp`: its one `orrery.model` name is the line that removes
+  the old wrap.
+- Owed: the user's restart (EN-2), then VA-1 and VH-1 to VH-3.
+
 ## Autonomy log
 
 - PHASE-01, PHASE-02: workers were two Sonnet `capsule-worker`s; no pi, no Opus.
