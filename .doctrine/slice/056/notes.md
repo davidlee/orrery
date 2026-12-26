@@ -323,7 +323,7 @@ All on 68285329, 2026-12-26, in `.worktrees/sl-056`; `LOCK` is `flock -w 540
   minimised tab's fall-back to `:tab-inactive`, and the ended-early exception.
 - Not seen by anyone: the colours on a screen. PHASE-08's VH criteria are the first look.
 
-### PHASE-08: the config moves (in progress)
+### PHASE-08: the config moves (complete)
 
 - On the user's words "land on main, promote, resume final phase" (2026-12-26) the
   agent ran `just promote`: `main`, `stable` and the stable checkout are at 64bc3d8e,
@@ -334,7 +334,14 @@ All on 68285329, 2026-12-26, in `.worktrees/sl-056`; `LOCK` is `flock -w 540
   `.doctrine/state/slice/056/config-before-phase-08/` (gitignored).
 - EX-3 read in `classify.lisp`: its one `orrery.model` name is the line that removes
   the old wrap.
-- Owed: the user's restart (EN-2), then VA-1 and VH-1 to VH-3.
+- EN-2: the user restarted orrery at 12:42 on 2026-12-26; it runs 64bc3d8e.
+- VA-1, live, about 4.5 minutes after the restart, 17 windows: `project` enabled,
+  worst 0.273 ms; `state` enabled, worst 0.168 ms; both under the 1 ms budget, no
+  overruns, no failure. `orrery --json windows` filtered by `jq` on
+  `.classifications.state == "blocked"` lists 3 windows, sources `zmux/state`.
+  The old query `classified-windows` is gone.
+- VH-1 to VH-3: asked to look for the three behaviours after the restart, the user
+  answered "looks good" (2026-12-26). One answer for all three, not itemised.
 
 ## Autonomy log
 
