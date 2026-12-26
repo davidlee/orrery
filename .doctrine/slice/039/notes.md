@@ -116,6 +116,21 @@ phase; the seat adds what its preflight finds.
   and 488 checks, lint 0 warnings; integration 234 tests, 2020 checks, 20.2 s of
   its 25 s budget; check-config; perturb (`all: pass`). The unit suite reports
   16.1 s over a 5 s budget: that predates the slice.
+- **Where (user ruling, 2026-12-26):** "use a separate jj workspace". jj
+  workspace `sl-039` at `/home/david/dev/orrery/.worktrees/sl-039`, based on
+  dd003fcd. All edits, builds and doctrine commands for this slice run there. The
+  default checkout belongs to other sessions: never write to it. Phase sheets,
+  phase status and `boundaries.toml` live in this workspace's own
+  `.doctrine/state/`. Only the seat merges main in, between charters, and never
+  rebases; landing is the user's call.
+- **New doctrine ids.** Mint none here: ids collide across workspaces. Leave the
+  item's text in the Autonomy log.
+- **Worker rules:** `.doctrine/state/slice/039/worker-rules.md`, for every worker's
+  brief.
+- **Background tasks and spawn depth.** Neither variable is set: a spawn runs in
+  the background and its parent is woken by a notification.
+- **Workspace baseline** at dd003fcd: `nix develop -c just gate` green, lint 0
+  warnings.
 - **Traps other runs recorded** (SL-053, SL-056): the test files share one
   package, so a helper named like a fixture replaces it with no warning; search
   `t/` first. In a workspace, `doctrine slice phase --status completed` writes
