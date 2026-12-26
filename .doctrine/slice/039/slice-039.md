@@ -37,19 +37,23 @@ values.
     removed, and a nil `:column-rule` is no longer special (DEC-503).
   - `accordion`: `:duration 220`, `:easing :expo-in-out`, from SL-047 (DEC-506,
     added in design, 2026-12-26).
-- **Effective params.** One internal composition:
-  stored entry > style-derived params > table default. Every layout, handler,
-  reserve, resize, drag and motion decision reads through it. Write paths keep
-  using the raw stored entry as their base and never persist a default.
-  Hardcoded `getf` fallbacks for tabled keys are removed, making the table the
-  single source.
+- **Effective params.** `rule-params` answers the stored entry laid over the
+  table's defaults; every layout, handler, reserve, resize, drag and motion
+  decision reads through it (DEC-501). For the rule call the order is
+  stored entry > style-derived params > table default. Hardcoded `getf`
+  fallbacks for tabled keys are removed, making the table the single source.
+- **Writers name the change.** `container-with-param` lays one key over the
+  stored entry and replaces the exported `container-with-rule-params`; a step
+  answer carries its change, not an entry. No default is ever stored (DEC-504).
+  The `tree` query goes on reporting the stored entry (DEC-505).
 - **Clearing a param.** `tree-clear-param` removes one key from the entry of a
   container's current rule, so its default applies again; exported through
   `orrery` (DEC-503, added in design, 2026-12-26).
 - **Default context rule.** `*default-rule*`, defaulting to `master-stack`,
-  exported through `orrery`. `make-cell` seeds an empty root with it, covering
-  the first context and every context created after; restore's unresolved-rule
-  fallback also resolves to it.
+  beside `*rules*` and exported through `orrery`. `make-cell` seeds an empty
+  root with it, covering the first context and every context created after;
+  restore's unresolved-rule fallback also resolves to it. Below the root, a
+  root-only default gives way to the share along its axis (DEC-507).
 - **Shipped defaults unchanged.** With the default table, plans are identical
   to today. Existing stored params and saved trees are untouched; no
   restart-state format change.
