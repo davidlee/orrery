@@ -47,14 +47,33 @@ from the desk.
   pointer: idle is published and input ends it. It also shows the bind works.
 - `docs/control-socket.md` gains the event and the snapshot field.
 
-## For the user to decide
+## The user's decisions, 2026-12-26
 
-1. Whether going idle ends a focus linger, as a lock does. Recommended: no.
-   A `focus` event would then report a move of the keyboard that did not
-   happen, and five minutes of reading would split one visit. A subscriber
-   subtracts the idle spells it was told of.
-2. Whether a playing video counts as present. Recommended: yes, by the request
-   that honours inhibitors. The cost: an inhibitor left on hides a real absence.
+1. Two minutes, provided scrolling counts as input ("two minutes without input
+   seems likely only if i'm watching a movie .. or wandered off"). It counts:
+   river resets the timer for every key, pointer, scroll, gesture, touch and
+   tablet event (`Seat.queueEvent` and the tablet handlers, read in source).
+2. Going idle does not end a linger, and a playing video counts as present:
+   both proposed to the user, who answered with the condition above alone.
+
+## Built 2026-12-26
+
+- As sketched, with two differences. The fact carries its own `since`, so
+  `lasted` is the difference of two published facts and `next-linger` is not
+  used. A changed `*idle-timeout*` makes a new notification at the next manage
+  sequence, so it can be set in the init file or at the REPL.
+- `reconcile-idle-notifications`, `record-idleness` (`src/wm/seat.lisp`); the
+  two handlers (`src/river/river.lisp`); `idle-events` (`src/model/events.lisp`).
+- Every live seat is watched; the feed reports the primary one.
+- `docs/control-socket.md`: the event, the snapshot field, a section "Idle".
+- Evidence: unit suite, a cold lint and the headless suite pass, as does the
+  perturbation of `*idle-timeout*`. The headless test goes idle on a real river
+  and ends it with pointer motion. Four deliberate faults were tried; one
+  survived at first, because a test compared snapshots built apart, and is
+  caught since the test was repaired. Scrolling was read in source, not tested.
+- Tests and code were written together, not red first.
+
+Not live until the user promotes and restarts orrery.
 
 Neighbours: IDE-020 has river's one-shot notice of the next key press, a
 finer signal of engagement; IDE-018 wants waking on any input.
