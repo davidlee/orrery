@@ -162,7 +162,8 @@ Rules common to every kind:
 ### The rows kind
 
 The rows kind is the picker's extension point. It lists whatever a command prints,
-so a new picker is a source and an action in config, with no change to orrery.
+so a new picker is a source and an action in config, with no change to orrery
+(REQ-083).
 It is not one of DEC-223's extension kinds (SPEC-005): it has no registry, and its
 entries are requests.
 
@@ -316,16 +317,11 @@ every `.luau` file and checks the shell scripts.
 
 ## Concerns
 
-- **The other kinds check replies less.** They run through `pick.luau`'s `fetch`,
+- **The other kinds check replies less** (CHR-060). They run through `pick.luau`'s `fetch`,
   not the flow. A source that cannot start shows no problem, and a cut reply is caught
   only if it fails to decode. Their transitions have no automated test.
-- **Some request fields are accepted and ignored.** `actions`, `flags` and `refresh`
+- **Some request fields are accepted and ignored** (CHR-060). `actions`, `flags` and `refresh`
   are checked on every kind but act only on `rows`. `querySource` set to false
   is refused beside the fields it excludes.
 - **One set of captured keys serves every kind.** The tree's arrow keys are lost to
   the query input in all of them (IMP-231).
-
-## Open questions
-
-- **OQ-1:** Whether PRD-003 should promise the rows kind to users as a requirement, or
-  leave it as this spec's mechanism.
