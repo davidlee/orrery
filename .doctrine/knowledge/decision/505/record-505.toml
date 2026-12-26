@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 505
+slug = "tree-query-reports-stored-params"
+title = "The tree query reports a container's stored params, not the params in effect"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The tree query prints each container's params as an object and in its tree line. Under DEC-501 the stored params and those in effect differ, and rule-params answers the latter."
+choice = "The query reads the stored entry, so its output stays as it is."
+alternatives = ["report the params in effect: complete, but overrides no longer stand out and tree lines get long", "report both, with a new effective_params field: a public field nothing uses yet"]
+rationale = "What is stored shows which containers override a default, which is what tree-clear-param needs. The rest can be added later without a break; IMP-055's enumerating query is the natural place for defaults."
+consequences = ["a reader of the query cannot tell the ratio a plain master-stack uses"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
