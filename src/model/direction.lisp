@@ -416,7 +416,7 @@ answer reorders the children of P and stores those params of its rule. With no
 step, WINDOW climbs to the nearest ancestor with a place beside the subtree it
 left; with neither, it wraps the root, a new root of SIDE's rule beside the
 whole arrangement, but not without WRAP. Return (values TREE STOP): STOP nil
-when an outcome was taken, else why not: \(:no-subject) when WINDOW is not in
+when an outcome was taken, else why not: (:no-subject) when WINDOW is not in
 TREE, (:edge) where it would wrap the root without WRAP, (:no-candidate) when no
 other leaf would remain beside it (judged before the root's rule), and
 \(:inadmissible CONSTRAINT RULE) when the root's RULE refuses the wrap,

@@ -317,6 +317,9 @@ to c."
    (decision "the camera's extent reads :width" 'run-h :width 2/5
              '(run-h $ a b c d)
              :observe (lambda (form) (camera-after form '() (camera-at 5000))))
+   (decision "a camera that centres reads :width" 'run-h :width 2/5
+             '(run-h (:centre :always . $) a b c d)
+             :observe (lambda (form) (camera-after form '(c) (origin-camera))))
    (decision "a column's edge move reads :width" 'run-h :width 2/5
              '(run-h $ a b c)
              :edit (lambda (tree) (tree-move-edge tree 'b :right 1/10)))

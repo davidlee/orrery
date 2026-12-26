@@ -334,7 +334,7 @@ provisional fields, which may change without notice:
 | field | container | window | context line |
 |---|---|---|---|
 | `rule` | the rule's name | null | null |
-| `params` | the rule's params as an object, keys snake_case, a nil param as `[]`; null when the rule has none | null | null |
+| `params` | the params the container stores for its rule, without the rule's defaults, as an object, keys snake_case, a nil param as `[]`; null when it stores none | null | null |
 | `app_id`, `title` | null | the window's | null |
 | `weight` | a number; null for the root | a number | null |
 | `width` | its own width as a number, null if it has none | same | null |

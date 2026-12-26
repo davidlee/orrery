@@ -60,8 +60,8 @@ the stored lists, which are shared with the tree and must not be modified."
 
 (setf (documentation 'container-params 'function)
       "The params of CONTAINER: every rule's entry, one per rule key, shared
-with the tree, never to be modified. RULE-PARAMS gives the current rule's own
-entry."
+with the tree, never to be modified. STORED-RULE-PARAMS gives the current rule's
+entry, RULE-PARAMS that entry over the rule's defaults."
       (documentation 'container-children 'function)
       "The children of CONTAINER: shared with the tree, never to be modified.")
 
