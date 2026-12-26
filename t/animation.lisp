@@ -425,7 +425,12 @@ child changes: MOVING-P true when it folds."
                               "~S ~S ~S: does ~S move?" rule key value moved)
                           (is (= (if bad-p 1 0) (length warnings))
                               "~S ~S ~S: ~S warned ~S"
-                              rule key value moved warnings)))))))
+                              rule key value moved warnings)
+                          (when bad-p
+                            (is (search (format nil "~(~S~) ~S" key value)
+                                        (first warnings) :test #'char-equal)
+                                "~S does not name ~S ~S"
+                                warnings key value))))))))
 
 (defun window-bar (plan window)
   "The bar PLAN publishes for WINDOW."
