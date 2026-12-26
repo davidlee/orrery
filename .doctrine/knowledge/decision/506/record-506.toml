@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 506
+slug = "accordion-fold-defaults-join-the-table"
+title = "The accordion's fold defaults join *rule-defaults*"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-047 gave the accordion a fold duration of 220 ms and the easing :expo-in-out, after SL-039's scope was written. fold-after passes them to the strip's readers as an optional default. invalid-motion-params fills in the strip's defaults for an accordion."
+choice = "*rule-defaults* holds accordion :duration 220 and :easing :expo-in-out. The strip's readers lose their optional default argument."
+alternatives = ["leave them in code, as the original scope has it: the strip's motion is configurable everywhere, the accordion's only container by container"]
+rationale = "The table is the only source of rule defaults; two entries are added and code is removed."
+consequences = ["invalid-motion-params checks an accordion against its own defaults"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
