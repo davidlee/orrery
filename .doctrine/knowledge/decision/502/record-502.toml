@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 502
+slug = "rule-defaults-in-one-variable"
+title = "Rule defaults live in one global variable, *rule-defaults*, that maps a rule to its default params"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-26"
+updated = "2026-12-26"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Config changes a rule param's default through (setf (rule-default RULE KEY) VALUE). The values behind that need one home (DEC-501 reads them under the stored entry)."
+choice = "A defvar, *rule-defaults*, maps each rule symbol to a plist of its default params."
+alternatives = ["a property on the rule symbol beside rule-traits (IMP-055's shape): keeps a rule's facts together, but tests must change and restore global state, and a reload of builtin-rules.lisp resets configured defaults"]
+rationale = "A default is a setting; traits are facts about the rule. Tests can rebind a variable with let, as they do *rules*; a reload keeps configured values; the perturbation run already works on variables."
+consequences = ["a rule's defaults sit apart from its traits", "IMP-055 can declare types and ranges on the rule later and check the variable's values against them"]
+decided_by = "user"
+decided_on = "2026-12-26"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-039"
