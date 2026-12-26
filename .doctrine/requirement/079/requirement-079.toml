@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 79
+slug = "a-late-reply-changes-nothing"
+title = "A reply counts only while the picker still awaits it"
+status = "pending"
+kind = "functional"
+
+description = "In the rows kind each fetch carries a ticket, and a reply counts only while its slot awaits that ticket. The row a key acts on is the one selected when it was pressed (DEC-440)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["picker"]
+acceptance_criteria = [
+  "When a flag is toggled during a fetch, only the last fetch's reply is applied.",
+  "A reply that the script handles after the panel has closed changes nothing and runs nothing.",
+  "While Enter looks up a row's actions, or a Delete runs, keys and queries do nothing.",
+  "A repeated key never toggles a flag, picks, deletes or changes list.",
+]

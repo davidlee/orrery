@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 77
+slug = "any-commands-rows-make-a-picker"
+title = "Any command's rows make a picker, with no change to orrery"
+status = "pending"
+kind = "functional"
+
+description = "A rows request names a source and an action, and the picker lists what the source prints and runs the action on the row chosen. Nothing in orrery or in the plugin changes for a new list (DEC-435, DEC-436)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["surface:out-of-process", "picker"]
+acceptance_criteria = [
+  "A JSON array of objects that have only an id lists, filters and picks.",
+  "The id reaches the action, actions, delete and preview commands exactly as the source gave it.",
+  "With actions, the action gets the row's id and then the action's id; Enter on the list runs the row's first action.",
+  "A row whose id is missing, malformed or repeated is shown inactive with its reason, and cannot be picked.",
+]

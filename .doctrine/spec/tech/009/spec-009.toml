@@ -1,0 +1,84 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 9
+slug = "noctalia-plugins"
+title = "Noctalia plugins"
+status = "draft"
+kind = "tech"
+category = "integration"
+c4_level = "container"
+parent = "SPEC-007"
+descends_from = "PRD-003"
+tags = ["noctalia", "picker", "key-help", "luau", "integration"]
+responsibilities = [
+  "Run orrery's shell UI as plugins in noctalia's script runtime: a keyboard picker (orrery/picker) and key help (orrery/keys).",
+  "Define the picker's request, its built-in kinds and the rows contract that lets any command supply a list.",
+  "Decide which reply counts, which command runs and when the panel closes, as pure transitions.",
+  "Follow orrery's keymap event and show the help of the mode that is up.",
+  "State the limits noctalia puts on a plugin, and how the plugins keep within them.",
+  "Keep decisions in leaf modules tested outside noctalia, and host calls in the entry scripts.",
+]
+
+# The user-facing contract (field tables, keys, install) is contrib/noctalia/README.md.
+# Cited, not anchored: the openers in src/commands/ and bin/orrery-project-files.
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/check.luau"
+
+[[source]]
+language = "toml"
+identifier = "contrib/noctalia/picker/plugin.toml"
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/picker/pick.luau"
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/picker/lib"
+
+[[source]]
+language = "shell"
+identifier = "contrib/noctalia/picker/preview"
+
+[[source]]
+language = "toml"
+identifier = "contrib/noctalia/keys/plugin.toml"
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/keys/follow.luau"
+
+[[source]]
+language = "shell"
+identifier = "contrib/noctalia/keys/follow"
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/keys/mode.luau"
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/keys/root.luau"
+
+[[source]]
+language = "luau"
+identifier = "contrib/noctalia/keys/lib"
+
+# category — OPEN domain vocabulary (a taxonomy that drifts by design). Add as:
+#   category = "cli"
+# c4_level — closed C4 set: context | container | component | code. Add as:
+#   c4_level = "container"
+# descends_from — the product capability (PRD-NNN) this spec realises; tech-only,
+#   single-valued, validated against the product specs. Add as:
+#   descends_from = "PRD-001"
+# parent — single decomposition parent (SPEC-NNN, tech→tech); single-valued, the
+#   tree must stay acyclic. Add as:
+#   parent = "SPEC-002"
+# [[source]] — code anchors this spec governs (tech-only, repeatable). Add as:
+#   [[source]]
+#   language = "rust"
+#   identifier = "doctrine/cli"
+#   module = "doctrine::cli"   # optional

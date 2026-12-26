@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 78
+slug = "a-failed-or-cut-source-never-shows-as-a-short-list"
+title = "A failed or cut rows source never shows as a short list"
+status = "pending"
+kind = "functional"
+
+description = "A rows source that cannot start, fails, times out, is cut or prints anything but a JSON array gives a problem and no rows. A failed refresh keeps the rows already shown."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["surface:out-of-process", "picker"]
+acceptance_criteria = [
+  "A cut or timed-out reply is a problem even when the part received decodes.",
+  "A source that cannot start is a problem that names its command.",
+  "A failure in any page of a paged source fails the whole fetch.",
+  "After a failed refresh the earlier rows stay, the problem shows, and the next tick tries again.",
+]

@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 82
+slug = "plugin-decisions-are-tested-outside-noctalia"
+title = "Plugin decisions live in leaf modules tested outside noctalia"
+status = "pending"
+kind = "quality"
+
+description = "What a plugin shows, which command it runs and which reply counts are decided in leaf modules that require no module and name no noctalia global. The gate tests them under the luau CLI (DEC-388)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["testing"]
+acceptance_criteria = [
+  "No module under a plugin's lib requires another or names noctalia, ui or panel.",
+  "Every module under a plugin's lib has tests that just gate runs.",
+  "Every .luau file compiles and every shell script passes shellcheck in just lint.",
+  "The preview's decisions live in a leaf module (IMP-253; not met today).",
+]

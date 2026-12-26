@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 80
+slug = "key-help-shows-the-latest-keymap"
+title = "Key help shows the latest keymap, and never takes the keyboard"
+status = "pending"
+kind = "functional"
+
+description = "Key help shows the binds of the keymap that orrery's keymap event last named, or nothing at root, in a quiet mode or when orrery has stopped. Its panels take no keyboard focus."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["key-help"]
+acceptance_criteria = [
+  "A mode opens the mode panel with its own binds; root-keys-mode opens the root panel with the root keymap's.",
+  "Events that arrive while a panel is being opened or closed collapse to the newest, and one panel message is sent at a time.",
+  "When orrery stops the panel closes; after a restart key help works again with no action by the user.",
+  "Keys pressed while a panel is up reach orrery.",
+]
