@@ -314,14 +314,10 @@ PARAMS, one of *EASINGS*; DEFAULT when unset."
     (append (unless (typep duration '(real 0)) (list :duration duration))
             (unless (member easing *easings*) (list :easing easing)))))
 
-(defvar *column-rule* 'share-v
-  "The rule of a column made in a strip whose root's :column-rule param is nil or
-unset. A change affects only the columns made after it.")
-
 (defun run-column-rule (params)
-  "The cross-rule handler of run-h: the :column-rule of PARAMS unless nil, else
-*COLUMN-RULE*; share-v in place of a root-only rule, which no column can have."
-  (let ((rule (or (getf params :column-rule) *column-rule*)))
+  "The cross-rule handler of run-h: the :column-rule of PARAMS; share-v for nil,
+and in place of a root-only rule, which no column can have."
+  (let ((rule (or (getf params :column-rule) 'share-v)))
     (if (rule-root-only-p rule) 'share-v rule)))
 
 (defconstant +widest-column+ 2

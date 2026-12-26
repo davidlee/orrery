@@ -114,19 +114,30 @@
                        ;; it: no later source stands in
                        (signals type-error (bar-height)))))))))
 
+;;; The column rule, whose stored nil is not an absent param (DEC-503)
+
+(test an-absent-column-rule-takes-the-default-and-nil-does-not
+  (with-column-rule ('tabbed)
+    (loop for (params rule) in '((() tabbed) ((:column-rule nil) share-v))
+          do (is-tree `(run-h ,params (,rule () a x) b)
+                      (tree-insert (tree-of `(run-h ,params a b))
+                                   'x '(:beside a :bottom))))))
+
 ;;; A default acts as the same value stored (DEC-504). Each decision that reads a
 ;;; tabled key runs on a tree that stores nothing and on the same tree with the
 ;;; table's value stored.
 
 (defparameter *unusual-defaults*
   '((master-stack :ratio 3/5 :left-max 1)
-    (run-h :width 2/5 :margin 17 :duration 70 :easing :linear)
+    (run-h :width 2/5 :margin 17 :duration 70 :easing :linear
+           :column-rule tabbed)
     (accordion :duration 130 :easing :cubic-in-out))
   "A table with a value for every key the decisions read, none of them shipped.")
 
 (defparameter *hardcoded-values*
   '((master-stack :ratio 1/2 :left-max 0)
-    (run-h :width 1/2 :margin 32 :duration 180 :easing :cubic-out)
+    (run-h :width 1/2 :margin 32 :duration 180 :easing :cubic-out
+           :column-rule share-v)
     (accordion :duration 220 :easing :expo-in-out))
   "What a reader with a default of its own would take, written out here: a
 decision must tell these from the values of its table.")
@@ -330,6 +341,13 @@ to c."
    (decision "the camera reads :margin" 'run-h :margin 17
              '(run-h $ a b c d)
              :observe (lambda (form) (camera-after form '(c) (origin-camera))))
+   (decision "a window put below a column reads :column-rule"
+             'run-h :column-rule 'tabbed
+             '(run-h $ a b)
+             :edit (lambda (tree) (tree-insert tree 'x '(:beside a :bottom))))
+   (decision "a join in a strip reads :column-rule" 'run-h :column-rule 'tabbed
+             '(run-h $ a b c)
+             :edit (lambda (tree) (tree-join tree 'a :right)))
    ;; motions
    (decision "the slide of a strip reads :duration" 'run-h :duration 70
              '(run-h $ a b c d)
@@ -344,7 +362,7 @@ to c."
              'accordion :easing :cubic-in-out
              '(accordion $ a b c)
              :observe #'fold-timings))
-  "Every decision that reads a tabled key, :column-rule apart.")
+  "Every decision that reads a tabled key.")
 
 (test a-default-acts-as-the-same-value-stored
   (do-decisions (row *default-decisions*)

@@ -114,7 +114,7 @@
         (is (null (child-width joined)) "the item enters with no width")))))
 
 (test an-edge-or-band-drop-in-a-strip-follows-the-column-rule
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((tree (tree-of '(run-h (:column-rule tabbed) a (share-v () b c) w)))
            (column (tree-container-of tree 'b))
            (floating (floating-list-of '((p)))))

@@ -130,15 +130,17 @@ that enters the strip has no width.
 
 **The column rule.** A window put above or below a column of the strip, or joined
 with a window there, makes a new column of the two. Its rule is the column rule:
-`share-v`, unless you choose another. Set `orrery:*column-rule*` in your init file for
-every strip:
+`share-v`, unless you choose another. It is a [default](#params-and-their-defaults)
+of `run-h`, so set it for every strip in your init file:
 
 ```lisp
-(setf orrery:*column-rule* 'orrery:tabbed)
+(setf (orrery:rule-default 'orrery:run-h :column-rule) 'orrery:tabbed)
 ```
 
 One strip can have its own, the root's `:column-rule` param, which wins over the
-variable and survives a restart. `nil` gives it up again:
+default and survives a restart. `tree-clear-param` removes it, so that the strip
+follows the default again. A `nil` stored there is not a way back: it gives
+`share-v`.
 
 ```lisp
 (orrery:call-in-wm
@@ -238,7 +240,7 @@ stores the ones set on it, and takes the rule's *default* for any other:
 | rule | defaults |
 |---|---|
 | `master-stack` | `:ratio` 1/2; `:left-max` 0, the number of children left of the master |
-| `run-h` | `:width` 1/2, `:margin` 32, `:duration` 180, `:easing` `:cubic-out` |
+| `run-h` | `:width` 1/2, `:margin` 32, `:duration` 180, `:easing` `:cubic-out`, `:column-rule` `share-v` |
 | `accordion` | `:duration` 220, `:easing` `:expo-in-out` |
 
 Change a default in your init file, and every container that doesn't store the

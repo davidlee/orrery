@@ -543,7 +543,7 @@ decode fails the calling test."
 
 (test a-strips-column-rule-survives-a-restart
   ;; rejects: dropping the symbol at save, or not resolving the saved rule back
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((snapshot (snapshot-of
                       :contexts
                       (list (list :tree '(run-h (:column-rule tabbed :width 1/3)
@@ -1238,37 +1238,44 @@ text names ran, even with *READ-EVAL* true outside the codec."
       (is (null notes))
       (is-false changed-p))))
 
+(defun strip-with-saved-column-rule (rule)
+  "TREE-FROM-SAVED's values for a strip of a and b whose saved :column-rule is
+RULE, a saved rule."
+  (tree-from-saved
+   (saved-tree-literal
+    :id "p7w4n8d" :rule '("ORRERY.MODEL" "RUN-H")
+    :params (list :run-h (list :column-rule rule :width 1/3))
+    :children (list (saved-child-literal "a") (saved-child-literal "b")))
+   #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b)))))
+
+(defparameter *vanished-rules*
+  '(("a missing symbol" (:rule "ORRERY.MODEL" . "NO-SUCH-RULE") "NO-SUCH-RULE")
+    ("a missing package" (:rule "NO-SUCH-PACKAGE" . "TABBED") "TABBED"))
+  "Saved rules that resolve to nothing: (DESCRIPTION SAVED-RULE RULE-NAME).")
+
 (test a-saved-rule-that-does-not-resolve-is-dropped-with-a-note
   ;; rejects: keeping the param, dropping the rest of the entry, or no change
-  (flet ((rebuilt (rule)
-           (tree-from-saved
-            (saved-tree-literal
-             :id "p7w4n8d" :rule '("ORRERY.MODEL" "RUN-H")
-             :params (list :run-h (list :column-rule rule :width 1/3))
-             :children (list (saved-child-literal "a")
-                             (saved-child-literal "b")))
-            #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))))
-    (loop for (description rule rule-name) in
-          (list (list "a missing symbol"
-                      '(:rule "ORRERY.MODEL" . "NO-SUCH-RULE")
-                      "NO-SUCH-RULE")
-                (list "a missing package"
-                      '(:rule "NO-SUCH-PACKAGE" . "TABBED")
-                      "TABBED"))
-          do (multiple-value-bind (tree notes changed-p) (rebuilt rule)
-               (is (eq 'run-h (container-rule tree))
-                   "~A: the strip's own rule was lost" description)
-               (is (equal '(:run-h (:width 1/3)) (container-params tree))
-                   "~A: params ~S" description (container-params tree))
-               (is-true changed-p "~A: no change reported" description)
-               (is (note-mentions-p "column-rule" notes)
-                   "~A: notes ~S do not name the param" description notes)
-               (is (note-mentions-p rule-name notes)
-                   "~A: notes ~S do not name the rule" description notes)
-               (when (equal '(:run-h (:width 1/3)) (container-params tree))
-                 (let ((*column-rule* 'accordion))
-                   (is-tree '(run-h (:width 1/3) (accordion () a x) b)
-                            (tree-insert tree 'x '(:beside a :bottom)))))))))
+  (loop for (description rule rule-name) in *vanished-rules*
+        do (multiple-value-bind (tree notes changed-p)
+               (strip-with-saved-column-rule rule)
+             (is (eq 'run-h (container-rule tree))
+                 "~A: the strip's own rule was lost" description)
+             (is (equal '(:run-h (:width 1/3)) (container-params tree))
+                 "~A: params ~S" description (container-params tree))
+             (is-true changed-p "~A: no change reported" description)
+             (is (note-mentions-p "column-rule" notes)
+                 "~A: notes ~S do not name the param" description notes)
+             (is (note-mentions-p rule-name notes)
+                 "~A: notes ~S do not name the rule" description notes))))
+
+(test a-vanished-column-rule-follows-the-default
+  (with-column-rule ('tabbed)
+    (loop for (description rule) in *vanished-rules*
+          do (let ((tree (strip-with-saved-column-rule rule)))
+               (is (equal '(run-h (:width 1/3) (tabbed () a x) b)
+                          (tree-form
+                           (tree-insert tree 'x '(:beside a :bottom))))
+                   "~A" description)))))
 
 (test a-leaf-that-resolves-to-no-window-is-dropped-and-the-rest-stands
   (let ((windows '(("a" . a) ("b" . b))))

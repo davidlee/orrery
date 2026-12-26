@@ -1333,7 +1333,7 @@
     (is (eq (nested-item tree 2) (nested-item result 2)))))
 
 (test a-split-columns-group-takes-its-width
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((strip '(run-h () (a 1 1/5) (b 2 2/3) (c 1 1/4)))
            (split (tree-insert (tree-of strip) 'x '(:beside b :bottom)))
            (group (nested-item split 1)))
@@ -1352,7 +1352,7 @@
   (getf params :made))
 
 (test a-strip-makes-its-columns-by-the-column-rule
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let ((tree (tree-of '(run-h (:column-rule tabbed) a b))))
       (is-tree '(run-h (:column-rule tabbed) (tabbed () a x) b)
                (tree-insert tree 'x '(:beside a :bottom)))
@@ -1366,19 +1366,21 @@
                (tree-insert tree 'x (list :beside column :left)))
       (is-tree '(run-h (:column-rule tabbed) (share-v () a b) x c)
                (tree-insert tree 'x (list :beside column :right))))
-    (let ((*column-rule* 'accordion))
+    (with-column-rule ('accordion)
       (is-tree '(run-h () (accordion () a x) b)
                (tree-insert (tree-of '(run-h () a b)) 'x '(:beside a :bottom))))
-    (let ((*column-rule* 'tabbed))
-      (is-tree '(run-h (:column-rule nil) (tabbed () a x) b)
+    (with-column-rule ('tabbed)
+      (is-tree '(run-h () (tabbed () a x) b)
+               (tree-insert (tree-of '(run-h () a b)) 'x '(:beside a :bottom)))
+      (is-tree '(run-h (:column-rule nil) (share-v () a x) b)
                (tree-insert (tree-of '(run-h (:column-rule nil) a b))
                             'x '(:beside a :bottom))))
-    (let ((*column-rule* 'tabbed))
+    (with-column-rule ('tabbed)
       (let* ((first (tree-insert (tree-of '(run-h () a b c))
                                  'x '(:beside a :bottom)))
              (changed (tree-set-param first :root :column-rule 'share-v)))
         (is-tree '(run-h () (tabbed () a x) b c) first)
-        (let ((*column-rule* 'accordion))
+        (with-column-rule ('accordion)
           (is-tree '(run-h (:column-rule share-v) (tabbed () a x) (share-v () b y) c)
                    (tree-insert changed 'y '(:beside b :bottom))))))
     (let* ((tree (tree-set-param (tree-of '(run-h () a b))
@@ -1389,7 +1391,7 @@
                (tree-insert back 'x '(:beside a :bottom))))))
 
 (test a-root-only-column-rule-gives-share-v
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (multiple-value-bind (warnings result)
         (warnings-from
          (lambda ()
@@ -1397,7 +1399,7 @@
                         'x '(:beside a :bottom))))
       (is (null warnings) "a root-only column rule warned: ~S" warnings)
       (is-tree '(run-h (:column-rule run-h) (share-v () a x) b) result)))
-  (let ((*column-rule* 'run-h))
+  (with-column-rule ('run-h)
     (multiple-value-bind (warnings result)
         (warnings-from
          (lambda ()
@@ -1408,18 +1410,18 @@
 (test a-rule-of-its-own-decides-what-is-made-beside-its-children
   (with-rules ((own))
     (with-rule-traits ((own :axis :horizontal :cross-rule 'made-rule))
-      (let ((*column-rule* 'accordion)
-            (tree (tree-of `(,own (:made overlay) a b))))
+      (with-column-rule ('accordion)
         (is-tree `(,own (:made overlay) (overlay () a x) b)
-                 (tree-insert tree 'x '(:beside a :bottom))))))
+                 (tree-insert (tree-of `(,own (:made overlay) a b))
+                              'x '(:beside a :bottom))))))
   (with-rule-traits (('run-h :axis :horizontal :root-only-p t :cross-rule nil))
-    (let ((*column-rule* 'tabbed))
+    (with-column-rule ('tabbed)
       (is-tree '(run-h (:column-rule tabbed) (share-v () a x) b)
                (tree-insert (tree-of '(run-h (:column-rule tabbed) a b))
                             'x '(:beside a :bottom))))))
 
 (test group-and-a-split-inside-a-column-ignore-the-column-rule
-  (let ((*column-rule* 'tabbed))
+  (with-column-rule ('tabbed)
     (let ((tree (tree-of '(run-h (:column-rule tabbed) (share-v () a b) c))))
       (is-tree '(run-h (:column-rule tabbed) (share-v () (share-h () a x) b) c)
                (tree-insert tree 'x '(:beside a :right))))

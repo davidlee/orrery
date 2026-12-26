@@ -6,7 +6,8 @@
 
 (defvar *rule-defaults*
   '((master-stack :ratio 1/2 :left-max 0)
-    (run-h :width 1/2 :margin 32 :duration 180 :easing :cubic-out)
+    (run-h :width 1/2 :margin 32 :duration 180 :easing :cubic-out
+           :column-rule share-v)
     (accordion :duration 220 :easing :expo-in-out))
   "What each rule's params are where its container stores none: an alist of rule
 symbol to params plist.")

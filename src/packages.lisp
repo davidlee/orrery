@@ -126,7 +126,6 @@ caller-owned memory, shared memory, and statx."))
    #:master-columns #:master-stack-columns #:with-master #:left-count
    #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    #:run-duration #:run-easing #:invalid-motion-params #:run-params
-   #:*column-rule*
    ;; resize
    #:clamp-transfer #:trade-weight #:weight-sharers #:tree-move-edge
    #:resize-selection
@@ -771,7 +770,6 @@ mailbox and gate locks."))
    #:rule-traits-reserve #:rule-traits-style-params
    #:rule-traits-root-only-p #:rule-traits-child-insets
    #:rule-axis #:axis-step
-   #:*column-rule*
    #:entry-predecessor
    ;; the default direction handlers, for a handler that falls back (DEC-292)
    #:default-move-edge #:default-step #:default-beside #:default-entry
@@ -894,8 +892,11 @@ off for that strip:
 
 Another param of the root, :column-rule, is the rule of a column made by putting
 something above or below a child of the strip, as a split or an edge drop does, or
-by joining a window with the one beside it. It wins over *column-rule*, the rule
-for every strip, share-v unless set. A root-only rule falls back to share-v:
+by joining a window with the one beside it. It is share-v by default, and
+(setf (rule-default 'run-h :column-rule) 'tabbed) sets that for every strip. A
+stored nil gives share-v, not the default: tree-clear-param is the way back. A
+root-only rule falls back to share-v. A change affects only the columns made after
+it. For one strip:
 
   (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :column-rule 'tabbed)))

@@ -1647,16 +1647,16 @@ the tree and the selection it was given."
 INPUTS, anchored at its first: (values new-tree stop kept unchanged-p), KEPT being the
 windows the kept selection covers, and UNCHANGED-P true when the tree and the selection
 came back as they were."
-  (let ((anchor (first run))
-        (*column-rule* 'share-v))
-    (with-run ((tree history selection) form anchor (first (last run)) :stamped t)
-      (multiple-value-bind (new-tree kept stop)
-          (apply #'travel-selection selection tree anchor history side edit
-                 :entry-policy :last inputs)
-        (values new-tree
-                stop
-                (selected-items kept new-tree anchor history)
-                (and (eq tree new-tree) (eq selection kept)))))))
+  (with-column-rule ('share-v)
+    (let ((anchor (first run)))
+      (with-run ((tree history selection) form anchor (first (last run)) :stamped t)
+        (multiple-value-bind (new-tree kept stop)
+            (apply #'travel-selection selection tree anchor history side edit
+                   :entry-policy :last inputs)
+          (values new-tree
+                  stop
+                  (selected-items kept new-tree anchor history)
+                  (and (eq tree new-tree) (eq selection kept))))))))
 
 (defun check-travelled-run (name form run side edit expected)
   "Check that EDIT takes RUN of FORM towards SIDE to the tree EXPECTED, RUN still

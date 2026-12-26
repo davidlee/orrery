@@ -923,15 +923,17 @@ bound to INVOKING, in a WM with SEATS."
                          :area *plan-area*))))
 
 (test the-group-command-in-a-strip-ignores-the-column-rule
-  (let ((*column-rule* 'tabbed)
-        (column '(run-h (:column-rule tabbed) (share-v () a b c) d)))
-    (is (equal '(run-h (:column-rule tabbed) (share-v () ((share-v () a b) 2) c) d)
-               (form-after column 'a 'group-down :area *plan-area*)))
-    (is (equal '(run-h (:column-rule tabbed) (share-v () ((share-v () a b) 2) c) d)
-               (form-after column 'b 'group-up :area *plan-area*)))
-    (is (equal '(run-h (:column-rule tabbed) (share-h () a b))
-               (form-after '(run-h (:column-rule tabbed) a b) 'a 'group-right
-                           :area *plan-area*)))))
+  (with-column-rule ('tabbed)
+    (let ((column '(run-h (:column-rule tabbed) (share-v () a b c) d)))
+      (is (equal '(run-h (:column-rule tabbed)
+                   (share-v () ((share-v () a b) 2) c) d)
+                 (form-after column 'a 'group-down :area *plan-area*)))
+      (is (equal '(run-h (:column-rule tabbed)
+                   (share-v () ((share-v () a b) 2) c) d)
+                 (form-after column 'b 'group-up :area *plan-area*)))
+      (is (equal '(run-h (:column-rule tabbed) (share-h () a b))
+                 (form-after '(run-h (:column-rule tabbed) a b) 'a 'group-right
+                             :area *plan-area*))))))
 
 (test group-without-a-neighbour-on-that-side-leaves-the-tree-alone
   (dolist (command '(group-left group-up group-down))

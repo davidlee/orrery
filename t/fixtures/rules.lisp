@@ -38,6 +38,13 @@ plist, as the whole table of rule defaults."
      (setf (rule-defaults ,rule) ,plist)
      ,@body))
 
+(defmacro with-column-rule ((rule) &body body)
+  "Run BODY with RULE as the default column rule of run-h, every other default
+kept."
+  `(with-rule-defaults *rule-defaults*
+     (setf (rule-default 'run-h :column-rule) ,rule)
+     ,@body))
+
 (defmacro with-master-left (&body body)
   "Run BODY with the master-stack defaults stated: the master on the left at half
 the width, every other window in the right column."

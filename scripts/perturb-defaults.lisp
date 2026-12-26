@@ -111,13 +111,13 @@ root-keys-mode, which is empty already.")
     ("activation-wait" "orrery.wm:*activation-wait*" "7")
     ("style" "orrery.wm::*style*" ,*style-form*)
     ("entry-policy" "orrery.commands::*entry-policy*" ":after-recent")
-    ("column-rule" "orrery.model:*column-rule*" "'orrery.model:tabbed")
     ("rule-defaults-master-stack" "orrery.model:*rule-defaults*"
      ,(rule-defaults-form "orrery.model:master-stack"
                           "(:ratio 3/7 :left-max 1)"))
     ("rule-defaults-run-h" "orrery.model:*rule-defaults*"
      ,(rule-defaults-form "orrery.model:run-h"
-                          "(:width 2/7 :margin 17 :duration 70 :easing :linear)"))
+                          "(:width 2/7 :margin 17 :duration 70 :easing :linear
+                           :column-rule orrery.model:tabbed)"))
     ("rule-defaults-accordion" "orrery.model:*rule-defaults*"
      ,(rule-defaults-form "orrery.model:accordion"
                           "(:duration 130 :easing :cubic-in-out)"))

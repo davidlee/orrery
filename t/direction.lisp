@@ -871,13 +871,15 @@ do not: (NAME FORM WINDOW SIDE INPUTS EXPECTED).")
        (run-h () a b c) a :right (run-h () (tabbed () b a) c))
       ("tabbed decides from the other side" tabbed
        (run-h () a b c) b :left (run-h () (tabbed () a b) c))
-      ("the root's column-rule wins over the variable" share-v
+      ("the root's column-rule wins over the default" share-v
        (run-h (:column-rule tabbed) a b) a :right
        (run-h (:column-rule tabbed) (tabbed () b a)))
-      ("a nil column-rule uses the variable" accordion
+      ("an absent column-rule takes the default" accordion
+       (run-h () a b) a :right (run-h () (accordion () b a)))
+      ("a nil column-rule gives share-v" accordion
        (run-h (:column-rule nil) a b) a :right
-       (run-h (:column-rule nil) (accordion () b a)))
-      ("a root-only variable rule gives share-v" run-h
+       (run-h (:column-rule nil) (share-v () b a)))
+      ("a root-only default rule gives share-v" run-h
        (run-h () a b) a :right (run-h () (share-v () b a)))
       ("a root-only column-rule param gives share-v" tabbed
        (run-h (:column-rule run-h) a b) a :right
@@ -892,11 +894,11 @@ do not: (NAME FORM WINDOW SIDE INPUTS EXPECTED).")
        (,own (:made accordion) a b) a :right
        (,own (:made accordion) (accordion () b a)))))
   "A join in a strip follows the column rule:
-\(NAME COLUMN-RULE FORM WINDOW SIDE JOIN).")
+\(NAME DEFAULT-COLUMN-RULE FORM WINDOW SIDE JOIN).")
 
 (test a-join-in-a-strip-follows-the-column-rule
   (loop for (name column-rule form window side expected) in *strip-join-cases*
-        do (let ((*column-rule* column-rule))
+        do (with-column-rule (column-rule)
              (is (equal expected (join-outcome form window side))
                  "~A: ~S ~S towards ~S with column rule ~S: expected ~S"
                  name form window side column-rule expected))))
