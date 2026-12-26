@@ -32,12 +32,24 @@ plist, as the whole table of rule defaults."
   `(let ((*rule-defaults* ,table))
      ,@body))
 
+(defmacro with-defaults-of ((rule plist) &body body)
+  "Run BODY with PLIST as the defaults of RULE, the rest of the table kept."
+  `(with-rule-defaults *rule-defaults*
+     (setf (rule-defaults ,rule) ,plist)
+     ,@body))
+
+(defmacro with-master-left (&body body)
+  "Run BODY with the master-stack defaults stated: the master on the left at half
+the width, every other window in the right column."
+  `(with-defaults-of ('master-stack '(:ratio 1/2 :left-max 0))
+     ,@body))
+
 (defun columns (left master right &key params)
   "The master-stack tree literal that shows the forms LEFT in the column left
 of MASTER and the forms RIGHT in the column right of it. PARAMS, a flat plist
 such as (:ratio 2/5), is kept; the :left-max that gives those columns is added:
-none when LEFT is empty (the default layout), (length LEFT) when RIGHT holds a
-window, :all when only LEFT does (the master on the right)."
+none when LEFT is empty (WITH-MASTER-LEFT's layout), (length LEFT) when RIGHT
+holds a window, :all when only LEFT does (the master on the right)."
   (let ((cap (cond ((null left) '())
                    (right (list :left-max (length left)))
                    (t (list :left-max :all)))))

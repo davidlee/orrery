@@ -743,7 +743,7 @@ bar frames it, else its placement."
 (test evaluation-returns-the-same-plan-after-a-trip-through-overlay
   ;; ratio 3/5 of 120 = 72, so the master is (10 20 72 60). The stack is
   ;; (82 20 48 60) split 2:1 in height: b is 40 high, c 20.
-  (let* ((tree (tree-of '(master-stack (:ratio 3/5) a (b 2) c)))
+  (let* ((tree (tree-of '(master-stack (:ratio 3/5 :left-max 0) a (b 2) c)))
          (style (make-style))
          (before (evaluate tree *tile* nil style))
          (overlaid (evaluate (tree-set-rule tree :root 'overlay) *tile* nil style))
@@ -1712,15 +1712,17 @@ padding."
 (defun regression-plan (tree-name style-name area-name history-name)
   "The plan of the named tree (or :empty, an empty container) under the named
 style (REGRESSION-STYLES), in *TILE* (:tile) or *WIDE-AREA* (:wide), with no
-history (nil) or the tree's last window the most recent (:last)."
-  (let* ((tree (stamped (if (eq tree-name :empty)
-                            '(share-h ())
-                            (named-form tree-name))))
-         (last-window (car (last (tree-windows tree)))))
-    (evaluate tree
-              (ecase area-name (:tile *tile*) (:wide *wide-area*))
-              (and (eq history-name :last) last-window (list last-window))
-              (getf (regression-styles) style-name))))
+history (nil) or the tree's last window the most recent (:last). Under
+WITH-MASTER-LEFT."
+  (with-master-left
+    (let* ((tree (stamped (if (eq tree-name :empty)
+                              '(share-h ())
+                              (named-form tree-name))))
+           (last-window (car (last (tree-windows tree)))))
+      (evaluate tree
+                (ecase area-name (:tile *tile*) (:wide *wide-area*))
+                (and (eq history-name :last) last-window (list last-window))
+                (getf (regression-styles) style-name)))))
 
 (defparameter *regression-plans*
   '(

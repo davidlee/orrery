@@ -1133,11 +1133,12 @@ in TREE, focused at ANCHOR."
 
 (defun resized-run (form anchor end edge delta)
   "The run of FORM from ANCHOR to END with its EDGE moved by DELTA: (values
-new-tree new-selection history tree selection)."
-  (with-run ((tree history selection) form anchor end)
-    (multiple-value-bind (new-tree kept)
-        (resize-selection selection tree anchor history edge delta)
-      (values new-tree kept history tree selection))))
+new-tree new-selection history tree selection). Under WITH-MASTER-LEFT."
+  (with-master-left
+    (with-run ((tree history selection) form anchor end)
+      (multiple-value-bind (new-tree kept)
+          (resize-selection selection tree anchor history edge delta)
+        (values new-tree kept history tree selection)))))
 
 (defun resized-in-stack (form anchor end edge)
   "The literal for FORM after the run from ANCHOR to END grows at EDGE by 1/10."
@@ -1659,13 +1660,15 @@ came back as they were."
 
 (defun check-travelled-run (name form run side edit expected)
   "Check that EDIT takes RUN of FORM towards SIDE to the tree EXPECTED, RUN still
-selected (see TRAVELLED-RUN). NAME labels the messages. Answers the new tree."
-  (multiple-value-bind (new-tree stop kept) (travelled-run form run side edit)
-    (is (null stop) "~A, ~A: it stopped: ~S" name edit stop)
-    (is (equal expected (tree-form new-tree))
-        "~A, ~A: expected ~S, got ~S" name edit expected (tree-form new-tree))
-    (is (equal run kept) "~A, ~A: ~S is selected, not the run" name edit kept)
-    new-tree))
+selected (see TRAVELLED-RUN). NAME labels the messages. Answers the new tree.
+Under WITH-MASTER-LEFT."
+  (with-master-left
+    (multiple-value-bind (new-tree stop kept) (travelled-run form run side edit)
+      (is (null stop) "~A, ~A: it stopped: ~S" name edit stop)
+      (is (equal expected (tree-form new-tree))
+          "~A, ~A: expected ~S, got ~S" name edit expected (tree-form new-tree))
+      (is (equal run kept) "~A, ~A: ~S is selected, not the run" name edit kept)
+      new-tree)))
 
 (defparameter *settled-runs*
   '(("a window"

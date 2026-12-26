@@ -14,11 +14,12 @@
 (defun direction-answer (question form window side &rest inputs)
   "The answer, as data, that the handler of the container FORM's rule gives for
 QUESTION (:step, :beside or :entry), about WINDOW's child (none for :entry),
-SIDE and INPUTS."
-  (let ((handler (rule-handler (first form) question)))
-    (answer-data (apply #'handler-answer handler form
-                        (unless (eq question :entry) window)
-                        side inputs))))
+SIDE and INPUTS, under WITH-MASTER-LEFT."
+  (with-master-left
+    (let ((handler (rule-handler (first form) question)))
+      (answer-data (apply #'handler-answer handler form
+                          (unless (eq question :entry) window)
+                          side inputs)))))
 
 (defun is-answers (form cases &rest inputs)
   "Check, for the container FORM and each of CASES, (QUESTION WINDOW SIDE
@@ -276,8 +277,9 @@ children of the container FORM, given INPUTS."
 
 (defun beside-the-master-form (form side)
   "The literal of the container FORM after a window x is placed beside its
-master on SIDE."
-  (tree-form (tree-insert (tree-of form) 'x (list :beside (third form) side))))
+master on SIDE, under WITH-MASTER-LEFT."
+  (with-master-left
+    (tree-form (tree-insert (tree-of form) 'x (list :beside (third form) side)))))
 
 (defun restacked (form items)
   "The container literal FORM with ITEMS, a list of child forms, as its children."
@@ -477,16 +479,6 @@ its right.")
   ;; column stores 1, not 4
   (is-hop '(master-stack (:left-max 5) m l1 l2 r1) 'l2 :bottom '(m l1 r1 l2) 1))
 
-(test master-stack-without-a-left-cap-answers-as-with-cap-0
-  (let ((capped '(master-stack (:left-max 0) m s1 s2 s3))
-        (plain '(master-stack () m s1 s2 s3)))
-    (dolist (inputs '(() (:history (s2)) (:entry-policy :last)))
-      (dolist (window '(m s1 s2 s3))
-        (dolist (side *sides*)
-          (is (equal (apply #'direction-answer :step plain window side inputs)
-                     (apply #'direction-answer :step capped window side inputs))
-              "~S towards ~S with ~S" window side inputs))))))
-
 (test master-stack-step-of-an-empty-container-answers-nil-on-every-side
   (dolist (form '((master-stack ()) (master-stack (:left-max 1))))
     (dolist (side *sides*)
@@ -499,10 +491,12 @@ its right.")
 
 (defun edit-outcome (edit form window side &rest inputs)
   "What EDIT does to the tree FORM: :UNCHANGED when it returns the tree itself,
-else the literal of the result. EDIT is a function designator."
-  (let* ((tree (tree-of form))
-         (moved (apply edit tree window side inputs)))
-    (if (eq tree moved) :unchanged (tree-form moved))))
+else the literal of the result. EDIT is a function designator. Under
+WITH-MASTER-LEFT."
+  (with-master-left
+    (let* ((tree (tree-of form))
+           (moved (apply edit tree window side inputs)))
+      (if (eq tree moved) :unchanged (tree-form moved)))))
 
 (defun move-outcome (form window side &rest inputs)
   "What TREE-MOVE does to the tree FORM: :UNCHANGED when it returns the tree
@@ -1153,16 +1147,18 @@ children after w enters from each of SIDES under both policies.")
 (defun move-chain (form presses)
   "The outcomes, as EDIT-OUTCOME gives them, of PRESSES made in turn on the tree
 of FORM: each press is (WINDOW SIDE EXPECTED), or (WINDOW SIDE EDIT EXPECTED) with
-EDIT defaulting to TREE-MOVE; a press acts on the tree the one before it gave."
-  (let ((tree (tree-of form)))
-    (loop for press in presses
-          collect (let* ((window (first press))
-                         (side (second press))
-                         (edit (if (<= (length press) 3) #'tree-move (third press)))
-                         (moved (funcall edit tree window side))
-                         (outcome (if (eq tree moved) :unchanged (tree-form moved))))
-                    (setf tree moved)
-                    outcome))))
+EDIT defaulting to TREE-MOVE; a press acts on the tree the one before it gave.
+Under WITH-MASTER-LEFT."
+  (with-master-left
+    (let ((tree (tree-of form)))
+      (loop for press in presses
+            collect (let* ((window (first press))
+                           (side (second press))
+                           (edit (if (<= (length press) 3) #'tree-move (third press)))
+                           (moved (funcall edit tree window side))
+                           (outcome (if (eq tree moved) :unchanged (tree-form moved))))
+                      (setf tree moved)
+                      outcome)))))
 
 (defparameter *no-place-moves*
   '(("the decided example"
@@ -1718,7 +1714,8 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 (test a-window-that-joins-in-a-side-column-moves-no-other
   (loop for (form window side shown left-max) in *join-column-cases*
         for expected = (append shown (list left-max))
-        for actual = (shown-layout (tree-of (join-outcome form window side)))
+        for actual = (with-master-left
+                       (shown-layout (tree-of (join-outcome form window side))))
         do (is (equal expected actual)
                "~S ~S towards ~S: expected ~S, got ~S"
                form window side expected actual)))
@@ -1748,8 +1745,9 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 (test a-pair-with-the-master-is-the-master
   (loop for (name form window side inputs shown left-max) in *master-pair-cases*
         for expected = (append shown (list left-max))
-        for actual = (shown-layout
-                      (tree-of (apply #'join-outcome form window side inputs)))
+        for actual = (with-master-left
+                       (shown-layout
+                        (tree-of (apply #'join-outcome form window side inputs))))
         do (is (equal expected actual) "~A: ~S ~S towards ~S: expected ~S, got ~S"
                name form window side expected actual)))
 

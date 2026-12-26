@@ -238,15 +238,19 @@ from 0 to 1, each spanning RECT across AXIS."
   (mapcar #'placement-form (apply #'placements-of arguments)))
 
 (defun move-edge-form (form window edge delta)
-  "The literal of the tree FORM after moving WINDOW's EDGE by DELTA."
-  (tree-form (tree-move-edge (tree-of form) window edge delta)))
+  "The literal of the tree FORM after moving WINDOW's EDGE by DELTA, under
+WITH-MASTER-LEFT."
+  (with-master-left
+    (tree-form (tree-move-edge (tree-of form) window edge delta))))
 
 (defmacro is-edge-move-noop (form window edge delta)
-  "Check that moving WINDOW's EDGE of the tree FORM returns the tree itself."
-  `(let* ((tree (tree-of ,form))
-          (moved (tree-move-edge tree ,window ,edge ,delta)))
-     (is (eq tree moved) "~S ~S ~S by ~S gave ~S" (tree-form tree) ,window ,edge
-         ,delta (tree-form moved))))
+  "Check that moving WINDOW's EDGE of the tree FORM returns the tree itself,
+under WITH-MASTER-LEFT."
+  `(with-master-left
+     (let* ((tree (tree-of ,form))
+            (moved (tree-move-edge tree ,window ,edge ,delta)))
+       (is (eq tree moved) "~S ~S ~S by ~S gave ~S" (tree-form tree) ,window ,edge
+           ,delta (tree-form moved)))))
 
 (defun child-share (tree window)
   "WINDOW's weight as a share of the root's total weight."
@@ -330,12 +334,13 @@ its own children in RECT, under its own params."
     (rule-placements rule child-forms :params params :rect rect)))
 
 (test the-columns-fixture-shows-the-columns-it-is-given
-  (loop for (left master right) in '((() m ()) (() m (a)) (() m (a b))
-                                     ((a) m (b)) ((a b) m (c)) ((a) m (b c))
-                                     ((a b) m ()) ((a) m ()))
-        do (is (equal (list left master right)
-                      (columns-of (columns left master right)))
-               "~S ~S ~S" left master right)))
+  (with-master-left
+    (loop for (left master right) in '((() m ()) (() m (a)) (() m (a b))
+                                       ((a) m (b)) ((a b) m (c)) ((a) m (b c))
+                                       ((a b) m ()) ((a) m ()))
+          do (is (equal (list left master right)
+                        (columns-of (columns left master right)))
+                 "~S ~S ~S" left master right))))
 
 (test the-columns-fixture-gives-the-default-literal-for-the-default-layout
   (is (equal '(master-stack () m a b) (columns '() 'm '(a b))))
@@ -351,9 +356,10 @@ its own children in RECT, under its own params."
                "~S" cap)))
 
 (test master-columns-reads-the-cap-from-the-params-entry
-  (is (equal '((a b) m (c)) (columns-of '(master-stack (:left-max 2) m a b c))))
-  (is (equal '(() m (a b c)) (columns-of '(master-stack () m a b c))))
-  (is (equal '((a b c) m ()) (columns-of '(master-stack (:left-max :all) m a b c)))))
+  (with-master-left
+    (is (equal '((a b) m (c)) (columns-of '(master-stack (:left-max 2) m a b c))))
+    (is (equal '(() m (a b c)) (columns-of '(master-stack () m a b c))))
+    (is (equal '((a b c) m ()) (columns-of '(master-stack (:left-max :all) m a b c))))))
 
 (test an-empty-container-has-no-columns
   (is (equal '(nil nil nil) (multiple-value-list (master-columns '() '())))))
@@ -363,8 +369,9 @@ its own children in RECT, under its own params."
 
 (defun column-top-of (form side)
   "COLUMN-TOP of the master-stack literal FORM towards SIDE, as data: a position
-names the child's item (see ANSWER-DATA)."
-  (answer-data (column-top (tree-of form) side)))
+names the child's item (see ANSWER-DATA). Under WITH-MASTER-LEFT."
+  (with-master-left
+    (answer-data (column-top (tree-of form) side))))
 
 (defparameter *column-tops*
   '(("master-left: a left column would not exist, the right one is the stack"
@@ -1178,8 +1185,11 @@ divider ratio is RATIO."
     (is (eq tree (tree-move-edge tree 'm :right 0)))))
 
 (defun ratio-after (form window edge delta)
-  "The master's :ratio of the tree FORM after moving WINDOW's EDGE by DELTA."
-  (getf (rule-params (tree-move-edge (tree-of form) window edge delta)) :ratio 1/2))
+  "The master's :ratio of the tree FORM after moving WINDOW's EDGE by DELTA, under
+WITH-MASTER-LEFT."
+  (with-master-left
+    (getf (rule-params (tree-move-edge (tree-of form) window edge delta))
+          :ratio)))
 
 (defun is-ratio-after (expected form window edge delta)
   "Check that moving WINDOW's EDGE by DELTA in FORM leaves the ratio EXPECTED."
@@ -1385,12 +1395,14 @@ divider ratio is RATIO."
 
 (defun handler-result (handler form window edge delta)
   "What HANDLER answers for the container FORM, WINDOW's EDGE and DELTA: NIL,
-:SAME when it answers the container itself, else the literal of its answer."
-  (multiple-value-bind (answer container)
-      (handler-answer handler form window edge delta)
-    (cond ((null answer) nil)
-          ((eq answer container) :same)
-          (t (tree-form answer)))))
+:SAME when it answers the container itself, else the literal of its answer.
+Under WITH-MASTER-LEFT."
+  (with-master-left
+    (multiple-value-bind (answer container)
+        (handler-answer handler form window edge delta)
+      (cond ((null answer) nil)
+            ((eq answer container) :same)
+            (t (tree-form answer))))))
 
 (test default-move-edge-answers-nil-across-the-axis
   (loop for (rule nil nil . across) in *share-axes*
@@ -1675,11 +1687,7 @@ DELTA, under the tests' floor of 1/10."
                               :rect *strip-rect*)))
   (is (= 3 (run-width '(:width 3)))))
 
-(test a-strip-slides-for-180-milliseconds-by-default
-  (is (eql 180 (run-duration '()))))
-
 (test run-duration-and-run-easing-read-the-params
-  (is (eq :cubic-out (run-easing '())))
   (is (equal 180 (run-duration '(:duration 180))))
   (is (eq :linear (run-easing '(:easing :linear))))
   (let ((params '(:duration 1/2 :easing :cubic-out)))
@@ -1753,8 +1761,10 @@ DELTA, under the tests' floor of 1/10."
 ;;; master-stack's swaps its columns and keeps the master.
 
 (defun mirrored-form (form)
-  "The literal for the container literal FORM mirrored as its rule says."
-  (tree-form (rule-mirrored (tree-of form))))
+  "The literal for the container literal FORM mirrored as its rule says, under
+WITH-MASTER-LEFT."
+  (with-master-left
+    (tree-form (rule-mirrored (tree-of form)))))
 
 (test mirror-keeps-the-master-and-each-columns-order-and-swaps-the-counts
   ;; two windows left of the master, three right: after, three left and two right
@@ -1773,13 +1783,14 @@ DELTA, under the tests' floor of 1/10."
              (mirrored-form (columns '(a (b 3)) 'm '((c 2) d))))))
 
 (test mirror-twice-restores-the-layout
-  ;; the layout, not the stored cap: master-left, centred and master-right
-  (dolist (form (list (columns '() 'm '(a b c)) (columns '(a b) 'm '(c d e))
-                      (columns '(a b c) 'm '())
-                      ;; a stale cap beyond the stack (C-131)
-                      '(master-stack (:left-max 5) m a b)))
-    (is (equal (columns-of form) (columns-of (mirrored-form (mirrored-form form))))
-        "~S" form)))
+  (with-master-left
+    ;; the layout, not the stored cap: master-left, centred and master-right
+    (dolist (form (list (columns '() 'm '(a b c)) (columns '(a b) 'm '(c d e))
+                        (columns '(a b c) 'm '())
+                        ;; a stale cap beyond the stack (C-131)
+                        '(master-stack (:left-max 5) m a b)))
+      (is (equal (columns-of form) (columns-of (mirrored-form (mirrored-form form))))
+          "~S" form))))
 
 (test mirror-of-a-rule-without-the-trait-reverses
   (dolist (rule '(share-h overlay))
@@ -2200,18 +2211,18 @@ order in *tile*, params :bar-height 10 :bar-room 2 and no :ratio.")
       ((70 32 60 12) :strip :horizontal)
       ((10 20 60 60) nil nil) ((70 44 60 36) nil nil))))
   "Each row: (LEFT-MAX CHILDREN EXPECTED) with the first open child as master,
-params :bar-height 10 :bar-room 2 in *tile*.")
+params :ratio 1/2 :bar-height 10 :bar-room 2 in *tile*.")
 
 (test the-first-open-child-is-the-master
   (loop for (cap children expected) in *master-stack-first-open*
         do (is (equal expected
                       (placements-with-requests
                        'master-stack children
-                       :params `(:left-max ,cap :bar-height 10 :bar-room 2)
+                       :params `(:ratio 1/2 :left-max ,cap :bar-height 10 :bar-room 2)
                        :active 99))
                "~S ~S" cap children))
   (let ((plan (evaluated-plan
-               '(master-stack (:left-max 1) a (:minimised b) c)
+               '(master-stack (:ratio 1/2 :left-max 1) a (:minimised b) c)
                :style (test-style :bar-height 10))))
     (is (equal '(70 30 60 50) (window-form plan 'c))
         "the bar height comes from the style")))

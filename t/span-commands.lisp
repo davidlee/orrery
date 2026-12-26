@@ -617,10 +617,10 @@ registered with river."
           "no other container has it"))))
 
 (test a-run-moved-out-of-a-master-stack-root-goes-beside-it-and-stays-selected
-  (let ((wm (started (history-wm '(master-stack () m s1 s2 s3) 's2))))
+  (let ((wm (started (history-wm '(master-stack (:left-max 0) m s1 s2 s3) 's2))))
     (run-command wm #'span-forward)
     (run-command wm #'move-right)
-    (is (equal '(share-h () (master-stack () m s1) (share-v () s2 s3))
+    (is (equal '(share-h () (master-stack (:left-max 0) m s1) (share-v () s2 s3))
                (cell-form wm)))
     (is (equal '(s2 s3) (wm-run wm)))))
 

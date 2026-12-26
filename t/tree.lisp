@@ -913,14 +913,14 @@
            (container-equalised (tree-of '(share-h () (a 2) ((share-v () (b 2) c) 3))))))
 
 (test equalise-in-a-master-stack-evens-the-stack-and-keeps-the-masters-width
-  (let* ((container (tree-of '(master-stack (:ratio 1/3) m (s1 2) (s2 3))))
+  (let* ((container (tree-of '(master-stack (:ratio 1/3 :left-max 0) m (s1 2) (s2 3))))
          (equalised (container-equalised container)))
     (flet ((rect-of (container window)
              (placement-rect (plan-placement (evaluated-plan container) window))))
       (is (/= (rect-height (rect-of container 's1)) (rect-height (rect-of container 's2))))
       (is (= (rect-height (rect-of equalised 's1)) (rect-height (rect-of equalised 's2))))
       (is (= (rect-width (rect-of container 'm)) (rect-width (rect-of equalised 'm)))))
-    (is (equal '(:ratio 1/3) (stored-rule-params equalised)))))
+    (is (equal '(:ratio 1/3 :left-max 0) (stored-rule-params equalised)))))
 
 (test a-one-child-container-is-unchanged-by-each-ordering-edit
   (let ((tree (tree-of '(outer () a))))
@@ -1305,14 +1305,15 @@
              (tree-insert tree 'x '(:beside c :bottom)))))
 
 (test tree-insert-beside-follows-the-containers-own-beside-handler
-  (let ((tree (named-tree :master-stack)))
-    (is-tree '(master-stack () m x s1 s2 s3) (tree-insert tree 'x '(:beside m :right)))
-    (is-tree '(master-stack () (share-v () m x) s1 s2 s3)
-             (tree-insert tree 'x '(:beside m :bottom)))
-    (is-tree '(master-stack () m (share-h () x s1) s2 s3)
-             (tree-insert tree 'x '(:beside s1 :left)))
-    (is-tree '(master-stack () m s1 s2 x s3)
-             (tree-insert tree 'x '(:beside s2 :bottom)))))
+  (with-master-left
+    (let ((tree (named-tree :master-stack)))
+      (is-tree '(master-stack () m x s1 s2 s3) (tree-insert tree 'x '(:beside m :right)))
+      (is-tree '(master-stack () (share-v () m x) s1 s2 s3)
+               (tree-insert tree 'x '(:beside m :bottom)))
+      (is-tree '(master-stack () m (share-h () x s1) s2 s3)
+               (tree-insert tree 'x '(:beside s1 :left)))
+      (is-tree '(master-stack () m s1 s2 x s3)
+               (tree-insert tree 'x '(:beside s2 :bottom))))))
 
 (test tree-insert-beside-an-absent-target-goes-last-in-the-root
   (is-tree '(share-h () a ((share-v () (b 2) c) 3) d x)
@@ -3011,7 +3012,7 @@ LEFT-MAX-ADJUSTED, and the container after the last."
     (values (nreverse states) container)))
 
 (test adjusting-up-walks-the-master-from-left-to-right-and-back
-  (let ((tree (tree-of '(master-stack () m a b c))))
+  (let ((tree (tree-of '(master-stack (:left-max 0) m a b c))))
     (multiple-value-bind (states end)
         (adjusted-states tree '(1 1 1))
       (is (equal '((1 1) (2 2) (3 :all)) states))
@@ -3022,7 +3023,8 @@ LEFT-MAX-ADJUSTED, and the container after the last."
         (is (eq left (left-max-adjusted left -1)))))))
 
 (test reaching-every-stack-window-stores-all-so-a-new-window-joins-the-left
-  (let* ((full (nth-value 1 (adjusted-states (tree-of '(master-stack () m a b)) '(1 1))))
+  (let* ((full (nth-value 1 (adjusted-states
+                             (tree-of '(master-stack (:left-max 0) m a b)) '(1 1))))
          (grown (tree-insert full 'c :last)))
     (is (eq :all (getf (stored-rule-params full) :left-max)))
     (is (equal '((a b c) m ()) (columns-of (tree-form grown))))))
@@ -3030,7 +3032,7 @@ LEFT-MAX-ADJUSTED, and the container after the last."
 (test one-stack-window-adjusting-flips-the-master-between-left-and-right
   ;; C-161: with one stack window the command flips the master between left
   ;; and right
-  (let* ((tree (tree-of '(master-stack () m a)))
+  (let* ((tree (tree-of '(master-stack (:left-max 0) m a)))
          (right (left-max-adjusted tree 1))
          (left (left-max-adjusted right -1)))
     (is (equal '(() m (a)) (columns-of (tree-form tree))))

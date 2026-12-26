@@ -2971,7 +2971,7 @@ windows are named by keyword."
 ;;; adjust-left-max and mirror on a master-stack (SL-019 PHASE-04). The tests
 ;;; invoke the commands directly: no key, no shipped binding.
 
-(defparameter *master-in-a-row* '(master-stack () (share-h () p q) a b)
+(defparameter *master-in-a-row* '(master-stack (:left-max 0) (share-h () p q) a b)
   "A master-stack whose master slot holds a share-h container.")
 
 (test adjust-left-max-finds-the-master-stack-from-inside-the-master-slot

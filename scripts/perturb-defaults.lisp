@@ -61,6 +61,24 @@ one; it also redefines default-style to answer it.")
   "A form whose value is OLD, a keymap, with every binding removed and its mode
 options kept.")
 
+(defun rule-defaults-form (rule row)
+  "A form whose value is OLD, the table of rule defaults, with the entry of RULE
+replaced by the params plist ROW, both as text. It signals when ROW leaves a
+shipped key out or at its value, or names one the entry lacks: the runner sees
+only that the table changed as a whole, which one key would satisfy."
+  (format nil "(let* ((rule '~A)
+                      (shipped (rest (assoc rule old)))
+                      (row '~A))
+                 (loop for (key value) on shipped by #'cddr
+                       when (equalp value (getf row key value))
+                         do (error \"Perturbing ~~S leaves ~~S as shipped.\" rule key))
+                 (loop for (key) on row by #'cddr
+                       unless (get-properties shipped (list key))
+                         do (error \"Perturbing ~~S names ~~S, not a shipped key.\"
+                                   rule key))
+                 (acons rule row (remove rule old :key #'first)))"
+          rule row))
+
 (defparameter *keymaps*
   '(("root" "orrery.wm::*root-keymap*")
     ("switcher" "orrery.commands::*switcher-keymap*")
@@ -94,6 +112,15 @@ root-keys-mode, which is empty already.")
     ("style" "orrery.wm::*style*" ,*style-form*)
     ("entry-policy" "orrery.commands::*entry-policy*" ":after-recent")
     ("column-rule" "orrery.model:*column-rule*" "'orrery.model:tabbed")
+    ("rule-defaults-master-stack" "orrery.model:*rule-defaults*"
+     ,(rule-defaults-form "orrery.model:master-stack"
+                          "(:ratio 3/7 :left-max 1)"))
+    ("rule-defaults-run-h" "orrery.model:*rule-defaults*"
+     ,(rule-defaults-form "orrery.model:run-h"
+                          "(:width 2/7 :margin 17 :duration 70 :easing :linear)"))
+    ("rule-defaults-accordion" "orrery.model:*rule-defaults*"
+     ,(rule-defaults-form "orrery.model:accordion"
+                          "(:duration 130 :easing :cubic-in-out)"))
     ("resize-step" "orrery.commands::*resize-step*" "1/10")
     ("column-width-presets" "orrery.commands:*column-width-presets*" "'(3/7 1 9/5)")
     ("pads" "orrery.commands:*pads*"
