@@ -2,7 +2,7 @@
 
 ## Harvest
 
-fresh-as-of: PHASE-01 to PHASE-08 complete and live at 64bc3d8e; audit RV-311 done, its brief handed to /reconcile (2026-12-26). The rest of this section is from the design stage
+fresh-as-of: closed 2026-12-26; live at 64bc3d8e, audit RV-311, reconciled by REV-065. The rest of this section is from the design stage
 
 **Produced** (design inquiry, each decided by the user, 2026-12-26):
 
@@ -440,3 +440,14 @@ PHASE-08 has applied them.
 - Open, cosmetic: `orrery classifiers` cuts the live `state` summary, since its
   docstring's first line wraps. The config's one-time `unencapsulate` line can go: no
   session has the old wrap.
+
+## Close (2026-12-26)
+
+- REV-065 brought SPEC-001 to SPEC-005, PRD-002, PRD-003, ADR-004 and REQ-061 into line.
+- IMP-033 stays open for its other actions; ISS-082 for its other readers. Both carry a
+  dated note.
+- Config, `classify.lisp`: the one-time `unencapsulate` line is gone, and `state`'s
+  docstring fits its first line. `just check-config` is clean; the running session has
+  the old text until it next loads the file.
+- The gate failed once from an agent's bare shell: that shell's `rm` is a wrapper that
+  the `project-files` tests' own PATH turns into a loop. In `nix develop` it passed twice.

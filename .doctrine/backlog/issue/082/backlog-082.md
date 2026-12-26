@@ -41,3 +41,9 @@ Same family as ISS-070 (parameter types) and ISS-074 (the windows query).
 - `orrery.wm:window-contexts`, not the facade's;
 - `orrery.commands::context-project-id`, internal. The facade has
   `current-project-id` for the current context only.
+
+## One reader delivered by SL-056 (2026-12-26)
+
+The facade exports `window-attribute`, which gives one attribute of a window. The
+config's own helper is gone. Still missing: `window-id`, `attachable-windows`,
+`window-contexts`, `context-project-id` and `restorable-occurrences`.

@@ -60,3 +60,10 @@ Neither forbids a rule that matches a title for style or placement, and
 PRD-001's "Later" list still names "app id/title". A design for this item
 should prefer attributes and classifications (DEC-491, SL-056) as match keys,
 and should say why if it keeps title matching.
+
+## Style half delivered by SL-056 (2026-12-26)
+
+SL-056 delivers the style half: a classifier (`defclassifier`) says what state a
+window is in and the style's `:classified` entries colour it. It changes colours
+only, so per-window ring widths are not covered. Still open here: the other actions,
+sending a window to a context (IMP-114) and keeping one out of captures (above).

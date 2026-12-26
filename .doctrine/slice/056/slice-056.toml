@@ -1,7 +1,7 @@
 id = 56
 slug = "marks-classifiers-and-style"
 title = "Classifications: classifiers as a kind, derived each manage sequence, with style keyed on a classification"
-status = "reconcile"
+status = "done"
 created = "2026-12-25"
 updated = "2026-12-26"
 tags = []
@@ -73,6 +73,11 @@ intent = "design-target"
 [[selector]]
 selector = "src/wm/restore.lisp"
 intent = "design-target"
+
+[[selector]]
+selector = "src/model/contain.lisp"
+intent = "design-target"
+note = "RV-311 F-4: condition-report's bounded, printable text"
 
 [[relation]]
 label = "governed_by"
