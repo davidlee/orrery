@@ -382,21 +382,13 @@ child's (y height kind), KIND that of its bar request."
 ;;; places each accordion's children by its fold, so bars and clients come from one
 ;;; placement.
 
-(defparameter *fold-area* (rect 0 0 400 300)
-  "An area an accordion of three has room to fold in.")
-
 (defun fold-frames (instants &optional (params (fold-params)))
   "The plans of the accordion of a, b and c under PARAMS drawn at each of INSTANTS
 once the open child has moved from a to c at 0."
-  (let ((tree (stamped `(accordion ,params a b c))))
-    (flet ((evaluated (history folds instant)
-             (call-with-folds folds instant
-                              (lambda ()
-                                (evaluate tree *fold-area* history (barred-style))))))
-      (let ((folds (nth-value 1 (evaluated '(c) (nth-value 1 (evaluated '(a) '() 0))
-                                           0))))
-        (loop for instant in instants
-              collect (evaluated '(c) folds instant))))))
+  (let* ((tree (stamped `(accordion ,params a b c)))
+         (folds (turned-folds tree)))
+    (loop for instant in instants
+          collect (folding-evaluation tree '(c) folds instant))))
 
 (defun window-bar (plan window)
   "The bar PLAN publishes for WINDOW."

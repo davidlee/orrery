@@ -508,3 +508,22 @@ STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
       (let ((pinned-before (cell-plan (pinned-cell wm))))
         (stale-the-pin-and-the-focus wm f)
         (funcall thunk wm f pinned-before)))))
+
+;;; An accordion that folds
+
+(defparameter *fold-area* (rect 0 0 400 300)
+  "An area an accordion of three has room to fold in.")
+
+(defun folding-evaluation (tree history folds instant)
+  "The plan of TREE in *FOLD-AREA* with HISTORY, drawn at INSTANT from FOLDS, the
+folds last drawn, and the folds drawn (CALL-WITH-FOLDS)."
+  (call-with-folds folds instant
+                   (lambda ()
+                     (evaluate tree *fold-area* history (barred-style)))))
+
+(defun turned-folds (tree)
+  "The folds of TREE, an accordion of a to c, as its open child moves from a to c
+at 0."
+  (flet ((folds (history before)
+           (nth-value 1 (folding-evaluation tree history before 0))))
+    (folds '(c) (folds '(a) '()))))
