@@ -5,10 +5,10 @@ id = 234
 slug = "tech-spec-for-the-noctalia-plugins-picker-contract-keys-host-limits"
 title = "Tech spec for the noctalia plugins: picker contract, keys, host limits"
 kind = "improvement"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-26"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -30,3 +30,7 @@ target = "PRD-003"
 [[relation]]
 label = "related"
 target = "SL-050"
+
+[[relation]]
+label = "related"
+target = "SPEC-009"

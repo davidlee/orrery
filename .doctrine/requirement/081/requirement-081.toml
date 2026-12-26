@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 81
+slug = "every-plugin-callback-fits-the-hosts-budget"
+title = "Every plugin callback fits noctalia's CPU budget"
+status = "pending"
+kind = "quality"
+
+description = "Each callback of a plugin ends within noctalia's 25 ms of CPU time, for any unpaged source under the output cap and for a paged source of any length (DEC-454)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["performance"]
+acceptance_criteria = [
+  "Measured in noctalia, not in the luau CLI, opening, filtering and reloading an unpaged list near the output cap stay under 25 ms in each callback.",
+  "Ranking a paged list is split over callbacks, each of which stops after 10 ms or 3,000 rows.",
+  "At most 80 rows are drawn, whatever the list's length.",
+]

@@ -19,5 +19,19 @@ Seen twice (2026-12-24, SL-051 PHASE-05):
   `(wm command &rest arguments)`, both unit suite. Still present; which one the
   pending-split tests run depends on load order.
 
-Fix: rename `focused-after` apart, and add a check (lint or a gate step) that
+Two more present, both seen in the build log's "redefining" lines (2026-12-26,
+SL-039 PHASE-01):
+
+- `rect-form`: t/fixtures/oracle.lisp and t/tree-literal.lisp, both `(rect)`.
+- `link-to`: t/saver.lisp and t/headless.lisp, both `(target name)`. If the two
+  bodies agree, one belongs in t/fixtures/ (STD-003).
+
+The same can happen to the WM's own names: a test helper called `edited-tree`
+replaced `orrery.wm:edited-tree` in that phase and about 1000 checks failed. It
+was renamed before the commit.
+
+CHR-031 and IMP-043 propose the check, by reading the files and by counting
+lint's redefinition warnings.
+
+Fix: rename `focused-after` apart, settle `rect-form` and `link-to`, and add a check (lint or a gate step) that
 fails on a top-level name defined in more than one file under t/.

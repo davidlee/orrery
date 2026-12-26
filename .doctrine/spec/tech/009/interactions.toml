@@ -1,0 +1,15 @@
+[[edge]]
+target = "SPEC-001"
+type = "uses"
+notes = "The plugins run orrery's queries and commands through the CLI, and key help reads the keymap event from the control socket."
+
+[[edge]]
+target = "SPEC-006"
+type = "uses"
+notes = "Key help shows the active keymap's binds; it fixes the names *root-keymap* and root-keys-mode."
+# Interactions — outbound spec -> spec edges (tech specs only).
+# Seeded empty; authored via `doctrine spec interactions add`:
+#   [[edge]]
+#   target = "SPEC-002"       # canonical FK into .doctrine/spec/tech/NNN
+#   type = "uses"             # free-text edge kind (calls / extends / uses / …)
+#   notes = "…"               # optional

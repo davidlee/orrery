@@ -1,0 +1,23 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 83
+slug = "a-picker-from-any-commands-rows"
+title = "Config or an external program can make a picker from any command's rows"
+status = "pending"
+kind = "functional"
+
+description = "A user can list the rows any command prints in orrery's picker, and run a command on the one chosen, by a request alone. No change to orrery or its plugins is needed."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["surface:out-of-process"]
+acceptance_criteria = [
+  "A request from config, or from a shell, that names a source and an action opens a working picker.",
+  "The user's source and action receive the ids they printed, unchanged.",
+  "A source that fails, or prints a bad row, says so in the panel; it does not end the session or stop the WM.",
+  "The request's and the rows' fields are documented, and marked provisional or stable (REQ-046).",
+  "Without noctalia or the picker plugin, orrery works and only its pickers are missing (REQ-047).",
+]

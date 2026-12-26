@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 76
+slug = "a-malformed-picker-request-runs-nothing"
+title = "A picker request needs only its kind; a malformed one runs nothing"
+status = "pending"
+kind = "functional"
+
+description = "A request for a built-in kind needs only its kind; each field it carries overrides that kind's default. A request that breaks a rule is refused whole, with the field at fault named in the panel, and no command runs (DEC-382)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["surface:out-of-process", "picker"]
+acceptance_criteria = [
+  "A request with only a built-in kind takes that kind's default prompt, source, action and delete.",
+  "A command that is not a non-empty array of strings with a named program, or that holds a NUL byte, is refused, in every field that takes one.",
+  "A flag on a chord the panel does not capture, or on a chord used twice, is refused.",
+  "An unknown field is ignored; an unknown kind is refused.",
+]

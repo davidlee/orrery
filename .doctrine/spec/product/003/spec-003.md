@@ -52,6 +52,8 @@ In scope:
   windows owes in return (REQ-075). The query and command interface itself stays in
   PRD-001 (REQ-020); this spec adds its stability promise and the division
   of work between orrery and an application.
+- Pickers made by the user: listing any command's rows and acting on the one
+  chosen, with no change to orrery (REQ-083).
 - The platform surface: declared dependencies, their install and upkeep cost,
   features that need a non-upstream platform, and how orrery behaves without
   them.
@@ -199,6 +201,13 @@ launchers stayed in config then; SL-053 has since promoted them, and left the
 project declarations and the choice of applications in config. The config's private state (a weak table) and its
 reaches into layer packages were deleted.
 
+**Making a picker.** The user wants to choose from a list orrery knows nothing
+about, such as terminal sessions or commits. They write a command that prints the
+rows, and name it in a request with the action to run on the one chosen. The
+picker lists, filters and previews them as it does orrery's own lists. A command
+that fails shows its problem in the panel. It needs noctalia and the picker
+plugin (REQ-047).
+
 **Linking a window to an application's thing.** An application's side wants
 to write a fact about one of its things onto the window that shows it, or to
 let the user go to that window. It finds the window by one of three
@@ -240,6 +249,9 @@ Orrery's side of REQ-075 is verified with REQ-020: tests of
 the process designator, the `pid` field and attribute writes. The
 application's side is a convention between programs. It is checked by review
 of each integration, not by orrery's tests.
+
+REQ-083 is verified by the picker's own tests of requests, rows and flow
+(SPEC-009), and by hand for the panel.
 
 The success measures about the user's own config and promotions are checked by
 review, not by tests.

@@ -359,7 +359,7 @@ orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
 
 ## What they read
 
-The picker reads orrery's `windows`, `contexts`, `tree` and `plan` queries, and the
+The picker reads orrery's `windows`, `contexts`, `pads`, `tree` and `plan` queries, and the
 key help its `keymap` query and event (see
 [docs/control-socket.md](../../docs/control-socket.md)). Their fields are
 provisional (REQ-046) and may change with orrery, so update the plugins

@@ -17,3 +17,9 @@ needed. Census: `.doctrine/state/spec-coverage/noctalia-plugins.md` in
 Open question: should the picker get requirements under PRD-003?
 
 Route: `/spec-tech`.
+
+## Outcome (2026-12-26)
+
+SPEC-009, accepted by the user on 2026-12-26, with REQ-076 to REQ-082. The open
+question is settled: PRD-003 gains one requirement, REQ-083, by REV-066. The
+picker faults found on the way are CHR-060.
