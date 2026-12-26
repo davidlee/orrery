@@ -284,7 +284,29 @@ phase; the seat adds what its preflight finds.
   `docs/layout.md` and the facade's documentation agree with each other and cover every item of the
   design's Documents list.
 
-### Deltas owed at reconcile (PHASE-05/EX-4)
+### PHASE-06 (completed 2026-12-26)
+
+- **Gates:** gate 34043 and 488 checks, lint 0 warnings, also with an empty `XDG_CACHE_HOME`;
+  integration 234 tests, 2020 checks, 20.4 s of 25 s; check-config clean; `just perturb`, every row at
+  once, `all: pass`; all on the committed source.
+- **Mechanism:** one flag on the cell, `follows-default-p`, set by `initialize-contexts` on a held
+  WM's own contexts and cleared by both writers of the tree. `release-restore` gives the flagged roots
+  `*default-rule*` through `edit-tree`, which clears it. The flag is an owned slot, so a unit that
+  fails puts tree and flag back together. No WM slot, and `main` is unchanged.
+- **Why not the tree's identity:** `container-with-rule` and its like answer the same object when
+  nothing changes, so an init file that gives a root the rule it already has would look like no touch,
+  and EX-2 would fail. Comparing rules has the same hole.
+- **Workers:** one Sonnet (tests, code, documents), then a cold Opus review with 14 source mutations:
+  no blocker or major, 2 minor, 4 nits. Both minors repaired by the sub-orchestrator: the step is
+  contained, so a default that is no symbol does not hold up a restore
+  (`a-default-that-is-no-rule-does-not-delay-the-restore`), and the documents say that a restored
+  context keeps its rules.
+- **VA-1:** the documents and docstrings of EX-4 read against the code; `main`'s needed no change.
+- **New names,** all internal: `follow-default-rule`, `take-default-rule`. Test support in
+  `t/restore.lisp`: `root-rules`, `context-and-root-ids`, `release-and-manage`, `set-root-param`,
+  `saved-rules-state`.
+
+### Deltas owed at reconcile (PHASE-05/EX-4; the last group from PHASE-06/EX-4)
 
 One entry per row of the last table in the design's "Code impact, documents and governance".
 Nothing below has been edited. A decision is amended by a dated note in its body; its facet stays.
@@ -342,6 +364,15 @@ Found beyond the design's table, for the audit to accept or drop:
 - `interactions.toml` of SPEC-004, the note ending "falling back to the first of *rules*".
 - Notes in **DEC-024** (`:replace CHILDREN ENTRY`) and **DEC-026** ("else `*column-rule*`").
 
+Added by PHASE-06, a default set in the init file:
+
+- **SPEC-004** (restart state), the start diagram (29 to 31) and the hold: when the hold is released, before the
+  saved state is applied, the roots the WM started with that nothing has edited take `*default-rule*`.
+- **SPEC-005** (extension API), the new entry for `*default-rule*`: set in the init file, it reaches
+  the first context and the pinned one too; after the release nothing follows it.
+- **DEC-507** (the default rule), "make-cell and resolve-rule with no names read it, and nothing else
+  does": the release of the hold reads it too, for the first context and the pinned one.
+
 ## Autonomy log
 
 - PHASE-01: split into three code commits and one of review repairs, each green. Why:
@@ -386,14 +417,8 @@ Found beyond the design's table, for the audit to accept or drop:
   `failed tests:` when a row's own check stops the run; it should print the error. Tier: deferred.
 - PHASE-04: the restore note says "it takes the rule X", not "the default rule X". Why: below a
   root the rule taken may not be the default. Tier: decided.
-- PHASE-04, for the user and the audit: `orrery` makes its first context, and the pinned one, before
-  it loads the init file (`start-restored`, then `load-init-file`, in `src/session/main.lisp`). So a
-  `*default-rule*` set there does not reach those two in a session that restores nothing, though the
-  slice's scope and design section 4 say it covers the first context. The order predates the slice:
-  the first of `*rules*` had the same gap. Every criterion of the plan holds. `docs/layout.md` states
-  the limit. Text for a backlog item: "`*default-rule*` set in the init file does not reach the first
-  context: when the restore hold is released with nothing restored, give a root that is still empty
-  and untouched the default rule." Tier: deferred.
+- PHASE-04, closed: a `*default-rule*` set in the init file did not reach the first context and the
+  pinned one, which are made before it loads. Fixed in PHASE-06 by user ruling. Tier: closed.
 - PHASE-04, for the audit: a nested container whose saved rule does resolve, and is root-only, is
   kept. It takes an edited file, or a rule made root-only between two runs. Older than the slice,
   and design section 4 speaks only of rules that do not resolve. Tier: deferred.
@@ -402,10 +427,24 @@ Found beyond the design's table, for the audit to accept or drop:
 - PHASE-05: the delta list has four entries beyond the design's table (REQ-035, REQ-055, SPEC-004's
   `interactions.toml`, notes in DEC-024 and DEC-026). Why: they state what the slice changed. Tier:
   decided; for audit.
+- PHASE-06: a flag on the cell, not the identity of the tree, says that nothing touched a root. Why:
+  a rule set to the value it has leaves the same tree. Any stored edit counts as a touch, so a command
+  that changes nothing on an empty root (`mirror`, `cycle-share`) ends the following too. Tier: decided.
+- PHASE-06: a context made during the hold, by the init file or as the trailing one the sequence rules
+  add, keeps the default of its own moment. An init file that names the first context and only then
+  sets the default has a trailing context with the old one. Why: design section 4 names only the first
+  and the pinned. Tier: decided; for audit.
+- PHASE-06: the step is contained and reported, which the design does not say. Why: a default of the
+  wrong type would put the restore off to a later sequence, after adoption. Tier: decided.
+- PHASE-06: a default that names no function now reaches the first context too, whose windows are then
+  not laid out until its rule is set, as in any later context. Why: the consequence of the ruling.
+  Tier: decided; for audit.
+- PHASE-06: a restore interrupted during its install leaves the first contexts with the new default;
+  it is still not retried. Tier: decided.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-26 · PHASE-05 completed, ready for audit · in jj workspace sl-039
+fresh-as-of: 2026-12-26 · PHASE-06 completed, ready for audit · in jj workspace sl-039
 
 ### Produced
 
@@ -414,7 +453,7 @@ fresh-as-of: 2026-12-26 · PHASE-05 completed, ready for audit · in jj workspac
 - RV-313, the review pass
 - `plan.toml`, `plan.md`, `commitment-ledger.toml`; RV-314 and RV-315, the
   plan's reviews
-- The code: PHASE-01 to PHASE-05, commits as `boundaries.toml` of the workspace has them; one
+- The code: PHASE-01 to PHASE-06, commits as `boundaries.toml` of the workspace has them; one
   record per phase above
 
 ### Learned
@@ -429,7 +468,7 @@ fresh-as-of: 2026-12-26 · PHASE-05 completed, ready for audit · in jj workspac
 - RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4. The raiser has verified
   all five findings of RV-313, at design level.
 - At reconcile: "Deltas owed at reconcile" above.
-- For the audit first: `*default-rule*` in the init file and the first context (Autonomy log,
-  PHASE-04), then the entries marked for audit.
-- Backlog items to mint in the default checkout: the texts in the Autonomy log (the init file and
-  the first context; test helpers defined twice; the perturbation script's empty `failed tests:`).
+- For the audit first: PHASE-06 and its passage in design section 4, added after the lock without a
+  review round; then the entries marked for audit.
+- Backlog items to mint in the default checkout: the texts in the Autonomy log (test helpers defined
+  twice; the perturbation script's empty `failed tests:`).
