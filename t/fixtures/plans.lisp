@@ -481,12 +481,13 @@ one window's shadow and a ring's paint beyond its item excepted."
 ;;; Two shown cells with stale plans: a strip over the pin (SL-051 PHASE-06;
 ;;; shared by t/cell.lisp and t/restore.lisp, RV-298 F-6)
 
-(defun strip-over-pin-wm ()
-  "A WM whose base cell is the six columns of STRIP-WM, real windows, focused on
-g, over the pinned cell that floats :p: two shown cells, the base first. Read
-under STRIP-STYLE: bind *STYLE* to it. (values WM F G)."
+(defun strip-over-pin-wm (&optional (root '(run-h (:width 1/3 :margin 16))))
+  "A WM whose base cell is the six columns of STRIP-WM, real windows, under
+ROOT, a rule and its params, focused on g, over the pinned cell that floats :p: two
+shown cells, the base first. Read under STRIP-STYLE: bind *STYLE* to it.
+\(values WM F G)."
   (destructuring-bind (a b e f g h) (adopted-windows :a :b :e :f :g :h)
-    (values (make-pinned-wm :tree (list 'run-h '(:width 1/3 :margin 16) a b e f g h)
+    (values (make-pinned-wm :tree (append root (list a b e f g h))
                             :focus (list g) :area (rect-form *strip-area*))
             f g)))
 

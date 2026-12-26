@@ -180,7 +180,7 @@ size, after the child at index A or M, whichever is later."
          (children (container-children container))
          (master (nth-value 1 (master-columns children params)))
          (stack-size (length children))
-         (left (left-count (getf params :left-max 0) stack-size)))
+         (left (left-count (getf params :left-max) stack-size)))
     (when master
       (let ((index (position master children)))
         (ecase side

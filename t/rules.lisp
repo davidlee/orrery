@@ -87,7 +87,9 @@
         do (let* ((tree (tree-of (list* rule nil '(a b))))
                   (children (container-children tree)))
              (is (every (lambda (placed) (null (placement-request placed)))
-                        (funcall rule children '() *tile* (first children)))
+                        (funcall rule children
+                                 (append *master-params* '(:width 1/3))
+                                 *tile* (first children)))
                  "~S carried a bar request" rule))))
 
 ;;; What evaluation makes of a title request: it is checked with the placement,
@@ -229,9 +231,12 @@ from 0 to 1, each spanning RECT across AXIS."
 
 (defun placements-of (rule child-forms &key params (rect *tile*) (active 0))
   "The placements that RULE gives the children written as CHILD-FORMS
-\(tree-literal child forms). ACTIVE indexes the active child."
+\(tree-literal child forms). ACTIVE indexes the active child. master-stack is
+given *MASTER-PARAMS* under PARAMS."
   (let ((children (container-children (tree-of (list* 'host nil child-forms)))))
-    (funcall rule children params rect (nth active children))))
+    (funcall rule children
+             (if (eq rule 'master-stack) (append params *master-params*) params)
+             rect (nth active children))))
 
 (defun rule-placements (&rest arguments)
   "The PLACEMENTS-OF ARGUMENTS as data."
@@ -299,11 +304,6 @@ under WITH-MASTER-LEFT."
 (test master-stack-one-child-ignores-a-non-default-ratio
   (is (equal '((10 20 120 60))
              (rule-placements 'master-stack '(m) :params '(:ratio 1/3)))))
-
-(test master-stack-two-children-split-the-width-at-the-default-ratio
-  ;; ratio 1/2: master 60 wide, stack from x 70, 60 wide
-  (is (equal '((10 20 60 60) (70 20 60 60))
-             (rule-placements 'master-stack '(m a)))))
 
 (test master-stack-stack-children-share-the-height-by-weight
   ;; stack weights 1 3 of 4 on height 60: 15 and 45
@@ -438,14 +438,13 @@ as data.")
     (is (equal '(() m (a)) (columns-of '(master-stack (:left-max 2) m a))))))
 
 (test a-value-that-is-not-a-cap-reads-as-0
-  (let ((default (rule-placements 'master-stack '(m a b))))
-    (is (equal '((10 20 60 60) (70 20 60 30) (70 50 60 30)) default))
-    (dolist (value '(-1 3/2 :several nil 0))
-      (is (equal default (rule-placements 'master-stack '(m a b)
-                                          :params `(:left-max ,value)))
-          "~S" value)
-      (is (equal '(() m (a b)) (columns-of `(master-stack (:left-max ,value) m a b)))
-          "~S" value))))
+  (dolist (value '(-1 3/2 :several nil 0))
+    (is (equal '((10 20 60 60) (70 20 60 30) (70 50 60 30))
+               (rule-placements 'master-stack '(m a b)
+                                :params `(:left-max ,value)))
+        "~S" value)
+    (is (equal '(() m (a b)) (columns-of `(master-stack (:left-max ,value) m a b)))
+        "~S" value)))
 
 (test centred-widths-are-the-ratio-for-the-master-and-equal-sides
   ;; ratio 2/7 of 120: the master 240/7, each side column 300/7
@@ -455,12 +454,11 @@ as data.")
   (is (equal '((40 20 60 60) (10 20 30 15) (10 35 30 45) (100 20 30 60))
              (root-placements (columns '(a (b 3)) '(m 7) '(c))))))
 
-(test the-default-layout-is-unchanged
-  (let ((today '((10 20 60 60) (70 20 60 15) (70 35 60 45))))
-    (is (equal today (rule-placements 'master-stack '(m a (b 3)))))
-    (is (equal today (rule-placements 'master-stack '(m a (b 3))
-                                      :params '(:left-max 0))))
-    (is (equal today (root-placements (columns '() 'm '(a (b 3))))))
+(test with-a-cap-of-0-every-other-window-is-on-the-right
+  (let ((expected '((10 20 60 60) (70 20 60 15) (70 35 60 45))))
+    (is (equal expected (rule-placements 'master-stack '(m a (b 3))
+                                         :params '(:left-max 0))))
+    (is (equal expected (root-placements (columns '() 'm '(a (b 3))))))
     (is (equal '((10 20 40 60) (50 20 80 30) (50 50 80 30))
                (root-placements (columns '() 'm '(a b) :params '(:ratio 1/3)))))))
 
@@ -562,31 +560,18 @@ STYLE; nil when it declines."
   (is (equal '((10 20 120 15) (10 35 120 45))
              (tab-reserve-forms *tile* :params '(:bar-height 15)))))
 
-(test tab-reserve-takes-the-bar-height-of-the-style-when-the-param-is-unset
-  (is (equal '((10 20 120 8) (10 28 120 52))
-             (tab-reserve-forms *tile* :style (test-style :bar-height 8))))
-  ;; other params leave it unset
-  (is (equal '((10 20 120 8) (10 28 120 52))
-             (tab-reserve-forms *tile* :params '(:ratio 1/2)
-                                       :style (test-style :bar-height 8)))))
-
-(test tab-reserve-param-overrides-the-style-also-with-a-bar-of-zero
+(test tab-reserve-takes-the-height-of-its-params-not-of-the-style
   (is (equal '((10 20 120 15) (10 35 120 45))
              (tab-reserve-forms *tile* :params '(:bar-height 15)
                                        :style (test-style :bar-height 8))))
-  ;; a param of 0 wins over a nonzero style bar: no reserve at all
+  ;; a height of 0: no reserve at all
   (is (null (tab-reserve-forms *tile* :params '(:bar-height 0)
-                                      :style (test-style :bar-height 20))))
-  ;; the zero style has a bar height of 0
-  (is (null (tab-reserve-forms *tile*))))
+                                      :style (test-style :bar-height 20)))))
 
 (test tab-reserve-of-a-rect-lower-than-the-bar-is-all-reserve
   ;; the content has no height, at the rect's bottom edge
   (is (equal '((10 20 120 5) (10 25 120 0))
              (tab-reserve-forms (rect 10 20 120 5) :params '(:bar-height 20))))
-  (is (equal '((10 20 120 5) (10 25 120 0))
-             (tab-reserve-forms (rect 10 20 120 5)
-                                :style (test-style :bar-height 20))))
   ;; as high as the bar: the same
   (is (equal '((10 20 120 20) (10 40 120 0))
              (tab-reserve-forms (rect 10 20 120 20)
@@ -1695,8 +1680,8 @@ DELTA, under the tests' floor of 1/10."
     (is (eq :cubic-out (run-easing params)))))
 
 (test invalid-motion-params-names-each-bad-setting
-  ;; a bad :duration or :easing is named in that order; unset is valid and
-  ;; duration must be a real 0 or more, easing :cubic-out or :linear.
+  ;; a bad :duration or :easing is named in that order; each row lies over valid
+  ;; settings. A duration is a real 0 or more, an easing one of *EASINGS*.
   (dolist (row '((() nil)
                  ((:duration 0) nil) ((:duration 180) nil)
                  ((:duration 1/2) nil) ((:duration 90.5) nil)
@@ -1711,12 +1696,11 @@ DELTA, under the tests' floor of 1/10."
                  ((:duration -1 :easing :bounce)
                   (:duration -1 :easing :bounce))))
     (destructuring-bind (params expected) row
-      (is (equal expected (invalid-motion-params params))
-          "~S" params))))
-
-(test a-column-without-a-width-or-a-root-width-is-half-the-rect
-  (is (equal '((100 50 450 300) (550 50 300 300))
-             (rule-placements 'run-h '(a (b 1 1/3)) :rect *strip-rect*))))
+      (is (equal expected
+                 (invalid-motion-params (append params (fold-params))))
+          "~S" params)))
+  ;; a setting no source gives is as bad as any
+  (is (equal '(:duration nil :easing nil) (invalid-motion-params '()))))
 
 (test a-runs-extent-is-the-rect-its-columns-fill
   ;; 1/3, the root's 1/4, and 3 shown as 2, of 900: 300 + 225 + 1800
@@ -1841,7 +1825,7 @@ ORIENTATION NIL when the placement asks for no bar."
     (is-true (rule-collapses-p ruled) "a made rule with :collapses"))
   (loop for (rule params) in '((share-h bar-params) (share-v bar-params)
                                (run-h run-params) (accordion accordion-params)
-                               (master-stack bar-params) (tabbed nil) (overlay nil))
+                               (master-stack bar-params) (tabbed bar-params) (overlay nil))
         do (is (eq params (rule-style-params rule))
                "~S style params" rule)))
 
@@ -1954,7 +1938,8 @@ ORIENTATION NIL when the placement asks for no bar."
       (destructuring-bind (rule expected) row
         (is (equal expected
                    (rule-placements rule '((:minimised m) a (b 2))
-                                    :params params :active 99))
+                                    :params (append params '(:width 1/2))
+                                    :active 99))
             "~S ~S" rule params)))))
 
 (test run-h-gives-a-minimised-column-a-bar-and-keeps-the-others-widths
@@ -2190,7 +2175,7 @@ DEALT is MASTER-COLUMNS and LAID is MASTER-STACK-COLUMNS, both as items.")
       ((10 44 120 12) :strip :horizontal)
       ((10 56 120 12) :strip :horizontal))))
   "Each row: (LEFT-MAX CHILDREN EXPECTED), placements with requests in child
-order in *tile*, params :bar-height 10 :bar-room 2 and no :ratio.")
+order in *tile*, params :bar-height 10 :bar-room 2 and *MASTER-PARAMS*' :ratio.")
 
 (test a-side-column-with-no-open-window-gives-up-its-width
   (loop for (cap children expected) in *master-stack-bar-layouts*

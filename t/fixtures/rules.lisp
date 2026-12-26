@@ -45,10 +45,13 @@ kept."
      (setf (rule-default 'run-h :column-rule) ,rule)
      ,@body))
 
+(defparameter *master-params* '(:ratio 1/2 :left-max 0)
+  "The master on the left at half the width, every other window in the right
+column.")
+
 (defmacro with-master-left (&body body)
-  "Run BODY with the master-stack defaults stated: the master on the left at half
-the width, every other window in the right column."
-  `(with-defaults-of ('master-stack '(:ratio 1/2 :left-max 0))
+  "Run BODY with *MASTER-PARAMS* as the master-stack defaults."
+  `(with-defaults-of ('master-stack *master-params*)
      ,@body))
 
 (defun columns (left master right &key params)

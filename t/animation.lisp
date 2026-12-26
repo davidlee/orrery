@@ -281,19 +281,8 @@ child's (y height kind), KIND that of its bar request."
                "at ~S" progress)))
 
 (test the-in-out-easings-are-valid
-  (is (null (invalid-motion-params '(:easing :cubic-in-out))))
-  (is (null (invalid-motion-params '(:easing :expo-in-out)))))
-
-(test an-accordion-folds-for-220-milliseconds-along-expo-in-out-by-default
-  ;; halfway, at 110, an in-out easing has gone half the way: b's edges are 7.5 from
-  ;; rest, rounded to 8, as linear's are at its own halfway. Only a 220 ms fold
-  ;; is halfway at 110.
-  (let ((fold (folded 0 2 0 '())))
-    (is (equal '((20 23 :title) (43 15 :strip) (58 22 :title))
-               (frame-forms fold 2 110)))
-    (is (equal (target-forms 2) (frame-forms fold 2 220)))
-    ;; expo starts slowly: at a tenth of the time, b has moved under half a pixel
-    (is (equal (target-forms 0) (frame-forms fold 2 22)))))
+  (is (null (invalid-motion-params (fold-params :easing :cubic-in-out))))
+  (is (null (invalid-motion-params (fold-params :easing :expo-in-out)))))
 
 (test a-fold-with-none-before-it-is-drawn-at-rest
   (let ((fold (fold-after nil (concertina-placements 1) (fold-params) 0)))
@@ -389,6 +378,54 @@ once the open child has moved from a to c at 0."
          (folds (turned-folds tree)))
     (loop for instant in instants
           collect (folding-evaluation tree '(c) folds instant))))
+
+;;; A default that no motion can use stops the motion of its own rule alone
+
+(defun strip-motion ()
+  "(values WARNINGS MOVING-P) of a strip that stores no setting as the focus
+goes from a to d: MOVING-P true when it slides."
+  (destructuring-bind (a b c d) (adopted-windows :a :b :c :d)
+    (let ((wm (make-test-wm :tree (list 'run-h nil a b c d) :focus (list a)
+                            :area (rect-form *strip-area*))))
+      (arranged wm)
+      (orrery.wm::advance-strips wm 0)
+      (user-focus (first (wm-seats wm)) d wm)
+      (arranged wm)
+      (let (moving-p)
+        (values (warnings-from
+                 (lambda ()
+                   (orrery.wm::advance-strips wm 0)
+                   (setf moving-p
+                         (not (at-rest-p (orrery.wm::cell-drawn-strip
+                                          wm (presented-cell wm)))))
+                   (orrery.wm::advance-strips wm 25)))
+                moving-p)))))
+
+(defun fold-motion ()
+  "(values WARNINGS MOVING-P) of an accordion that stores no setting as its open
+child changes: MOVING-P true when it folds."
+  (let (folds)
+    (values (warnings-from
+             (lambda () (setf folds (turned-folds (stamped '(accordion () a b c))))))
+            (and (drawn-fold-motions (cdr (first folds))) t))))
+
+(test an-invalid-default-stops-only-its-own-rules-motion
+  (loop for (rule key value) in '((run-h :duration -1) (run-h :easing :bounce)
+                                  (accordion :duration -1)
+                                  (accordion :easing :bounce))
+        do (with-rule-defaults '((run-h :width 1/2 :margin 16 :duration 100
+                                        :easing :linear)
+                                 (accordion :duration 100 :easing :linear))
+             (setf (rule-default rule key) value)
+             (loop for (moved motion) in '((run-h strip-motion)
+                                           (accordion fold-motion))
+                   do (multiple-value-bind (warnings moving-p) (funcall motion)
+                        (let ((bad-p (eq rule moved)))
+                          (is (eq (not bad-p) moving-p)
+                              "~S ~S ~S: does ~S move?" rule key value moved)
+                          (is (= (if bad-p 1 0) (length warnings))
+                              "~S ~S ~S: ~S warned ~S"
+                              rule key value moved warnings)))))))
 
 (defun window-bar (plan window)
   "The bar PLAN publishes for WINDOW."

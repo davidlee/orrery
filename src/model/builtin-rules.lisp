@@ -80,8 +80,8 @@ row."
 ;;; master-stack
 
 (defun master-ratio (params)
-  "The master's share of the width in PARAMS; 1/2 when unset."
-  (getf params :ratio 1/2))
+  "The master's share of the width, :ratio in PARAMS."
+  (getf params :ratio))
 
 (defun left-count (left-max n)
   "How many of N stack children sit left of the master under LEFT-MAX: N for
@@ -100,7 +100,7 @@ anything else."
 master: stored as :all when that is all of them, so the master stays on the
 right as the stack grows. CONTAINER itself when it already shows that many."
   (let ((n (length (rest (container-children container)))))
-    (if (= left (left-count (getf (rule-params container) :left-max 0) n))
+    (if (= left (left-count (getf (rule-params container) :left-max) n))
         container
         (container-with-param container :left-max (if (= left n) :all left)))))
 
@@ -109,7 +109,7 @@ right as the stack grows. CONTAINER itself when it already shows that many."
 clamped to the stack (WITH-LEFT-COUNT). CONTAINER itself when nothing changes or
 it has no stack."
   (let* ((n (length (rest (container-children container))))
-         (visible (left-count (getf (rule-params container) :left-max 0) n)))
+         (visible (left-count (getf (rule-params container) :left-max) n)))
     (with-left-count container (min n (max 0 (+ visible delta))))))
 
 (defun master-columns (children params)
@@ -119,7 +119,7 @@ two lists of the others, in order. What :left-max means is read from these; what
 is shown, from MASTER-STACK-COLUMNS."
   (let* ((master (find-if-not #'minimised-p children))
          (stack (remove master children))
-         (count (left-count (getf params :left-max 0) (length stack))))
+         (count (left-count (getf params :left-max) (length stack))))
     (values (subseq stack 0 count) master (nthcdr count stack))))
 
 (defun master-stack-columns (children params)
@@ -263,14 +263,13 @@ master's own weight is ignored. One placement per child, in child order."
 
 (defun run-width (params)
   "The width of a run's column without a width of its own, as a fraction of the
-viewport, :width in PARAMS; 1/2 when unset."
-  (getf params :width 1/2))
+viewport, :width in PARAMS."
+  (getf params :width))
 
 (defun run-margin (params)
   "How far inside the viewport's edge, in pixels, the camera lands a run's
-tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
-by the rule."
-  (getf params :margin 32))
+tile it moves, :margin in PARAMS. Read by the camera step, not by the rule."
+  (getf params :margin))
 
 (defun run-centre (params)
   "When the camera centres a run's focused column, :centre in PARAMS: :never,
@@ -293,18 +292,18 @@ camera step, not by the rule."
          :centre-fitting (style-strip-centre-fitting style)
          (bar-params style)))
 
-(defun run-duration (params &optional (default 180))
+(defun run-duration (params)
   "How long a run's strip slides when its camera moves, or an accordion folds, in
-milliseconds: :duration in PARAMS; DEFAULT when unset. 0 turns the motion off."
-  (getf params :duration default))
+milliseconds: :duration in PARAMS. 0 turns the motion off."
+  (getf params :duration))
 
 (defparameter *easings* '(:linear :cubic-out :cubic-in-out :expo-in-out)
   "The easings a motion may take: those EASING-REMAINING knows.")
 
-(defun run-easing (params &optional (default :cubic-out))
+(defun run-easing (params)
   "How a run's strip slows down as it slides, or an accordion folds: :easing in
-PARAMS, one of *EASINGS*; DEFAULT when unset."
-  (getf params :easing default))
+PARAMS, one of *EASINGS*."
+  (getf params :easing))
 
 (defun invalid-motion-params (params)
   "The settings of PARAMS a slide or a fold cannot use, as a plist of :duration and
@@ -415,12 +414,12 @@ column stores that width already."
 
 (defun tab-reserve (params rect style)
   "Split RECT into the tab bar on top and the content below, as
-\(values reserve content). The bar is :bar-height in PARAMS high, else STYLE's
-bar height, at most as high as RECT's inset box, and lies at the top of that
-box. The content spans RECT's full width below the bar, so a child's own leaf
-step insets it once. NIL when the bar is 0 high or RECT's inset box has no area."
+\(values reserve content). The bar is :bar-height in PARAMS high (BAR-PARAMS
+derives it from STYLE), at most as high as RECT's inset box, and lies at the top
+of that box. The content spans RECT's full width below the bar, so a child's own
+leaf step insets it once. NIL when the bar is 0 high or RECT's inset box has no area."
   (let ((box (inset-tile rect style))
-        (height (getf params :bar-height (style-bar-height style))))
+        (height (getf params :bar-height)))
     (when (and (has-area-p box) (plusp height))
       (let ((bar (min height (rect-height box))))
         (values (rect (rect-x box) (rect-y box) (rect-width box) bar)
@@ -588,7 +587,7 @@ layout, so it passes."
                         :step 'no-step)
       (rule-traits 'tabbed)
       (make-rule-traits :stacked-p t :weightless-p t :collapses t
-                        :reserve 'tab-reserve
+                        :style-params 'bar-params :reserve 'tab-reserve
                         :step 'tabbed-step :entry 'tabbed-entry)
       (rule-traits 'accordion)
       (make-rule-traits :axis :vertical :weightless-p t :collapses t

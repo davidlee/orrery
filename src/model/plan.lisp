@@ -540,6 +540,13 @@ rect ROUNDED."
                     (+ (rect-y rounded) (rect-height rounded))))))
     (and (fits-p reserve) (fits-p content))))
 
+(defun rule-call-params (container style)
+  "The params CONTAINER's rule is called with: its own, over those its rule
+derives from the effective STYLE, over its rule's defaults (PARAMS-IN-EFFECT).
+The container's stored params are never changed."
+  (let ((derived (rule-style-params (container-rule container))))
+    (params-in-effect container (and derived (funcall derived style)))))
+
 (defun container-reserve (container rounded style)
   "Apply the reserve function of CONTAINER's rule, if it has one, to its
 ROUNDED rect. Answers (values reserve content), both nil when the rule has no
@@ -548,20 +555,13 @@ when the result cannot be used."
   (let ((reserve-function (rule-reserve (container-rule container))))
     (when reserve-function
       (multiple-value-bind (reserve content)
-          (funcall reserve-function (rule-params container)
+          (funcall reserve-function (rule-call-params container style)
                    rounded style)
         (cond ((and (null reserve) (null content)) (values nil nil))
               ((valid-reserve-p reserve content (seam-box rounded style))
                (values reserve content))
               (t (error 'invalid-placements
                         :rule (container-rule container))))))))
-
-(defun rule-call-params (container style)
-  "The params CONTAINER's rule is called with: its own, over those its rule
-derives from the effective STYLE, over its rule's defaults (PARAMS-IN-EFFECT).
-The container's stored params are never changed."
-  (let ((derived (rule-style-params (container-rule container))))
-    (params-in-effect container (and derived (funcall derived style)))))
 
 (defun bar-atop (placed params)
   "A bar at the top of the slot of PLACED, the placement a rule that knows

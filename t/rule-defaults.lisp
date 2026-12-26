@@ -114,6 +114,17 @@
                        ;; it: no later source stands in
                        (signals type-error (bar-height)))))))))
 
+;;; A tab bar's reserve, which tabbed cuts before its rule is called
+
+(test a-tab-bars-reserve-takes-the-params-in-effect
+  (with-defaults-of ('tabbed '(:bar-height 30))
+    (flet ((bar-height (params)
+             (fourth (first (reserve-form
+                             (evaluated-plan `(tabbed ,params a b)
+                                             :style (test-style :bar-height 8)))))))
+      (is (eql 8 (bar-height '())) "the style beats a default")
+      (is (eql 15 (bar-height '(:bar-height 15))) "a stored height beats both"))))
+
 ;;; The column rule, whose stored nil is not an absent param (DEC-503)
 
 (test an-absent-column-rule-takes-the-default-and-nil-does-not
@@ -411,3 +422,44 @@ to c."
                (setf (rule-default (decision-rule row) (decision-key row)) later)
                (is (equal later (getf (rule-params edited) (decision-key row)))
                    "~A: did not follow the changed default" (decision-name row))))))
+
+;;; A rule derived from a built-in, as config writes one (DEC-506)
+
+(defmacro with-derived-rule ((rule base) &body body)
+  "Run BODY with RULE a new rule that calls BASE and has its traits, and no
+defaults of its own."
+  (alexandria:once-only (base)
+    `(with-rules ((,rule))
+       (setf (rule-traits ,rule) (rule-traits ,base))
+       (with-rule-functions ((,rule (fdefinition ,base)))
+         ,@body))))
+
+(test a-derived-rule-keeps-the-defaults-it-copied
+  (loop for (base key other children) in '((master-stack :ratio 1/4 (m a b))
+                                           (run-h :width 1/5 (a b c)))
+        do (with-rule-defaults *unusual-defaults*
+             (with-derived-rule (derived base)
+               (with-defaults-of (derived (rule-defaults base))
+                 (flet ((laid-out (rule)
+                          (rule-windows `(,rule () ,@children))))
+                   (let ((copied (laid-out base)))
+                     (is (equal copied (laid-out derived)) "~S" base)
+                     (setf (rule-default base key) other)
+                     (is (not (equal copied (laid-out base))) "~S" base)
+                     (is (equal copied (laid-out derived)) "~S" base))))))))
+
+(test a-derived-rule-without-defaults-fails-in-its-cell-alone
+  ;; a strip is read by its rule, for the width, and then by the camera, for the
+  ;; margin: each row but run-h's first lacks one of the two
+  (loop for (base params) in '((master-stack ()) (run-h ())
+                               (run-h (:margin 16)) (run-h (:width 1/3)))
+        do (with-derived-rule (derived base)
+             (let ((*style* (strip-style)))
+               (multiple-value-bind (wm) (strip-over-pin-wm (list derived params))
+                 (let ((reports (contained-in (arranged wm))))
+                   (is (equal '(type-error) (mapcar #'second reports))
+                       "~S ~S: ~S" base params reports))
+                 (is (null (plan-windows (cell-plan (presented-cell wm))))
+                     "~S ~S: the failing cell kept a plan" base params)
+                 (is (plan-windows (cell-plan (pinned-cell wm)))
+                     "~S ~S: the other cell was not arranged" base params))))))

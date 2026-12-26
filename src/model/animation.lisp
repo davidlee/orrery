@@ -162,15 +162,14 @@ is off its target."
   "The drawn fold that follows FOLD, the last one drawn or nil, when PLACEMENTS
 are the accordion's target at INSTANT and PARAMS its params. Nil when PLACEMENTS
 are no concertina (PLACEMENT-EDGES). A changed target starts a fold from the edges
-FOLD draws now, over :duration along :easing, 220 ms and :expo-in-out by default;
-an unchanged one lets the live motions go on. At rest with nothing before, when
-the child count changed, when the accordion itself moved or was resized
-\(SAME-EXTENT-P), since its neighbours are drawn at their targets and it would lie
-over them, and at a duration of 0. The second value is true when a
-fold was due and its settings are invalid (INVALID-MOTION-PARAMS), which puts it
-at rest too."
+FOLD draws now, over :duration along :easing; an unchanged one lets the live
+motions go on. At rest with nothing before, when the child count changed, when the
+accordion itself moved or was resized (SAME-EXTENT-P), since its neighbours are
+drawn at their targets and it would lie over them, and at a duration of 0. The
+second value is true when a fold was due and its settings are invalid
+\(INVALID-MOTION-PARAMS), which puts it at rest too."
   (let ((edges (placement-edges placements))
-        (duration (run-duration params 220)))
+        (duration (run-duration params)))
     (flet ((after (motions) (fold-at edges motions instant)))
       (cond ((null edges) nil)
             ((or (null fold)
@@ -181,7 +180,7 @@ at rest too."
              (after (drawn-fold-motions fold)))
             ((invalid-motion-params params) (values (after nil) t))
             ((zerop duration) (after nil))
-            (t (after (loop with easing = (run-easing params :expo-in-out)
+            (t (after (loop with easing = (run-easing params)
                             for edge in edges
                             for drawn in (fold-edges-at fold instant)
                             collect (make-motion :from (- drawn edge)

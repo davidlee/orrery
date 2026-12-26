@@ -841,7 +841,12 @@ params a rule is called with hold what comes from the style too.
 \(rule-defaults 'run-h) answers the defaults of a rule: read what it answers,
 never modify it. (setf (rule-default 'run-h :width) 1/3) sets one, and
 \(setf rule-defaults) replaces all of a rule's with a plist; each keeps a float
-as a rational.
+as a rational. A rule of your own that calls a built-in one takes its traits
+and, as they are at that moment, its defaults:
+\(setf (rule-defaults 'thirds) (rule-defaults 'run-h)). Without them it fails
+where it needs a param its container does not store. One whose reserve is
+tab-reserve needs a :bar-height, as :style-params 'bar-params gives it (both names are
+exported by orrery.model).
 
 container-with-param stores one param of a container's rule, the default's own
 value too, which then stays when the default changes. tree-set-param does so in
@@ -859,8 +864,8 @@ A scrolling strip: (set-rule 'run-h :root) makes each child of the cell's root a
 column of the full height, laid left to right from the root's left edge and
 running on past it. A column is as wide as the width set on it, a fraction of the
 viewport, or else the root's :width, and is shown at most 2 viewports wide. :width
-\(1/2 by default) and :margin (32 by default, the pixels the camera keeps inside
-the viewport's edge) are params of the root:
+and :margin (the pixels the camera keeps inside the viewport's edge) are params of
+the root; where it stores none, run-h's defaults apply:
 
   (set-rule 'run-h :root)
   (edit-tree (presented-cell)
@@ -879,8 +884,8 @@ root sets its own:
              (lambda (tree) (tree-set-param tree :root :centre :always)))
 
 When the strip scrolls to follow the focus, it slides. Two more params of the root,
-set the same way, say how: :duration, in milliseconds (180 by default, 0 for no
-slide), and :easing, :cubic-out (the default) or :linear.
+set the same way, say how: :duration, in milliseconds (0 for no slide), and
+:easing, such as :cubic-out or :linear. Each has a default of run-h.
 
 The resize commands, such as grow-right, change a column's width.
 cycle-column-width steps the focused column through *column-width-presets*, or
@@ -892,8 +897,8 @@ off for that strip:
 
 Another param of the root, :column-rule, is the rule of a column made by putting
 something above or below a child of the strip, as a split or an edge drop does, or
-by joining a window with the one beside it. It is share-v by default, and
-(setf (rule-default 'run-h :column-rule) 'tabbed) sets that for every strip. A
+by joining a window with the one beside it. It is a default of run-h too:
+\(setf (rule-default 'run-h :column-rule) 'tabbed) sets it for every strip. A
 stored nil gives share-v, not the default: tree-clear-param is the way back. A
 root-only rule falls back to share-v. A change affects only the columns made after
 it. For one strip:

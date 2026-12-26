@@ -11,7 +11,7 @@ accordion, and so on.
 | rule | arranges its children |
 |---|---|
 | `share-h`, `share-v` | side by side, or one above the other, sized by weight |
-| `master-stack` | a master area and a stack beside it; the `:ratio` param (default 1/2) sets the split |
+| `master-stack` | a master area and a stack beside it; the `:ratio` [param](#params-and-their-defaults) sets the split |
 | `overlay` | all at full size, with only the active one shown: monocle |
 | `tabbed` | as `overlay`, under a tab bar |
 | `accordion` | one child open, the others folded to strips |
@@ -92,10 +92,10 @@ another context, a window is open there.
 
 When another child of an accordion opens, the open one folds up to its strip while the
 new one unfolds. The windows are not resized on the way: each shows as much of itself as
-there is room for. Two params of the accordion say how, `:duration` (220 by default; 0
-turns the fold off) and `:easing` (`:expo-in-out` by default). They take the values that
-[a strip's](#scrolling-strips) do, and any other value makes the accordion jump, with a
-warning.
+there is room for. Two params of the accordion say how, `:duration` (0 turns the fold off)
+and `:easing`, each with a [default](#params-and-their-defaults) you can change. They take
+the values that [a strip's](#scrolling-strips) do, and any other value makes the accordion
+jump, with a warning.
 
 An accordion also jumps when one of its children is a container, when a child is added or
 removed, and when the accordion itself is moved or resized.
@@ -108,7 +108,7 @@ side, as far past its right edge as they need to. The strip scrolls to keep the
 focused window in view.
 
 A column can have a width of its own, a fraction of the screen area's width. A
-column without one follows the root's `:width` param (1/2 by default). So
+column without one follows the root's `:width` [param](#params-and-their-defaults). So
 changing `:width` changes only the columns you haven't sized. This gives every
 such column a third of the screen:
 
@@ -161,12 +161,12 @@ still makes a `tabbed`. A strip can't stand inside a strip, so `run-h` here mean
 `share-v`.
 
 **Sliding.** When the strip scrolls, it slides to its new place. Two params of
-the root say how:
+the root say how, each with a [default](#params-and-their-defaults) you can change:
 
-| param | values | default |
-|---|---|---|
-| `:duration` | milliseconds, 0 or more; 0 turns the slide off | 180 |
-| `:easing` | `:cubic-out`, which slows down towards the end; `:cubic-in-out` or `:expo-in-out`, which also start slowly; or `:linear` | `:cubic-out` |
+| param | values |
+|---|---|
+| `:duration` | milliseconds, 0 or more; 0 turns the slide off |
+| `:easing` | `:cubic-out`, which slows down towards the end; `:cubic-in-out` or `:expo-in-out`, which also start slowly; or `:linear` |
 
 ```lisp
 (orrery:call-in-wm
@@ -237,7 +237,7 @@ refuses, says so, and changes nothing.
 A rule's params, such as `:ratio` and `:width`, say how it lays out. A container
 stores the ones set on it, and takes the rule's *default* for any other:
 
-| rule | defaults |
+| rule | defaults, as shipped |
 |---|---|
 | `master-stack` | `:ratio` 1/2; `:left-max` 0, the number of children left of the master |
 | `run-h` | `:width` 1/2, `:margin` 32, `:duration` 180, `:easing` `:cubic-out`, `:column-rule` `share-v` |
@@ -400,6 +400,26 @@ with the new definition.
 
 A rule is a pure function, with no compositor involved, which makes it easy to
 test. It can work in exact fractions; orrery rounds to pixels afterwards.
+
+A rule of your own may call a built-in one. It then needs that rule's traits, and
+its [defaults](#params-and-their-defaults), which belong to a rule by name:
+
+```lisp
+(defun thirds (children params rect active)
+  (orrery:run-h children params rect active))
+
+(setf (orrery:rule-traits 'thirds) (orrery:rule-traits 'orrery:run-h)
+      (orrery:rule-defaults 'thirds) (orrery:rule-defaults 'orrery:run-h)
+      (orrery:rule-default 'thirds :width) 1/3)
+```
+
+This copies the defaults of that moment. Without the second line of the `setf`,
+`thirds` fails where it or the camera needs a param that its container doesn't
+store: orrery reports the failure and hides that context's tiled windows until the
+rule works again.
+
+A rule whose traits name `orrery.model:tab-reserve` as their `:reserve` also needs
+a `:bar-height`, as `:style-params 'orrery.model:bar-params` gives it.
 
 ## Changing the tree from Lisp
 
