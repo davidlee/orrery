@@ -11,7 +11,7 @@ accordion, and so on.
 | rule | arranges its children |
 |---|---|
 | `share-h`, `share-v` | side by side, or one above the other, sized by weight |
-| `master-stack` | a master area and a stack beside it; the `:ratio` param (default 1/2) sets the split |
+| `master-stack` | a master area and a stack beside it; the `:ratio` [param](#params-and-their-defaults) sets the split |
 | `overlay` | all at full size, with only the active one shown: monocle |
 | `tabbed` | as `overlay`, under a tab bar |
 | `accordion` | one child open, the others folded to strips |
@@ -19,8 +19,26 @@ accordion, and so on.
 
 Super+w cycles the selection's container through `orrery:*rules*`, and
 Super+Shift+w does the same for the root. `*rules*` is an ordinary list:
-reorder it, drop what you don't use, add your own. Its first entry is the rule
-a new context starts with. `run-h` isn't in it by default.
+reorder it, drop what you don't use, add your own. It says only what the two
+keys step through. `run-h` isn't in it by default.
+
+A new context starts with `orrery:*default-rule*`, `master-stack` unless you set
+another, whether or not `*rules*` lists it; the order of `*rules*` doesn't
+choose it:
+
+```lisp
+(setf orrery:*default-rule* 'orrery:run-h)
+```
+
+A default set in your init file reaches the first context and the pinned one too,
+unless the file changed that context's root itself. Contexts that come back after a
+[restart](session.md#what-survives-a-restart) keep the rules they had. A later
+change affects only the contexts made after it.
+
+A container restored after a [restart](session.md#what-survives-a-restart) whose
+saved rule no longer exists takes the default rule too. Below a context's root,
+floating containers included, a root-only default isn't allowed, so such a
+container takes the share along its axis instead: `share-h` for `run-h`.
 
 To set a rule directly:
 
@@ -92,10 +110,10 @@ another context, a window is open there.
 
 When another child of an accordion opens, the open one folds up to its strip while the
 new one unfolds. The windows are not resized on the way: each shows as much of itself as
-there is room for. Two params of the accordion say how, `:duration` (220 when unset; 0
-turns the fold off) and `:easing` (`:expo-in-out` when unset). They take the values that
-[a strip's](#scrolling-strips) do, and any other value makes the accordion jump, with a
-warning.
+there is room for. Two params of the accordion say how, `:duration` (0 turns the fold off)
+and `:easing`, each with a [default](#params-and-their-defaults) you can change. They take
+the values that [a strip's](#scrolling-strips) do, and any other value makes the accordion
+jump, with a warning.
 
 An accordion also jumps when one of its children is a container, when a child is added or
 removed, and when the accordion itself is moved or resized.
@@ -108,7 +126,7 @@ side, as far past its right edge as they need to. The strip scrolls to keep the
 focused window in view.
 
 A column can have a width of its own, a fraction of the screen area's width. A
-column without one follows the root's `:width` param (1/2 when unset). So
+column without one follows the root's `:width` [param](#params-and-their-defaults). So
 changing `:width` changes only the columns you haven't sized. This gives every
 such column a third of the screen:
 
@@ -130,15 +148,17 @@ that enters the strip has no width.
 
 **The column rule.** A window put above or below a column of the strip, or joined
 with a window there, makes a new column of the two. Its rule is the column rule:
-`share-v`, unless you choose another. Set `orrery:*column-rule*` in your init file for
-every strip:
+`share-v`, unless you choose another. It is a [default](#params-and-their-defaults)
+of `run-h`, so set it for every strip in your init file:
 
 ```lisp
-(setf orrery:*column-rule* 'orrery:tabbed)
+(setf (orrery:rule-default 'orrery:run-h :column-rule) 'orrery:tabbed)
 ```
 
 One strip can have its own, the root's `:column-rule` param, which wins over the
-variable and survives a restart. `nil` gives it up again:
+default and survives a restart. `tree-clear-param` removes it, so that the strip
+follows the default again. A `nil` stored there is not a way back: it gives
+`share-v`.
 
 ```lisp
 (orrery:call-in-wm
@@ -159,12 +179,12 @@ still makes a `tabbed`. A strip can't stand inside a strip, so `run-h` here mean
 `share-v`.
 
 **Sliding.** When the strip scrolls, it slides to its new place. Two params of
-the root say how:
+the root say how, each with a [default](#params-and-their-defaults) you can change:
 
-| param | values | when unset |
-|---|---|---|
-| `:duration` | milliseconds, 0 or more; 0 turns the slide off | 180 |
-| `:easing` | `:cubic-out`, which slows down towards the end; `:cubic-in-out` or `:expo-in-out`, which also start slowly; or `:linear` | `:cubic-out` |
+| param | values |
+|---|---|
+| `:duration` | milliseconds, 0 or more; 0 turns the slide off |
+| `:easing` | `:cubic-out`, which slows down towards the end; `:cubic-in-out` or `:expo-in-out`, which also start slowly; or `:linear` |
 
 ```lisp
 (orrery:call-in-wm
@@ -229,6 +249,50 @@ without `:widths`, or `:widths` for that strip alone.
 The numbers in a list must all differ. Each is a fraction or an integer, above 0
 and at most 2: write `1/2`, not `0.5`. If a list breaks these rules, the command
 refuses, says so, and changes nothing.
+
+### Params and their defaults
+
+A rule's params, such as `:ratio` and `:width`, say how it lays out. A container
+stores the ones set on it, and takes the rule's *default* for any other:
+
+| rule | defaults, as shipped |
+|---|---|
+| `master-stack` | `:ratio` 1/2; `:left-max` 0, the number of children left of the master |
+| `run-h` | `:width` 1/2, `:margin` 32, `:duration` 180, `:easing` `:cubic-out`, `:column-rule` `share-v` |
+| `accordion` | `:duration` 220, `:easing` `:expo-in-out` |
+
+Change a default in your init file, and every container that doesn't store the
+param follows it:
+
+```lisp
+(setf (orrery:rule-default 'orrery:run-h :width) 1/3)
+```
+
+`(orrery:rule-defaults 'orrery:run-h)` returns a rule's defaults: read the list,
+don't modify it. Setting it with `setf` replaces all of them, so give every one.
+A setting a rule takes from the [style](configuration.md), such as the bar
+height, wins over a default.
+
+A changed default shows at the next manage sequence, one pass of the window
+manager over its state: at the REPL, `(orrery:refresh)` asks for one. A context
+that isn't shown follows when it is next shown.
+
+A param stored on a container wins over the default, even when the two are equal,
+so it stays when the default changes. `tree-set-param` stores one, and so do the
+commands that move the master's divider (`:ratio`) or move windows between its
+columns (`:left-max`). `tree-clear-param` removes one, so that the default applies
+again:
+
+```lisp
+(orrery:call-in-wm
+ (lambda ()
+   (orrery:edit-tree (orrery:presented-cell)
+                     (lambda (tree)
+                       (orrery:tree-clear-param tree :root :width)))))
+```
+
+For a param that comes from the style, such as `:bar-height` or `:centre`,
+clearing it makes the container follow the style again.
 
 ## Where new windows go
 
@@ -354,6 +418,26 @@ with the new definition.
 
 A rule is a pure function, with no compositor involved, which makes it easy to
 test. It can work in exact fractions; orrery rounds to pixels afterwards.
+
+A rule of your own may call a built-in one. It then needs that rule's traits, and
+its [defaults](#params-and-their-defaults), which belong to a rule by name:
+
+```lisp
+(defun thirds (children params rect active)
+  (orrery:run-h children params rect active))
+
+(setf (orrery:rule-traits 'thirds) (orrery:rule-traits 'orrery:run-h)
+      (orrery:rule-defaults 'thirds) (orrery:rule-defaults 'orrery:run-h)
+      (orrery:rule-default 'thirds :width) 1/3)
+```
+
+This copies the defaults of that moment. Without the second line of the `setf`,
+`thirds` fails where it or the camera needs a param that its container doesn't
+store: orrery reports the failure and hides that context's tiled windows until the
+rule works again.
+
+A rule whose traits name `orrery.model:tab-reserve` as their `:reserve` also needs
+a `:bar-height`, as `:style-params 'orrery.model:bar-params` gives it.
 
 ## Changing the tree from Lisp
 

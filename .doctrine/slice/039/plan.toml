@@ -134,3 +134,25 @@ verification = [
   { id = "VA-1", expects = "Read the outputs of the full perturbation run, the cold gate and integration. Check design sec-5's table of decisions against the code as built: grep every reader of rule-params and rule-call-params, and find each in *default-decisions*, or say why it reads no tabled key." },
   { id = "VA-2", expects = "Read the documents and the notes' delta list against design sec-6." },
 ]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "A default rule set in the init file reaches the first contexts"
+objective = "*default-rule* set in the init file is the rule of the first context and the pinned one in a session that restores nothing (design sec-4, A default set in the init file; user ruling, 2026-12-26)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete. The user ruled on 2026-12-26 that the gap found in PHASE-04 is fixed in this slice." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "When the restore hold is released, before a saved state is applied and before any window is adopted, the root of the first context and of the pinned one take *default-rule* if nothing has touched them since they were made. It is done once, on the WM thread, in the unit that releases the hold; a WM started without a hold, and one that is stopping, are as they were." },
+  { id = "EX-2", text = "A root the init file gave a rule or params keeps them. A saved state applied at the release gives every context its saved rule; one that fails leaves the first contexts with the new default." },
+  { id = "EX-3", text = "No order of main changes, no context id changes, and nothing follows the variable after the release. The mechanism adds as little state as it can, and writes trees only by the writers cell.lisp names." },
+  { id = "EX-4", text = "docs/layout.md no longer states the limit: it says that a default set in the init file reaches the first contexts, and that a later change affects only contexts made after it. The docstrings of release-restore, *default-rule* and the facade agree. The notes' entry on the gap is closed and the reconcile deltas name this behaviour." },
+  { id = "EX-5", text = "just gate green, also with an empty XDG_CACHE_HOME; just integration, just check-config and the full just perturb green on the final source (POL-001, POL-002). No river test is added (STD-005)." },
+]
+verification = [
+  { id = "VT-1", expects = "A held WM with no saved state, *default-rule* changed after it was made: at the release the first context and the pinned one have the new rule, a root-only one included, and the ids they had.", test_file = "t/restore.lisp", keywords = ["a-default-rule-set-under-the-hold-reaches-the-first-contexts"], waived = false },
+  { id = "VT-2", expects = "Under the hold a root is given a rule, and another a param: at the release each keeps what it was given, though the default has changed.", test_file = "t/restore.lisp", keywords = ["a-root-touched-under-the-hold-keeps-its-rule"], waived = false },
+  { id = "VT-3", expects = "With a saved state owed and the default changed under the hold: a restore that succeeds gives the saved rules; one that fails leaves the first contexts with the new default. A change after the release reaches neither.", test_file = "t/restore.lisp", keywords = ["a-restore-beats-a-default-set-under-the-hold", "a-default-rule-changed-after-the-release-leaves-the-first-contexts"], waived = false },
+  { id = "VT-4", expects = "An init file that sets *default-rule*, loaded as main loads it and followed by the release, gives the first context that rule.", test_file = "t/init-file.lisp", keywords = ["an-init-files-default-rule-reaches-the-first-context"], waived = false },
+  { id = "VA-1", expects = "Read the documents and docstrings against EX-4 and the outputs of the gates against EX-5." },
+]

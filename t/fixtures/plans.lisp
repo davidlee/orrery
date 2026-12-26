@@ -481,12 +481,13 @@ one window's shadow and a ring's paint beyond its item excepted."
 ;;; Two shown cells with stale plans: a strip over the pin (SL-051 PHASE-06;
 ;;; shared by t/cell.lisp and t/restore.lisp, RV-298 F-6)
 
-(defun strip-over-pin-wm ()
-  "A WM whose base cell is the six columns of STRIP-WM, real windows, focused on
-g, over the pinned cell that floats :p: two shown cells, the base first. Read
-under STRIP-STYLE: bind *STYLE* to it. (values WM F G)."
+(defun strip-over-pin-wm (&optional (root '(run-h (:width 1/3 :margin 16))))
+  "A WM whose base cell is the six columns of STRIP-WM, real windows, under
+ROOT, a rule and its params, focused on g, over the pinned cell that floats :p: two
+shown cells, the base first. Read under STRIP-STYLE: bind *STYLE* to it.
+\(values WM F G)."
   (destructuring-bind (a b e f g h) (adopted-windows :a :b :e :f :g :h)
-    (values (make-pinned-wm :tree (list 'run-h '(:width 1/3 :margin 16) a b e f g h)
+    (values (make-pinned-wm :tree (append root (list a b e f g h))
                             :focus (list g) :area (rect-form *strip-area*))
             f g)))
 
@@ -508,3 +509,22 @@ STRIP-OVER-PIN-WM makes it, its camera followed to g and then made stale."
       (let ((pinned-before (cell-plan (pinned-cell wm))))
         (stale-the-pin-and-the-focus wm f)
         (funcall thunk wm f pinned-before)))))
+
+;;; An accordion that folds
+
+(defparameter *fold-area* (rect 0 0 400 300)
+  "An area an accordion of three has room to fold in.")
+
+(defun folding-evaluation (tree history folds instant)
+  "The plan of TREE in *FOLD-AREA* with HISTORY, drawn at INSTANT from FOLDS, the
+folds last drawn, and the folds drawn (CALL-WITH-FOLDS)."
+  (call-with-folds folds instant
+                   (lambda ()
+                     (evaluate tree *fold-area* history (barred-style)))))
+
+(defun turned-folds (tree)
+  "The folds of TREE, an accordion of a to c, as its open child moves from a to c
+at 0."
+  (flet ((folds (history before)
+           (nth-value 1 (folding-evaluation tree history before 0))))
+    (folds '(c) (folds '(a) '()))))

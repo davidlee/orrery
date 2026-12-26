@@ -2139,7 +2139,7 @@ that names no function, a macro, a special operator, and none at all."
     ("COMMON-LISP" "IF")
     nil))
 
-(test an-unresolved-rule-falls-back-to-the-default-rule-and-is-reported
+(test an-unresolved-root-is-restored-under-the-default-rule
   (dolist (rule (unresolvable-rules))
     (let ((saved (saved-state-named
                   (list (context-literal :id "cxa" :ordinal 1
@@ -2147,13 +2147,15 @@ that names no function, a macro, a special operator, and none at all."
                                                                   :rule rule)))
                   '("a" "b"))))
       (with-restore (wm (a b) calls) saved
-        (let ((*rules* '(share-v share-h)))
+        ;; root-only, and not in the cycle: neither matters to a root
+        (let ((*default-rule* 'run-h)
+              (*rules* '(share-h share-v)))
           (multiple-value-bind (sent report) (settled wm)
             (declare (ignore sent))
             (let ((tree (cell-tree (presented-cell wm)))
                   (lines (restart-lines report)))
-              (is (eq 'share-v (container-rule tree))
-                  "~S: the container did not take the first of *RULES*" rule)
+              (is (eq 'run-h (container-rule tree))
+                  "~S: the container did not take *DEFAULT-RULE*" rule)
               (is (equal "ka2" (container-id tree)))
               (is (equal (list a b) (tree-windows tree))
                   "~S: membership or order changed" rule)
@@ -2746,6 +2748,135 @@ otherwise."
         (is (every (lambda (window) (cell-holds-window-p (presented-cell wm) window))
                    (list a b g)))))))
 
+;;; A default set under the hold (SL-039 PHASE-06): the first context and the
+;;; pinned one are made before the init file loads.
+
+(defun root-rules (wm)
+  "The rule of each context's root: the sequence's, most recently used first, then
+the pinned one's."
+  (mapcar (lambda (cell) (container-rule (cell-tree cell))) (context-cells wm)))
+
+(defun context-and-root-ids (wm)
+  "The id of each of WM's contexts with that of its root."
+  (mapcar (lambda (context)
+            (list (context-id context)
+                  (container-id (cell-tree (context-cell context)))))
+          (orrery.wm::all-contexts wm)))
+
+(defun release-and-manage (wm &key fails)
+  "Release WM's hold and run the sequence that does it, its restore failing when
+FAILS."
+  (post-all wm (releasing-item wm))
+  (if fails
+      (manage-recorded wm :around (replacing-step 'orrery.wm::build-restore
+                                                  (erroring-function "the build")))
+      (manage-recorded wm)))
+
+(test a-default-rule-set-under-the-hold-reaches-the-first-contexts
+  (dolist (rule '(run-h share-v))
+    (with-restore (wm () calls :held-p t) nil
+      (let ((ids (context-and-root-ids wm)))
+        (setf *default-rule* rule)
+        (manage-recorded wm)
+        (is (equal '(share-h share-h) (root-rules wm))
+            "a root changed before the release")
+        (release-and-manage wm)
+        (is (equal (list rule rule) (root-rules wm)))
+        (is (equal ids (context-and-root-ids wm)) "an id changed")))))
+
+(defun set-root-param (cell)
+  "Store a param on CELL's root."
+  (orrery.wm::edit-tree cell (lambda (tree) (tree-set-param tree :root :margin 8))))
+
+(test a-root-touched-under-the-hold-keeps-its-rule
+  ;; each is posted as an item, with *WM* bound; the root it leaves alone takes
+  ;; the default
+  (loop for (what touch expected)
+          in (list (list "a rule" (lambda () (set-rule 'tabbed :root)) '(tabbed run-h))
+                   (list "the rule it has" (lambda () (set-rule 'share-h :root))
+                         '(share-h run-h))
+                   (list "a param" (lambda () (set-root-param (presented-cell)))
+                         '(share-h run-h))
+                   (list "a param on the pinned root"
+                         (lambda () (set-root-param (context-cell (pinned-context))))
+                         '(run-h share-h))
+                   (list "a store of both, as a move makes"
+                         (lambda ()
+                           (let ((a (presented-cell))
+                                 (b (context-cell (pinned-context))))
+                             (orrery.wm::store-edited-trees a (cell-tree a)
+                                                            b (cell-tree b))))
+                         '(share-h share-h))
+                   ;; a failed unit puts the root back, untouched
+                   (list "a failed unit"
+                         (lambda ()
+                           (orrery.wm::call-unit
+                            "a unit" (lambda ()
+                                       (set-rule 'tabbed :root)
+                                       (error "orrery test: the unit failed."))))
+                         '(run-h run-h)))
+        do (with-restore (wm () calls :held-p t) nil
+             (setf *default-rule* 'run-h)
+             (post-all wm touch)
+             (release-and-manage wm)
+             (is (equal expected (root-rules wm)) "given ~A" what))))
+
+(defun saved-rules-state ()
+  "A saved state whose first context has a tabbed root and whose pinned one a
+share-h."
+  (saved-state-named
+   (list (context-literal :id "cxa" :ordinal 1
+                          :tree (container-literal "ka2" '("a")
+                                                   :rule '("ORRERY.MODEL" "TABBED")))
+         (context-literal :id "cxp" :role :pinned :ordinal 0
+                          :tree (container-literal "kb2" '())))
+   '("a")))
+
+(test a-restore-beats-a-default-set-under-the-hold
+  ;; the middle one is the trailing context the sequence rules add, a new one
+  (loop for (fails expected) in '((nil (tabbed share-v share-h))
+                                  (t (share-v share-v share-v)))
+        do (with-restore (wm (a) calls :held-p t) (saved-rules-state)
+             (setf *default-rule* 'share-v)
+             (release-and-manage wm :fails fails)
+             (is (equal expected (root-rules wm)) "the build failing: ~S" fails))))
+
+(test a-default-that-is-no-rule-does-not-delay-the-restore
+  (with-restore (wm (a) calls :held-p t) (saved-rules-state)
+    (setf *default-rule* "no rule")
+    (let ((sent (release-and-manage wm)))
+      (is (= 1 (length (contained-in sent))) "the bad default was not reported once"))
+    (is (equal "cxa" (context-id (current-context wm)))
+        "the restore did not apply in the releasing sequence")))
+
+(test a-default-rule-changed-after-the-release-leaves-the-first-contexts
+  (loop for (saved fails) in (list (list nil nil)
+                                   (list (saved-rules-state) nil)
+                                   (list (saved-rules-state) t))
+        do (with-restore (wm (a) calls :held-p t) saved
+             (release-and-manage wm :fails fails)
+             (let ((rules (root-rules wm)))
+               (setf *default-rule* 'share-v)
+               (release-and-manage wm)
+               (is (equal rules (root-rules wm))
+                   "saved ~:[none~;owed~], the build failing: ~S" saved fails)))))
+
+(test a-release-changes-only-the-roots-made-with-the-hold
+  (with-restore (wm () calls :held-p t) nil
+    (post-all wm (lambda () (name-context wm (add-context wm) "init-made")))
+    (manage-recorded wm)
+    (setf *default-rule* 'run-h)
+    (release-and-manage wm)
+    (is (eq 'share-h (container-rule (cell-tree (context-cell (find-context wm "init-made")))))
+        "a context made under the hold took a later default"))
+  (dolist (held '(nil t))
+    (with-restore (wm () calls :held-p held) nil
+      (setf *default-rule* 'run-h)
+      (when held (end-session wm))
+      (release-and-manage wm)
+      (is (equal '(share-h share-h) (root-rules wm))
+          "~:[a WM made without the hold~;a stopping WM~] changed" held))))
+
 ;;; A rule the user's own init file declared (SL-024, EX-4): the prototype
 ;;; ACCORDION lived in a package of the user's, so a v0 save names it
 ;;; ("ORRERY" "ACCORDION"). The built-in carries that name, so the container
@@ -2769,7 +2900,7 @@ otherwise."
                                (test-style :bar-height 20))))
           (is (eq 'accordion (container-rule tree))
               "~S: the saved rule name did not resolve" fold)
-          (is (equal entry (rule-params tree))
+          (is (equal entry (stored-rule-params tree))
               "~S: the params are not the saved data" fold)
           ;; folding is bars only: the open child's title, then two strips
           ;; below the open child's content, each the saved strip height

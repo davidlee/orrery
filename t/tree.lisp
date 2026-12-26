@@ -53,12 +53,14 @@
           (second entry) 9/10)
     (is (equal '(:master-stack (:ratio 1/3 :left-max 2) :tabbed (:bar-height 20))
                (container-params tree)))
-    (is (equal '(:ratio 1/3 :left-max 2) (rule-params tree)))))
+    (is (equal '(:ratio 1/3 :left-max 2) (stored-rule-params tree)))))
 
-(test rule-params-is-the-current-rules-entry-or-nothing
+(test stored-rule-params-is-the-current-rules-entry-or-nothing
   (let ((tree (container 'master-stack :params '(:tabbed (:bar-height 20)))))
-    (is (null (rule-params tree)))
-    (is (equal '(:bar-height 20) (rule-params (container 'tabbed :params (container-params tree)))))))
+    (is (null (stored-rule-params tree)))
+    (is (equal '(:bar-height 20)
+               (stored-rule-params
+                (container 'tabbed :params (container-params tree)))))))
 
 (test a-rule-sees-only-its-own-params
   ;; IMP-023: a :ratio set under one rule must not reach another rule
@@ -66,35 +68,80 @@
          (set (tree-set-param tree :root :ratio 1/3))
          (other (tree-set-rule set :root 'share-h))
          (back (tree-set-rule other :root 'master-stack)))
-    (is (equal '(:ratio 1/3) (rule-params set)))
-    (is (null (getf (rule-params other) :ratio)) "share-h read master-stack's :ratio")
-    (is (equal '(:ratio 1/3) (rule-params back)) "master-stack lost its :ratio")))
+    (is (equal '(:ratio 1/3) (stored-rule-params set)))
+    (is (null (getf (stored-rule-params other) :ratio)) "share-h read master-stack's :ratio")
+    (is (equal '(:ratio 1/3) (stored-rule-params back)) "master-stack lost its :ratio")))
 
 (test tree-set-param-writes-to-the-current-rules-entry-only
   (let* ((tree (container 'master-stack :params '(:share-h (:gap 2))
                                         :children (list (child 'a) (child 'b))))
          (set (tree-set-param tree :root :ratio 1/2)))
-    (is (equal '(:ratio 1/2) (rule-params set)))
-    (is (equal '(:gap 2) (rule-params (tree-set-rule set :root 'share-h))))))
+    (is (equal '(:ratio 1/2) (stored-rule-params set)))
+    (is (equal '(:gap 2) (stored-rule-params (tree-set-rule set :root 'share-h))))))
 
-(test container-with-rule-params-answers-the-container-for-an-eq-entry
-  (let* ((tree (container 'master-stack :params '(:master-stack (:ratio 1/3))))
-         (entry (rule-params tree)))
-    (is (eq tree (container-with-rule-params tree entry)))))
+(test container-with-param-answers-the-container-for-a-value-it-stores
+  (let ((tree (container 'master-stack
+                         :params '(:master-stack (:ratio 1/3 :widths (1/4 1/2))))))
+    (is (eq tree (container-with-param tree :ratio 1/3)))
+    (is (eq tree (container-with-param tree :widths (list 1/4 1/2))))))
 
-(test container-with-rule-params-answers-the-container-for-an-equal-entry
-  (let* ((tree (container 'master-stack :params '(:master-stack (:ratio 1/3))))
-         (entry (copy-list (rule-params tree))))
-    (is (eq tree (container-with-rule-params tree entry)))))
-
-(test container-with-rule-params-sets-the-current-rules-entry-and-keeps-the-others
+(test container-with-param-changes-one-key-of-the-current-rules-entry
   (let* ((tree (container 'master-stack
                           :params '(:master-stack (:ratio 1/3) :tabbed (:bar-height 20))))
-         (new (container-with-rule-params tree '(:ratio 1/2 :left-max 2))))
-    (is (equal '(:ratio 1/2 :left-max 2) (rule-params new)))
+         (new (container-with-param tree :left-max 2)))
+    (is (equal '(:left-max 2 :ratio 1/3) (stored-rule-params new)))
     (is (equal '(:bar-height 20)
-               (rule-params (container 'tabbed :params (container-params new)))))
-    (is (equal '(:ratio 1/3) (rule-params tree)) "the original changed")))
+               (stored-rule-params
+                (container 'tabbed :params (container-params new)))))
+    (is (equal '(:ratio 1/3) (stored-rule-params tree)) "the original changed")))
+
+(test container-with-param-makes-a-float-rational-and-stores-a-nil
+  (let ((tree (container 'master-stack)))
+    (is (eql 1/4 (getf (stored-rule-params (container-with-param tree :ratio 0.25))
+                       :ratio)))
+    (is (equal '(:widths nil)
+               (stored-rule-params (container-with-param tree :widths nil))))))
+
+(test container-without-param-answers-the-container-when-nothing-is-stored
+  (let ((tree (container 'master-stack :params '(:tabbed (:ratio 1/3)))))
+    (is (eq tree (orrery.model::container-without-param tree :ratio)))))
+
+(test tree-clear-param-removes-only-the-key-named
+  (let* ((tree (tree-of '(master-stack (:ratio 1/3 :left-max 2) m a b)))
+         (tree (container 'master-stack
+                          :params (list* :tabbed '(:ratio 1/5) (container-params tree))
+                          :children (container-children tree)))
+         (cleared (tree-clear-param tree :root :ratio)))
+    (is (equal '(:left-max 2) (stored-rule-params cleared)))
+    (is (equal '(:ratio 1/5) (getf (container-params cleared) :tabbed)))
+    (is (equal '(:ratio 1/3 :left-max 2) (stored-rule-params tree))
+        "the original changed")
+    ;; the container then follows the default, as one that never stored it
+    (with-rule-defaults '((master-stack :ratio 1/4))
+      (flet ((windows (tree) (windows-literal (evaluated-plan tree))))
+        (is (equalp (windows '(master-stack (:ratio 1/4 :left-max 2) m a b))
+                    (windows cleared)))))))
+
+(test tree-clear-param-answers-the-tree-when-nothing-is-stored
+  (let ((tree (tree-of '(outer (:side :left) a (inner () b c)))))
+    (is (eq tree (tree-clear-param tree :root :ratio)))
+    (is (eq tree (tree-clear-param tree 'b :side)))
+    (is (eq tree (tree-clear-param tree 'absent :side)))))
+
+(test a-cleared-style-derived-param-follows-the-style-again
+  (let ((style (barred-style :bar-height 20)))
+    (flet ((rects (tree)
+             (windows-literal (evaluated-plan tree :area *wide-area* :style style))))
+      (let* ((plain (tree-of '(share-v () a (:minimised b))))
+             (stored (tree-set-param plain :root :bar-height 30))
+             (cleared (tree-clear-param stored :root :bar-height)))
+        (is (not (equalp (rects plain) (rects stored)))
+            "fixture: the stored height shows")
+        (with-rule-defaults '((share-v :bar-height 40))
+          (is (equalp (rects (tree-set-param plain :root :bar-height 20))
+                      (rects cleared))
+              "the style's height, not the default")
+          (is (equalp (rects plain) (rects cleared))))))))
 
 ;;; structs
 
@@ -866,14 +913,14 @@
            (container-equalised (tree-of '(share-h () (a 2) ((share-v () (b 2) c) 3))))))
 
 (test equalise-in-a-master-stack-evens-the-stack-and-keeps-the-masters-width
-  (let* ((container (tree-of '(master-stack (:ratio 1/3) m (s1 2) (s2 3))))
+  (let* ((container (tree-of '(master-stack (:ratio 1/3 :left-max 0) m (s1 2) (s2 3))))
          (equalised (container-equalised container)))
     (flet ((rect-of (container window)
              (placement-rect (plan-placement (evaluated-plan container) window))))
       (is (/= (rect-height (rect-of container 's1)) (rect-height (rect-of container 's2))))
       (is (= (rect-height (rect-of equalised 's1)) (rect-height (rect-of equalised 's2))))
       (is (= (rect-width (rect-of container 'm)) (rect-width (rect-of equalised 'm)))))
-    (is (equal '(:ratio 1/3) (rule-params equalised)))))
+    (is (equal '(:ratio 1/3 :left-max 0) (stored-rule-params equalised)))))
 
 (test a-one-child-container-is-unchanged-by-each-ordering-edit
   (let ((tree (tree-of '(outer () a))))
@@ -985,7 +1032,7 @@
 
 (test tree-set-param-sets-a-param-on-the-root-for-root-target
   (let ((result (tree-set-param (tree-of '(outer () a b)) :root :ratio 1/2)))
-    (is (eql 1/2 (getf (rule-params result) :ratio)))
+    (is (eql 1/2 (getf (stored-rule-params result) :ratio)))
     (is (equal '(a b) (tree-windows result)))))
 
 (test tree-set-param-addresses-the-container-holding-the-window
@@ -994,12 +1041,13 @@
 
 (test tree-set-param-converts-a-float-to-a-rational
   (let ((result (tree-set-param (tree-of '(outer ())) :root :ratio 0.25)))
-    (is (eql 1/4 (getf (rule-params result) :ratio))))
-  (is (eql 2 (getf (rule-params (tree-set-param (tree-of '(outer ())) :root :n 2.0))
+    (is (eql 1/4 (getf (stored-rule-params result) :ratio))))
+  (is (eql 2 (getf (stored-rule-params
+                    (tree-set-param (tree-of '(outer ())) :root :n 2.0))
                    :n))))
 
 (test tree-set-param-replaces-an-existing-key-and-keeps-the-rest
-  (let ((params (rule-params
+  (let ((params (stored-rule-params
                  (tree-set-param (tree-of '(outer (:ratio 1/2 :side :left)))
                                  :root :ratio 3/4))))
     (is (eql 3/4 (getf params :ratio)))
@@ -1257,14 +1305,15 @@
              (tree-insert tree 'x '(:beside c :bottom)))))
 
 (test tree-insert-beside-follows-the-containers-own-beside-handler
-  (let ((tree (named-tree :master-stack)))
-    (is-tree '(master-stack () m x s1 s2 s3) (tree-insert tree 'x '(:beside m :right)))
-    (is-tree '(master-stack () (share-v () m x) s1 s2 s3)
-             (tree-insert tree 'x '(:beside m :bottom)))
-    (is-tree '(master-stack () m (share-h () x s1) s2 s3)
-             (tree-insert tree 'x '(:beside s1 :left)))
-    (is-tree '(master-stack () m s1 s2 x s3)
-             (tree-insert tree 'x '(:beside s2 :bottom)))))
+  (with-master-left
+    (let ((tree (named-tree :master-stack)))
+      (is-tree '(master-stack () m x s1 s2 s3) (tree-insert tree 'x '(:beside m :right)))
+      (is-tree '(master-stack () (share-v () m x) s1 s2 s3)
+               (tree-insert tree 'x '(:beside m :bottom)))
+      (is-tree '(master-stack () m (share-h () x s1) s2 s3)
+               (tree-insert tree 'x '(:beside s1 :left)))
+      (is-tree '(master-stack () m s1 s2 x s3)
+               (tree-insert tree 'x '(:beside s2 :bottom))))))
 
 (test tree-insert-beside-an-absent-target-goes-last-in-the-root
   (is-tree '(share-h () a ((share-v () (b 2) c) 3) d x)
@@ -1284,7 +1333,7 @@
     (is (eq (nested-item tree 2) (nested-item result 2)))))
 
 (test a-split-columns-group-takes-its-width
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((strip '(run-h () (a 1 1/5) (b 2 2/3) (c 1 1/4)))
            (split (tree-insert (tree-of strip) 'x '(:beside b :bottom)))
            (group (nested-item split 1)))
@@ -1303,7 +1352,7 @@
   (getf params :made))
 
 (test a-strip-makes-its-columns-by-the-column-rule
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let ((tree (tree-of '(run-h (:column-rule tabbed) a b))))
       (is-tree '(run-h (:column-rule tabbed) (tabbed () a x) b)
                (tree-insert tree 'x '(:beside a :bottom)))
@@ -1317,19 +1366,21 @@
                (tree-insert tree 'x (list :beside column :left)))
       (is-tree '(run-h (:column-rule tabbed) (share-v () a b) x c)
                (tree-insert tree 'x (list :beside column :right))))
-    (let ((*column-rule* 'accordion))
+    (with-column-rule ('accordion)
       (is-tree '(run-h () (accordion () a x) b)
                (tree-insert (tree-of '(run-h () a b)) 'x '(:beside a :bottom))))
-    (let ((*column-rule* 'tabbed))
-      (is-tree '(run-h (:column-rule nil) (tabbed () a x) b)
+    (with-column-rule ('tabbed)
+      (is-tree '(run-h () (tabbed () a x) b)
+               (tree-insert (tree-of '(run-h () a b)) 'x '(:beside a :bottom)))
+      (is-tree '(run-h (:column-rule nil) (share-v () a x) b)
                (tree-insert (tree-of '(run-h (:column-rule nil) a b))
                             'x '(:beside a :bottom))))
-    (let ((*column-rule* 'tabbed))
+    (with-column-rule ('tabbed)
       (let* ((first (tree-insert (tree-of '(run-h () a b c))
                                  'x '(:beside a :bottom)))
              (changed (tree-set-param first :root :column-rule 'share-v)))
         (is-tree '(run-h () (tabbed () a x) b c) first)
-        (let ((*column-rule* 'accordion))
+        (with-column-rule ('accordion)
           (is-tree '(run-h (:column-rule share-v) (tabbed () a x) (share-v () b y) c)
                    (tree-insert changed 'y '(:beside b :bottom))))))
     (let* ((tree (tree-set-param (tree-of '(run-h () a b))
@@ -1340,7 +1391,7 @@
                (tree-insert back 'x '(:beside a :bottom))))))
 
 (test a-root-only-column-rule-gives-share-v
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (multiple-value-bind (warnings result)
         (warnings-from
          (lambda ()
@@ -1348,7 +1399,7 @@
                         'x '(:beside a :bottom))))
       (is (null warnings) "a root-only column rule warned: ~S" warnings)
       (is-tree '(run-h (:column-rule run-h) (share-v () a x) b) result)))
-  (let ((*column-rule* 'run-h))
+  (with-column-rule ('run-h)
     (multiple-value-bind (warnings result)
         (warnings-from
          (lambda ()
@@ -1359,18 +1410,18 @@
 (test a-rule-of-its-own-decides-what-is-made-beside-its-children
   (with-rules ((own))
     (with-rule-traits ((own :axis :horizontal :cross-rule 'made-rule))
-      (let ((*column-rule* 'accordion)
-            (tree (tree-of `(,own (:made overlay) a b))))
+      (with-column-rule ('accordion)
         (is-tree `(,own (:made overlay) (overlay () a x) b)
-                 (tree-insert tree 'x '(:beside a :bottom))))))
+                 (tree-insert (tree-of `(,own (:made overlay) a b))
+                              'x '(:beside a :bottom))))))
   (with-rule-traits (('run-h :axis :horizontal :root-only-p t :cross-rule nil))
-    (let ((*column-rule* 'tabbed))
+    (with-column-rule ('tabbed)
       (is-tree '(run-h (:column-rule tabbed) (share-v () a x) b)
                (tree-insert (tree-of '(run-h (:column-rule tabbed) a b))
                             'x '(:beside a :bottom))))))
 
 (test group-and-a-split-inside-a-column-ignore-the-column-rule
-  (let ((*column-rule* 'tabbed))
+  (with-column-rule ('tabbed)
     (let ((tree (tree-of '(run-h (:column-rule tabbed) (share-v () a b) c))))
       (is-tree '(run-h (:column-rule tabbed) (share-v () (share-h () a x) b) c)
                (tree-insert tree 'x '(:beside a :right))))
@@ -2957,12 +3008,13 @@ LEFT-MAX-ADJUSTED, and the container after the last."
   (let ((states '()))
     (dolist (delta deltas)
       (setf container (left-max-adjusted container delta))
-      (push (list (left-count-of container) (getf (rule-params container) :left-max))
+      (push (list (left-count-of container)
+                  (getf (stored-rule-params container) :left-max))
             states))
     (values (nreverse states) container)))
 
 (test adjusting-up-walks-the-master-from-left-to-right-and-back
-  (let ((tree (tree-of '(master-stack () m a b c))))
+  (let ((tree (tree-of '(master-stack (:left-max 0) m a b c))))
     (multiple-value-bind (states end)
         (adjusted-states tree '(1 1 1))
       (is (equal '((1 1) (2 2) (3 :all)) states))
@@ -2973,15 +3025,16 @@ LEFT-MAX-ADJUSTED, and the container after the last."
         (is (eq left (left-max-adjusted left -1)))))))
 
 (test reaching-every-stack-window-stores-all-so-a-new-window-joins-the-left
-  (let* ((full (nth-value 1 (adjusted-states (tree-of '(master-stack () m a b)) '(1 1))))
+  (let* ((full (nth-value 1 (adjusted-states
+                             (tree-of '(master-stack (:left-max 0) m a b)) '(1 1))))
          (grown (tree-insert full 'c :last)))
-    (is (eq :all (getf (rule-params full) :left-max)))
+    (is (eq :all (getf (stored-rule-params full) :left-max)))
     (is (equal '((a b c) m ()) (columns-of (tree-form grown))))))
 
 (test one-stack-window-adjusting-flips-the-master-between-left-and-right
   ;; C-161: with one stack window the command flips the master between left
   ;; and right
-  (let* ((tree (tree-of '(master-stack () m a)))
+  (let* ((tree (tree-of '(master-stack (:left-max 0) m a)))
          (right (left-max-adjusted tree 1))
          (left (left-max-adjusted right -1)))
     (is (equal '(() m (a)) (columns-of (tree-form tree))))

@@ -60,8 +60,8 @@ the stored lists, which are shared with the tree and must not be modified."
 
 (setf (documentation 'container-params 'function)
       "The params of CONTAINER: every rule's entry, one per rule key, shared
-with the tree, never to be modified. RULE-PARAMS gives the current rule's own
-entry."
+with the tree, never to be modified. STORED-RULE-PARAMS gives the current rule's
+entry, RULE-PARAMS that entry over the rule's defaults."
       (documentation 'container-children 'function)
       "The children of CONTAINER: shared with the tree, never to be modified.")
 
@@ -533,20 +533,51 @@ symbol's name interned as a keyword (DEC-207)."
   "The params key of CONTAINER's current rule."
   (rule-params-key (container-rule container)))
 
-(defun rule-params (container)
-  "The params entry of CONTAINER's current rule: a plist, empty when the rule
-has none."
+(defun stored-rule-params (container)
+  "The params CONTAINER stores for its current rule: a plist, empty when it
+stores none."
   (getf (container-params container) (current-rule-params-key container)))
 
-(defun container-with-rule-params (container entry)
+(defun params-in-effect (container style-params)
+  "CONTAINER's stored entry over STYLE-PARAMS, those over its rule's defaults:
+the first of the three that has a key gives it, a nil value included."
+  (params-over (stored-rule-params container)
+               (params-over style-params
+                            (rule-defaults (container-rule container)))))
+
+(defun rule-params (container)
+  "The params of CONTAINER's current rule, its defaults included. What the rule
+derives from the style is not here: only the evaluator has the style."
+  (params-in-effect container '()))
+
+(defun container-with-entry (container entry)
   "CONTAINER with ENTRY as its current rule's params entry, the other entries
 kept; CONTAINER itself when ENTRY equals the entry it has."
   (let ((key (current-rule-params-key container)))
-    (if (equal entry (getf (container-params container) key))
+    (if (equal entry (stored-rule-params container))
         container
         (rebuild-container container
                            :params (params-with (container-params container)
                                                 key entry)))))
+
+(defun container-with-param (container key value)
+  "CONTAINER with VALUE stored as param KEY of its current rule, a float as a
+rational, and nothing else changed. CONTAINER itself when it stores that
+already."
+  (let ((value (exact-value value))
+        (entry (stored-rule-params container)))
+    ;; asked of the value, as PARAMS-WITH would move an EQUAL copy's key forward
+    (if (and (get-properties entry (list key))
+             (equal value (getf entry key)))
+        container
+        (container-with-entry container (params-with entry key value)))))
+
+(defun container-without-param (container key)
+  "CONTAINER with no param KEY stored for its current rule, so that the default
+applies. CONTAINER itself when it stores none."
+  (container-with-entry
+   container
+   (alexandria:remove-from-plist (stored-rule-params container) key)))
 
 (defun replace-children (container children)
   "CONTAINER with CHILDREN; CONTAINER itself when they are its own."
@@ -1120,15 +1151,17 @@ TREE itself when RULE is already that container's rule."
                   (lambda (container) (container-with-rule container rule))))
 
 (defun tree-set-param (tree target key value)
-  "TREE with param KEY set to VALUE in the params entry of the container TARGET
-names (see TREE-CONTAINER-OF): the entry of that container's current rule. A
-float VALUE becomes a rational. TREE itself when KEY already holds VALUE."
-  (let ((value (if (floatp value) (rational value) value)))
-    (edit-container tree target
-                    (lambda (container)
-                      (container-with-rule-params
-                       container
-                       (params-with (rule-params container) key value))))))
+  "TREE with param KEY set to VALUE (CONTAINER-WITH-PARAM) in the container
+TARGET names (see TREE-CONTAINER-OF). TREE itself when KEY already holds VALUE."
+  (edit-container tree target
+                  (lambda (container)
+                    (container-with-param container key value))))
+
+(defun tree-clear-param (tree target key)
+  "TREE with no param KEY stored (CONTAINER-WITHOUT-PARAM) in the container
+TARGET names (see TREE-CONTAINER-OF). TREE itself when none was stored."
+  (edit-container tree target
+                  (lambda (container) (container-without-param container key))))
 
 (defun tree-set-weight (tree window weight)
   "TREE with the weight of WINDOW's child set to WEIGHT, a positive real (a
@@ -1203,13 +1236,12 @@ in stored order, never in stacking order."
 
 (defun run-rule (container run)
   "The rule that keeps RUN, siblings in CONTAINER, arranged as it is in a container of
-its own below a root: CONTAINER's, unless that is root-only, and then the share along its
-axis, or as its run-rule trait says."
+its own below a root: as CONTAINER's run-rule trait says, else its NESTABLE-RULE."
   (let* ((rule (container-rule container))
          (handler (rule-traits-run-rule (rule-traits rule))))
-    (cond (handler (funcall handler container run))
-          ((rule-root-only-p rule) (if (eq :vertical (rule-axis rule)) 'share-v 'share-h))
-          (t rule))))
+    (if handler
+        (funcall handler container run)
+        (nestable-rule rule))))
 
 (defun run-container (container run)
   "A new container of RUN, siblings in CONTAINER, alone: CONTAINER without an id or its

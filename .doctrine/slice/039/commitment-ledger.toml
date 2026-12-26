@@ -880,3 +880,23 @@ proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 [[proof]]
 criterion = "PHASE-05/VA-2"
 proves = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-4", "PHASE-06/EX-5"]

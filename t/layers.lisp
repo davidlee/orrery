@@ -194,7 +194,8 @@ reference in a higher layer's file, and files directly under src/, are not."
 (defparameter *facade-exports*
   '(start stop refresh call-in-wm spawn *wm* main not-running no-answer still-running
     start-control-socket stop-control-socket rule-params rule-params-key
-    container-with-rule-params recent-errors skipped-error-condition
+    container-with-param tree-clear-param rule-defaults rule-default
+    recent-errors skipped-error-condition
     skipped-error-backtrace skipped-error-time skipped-error-report
     skipped-error-kind defcommand defquery refuse bind
     bind-keys unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
@@ -209,13 +210,13 @@ reference in a higher layer's file, and files directly under src/, are not."
     split-weighted rule-traits make-rule-traits rule-traits-with rule-traits-axis
     rule-traits-transparent-p rule-traits-move-edge rule-traits-step
     rule-traits-beside rule-traits-entry rule-traits-cross-rule rule-traits-mirror
-    *column-rule*
     rule-traits-reserve rule-traits-style-params rule-traits-root-only-p
     rule-traits-child-insets rule-axis axis-step entry-predecessor
     default-move-edge default-step default-beside default-entry child-item child-weight container-rule
     container-children container-params placement-rect placement-visible-p
     plan-placement clamp-transfer trade-weight presented-cell showing-cell
-    cell-tree cell-plan edit-tree *rules* *new-window-policy* *scroll-threshold*
+    cell-tree cell-plan edit-tree *rules* *default-rule* *new-window-policy*
+    *scroll-threshold*
     *scroll-cooldown* *double-click-interval* container child
     tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width
     window-height window-app-id window-title *style* *cursor-theme* make-style make-ring ring-width

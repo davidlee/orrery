@@ -406,8 +406,8 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
   ;; EX-1: on through set-style, resolved from the plan's style. The style, its
   ;; :title-bars and the rule the windows arrive in are the test's own, never
   ;; the shipped defaults (STD-001)
-  (with-saved-values (*rules*)
-    (setf *rules* '(share-h))
+  (with-saved-values (*default-rule*)
+    (setf *default-rule* 'share-h)
     (with-session (nil (test-style :bar-height 10 :title-bars nil))
       (spawn-windows 2)
       (is (null (plan-bars (current-plan))) "a bar before the option is on")
@@ -449,10 +449,10 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
   (find (primary-seat-focus) (tree-windows (current-tree)) :test-not #'eq))
 
 (test clicking-an-unfocused-window-focuses-it
-  ;; the test supplies its rule: a new root takes the first of *rules*, and
+  ;; the test supplies its rule: a new root takes *default-rule*, and
   ;; side by side each window has a tile of its own to click
-  (with-saved-values (*rules*)
-    (setf *rules* '(share-h))
+  (with-saved-values (*default-rule*)
+    (setf *default-rule* 'share-h)
     (with-session (display)
       (spawn-windows 2)
       (await-plan-sizes)
@@ -472,8 +472,8 @@ mode destroys the pointer binding object, so a later press runs nothing and
 river reports it to the window under the pointer: with no modifiers held a click
 focuses that window, which it could not if the binding still ate the press. The
 hold's probes are root bindings, so the mode is entered and left inside it."
-  (with-saved-values (*root-keymap* *test-sticky-keymap* *cancel-keys* *rules*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*root-keymap* *test-sticky-keymap* *cancel-keys* *default-rule*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap)
           *test-sticky-keymap* (keymap-bind (empty-keymap :exit :sticky)
                                             (parse-key "MouseMiddle") 'record-other)

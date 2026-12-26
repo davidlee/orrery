@@ -79,6 +79,19 @@ for REQUESTS-SENT."
     (is (equal '(share-v () c d) (cell-form wm)))
     (is (eq 'd (primary-focus wm)))))
 
+(test the-first-context-and-a-new-one-take-the-default-rule
+  ;; *RULES* is the cycle only: it chooses no root, whatever it holds
+  (let ((*rules* '(share-v)))
+    (dolist (rule '(share-h run-h))
+      (let* ((*default-rule* rule)
+             (wm (make-test-wm)))
+        (add-context wm)
+        (is (equal (list rule rule)
+                   (mapcar (lambda (context)
+                             (container-rule (cell-tree (context-cell context))))
+                           (context-sequence wm)))
+            "with ~S as the default" rule)))))
+
 (test a-blank-context-left-behind-is-collected-and-a-named-empty-one-is-kept
   (let* ((wm (make-test-wm :contexts '((:name "web"))))
          (blank (current-context wm))
@@ -2018,7 +2031,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (is (null (cell-hint source)))))
 
 (test moving-into-the-trailing-context-adds-a-new-trailing-context
-  (let* ((*rules* '(share-h share-v))
+  (let* ((*default-rule* 'share-h)
          (wm (container-move-wm))
          (trailing (trailing-context wm)))
     (setf (context-new-window-policy trailing) :last)
@@ -2160,7 +2173,7 @@ outlined in its current cell, or NIL when none is."
     (is (eq (first (registered-windows wm :b)) (primary-focus wm)))))
 
 (test after-carry-the-same-container-is-outlined-and-a-second-carry-moves-it-again
-  (let* ((*rules* '(share-h share-v))
+  (let* ((*default-rule* 'share-h)
          (wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x)))
          (moved-id (container-id (moving-container wm)))
          (trailing (trailing-context wm)))

@@ -101,8 +101,9 @@ that names the step when one does not arrive in time."
   "REQ-026: every event a script of commands causes arrives, in order, and no
 other; the current context and the events and time per context come from the
 lines alone."
-  (with-saved-values (*rules* *new-window-policy* *resize-step*)
-    (setf *rules* '(share-h share-v run-h)
+  (with-saved-values (*default-rule* *rules* *new-window-policy* *resize-step*)
+    (setf *default-rule* 'share-h
+          *rules* '(share-h share-v run-h)
           *new-window-policy* :after-focused
           *resize-step* 1/10)
     (with-session ()

@@ -571,7 +571,7 @@ embedded root, recomposed whenever the host is."
     (run-command wm #'join-left)
     (is (equal '(share-h () a (share-v () b :embed)) (host-form wm)))
     (is (eq home (cell-tree (home-cell wm)))))
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((wm (whole-embed-selected
                 (host-wm :tree '(run-h (:column-rule tabbed) a b)
                          :focus '(a y))))
@@ -666,7 +666,7 @@ embedded root, recomposed whenever the host is."
 
 (test a-window-leaving-an-embed-in-a-strip-follows-the-column-rule
   "Beside the embed, in the host's strip, where the home keeps it."
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((wm (host-wm :tree '(run-h (:column-rule tabbed) a b)
                         :home '(share-v () x y) :focus '(a y)))
            (home (cell-tree (home-cell wm))))

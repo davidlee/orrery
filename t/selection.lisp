@@ -1133,11 +1133,12 @@ in TREE, focused at ANCHOR."
 
 (defun resized-run (form anchor end edge delta)
   "The run of FORM from ANCHOR to END with its EDGE moved by DELTA: (values
-new-tree new-selection history tree selection)."
-  (with-run ((tree history selection) form anchor end)
-    (multiple-value-bind (new-tree kept)
-        (resize-selection selection tree anchor history edge delta)
-      (values new-tree kept history tree selection))))
+new-tree new-selection history tree selection). Under WITH-MASTER-LEFT."
+  (with-master-left
+    (with-run ((tree history selection) form anchor end)
+      (multiple-value-bind (new-tree kept)
+          (resize-selection selection tree anchor history edge delta)
+        (values new-tree kept history tree selection)))))
 
 (defun resized-in-stack (form anchor end edge)
   "The literal for FORM after the run from ANCHOR to END grows at EDGE by 1/10."
@@ -1646,26 +1647,28 @@ the tree and the selection it was given."
 INPUTS, anchored at its first: (values new-tree stop kept unchanged-p), KEPT being the
 windows the kept selection covers, and UNCHANGED-P true when the tree and the selection
 came back as they were."
-  (let ((anchor (first run))
-        (*column-rule* 'share-v))
-    (with-run ((tree history selection) form anchor (first (last run)) :stamped t)
-      (multiple-value-bind (new-tree kept stop)
-          (apply #'travel-selection selection tree anchor history side edit
-                 :entry-policy :last inputs)
-        (values new-tree
-                stop
-                (selected-items kept new-tree anchor history)
-                (and (eq tree new-tree) (eq selection kept)))))))
+  (with-column-rule ('share-v)
+    (let ((anchor (first run)))
+      (with-run ((tree history selection) form anchor (first (last run)) :stamped t)
+        (multiple-value-bind (new-tree kept stop)
+            (apply #'travel-selection selection tree anchor history side edit
+                   :entry-policy :last inputs)
+          (values new-tree
+                  stop
+                  (selected-items kept new-tree anchor history)
+                  (and (eq tree new-tree) (eq selection kept))))))))
 
 (defun check-travelled-run (name form run side edit expected)
   "Check that EDIT takes RUN of FORM towards SIDE to the tree EXPECTED, RUN still
-selected (see TRAVELLED-RUN). NAME labels the messages. Answers the new tree."
-  (multiple-value-bind (new-tree stop kept) (travelled-run form run side edit)
-    (is (null stop) "~A, ~A: it stopped: ~S" name edit stop)
-    (is (equal expected (tree-form new-tree))
-        "~A, ~A: expected ~S, got ~S" name edit expected (tree-form new-tree))
-    (is (equal run kept) "~A, ~A: ~S is selected, not the run" name edit kept)
-    new-tree))
+selected (see TRAVELLED-RUN). NAME labels the messages. Answers the new tree.
+Under WITH-MASTER-LEFT."
+  (with-master-left
+    (multiple-value-bind (new-tree stop kept) (travelled-run form run side edit)
+      (is (null stop) "~A, ~A: it stopped: ~S" name edit stop)
+      (is (equal expected (tree-form new-tree))
+          "~A, ~A: expected ~S, got ~S" name edit expected (tree-form new-tree))
+      (is (equal run kept) "~A, ~A: ~S is selected, not the run" name edit kept)
+      new-tree)))
 
 (defparameter *settled-runs*
   '(("a window"

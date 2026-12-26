@@ -296,17 +296,18 @@ AFTER, the open windows on either side of some bars in FORM, by as many pixels."
   "Each row: (FORM BEFORE AFTER GRABBED PIXELS AXIS) for check-boundary-follows.")
 
 (test a-resize-in-a-side-column-follows-the-pointer
-  (let ((plan (evaluated-plan '(master-stack () m a (:minimised b) c)
-                              :area (rect 0 0 1000 620)
-                              :style (test-style :bar-height 20))))
-    (is (equal '((0 0 500 620) (500 0 500 300) (500 320 500 300))
-               (list (tile-form plan 'm) (tile-form plan 'a)
-                     (tile-form plan 'c)))
-        "fixture: the side column's bar is 20 high"))
-  (loop for (form before after grabbed pixels axis)
-          in *master-stack-resize-moves*
-        do (check-boundary-follows form before after grabbed pixels
-                                   :axis axis)))
+  (with-master-left
+    (let ((plan (evaluated-plan '(master-stack () m a (:minimised b) c)
+                                :area (rect 0 0 1000 620)
+                                :style (test-style :bar-height 20))))
+      (is (equal '((0 0 500 620) (500 0 500 300) (500 320 500 300))
+                 (list (tile-form plan 'm) (tile-form plan 'a)
+                       (tile-form plan 'c)))
+          "fixture: the side column's bar is 20 high"))
+    (loop for (form before after grabbed pixels axis)
+            in *master-stack-resize-moves*
+          do (check-boundary-follows form before after grabbed pixels
+                                     :axis axis))))
 
 ;;; A step is a function of the start tree and the total delta
 

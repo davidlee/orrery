@@ -24,6 +24,8 @@ PHASE-03 fallbacks go, *column-rule* goes, reserves    the table is the only sou
 PHASE-04 *default-rule*                                needs none of the above
    ▼
 PHASE-05 close-out: full perturbation run, documents, deltas for reconcile
+   ▼
+PHASE-06 init file's *default-rule* reaches the first contexts   added after PHASE-05
 ```
 
 ## Sequencing & Rationale
@@ -50,6 +52,11 @@ PHASE-05 close-out: full perturbation run, documents, deltas for reconcile
   measurement, for the default rule alone, failed 4 unit tests.
 - **Each phase updates the documents its behaviour changes.** PHASE-05 only
   checks that they read as one account.
+
+- **PHASE-06 was added after the close-out** (user ruling, 2026-12-26). PHASE-04
+  found that the first contexts are made before the init file loads, so config could
+  not choose their rule, which the scope promises. It repeats PHASE-05's gates on
+  the final source.
 
 ## How the plan settles the design's open details
 

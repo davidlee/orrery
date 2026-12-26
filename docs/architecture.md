@@ -117,6 +117,7 @@ new tree.
 | `model/geometry.lisp` | `rect` in exact rationals, weighted splits |
 | `model/side.lisp` | the side vocabulary: which way a side points along an axis |
 | `model/rule.lisp` | `placement` and `rule-traits`: what a rule declares about itself |
+| `model/rule-defaults.lisp` | what each rule's params are where a container stores none |
 | `model/tree.lisp` | `container`, `child`, tree queries and edits |
 | `model/builtin-rules.lisp` | the built-in rules and their traits |
 | `model/plan.lisp` | evaluates a tree into a plan |
@@ -146,7 +147,7 @@ new tree.
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
 | **wm** (L2) | |
 | `wm/proxies.lisp` | making a protocol object at most once, and releasing one by its version |
-| `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
+| `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*default-rule*`, `*rules*`, `*style*`, `*new-window-policy*` |
 | `wm/context.lisp` | contexts: the sequence, the overlays, and the operations on them |
 | `wm/embeds.lisp` | what an embed resolves to: what a cell shows, and where an item it shows is stored |
 | `wm/tiers.lisp` | what the display shows: its cells, layers and tiers, and the windows each cell owns |

@@ -5,13 +5,14 @@
 ;;;; See design § Rules and direction, § Directional move.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ): step
-;;;; answers a container position, a (:replace CHILDREN ENTRY) reordering the
-;;;; container's own children, or nil ("not in this container"); beside answers
-;;;; a container position or nil; entry always a container position. Handlers
-;;;; take the move's inputs as &rest/&key: :history is read by RECENT-OPEN-CHILD
-;;;; alone, and :entry-policy by ENTRY-PREDECESSOR. No handler
-;;;; tests whether a sibling is a container: where a step names one, tree-move
-;;;; passes it and tree-join asks what it is (JOIN-SIBLING).
+;;;; answers a container position, a (:replace CHILDREN KEY VALUE ...)
+;;;; reordering the container's own children and storing those params, or nil
+;;;; ("not in this container"); beside answers a container position or nil; entry
+;;;; always a container position. Handlers take the move's inputs as &rest/&key:
+;;;; :history is read by RECENT-OPEN-CHILD alone, and :entry-policy by
+;;;; ENTRY-PREDECESSOR. No handler tests whether a sibling is a container: where
+;;;; a step names one, tree-move passes it and tree-join asks what it is
+;;;; (JOIN-SIBLING).
 
 ;;; Container positions toward a direction
 
@@ -96,26 +97,27 @@ stack."
 :bottom."
   (if (eq side :top) (cons child column) (append column (list child))))
 
-(defun hop-answer (master index left right child side into-left params)
-  "The step answer (:replace CHILDREN ENTRY) of a hop: CHILD, a window of one
-side column, moves to the same end of the other (the left one when INTO-LEFT),
-and the rule's params entry PARAMS takes :left-max as the visible left count
-plus one when CHILD joins the left column, minus one when it leaves. INDEX is
-the place of MASTER among the children (WITH-MASTER)."
+(defun hop-answer (master index left right child side into-left)
+  "The step answer (:replace CHILDREN :left-max N) of a hop: CHILD, a window of
+one side column, moves to the same end of the other (the left one when
+INTO-LEFT), and N is the visible left count plus one when CHILD joins the left
+column, minus one when it leaves. INDEX is the place of MASTER among the children
+\(WITH-MASTER)."
   (multiple-value-bind (new-left new-right)
       (if into-left
           (values (at-end left child side) (remove child right))
           (values (remove child left) (at-end right child side)))
     (list :replace
           (with-master master (append new-left new-right) index)
-          (params-with params :left-max (+ (length left) (if into-left 1 -1))))))
+          :left-max (+ (length left) (if into-left 1 -1)))))
 
 (defun bar-pass-answer (container child answer)
-  "The step answer (:replace CHILDREN ENTRY) of CHILD, a window of a
+  "The step answer (:replace CHILDREN KEY VALUE ...) of CHILD, a window of a
 side column CONTAINER, a master-stack, shows, that passes a bar there by ANSWER,
 a position in that column. The master and the columns shown stay: where the
 new order would deal an open window to the side that shows none, :left-max
-becomes 0 or :all, so that all stay in the one column."
+becomes 0 or :all, so that all stay in the one column; otherwise no param
+changes."
   (let ((params (rule-params container))
         (children (container-children container)))
     (multiple-value-bind (left master right) (master-stack-columns children params)
@@ -124,10 +126,9 @@ becomes 0 or :all, so that all stay in the one column."
         (let* ((left (moved left))
                (children (with-master master (append left (moved right))
                                       (position master children))))
-          (list :replace children
-                (if (equal left (master-stack-columns children params))
-                    params
-                    (params-with params :left-max (if left :all 0)))))))))
+          (list* :replace children
+                 (unless (equal left (master-stack-columns children params))
+                   (list :left-max (if left :all 0)))))))))
 
 (defun column-step (container left right master child side)
   "The step of CHILD, a window of the side column LEFT or RIGHT that CONTAINER, a
@@ -147,17 +148,16 @@ window; nil otherwise."
           (step)
           ((and other (notevery #'minimised-p (remove child column)))
            (hop-answer master (position master (container-children container))
-                       left right child side (not in-left)
-                       (rule-params container))))))
+                       left right child side (not in-left))))))
 
 (defun master-stack-step (container child side &key history &allow-other-keys)
   "The step handler of master-stack over the columns MASTER-STACK-COLUMNS reads:
 the master swaps towards a side column with that column's RECENT-OPEN-CHILD under
 HISTORY, and passes the bars it shares the one column with; a column window swaps
 towards the master with it, steps :top and :bottom within its own column, and
-hops at its column's end into the other column as (:replace CHILDREN ENTRY),
-CHILDREN the parent's children reordered and ENTRY its rule's params with a new
-:left-max. Nil otherwise, on a lone child's every side, and with no child open."
+hops at its column's end into the other column as (:replace CHILDREN :left-max
+N), CHILDREN the parent's children reordered. Nil otherwise, on a lone child's
+every side, and with no child open."
   (let ((children (container-children container)))
     (multiple-value-bind (left master right)
         (master-stack-columns children (rule-params container))
@@ -180,7 +180,7 @@ size, after the child at index A or M, whichever is later."
          (children (container-children container))
          (master (nth-value 1 (master-columns children params)))
          (stack-size (length children))
-         (left (left-count (getf params :left-max 0) stack-size)))
+         (left (left-count (getf params :left-max) stack-size)))
     (when master
       (let ((index (position master children)))
         (ecase side
@@ -230,14 +230,13 @@ CONTAINER itself for a lone master, with no child open, and for no children."
         (children (container-children container)))
     (multiple-value-bind (left master right) (master-columns children params)
       (if (and master (or left right))
-          (container-with-rule-params
+          (container-with-param
            (replace-children container
                              (with-master master (append right left)
                                           (position master children)))
-           (params-with params :left-max
-                        (cond ((null left) :all)
-                              ((null right) 0)
-                              (t (length right)))))
+           :left-max (cond ((null left) :all)
+                           ((null right) 0)
+                           (t (length right))))
           container))))
 
 ;;; overlay
@@ -347,15 +346,21 @@ has it."
                        parent))))))
 
 (defun replaced-parent (parent answer)
-  "PARENT with the (:replace CHILDREN ENTRY) ANSWER applied: its children in
-their new order and its rule's params entry ENTRY. An error when CHILDREN is
-not PARENT's children, each once, and when ENTRY is missing: the handler has a
-bug."
-  (destructuring-bind (children entry) (rest answer)
+  "PARENT with the (:replace CHILDREN KEY VALUE ...) ANSWER applied: its
+children in their new order and each KEY stored as VALUE (CONTAINER-WITH-PARAM).
+An error when CHILDREN is not PARENT's children, each once, and when a KEY has no
+VALUE: the handler has a bug."
+  (destructuring-bind (children &rest changes) (rest answer)
     (unless (same-set-p children (container-children parent))
       (error "the step handler of ~S lost or duplicated a child"
              (container-rule parent)))
-    (container-with-rule-params (replace-children parent children) entry)))
+    (unless (evenp (length changes))
+      (error "the step handler of ~S answered param changes that are not pairs ~
+              of a key and a value: ~S" (container-rule parent) changes))
+    (loop with new = (replace-children parent children)
+          for (key value) on changes by #'cddr
+          do (setf new (container-with-param new key value))
+          finally (return new))))
 
 (defun climb-beside (lineage child side inputs)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out of P
@@ -406,18 +411,19 @@ holds no leaf. Not normalised."
   "TREE with WINDOW taken one step towards SIDE (:left, :right, :top or :bottom),
 normalised once. Where its container's step handler names a sibling, MEET answers the
 new root: a function of the lineage (P . above) of WINDOW's child in P, that child, the
-answer, SIDE and INPUTS, which cannot decline. A (:replace CHILDREN ENTRY) answer
-rebuilds the children of P and its rule's params entry. With no step, WINDOW climbs to
-the nearest ancestor with a place beside the subtree it left; with neither, it wraps
-the root, a new root of SIDE's rule beside the whole arrangement, but not without
-WRAP. Return (values TREE STOP): STOP nil when an outcome was taken, else why not:
-\(:no-subject) when WINDOW is not in TREE, (:edge) where it would wrap the root
-without WRAP, (:no-candidate) when no other leaf would remain beside it (judged before
-the root's rule), and (:inadmissible CONSTRAINT RULE) when the root's RULE refuses the
-wrap, CONSTRAINT from WRAP-CONSTRAINT.
-INPUTS (:history, :entry-policy) go to the handlers unread. TREE itself with
-STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
-:root; an error when a (:replace …) answer loses or duplicates a child."
+answer, SIDE and INPUTS, which cannot decline. A (:replace CHILDREN KEY VALUE ...)
+answer reorders the children of P and stores those params of its rule. With no
+step, WINDOW climbs to the nearest ancestor with a place beside the subtree it
+left; with neither, it wraps the root, a new root of SIDE's rule beside the
+whole arrangement, but not without WRAP. Return (values TREE STOP): STOP nil
+when an outcome was taken, else why not: (:no-subject) when WINDOW is not in
+TREE, (:edge) where it would wrap the root without WRAP, (:no-candidate) when no
+other leaf would remain beside it (judged before the root's rule), and
+\(:inadmissible CONSTRAINT RULE) when the root's RULE refuses the wrap,
+CONSTRAINT from WRAP-CONSTRAINT. INPUTS (:history, :entry-policy) go to the
+handlers unread. TREE itself with STOP when nothing has a place for WINDOW; a
+type error when WINDOW is nil or :root; an error when a (:replace …) answer
+loses or duplicates a child."
   (check-type window tree-window)
   (let ((lineage (rest (lineage tree window))))
     (if (null lineage)

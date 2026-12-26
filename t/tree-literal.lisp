@@ -44,10 +44,13 @@
   (check-type form cons)
   (item-of form))
 
-(defun item-form (item)
+(defun item-form (item &optional (params #'stored-rule-params))
+  "The literal for ITEM; PARAMS, a function of a container, gives the params
+each container shows."
   (if (container-p item)
-      (list* (container-rule item) (rule-params item)
-             (mapcar #'child-form (container-children item)))
+      (list* (container-rule item) (funcall params item)
+             (mapcar (lambda (child) (child-form child params))
+                     (container-children item)))
       item))
 
 (defun child-literal (item-form weight width)
@@ -58,8 +61,8 @@ bare at weight 1 without a width, (ITEM-FORM WEIGHT) without a width, else
         ((= weight 1) item-form)
         (t (list item-form weight))))
 
-(defun child-form (child)
-  (child-literal (let ((form (item-form (child-item child))))
+(defun child-form (child &optional (params #'stored-rule-params))
+  (child-literal (let ((form (item-form (child-item child) params)))
                    (if (marked-minimised-p child) (list :minimised form) form))
                  (child-weight child)
                  (child-width child)))

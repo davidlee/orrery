@@ -735,17 +735,20 @@ produced them."
       (read in))))
 
 (test zero-style-matches-recorded
-  (let ((corpus (zero-style-corpus)))
-    (is (= 200 (length corpus)) "the corpus holds ~D cases, not 200" (length corpus))
-    (loop for (form area history recorded) in corpus
-          for index from 0
-          for actual = (windows-literal
-                        (evaluate (tree-of form) (apply #'rect area) history (make-style)))
-          unless (equal recorded actual)
-            do (fail "case ~D, ~S in ~S: recorded ~S, got ~S"
-                     index form area recorded actual)
-               (return)
-          finally (pass))))
+  ;; the corpus was recorded with WITH-MASTER-LEFT's master-stack
+  (with-master-left
+    (let ((corpus (zero-style-corpus)))
+      (is (= 200 (length corpus)) "the corpus holds ~D cases, not 200" (length corpus))
+      (loop for (form area history recorded) in corpus
+            for index from 0
+            for actual = (windows-literal
+                          (evaluate (tree-of form) (apply #'rect area)
+                                    history (make-style)))
+            unless (equal recorded actual)
+              do (fail "case ~D, ~S in ~S: recorded ~S, got ~S"
+                       index form area recorded actual)
+                 (return)
+            finally (pass)))))
 
 ;;; An edit that changes nothing returns its input
 
@@ -1979,13 +1982,15 @@ master or an absent item."
             ((holds-p right) (values :right right))))))
 
 (defun hop-defect (container child side answer)
-  "NIL, or what is wrong with ANSWER, (:replace CHILDREN ENTRY), to CHILD of the
-master-stack CONTAINER moving towards SIDE, judged by its result: placed with
-those CHILDREN and ENTRY, the master is another, another window changed column,
-CHILD's tile is not on the far side of the master's from the column it left, or
-it is not at the end of that column SIDE names."
-  (destructuring-bind (children entry) (rest answer)
-    (let* ((item (child-item child))
+  "NIL, or what is wrong with ANSWER, (:replace CHILDREN . CHANGES), to CHILD of
+the master-stack CONTAINER moving towards SIDE, judged by its result: applied
+and placed, the master is another, another window changed column, CHILD's tile is
+not on the far side of the master's from the column it left, or it is not at the
+end of that column SIDE names."
+  (let ((moved (orrery.model::replaced-parent container answer)))
+    (let* ((children (container-children moved))
+           (entry (rule-params moved))
+           (item (child-item child))
            (old-children (container-children container))
            (old-entry (rule-params container))
            (from (column-side old-children old-entry item)))
@@ -2052,22 +2057,21 @@ answers there were, and how many of them were hops."
       (is (null (hop-defect container child :top hop)))
       ;; r1 stays in its own column, whatever the order
       (is (hop-defect container child :top
-                      (list :replace (reordered 'm 'l1 'l2 'r2 'r1)
-                            (rule-params container))))
+                      (list :replace (reordered 'm 'l1 'l2 'r2 'r1))))
       ;; r1 reaches the left column, but at the bottom, not the top it moved to
       (is (hop-defect container child :top
-                      (list :replace (reordered 'm 'l1 'l2 'r1 'r2) (third hop))))
+                      (list* :replace (reordered 'm 'l1 'l2 'r1 'r2)
+                             (cddr hop))))
       ;; r1 reaches the top of the left column, but the cap is stale, so l2
       ;; moves right
       (is (eq :another-window-changed-column
               (hop-defect container child :top
-                          (list :replace (reordered 'm 'r1 'l1 'l2 'r2)
-                                (rule-params container)))))
+                          (list :replace (reordered 'm 'r1 'l1 'l2 'r2)))))
       ;; r1 reaches the top of the left column, but r2 became the master
       (is (eq :master-changed
               (hop-defect container child :top
-                          (list :replace (reordered 'r2 'r1 'l1 'l2 'm)
-                                (third hop))))))))
+                          (list* :replace (reordered 'r2 'r1 'l1 'l2 'm)
+                                 (cddr hop))))))))
 
 (test handlers-agree-with-geometry
   (with-fixed-random-state
@@ -3880,13 +3884,17 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
   "True when RECT lies wholly within START and END, whole pixels on the x axis."
   (and (<= start (rect-x rect)) (<= (+ (rect-x rect) (rect-width rect)) end)))
 
+(defparameter *followed-run-h* '(:width 1/2 :margin 32)
+  "The run-h defaults the camera test runs under.")
+
 (defun column-widths (form)
   "The width each column of FORM, a run-h literal, states, before any cap: its
-own, else the root's :width, else 1/2. The second value lists its own widths, nil
-for a column without one."
+own, else the root's :width, else *FOLLOWED-RUN-H*'s. The second value lists its
+own widths, nil for a column without one."
   (let ((own (loop for child in (cddr form)
-                   collect (and (weighted-form-p child) (third child)))))
-    (values (substitute (getf (second form) :width 1/2) nil own) own)))
+                   collect (and (weighted-form-p child) (third child))))
+        (width (getf (second form) :width (getf *followed-run-h* :width))))
+    (values (substitute width nil own) own)))
 
 (defun strip-end (form viewport)
   "The right edge of the strip FORM, a run-h literal, in VIEWPORT: the viewport's
@@ -3901,65 +3909,66 @@ left edge, then each column's width, 2 at most, times the viewport's width."
   ;; those with columns both with and without a width of their own, and AT-HIGH
   ;; those that stop at the far end of a strip that does not fit; each is
   ;; asserted positive, or its clause is vacuous
-  (let ((moved 0) (still 0) (capped 0) (mixed 0) (at-high 0))
-    (with-fixed-random-state
-      (for-all ((form (gen-tree-literal :root-rule 'run-h :allow-empty nil))
-                (area (gen-strip-area))
-                (style (gen-style))
-                (previous (gen-previous-camera)))
-        (let* ((tree (stamped form))
-               (leader (alexandria:random-elt (tree-windows tree)))
-               (history (cons leader (remove leader (funcall (gen-history)))))
-               (canvas (evaluate tree area history style))
-               (tile (placement-rect (plan-placement canvas leader)))
-               (viewport (padded-area area style))
-               (start (ceiling (rect-x viewport)))
-               (end (floor (+ (rect-x viewport) (rect-width viewport))))
-               (strip-end (strip-end form viewport))
-               ;; bounds rounded outward (CAMERA-WITHIN)
-               (low (floor (- (rect-x viewport) start)))
-               (high (max low (ceiling (- strip-end end))))
-               (shown (show-camera canvas previous))
-               (camera (plan-camera shown))
-               (seen (placement-rect (plan-placement shown leader))))
-          (multiple-value-bind (widths own) (column-widths form)
-            (when (some (lambda (width) (> width 2)) widths)
-              (incf capped))
-            (when (and (member nil own) (some #'identity own))
-              (incf mixed)))
-          (when (and (> high low) (= high (camera-slide camera)))
-            (incf at-high))
-          (unless (equalp previous camera)
-            (incf moved))
-          ;; the tile is moved by the camera the plan records
-          (is (equal (rect-form (camera-rect camera tile)) (rect-form seen))
-              "~S in ~S: the tile is not moved by the recorded camera" form area)
-          ;; 1. in view, or at the left edge when wider than the viewport
-          (is (or (within-p seen start end)
-                  (and (> (rect-width seen) (- end start))
-                       (= start (rect-x seen))))
-              "~S in ~S, history ~S: the tile ~S is out of view ~D..~D"
-              form area history (rect-form seen) start end)
-          ;; 2. still when it was in view already, from a camera in bounds
-          (when (and (within-p (camera-rect previous tile) start end)
-                     (<= low (camera-slide previous) high))
-            (incf still)
-            (is (equalp previous camera)
-                "~S in ~S, history ~S: a tile in view moved the camera"
-                form area history))
-          ;; 4. never past the strip's ends: a strip that fits is still at 0
-          (is (<= low (camera-slide camera) high)
-              "~S in ~S, history ~S: camera ~D outside ~D..~D"
-              form area history (camera-slide camera) low high)
-          ;; 3. idempotent
-          (is (equalp camera (plan-camera (show-camera canvas camera)))
-              "~S in ~S, history ~S: following again moved the camera"
-              form area history))))
-    (is (plusp moved) "~D trials moved the camera" moved)
-    (is (plusp still) "~D trials began with the tile in view" still)
-    (is (plusp capped) "~D trials had a column stating more than 2" capped)
-    (is (plusp mixed) "~D trials mixed columns with and without a width" mixed)
-    (is (plusp at-high) "~D trials stopped at the far end" at-high)))
+  (with-defaults-of ('run-h *followed-run-h*)
+    (let ((moved 0) (still 0) (capped 0) (mixed 0) (at-high 0))
+      (with-fixed-random-state
+        (for-all ((form (gen-tree-literal :root-rule 'run-h :allow-empty nil))
+                  (area (gen-strip-area))
+                  (style (gen-style))
+                  (previous (gen-previous-camera)))
+          (let* ((tree (stamped form))
+                 (leader (alexandria:random-elt (tree-windows tree)))
+                 (history (cons leader (remove leader (funcall (gen-history)))))
+                 (canvas (evaluate tree area history style))
+                 (tile (placement-rect (plan-placement canvas leader)))
+                 (viewport (padded-area area style))
+                 (start (ceiling (rect-x viewport)))
+                 (end (floor (+ (rect-x viewport) (rect-width viewport))))
+                 (strip-end (strip-end form viewport))
+                 ;; bounds rounded outward (CAMERA-WITHIN)
+                 (low (floor (- (rect-x viewport) start)))
+                 (high (max low (ceiling (- strip-end end))))
+                 (shown (show-camera canvas previous))
+                 (camera (plan-camera shown))
+                 (seen (placement-rect (plan-placement shown leader))))
+            (multiple-value-bind (widths own) (column-widths form)
+              (when (some (lambda (width) (> width 2)) widths)
+                (incf capped))
+              (when (and (member nil own) (some #'identity own))
+                (incf mixed)))
+            (when (and (> high low) (= high (camera-slide camera)))
+              (incf at-high))
+            (unless (equalp previous camera)
+              (incf moved))
+            ;; the tile is moved by the camera the plan records
+            (is (equal (rect-form (camera-rect camera tile)) (rect-form seen))
+                "~S in ~S: the tile is not moved by the recorded camera" form area)
+            ;; 1. in view, or at the left edge when wider than the viewport
+            (is (or (within-p seen start end)
+                    (and (> (rect-width seen) (- end start))
+                         (= start (rect-x seen))))
+                "~S in ~S, history ~S: the tile ~S is out of view ~D..~D"
+                form area history (rect-form seen) start end)
+            ;; 2. still when it was in view already, from a camera in bounds
+            (when (and (within-p (camera-rect previous tile) start end)
+                       (<= low (camera-slide previous) high))
+              (incf still)
+              (is (equalp previous camera)
+                  "~S in ~S, history ~S: a tile in view moved the camera"
+                  form area history))
+            ;; 4. never past the strip's ends: a strip that fits is still at 0
+            (is (<= low (camera-slide camera) high)
+                "~S in ~S, history ~S: camera ~D outside ~D..~D"
+                form area history (camera-slide camera) low high)
+            ;; 3. idempotent
+            (is (equalp camera (plan-camera (show-camera canvas camera)))
+                "~S in ~S, history ~S: following again moved the camera"
+                form area history))))
+      (is (plusp moved) "~D trials moved the camera" moved)
+      (is (plusp still) "~D trials began with the tile in view" still)
+      (is (plusp capped) "~D trials had a column stating more than 2" capped)
+      (is (plusp mixed) "~D trials mixed columns with and without a width" mixed)
+      (is (plusp at-high) "~D trials stopped at the far end" at-high))))
 
 ;;; A camera keeps the tab group one tile (SL-024, EX-5): the switch inside it
 ;;; moves neither the camera nor a size, and a zoom of it publishes no bar. Both

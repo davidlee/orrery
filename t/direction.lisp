@@ -14,11 +14,12 @@
 (defun direction-answer (question form window side &rest inputs)
   "The answer, as data, that the handler of the container FORM's rule gives for
 QUESTION (:step, :beside or :entry), about WINDOW's child (none for :entry),
-SIDE and INPUTS."
-  (let ((handler (rule-handler (first form) question)))
-    (answer-data (apply #'handler-answer handler form
-                        (unless (eq question :entry) window)
-                        side inputs))))
+SIDE and INPUTS, under WITH-MASTER-LEFT."
+  (with-master-left
+    (let ((handler (rule-handler (first form) question)))
+      (answer-data (apply #'handler-answer handler form
+                          (unless (eq question :entry) window)
+                          side inputs)))))
 
 (defun is-answers (form cases &rest inputs)
   "Check, for the container FORM and each of CASES, (QUESTION WINDOW SIDE
@@ -276,8 +277,9 @@ children of the container FORM, given INPUTS."
 
 (defun beside-the-master-form (form side)
   "The literal of the container FORM after a window x is placed beside its
-master on SIDE."
-  (tree-form (tree-insert (tree-of form) 'x (list :beside (third form) side))))
+master on SIDE, under WITH-MASTER-LEFT."
+  (with-master-left
+    (tree-form (tree-insert (tree-of form) 'x (list :beside (third form) side)))))
 
 (defun restacked (form items)
   "The container literal FORM with ITEMS, a list of child forms, as its children."
@@ -367,11 +369,9 @@ its right.")
 
 (defun is-hop (form window side items left-max)
   "Check that the step of WINDOW towards SIDE in the container FORM is a hop:
-(:replace ITEMS ENTRY), ENTRY holding :left-max LEFT-MAX."
+(:replace ITEMS :left-max LEFT-MAX)."
   (let ((answer (direction-answer :step form window side)))
-    (is (and (eq :replace (first answer))
-             (equal items (second answer))
-             (eql left-max (getf (third answer) :left-max)))
+    (is (equal (list :replace items :left-max left-max) answer)
         "~S towards ~S in ~S answers ~S, not a hop to ~S with :left-max ~S"
         window side form answer items left-max)))
 
@@ -453,11 +453,12 @@ its right.")
   (is-hop (columns '(l1 l2) 'm '(r1)) 'l2 :bottom '(m l1 r1 l2) 1))
 
 (test master-stack-a-hop-keeps-the-other-params
-  (let ((answer (direction-answer :step (columns '(l1 l2) 'm '(r1 r2) :params '(:ratio 2/5))
-                                  'r1 :top)))
-    (is (eq :replace (first answer)))
-    (is (eql 3 (getf (third answer) :left-max)))
-    (is (eql 2/5 (getf (third answer) :ratio)))))
+  (let ((params (stored-rule-params
+                 (tree-move (tree-of (columns '(l1 l2) 'm '(r1 r2)
+                                              :params '(:ratio 2/5)))
+                            'r1 :top))))
+    (is (eql 3 (getf params :left-max)))
+    (is (eql 2/5 (getf params :ratio)))))
 
 (test master-stack-a-hop-never-empties-or-creates-a-column
   ;; the only window of a column stays; the other column may still hop
@@ -478,16 +479,6 @@ its right.")
   ;; column stores 1, not 4
   (is-hop '(master-stack (:left-max 5) m l1 l2 r1) 'l2 :bottom '(m l1 r1 l2) 1))
 
-(test master-stack-without-a-left-cap-answers-as-with-cap-0
-  (let ((capped '(master-stack (:left-max 0) m s1 s2 s3))
-        (plain '(master-stack () m s1 s2 s3)))
-    (dolist (inputs '(() (:history (s2)) (:entry-policy :last)))
-      (dolist (window '(m s1 s2 s3))
-        (dolist (side *sides*)
-          (is (equal (apply #'direction-answer :step plain window side inputs)
-                     (apply #'direction-answer :step capped window side inputs))
-              "~S towards ~S with ~S" window side inputs))))))
-
 (test master-stack-step-of-an-empty-container-answers-nil-on-every-side
   (dolist (form '((master-stack ()) (master-stack (:left-max 1))))
     (dolist (side *sides*)
@@ -500,10 +491,12 @@ its right.")
 
 (defun edit-outcome (edit form window side &rest inputs)
   "What EDIT does to the tree FORM: :UNCHANGED when it returns the tree itself,
-else the literal of the result. EDIT is a function designator."
-  (let* ((tree (tree-of form))
-         (moved (apply edit tree window side inputs)))
-    (if (eq tree moved) :unchanged (tree-form moved))))
+else the literal of the result. EDIT is a function designator. Under
+WITH-MASTER-LEFT."
+  (with-master-left
+    (let* ((tree (tree-of form))
+           (moved (apply edit tree window side inputs)))
+      (if (eq tree moved) :unchanged (tree-form moved)))))
 
 (defun move-outcome (form window side &rest inputs)
   "What TREE-MOVE does to the tree FORM: :UNCHANGED when it returns the tree
@@ -878,13 +871,15 @@ do not: (NAME FORM WINDOW SIDE INPUTS EXPECTED).")
        (run-h () a b c) a :right (run-h () (tabbed () b a) c))
       ("tabbed decides from the other side" tabbed
        (run-h () a b c) b :left (run-h () (tabbed () a b) c))
-      ("the root's column-rule wins over the variable" share-v
+      ("the root's column-rule wins over the default" share-v
        (run-h (:column-rule tabbed) a b) a :right
        (run-h (:column-rule tabbed) (tabbed () b a)))
-      ("a nil column-rule uses the variable" accordion
+      ("an absent column-rule takes the default" accordion
+       (run-h () a b) a :right (run-h () (accordion () b a)))
+      ("a nil column-rule gives share-v" accordion
        (run-h (:column-rule nil) a b) a :right
-       (run-h (:column-rule nil) (accordion () b a)))
-      ("a root-only variable rule gives share-v" run-h
+       (run-h (:column-rule nil) (share-v () b a)))
+      ("a root-only default rule gives share-v" run-h
        (run-h () a b) a :right (run-h () (share-v () b a)))
       ("a root-only column-rule param gives share-v" tabbed
        (run-h (:column-rule run-h) a b) a :right
@@ -899,11 +894,11 @@ do not: (NAME FORM WINDOW SIDE INPUTS EXPECTED).")
        (,own (:made accordion) a b) a :right
        (,own (:made accordion) (accordion () b a)))))
   "A join in a strip follows the column rule:
-\(NAME COLUMN-RULE FORM WINDOW SIDE JOIN).")
+\(NAME DEFAULT-COLUMN-RULE FORM WINDOW SIDE JOIN).")
 
 (test a-join-in-a-strip-follows-the-column-rule
   (loop for (name column-rule form window side expected) in *strip-join-cases*
-        do (let ((*column-rule* column-rule))
+        do (with-column-rule (column-rule)
              (is (equal expected (join-outcome form window side))
                  "~A: ~S ~S towards ~S with column rule ~S: expected ~S"
                  name form window side column-rule expected))))
@@ -1154,16 +1149,18 @@ children after w enters from each of SIDES under both policies.")
 (defun move-chain (form presses)
   "The outcomes, as EDIT-OUTCOME gives them, of PRESSES made in turn on the tree
 of FORM: each press is (WINDOW SIDE EXPECTED), or (WINDOW SIDE EDIT EXPECTED) with
-EDIT defaulting to TREE-MOVE; a press acts on the tree the one before it gave."
-  (let ((tree (tree-of form)))
-    (loop for press in presses
-          collect (let* ((window (first press))
-                         (side (second press))
-                         (edit (if (<= (length press) 3) #'tree-move (third press)))
-                         (moved (funcall edit tree window side))
-                         (outcome (if (eq tree moved) :unchanged (tree-form moved))))
-                    (setf tree moved)
-                    outcome))))
+EDIT defaulting to TREE-MOVE; a press acts on the tree the one before it gave.
+Under WITH-MASTER-LEFT."
+  (with-master-left
+    (let ((tree (tree-of form)))
+      (loop for press in presses
+            collect (let* ((window (first press))
+                           (side (second press))
+                           (edit (if (<= (length press) 3) #'tree-move (third press)))
+                           (moved (funcall edit tree window side))
+                           (outcome (if (eq tree moved) :unchanged (tree-form moved))))
+                      (setf tree moved)
+                      outcome)))))
 
 (defparameter *no-place-moves*
   '(("the decided example"
@@ -1361,25 +1358,25 @@ EXPECTED), EXPECTED a literal.")
 (defun lossy-step (container child side &rest inputs)
   "A step handler that answers a (:replace …) losing the first child."
   (declare (ignore child side inputs))
-  `(:replace ,(rest (container-children container)) ()))
+  `(:replace ,(rest (container-children container))))
 
 (defun duplicating-step (container child side &rest inputs)
   "A step handler that answers a (:replace …) of the right length with the
 first child twice and the second lost."
   (declare (ignore child side inputs))
   (let ((children (container-children container)))
-    `(:replace ,(list* (first children) (first children) (cddr children)) ())))
+    `(:replace ,(list* (first children) (first children) (cddr children)))))
 
 (defun inflating-step (container child side &rest inputs)
   "A step handler that answers a (:replace …) with the first child twice."
   (declare (ignore child side inputs))
   (let ((children (container-children container)))
-    `(:replace ,(cons (first children) children) ())))
+    `(:replace ,(cons (first children) children))))
 
 (defun reversing-step (container child side &rest inputs)
   "A step handler that answers a (:replace …) reversing the children."
   (declare (ignore child side inputs))
-  `(:replace ,(reverse (container-children container)) ()))
+  `(:replace ,(reverse (container-children container))))
 
 (test tree-move-replace-answer-with-all-the-children-reorders-them
   (with-rules ((reversing :step 'reversing-step))
@@ -1406,34 +1403,50 @@ first child twice and the second lost."
     (is (equal (container-id tree) (container-id moved)))
     (is (eq (container-rule tree) (container-rule moved)))
     (is (equal '(:ratio 1/3) (getf (container-params moved) other)))
-    (is (eql 3 (getf (rule-params moved) :left-max)))))
+    (is (eql 3 (getf (stored-rule-params moved) :left-max)))))
 
-(defun truncated-step (container child side &rest inputs)
-  "A step handler that answers a (:replace …) of every child and no entry."
+(defun capping-step (container child side &rest inputs)
+  "A step handler that reverses the children and caps the left column at 2."
   (declare (ignore child side inputs))
-  (list :replace (reverse (container-children container))))
+  (list :replace (reverse (container-children container)) :left-max 2))
 
 (defun nil-entry-step (container child side &rest inputs)
-  "A step handler that answers a (:replace …) with an explicit nil entry."
+  "A step handler written for the old answer, with a nil entry."
   (declare (ignore child side inputs))
   (list :replace (reverse (container-children container)) nil))
 
+(defun whole-entry-step (container child side &rest inputs)
+  "A step handler written for the old answer, with its entry in one piece."
+  (declare (ignore child side inputs))
+  (list :replace (reverse (container-children container)) '(:left-max 2)))
+
 (defun unchanged-step (container child side &rest inputs)
   "A step handler that answers a (:replace …) of the parent's own children, in
-their order, and a fresh copy of its rule's params entry: an edit that changes
-nothing."
+their order: an edit that changes nothing."
   (declare (ignore child side inputs))
-  (list :replace (copy-list (container-children container))
-        (copy-list (rule-params container))))
+  (list :replace (copy-list (container-children container))))
 
-(test tree-move-replace-answer-without-an-entry-is-an-error
-  (with-rules ((truncated :step 'truncated-step))
-    (signals error (tree-move (tree-of `(,truncated () a b c)) 'b :right))))
+(test an-old-form-step-answer-is-an-error-and-leaves-the-tree
+  (with-rules ((cleared :step 'nil-entry-step)
+               (whole :step 'whole-entry-step))
+    (dolist (rule (list cleared whole))
+      (let* ((cell (make-cell :tree (tree-of `(,rule () a b c))
+                              :minter (counting-minter)))
+             (before (cell-tree cell)))
+        (signals error
+          (edit-tree cell (lambda (tree) (tree-move tree 'b :right))))
+        (is (eq before (cell-tree cell)))))))
 
-(test tree-move-replace-answer-with-an-explicit-nil-entry-is-accepted
-  (with-rules ((clearing :step 'nil-entry-step))
-    (is (equal `(,clearing () c b a)
-               (move-outcome `(,clearing () a b c) 'b :right)))))
+(test a-replace-answer-with-no-change-keeps-the-params
+  (with-rules ((plain :step 'reversing-step))
+    (is (equal `(,plain (:ratio 2/3 :left-max 1) c b a)
+               (move-outcome `(,plain (:ratio 2/3 :left-max 1) a b c)
+                             'b :right)))))
+
+(test a-replace-answer-with-a-change-stores-it-alone
+  (with-rules ((capping :step 'capping-step))
+    (is (equal `(,capping (:left-max 2 :ratio 2/3) c b a)
+               (move-outcome `(,capping (:ratio 2/3) a b c) 'b :right)))))
 
 (test tree-move-a-replace-answer-that-changes-nothing-returns-its-input
   (with-rules ((plain :step 'unchanged-step))
@@ -1703,7 +1716,8 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 (test a-window-that-joins-in-a-side-column-moves-no-other
   (loop for (form window side shown left-max) in *join-column-cases*
         for expected = (append shown (list left-max))
-        for actual = (shown-layout (tree-of (join-outcome form window side)))
+        for actual = (with-master-left
+                       (shown-layout (tree-of (join-outcome form window side))))
         do (is (equal expected actual)
                "~S ~S towards ~S: expected ~S, got ~S"
                form window side expected actual)))
@@ -1733,8 +1747,9 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 (test a-pair-with-the-master-is-the-master
   (loop for (name form window side inputs shown left-max) in *master-pair-cases*
         for expected = (append shown (list left-max))
-        for actual = (shown-layout
-                      (tree-of (apply #'join-outcome form window side inputs)))
+        for actual = (with-master-left
+                       (shown-layout
+                        (tree-of (apply #'join-outcome form window side inputs))))
         do (is (equal expected actual) "~A: ~S ~S towards ~S: expected ~S, got ~S"
                name form window side expected actual)))
 

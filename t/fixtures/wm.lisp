@@ -109,9 +109,10 @@ as for ADD-FLOATS."
 
 (defmacro with-manage-rules (&body body)
   "Run BODY with the globals a manage sequence reads, but not the style, bound to
-the tests' own values: the rules a new cell's root takes and the new-window
-policy (STD-001)."
-  `(let ((*rules* '(share-h share-v))
+the tests' own values: the default rule a new cell's root takes, the rules it
+cycles through and the new-window policy (STD-001)."
+  `(let ((*default-rule* 'share-h)
+         (*rules* '(share-h share-v))
          (*new-window-policy* :after-focused))
      ,@body))
 
@@ -947,9 +948,9 @@ destination, DESTINATION-TREE and floats the windows named in DESTINATION-FLOATI
 The trees are literals of window names; SOURCE-FOCUS and DESTINATION-FOCUS name
 the windows the first seat focuses in each, the most recent last. The destination
 places an arriving window by POLICY (STD-001). SEATS and MINTER as for MAKE-TEST-WM. The WM
-is built with *RULES* bound, so its blank cells read no shipped rule order."
+is built with *DEFAULT-RULE* bound, so its blank cells read no shipped default."
   (let ((by-name (apply #'windows-by-name *moving-windows*))
-        (*rules* '(share-h share-v)))
+        (*default-rule* 'share-h))
     (flet ((literal (form) (sublis by-name form)))
       (let ((wm (make-test-wm
                  :tree (literal source-tree)

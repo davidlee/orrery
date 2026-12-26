@@ -315,6 +315,17 @@ choose the first rule must set `*default-rule*`. The user's does not reorder it.
 
 Like `*rules*`, the variable is trusted config and is not checked.
 
+**A default set in the init file** (added 2026-12-26 by user ruling, after
+PHASE-05). The first context and the pinned one are made when the WM starts, held,
+before the init file loads, so `make-cell` alone gives them the value from before
+it. When the hold is released (`release-restore`, on the WM thread, before any
+window is adopted and before a saved state is applied), a root nothing has touched
+since it was made takes the `*default-rule*` of that moment. A root the init file
+gave a rule or params keeps them. A saved state that is applied replaces these
+roots as it always did; one that fails leaves them with the new default. After the
+release nothing follows the variable: a later change affects only contexts made
+after it.
+
 ### A saved rule that no longer exists
 
 At a restart a container whose saved rule cannot be found takes the default rule

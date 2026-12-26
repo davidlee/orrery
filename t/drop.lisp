@@ -114,7 +114,7 @@
         (is (null (child-width joined)) "the item enters with no width")))))
 
 (test an-edge-or-band-drop-in-a-strip-follows-the-column-rule
-  (let ((*column-rule* 'share-v))
+  (with-column-rule ('share-v)
     (let* ((tree (tree-of '(run-h (:column-rule tabbed) a (share-v () b c) w)))
            (column (tree-container-of tree 'b))
            (floating (floating-list-of '((p)))))
@@ -1026,7 +1026,8 @@
 (test hint-box-answers-the-groups-rect-for-an-edge-drop-that-lands-hidden
   ;; (run-h (:column-rule tabbed) a b), history (b a): A dropped on B's top edge
   ;; joins (tabbed a b) with B still active, so A lands as a hidden tab.
-  (let* ((plan (barred-plan '(run-h (:column-rule tabbed) a b) :history '(b a)))
+  (let* ((plan (barred-plan '(run-h (:width 1/2 :column-rule tabbed) a b)
+                            :history '(b a)))
          (tile (drop-tile-rect plan 'b))
          (point (cons (+ (rect-x tile) (floor (rect-width tile) 2))
                       (+ (rect-y tile) (floor (rect-height tile) 4))))
@@ -1041,7 +1042,7 @@
     (multiple-value-bind (tree* floating* applied-p)
         (dropped tree floating 'a proposal)
       (is-true applied-p)
-      (is-tree '(run-h (:column-rule tabbed) (tabbed () a b)) tree*)
+      (is-tree '(run-h (:width 1/2 :column-rule tabbed) (tabbed () a b)) tree*)
       (let* ((shown (shown-plan (plan-inputs-with inputs :tree tree* :floating floating*)))
              (group (tree-container-of tree* 'a))
              (expected (orrery.model::shown-item-rect shown (placed-bars shown) group)))
@@ -1055,7 +1056,7 @@
                      (and hint (rect-form hint)))
               "the visible rect of the group A landed in")))))
   ;; The same drop with C fullscreen: the landing is hidden, so no hint.
-  (let* ((plan (marked-plan '(run-h (:column-rule tabbed) a b c)
+  (let* ((plan (marked-plan '(run-h (:width 1/2 :column-rule tabbed) a b c)
                             '((c :fullscreen :on)) :history '(c b a)
                             :area *wide-area* :style (padded-style)))
          (tile (drop-tile-rect plan 'b))
@@ -1075,7 +1076,7 @@
     (multiple-value-bind (tree* floating* applied-p)
         (dropped tree floating 'a proposal)
       (is-true applied-p)
-      (is-tree '(run-h (:column-rule tabbed) (tabbed () a b) c) tree*)
+      (is-tree '(run-h (:width 1/2 :column-rule tabbed) (tabbed () a b) c) tree*)
       (let ((shown (shown-plan (plan-inputs-with inputs :tree tree* :floating floating*))))
         (is-false (orrery.model::shown-item-rect
                    shown (placed-bars shown)

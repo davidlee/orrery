@@ -167,8 +167,8 @@ container, an embed of \"code\", and the oldest focused. Leaves \"mail\" current
   ;; focus while no orrery runs, so a workspace window takes the keyboard before
   ;; the stop, and the file saved before that is put back: the pad's window gets
   ;; the last key only if the restored orrery asked river for it.
-  (with-saved-values (*rules* *new-window-policy*)
-    (setf *rules* '(master-stack share-h share-v overlay tabbed)
+  (with-saved-values (*default-rule* *new-window-policy*)
+    (setf *default-rule* 'master-stack
           *new-window-policy* :after-focused)
     (with-session-directory
       (with-headless-river (display)
@@ -270,8 +270,8 @@ in the directory RUNTIME."
                           "the second river's WM restored the first one's context")))))))))
 
 (test a-restart-into-an-empty-context-takes-the-keyboard-from-the-hidden-window
-  (with-saved-values (*rules* *new-window-policy*)
-    (setf *rules* '(master-stack share-h share-v overlay tabbed)
+  (with-saved-values (*default-rule* *new-window-policy*)
+    (setf *default-rule* 'master-stack
           *new-window-policy* :after-focused)
     (with-session-directory
       (with-headless-river (display)
@@ -311,8 +311,8 @@ in the directory RUNTIME."
 (test hidden-pins-stay-hidden-across-a-restart
   ;; River's own hit test is the witness: a click at the tile's centre, which the
   ;; pin covers while it is shown.
-  (with-saved-values (*rules* *new-window-policy*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *new-window-policy*)
+    (setf *default-rule* 'share-h
           *new-window-policy* :after-focused)
     (with-session-directory
       (with-headless-river (display)
