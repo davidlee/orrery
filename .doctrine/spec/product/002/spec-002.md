@@ -204,7 +204,7 @@ They follow that design and are reconciled when SL-005 closes.
 | tab † | One segment of a tab bar. There is one tab for each child. |
 | chrome item † | One surface's worth of chrome, as a value: a key, an origin, a size and a picture. |
 | origin † | Where a chrome item sits: at an offset from a window, or at a position on the screen. |
-| picture † | What a chrome item shows: a list of fill and text steps. |
+| picture † | What a chrome item shows: a list of drawing steps, each a fill, a text, a glyph or a shape. |
 | live chrome, desired chrome † | The chrome items that are on screen now, and the chrome items the frame plan asks for. |
 | selection outline | The drawn marker of a seat selection that is a container: four strips inside its container entry's rect (DEC-077). |
 

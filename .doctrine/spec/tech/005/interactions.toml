@@ -1,3 +1,7 @@
+[[edge]]
+target = "SPEC-010"
+type = "uses"
+notes = "The style kind's contract: the value, its slots, checks and fallbacks."
 # Interactions — outbound spec -> spec edges (tech specs only).
 # Seeded empty; authored via `doctrine spec interactions add`:
 #   [[edge]]

@@ -7,6 +7,11 @@ notes = "Drags read plans and apply tree edits; a seat stores the engine's selec
 target = "SPEC-003"
 type = "uses"
 notes = "Focus and drags read the shown cells, window ownership and keyboard focus."
+
+[[edge]]
+target = "SPEC-010"
+type = "uses"
+notes = "Chrome answers the press region a press landed in; input checks that it still holds and acts."
 # Interactions — outbound spec -> spec edges (tech specs only).
 # Seeded empty; authored via `doctrine spec interactions add`:
 #   [[edge]]

@@ -550,6 +550,15 @@ for every seat, and is sent once per value.
 A press on a bar is a click, a double-click or the start of a drag
 (DEC-333, DEC-344). A single click never waits to see whether a second follows.
 
+**Which presses count.** Chrome answers the press region that a press landed in
+(SPEC-010 § Press regions). It describes the frame on screen, which the state may have
+left behind, so `press-chrome` checks it first. The press does nothing unless:
+
+- it is the primary seat's, and its surface is still live;
+- the region's cell is shown and still draws the region's window;
+- the window is still the region's subject or inside it, the subject is still in the
+  cell, and no container around the subject is minimised.
+
 | On | Click | Double-click | Drag |
 |---|---|---|---|
 | an open float's title | focuses | minimises | moves it |

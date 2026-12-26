@@ -68,13 +68,5 @@ The user settled the three boundary questions ("yes" to each):
 Requirements REQ-084 to REQ-091. Faults found in the code and docs are in CHR-061. SL-039
 had not landed, so plans are described as on `main`.
 
-**Left, once the spec is accepted:** edits to the neighbours, under one revision.
-
-- SPEC-001: cite SPEC-010 in § Render sequence. It says the selection outline is drawn
-  only by the tiles tier; `tier-chrome` gives it to the tier that holds the focus, a
-  float's included.
-- SPEC-002 § Source boundaries: `desired-chrome` is not the entry point; the key moves here.
-- SPEC-003 § The dim, SPEC-005 (kinds table, § Style): cite SPEC-010 in place of CHR-039,
-  and drop what it now states.
-- SPEC-006 § Presses on bars: the check that a region still holds; an interaction edge.
-- PRD-002: a picture has four kinds of step, not only fill and text.
+Accepted by the user on 2026-12-26 ("yes"), with the edits to its neighbours, which are
+REV-067.

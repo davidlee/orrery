@@ -7,8 +7,7 @@ changes what is drawn.
    and `wm-desired-chrome` (`src/wm/wm.lisp`) have no caller in `src`. `render` goes
    through `tier-chrome` and `chrome-parts`. `desired-chrome` also takes no `:split`, so
    it cannot draw a pending split. Either have `render` use them, or move them to
-   `t/fixtures/` (STD-003). SPEC-002 § Source boundaries still calls `desired-chrome` the
-   one entry point, and the header of `src/wm/chrome.lisp` names it too.
+   `t/fixtures/` (STD-003). The header of `src/wm/chrome.lisp` names `desired-chrome` too.
 2. **Stale docstrings.**
    - `make-style` names `LAYOUT-GLYPHS`, `GLYPH-SIZE` and `BAR-GLYPH`; they are
      `layout-icons`, `icon-size` and `bar-icon`. It does not say an icon may be drawn.

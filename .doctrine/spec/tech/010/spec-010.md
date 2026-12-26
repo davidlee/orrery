@@ -229,6 +229,7 @@ to the containers that hold a matching window. The check refuses any other key.
 
 - **Matching entries merge in list order**, the later winning one colour at a time: an
   entry that sets only a border's focused colour leaves its unfocused one alone.
+- **A container takes only bar and tab pairs**, from the entries that rise.
 - **Sizes are inherited.** A change to a border or a shadow that the style lacks does
   nothing.
 - **Resolved once, on the plan.** `subject-style` answers the style a window or a
@@ -258,8 +259,7 @@ region, whatever the pointer's position, because a touch does not move the point
 
 **The contract with input.** A region describes the frame on screen, not the state now.
 This spec guarantees that it matches what was last drawn. SPEC-006 must check that it
-still holds before acting: that its cell is shown, and that the window and the subject
-are still there. IMP-118's buttons would add an action to a region; input would run it.
+still holds before acting (§ Presses on bars there). IMP-118's buttons would add an action to a region; input would run it.
 
 ## Reconciling
 

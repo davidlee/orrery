@@ -170,7 +170,7 @@ What each kind has today:
 | Commands | `defcommand`, `defquery`, `define-parameter-type` | `*command-table*` | `commands` query, socket only | SPEC-001 § Control interface | IMP-104 (listing, marks) |
 | Keymaps | `defkeymap`, `bind`, `bind-keys`, `unbind` | none; one variable per keymap | none | this spec | IMP-104 |
 | Context setups | none (pads: `define-pad`, `*pads*`) | none (pads: `*pads*`) | `contexts` query, socket only | SPEC-003 | IMP-108 |
-| Style | `set-style`, `make-style` | `*style*`, one value | none | chrome (CHR-039) | IMP-104 |
+| Style | `set-style`, `make-style` | `*style*`, one value | none | SPEC-010 | IMP-104 |
 | Classifiers | `defclassifier` | `*classifiers*` | `classifiers` query, socket only | this spec (§ Classifiers) | IMP-104 (origin, marks) |
 
 ### Rules
@@ -276,26 +276,17 @@ apply while it is current and fall through to the global keymap.
 
 ### Style
 
-The style is one immutable value in `*style*`, replaced by `set-style` or by
-setting `*style*`; `*cursor-theme*` sits beside it. Its readers are public
-(DEC-293). `set-style` inside a unit is undone with it: the global value of
+The style is one immutable value (SPEC-010 § The style) in `*style*`, replaced
+by `set-style` or by setting `*style*`; `*cursor-theme*` sits beside it. Its
+readers are public (DEC-293). `set-style` inside a unit is undone with it: the global value of
 `*style*` comes back. A direct `setf` of `*style*` is not undone. Whether
 style has entries beyond the one value (named styles, per-context style) is
 open.
 
-`:bar-minimised` is a colour pair, fill and text colour, for every minimised
-bar and tab (DEC-346). Unset, a minimised bar uses `:bar-inactive` and a
-minimised tab uses `:tab-inactive`. The facade exports its reader
-`style-bar-minimised` with the other slot readers (DEC-293).
-
-`:classified` is an ordered list of entries, empty by default. Each names a
-classification (§ Classifiers) and the colour changes a matching window takes:
-`((name value) . changes)`. An entry may set the bar and tab pairs, and the
-colours of the borders, the rings and the float shadow; sizes come from the
-style, and `set-style` refuses any other key. With `:rises t` the entry also
-applies to every container that holds a matching window, at any depth, for its
-bar and tab pairs only (DEC-492). Matching entries apply in list order, the later
-winning colour by colour. `docs/configuration.md` gives the grammar, and SPEC-003
+SPEC-010 lists the slots, with their checks and fallbacks. `:classified` is the slot that
+ties the style to classifications (§ Classifiers): a list of entries, empty by default,
+each giving colours to the windows of one classification. `docs/configuration.md` gives
+its grammar, SPEC-010 § Changes laid over a style how entries merge, and SPEC-003
 § Contexts the order against the other style changes.
 
 ### Classifiers
