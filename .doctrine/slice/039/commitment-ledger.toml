@@ -535,7 +535,7 @@ sequence, one pass of the window manager's thread over its state, because
 asks for one. A hidden context is planned when it is next shown. A new
 `*default-rule*` affects only contexts made after it, and a new `:column-rule`
 only columns made after it.'''
-satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-04/EX-5"]
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-03/EX-7", "PHASE-04/EX-5"]
 how = "Evaluation reads the table each time; the documentation says when it shows."
 verdict = "proportionate"
 note = ""
@@ -591,7 +591,7 @@ each decision below, under a table of unusual values:
 | `:margin` | the camera |
 | `:column-rule` | a window put above or below a column; a join in a strip |
 | `:duration`, `:easing` | the slide of a strip; the fold of an accordion |'''
-satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-03/EX-3"]
+satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-3"]
 how = "VT-2 and VT-3 of PHASE-01, completed by PHASE-03/VT-1; the table is checked against the code at PHASE-05/VA-1."
 verdict = "proportionate"
 note = "Every row but :column-rule in PHASE-01."
@@ -771,7 +771,7 @@ id = "C-53"
 kind = "explicit"
 source = { review = "RV-313", finding = "F-1" }
 quote = '''
-Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was.'''
+Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was. Carried by SL-039 PHASE-01: exit criterion EX-5, test criterion VT-4.'''
 satisfied_by = ["PHASE-01/EX-5"]
 how = "The pairs check, probed by PHASE-01/VT-4 in both old forms through edit-tree."
 verdict = "proportionate"
@@ -783,11 +783,15 @@ proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
-proves = ["PHASE-01/EX-2"]
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-9"]
 
 [[proof]]
 criterion = "PHASE-01/VT-3"
-proves = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-01/VT-9"
+proves = ["PHASE-01/EX-7"]
 
 [[proof]]
 criterion = "PHASE-01/VT-4"
@@ -811,7 +815,7 @@ proves = ["PHASE-01/EX-3"]
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
-proves = ["PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-01/EX-8"]
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-01/EX-8"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"

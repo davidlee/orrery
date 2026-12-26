@@ -27,7 +27,7 @@ severity = "major"
 title = "An old-form step answer stores a junk param silently"
 detail = "Section 3, src/model/direction.lisp:354. (:replace children nil) or (:replace children (:left-max 2)) leaves an odd number of changes; a loop over pairs stores a param named nil, or named by a list. Raised as medium."
 disposition = "fix-now"
-response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was."
+response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was. Carried by SL-039 PHASE-01: exit criterion EX-5, test criterion VT-4."
 route = "probe"
 
 [[finding.turn]]
@@ -47,6 +47,14 @@ note = "The lock needs a route; the finding doubts whether the mechanism withsta
 disposition = "fix-now"
 route = "probe"
 response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The phases exist: names the phase and criteria that carry the probe."
+disposition = "fix-now"
+route = "probe"
+response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was. Carried by SL-039 PHASE-01: exit criterion EX-5, test criterion VT-4."
 
 [[finding]]
 id = "F-2"

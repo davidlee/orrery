@@ -75,15 +75,29 @@ a later look should probe, at the plan or in the audit: that the pairs check in
 `replaced-parent` rejects both old answer forms, and that section 5's table of
 decisions is still complete against the code as built.
 
+## Planning (2026-12-26)
+
+- Tests that pin a shipped default, measured by changing the literals to the
+  perturbation values in a scratch copy, unit suite only: 72 for the params (17
+  in built-in-rules, 13 in edge-moves, 10 in direction-answers, 7 in
+  directional-move, the rest in 11 other suites) and 4 for the default rule (3 in
+  contexts, 1 in embeds). Integration was not measured.
+- Design section 5's table of decisions omits `master-stack-run-edge`, which reads
+  `:left-max` for the edge of a selected run that spans columns. PHASE-01/EX-9
+  adds it. `master-stack-run-rule` also reads it, but asks only for the master,
+  which does not depend on it.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-26 · design locked, ready for /plan · on main
+fresh-as-of: 2026-12-26 · plan drafted, five phases, awaiting the user's review · on main
 
 ### Produced
 
 - Design, locked at run revision 48: `design.md`
 - DEC-501 to DEC-507
 - RV-313, the review pass
+- `plan.toml`, `plan.md`, `commitment-ledger.toml`; RV-315, the plan's commitments
+  review, answered
 
 ### Learned
 
@@ -92,8 +106,9 @@ fresh-as-of: 2026-12-26 · design locked, ready for /plan · on main
 
 ### Open
 
-- RV-313 F-1 is routed `probe`: a phase criterion must carry it, in the phase
-  that changes the step answer. The raiser verifies the transcription after
-  `slice phases`.
+- RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4; the raiser has not
+  verified the transcription.
+- RV-314, the plan's sequencing review, has no findings yet: orrery.113 was asked
+  and wants the user's direct word first.
 - RV-313 F-2 to F-5 are answered; the reviewer has not verified the repairs.
 - At reconcile: the specs and decisions listed in the design's last section.
