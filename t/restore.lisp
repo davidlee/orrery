@@ -2139,7 +2139,7 @@ that names no function, a macro, a special operator, and none at all."
     ("COMMON-LISP" "IF")
     nil))
 
-(test an-unresolved-rule-falls-back-to-the-default-rule-and-is-reported
+(test an-unresolved-root-is-restored-under-the-default-rule
   (dolist (rule (unresolvable-rules))
     (let ((saved (saved-state-named
                   (list (context-literal :id "cxa" :ordinal 1
@@ -2147,13 +2147,15 @@ that names no function, a macro, a special operator, and none at all."
                                                                   :rule rule)))
                   '("a" "b"))))
       (with-restore (wm (a b) calls) saved
-        (let ((*rules* '(share-v share-h)))
+        ;; root-only, and not in the cycle: neither matters to a root
+        (let ((*default-rule* 'run-h)
+              (*rules* '(share-h share-v)))
           (multiple-value-bind (sent report) (settled wm)
             (declare (ignore sent))
             (let ((tree (cell-tree (presented-cell wm)))
                   (lines (restart-lines report)))
-              (is (eq 'share-v (container-rule tree))
-                  "~S: the container did not take the first of *RULES*" rule)
+              (is (eq 'run-h (container-rule tree))
+                  "~S: the container did not take *DEFAULT-RULE*" rule)
               (is (equal "ka2" (container-id tree)))
               (is (equal (list a b) (tree-windows tree))
                   "~S: membership or order changed" rule)

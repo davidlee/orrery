@@ -85,8 +85,8 @@ it returns, not after a fixed time."
 ;;; click on is the float. The test binds nothing and supplies its style and rule.
 
 (test a-click-where-a-float-lies-over-a-tile-focuses-the-float
-  (with-saved-values (*rules*)
-    (setf *rules* '(share-h))
+  (with-saved-values (*default-rule*)
+    (setf *default-rule* 'share-h)
     (with-session (display (bare-float-style))
       (with-observer
         (multiple-value-bind (float tile) (tile-two-windows)
@@ -124,8 +124,8 @@ by the shadow's width, at its middle height."
     (and (<= x (car point) (+ x width -1)) (<= y (cdr point) (+ y height -1)))))
 
 (test a-click-on-a-floats-shadow-focuses-the-tile-beneath-it
-  (with-saved-values (*rules*)
-    (setf *rules* '(share-h))
+  (with-saved-values (*default-rule*)
+    (setf *default-rule* 'share-h)
     (with-session (display (bare-float-style
                             :float-shadow (list (list *shadow-width*) #x000000ff)))
       (with-observer

@@ -3,8 +3,8 @@
 ;;;; The restart state's text half: the types the WM thread and a restore pass
 ;;;; between them, the plain data one domain, the encoder, the header reader and
 ;;;; the decoder. See design § The restart state. Pure: it names no window, cell
-;;;; or file, imports nothing above the model, and reads no rule trait. The
-;;;; encoder runs on the saver thread, so it never touches mutable WM state.
+;;;; or file, and imports nothing above the model. The encoder runs on the saver
+;;;; thread, so it reads no rule trait and never touches mutable WM state.
 
 ;;; Bounds and the format number
 
@@ -1042,28 +1042,25 @@ trait."
 ;;; resolvers: a saved rule and a saved identifier mean something only once the
 ;;; init file has loaded and river's windows are known.
 
-(defun resolved-default-rule (resolve-rule)
-  "The default rule RESOLVE-RULE answers with no names: the first of *RULES*,
-as the WM passes it."
-  (funcall resolve-rule nil nil))
-
-(defun rule-from-saved (saved-rule container-id resolve-rule)
+(defun rule-from-saved (saved-rule container-id resolve-rule nested-p)
   "The rule CONTAINER-ID's SAVED-RULE names, resolved by RESOLVE-RULE:
 \(values rule note changed-p). SAVED-RULE is (package-name symbol-name), or nil
 for a rule the encoder could not name. A rule that does not resolve, and a nil
-one, take the default rule; each adds a note naming the container and reports a
-change."
+one, take the default rule, which RESOLVE-RULE answers with no names, or below a
+root (NESTED-P) its NESTABLE-RULE; each adds a note naming the container and the
+rule it takes, and reports a change."
   (let ((rule (and saved-rule
                    (funcall resolve-rule (first saved-rule)
                             (second saved-rule)))))
     (if rule
         (values rule nil nil)
-        (let ((default (resolved-default-rule resolve-rule)))
-          (values default
+        (let* ((default (funcall resolve-rule nil nil))
+               (taken (if nested-p (nestable-rule default) default)))
+          (values taken
                   (format nil "the container ~A ~:[was saved without a named ~
 rule~;names the rule ~:*~{~A:~A~}, which does not resolve~]; it takes the ~
-default rule ~A"
-                          container-id saved-rule (param-name default))
+rule ~A"
+                          container-id saved-rule (param-name taken))
                   t)))))
 
 (defun params-from-saved (saved-params resolve-rule)
@@ -1091,7 +1088,8 @@ which does not resolve; left out"
   "What ITEM, a saved item, describes: (values item notes changed-p). Nil for a window
 that resolves to nothing and for :gone: a closed window is dropped, which is a change
 but is not noted. An embed is rebuilt whether or not its home is there."
-  (cond ((saved-container-p item) (tree-from-saved item resolve-rule resolve-window))
+  (cond ((saved-container-p item)
+         (tree-from-saved item resolve-rule resolve-window :nested-p t))
         ((saved-embed-p item) (values (embed (second item)) '() nil))
         (t (let ((window (and (stringp item) (funcall resolve-window item))))
              (values window '() (null window))))))
@@ -1112,20 +1110,20 @@ notes changed-p). MAKE-CHILD makes each, a function of (item weight marks place)
                 changed-p (or changed-p item-changed-p)))))
     (values (nreverse children) notes changed-p)))
 
-(defun tree-from-saved (saved-tree resolve-rule resolve-window)
+(defun tree-from-saved (saved-tree resolve-rule resolve-window &key nested-p)
   "SAVED-TREE, a saved container form, rebuilt: (values container notes
 changed-p). RESOLVE-RULE is a function of (package-name symbol-name) answering
 a rule, and of (nil nil) the default; RESOLVE-WINDOW a function of an
 identifier answering a window or nil. Containers keep their saved ids, params
 and child weights, marks, widths and order; leaves that resolve to no window and
 :gone leaves are dropped, a container whose rule does not resolve takes the
-default rule, and a param whose saved rule does not is left out
-\(PARAMS-FROM-SAVED). Each drop and fallback sets CHANGED-P, and every one but a
-leaf's adds a note. It never normalises and reads no rule trait: the caller
-normalises, once, when CHANGED-P."
+default rule (RULE-FROM-SAVED; NESTED-P says SAVED-TREE is below a root), and a
+param whose saved rule does not is left out (PARAMS-FROM-SAVED). Each drop and
+fallback sets CHANGED-P, and every one but a leaf's adds a note. It never
+normalises: the caller does, once, when CHANGED-P."
   (destructuring-bind (id saved-rule saved-params saved-children) (rest saved-tree)
     (multiple-value-bind (rule rule-note rule-changed-p)
-        (rule-from-saved saved-rule id resolve-rule)
+        (rule-from-saved saved-rule id resolve-rule nested-p)
       (multiple-value-bind (params param-notes)
           (params-from-saved saved-params resolve-rule)
         (multiple-value-bind (children notes children-changed-p)

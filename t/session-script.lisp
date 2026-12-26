@@ -82,8 +82,8 @@ edit, a rename of the current context, goes through the control socket. (3) The
 state file decodes with the new name within 5 s of the reply. (4) orrery is
 killed with SIGKILL, so nothing is written at exit. (5) A new orrery in this
 image restores from the same path, and its current context has the new name."
-  (with-saved-values (*rules* *new-window-policy*)
-    (setf *rules* '(master-stack share-h share-v overlay tabbed)
+  (with-saved-values (*default-rule* *new-window-policy*)
+    (setf *default-rule* 'master-stack
           *new-window-policy* :after-focused)
     (with-session-directory
       (with-socket-path (socket)

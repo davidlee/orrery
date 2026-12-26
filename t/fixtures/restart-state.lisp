@@ -324,9 +324,9 @@ notes problem) when the text does not decode."
 
 (defun resolve-saved-rule (package-name symbol-name)
   "The rule a saved rule names, as the WM resolves it: the symbol, or nil when
-there is none. With no names, the default rule, the first of *RULES*."
+there is none. With no names, the default rule, *DEFAULT-RULE*."
   (if (null package-name)
-      (first *rules*)
+      *default-rule*
       (let ((package (find-package package-name)))
         (and package (find-symbol symbol-name package)))))
 

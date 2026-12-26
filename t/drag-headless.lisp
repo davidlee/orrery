@@ -97,8 +97,8 @@ before."
 follows that final delta, which first appears in the release sequence; the next
 sequence finds the seat's slot clear; and a second drag from another start is
 measured from its own start."
-  (with-saved-values (*rules* *root-keymap*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *root-keymap*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap))
     (with-session (display)
       (spawn-windows 2)
@@ -144,8 +144,8 @@ with Alt held: the stored proposal is a :swap of the middle window and its
 the right window, but the stored proposal swaps the left and middle windows;
 the right one stays, the decisive delta first appears in the release sequence,
 and no drop outline outlives the drag."
-  (with-saved-values (*rules* *root-keymap*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *root-keymap*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap))
     (with-session (display)
       (spawn-windows 3)
@@ -191,8 +191,8 @@ and no drop outline outlives the drag."
 half near its right edge, stores a :beside proposal to b's right; the release
 inserts a there, so the order is b a c: b takes a's old rect, a takes b's, c
 stays, and no hint outlives the drag."
-  (with-saved-values (*rules* *root-keymap*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *root-keymap*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap))
     (with-session (display)
       (spawn-windows 3)
@@ -242,8 +242,8 @@ stays, and no hint outlives the drag."
 the test's keymap) flips the seat's drag to float instead of starting a resize:
 the drag is still the same :move of the tile, its drag-floating-p is now true,
 the stored proposal is :float, and the release floats the tile."
-  (with-saved-values (*rules* *root-keymap*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *root-keymap*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap))
     (with-session (display)
       (spawn-windows 2)
@@ -331,8 +331,8 @@ rect)."
   "A pointer drag over a float — what a left press starts — moves its tile by the
 pointer's total motion, its size unchanged, and the tiles beneath it keep their
 rects."
-  (with-saved-values (*rules* *root-keymap*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *root-keymap*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap))
     (with-session (display (bare-float-style))
       (spawn-windows 2)
@@ -383,8 +383,8 @@ ALT's bits down and an op_delta."
   "Alt pressed alone during a float move starts a manage sequence carrying
 Alt's modifiers_update and an op_delta, and the seat reads Alt as held."
   (let ((alt-bit (modifier-bits "Alt")))
-    (with-saved-values (*rules* *root-keymap*)
-      (setf *rules* '(share-h)
+    (with-saved-values (*default-rule* *root-keymap*)
+      (setf *default-rule* 'share-h
             *root-keymap* (empty-keymap))
       (with-session (display (bare-float-style))
         (spawn-windows 2)
@@ -435,8 +435,8 @@ Alt's modifiers_update and an op_delta, and the seat reads Alt as held."
   "A resize drag over a float takes the side the grid picks at the grab — here
 the float's right — and moves it by the pointer's total motion. The side
 opposite stays where the grab found it, and the tiles around it keep their rects."
-  (with-saved-values (*rules* *root-keymap*)
-    (setf *rules* '(share-h)
+  (with-saved-values (*default-rule* *root-keymap*)
+    (setf *default-rule* 'share-h
           *root-keymap* (empty-keymap))
     (with-session (display (bare-float-style))
       (spawn-windows 2)
@@ -486,7 +486,7 @@ opposite stays where the grab found it, and the tiles around it keep their rects
   "Run BODY on a real connection under a virtual pointer, modifiers held off, with
 every window titled: tile A beside F, floated a quarter of the output in and a
 quarter wide, and A focused. Then check river kept the session."
-  `(with-spawn-rules
+  `(with-spawn-rule
      (with-session (display (style-with (chrome-test-style) :title-bars t))
        (with-observer
          (spawn-windows 2)

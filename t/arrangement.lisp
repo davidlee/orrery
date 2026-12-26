@@ -105,7 +105,7 @@ connection through the hides and shows."
   (with-session ()
     (with-observer
       (spawn-windows 3)
-      ;; the test supplies its starting rule: a new root takes the first of *rules*
+      ;; the test supplies its starting rule, whatever a new root takes
       (in-wm (edit-tree (presented-cell)
                         (lambda (tree)
                           (tree-set-param (tree-set-rule tree :root 'master-stack)

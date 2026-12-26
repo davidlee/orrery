@@ -1236,13 +1236,12 @@ in stored order, never in stacking order."
 
 (defun run-rule (container run)
   "The rule that keeps RUN, siblings in CONTAINER, arranged as it is in a container of
-its own below a root: CONTAINER's, unless that is root-only, and then the share along its
-axis, or as its run-rule trait says."
+its own below a root: as CONTAINER's run-rule trait says, else its NESTABLE-RULE."
   (let* ((rule (container-rule container))
          (handler (rule-traits-run-rule (rule-traits rule))))
-    (cond (handler (funcall handler container run))
-          ((rule-root-only-p rule) (if (eq :vertical (rule-axis rule)) 'share-v 'share-h))
-          (t rule))))
+    (if handler
+        (funcall handler container run)
+        (nestable-rule rule))))
 
 (defun run-container (container run)
   "A new container of RUN, siblings in CONTAINER, alone: CONTAINER without an id or its

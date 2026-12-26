@@ -300,8 +300,7 @@ describes: only the checks on a floating list can fail it."
   ;; explicit and implicit widths on window and container children, at the root
   ;; and nested, one width above 2 and weights other than 1 beside some; a
   ;; floating window is saved without one and restores with none
-  (let ((*rules* '(master-stack share-h share-v overlay tabbed run-h))
-        (snapshot
+  (let ((snapshot
           (snapshot-of
            :contexts '((:tree (run-h (:width 1/3)
                                (a 2 1/3)
@@ -1168,8 +1167,7 @@ text names ran, even with *READ-EVAL* true outside the codec."
 (test a-snapshot-rebuilds-from-its-saved-state-to-an-equal-one
   ;; EX-3/EX-4: decode of encode, rebuilt through a one-to-one window mapping,
   ;; gives back every context, tree, floating list, fact and focus entry
-  (let ((*rules* '(master-stack share-h share-v overlay tabbed))
-        (snapshot (varied-snapshot)))
+  (let ((snapshot (varied-snapshot)))
     (multiple-value-bind (saved notes) (round-trip snapshot)
       (is (null notes) "notes: ~S" notes)
       (is (equal (mapcar #'context-scalars (snapshot-contexts snapshot))
@@ -1203,7 +1201,7 @@ text names ran, even with *READ-EVAL* true outside the codec."
           "the focus differs"))))
 
 (test a-rule-that-resolves-to-nothing-falls-back-to-the-default-and-is-noted
-  (let ((*rules* '(overlay))
+  (let ((*default-rule* 'overlay)
         (windows '(("a" . a) ("b" . b))))
     (flet ((rebuilt (rule)
              (tree-from-saved (saved-tree-literal
@@ -1230,13 +1228,47 @@ text names ran, even with *READ-EVAL* true outside the codec."
 
 (test a-rule-that-resolves-is-kept-without-a-note
   ;; the control for the fallback: the default is not what a resolved rule gets
-  (let ((*rules* '(overlay)))
+  (let ((*default-rule* 'overlay))
     (multiple-value-bind (tree notes changed-p)
         (tree-from-saved (saved-tree-form (saved-child-literal "a"))
                          #'resolve-saved-rule (window-resolver '(("a" . a))))
       (is (eq 'master-stack (container-rule tree)))
       (is (null notes))
       (is-false changed-p))))
+
+;; DEC-507: a root takes the default, root-only or not; below it, a floating
+;; entry included, a root-only default gives way to the share along its axis
+(test an-unresolved-rule-takes-the-default-only-where-it-may-stand
+  (flet ((lost (id &rest children)
+           (saved-tree-literal :id id :rule '("ORRERY.MODEL" "NO-SUCH-RULE")
+                               :params (list :tabbed (list :bar-height 7))
+                               :children children))
+         (check (container id rule notes)
+           (is (eq rule (container-rule container)) "~A under ~S" id *default-rule*)
+           (is (equal '(:tabbed (:bar-height 7)) (container-params container))
+               "~A: params ~S" id (container-params container))
+           (is (some (lambda (note)
+                       (and (search id note)
+                            (search (format nil "rule ~A" rule) note :test #'char-equal)))
+                     notes)
+               "~A: no note names ~S: ~S" id rule notes)))
+    (with-rules ((pile :axis :vertical :root-only-p t))
+      (loop for (default at-root below) in `((run-h run-h share-h)
+                                             (,pile ,pile share-v)
+                                             (tabbed tabbed tabbed))
+            do (let ((*default-rule* default)
+                     (resolve-window (window-resolver '(("a" . a) ("b" . b)))))
+                 (multiple-value-bind (tree notes)
+                     (tree-from-saved (lost "r1" (saved-child-literal
+                                                  (lost "n1" (saved-child-literal "a"))))
+                                      #'resolve-saved-rule resolve-window)
+                   (check tree "r1" at-root notes)
+                   (check (child-item (first (container-children tree))) "n1" below notes))
+                 (multiple-value-bind (floating notes)
+                     (floating-from-saved
+                      (list (floating-literal (lost "f1" (saved-child-literal "b"))))
+                      #'resolve-saved-rule resolve-window)
+                   (check (child-item (first floating)) "f1" below notes)))))))
 
 (defun strip-with-saved-column-rule (rule)
   "TREE-FROM-SAVED's values for a strip of a and b whose saved :column-rule is
@@ -1377,30 +1409,28 @@ the snapshot's tree."
   ;; nothing, so changed-p would be false and the caller would not normalise.
   ;; (The root never collapses, so the tree check alone cannot tell; the
   ;; nested test below shows the collapse.)
-  (let ((*rules* '(master-stack share-h)))
-    (multiple-value-bind (original rebuilt changed-p saved-tree)
-        (closed-leaf-rebuild '(share-h (:ratio 3/5) a g))
-      (is (equal '((1 () nil "a") (1 () nil :gone)) (fifth saved-tree))
-          "the container was not written whole: ~S" (fifth saved-tree))
-      (is-true changed-p)
-      (let ((expected (tree-remove-windows original (list 'g)))
-            (actual (normalise rebuilt)))
-        (is (tree-equal-p expected actual) "the normalised rebuild differs")
-        (is (equal '(share-h (:ratio 3/5) a) (tree-form actual)))
-        (is (equal (container-id original) (container-id actual)))))))
+  (multiple-value-bind (original rebuilt changed-p saved-tree)
+      (closed-leaf-rebuild '(share-h (:ratio 3/5) a g))
+    (is (equal '((1 () nil "a") (1 () nil :gone)) (fifth saved-tree))
+        "the container was not written whole: ~S" (fifth saved-tree))
+    (is-true changed-p)
+    (let ((expected (tree-remove-windows original (list 'g)))
+          (actual (normalise rebuilt)))
+      (is (tree-equal-p expected actual) "the normalised rebuild differs")
+      (is (equal '(share-h (:ratio 3/5) a) (tree-form actual)))
+      (is (equal (container-id original) (container-id actual))))))
 
 (test a-closed-leaf-that-leaves-a-nested-container-with-one-child-collapses
   ;; the same, where normalising has something to collapse: the nested share-h
   ;; is left with one child, and only the rebuild's change flag tells the
   ;; caller to normalise
-  (let ((*rules* '(master-stack share-h)))
-    (multiple-value-bind (original rebuilt changed-p)
-        (closed-leaf-rebuild '(master-stack () x (share-h (:ratio 3/5) a g)))
-      (is-true changed-p)
-      (let ((expected (tree-remove-windows original (list 'g)))
-            (actual (normalise rebuilt)))
-        (is (tree-equal-p expected actual))
-        (is (equal '(master-stack () x a) (tree-form actual)))))))
+  (multiple-value-bind (original rebuilt changed-p)
+      (closed-leaf-rebuild '(master-stack () x (share-h (:ratio 3/5) a g)))
+    (is-true changed-p)
+    (let ((expected (tree-remove-windows original (list 'g)))
+          (actual (normalise rebuilt)))
+      (is (tree-equal-p expected actual))
+      (is (equal '(master-stack () x a) (tree-form actual))))))
 
 ;;; A held window (SL-052): in the snapshot and its events, not in the file
 
@@ -1988,7 +2018,7 @@ back as data, as the codec reads it, not scanned for its print."
     (is (equal '((((master-stack () a b))) 0)
                (rebuilt (saved-tree-form (saved-child-literal "a") (saved-child-literal :gone)
                                          (saved-child-literal "b") (saved-child-literal "z")))))
-    (let ((*rules* '(share-v)))
+    (let ((*default-rule* 'share-v))
       (is (equal '((((share-v () a b))) 1)
                  (rebuilt (saved-tree-literal :rule '("ORRERY.MODEL" "NO-SUCH-RULE")
                                               :children (list (saved-child-literal "a")

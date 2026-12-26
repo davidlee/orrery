@@ -147,6 +147,13 @@ slots would drop. For a config that changes one trait of a rule (IMP-181)."
   "True when the symbol RULE may be applied only at a cell's root."
   (rule-traits-root-only-p (rule-traits rule)))
 
+(defun nestable-rule (rule)
+  "RULE, or, when it is root-only, the share along its axis: what a container
+below a root may have in its place."
+  (cond ((not (rule-root-only-p rule)) rule)
+        ((eq :vertical (rule-axis rule)) 'share-v)
+        (t 'share-h)))
+
 (defun rule-stacked-p (rule)
   "True when a container of the symbol RULE shows one child at a time."
   (rule-traits-stacked-p (rule-traits rule)))

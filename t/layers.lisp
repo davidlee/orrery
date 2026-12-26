@@ -215,7 +215,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     default-move-edge default-step default-beside default-entry child-item child-weight container-rule
     container-children container-params placement-rect placement-visible-p
     plan-placement clamp-transfer trade-weight presented-cell showing-cell
-    cell-tree cell-plan edit-tree *rules* *new-window-policy* *scroll-threshold*
+    cell-tree cell-plan edit-tree *rules* *default-rule* *new-window-policy*
+    *scroll-threshold*
     *scroll-cooldown* *double-click-interval* container child
     tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width
     window-height window-app-id window-title *style* *cursor-theme* make-style make-ring ring-width

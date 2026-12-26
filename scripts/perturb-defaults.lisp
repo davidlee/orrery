@@ -98,6 +98,7 @@ root-keys-mode, which is empty already.")
 
 (defparameter *perturbations*
   `(("rules" "orrery.wm::*rules*" "(reverse old)")
+    ("default-rule" "orrery.wm::*default-rule*" "'orrery.model:share-v")
     ("new-window-policy" "orrery.wm::*new-window-policy*" ":last")
     ("terminal" "orrery.commands::*terminal*"
      "(lambda (&key directory command) (declare (ignore directory command)) (error \"orrery perturb: a test used the shipped *terminal*\"))")

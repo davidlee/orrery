@@ -25,7 +25,11 @@
 
 (defvar *rules* '(master-stack share-h share-v overlay tabbed accordion)
   "The rules CYCLE-RULE steps through, in order; each names a function that
-supplies a layout. A new cell's root container takes the first.")
+supplies a layout.")
+
+(defvar *default-rule* 'master-stack
+  "The rule a new cell's root container takes. Any rule will do, one that is
+root-only included.")
 
 (defun default-style ()
   "The style orrery starts with: an inner gap of 8, padding of 4 on every
@@ -81,7 +85,7 @@ window (the master, in a master-stack; :first when nothing is focused).")
                  (:predicate nil)
                  (:constructor make-cell
                      (&key (minter (error "A cell needs a minter."))
-                           ((:tree tree-argument) (container (first *rules*)))
+                           ((:tree tree-argument) (container *default-rule*))
                            (floating '())
                            (plan (make-plan))
                            (camera (origin-camera))

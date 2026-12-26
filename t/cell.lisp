@@ -16,9 +16,9 @@
 ;;; Defaults
 
 (test cell-defaults
-  "A new cell's root takes the first of the rules, which the test binds to a
-list led by a rule other than master-stack; its plan starts empty."
-  (let* ((*rules* '(share-v share-h overlay tabbed master-stack))
+  "A new cell's root takes the default rule, which the test binds to a rule other
+than master-stack; its plan starts empty."
+  (let* ((*default-rule* 'share-v)
          (cell (make-cell :minter (counting-minter))))
     (is-tree '(share-v ()) (cell-tree cell))
     (is (null (plan-windows (cell-plan cell))))

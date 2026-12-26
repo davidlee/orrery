@@ -8,12 +8,11 @@
 
 (defun resolve-rule (package-name symbol-name)
   "The rule PACKAGE-NAME and SYMBOL-NAME, strings as a saved state holds them,
-names, or NIL; with (NIL NIL), the default rule, the first of *RULES*, as a new
-cell's root takes it. A symbol is accepted only when it names a function: found,
-fbound, and neither a macro nor a special operator, since a name that no longer
-names one would fail in every arrange."
+names, or NIL; with (NIL NIL), *DEFAULT-RULE*. A symbol is accepted only when
+it names a function: found, fbound, and neither a macro nor a special operator,
+since a name that no longer names one would fail in every arrange."
   (cond ((and (null package-name) (null symbol-name))
-         (first *rules*))
+         *default-rule*)
         ((and package-name symbol-name)
          (let* ((package (find-package package-name))
                 (symbol (and package (find-symbol symbol-name package))))

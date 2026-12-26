@@ -702,29 +702,28 @@ test reads them here and writes none as a literal."
         (named-keys (set-difference expected live :test #'equal) leaves)
         (named-keys (set-difference live expected :test #'equal) leaves))))
 
-(defparameter *spawn-rules* '(share-h)
-  "The rule order the chrome sessions supply as *RULES* while they spawn: the
-four windows arrive in one share-h container, so each is tiled and reports its
-size before the test installs the tree it means to read. Supplied, not read:
-a new window joins the first of *RULES*, and the shipped order is config
-(STD-001).")
+(defparameter *spawn-rule* 'share-h
+  "The default rule the chrome sessions supply while they spawn: the four windows
+arrive in one share-h container, so each is tiled and reports its size before the
+test installs the tree it means to read. Supplied, not read: the shipped default
+is config (STD-001).")
 
-(defmacro with-spawn-rules (&body body)
-  "Run BODY with *RULES* supplied by *SPAWN-RULES* for the window spawn: every
-chrome test that spawns without installing a tree first takes its spawn shape
-from here, not from the shipped order (STD-001)."
-  `(with-saved-values (orrery.wm:*rules*)
-     (setf orrery.wm:*rules* *spawn-rules*)
+(defmacro with-spawn-rule (&body body)
+  "Run BODY with *DEFAULT-RULE* supplied by *SPAWN-RULE* for the window spawn:
+every chrome test that spawns without installing a tree first takes its spawn
+shape from here, not from the shipped default (STD-001)."
+  `(with-saved-values (orrery.wm:*default-rule*)
+     (setf orrery.wm:*default-rule* *spawn-rule*)
      ,@body))
 
 (defun call-with-chrome-session (function)
   "Call FUNCTION with LEAVES, the alist naming the windows a to d, in a fresh
-session under the test's style and *SPAWN-RULES*, with the observers installed
+session under the test's style and *SPAWN-RULE*, with the observers installed
 (sizes, releases, and the requests of every interface the WM thread could send
 between an emit's requests, so \"straight after\" means what it says), once
 the four windows have their planned sizes and the tree is a tabbed container
 holding b and a nested container of c and d, beside a, with b focused."
-  (with-spawn-rules
+  (with-spawn-rule
     (with-session (nil (chrome-test-style))
       (with-observer
         (with-release-observer
@@ -1293,7 +1292,7 @@ container's active window and its folded count, a render-finish closes the
 render its commit is in, an unbound left press inside the box reaches the WM,
 river names the strip's surface, and the frame the press produces focuses the
 container's window with the container open, every bar of it fully painted."
-  (with-spawn-rules
+  (with-spawn-rule
     (with-session (display (chrome-test-style))
       (with-all-requests-observed
         (with-observer
@@ -1347,7 +1346,7 @@ container's window with the container open, every bar of it fully painted."
   "A shared tab bar on a real connection: an unbound left press on the tab of a
 covered window reaches the WM with the press's own position, focuses that window
 and not a neighbour's, and shows it (CHR-036, IMP-067)."
-  (with-spawn-rules
+  (with-spawn-rule
     (with-session (display (chrome-test-style))
       (with-observer
         (spawn-windows 3)
@@ -1374,7 +1373,7 @@ and not a neighbour's, and shows it (CHR-036, IMP-067)."
 (test a-press-on-a-minimised-windows-bar-brings-it-back
   "River hides a window that is minimised, its client alive, and delivers a press on its
 bar, after which the window is shown again, open and in focus."
-  (with-spawn-rules
+  (with-spawn-rule
     (with-session (display (chrome-test-style))
       (with-all-requests-observed
         (with-observer

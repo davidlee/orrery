@@ -19,8 +19,25 @@ accordion, and so on.
 
 Super+w cycles the selection's container through `orrery:*rules*`, and
 Super+Shift+w does the same for the root. `*rules*` is an ordinary list:
-reorder it, drop what you don't use, add your own. Its first entry is the rule
-a new context starts with. `run-h` isn't in it by default.
+reorder it, drop what you don't use, add your own. It says only what the two
+keys step through. `run-h` isn't in it by default.
+
+A new context starts with `orrery:*default-rule*`, `master-stack` unless you set
+another, whether or not `*rules*` lists it; the order of `*rules*` doesn't
+choose it:
+
+```lisp
+(setf orrery:*default-rule* 'orrery:run-h)
+```
+
+A change affects only the contexts made after it. orrery makes its first context,
+and the pinned one, before it loads your init file, so a default set there reaches
+the contexts that follow, not those two. Set their rule with one of the ways below.
+
+A container restored after a [restart](session.md#what-survives-a-restart) whose
+saved rule no longer exists takes the default rule too. Below a context's root,
+floating containers included, a root-only default isn't allowed, so such a
+container takes the share along its axis instead: `share-h` for `run-h`.
 
 To set a rule directly:
 

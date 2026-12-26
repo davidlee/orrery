@@ -406,7 +406,7 @@ mailbox and gate locks."))
    ;; the cell: one tree, its floating list, its latest plan and its camera
    #:cell #:presented-cell #:showing-cell #:focusable-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
    #:edited-tree
-   #:store-edited-trees #:*rules*
+   #:store-edited-trees #:*rules* #:*default-rule*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
    #:showing-embed #:holding-cell #:cell-holding-tree #:edit-holding-tree #:fellow-windows
@@ -796,7 +796,7 @@ mailbox and gate locks."))
    #:clamp-transfer #:trade-weight
    ;; the cell
    #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
-   #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown* #:*linger-margin*
+   #:*default-rule* #:*new-window-policy* #:*scroll-threshold* #:*scroll-cooldown* #:*linger-margin*
    #:*idle-timeout*
    #:*double-click-interval*
    ;; tree edits, for EDIT-TREE at the REPL
@@ -854,6 +854,10 @@ a tree, and tree-clear-param removes a stored param, so that the style or the
 default applies again. A step handler that reorders its container's children
 answers (:replace CHILDREN), or (:replace CHILDREN KEY VALUE ...) to store
 params as well; anything but pairs after CHILDREN is an error.
+
+A new context's root takes *default-rule*, and *rules* is only what cycle-rule
+steps through. A container restored after its rule has gone takes the default
+too; below a root, a root-only default gives way to the share along its axis.
 
 Pick up code changes by reloading orrery, never a protocol system: reloading
 the protocol would regenerate bindings the running WM holds proxies for.

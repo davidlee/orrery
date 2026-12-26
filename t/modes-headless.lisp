@@ -397,8 +397,8 @@ history are as before, and text goes to the window that had the focus."
   "Super+Alt+Left, onto a minimised window's bar and then released, leaves that
 window restored and holding the keyboard: river delivers the release and the
 focus. The row waits for the focus event, not for a time."
-  (with-saved-values (*rules*)
-    (setf *rules* '(share-h))
+  (with-saved-values (*default-rule*)
+    (setf *default-rule* 'share-h)
     (with-test-switcher (:root (test-keymap "Super+Alt+Left" 'reach-left)
                          :reach *test-reach-keymap*)
       (with-session (display (chrome-test-style))
