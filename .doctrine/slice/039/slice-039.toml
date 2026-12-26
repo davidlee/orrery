@@ -16,35 +16,83 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/wm/cell.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/restore.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "docs/layout.md"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "docs/architecture.md"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = ".doctrine/spec/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/rule-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/lists.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/rule.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/builtin-rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/animation.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/resize.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
