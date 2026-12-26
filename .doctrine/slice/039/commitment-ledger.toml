@@ -1,0 +1,878 @@
+schema = "commitment-ledger/1"
+
+# PHASE-05/EX-2 meets no row: it is POL-001 and the integration gate, not a
+# commitment of the design.
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "a05a5fdf6ee7"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "66a7c0a6cc68"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "2561c80858b1"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "49a2436ba4a1"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "adc0a9c8b007"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "da666479d5a1"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+A value stored on a container still wins over a default. As shipped, every
+layout is what it is today.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-8"]
+how = "Stored entry first in the composition; no expected layout changes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "Four words" }
+quote = '''
+The **params in effect** are the three laid over each other: stored entry,
+  then style-derived, then defaults. The first that has the key wins, and a
+  stored nil counts as having it.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "params-in-effect composes the three in that order."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "How a param reaches its reader" }
+quote = '''
+One function composes. The evaluator, which has the style, passes it in; the
+direction, resize and motion code has no style and reads no style-derived param,
+so it asks for the rest through `rule-params`. A rule function itself is handed
+its params and never consults the table, as REQ-034 requires. Nothing leads from
+the composed params back to the stored entry: a writer names one change, and
+that alone is stored'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "params-in-effect composes; writers name one change."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-1", heading = "Decided by the drafter" }
+quote = '''
+A changed default does not make a plan stale'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "No plan field or currency test is added; the composition reads the table at each evaluation."
+verdict = "proportionate"
+note = "Nothing to build: the phase adds no slot to the plan."
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-2", heading = "The table" }
+quote = '''
+(defvar *rule-defaults*
+  '((master-stack :ratio 1/2 :left-max 0)
+    (run-h :width 1/2 :margin 32 :duration 180 :easing :cubic-out
+           :column-rule share-v)
+    (accordion :duration 220 :easing :expo-in-out))
+  "What each rule's params are where its container stores none: an alist of rule
+symbol to params plist.")'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-3"]
+how = "Shipped values; :column-rule joins with the removal of *column-rule*."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-2", heading = "The table" }
+quote = '''
+**One home (DEC-502).** It is a variable, so a test rebinds it with `let`, and
+  a `defvar`, so reloading orrery keeps what config set.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "A defvar."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-2", heading = "The table" }
+quote = '''
+**Never modified in place.** Each setter builds a new list and stores it whole.
+  The shipped literal is safe, a `let` binding does not leak, and a reader on
+  another thread sees the old table or the new one, never a part.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "Setters build a new list and store it whole."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-2", heading = "The table" }
+quote = '''
+**Read-only to its readers.** `rule-defaults` answers the table's own list, as
+  `container-params` does the tree's. The setters are the only way to change it:
+  a `(setf (getf ...))` on what it answers would modify the shipped literal.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-7"]
+how = "The docstring and the facade documentation say so; only the setters write."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-2", heading = "The table" }
+quote = '''
+**Exact numbers, and a copy.** `exact-params` answers a fresh list with each
+  float made a rational, as `tree-set-param` does for a stored value, since
+  layout is exact. Two rules therefore never share a list, even when one was
+  given the other's defaults.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "exact-params copies and makes floats rational."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-2", heading = "The table" }
+quote = '''
+`rule-defaults`, its setter and `(setf rule-default)` are exported through
+`orrery`. The variable is exported from the model only, for tests and the
+perturbation script.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "Exports as named."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-2", heading = "Composing the params" }
+quote = '''
+`params-over` moves from `plan.lisp` to `lists.lisp`, beside `params-with`,
+since `tree.lisp` compiles earlier. `stored-rule-params` is today's `rule-params`
+under a name that says what it leaves out. It is exported from the model, for
+the `tree` query and the tests' tree printer, and not from `orrery`: config that
+wants every stored entry has `container-params`.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-6", "PHASE-01/EX-7"]
+how = "Moved, renamed and exported as stated."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-2", heading = "Composing the params" }
+quote = '''
+In `plan.lisp`, `rule-call-params` becomes `params-in-effect` with what the
+rule's `:style-params` trait answers, and the bars put on a rule without
+`:collapses` use `params-in-effect` with `bar-params`.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "Both compose by params-in-effect."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-2", heading = "Composing the params" }
+quote = '''
+So `container-reserve` passes `rule-call-params`, `tabbed`
+declares `:style-params 'bar-params`, and `tab-reserve` reads its height from the
+params alone. A test that calls `tab-reserve` directly passes it a height; that
+the style wins over a default is tested where the params are composed.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "Reserve handed rule-call-params; direct tests pass a height."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-2", heading = "The fallbacks go" }
+quote = '''
+Every literal fallback for a key in the table is removed: in `master-ratio`,
+`run-width`, `run-margin`, `run-duration`, `run-easing`, the four reads of
+`:left-max`, and `fold-after`, whose accordion defaults were passed to the
+strip's readers as an optional argument (DEC-506). That argument goes. Fallbacks
+for style-derived keys, such as `:open-min`, stay.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "All named readers; style-derived fallbacks stay."
+needs = ["C-03"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-2", heading = "The fallbacks go" }
+quote = '''
+`invalid-motion-params` then checks an accordion against its own defaults, not
+the strip's, because it is given params that already hold them.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "Given params in effect."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-2", heading = "The fallbacks go" }
+quote = '''
+`run-column-rule` reads `:column-rule` and answers `share-v` for nil and for a
+root-only rule. `*column-rule*` is removed (DEC-503).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "nil and root-only answer share-v; the variable goes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-2", heading = "Rules derived from a built-in" }
+quote = '''
+It takes
+them as it takes the traits:
+
+```lisp
+(setf (rule-traits 'thirds) (rule-traits 'run-h)
+      (rule-defaults 'thirds) (rule-defaults 'run-h)
+      (rule-default 'thirds :width) 1/3)'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "The derived-rule test uses this form."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-2", heading = "Rules derived from a built-in" }
+quote = '''
+Without the second line such a rule
+fails when it, or the camera, does arithmetic on a missing param; the failure is
+contained to its cell and reported.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "VT-6 covers the contained failure."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-2", heading = "Rules derived from a built-in" }
+quote = '''
+A rule that is called directly, as a test may, must likewise be given all its
+params.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "Direct tests pass every param read."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-3", heading = "Writing and clearing a param" }
+quote = '''
+So no writer handles an
+entry any more (DEC-504).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "Every writer names its key."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-3", heading = "The two writers" }
+quote = '''
+Both change `stored-rule-params` and store the result through one internal
+function, today's `container-with-rule-params` renamed `container-with-entry`.
+`container-with-param` replaces the old name in the model's exports and in
+`orrery`'s. It makes a float a rational, so that every writer does.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-7"]
+how = "container-with-entry is internal; the exports change with it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-3", heading = "The two writers" }
+quote = '''
+A value equal to the default is still stored: it says that this container stays
+as it is when the default changes.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "Stated in the criterion; VT-8 shows it survive."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-3", heading = "The tree edits" }
+quote = '''
+| `tree-set-param tree target key value` | as today, now by `container-with-param` |
+| `tree-clear-param tree target key` | new: by `container-without-param`; answers the same tree when nothing was stored |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "Both edits on the two writers."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-3", heading = "The tree edits" }
+quote = '''
+a stored nil is a value like any other. For `:widths`
+and `:centre-fitting` it means off, and for `:column-rule` it now means
+`share-v` (DEC-503).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-3"]
+how = "Nil wins in the composition; run-column-rule turns nil into share-v."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-3", heading = "The writers in the rules" }
+quote = '''
+| `with-left-count` | `builtin-rules.lisp` | `:left-max` |
+| `master-stack-mirror` | `direction.lisp` | `:left-max` |
+| `move-divider` | `resize.lisp` | `:ratio` |
+| `hop-answer`, `bar-pass-answer` | `direction.lisp` | `:left-max`, through a step answer |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "Each writer stores its one key."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-3", heading = "The writers in the rules" }
+quote = '''
+`with-left-count` and `move-divider` compare against the params in effect and
+store nothing when the container already shows the count or the ratio asked for.
+A container that never needed an override therefore keeps following the default.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "Compare in effect; store nothing when already so."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-3", heading = "The step answer" }
+quote = '''
+(:replace CHILDREN)                      ; reordered, params untouched
+(:replace CHILDREN :left-max 2)          ; reordered, one param stored'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "The two forms."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-3", heading = "The step answer" }
+quote = '''
+So
+`replaced-parent` signals an error unless the changes come in pairs, as it does
+when a handler loses or duplicates a child.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "The pairs check."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-3", heading = "The step answer" }
+quote = '''
+SPEC-002 and the facade's documentation state the new form for any
+other.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-05/EX-4"]
+how = "Facade documentation in PHASE-01; SPEC-002 is a listed delta."
+verdict = "deferred"
+note = "SPEC-002 itself is written at reconcile."
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-3", heading = "The `tree` query" }
+quote = '''
+`tree-items` in `queries.lisp` reads `stored-rule-params`, so the query's
+`params` field and its printed line stay as they are (DEC-505). They show what a
+container overrides, which is what `tree-clear-param` can clear.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "Reads the stored entry."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-3", heading = "Saved state" }
+quote = '''
+The restart file holds stored entries, read from the tree, so no default is
+saved and the format does not change. An override equal to the default is saved
+as any other.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-04/EX-3"]
+how = "No default is ever stored, so none is saved; the format is unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-4", heading = "New contexts" }
+quote = '''
+`make-cell` reads it in place of `(first *rules*)`, which covers the first
+context, every later one, the pinned context and the pads, as today. `*rules*`
+is then the cycle and nothing else, and `*default-rule*` need not be in it.
+There is no fallback from one to the other: a config that reordered `*rules*` to
+choose the first rule must set `*default-rule*`. The user's does not reorder it.
+
+Like `*rules*`, the variable is trusted config and is not checked.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "Two readers and no fallback."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-4", heading = "A saved rule that no longer exists" }
+quote = '''
+`resolve-rule` with no names answers `*default-rule*`.
+With `run-h` as the default, that would put a strip inside another layout, which
+every command refuses.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "resolve-rule answers the default; the nested case is guarded."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-4", heading = "A saved rule that no longer exists" }
+quote = '''
+A floating container counts as below the root: no float may have a root-only
+rule either.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "Floating entries are nested."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-4", heading = "A saved rule that no longer exists" }
+quote = '''
+It becomes a function both call:
+
+```lisp
+;; rule.lisp
+(defun nestable-rule (rule)
+  "RULE, or, when it is root-only, the share along its axis: what a container
+below a root may have in its place.")'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "nestable-rule, called by both."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-4", heading = "A saved rule that no longer exists" }
+quote = '''
+The latter says so with a keyword,
+`:nested-p t`, which `rule-from-saved` uses to choose the rule **before** it
+writes the note, so that the note names the rule the container really has. The
+container's params are kept, one entry per rule as saved.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "The keyword, the order of note and choice, the params kept."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-4", heading = "A saved rule that no longer exists" }
+quote = '''
+`run-column-rule` keeps its own answer, `share-v`: a column's children stand one
+above the other, across the strip's axis and not along it.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "share-v, not nestable-rule."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-4", heading = "When a change shows" }
+quote = '''
+A changed default, like a changed `*style*`, takes effect at the next manage
+sequence, one pass of the window manager's thread over its state, because
+`arrange` plans every shown cell again in each one. At the REPL, `(refresh)`
+asks for one. A hidden context is planned when it is next shown. A new
+`*default-rule*` affects only contexts made after it, and a new `:column-rule`
+only columns made after it.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-04/EX-5"]
+how = "Evaluation reads the table each time; the documentation says when it shows."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "implicit"
+source = { section = "sec-4", heading = "When a change shows" }
+quote = '''
+so the
+plan carries nothing more.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "No plan slot is added."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-5", heading = "Tests and the perturbation run" }
+quote = '''
+Tests set what they read (STD-001): a test that needs a default binds
+`*rule-defaults*` to a table of its own, and one that makes a context binds
+`*default-rule*`. The shared bindings live in `t/fixtures/` (STD-003):
+`with-manage-rules` binds `*default-rule*` too, and a new `with-rule-defaults`
+binds the table. All of it is pure except where the table below says otherwise.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-3", "PHASE-04/EX-4"]
+how = "Shared bindings in t/fixtures/."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-5", heading = "A default acts as the same value stored" }
+quote = '''
+For
+each decision below, under a table of unusual values:
+
+- the tree **without** the param, and the same tree with the table's value
+  **stored**, give the same outcome: the same placements for a rule or camera,
+  the same children, columns and effective params for an edit;
+- after an edit, the first tree stores the key the edit changes and no other;
+- an edit that changes no param stores nothing: a window that passes a bar while
+  the columns stay as they are, and a left count or a ratio that is already the
+  one asked for. A default changed afterwards is then followed.
+
+| param | decisions |
+|---|---|
+| `:left-max` | the rule; a move to a column's top or bottom, past a bar, and into the other column; a join beside the master; the mirror; the refit when items enter, leave, are grouped or spread; `left-max-adjusted`; the vertical edge move; `weight-sharers` |
+| `:ratio` | the rule; the divider's move |
+| `:width` | the rule; the camera's extent; an edge move; `tree-cycle-column-width` |
+| `:margin` | the camera |
+| `:column-rule` | a window put above or below a column; a join in a strip |
+| `:duration`, `:easing` | the slide of a strip; the fold of an accordion |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-03/EX-3"]
+how = "VT-2 and VT-3 of PHASE-01, completed by PHASE-03/VT-1; the table is checked against the code at PHASE-05/VA-1."
+verdict = "proportionate"
+note = "Every row but :column-rule in PHASE-01."
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-5", heading = "The other behaviours" }
+quote = '''
+| order of the three sources | stored over style over default, with each absent in turn; a stored nil wins; the same order for the rule, for bars on a rule without `:collapses`, and for a tab bar's reserve |
+| changing a default | the next plan follows it; a container that stores the param does not move; a rule's other defaults are kept; an earlier value of the table, and a list handed to a setter, are unchanged; a float becomes a rational |
+| overrides | a stored value equal to the default survives a changed default, and a save and restore; once cleared, the container follows the new default |
+| clearing | only the key named goes; the other params and other rules' entries stay; the same tree when nothing was stored |
+| step answers | reordered with no change keeps the params; with a change stores it and keeps the rest; a lost or repeated child is an error, and so is an answer in the old form, with a nil or a plist in one piece |
+| the column rule, with `tabbed` as the default | an absent `:column-rule` gives `tabbed`; a stored nil gives `share-v`; a stored rule that no longer exists at a restart is dropped, so the strip then gives `tabbed` |
+| derived rule | with the built-in's traits and defaults copied it lays out as the built-in; a later change to the built-in's default does not reach it |
+| the `tree` query | reports stored params only |
+| default rule | the first context and a new one take it, `run-h` included, whatever `*rules*` holds |
+| restore, with `run-h` as the default | an unresolved root takes `run-h`; a nested one and a floating one take `share-h`; each note names the rule taken; with `tabbed` as the default all take `tabbed` |
+| bad motion defaults | no motion and one warning, for a strip and for an accordion, each judged by its own defaults |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "One VT per row of the table."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-5", heading = "Tests that change" }
+quote = '''
+Tests that only pin a shipped default go, such as `run-width` or `run-easing`
+  of an empty plist (STD-002).
+- Tests that call a rule function or a reader directly pass all the params it
+  reads.
+- Tests that bind `*rules*` to choose a root's rule bind `*default-rule*`. Those
+  that bind it for the cycle stay.
+- Tests that bind `*column-rule*` bind the table.
+- The tree printer in `t/tree-literal.lisp` prints `stored-rule-params`, so tree
+  literals keep showing what is stored.
+- The step-answer tests and the hop's property test follow the new answer.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-8", "PHASE-02/EX-3", "PHASE-03/EX-6", "PHASE-04/EX-4"]
+how = "Each bullet lands with the change that needs it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-5", heading = "Tests that change" }
+quote = '''
+River tests change only in what they bind; none is added.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-4"]
+how = "No criterion adds a river test."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-5", heading = "The perturbation run" }
+quote = '''
+| `rule-defaults-master-stack` | `:ratio` 3/7, `:left-max` 1 |
+| `rule-defaults-run-h` | `:width` 2/7, `:margin` 17, `:duration` 70, `:easing` `:linear`, `:column-rule` `tabbed` |
+| `rule-defaults-accordion` | `:duration` 130, `:easing` `:cubic-in-out` |
+| `default-rule` | `share-v` |
+| `rules` (kept) | the list reversed; now the cycle only |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-7", "PHASE-04/EX-5"]
+how = "Rows arrive with what they perturb."
+needs = ["C-05"]
+gated_by = ["PHASE-02/EN-1", "PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-5", heading = "The perturbation run" }
+quote = '''
+The `column-rule` row goes. The three rows set the same variable, one after the
+other. Each builds a new table from the one before it, so each also works alone,
+as `just perturb NAME`.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-7"]
+how = "Rows build on OLD; the old row goes with its variable."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-5", heading = "The perturbation run" }
+quote = '''
+A row's form therefore compares its plist with the shipped entry, and
+stops the run when a shipped key is missing from the row or keeps its value. A
+default added later without a perturbation fails there.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "The key check, shown to stop the run."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-5", heading = "The perturbation run" }
+quote = '''
+`scripts/perturb-defaults.lisp` changes every shipped default and runs both
+suites (POL-002).'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1"]
+how = "Each row alone as it arrives; the whole run at the end of the slice."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-6", heading = "What config sees" }
+quote = '''
+| `rule-defaults` (readable and settable) | `*column-rule*` |
+| `rule-default` (settable only) | `container-with-rule-params` |
+| `*default-rule*` | |
+| `tree-clear-param` | |
+| `container-with-param` | |'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-3", "PHASE-04/EX-1"]
+how = "Exports added and removed with their phase."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-6", heading = "What config sees" }
+quote = '''
+Setting a default there
+waits until the build that has it is promoted.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "No config edit in the slice."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-6", heading = "Documents" }
+quote = '''
+`docs/layout.md`: how to set a rule's default and the default rule; the "when
+  unset" wording; the column rule, without the variable and without `nil` as a
+  way back; clearing a param; defaults for a derived rule.
+- `docs/architecture.md`: the new file, and `*default-rule*` in `cell.lisp`'s
+  row.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-05/EX-3"]
+how = "Each phase its own part; PHASE-05 reads the whole."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-6", heading = "Specs and decisions, at reconcile" }
+quote = '''
+| SPEC-002 (arrangement engine) | the params model and its three sources; the `:replace` answer; reserves handed the params in effect; `cross-rule`; `tree-clear-param`; the defaults of `accordion` and `run-h` come from the table |
+| SPEC-004 (restart state) | the default rule is `*default-rule*`; the substitution below the root; an unresolved `:column-rule` then follows the default |
+| SPEC-005 (extension API) | the facade table; `*rules*` as cycle only, in its prose and in REQ-062; the column rule's home |
+| DEC-194 | the fallback at restore is `*default-rule*`, and below a root never a root-only rule; the note names the rule taken |
+| DEC-205 | the answer carries changes, not an entry |
+| DEC-206 | `rule-params` includes the defaults; `stored-rule-params` is the entry |
+| DEC-221, DEC-330 | the settings stay params of the root; their defaults are now config's to change, with a perturbation row |
+| DEC-294 | a new root's rule comes from `*default-rule*` |
+| DEC-410 | the table holds the column rule's default |
+
+Decisions are amended by a dated note in their body.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "Listed as deltas."
+verdict = "deferred"
+note = "Written at reconcile."
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { review = "RV-313", finding = "F-1" }
+quote = '''
+Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "The pairs check, probed by PHASE-01/VT-4 in both old forms through edit-tree."
+verdict = "proportionate"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-6"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-7"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-8"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-6"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-6", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
