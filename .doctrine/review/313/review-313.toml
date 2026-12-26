@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All six sections of SL-039's design, reviewed read-only by orrery.113 over postal in two messages, 2026-12-26; both reported no blocker. Entered by the designer: the reviewer has not verified the repairs."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-039"
@@ -21,7 +27,8 @@ severity = "major"
 title = "An old-form step answer stores a junk param silently"
 detail = "Section 3, src/model/direction.lisp:354. (:replace children nil) or (:replace children (:left-max 2)) leaves an odd number of changes; a loop over pairs stores a param named nil, or named by a list. Raised as medium."
 disposition = "fix-now"
-response = "Accepted. replaced-parent signals an error unless the changes come in pairs; both old forms are tested; the new form is documented."
+response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was."
+route = "probe"
 
 [[finding.turn]]
 act = "raise"
@@ -32,6 +39,14 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. replaced-parent signals an error unless the changes come in pairs; both old forms are tested; the new form is documented."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The lock needs a route; the finding doubts whether the mechanism withstands a wrong answer."
+disposition = "fix-now"
+route = "probe"
+response = "Accepted. replaced-parent signals an error unless the changes come in pairs. Must hold against a step handler written for the old answer: a nil entry, or its plist in one piece, after CHILDREN. Need not hold against a handler that names a param its rule does not know; checking names is IMP-055. The plan carries the probe as a test: both old forms, given by a handler in a real move, signal and leave the tree as it was."
 
 [[finding]]
 id = "F-2"

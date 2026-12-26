@@ -67,12 +67,33 @@ Received over postal; each was weighed against the code as read, none is a rulin
 - DEC-507: choose the fallback a container really gets before the restore note is
   written, since the note names it (`rule-from-saved` formats the default today).
 
+## A further review pass (written after RV-313, 2026-12-26)
+
+None is needed before the lock: the one pass covered all six sections, found no
+blocker, and its repairs are small. They were not verified by the reviewer. What
+a later look should probe, at the plan or in the audit: that the pairs check in
+`replaced-parent` rejects both old answer forms, and that section 5's table of
+decisions is still complete against the code as built.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-26 · design locked, ready for /plan · on main
 
 ### Produced
 
+- Design, locked at run revision 48: `design.md`
+- DEC-501 to DEC-507
+- RV-313, the review pass
+
 ### Learned
 
+- The design supersedes the triage notes and `research/research.md` above where
+  they differ.
+
 ### Open
+
+- RV-313 F-1 is routed `probe`: a phase criterion must carry it, in the phase
+  that changes the step answer. The raiser verifies the transcription after
+  `slice phases`.
+- RV-313 F-2 to F-5 are answered; the reviewer has not verified the repairs.
+- At reconcile: the specs and decisions listed in the design's last section.
