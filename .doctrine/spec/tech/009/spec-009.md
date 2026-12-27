@@ -221,7 +221,12 @@ stateDiagram-v2
     finished --> closed
 ```
 
-Close leads to `closed` from every state.
+Close leads to `closed` from every state. From any but `finished`, nothing was
+picked, and the request's `cancel` runs as it stands (IMP-254). A second request
+that takes the open panel closes the first one's flow, since noctalia then calls
+`onOpen` with no `onClose`. A script that waits on `action` or `cancel` still needs
+a time limit: neither runs when the request is refused, noctalia stops, or the
+plugin reloads.
 
 - **Tickets.** Each fetch takes a ticket in its slot (rows, actions, default
   action, delete). A reply counts only while its slot still awaits that ticket. A
