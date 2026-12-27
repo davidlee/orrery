@@ -408,6 +408,10 @@ to c."
                    '(master-stack $ m a b)
                    :edit (lambda (tree) (left-max-adjusted tree 1)))
          1)
+   (list (decision "a mirror with as many windows a side" 'master-stack :left-max 1
+                   '(master-stack $ m a b)
+                   :edit #'master-stack-mirror)
+         :all)
    (list (decision "a ratio already as asked" 'master-stack :ratio 9/10
                    '(master-stack $ m a)
                    :edit (lambda (tree) (tree-move-edge tree 'm :right 1/20)))

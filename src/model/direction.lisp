@@ -223,20 +223,18 @@ is the master."
   "CONTAINER, a master-stack, mirrored: the master stays the master, the whole
 left column and the whole right one, as dealt, exchange places, and everywhere
 each column keeps its order and every child its weight and width. Bars that stood
-before the master can end up after it. :left-max becomes the old right count,
-:all when only the right column held children and 0 when only the left.
-CONTAINER itself for a lone master, with no child open, and for no children."
-  (let ((params (rule-params container))
-        (children (container-children container)))
-    (multiple-value-bind (left master right) (master-columns children params)
+before the master can end up after it. The old right count is shown on the left
+\(WITH-LEFT-COUNT). CONTAINER itself for a lone master, with no child open, and for
+no children."
+  (let ((children (container-children container)))
+    (multiple-value-bind (left master right)
+        (master-columns children (rule-params container))
       (if (and master (or left right))
-          (container-with-param
+          (with-left-count
            (replace-children container
                              (with-master master (append right left)
                                           (position master children)))
-           :left-max (cond ((null left) :all)
-                           ((null right) 0)
-                           (t (length right))))
+           (length right))
           container))))
 
 ;;; overlay
