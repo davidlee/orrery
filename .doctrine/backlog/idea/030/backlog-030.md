@@ -31,6 +31,93 @@ First test what works today, then decide how much to build.
   disabled by `hide` (CHR-035). So sharing a window is possible at the
   protocol level, even while orrery hides it.
 
+## Findings (2026-12-27)
+
+Found while fixing Flameshot ("Unable to capture screen") under orrery on
+Sleipnir. These update the 2026-12-13 observations above. No screen share was
+tested end to end.
+
+**Portal routing (observed).**
+
+- `XDG_CURRENT_DESKTOP=river` in an orrery session.
+- There is no river-specific portal config, so the general
+  `/etc/xdg/xdg-desktop-portal/portals.conf` applies. It sends ScreenCast and
+  Screenshot to `wlr`. Source: `~/flakes/features/desktop/core/xdg.nix`.
+- The backend is xdg-desktop-portal-wlr (xdpw) 0.9.0, run from its libexec
+  directory as the user service `xdg-desktop-portal-wlr.service`.
+
+**Question 1, baseline (partly answered).** The portal reports
+`AvailableSourceTypes` = 3, which is monitor + window. The configured chooser
+is `fuzzel --dmenu`, with `max_fps = 20` as a workaround for Zoom. Still to
+test: a browser and OBS.
+
+**Question 2, chooser hook (answered from the 0.9.0 source and man page).**
+Yes, `chooser_cmd` can be any program, so an orrery picker fits. Two modes:
+
+| `chooser_type` | stdin | valid stdout |
+|---|---|---|
+| `simple` | nothing | `Monitor: <output name>` or `Window: <identifier>` |
+| `dmenu` | one source per line | one of those lines, unchanged |
+
+- The window identifier is the `ext-foreign-toplevel-list-v1` one.
+- `dmenu` suits orrery best (corrected the same day; `simple` was the first
+  answer). Only its stdin says which source types the app asked for, and it
+  names the monitors, which no orrery query was found to do. The identifier in
+  each window line joins it to `orrery --json windows`.
+- xdpw waits for the chooser with a blocking `waitpid`
+  (`src/screencast/chooser.c`), so a chooser that hangs stalls xdpw.
+- In `dmenu` mode a window line is `Window: <title> (<identifier>)`.
+- Empty stdout means the user declined. Exit code 127 is reserved for
+  "command not found".
+- The service's `PATH` lacks `/run/current-system/sw/bin`. Use absolute paths
+  in `chooser_cmd` and in any script it runs.
+
+**Question 3, window sharing (answered from source).** xdpw 0.9.0 offers
+windows as well as outputs. It accepts no region, context or subtree, so
+question 4 is still open.
+
+**Failure modes to rule out before blaming orrery or the chooser.**
+
+1. *Saved denial.* The portal's permission store held `screenshot: "" = no`.
+   The empty app ID covers every app the portal cannot identify, and requests
+   were refused without a prompt and without reaching xdpw. Removing the entry
+   brought the prompt back. This concerns Screenshot, not ScreenCast. Check:
+   `gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.Lookup screenshot screenshot`
+2. *Stale unit override.* A debug drop-in in
+   `~/.config/systemd/user/xdg-desktop-portal-wlr.service.d/` pointed at a
+   store path that no longer existed, so xdpw could not start. Check with
+   `systemctl --user status xdg-desktop-portal-wlr`. When testing a
+   `chooser_cmd` this way, remove the drop-in afterwards.
+
+`grim` captures without the portal. If it works and a portal app does not, the
+fault is in the portal layer, not in river.
+
+## Prototype: `share-chooser` (2026-12-27)
+
+`~/.config/orrery/bin/share-chooser` is a `chooser_cmd` for `dmenu` mode, agreed
+with the user as a config prototype. It opens `orrery/picker:pick-preview` on
+xdpw's lines (monitors first, then windows, latest used context first), each
+window with its app id, contexts and a live capture. It prints the chosen line
+unchanged, or nothing on a cancel. If the panel can't open, `fuzzel` asks.
+
+**Verified by hand**, with made-up stdin over the real windows and the real
+panel: Enter on a window and on a monitor, Escape, a close over IPC, a panel left
+open for 9 s, a list with monitors only, a window orrery doesn't know, a
+bare `PATH`, and the preview of a window in another context. The two fallbacks
+were tried with the panel and fuzzel stubbed.
+
+**Not tried:** xdpw running it, and a share from a browser or OBS. xdpw still
+runs `fuzzel`. Next: point `chooser_cmd` at the script, first with a temporary
+unit override, then in `~/flakes/features/desktop/core/xdg.nix`.
+
+**Gaps it marks.**
+
+- The picker doesn't report a cancel: IMP-254. The workaround ends the script
+  about 4 s after Escape.
+- Monitor rows have no preview.
+- Context and subtree sharing (question 4), feedback (question 5) and keeping
+  windows out of shares are untouched.
+
 ## Questions
 
 1. **Baseline.** What does sharing do today under orrery: which portal
@@ -104,4 +191,5 @@ real answer.
 - IDE-029: noctalia plugin panel, a richer chooser surface.
 - IDE-001: WM-drawn chrome, a "being shared" mark.
 - IMP-073: window geometry in the windows listing, needed for region sharing.
+- IMP-254: a cancel command for the picker.
 - IMP-033: window rules; `block_capture` would be a rule property.
