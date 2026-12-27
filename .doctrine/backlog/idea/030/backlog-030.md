@@ -106,9 +106,16 @@ open for 9 s, a list with monitors only, a window orrery doesn't know, a
 bare `PATH`, and the preview of a window in another context. The two fallbacks
 were tried with the panel and fuzzel stubbed.
 
-**Not tried:** xdpw running it, and a share from a browser or OBS. xdpw still
-runs `fuzzel`. Next: point `chooser_cmd` at the script, first with a temporary
-unit override, then in `~/flakes/features/desktop/core/xdg.nix`.
+**Real share (2026-12-27).** With a temporary unit override pointing xdpw at the
+script, a share from Firefox (Google Meet) worked: the user confirmed it, and
+xdpw's log shows the chooser called with option types 3 (monitor + window) and
+the stream reaching "streaming" 4 s later. The log doesn't say which source was
+picked. No use from OBS or cancel through xdpw appears in that log, and whether
+a shared window keeps updating while hidden is not known.
+
+**Made permanent** in `~/flakes/features/desktop/core/xdg.nix`: `chooser_cmd` is a
+wrapper that runs the script, or `fuzzel` on a host without it. Linted and
+evaluated; it takes effect at the user's next system switch.
 
 **Gaps it marks.**
 
