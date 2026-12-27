@@ -140,6 +140,7 @@ is an array of strings.
 | `action` | run with the row's id appended, and the action's id after it when `actions` is set |
 | `actions` | optional. Run with the row's id appended; prints rows, one per action (`id` the action's id, `title` its label) |
 | `delete` | optional. Run with the row's id on Delete; the panel stays open and lists again |
+| `cancel` | optional. Run as it stands when the panel closes with nothing picked (Escape, a click outside, or another request taking the panel), so a script can wait for the answer |
 | `flags` | optional. `{"key", "arg", "label", "on"?}`: the chord (`ctrl+h` or `ctrl+o`) toggles `arg`, which is added to `source`. On when `on` is true, else off at each open; the hint line marks those on |
 | `refresh` | optional. A whole number of seconds, 1 or more: reruns the source and refreshes any selected-row preview that often while the list shows |
 | `preview` | optional argv. Open `pick-preview`; the command receives the selected row's id and prints a preview object |
@@ -150,6 +151,9 @@ array of strings whose first element is non-empty and which holds no NUL byte;
 when a flag lacks a part, repeats a key or names a key other than the two
 chords; when `paged` is not a boolean; or when `refresh` is not a whole number of 1 or more. The same checks
 apply to the other kinds' argvs.
+
+A script that waits on `action` and `cancel` needs a time limit too: neither runs
+when the request is refused, noctalia stops, or the plugin reloads.
 
 ### A row preview
 

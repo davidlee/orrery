@@ -301,4 +301,12 @@ check.test("query rows pass the alternate command through only on compatible req
   check.eq(request.merge(spec, defaults, FLAG_CHORDS), nil, "argv required")
 end)
 
+check.test("cancel is a command, on a rows request only", function()
+  local merged, problem = request.merge(rowsRequest({cancel = {"gone"}}), defaults)
+  check.eq(problem, nil, "no problem")
+  check.eq(merged.cancel, {"gone"}, "cancel")
+  isRefused(rowsRequest({cancel = "gone"}), "cancel")
+  isRefused({kind = "window", cancel = {"gone"}}, "cancel")
+end)
+
 check.done("request_test")

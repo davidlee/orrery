@@ -7,7 +7,8 @@
 --
 -- It runs SOURCE, shows its items as KIND says, and runs ACTION with the chosen
 -- item's designator ("@id") appended: the list | pick | act pipeline, with the
--- pick in a panel. Nothing goes back to the caller. An optional DELETE (argv)
+-- pick in a panel. Nothing goes back to the caller, but a rows request may name
+-- a CANCEL to run when the panel closes with nothing picked. An optional DELETE (argv)
 -- runs the same way on Delete, and the panel stays open over SOURCE fetched again.
 -- With "preview":true, opened as orrery/picker:pick-preview (the wide panel), a
 -- kind that can shows the selected item's image beside the list; the rows kind
@@ -1212,18 +1213,23 @@ function update()
   end
 end
 
-function onClose()
-  opens += 1
-  captures += 1
-  previewOf, previewBusy = nil, false
-  setPreview(nil)
+local function closeFlow()
   if flow then
     apply({ type = "close" })
   end
 end
 
+function onClose()
+  opens += 1
+  captures += 1
+  previewOf, previewBusy = nil, false
+  setPreview(nil)
+  closeFlow()
+end
+
 function onOpen(context)
   opens += 1
+  closeFlow() -- noctalia opens an open panel again with no onClose
   ranking, rankScheduled = nil, false
   pagedPending = nil
   flow, view, seedText, growList = nil, nil, "", nil
