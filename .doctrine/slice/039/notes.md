@@ -444,7 +444,7 @@ Added by PHASE-06, a default set in the init file:
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-26 · PHASE-06 completed, ready for audit · in jj workspace sl-039
+fresh-as-of: 2026-12-28 · audited (RV-316), ready for reconcile · in jj workspace sl-039
 
 ### Produced
 
@@ -453,6 +453,7 @@ fresh-as-of: 2026-12-26 · PHASE-06 completed, ready for audit · in jj workspac
 - RV-313, the review pass
 - `plan.toml`, `plan.md`, `commitment-ledger.toml`; RV-314 and RV-315, the
   plan's reviews
+- RV-316, the audit; it fixed the mirror (F-1)
 - The code: PHASE-01 to PHASE-06, commits as `boundaries.toml` of the workspace has them; one
   record per phase above
 
@@ -468,7 +469,6 @@ fresh-as-of: 2026-12-26 · PHASE-06 completed, ready for audit · in jj workspac
 - RV-313 F-1 is carried by PHASE-01/EX-5 and PHASE-01/VT-4. The raiser has verified
   all five findings of RV-313, at design level.
 - At reconcile: "Deltas owed at reconcile" above.
-- For the audit first: PHASE-06 and its passage in design section 4, added after the lock without a
-  review round; then the entries marked for audit.
-- Backlog items to mint in the default checkout: the texts in the Autonomy log (test helpers defined
-  twice; the perturbation script's empty `failed tests:`).
+- RV-316's Reconciliation Brief: four edits to the design, two selectors, and the deltas above.
+- The two backlog texts of the Autonomy log are minted: ISS-075 (test helpers defined twice) and
+  ISS-085 (the perturbation script's empty `failed tests:`).

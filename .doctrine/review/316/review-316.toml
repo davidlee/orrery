@@ -1,0 +1,267 @@
+id    = 316
+slug  = "reconciliation-review-of-sl-039"
+title = "reconciliation review of SL-039"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+The slice's whole source diff, PHASE-06's tests and documents, the river test edits, the design, plan, phase records and autonomy log; every reader of a tabled param in src/ on the merged tree; the specs, requirements, ADRs, standards and docs searched for stale statements. The tests of PHASE-01 to PHASE-05 were not re-read: each phase had a cold review with mutations. Gate, integration and the full perturbation run on the final source.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-039"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected an edit that changes no param to store nothing; observed the mirror always storing :left-max"
+detail = """
+Design sec-5 (A default acts as the same value stored): an edit that changes no param stores nothing, and a default changed afterwards is then followed. master-stack-mirror (src/model/direction.lisp) stored :left-max even when it equalled the value in effect: with a default of 1 and one window a side, a mirrored container stopped following the default. PHASE-01's autonomy log deferred it to this audit, on the ground that it cannot happen as shipped. It happens with the first setting docs/layout.md suggests.
+"""
+disposition = "fix-now"
+response = """
+Fixed in the audit (commit 'fix(SL-039): a mirror that leaves the left count as it was stores no param'). The mirror goes through with-left-count, which already stores :all, 0 or the count, and nothing when the count is as asked; the hand-written cond is gone. A row in *unchanging-edits* failed before and passes now. Gate and integration green after it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in the audit (commit 'fix(SL-039): a mirror that leaves the left count as it was stores no param'). The mirror goes through with-left-count, which already stores :all, 0 or the count, and nothing when the count is as asked; the hand-written cond is gone. A row in *unchanging-edits* failed before and passes now. Gate and integration green after it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected every touched path to be declared; observed src/wm/context.lisp and docs/control-socket.md undeclared"
+detail = """
+doctrine slice conformance 39 reports two undeclared paths. context.lisp: initialize-contexts marks the first contexts under the hold (PHASE-06, user ruling). control-socket.md: the query's params field now says it is the stored entry (DEC-505, PHASE-01). Both edits are right; the design's source and document lists lack them.
+"""
+disposition = "design-wrong"
+response = """
+Both are in the slice's intent. Reconcile adds the two design-target selectors, and the rows in design sec-6. See the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Both are in the slice's intent. Reconcile adds the two design-target selectors, and the rows in design sec-6. See the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected design sec-4 to describe PHASE-06 as built; observed three behaviours it does not state"
+detail = """
+The passage 'A default set in the init file' was added after the lock without a review round. Read here against cell.lisp, context.lisp, restore.lisp and their tests, it holds: no window is adopted while held (wm.lisp, the adoption step), so only the init file can touch those roots, and each writer of the tree clears the flag. It does not say: (1) the step is contained, so a default that is no rule is reported and does not delay a restore; (2) a default that names no function reaches the first context, whose windows are not laid out until its rule is set; (3) a context made during the hold, by the init file or as the trailing one, keeps the default of its making, so an init file that names a context before it sets *default-rule* gets a trailing context with the old rule.
+"""
+disposition = "design-wrong"
+response = """
+All three are accepted as built. (3) follows from 'a change affects only contexts made after it', and an init file avoids it by setting the default first. The user's init file names no context. Reconcile adds the three statements to sec-4.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+All three are accepted as built. (3) follows from 'a change affects only contexts made after it', and an init file avoids it by setting the default first. The user's init file names no context. Reconcile adds the three statements to sec-4.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected the perturbation run to notice any new default; observed that a rule new to the table without a row passes"
+detail = """
+Design sec-5: 'A default added later without a perturbation fails there.' A row's form compares its own rule's keys, so a new key of master-stack, run-h or accordion is caught, but a fourth rule entered in *rule-defaults* with no row is not (scripts/perturb-defaults.lisp, rule-defaults-form).
+"""
+disposition = "design-wrong"
+response = """
+The sentence claims more than the script does, and plan PHASE-02/EX-2 asks only for the per-row check. The script's other variables have the same limit: each new one needs a row. Reconcile narrows the sentence to a new key of a rule that has a row.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The sentence claims more than the script does, and plan PHASE-02/EX-2 asks only for the per-row check. The script's other variables have the same limit: each new one needs a row. Reconcile narrows the sentence to a new key of a rule that has a row.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Expected a derived rule without defaults to fail; observed that a missing :left-max reads as 0"
+detail = """
+Design sec-2 (Rules derived from a built-in) says such a rule fails when it does arithmetic on a missing param. left-count answers 0 for nil, so a rule derived from master-stack that lacks only :left-max lays out with no left column. One that lacks :ratio fails as described.
+"""
+disposition = "tolerated"
+response = """
+No layout breaks: 0 is a sensible count, and a rule that copies no defaults lacks :ratio too and fails visibly. Making nil an error would add a check that only guards this case. The design's 'when it does arithmetic on a missing param' is literally true.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+No layout breaks: 0 is a sensible count, and a rule that copies no defaults lacks :ratio too and fails visibly. Making nil an error would add a check that only guards this case. The design's 'when it does arithmetic on a missing param' is literally true.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Expected design sec-5's decision table to be complete; observed that the code has rows beyond it"
+detail = """
+*default-decisions* also covers the camera that centres (:width), an edge facing the master, a refit past a column of bars, and the edge of a selected run across columns (:left-max). PHASE-05/VA-1 found every reader of a tabled key covered.
+"""
+disposition = "design-wrong"
+response = """
+The tests are the better list. Reconcile adds the four decisions to the design's table.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The tests are the better list. Reconcile adds the four decisions to the design's table.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Expected no root-only rule below a root after a restore; observed that a saved one that still resolves is kept"
+detail = """
+rule-from-saved applies nestable-rule only where the saved rule does not resolve. A nested container saved under a rule that has since been made root-only is rebuilt with it. Older than this slice.
+"""
+disposition = "tolerated"
+response = """
+It takes an edited state file, or a rule made root-only between two runs. set-rule on that container mends it. A check at every saved container is not worth that case, and design sec-4 speaks only of rules that do not resolve.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+It takes an edited state file, or a rule made root-only between two runs. set-rule on that container mends it. A check at every saved container is not worth that case, and design sec-4 speaks only of rules that do not resolve.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "Expected the governing records to describe the params model and default rule; observed SPEC-002, SPEC-004, SPEC-005, three requirements and eleven decisions stating the old ones"
+detail = """
+They name container-with-rule-params, *column-rule*, (:replace CHILDREN ENTRY) and the first of *rules* as current. slice notes, 'Deltas owed at reconcile', lists each passage. A search of the specs, requirements, ADRs, standards and docs on the merged tree found no stale statement that the list lacks. docs/ is already right.
+"""
+disposition = "design-wrong"
+response = """
+Expected at this stage: the design left them to reconcile. The decisions are ten, not eleven: DEC-024, 026, 194, 205, 206, 221, 294, 330, 410 and 507. The five records beyond the design's table (REQ-035, REQ-055, SPEC-004 interactions.toml, DEC-024, DEC-026) are accepted, as each states something the slice changed. All are in the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Expected at this stage: the design left them to reconcile. The five records beyond the design's table (REQ-035, REQ-055, SPEC-004 interactions.toml, DEC-024, DEC-026) are accepted, as each states something the slice changed. All are in the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The title's count of decisions is wrong."
+disposition = "design-wrong"
+response = """
+Expected at this stage: the design left them to reconcile. The decisions are ten, not eleven: DEC-024, 026, 194, 205, 206, 221, 294, 330, 410 and 507. The five records beyond the design's table (REQ-035, REQ-055, SPEC-004 interactions.toml, DEC-024, DEC-026) are accepted, as each states something the slice changed. All are in the Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

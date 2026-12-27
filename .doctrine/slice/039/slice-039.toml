@@ -1,9 +1,9 @@
 id = 39
 slug = "rule-defaults-and-default-rule"
 title = "Rule defaults and the default context rule"
-status = "started"
+status = "reconcile"
 created = "2026-12-18"
-updated = "2026-12-26"
+updated = "2026-12-27"
 tags = ["area:config", "area:rules", "scope:v1"]
 
 [relationships]
