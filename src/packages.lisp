@@ -43,7 +43,7 @@ caller-owned memory, shared memory, and statx."))
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
-   #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
+   #:style #:+style-slots+ #:make-style #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
    #:style-bar-active #:style-bar-inactive #:style-bar-minimised
@@ -210,7 +210,7 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
    #:chrome-item-press-regions
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
-   #:shadow-strips #:pad-dim-key #:pad-dim-item #:chrome-parts #:joined-chrome #:desired-chrome
+   #:shadow-strips #:pad-dim-key #:pad-dim-item #:chrome-parts #:joined-chrome
    #:press-region #:make-press-region #:press-region-box
    #:press-region-window #:press-region-subject #:press-region-cell #:press-region-title-p
    #:press-boxes #:pressed-region

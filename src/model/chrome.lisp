@@ -9,11 +9,10 @@
   "One piece of chrome as a plain value. KEY identifies it across plans, built
 by RING-KEY, SHADOW-KEY, BAR-KEY (a shared tab bar, from the id of its
 container), CHILD-BAR-KEY (a title or folded strip, from its subject) or
-SELECTION-KEY. ORIGIN is where it sits: (:window window dx dy), or
-\(:window-below window dx dy) for a shadow strip, relative to its window's
-client, the client being the window as sized by the client itself, or
-\(:screen x y). WIDTH and HEIGHT are its planned size. PICTURE is the list of
-its drawing steps, painted in order, in item coordinates or, when ORIENTATION is
+SELECTION-KEY. ORIGIN is where it sits: (:window-below window dx dy) for a
+shadow strip, relative to its window's client, the client being the window as
+sized by the client itself, or (:screen x y) for the rest. WIDTH and HEIGHT are
+its planned size. PICTURE is the list of its drawing steps, painted in order, in item coordinates or, when ORIENTATION is
 :vertical, in those of the item lying down, HEIGHT wide and WIDTH high, which the
 painter turns: (:fill x y width height colour), and (:text string x y width height
 colour family size), STRING on one line from the left of its rect, centred
@@ -1310,7 +1309,7 @@ plan is of, which a press region carries."
   "The chrome of PICTURE, one of PLAN-PICTURES, of the float FLOAT or NIL: its container
 borders and frames, its ring strips, its shadow strips, then its bars. ZOOMS are the
 tier's zooms, which decide whether any shadow is cast. The other arguments are as for
-DESIRED-CHROME."
+CHROME-PARTS."
   (let ((bars (placed-bars picture)))
     (append (container-borders picture focused)
             (container-frames picture focused bars)
@@ -1338,16 +1337,6 @@ casts shadows by its own zooms, a float's by PLAN's."
                    (and outlined (selection-outline plan (placed-bars plan) outlined))
                    (split-strip plan (placed-bars plan) split)
                    (drop-outlines drag plan (placed-bars plan)))))))
-
-(defun desired-chrome (plan size-of label-of focused outlined &key drag cell)
-  "The chrome PLAN asks for, flat: CHROME-PARTS joined in order, that of each of
-its pictures, bottom to top, then the selection outline of OUTLINED, items of
-PLAN's tree or of one float, then the drop outlines in PLAN of DRAG, a running
-carry or nil. SIZE-OF maps a window to the (values width height) its client
-reports, LABEL-OF to its label; FOCUSED is the focused window or nil. CELL, the
-cell PLAN is of, opaque here, lets its bars take a press; without it none does."
-  (joined-chrome (chrome-parts plan size-of label-of focused outlined
-                               :drag drag :cell cell)))
 
 (defun joined-chrome (parts)
   "The chrome items of PARTS, parted as CHROME-PARTS parts them, joined in order."

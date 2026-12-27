@@ -663,7 +663,7 @@ and :right strip."
 (defun desired-chrome-keys ()
   "The keys the model desires for the stored plan, read on the WM thread: a
 fixture check that the literal's keys are the model's, not the evidence."
-  (in-wm (mapcar #'chrome-item-key (orrery.wm::wm-desired-chrome *wm*))))
+  (in-wm (mapcar #'chrome-item-key (desired-chrome-of *wm*))))
 
 (defun live-chrome-keys ()
   "The keys of the live chrome table, read on the WM thread."

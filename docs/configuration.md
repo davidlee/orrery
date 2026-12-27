@@ -116,15 +116,28 @@ These aren't part of the style. Set each with `setf` in your init file:
 | `:embed-border` | the frame around an embed, given as `:inner-border` is; its bar, which names the home, takes the same colour. `nil` (the default) draws the line of any nested container |
 | `:bar-height` | the height of a tab bar, and the thickness of a minimised window's bar, in pixels; with 0 a minimised window has no bar |
 | `:bar-border` | the colour of a bar's outline; transparent means the inner border's unfocused colour |
+| `:title-bars` | `t` gives every visible tiled window a title bar; `nil` (the default) gives none. A context can [differ](#gaps-and-title-bars-in-one-context) |
+| `:title-badge` | a string put before the label of every bar and tab; `nil` for none |
 | `:tab-focused` | `(fill text)` colours of the active tab in the container that has focus |
 | `:tab-active` | the same, for the active tab in any other container |
 | `:tab-inactive` | the same, for every other tab |
+| `:bar-focused` | the same, for the title of the window or container that has the focus |
+| `:bar-active` | the same, for the title of the active child of any other container |
 | `:bar-inactive` | the same, for a title or a folded strip without the focus |
 | `:bar-minimised` | `(fill text)` colours of the bar or tab of a [minimised](layout.md#minimised-windows) window or container; `nil` (the default) uses `:bar-inactive` for a bar and `:tab-inactive` for a tab |
+| `:layout-icons` | a plist of a layout rule and the icon that bars and tabs show at their right end for a container of that rule. `orrery:*layout-icons*` is a ready-made set; an icon may also be a string, such as a font glyph. The default is no icons |
+| `:icon-size` | the size of those icons, in pixels; `nil` (the default) uses `:font-size` |
 | `:selection-width` | the width of the selection outline, in pixels; 0 for none |
 | `:selection-colour` | the selection outline's colour |
 | `:split-width` | the width of the strip that marks a [pending split](layout.md), in pixels; 0 for none |
 | `:split-colour` | that strip's colour |
+| `:float-offset` | `(x y)`: how far a window moves from its tile's place when it first floats, in pixels; either may be negative |
+| `:float-margin` | how many pixels of a float always stay on the screen area, on each axis |
+| `:float-shadow` | `((3 6) colour)`: the shadow under a float, one layer per number, each reaching that many pixels past it. A see-through colour darkens where layers overlap. `nil` for none |
+| `:pad-dim` | the colour laid over everything beneath a [pad](contexts.md#hiding-and-showing-tiers) while it is shown; transparent for none |
+| `:strip-centre` | when a [scrolling strip](layout.md#scrolling-strips) centres the focused column: `:never` (the default), `:always`, or `:on-overflow`, only when that column and the one the focus came from don't fit together. A strip's own `:centre` wins |
+| `:strip-centre-fitting` | `t` centres a strip that fits on the screen; `nil` (the default) shows it from its left edge. A strip's own `:centre-fitting` wins |
+| `:pinned` | a plist of changes to this style for the pinned context alone. It may hold any setting but `:pinned`, `:classified`, `:inner-gap`, `:nested-gap` and `:title-bars` |
 | `:classified` | colour changes for windows by their [classification](#classifying-windows); the default, an empty list, changes nothing |
 | `:font-family`, `:font-size` | the label font, as fontconfig knows it, and its size in pixels |
 

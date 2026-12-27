@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 86
+slug = "a-press-resolves-to-what-was-drawn"
+title = "A press on chrome resolves to the part of it that was drawn there"
+status = "pending"
+kind = "functional"
+
+description = "A press that river reports on a chrome surface resolves to the press region of the item that surface last showed, and a press on chrome with no region passes through to what lies beneath (DEC-234, CHR-036)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["chrome", "input"]
+acceptance_criteria = [
+  "A surface's input region is the boxes of its item's press regions, and changes in the same commit as the picture.",
+  "On an item with one region the pointer's position is not read.",
+  "Each tab that names a window has its own region, which covers the tab as drawn.",
+  "A change of what a press refers to is drawn even when the picture is the same.",
+]

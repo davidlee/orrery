@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 87
+slug = "a-style-is-checked-whole-and-never-changes"
+title = "A style is checked whole when it is made and never changes after"
+status = "pending"
+kind = "functional"
+
+description = "make-style and style-with check every slot, and signal an error that names the slot and the value for one that is not valid. A style that exists is valid, holds copies of the lists and strings it was given, and has no writer."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["style"]
+acceptance_criteria = [
+  "Each slot refuses a value outside its domain, and nothing is changed by a refused call.",
+  "An unknown keyword is refused.",
+  "Changing a list or string after giving it to make-style does not change the style.",
+  "style-with changes the slots named and keeps every other.",
+]

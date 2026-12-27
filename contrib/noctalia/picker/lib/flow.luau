@@ -6,7 +6,7 @@
 --   list --Enter--> busy (actions set) --reply--> finished | list
 --   list --Enter--> finished (no actions)
 --   list --Delete--> deleting --done--> list
---   any --close--> closed
+--   any --close--> closed (cancel run, unless finished)
 --
 -- Events: key{chord, repeated, item}, query{text}, reply{slot, ticket, items,
 -- problem}, done{slot, ticket, ok, problem}, tick, close.
@@ -240,9 +240,10 @@ local function onKey(s, ev)
 end
 
 local function onClose(s)
+  local cancel = s.mode ~= "finished" and s.request.cancel
   s.mode = "closed"
   s.expect = {}
-  return {}
+  return cancel and { { type = "run", argv = cancel } } or {}
 end
 
 local handlers = {

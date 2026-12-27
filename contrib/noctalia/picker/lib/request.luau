@@ -100,6 +100,7 @@ function M.merge(decoded, defaults, flagChords)
     source = pick(decoded.source, base.source),
     action = pick(decoded.action, base.action),
     delete = pick(decoded.delete, base.delete),
+    cancel = decoded.cancel,
     actions = decoded.actions,
     preview = pick(decoded.preview, base.preview),
     refresh = decoded.refresh,
@@ -112,7 +113,7 @@ function M.merge(decoded, defaults, flagChords)
       return refuse(field .. " is not a command")
     end
   end
-  for _, field in {"delete", "actions", "alternate"} do
+  for _, field in {"delete", "actions", "alternate", "cancel"} do
     if merged[field] ~= nil and not isCommand(merged[field]) then
       return refuse(field .. " is not a command")
     end
@@ -123,6 +124,9 @@ function M.merge(decoded, defaults, flagChords)
   end
   if merged.alternate and (kind ~= "rows" or merged.actions) then
     return refuse("alternate requires a direct rows action")
+  end
+  if merged.cancel and kind ~= "rows" then
+    return refuse("cancel requires rows")
   end
   if decoded.flags ~= nil then
     merged.flags = mergeFlags(decoded.flags, flagChords or {})

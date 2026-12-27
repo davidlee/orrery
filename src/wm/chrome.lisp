@@ -2,7 +2,7 @@
 
 ;;; The chrome applier: the surfaces and buffers that show chrome items, and
 ;;; the requests that put them on screen. See design § Drawing and the render
-;;; sequence. The model decides what to show (desired-chrome,
+;;; sequence. The model decides what to show (chrome-parts,
 ;;; chrome-operations); this file only carries the operations out. All its
 ;;; state belongs to the WM thread (ADR-002).
 

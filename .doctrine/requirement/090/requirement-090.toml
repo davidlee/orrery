@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 90
+slug = "unchanged-chrome-is-not-drawn-again"
+title = "Unchanged chrome is not drawn again"
+status = "pending"
+kind = "quality"
+
+description = "A chrome item that is the same as the live one costs no request but its raise. One that only moved costs no painting and no buffer (DEC-043)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["chrome", "performance"]
+acceptance_criteria = [
+  "Equal live and desired items give no operation, even when they are distinct objects.",
+  "An item whose origin alone differs is moved and not drawn.",
+  "A window that takes another size draws no chrome again.",
+  "A title that folds, or a container that keeps its id through an edit, keeps its bar's surface.",
+]

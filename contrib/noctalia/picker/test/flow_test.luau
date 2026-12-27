@@ -502,6 +502,30 @@ check.test("close: Enter's reply before close runs its action; close then reply 
   check.eq(late, {}, "the late reply runs nothing")
 end)
 
+check.test("close with nothing picked runs cancel once, with nothing appended", function()
+  local req = withActions({ cancel = { "gone", "--now" }, delete = { "del" } })
+  local list = listed(req)
+  for name, s in {
+    loading = Flow.open(req),
+    list = list,
+    actions = Flow.step(list, key("tab", A)),
+    busy = Flow.step(list, key("enter", A)),
+    deleting = Flow.step(list, key("delete", A)),
+  } do
+    local closed, fx = Flow.step(s, CLOSE)
+    check.eq(fx, { { type = "run", argv = { "gone", "--now" } } }, name)
+    check.eq(select(2, Flow.step(closed, CLOSE)), {}, name .. ": closed again")
+  end
+end)
+
+check.test("close after a pick runs no cancel", function()
+  local s = listed(request({ cancel = { "gone" }, alternate = { "new" } }))
+  for _, chord in { "enter", "shift+enter" } do
+    local _, fx = feed(s, key(chord, A), CLOSE)
+    check.eq(fx, {}, chord)
+  end
+end)
+
 check.test("close: every event after close does nothing", function()
   local s = Flow.step(listed(withActions({ delete = { "del" } })), CLOSE)
   for _, ev in { key("enter", A), key("tab", A), key("delete", A), query("x"), TICK, CLOSE, rowsReply({ slot = "rows", ticket = 1 }, {}) } do

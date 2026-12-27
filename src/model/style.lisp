@@ -19,58 +19,130 @@
 
 ;;; Styles
 
-(defstruct (style (:constructor %make-style
-                      (inner-gap padding rings bar-height title-bars
-                       tab-focused tab-active tab-inactive
-                       bar-focused bar-active bar-inactive bar-minimised
-                       bar-border
-                       font-family font-size selection-width
-                       selection-colour split-width split-colour
-                       pad-dim float-offset float-margin
-                       float-shadow inner-border outer-border
-                       container-border embed-border nested-gap
-                       strip-centre strip-centre-fitting
-                       title-badge layout-icons icon-size pinned
-                       classified))
-                  (:copier nil))
-  "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
+(defmacro define-style (documentation &body slots)
+  "Define the structure STYLE, its readers, MAKE-STYLE, STYLE-WITH and
++STYLE-SLOTS+ from SLOTS, each (name default check meaning): CHECK names a
+function of a slot's keyword and the value given for it, which answers the value
+to store or signals an error. DOCUMENTATION and each MEANING make the
+documentation of MAKE-STYLE."
+  (let ((names (mapcar #'first slots)))
+    (flet ((key (name) (alexandria:make-keyword name))
+           (reader (name) (alexandria:symbolicate 'style- name)))
+      `(progn
+         (defstruct (style (:constructor %make-style ,names) (:copier nil))
+           "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
 the style and must not be modified."
-  (inner-gap 0 :read-only t)
-  (padding '(0 0 0 0) :read-only t)
-  (rings '() :read-only t)
-  (bar-height 0 :read-only t)
-  (title-bars nil :read-only t)
-  (tab-focused nil :read-only t)
-  (tab-active nil :read-only t)
-  (tab-inactive nil :read-only t)
-  (bar-focused nil :read-only t)
-  (bar-active nil :read-only t)
-  (bar-inactive nil :read-only t)
-  (bar-minimised nil :read-only t)
-  (bar-border 0 :read-only t)
-  (font-family nil :read-only t)
-  (font-size 0 :read-only t)
-  (selection-width 0 :read-only t)
-  (selection-colour 0 :read-only t)
-  (split-width 0 :read-only t)
-  (split-colour 0 :read-only t)
-  (pad-dim 0 :read-only t)
-  (float-offset '(16 16) :read-only t)
-  (float-margin 32 :read-only t)
-  (float-shadow '((3 6) #x00000014) :read-only t)
-  (inner-border nil :read-only t)
-  (outer-border nil :read-only t)
-  (container-border 0 :read-only t)
-  (embed-border nil :read-only t)
-  (nested-gap nil :read-only t)
-  (strip-centre :never :read-only t)
-  (strip-centre-fitting nil :read-only t)
-  (title-badge nil :read-only t)
-  (layout-icons '() :read-only t)
-  (icon-size nil :read-only t)
-  (pinned '() :read-only t)
-  (classified '() :read-only t))
+           ,@(loop for name in names collect `(,name nil :read-only t)))
+         (alexandria:define-constant +style-slots+ ',(mapcar #'key names)
+           :test #'equal
+           :documentation "The keywords MAKE-STYLE takes, one per setting.")
+         (defun make-style (&key ,@(loop for (name default) in slots
+                                         collect (list name default)))
+           ,(format nil "~A~:{~2%~A: ~A~}" documentation
+                    (loop for (name nil nil meaning) in slots
+                          collect (list name meaning)))
+           (%make-style ,@(loop for (name nil check) in slots
+                                collect `(,check ,(key name) ,name))))
+         (defun style-with (style &rest changes)
+           "A style like STYLE with the slots named in the keyword plist CHANGES
+replaced. Checked as by `make-style`; an unknown keyword signals an error."
+           (apply #'make-style
+                  (append changes
+                          (list ,@(loop for name in names
+                                        collect (key name)
+                                        collect `(,(reader name) style))))))))))
+
+(define-style
+    "A style; with no arguments, the zero style: no gap, padding, rings or
+chrome, and the float values and the pad dim at their defaults. A colour is a
+colour designator (COLOUR), a pair is nil or (fill text) colours, and a border is
+nil, a ring or a MAKE-RING plist. Lists and strings are copied. Signals an error
+on an invalid value."
+  (inner-gap 0 checked-count
+   "pixels between neighbouring windows.")
+  (nested-gap nil checked-optional-count
+   "the same between the children of a nested container, or nil for INNER-GAP.")
+  (padding '(0 0 0 0) checked-padding
+   "(top right bottom left) around the area, in pixels of either sign.")
+  (rings '() checked-rings
+   "`ring`s, innermost first, reserved before unreserved.")
+  (inner-border nil checked-border
+   "the border inside the box a window and its bar share, under the bar's own,
+which is as wide, or 1px when there is none.")
+  (outer-border nil checked-border
+   "the border just outside that box, inside the rings. One that is not reserved
+is hidden where it would cross another box.")
+  (container-border nil checked-container-border
+   "how wide a line runs inside the edge of each nested container, under its bars
+and in space its windows give up: a width, t for 1, or nil or 0 for none. It is in
+INNER-BORDER's colours, focused when the container holds the focus, so there is
+none without one.")
+  (embed-border nil checked-border
+   "the border that frames an embed in that line's place: the bands of what it
+shows are drawn clear inside it, and its bar is of the same colour.")
+  (bar-height 0 checked-count
+   "how thick a bar is, in pixels.")
+  (bar-border 0 checked-colour
+   "the colour of the border a bar draws inside its box, over its fill. It wants to
+read on every face, so it is not a pair.")
+  (title-bars nil checked-boolean
+   "whether every visible tiled window has an ordinary title.")
+  (title-badge nil checked-optional-string
+   "nil or a string put before the label of every bar and tab.")
+  (tab-focused nil checked-colour-pair
+   "the pair of a shared bar's active tab in the container with the focus. The TAB-*
+pairs and the BAR-* pairs are independent of each other.")
+  (tab-active nil checked-colour-pair
+   "the pair of the active tab in any other container.")
+  (tab-inactive nil checked-colour-pair
+   "the pair of every other tab.")
+  (bar-focused nil checked-colour-pair
+   "the pair of a title whose subject is or holds the focused window.")
+  (bar-active nil checked-colour-pair
+   "the pair of the title of any other container's active child.")
+  (bar-inactive nil checked-colour-pair
+   "the pair of any other title, and of a folded strip.")
+  (bar-minimised nil checked-colour-pair
+   "the pair of a minimised bar and a minimised tab alike, or nil for each one's
+inactive pair.")
+  (font-family nil checked-optional-string
+   "the label font, as fontconfig knows it.")
+  (font-size 0 checked-count
+   "its size in pixels.")
+  (layout-icons '() checked-layout-icons
+   "a plist of a rule and the icon a bar shows at its right end for a container of
+that rule (BAR-ICON): a string, or a drawn icon (ICON-P).")
+  (icon-size nil checked-optional-count
+   "the size an icon is drawn at, or nil for FONT-SIZE.")
+  (selection-width 0 checked-count
+   "the width of the selection outline, in pixels; 0 for none.")
+  (selection-colour 0 checked-colour
+   "its colour.")
+  (split-width 0 checked-count
+   "the width of the strip that marks a pending split, in pixels; 0 for none.")
+  (split-colour 0 checked-colour
+   "its colour.")
+  (pad-dim #x00000033 checked-colour
+   "the colour of the wash under a shown pad's windows.")
+  (float-offset '(16 16) checked-float-offset
+   "the two integers a new float's box is offset by.")
+  (float-margin 32 checked-count
+   "how much of a clamped float stays inside the area, in pixels.")
+  (float-shadow '((3 6) "#00000014") checked-float-shadow
+   "nil or (offsets colour) for the strips cast below a float.")
+  (strip-centre :never checked-strip-centre
+   "a scrolling strip's :centre where its root gives none (RUN-CENTRE): :never,
+:always or :on-overflow.")
+  (strip-centre-fitting nil checked-boolean
+   "the same for its :centre-fitting (RUN-CENTRE-FITTING).")
+  (pinned '() checked-pinned
+   "a plist of style changes laid over the style of the pinned context
+\(PINNED-STYLE): any setting but PINNED, CLASSIFIED and those a context has its own
+value for.")
+  (classified '() checked-classified
+   "a list of entries ((name value) . changes), each a classification and the
+colours a matching subject takes, the later entry winning (CHECKED-CLASSIFIED)."))
 
 ;;; A context's own settings: its style changes, a plist STYLE-WITH takes, over
 ;;; the global style. One it does not give follows that style.
@@ -163,15 +235,24 @@ its saturation scaled by SATURATION, no higher than full. Alpha is kept."
       value
       (bad-value slot value "a non-negative integer")))
 
-(defun checked-container-border (value)
-  "VALUE, given for :container-border, as a width: T stands for 1, NIL for 0."
+(defun checked-optional-count (slot value)
+  "VALUE, which must be nil or a non-negative integer, given for SLOT."
+  (and value (checked-count slot value)))
+
+(defun checked-container-border (slot value)
+  "VALUE, given for SLOT, as a width: T stands for 1, NIL for 0."
   (case value
     ((t) 1)
     ((nil) 0)
     (t (if (typep value '(integer 0))
            value
-           (bad-value :container-border value
-                      "a non-negative integer, t or nil")))))
+           (bad-value slot value "a non-negative integer, t or nil")))))
+
+(defun checked-strip-centre (slot value)
+  "VALUE, given for SLOT, as when a strip centres its focused column."
+  (if (member value '(:never :always :on-overflow))
+      value
+      (bad-value slot value ":never, :always or :on-overflow")))
 
 (defun checked-boolean (slot value)
   "VALUE, which must be T or NIL, given for SLOT."
@@ -191,50 +272,50 @@ its saturation scaled by SATURATION, no higher than full. Alpha is kept."
          (mapcar (lambda (designator) (checked-colour slot designator)) value))
         (t (bad-value slot value "nil or a list of two colour designators"))))
 
-(defun checked-padding (value)
-  "VALUE, given for :padding, as a fresh list of four integers."
+(defun checked-padding (slot value)
+  "VALUE, given for SLOT, as a fresh list of four integers."
   (if (and (alexandria:proper-list-p value) (= 4 (length value)) (every #'integerp value))
       (copy-list value)
-      (bad-value :padding value "a list of four integers")))
+      (bad-value slot value "a list of four integers")))
 
-(defun checked-rings (value)
-  "VALUE, given for :rings, as a fresh list of rings, reserved before unreserved."
+(defun checked-rings (slot value)
+  "VALUE, given for SLOT, as a fresh list of rings, reserved before unreserved."
   (unless (and (alexandria:proper-list-p value) (every #'ring-p value))
-    (bad-value :rings value "a list of rings"))
+    (bad-value slot value "a list of rings"))
   (let ((first-unreserved (position nil value :key #'ring-reserved-p)))
     (when (and first-unreserved
                (find t value :key #'ring-reserved-p :start first-unreserved))
-      (bad-value :rings value "reserved rings before unreserved ones")))
+      (bad-value slot value "reserved rings before unreserved ones")))
   (copy-list value))
 
-(defun checked-title-badge (value)
-  "VALUE, given for :title-badge, as a fresh string, or nil."
+(defun checked-optional-string (slot value)
+  "VALUE, given for SLOT, as a fresh string, or nil."
   (cond ((null value) nil)
         ((stringp value) (copy-seq value))
-        (t (bad-value :title-badge value "nil or a string"))))
+        (t (bad-value slot value "nil or a string"))))
 
-(defun checked-layout-icons (value)
-  "VALUE, given for :layout-icons, as a fresh plist of rule and icon: a glyph,
+(defun checked-layout-icons (slot value)
+  "VALUE, given for SLOT, as a fresh plist of rule and icon: a glyph,
 a string, or a drawn icon (IMP-218)."
   (unless (and (alexandria:proper-list-p value) (evenp (length value))
                (loop for (rule icon) on value by #'cddr
                      always (and rule (symbolp rule)
                                  (or (stringp icon) (icon-p icon)))))
-    (bad-value :layout-icons value "a plist of rule and string or icon"))
+    (bad-value slot value "a plist of rule and string or icon"))
   (copy-list value))
 
-(defun checked-pinned (value)
-  "VALUE, given for :pinned, as a fresh plist of style changes. It may not
+(defun checked-pinned (slot value)
+  "VALUE, given for SLOT, as a fresh plist of style changes. It may not
 change :pinned or :classified, nor a setting a context has its own value for."
   (unless (and (alexandria:proper-list-p value) (evenp (length value)))
-    (bad-value :pinned value "a plist of style changes"))
+    (bad-value slot value "a plist of style changes"))
   (loop for key in value by #'cddr
         when (member key (list* :pinned :classified +context-style-keys+))
-          do (bad-value :pinned value
+          do (bad-value slot value
                         (format nil "changes to any setting but ~S" key)))
   (when value
     (handler-case (apply #'make-style value)
-      (error (e) (bad-value :pinned value (format nil "valid style changes (~A)" e)))))
+      (error (e) (bad-value slot value (format nil "valid style changes (~A)" e)))))
   (copy-list value))
 
 (defun checked-plist (slot value check-for)
@@ -303,29 +384,23 @@ lowercased string, the colours integers."
     (error (e)
       (bad-value :classified entry (format nil "a valid entry (~A)" e)))))
 
-(defun checked-classified (value)
-  "VALUE, given for :classified, as a fresh list of checked entries."
+(defun checked-classified (slot value)
+  "VALUE, given for SLOT, as a fresh list of checked entries."
   (unless (alexandria:proper-list-p value)
-    (bad-value :classified value "a list of entries"))
+    (bad-value slot value "a list of entries"))
   (mapcar #'checked-entry value))
 
-(defun checked-font-family (value)
-  "VALUE, given for :font-family, as a fresh string, or nil."
-  (cond ((null value) nil)
-        ((stringp value) (copy-seq value))
-        (t (bad-value :font-family value "nil or a string"))))
-
-(defun checked-float-offset (value)
-  "VALUE, given for :float-offset, as a fresh list of two integers, either
+(defun checked-float-offset (slot value)
+  "VALUE, given for SLOT, as a fresh list of two integers, either
 sign."
   (if (and (alexandria:proper-list-p value)
            (= 2 (length value))
            (every #'integerp value))
       (copy-list value)
-      (bad-value :float-offset value "a list of two integers")))
+      (bad-value slot value "a list of two integers")))
 
-(defun checked-float-shadow (value)
-  "VALUE, given for :float-shadow, as nil or a fresh (offsets colour) list:
+(defun checked-float-shadow (slot value)
+  "VALUE, given for SLOT, as nil or a fresh (offsets colour) list:
 OFFSETS a non-empty proper list of positive integers, COLOUR an integer."
   (cond ((null value) nil)
         ((and (alexandria:proper-list-p value)
@@ -335,11 +410,11 @@ OFFSETS a non-empty proper list of positive integers, COLOUR an integer."
               (every (lambda (n) (and (integerp n) (plusp n)))
                      (first value)))
          (list (copy-list (first value))
-               (checked-colour :float-shadow (second value))))
-        (t (bad-value :float-shadow value
+               (checked-colour slot (second value))))
+        (t (bad-value slot value
                       "nil or a list of (positive-integer offsets) colour"))))
 
-;;; Constructors
+;;; Borders and rings
 
 (defun checked-border (slot value)
   "VALUE, given for SLOT, as a border: nil, or a ring, which a MAKE-RING plist
@@ -361,136 +436,6 @@ window. Signals an error on an invalid value."
               (checked-colour :focused focused)
               (checked-colour :unfocused unfocused)
               reserved-p))
-
-(defun make-style (&key (inner-gap 0) (padding '(0 0 0 0)) (rings '())
-                     (bar-height 0) (title-bars nil)
-                     tab-focused tab-active tab-inactive
-                     bar-focused bar-active bar-inactive bar-minimised
-                     (bar-border 0)
-                     font-family (font-size 0) (selection-width 0)
-                     (selection-colour 0) (split-width 0) (split-colour 0)
-                     (pad-dim #x00000033)
-                     (float-offset '(16 16))
-                     (float-margin 32) (float-shadow '((3 6) "#00000014"))
-                     inner-border outer-border container-border embed-border nested-gap
-                     (strip-centre :never) strip-centre-fitting
-                     title-badge layout-icons icon-size pinned classified)
-  "A style; with no arguments, the zero style: no gap, padding, rings or
-chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
-left); RINGS are `ring`s, innermost first, reserved before unreserved; each
-TAB-* and BAR-* is nil or (fill text) colour designators, the TAB-* pairs for a
-shared tab bar and the BAR-* pairs for a title or folded strip, independent of
-each other, but for BAR-MINIMISED, which a minimised bar and a minimised tab take
-alike, each its inactive pair when it is nil; BAR-BORDER is the one colour of the
-border a bar draws inside its box, over its fill, and wants to read on every face,
-so it is not a pair; TITLE-BARS gives every visible tiled window an ordinary
-title. SELECTION-* are the selection outline's width in pixels and its colour, and SPLIT-*
-those of the strip that marks a pending split.
-PAD-DIM is the colour of the wash
-under a shown pad's windows. FLOAT-OFFSET is the two integers a
-new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
-inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
-below a float. INNER-BORDER is nil or the border drawn inside the box a
-window and its bar share, under the bar's own,
-which is as wide, or 1px when there is none; OUTER-BORDER is nil or the one
-drawn just outside that box, inside the rings, and one that is not reserved is
-hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
-CONTAINER-BORDER is how wide a line runs inside the edge of each nested
-container, under its bars and in space its windows give up: a width, T for 1,
-or nil or 0 for none. It is in INNER-BORDER's colours, focused when the
-container holds the focus, so there is none without one. EMBED-BORDER is nil or a
-border, given as INNER-BORDER is, that frames an embed in that line's place: the bands
-of what it shows are drawn clear inside it, and its bar is of the same colour.
-NESTED-GAP is the inner gap between the children of a nested container, or nil for INNER-GAP.
-STRIP-CENTRE and STRIP-CENTRE-FITTING are a scrolling strip's :centre and
-:centre-fitting where its root gives none (RUN-CENTRE, RUN-CENTRE-FITTING): :never,
-:always or :on-overflow, and t or nil. TITLE-BADGE is nil or a string put before
-the label of every bar and tab. LAYOUT-GLYPHS is a plist of a rule and the
-string a bar shows at its right end for a container of that rule (BAR-GLYPH);
-GLYPH-SIZE is the font size it is drawn at, or nil for FONT-SIZE.
-PINNED is a plist of style changes laid over the style of the pinned context (PINNED-STYLE): any setting but PINNED, CLASSIFIED and those
-a context has its own value for. CLASSIFIED is a list of entries
-((name value) . changes), each a classification and the colours a matching
-subject takes, the later entry winning; CHECKED-CLASSIFIED. Lists and strings are copied. Signals an error on an invalid
-value."
-  (%make-style (checked-count :inner-gap inner-gap)
-               (checked-padding padding)
-               (checked-rings rings)
-               (checked-count :bar-height bar-height)
-               (checked-boolean :title-bars title-bars)
-               (checked-colour-pair :tab-focused tab-focused)
-               (checked-colour-pair :tab-active tab-active)
-               (checked-colour-pair :tab-inactive tab-inactive)
-               (checked-colour-pair :bar-focused bar-focused)
-               (checked-colour-pair :bar-active bar-active)
-               (checked-colour-pair :bar-inactive bar-inactive)
-               (checked-colour-pair :bar-minimised bar-minimised)
-               (checked-colour :bar-border bar-border)
-               (checked-font-family font-family)
-               (checked-count :font-size font-size)
-               (checked-count :selection-width selection-width)
-               (checked-colour :selection-colour selection-colour)
-               (checked-count :split-width split-width)
-               (checked-colour :split-colour split-colour)
-               (checked-colour :pad-dim pad-dim)
-               (checked-float-offset float-offset)
-               (checked-count :float-margin float-margin)
-               (checked-float-shadow float-shadow)
-               (checked-border :inner-border inner-border)
-               (checked-border :outer-border outer-border)
-               (checked-container-border container-border)
-               (checked-border :embed-border embed-border)
-               (and nested-gap (checked-count :nested-gap nested-gap))
-               (if (member strip-centre '(:never :always :on-overflow))
-                   strip-centre
-                   (bad-value :strip-centre strip-centre ":never, :always or :on-overflow"))
-               (checked-boolean :strip-centre-fitting strip-centre-fitting)
-               (checked-title-badge title-badge)
-               (checked-layout-icons layout-icons)
-               (and icon-size (checked-count :icon-size icon-size))
-               (checked-pinned pinned)
-               (checked-classified classified)))
-
-(defun style-with (style &rest changes)
-  "A style like STYLE with the slots named in the keyword plist CHANGES
-replaced. Checked as by `make-style`; an unknown keyword signals an error."
-  (apply #'make-style
-         (append changes
-                 (list :inner-gap (style-inner-gap style)
-                       :padding (style-padding style)
-                       :rings (style-rings style)
-                       :bar-height (style-bar-height style)
-                       :title-bars (style-title-bars style)
-                       :tab-focused (style-tab-focused style)
-                       :tab-active (style-tab-active style)
-                       :tab-inactive (style-tab-inactive style)
-                       :bar-focused (style-bar-focused style)
-                       :bar-active (style-bar-active style)
-                       :bar-inactive (style-bar-inactive style)
-                       :bar-minimised (style-bar-minimised style)
-                       :bar-border (style-bar-border style)
-                       :font-family (style-font-family style)
-                       :font-size (style-font-size style)
-                       :selection-width (style-selection-width style)
-                       :selection-colour (style-selection-colour style)
-                       :split-width (style-split-width style)
-                       :split-colour (style-split-colour style)
-                       :pad-dim (style-pad-dim style)
-                       :float-offset (style-float-offset style)
-                       :float-margin (style-float-margin style)
-                       :float-shadow (style-float-shadow style)
-                       :inner-border (style-inner-border style)
-                       :outer-border (style-outer-border style)
-                       :container-border (style-container-border style)
-                       :embed-border (style-embed-border style)
-                       :nested-gap (style-nested-gap style)
-                       :strip-centre (style-strip-centre style)
-                       :strip-centre-fitting (style-strip-centre-fitting style)
-                       :title-badge (style-title-badge style)
-                       :layout-icons (style-layout-icons style)
-                       :icon-size (style-icon-size style)
-                       :pinned (style-pinned style)
-                       :classified (style-classified style)))))
 
 (defun pinned-style (style)
   "STYLE with its pinned changes laid over it: what the pinned context's plans

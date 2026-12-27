@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 88
+slug = "a-classification-recolours-and-never-resizes"
+title = "A classification changes colours and never a size"
+status = "pending"
+kind = "functional"
+
+description = "A :classified entry changes only the colours a window or a container is drawn with. Widths, reserves and shadow offsets come from the style (DEC-492, DEC-498)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["style", "classifiers"]
+acceptance_criteria = [
+  "The check refuses an entry that sets anything but bar and tab pairs, border and ring colours, the shadow's colour and :rises.",
+  "A window whose classification changes is drawn again, and no window or chrome moves or changes size.",
+  "Entries that match the same subject merge one colour at a time, the later in the list winning.",
+  "A colour for a border, ring or shadow the style lacks draws nothing.",
+]

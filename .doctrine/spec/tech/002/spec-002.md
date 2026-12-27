@@ -616,10 +616,8 @@ edits share: `axis-step`, `side-rule` and `side-ordered`. Directional edits
 use `direction.lisp` and `resize.lisp`. The evaluator and operation lists
 live in `plan.lisp`, with rect arithmetic in `geometry.lisp` and style
 values in `style.lisp`. The directional query `plan-neighbour` lives in
-`neighbour.lisp` (DEC-068). `chrome.lisp` derives desired chrome from a
-plan through one entry point, `desired-chrome`. It also owns the chrome
-key: `ring-key` and `bar-key` build one, and `chrome-key-kind` and
-`chrome-key-window` read one (DEC-042, DEC-088). `ids.lisp` holds `nanoid`
+`neighbour.lisp` (DEC-068). Chrome is derived from the plan in `chrome.lisp`;
+that, the chrome keys and the style value are SPEC-010's. `ids.lisp` holds `nanoid`
 and the minter. `selection.lisp` holds the seat selection: what it stands
 for, when it still applies, and the edits made through it. The seat that
 stores it is SPEC-006's.

@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 89
+slug = "what-chrome-looks-like-is-decided-without-a-compositor"
+title = "What chrome looks like is decided and tested without a compositor"
+status = "pending"
+kind = "quality"
+
+description = "Every item, picture, cut, colour choice and stacking order is decided by pure functions in the model. The painter and the applier decide nothing about the look (ADR-003, DEC-041)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = ["chrome", "testing"]
+acceptance_criteria = [
+  "src/model/chrome.lisp, style.lisp and icon.lisp name no Wayland or cairo object.",
+  "The painter names no Wayland object, and its tests paint into memory with no compositor.",
+  "The painter signals for a picture step it does not know.",
+  "Everything that decides the look is an argument or is on the plan (not met today: the drop outlines' settings and *shadow-offset*; IMP-185, IMP-119).",
+]

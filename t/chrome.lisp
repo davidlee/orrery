@@ -2569,7 +2569,7 @@ lists, that concern a tab bar."
     (is (null (chrome-operations before after)))))
 
 ;;; The primary seat's selection outline in a WM (SL-008, DEC-077, DEC-081).
-;;; wm-desired-chrome reads the cell's stored plan and draws the primary seat's
+;;; desired-chrome-of reads the cell's stored plan and draws the primary seat's
 ;;; selected container resolved in the plan's tree.
 
 (test the-primary-seats-container-selection-draws-four-outline-strips

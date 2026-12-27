@@ -487,8 +487,8 @@ first in the pad tier's stack: above the pinned and current tiers, below
 the pad's windows and rings, and below the interaction outlines. It takes
 no input, so presses pass through it. Its colour is the style key
 `:pad-dim`. The dim follows the fullscreen rule: a tier below that shows a
-fullscreen window suppresses it. How the item is drawn belongs to the
-chrome spec (CHR-039).
+fullscreen window suppresses it. SPEC-010 § Surfaces and buffers says how it
+is drawn.
 
 ## Focus across tiers
 
