@@ -24,3 +24,19 @@ Document equality and unknown handling in docs/control-socket.md.
 - Missing identity still permits a snapshot. Two unknowns prove no continuity.
 - A matching token cannot establish focus during a capture gap. Feed replay
   is separate work (IMP-250, RFC-012 question 10).
+
+## As built (2026-12-28)
+
+Agreed from a sketch in session. `session-token` renders the identity
+`restart-store` answers; `start-restored` hands it to `start`, the WM keeps it
+unchanged, and the run fact carries it to the `snapshot` line.
+
+- Null follows the store, not the socket alone: a runtime directory that fails
+  its check gives null though River's socket has an identity.
+- An equal token does not promise restored ids. The docs tell a subscriber to
+  match (river_session, window id) and to take an unknown id as a new window.
+- The `run` query does not report it. Nothing asked for it.
+
+Tests: `equal-identities-alone-have-equal-tokens` (t/saver.lisp),
+`event-line-of-a-snapshot` (t/events.lisp) and
+`the-feed-names-one-river-session-across-a-restart` (t/restart-headless.lisp).
