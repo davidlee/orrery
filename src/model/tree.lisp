@@ -253,6 +253,11 @@ WINDOW, any item, must be an object of TREE."
                           (container-children item))))))
     (walk tree nil)))
 
+(defun inside-p (item container)
+  "True when ITEM, a window or a container, lies inside CONTAINER at any
+depth. CONTAINER is not inside itself."
+  (rest (lineage container item)))
+
 (defun replant (lineage new)
   "The root of LINEAGE with LINEAGE's first item replaced by NEW. Only the
 containers on LINEAGE are rebuilt, each keeping its rule and params and each
@@ -884,7 +889,7 @@ INCUMBENT once: the group takes the incumbent's place (DEC-280) and width
 marks (see GROUP-CHILDREN for weights and widths). Where the incumbent's
 container ignores the weight of a member (IGNORES-WEIGHT-AMONG-P), none enters
 the group, unless KEEP-WEIGHTS, for a group that will be spread out again. A caller's mistake
-\(MEMBERS without INCUMBENT or with a repeat) is an error. Members not in TREE are
+\(MEMBERS without INCUMBENT, with a repeat, or with one inside another) is an error. Members not in TREE are
 ignored. TREE itself when INCUMBENT is absent or the edit would change nothing
 \(see ALREADY-GROUPED-P).
 
@@ -897,6 +902,10 @@ when TREE is returned unchanged or normalisation dissolved the new container."
                   (length (remove-duplicates members :test #'eq))))
     (error "Group members must hold the incumbent once and no item twice: ~S"
            members))
+  (when (some (lambda (member)
+                (some (lambda (other) (inside-p member other)) members))
+              members)
+    (error "No group member may lie inside another: ~S" members))
   (let* ((members (remove-if-not (lambda (window) (lineage tree window)) members))
          (lineage (lineage tree incumbent))
          (parent (second lineage)))

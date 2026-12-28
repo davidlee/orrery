@@ -1678,11 +1678,6 @@ Hidden entries never hit."
 leaf or a container. A shared tab row and a folded strip are not titles."
   (remove-if-not (lambda (bar) (eq :title (bar-kind bar))) (plan-bars plan)))
 
-(defun inside-p (item container)
-  "True when ITEM, a window or a container, lies inside CONTAINER at any
-depth. CONTAINER is not inside itself."
-  (rest (lineage container item)))
-
 (defun bar-holds-p (bar item)
   "Whether BAR's subject is ITEM or holds it at any depth: the one relation a
 bar gives way to, in rings and in bars alike (DEC-233)."

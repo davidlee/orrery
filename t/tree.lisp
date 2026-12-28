@@ -1506,6 +1506,19 @@ result literal, or :UNCHANGED for the very tree it was given."
     (signals simple-error (tree-group tree 'a '(a b b) 'share-v))
     (signals simple-error (tree-group tree 'a '(a absent absent) 'share-v))))
 
+(test tree-group-signals-an-error-for-a-member-inside-another
+  (let* ((tree (tree-of '(share-h () a (share-v () b (share-h () c d)))))
+         (column (tree-container-of tree 'b))
+         (row (tree-container-of tree 'c)))
+    (signals simple-error (tree-group tree 'a (list 'a column 'b) 'tabbed))
+    ;; at any depth, in any order
+    (signals simple-error (tree-group tree 'a (list 'a 'd column) 'tabbed))
+    ;; the incumbent, a container, inside another
+    (signals simple-error (tree-group tree row (list row column) 'tabbed))
+    (is (equal '(share-h () (tabbed () a (share-h () c d) b))
+               (item-form (tree-group tree 'a (list 'a row 'b) 'tabbed)))
+        "a container and a window beside it are no such pair")))
+
 (test tree-group-makes-a-group-with-no-params
   ;; the order differs, so the edit goes ahead: the old container's ratio is
   ;; not carried over
