@@ -26,7 +26,7 @@ not: `tree-joined` gives the group its target's weight alone. From the stack's s
 grouping m with b where b keeps its place gives a stack group of weight 2, half of
 which is the master's, which showed nowhere.
 
-## Sketch (proposed, not agreed)
+## Fix (agreed and built 2026-12-28)
 
 A group with the master in it lets no weight in, as under a `weightless-p` rule
 (ISS-062): it takes the incumbent's weight alone and its members start at 1. A group of
@@ -34,5 +34,7 @@ stack windows alone still sums and keeps weights. `weightless-p` may name a func
 (container members), as the other traits do; `master-stack`'s answers whether the master
 is among the members, sharing that test with `master-stack-run-rule`. `:keep-weights`
 stays for run edits. Amends DEC-026 and SPEC-002.
+
+Weight that had already built up stays until the window is equalised or grouped again.
 
 Cost: stack windows of unequal height grouped together with the master start even.

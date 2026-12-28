@@ -38,3 +38,9 @@ The hint's container-making case no longer always takes its rule from the side. 
 ## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
 
 `*column-rule*` is gone. A strip whose root stores no `:column-rule` takes the default of that param, in the table of rule defaults (DEC-503).
+
+
+
+## Amended 2026-12-28 (ISS-063; user reply "y" to the sketch)
+
+The amendment of 2026-12-21 holds for a group with the master of a `master-stack` in it too: the layout ignores the master's weight, so the group takes the incumbent's weight alone and every member enters at weight 1. A group of stack windows alone keeps rules (1) and (2). The `weightless-p` trait may name a function (container items) that says so.

@@ -201,7 +201,9 @@ has no axis or reserve, keeps single-child containers and uses the default
 handlers. A share rule needs its axis to place children. The `root-only-p`
 trait marks a rule allowed only at a cell's root (DEC-217, DEC-222). The
 `weightless-p` trait marks a rule that ignores its children's weights: `run-h`,
-`tabbed`, `overlay` and `accordion`.
+`tabbed`, `overlay` and `accordion`. It may instead name a function of the container
+and some of its items, true when the weight of one of them is ignored: `master-stack`'s
+answers whether its master is among them (ISS-063).
 
 A rule handler answers for its own container. It names children of that
 container. The tree edit interprets the answer and handles movement
@@ -385,7 +387,8 @@ another context) make a strip's columns by the column rule, as a join does.
 A group takes the sum of the weights of members that were in the incumbent's
 container. If at least two members came from that container, they keep their
 weights inside the group. All other members get weight 1. Where the
-incumbent's container ignores weights (the `weightless-p` trait), the group
+incumbent's container ignores the weight of a member (the `weightless-p` trait: any
+member of a strip, the master of a `master-stack`), the group
 takes the incumbent's weight alone and every member gets weight 1: weights that
 show nowhere would otherwise grow with each group and show inside it. The
 temporary group of a run edit keeps the sum and the members' weights, because
