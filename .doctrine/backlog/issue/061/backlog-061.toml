@@ -5,10 +5,10 @@ id = 61
 slug = "tiled-container-move-keeps-held-occurrences-minimised"
 title = "A tiled container moved onto windows the destination holds keeps them minimised; a one-window move opens them"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-21"
-updated = "2026-12-21"
+updated = "2026-12-28"
 tags = ["area:tree", "next", "quick", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

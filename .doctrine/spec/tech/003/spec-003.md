@@ -249,8 +249,10 @@ for a context that draws tiles.
 
 `move-items-to-context` moves tiled sibling items, windows or containers, with
 every window in them (DEC-210, DEC-211). The root never moves. Windows
-the destination already holds stay where they are there and keep their
-minimised marks, unlike those a whole float meets (ISS-061). The rest enter
+the destination already holds stay where they are there. Each is opened there
+with `restore-item`, unless its own occurrence in the source is marked
+minimised: then the destination's mark is kept (DEC-210, ISS-061). A whole
+float opens every window it meets. The rest enter
 the destination together at `entry-position`, as one run at weight 1 and
 with no width of their own, keeping their marks and their inner structure,
 weights and widths. Only the commanding

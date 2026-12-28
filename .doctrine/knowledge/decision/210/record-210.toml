@@ -7,7 +7,7 @@ title = "A container moved to another context leaves the windows the destination
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-28"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
