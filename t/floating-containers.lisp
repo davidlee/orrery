@@ -333,9 +333,10 @@ anchor floated, and what TOGGLED answered."
                ;; every child of the root
                ((share-h () a b) a 1 ((share-h ()) (((share-h () a b)))))
                ((run-h () a b) a 1 ((run-h ()) (((share-h () a b))))))
-        do (let ((*style* (bare-float-style)))
-             (is (equal expected (nth-value 1 (run-toggled tiles focus :steps steps)))
-                 "~S" tiles))))
+        do (with-master-left
+             (let ((*style* (bare-float-style)))
+               (is (equal expected (nth-value 1 (run-toggled tiles focus :steps steps)))
+                   "~S" tiles)))))
 
 (test a-run-of-containers-floats-as-one
   (let ((*style* (bare-float-style)))
