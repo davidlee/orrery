@@ -5,10 +5,10 @@ id = 44
 slug = "tree-group-duplicates-windows-when-its-members-include-a-container-and-that-containers-own"
 title = "tree-group duplicates windows when its members include a container and that container's own descendant"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-15"
-updated = "2026-12-21"
+updated = "2026-12-28"
 tags = ["area:tree", "next", "quick", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

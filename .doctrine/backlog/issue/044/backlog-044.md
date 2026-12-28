@@ -19,3 +19,10 @@ can, such as code in the user's config.
 
 `tree-group` already refuses members without the incumbent, or with a repeat. Refusing
 members of which one holds another belongs beside that check.
+
+## Fix (agreed and built 2026-12-28)
+
+`tree-group` signals an error when one member lies inside another, beside its check for a
+repeated member. Grouping a container with the one that holds it, the inner one as incumbent,
+used to end in an unrelated type error; it is refused the same way. Test:
+`tree-group-signals-an-error-for-a-member-inside-another` (`t/tree.lisp`).
