@@ -32,6 +32,14 @@ FROM's far edge."
   (and (beyond-p rect from side)
        (>= (side-span rect side) (nth-value 1 (side-span from side)))))
 
+(defun beside-p (rect from side)
+  "True when RECT is level with FROM towards SIDE: their extents across SIDE's
+axis overlap by more than an edge."
+  (let ((across (if (axis-step :horizontal side) :bottom :right)))
+    (multiple-value-bind (near far) (side-span rect across)
+      (multiple-value-bind (from-near from-far) (side-span from across)
+        (and (< near from-far) (< from-near far))))))
+
 (defun centre-distance-squared (a b)
   "The squared distance between the doubled centres of rects A and B."
   (flet ((gap (side) (- (doubled-centre a side) (doubled-centre b side))))
@@ -61,17 +69,18 @@ are none."
     best))
 
 (defun step-towards (stops origin side style)
-  "The first of STOPS nearest ORIGIN, a rect, towards SIDE, by the strict then
-the beyond rule (DEC-018), ORIGIN shrunk by the overlap allowance of STYLE; NIL
-when none is past ORIGIN."
-  (let* ((from (grown-rect origin (if style (- (overlap-allowance style)) 0)))
-         (beyond (remove-if-not (lambda (stop)
-                                  (beyond-p (focus-stop-rect stop) from side))
-                                stops))
-         (strict (remove-if-not (lambda (stop)
-                                  (strict-p (focus-stop-rect stop) from side))
-                                beyond)))
-    (nearest-stop (or strict beyond) from)))
+  "The first of STOPS nearest ORIGIN, a rect, towards SIDE (DEC-018), ORIGIN shrunk
+by the overlap allowance of STYLE: among the strict stops that lie beside it, else
+among the strict ones, else among all beyond it; NIL when none is past ORIGIN."
+  (let ((from (grown-rect origin (if style (- (overlap-allowance style)) 0))))
+    (flet ((among (stops predicate)
+             (remove-if-not (lambda (stop)
+                              (funcall predicate (focus-stop-rect stop) from side))
+                            stops)))
+      (let* ((beyond (among stops #'beyond-p))
+             (strict (among beyond #'strict-p))
+             (beside (among strict #'beside-p)))
+        (nearest-stop (or beside strict beyond) from)))))
 
 (defun layer-stops (plan stops window)
   "The stops of STOPS whose window is in WINDOW's layer of PLAN (PLAN-LAYER,
@@ -200,9 +209,7 @@ when that has none. The pool is the stops of the other visible items (what the
 picture shows, so a folded leaf's strip is a candidate and a window inside a
 folded container is not), and with INTO-FOLDS the strip of each folded
 container too, standing for the window a press on that strip focuses
-(STRIP-STOPS): the stop strictly past the run's far edge wins, or the nearest
-centre past it when none is (the diagonal fallback), ties to the earlier stop;
-no wrap. INTO-FOLDS changes neither the origin nor, with no placement, whether
+(STRIP-STOPS). STEP-TOWARDS chooses from it, ties to the earlier stop; no wrap. INTO-FOLDS changes neither the origin nor, with no placement, whether
 there is one. Returns (values window folded): FOLDED is the container that
 strip folds when WINDOW was found through a strip, else nil."
   (let* ((bars (placed-bars plan))

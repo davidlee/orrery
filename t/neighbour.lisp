@@ -47,6 +47,32 @@ under a and into b's columns, d under b.")
                           (me 0 0 100 100))
                         'me :right))))
 
+(defparameter *wide-cells-under-narrow*
+  '((a 0 0 100 100) (b 100 0 100 100) (c 200 0 100 100) (d 300 0 100 100)
+    (wide 0 100 200 100) (wide2 200 100 200 100))
+  "A row of four cells over a row of two, as a plan literal: from a wide cell, a
+narrow one above has a nearer centre than the wide one beside it.")
+
+(defun transposed (literal)
+  "The plan literal LITERAL with its axes exchanged: its rows are columns."
+  (loop for (window x y width height . rest) in literal
+        collect (list* window y x height width rest)))
+
+(test plan-neighbour-prefers-what-lies-beside-to-a-nearer-diagonal
+  (loop for (window side transposed-side expected)
+          in '((wide2 :left :top wide) (wide :right :bottom wide2))
+        do (is (eq expected (neighbour-in *wide-cells-under-narrow* window side))
+               "~S of ~S" side window)
+           (is (eq expected (neighbour-in (transposed *wide-cells-under-narrow*)
+                                          window transposed-side))
+               "~S of ~S, transposed" transposed-side window)))
+
+(test plan-neighbour-goes-diagonally-when-nothing-lies-beside
+  ;; past touches me's row at its edge only, which is not beside it
+  (is (eq 'past (neighbour-in '((me 0 100 100 100) (past 100 0 100 100)
+                                (farther 300 0 100 100))
+                              'me :right))))
+
 (test plan-neighbour-falls-back-to-the-nearest-beyond-without-a-strict-candidate
   (is (eq 'near (neighbour-in '((far 80 200 100 100) (near 60 100 100 100)
                                 (behind -200 0 100 100) (me 0 0 100 100))
@@ -761,24 +787,13 @@ SIDE in PLAN, as two values, or NIL when it answers none."
   ;; Tab 1 is a (8..500, centre 254) and tab 2 is K (500..992, centre 746).
   ;; K is share-h with weights 2 1 1: p 8..492, q 508..742 (centre 625),
   ;; r 758..992. From tab 1 towards :right q is strictly past (near 508 >=
-  ;; 500) and 371 from tab 1's centre against tab 2's 492, so by geometry
-  ;; alone q is nearer; the strip's own stops are chosen first.
+  ;; 500) and 371 from tab 1's centre against tab 2's 492, so q has the
+  ;; nearer centre; but it lies below the bar, and tab 2 on it.
   (let* ((plan (barred-plan '(tabbed () a (share-h () (p 2) (q 1) (r 1)))
                             :history '(p)))
          (owned (mapcar #'car (plan-windows plan)))
          (pool (reach-pool plan owned '(p)))
-         (container (second (lineage (plan-tree plan) 'p)))
-         (origin (find 'a pool :key #'focus-stop-subject :test #'eq))
-         (geometry (and origin
-                        (step-towards
-                         (remove-if (lambda (stop)
-                                      (or (eq 'a (focus-stop-subject stop))
-                                          (eq 'a (focus-stop-window stop))))
-                                    pool)
-                         (focus-stop-rect origin) :right (plan-style plan)))))
-    (is (not (null origin)))
-    (is (eq 'q (and geometry (focus-stop-subject geometry)))
-        "by geometry alone the window frame beyond the strip is nearer")
+         (container (second (lineage (plan-tree plan) 'p))))
     (multiple-value-bind (subject window) (reach-in plan pool 'a 'a :right)
       (is (eq container subject) "the strip comes first: tab 2's container")
       (is (eq 'p window) "and its window is the one K's tab focuses"))
@@ -792,24 +807,13 @@ SIDE in PLAN, as two values, or NIL when it answers none."
   ;; (centre 746). The row below is share-h weights 2 1 1: p 8..492, q
   ;; 508..742 (centre 625) at y 83..142, z below. From a1 right q is
   ;; strictly past and nearer by the squared centre distance (742^2 + 189^2
-  ;; = 586285 against a2's 984^2 = 968256); the strip still chooses a2.
+  ;; = 586285 against a2's 984^2 = 968256), but a2 lies on a1's bar.
   (let* ((plan (barred-plan
                 '(share-v () ((tabbed () a1 a2) 1)
                   ((share-h () (p 2) (q 1) (r 1)) 1) (z 6))
                 :history '(a1)))
          (owned (mapcar #'car (plan-windows plan)))
-         (pool (reach-pool plan owned '(a1)))
-         (origin (find 'a1 pool :key #'focus-stop-subject :test #'eq))
-         (geometry (and origin
-                        (step-towards
-                         (remove-if (lambda (stop)
-                                      (or (eq 'a1 (focus-stop-subject stop))
-                                          (eq 'a1 (focus-stop-window stop))))
-                                    pool)
-                         (focus-stop-rect origin) :right (plan-style plan)))))
-    (is (not (null origin)))
-    (is (eq 'q (and geometry (focus-stop-subject geometry)))
-        "a window frame elsewhere is nearer")
+         (pool (reach-pool plan owned '(a1))))
     (is (eq 'a2 (reach-in plan pool 'a1 'a1 :right)))))
 
 (test up-from-a-container-tabs-window-reaches-an-outer-tab
