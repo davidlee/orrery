@@ -1,5 +1,17 @@
 # IMP-091: Floating interaction: modifier-drag move and resize, dialogs and parented windows float by default
 
+## Split (user, 2026-12-28)
+
+What is left of criterion 3 is four small items, not a slice, in this order:
+
+1. IMP-260: a new window with a parent floats, centred on the parent.
+2. IMP-261: a new dialog takes the size its client chooses (with DEC-191's question).
+3. IMP-262: a new fixed-size window floats too.
+4. IMP-263: whether dialogs wear a title bar; the user is inclined to none.
+
+This item closes when they do. Its other remainders are to be settled then: the acceptance
+test with a real client, `window-center`, and whether a drag stores the clamped box (DEC-185).
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
