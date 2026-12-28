@@ -1,8 +1,8 @@
 id      = 69
 slug    = "req-014-follows-iss-087-directional-focus-prefers-what-lies-beside"
 title   = "REQ-014 follows ISS-087: directional focus prefers what lies beside"
-status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-28"
 tags    = []
 

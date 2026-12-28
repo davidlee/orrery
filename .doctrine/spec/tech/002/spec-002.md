@@ -587,10 +587,11 @@ itself be hidden.
 
 First consider candidates whose centres are further
 in that direction. Prefer those whose near edge reaches or passes the
-starting window's far edge. Within the preferred set, or within all
-eligible candidates if that set is empty, choose the closest centre by
-squared distance. Ties go to the earlier plan entry. An empty candidate
-set gives `nil` (PRD-001 REQ-014, REV-007, DEC-018, DEC-027).
+starting window's far edge, and among these the ones that lie beside it:
+whose extent across the direction overlaps its own. Within the narrowest of
+these sets that is not empty, choose the closest centre by squared distance.
+Ties go to the earlier plan entry. An empty candidate set gives `nil`
+(PRD-001 REQ-014, REV-007, REV-069, DEC-018, DEC-027).
 
 Both directional queries choose over **focus stops** (`focus-stop`): a place a
 step can land, recording its subject (a window or a container), the window

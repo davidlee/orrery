@@ -27,3 +27,7 @@ REQ-014 and SPEC-002 still state the plain nearest centre.
     edge, and among these the ones that lie beside it: whose extent across the direction
     overlaps its own. Within the narrowest of these sets that is not empty, choose the
     closest centre by squared distance."
+
+## Approval
+
+The user approved this wording on 2026-12-28 (reply "y").
