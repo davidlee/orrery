@@ -97,8 +97,9 @@ items of the container, or is nil when it is always the run's as one child's.
 RUN-RULE names the function (container run) -> rule that says which rule keeps RUN
 arranged as it is in a container of its own, or is nil for the container's (see
 RUN-RULE).
-WEIGHTLESS-P: the rule ignores its children's weights, so grouping some of them
-lets none into the group (see GROUP-CHILDREN).
+WEIGHTLESS-P: T when the rule ignores its children's weights, or the name of the
+function (container items) that is true when it ignores that of one of ITEMS;
+grouping such children lets no weight into the group (see GROUP-CHILDREN).
 COLLAPSES: the rule places its minimised children itself; the evaluator puts a
 bar in the slot of each minimised child of any other."
   (axis nil :read-only t)
@@ -159,8 +160,8 @@ below a root may have in its place."
   (rule-traits-stacked-p (rule-traits rule)))
 
 (defun rule-weightless-p (rule)
-  "True when the symbol RULE ignores its children's weights."
-  (rule-traits-weightless-p (rule-traits rule)))
+  "True when the symbol RULE ignores the weights of all its children."
+  (eq t (rule-traits-weightless-p (rule-traits rule))))
 
 (defun rule-collapses-p (rule)
   "True when the symbol RULE places its minimised children itself."

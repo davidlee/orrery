@@ -145,14 +145,17 @@ order. With neither, both lists are nil: all of CHILDREN share one column."
             ((open-p right) (values '() master (append left right)))
             (t (values '() master '()))))))
 
+(defun master-among-p (container items)
+  "True when the master of CONTAINER, a master-stack, is one of ITEMS: the
+weightless-p handler of master-stack, which ignores its master's weight alone."
+  (let ((master (nth-value 1 (master-columns (container-children container)
+                                             (rule-params container)))))
+    (and master (member (child-item master) items :test #'eq) t)))
+
 (defun master-stack-run-rule (container run)
   "The run-rule handler of master-stack: a run with the master in it is one too, and
 one of the stack alone is a column."
-  (let ((master (nth-value 1 (master-columns (container-children container)
-                                             (rule-params container)))))
-    (if (and master (member (child-item master) run :test #'eq))
-        'master-stack
-        'share-v)))
+  (if (master-among-p container run) 'master-stack 'share-v))
 
 (defun with-master (master others index)
   "OTHERS with MASTER inserted at INDEX, or before their first open child when
@@ -585,7 +588,8 @@ layout, so it passes."
       (make-rule-traits :axis :vertical :transparent-p t :collapses t
                         :style-params 'bar-params)
       (rule-traits 'master-stack)
-      (make-rule-traits :transparent-p t :collapses t
+      (make-rule-traits :transparent-p t :weightless-p 'master-among-p
+                        :collapses t
                         :style-params 'bar-params
                         :move-edge 'master-stack-move-edge
                         :step 'master-stack-step :beside 'master-stack-beside

@@ -1541,6 +1541,36 @@ result literal, or :UNCHANGED for the very tree it was given."
              (setf tree (tree-move tree 'b :left))
              (is-tree '(run-h () a b c) tree))))
 
+;;; A master-stack shows every weight but its master's (ISS-063)
+
+(test tree-group-with-the-master-lets-no-weight-in
+  (check-group '(master-stack () (m 3) (a 2) b) 'm '(m a) 'share-v
+               '(master-stack () ((share-v () m a) 3) b))
+  ;; from the stack's side: a becomes the master, and the group keeps b's share
+  (check-group '(master-stack () (m 3) a (b 2)) 'b '(m b) 'share-v
+               '(master-stack () a ((share-v () m b) 2)))
+  ;; the master is the first open child
+  (check-group '(master-stack () (:minimised x) (m 3) (a 2) b) 'a '(m a) 'share-v
+               '(master-stack () (:minimised x) ((share-v () m a) 2) b)))
+
+(test tree-group-of-stack-windows-keeps-their-weights
+  (check-group '(master-stack () m (a 2) b c) 'a '(a b) 'share-h
+               '(master-stack () m ((share-h () (a 2) b) 3) c))
+  ;; with nothing open there is no master, and every bar is in one column
+  (check-group '(master-stack () (:minimised a) (:minimised b) (:minimised c))
+               'a '(a b) 'share-v
+               '(master-stack () ((share-v () (:minimised a) (:minimised b)) 2)
+                 (:minimised c))))
+
+(test grouping-with-the-master-and-leaving-over-and-over-keeps-every-weight-at-one
+  (with-master-left
+    (let ((tree (tree-of '(master-stack () m a b))))
+      (loop repeat 3
+            do (setf tree (tree-group tree 'm '(m a) 'share-v))
+               (is-tree '(master-stack () (share-v () m a) b) tree)
+               (setf tree (tree-move tree 'a :right))
+               (is-tree '(master-stack () m a b) tree)))))
+
 (test tree-group-prunes-a-container-its-members-leave-empty
   (check-group '(outer () a (inner () b) c) 'a '(a b) 'share-v
                '(outer () (share-v () a b) c)))

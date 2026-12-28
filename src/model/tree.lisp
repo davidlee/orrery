@@ -739,6 +739,15 @@ nil when ITEM is the root or absent."
   "WINDOW's child in TREE, or nil when WINDOW is not in TREE."
   (find-child (sibling-children tree window) window))
 
+(defun ignores-weight-among-p (container items)
+  "True when CONTAINER's rule ignores the weight of one of ITEMS (the weightless-p
+trait)."
+  (let ((weightless-p (rule-traits-weightless-p
+                       (rule-traits (container-rule container)))))
+    (case weightless-p
+      ((t nil) weightless-p)
+      (t (funcall weightless-p container items)))))
+
 (defun group-children (children incumbent-child member-children rule
                        &key id weightless-p)
   "CHILDREN with their member INCUMBENT-CHILD replaced by a child holding a
@@ -748,7 +757,7 @@ CHILDREN. The group takes the incumbent's width and the summed weight of the
 siblings (the member children that were in CHILDREN). Inside, siblings keep
 their widths and, when there are two or more, their weights; a sole sibling
 keeps its width at weight 1; every other member enters at weight 1 with no
-width. WEIGHTLESS-P says that CHILDREN's weights show nowhere: the group then
+width. WEIGHTLESS-P says that a sibling's weight shows nowhere: the group then
 takes the incumbent's weight alone and every member enters at weight 1, or
 unseen weights would grow with each group and show inside it (ISS-062).
 Members keep their marks; the group child has none. The group has no
@@ -873,8 +882,8 @@ RULE (no params) holding MEMBERS, items of the tree in order that include
 INCUMBENT once: the group takes the incumbent's place (DEC-280) and width
 \(DEC-313). The other members move there from where they were, keeping their
 marks (see GROUP-CHILDREN for weights and widths). Where the incumbent's
-container ignores weights (RULE-WEIGHTLESS-P), none enters the group, unless
-KEEP-WEIGHTS, for a group that will be spread out again. A caller's mistake
+container ignores the weight of a member (IGNORES-WEIGHT-AMONG-P), none enters
+the group, unless KEEP-WEIGHTS, for a group that will be spread out again. A caller's mistake
 \(MEMBERS without INCUMBENT or with a repeat) is an error. Members not in TREE are
 ignored. TREE itself when INCUMBENT is absent or the edit would change nothing
 \(see ALREADY-GROUPED-P).
@@ -896,7 +905,7 @@ when TREE is returned unchanged or normalisation dissolved the new container."
         (values tree nil)
         (let* ((token (make-symbol "GROUP"))
                (weightless-p (and (not keep-weights)
-                                  (rule-weightless-p (container-rule parent))))
+                                  (ignores-weight-among-p parent members)))
                (others (remove-if (lambda (window)
                                     (find-child (container-children parent) window))
                                   members))
