@@ -72,6 +72,11 @@ role = "concerns"
 target = "PRD-001"
 
 [[relation]]
+label = "references"
+role = "concerns"
+target = "PRD-003"
+
+[[relation]]
 label = "related"
 target = "RFC-005"
 

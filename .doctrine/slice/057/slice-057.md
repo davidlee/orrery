@@ -60,8 +60,8 @@ A probe on 2026-12-28, in a scratch copy of 2fa6b9b08 with nixpkgs' river 0.5.2
    does not package them all, and builds offline with SBCL and the C libraries.
 5. **The installed files:** the executable, the `orrery` CLI, a session
    launcher that runs the restart loop (`docs/session.md`), a
-   `wayland-sessions` entry, orrery's source, the docs and the noctalia
-   plugins.
+   `wayland-sessions` entry, `orrery-project-files` (the file picker runs it),
+   orrery's source, the docs and the noctalia plugins.
 6. **An Arch package** (`PKGBUILD`) that installs them and depends on stock
    `river`.
 7. **A flake package** of the same files, so that Nix users can install the
@@ -119,6 +119,13 @@ Risks and assumptions:
     login entry, river on a real seat, and a user with no configuration.
 - **Drift between two rivers.** The fork is the river the suite runs on, so
   use of something stock lacks could go unnoticed. Objective 8 is the guard.
+
+Research (`research/research.md`, 2026-12-28): a prototype package builds
+offline on Arch and runs on its river, headless, with the same five failing
+tests. The saved image's faults are listed there with their fixes. Two needs
+showed up that this scope does not yet hold: stock river breaks REQ-045 (wheel
+bindings are dropped in silence), and REQ-002's default way to quit is missing.
+PRD-003 OQ-5 kept packaging out of scope, and needs a revision.
 
 Open questions:
 
