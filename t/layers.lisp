@@ -216,6 +216,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     container-children container-params placement-rect placement-visible-p
     plan-placement clamp-transfer trade-weight presented-cell showing-cell
     cell-tree cell-plan edit-tree *rules* *default-rule* *new-window-policy*
+    *new-window-floats-p* dialog-p window-parent window-of-app-p
     *scroll-threshold*
     *scroll-cooldown* *double-click-interval* container child
     tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width

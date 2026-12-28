@@ -357,6 +357,16 @@ press on ROLE with the pointer AT (x . y), after the focus already sent is read.
     (act-on-presses wm))
   (focus-sent wm))
 
+(defparameter *reap-requests*
+  (cons (cons :chrome 'orrery.wm::destroy-window-chrome) *manage-requests*)
+  "The manage requests, and a recorder for the chrome a reap destroys first.")
+
+(defun reap-sent (wm &key results)
+  "Every request one REAP-CLOSED-WINDOWS of WM sends, oldest first. RESULTS as
+for REQUESTS-SENT."
+  (requests-sent *reap-requests* (lambda () (orrery.wm::reap-closed-windows wm))
+                 :results results))
+
 (defun adopt-windows (wm &key now signals)
   "The requests one ADOPT-NEW-WINDOWS of WM sends, oldest first, as REQUESTS-SENT
 records them; SIGNALS makes requests fail, as there. NOW, when given, is the

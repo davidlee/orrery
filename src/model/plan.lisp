@@ -1497,6 +1497,28 @@ part of its float. SIZE itself when there is no area to measure in."
              area style)))
         size)))
 
+;;; Where a dialog opens (IMP-260)
+
+(defun centred-float-box (size around area style &optional (least +no-least+))
+  "The box of a float as large as SIZE, a box, but no smaller than its client takes, LEAST
+\(FLOAT-MIN-TILE), in AREA under STYLE, the context's own: centred on AROUND, a rect, or on
+the padded area for NIL, then moved inside the padded area as far as it fits. A title is not
+counted. SIZE itself when there is no area to measure in."
+  (let* ((style (floating-style style))
+         (padded (and area (padded-area area style))))
+    (if (and padded (has-area-p padded))
+        (multiple-value-bind (least-width least-height) (float-min-tile style least)
+          (let* ((tile (floating-tile size area style))
+                 (width (max least-width (rect-width tile)))
+                 (height (max least-height (rect-height tile)))
+                 (around (or around padded))
+                 (centred (rect (+ (rect-x around) (floor (- (rect-width around) width) 2))
+                                (+ (rect-y around) (floor (- (rect-height around) height) 2))
+                                width height)))
+            (multiple-value-bind (dx dy) (clamp-offset centred padded (max width height))
+              (box-of-tile (rect-moved centred dx dy) area style))))
+        size)))
+
 (defun show-floating (plan floating stacking)
   "PLAN with the entries of each float of FLOATING, a floating list,
 appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,

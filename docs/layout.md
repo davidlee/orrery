@@ -308,6 +308,20 @@ down and right of it. In a floating container it joins the container. Pasted
 windows (`paste-windows`) go where new ones would, each at the size it last
 floated at.
 
+A dialog, a new window whose client names a parent for it, floats centred on that
+parent, or on the screen when the parent isn't open in the current context.
+`orrery:*new-window-floats-p*`, a function of the new window, decides which windows
+do this. To float an app's windows as well:
+
+```lisp
+(setf orrery:*new-window-floats-p*
+      (lambda (window)
+        (or (orrery:dialog-p window)
+            (orrery:window-of-app-p window "org.pulseaudio.pavucontrol"))))
+```
+
+`(constantly nil)` turns it off. A dialog leaves a pending split in place.
+
 For a one-off, use split-mode (Super+s, then an arrow): the next new window
 opens on that side of the focused one. A strip along that side shows while the
 split is pending ([`:split-width` and `:split-colour`](configuration.md)). It

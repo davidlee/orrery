@@ -13,6 +13,8 @@
   (height 0 :type integer)
   (min-width 0 :type integer)      ; the least width its client will take
   (min-height 0 :type integer)     ; and the least height, as it hinted them
+  (parent nil)                     ; the window its client says it belongs to, as a
+                                   ; dialog does, or nil; never one that was reaped
   (new-p t)
   (closed-p nil)
   (title nil)                      ; the last title river sent: a string or nil
@@ -39,7 +41,7 @@
   :owned (attributes remembered-box)
   :excluded ((proxy :e1) (node :e1) (identifier :e1)
              (width :e2) (height :e2) (min-width :e2) (min-height :e2)
-             (closed-p :e2) (title :e2) (app-id :e2) (pid :e2)
+             (parent :e2) (closed-p :e2) (title :e2) (app-id :e2) (pid :e2)
              (fullscreen-requested-p :e2) (maximize-requested-p :e2)
              (minimize-requested-p :e2)
              (informed-zoom :e3) (proposed-p :e3)
@@ -698,7 +700,10 @@ proxies and drop it from the WM's list."
       (dolist (window closed)
         (river-node-v1-destroy (window-node window))
         (river-window-v1-destroy (window-proxy window)))
-      (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
+      (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm)))
+      (dolist (window (wm-windows wm))
+        (when (member (window-parent window) closed)
+          (setf (window-parent window) nil))))))
 
 (defun greet-window (window)
   "Send WINDOW the three requests a window gets when it enters the WM: an
@@ -718,16 +723,32 @@ where the saved state put it."
        '(:fullscreen :minimize :maximize)
        '(:fullscreen :minimize))))
 
+(defun dialog-p (window)
+  "True when WINDOW is a dialog as far as river tells: it has a parent."
+  (and (window-parent window) t))
+
+(defvar *new-window-floats-p* 'dialog-p
+  "A function of a new window, true when it opens as a float (OPEN-DIALOG) and not where
+the new-window policy puts it. Asked once, as the window is placed, but not for one a
+window claim gives a box. One that fails is reported and counts as false.")
+
+(defun new-window-floats-p (window)
+  "What *NEW-WINDOW-FLOATS-P* answers for WINDOW, false when it fails."
+  (call-contained "*new-window-floats-p*"
+                  (lambda () (funcall *new-window-floats-p* window))))
+
 (defun place-adopted (wm window context)
   "Place WINDOW, in no context, in CONTEXT as an adoption does: with its
-ADOPTION-MARKS, following the focus there, and taking the focus only when CONTEXT
-is current, the window has no marks and the adoption is not quiet
-\(WM-QUIET-ADOPTION-P)."
-  (let ((marks (adoption-marks window)))
-    (place-in-context wm (primary-seat wm) (list window) context
-                      :focus (not (or (wm-quiet-adoption-p wm) marks))
-                      :marks marks
-                      :follow t)))
+ADOPTION-MARKS, as a dialog when it is to float (NEW-WINDOW-FLOATS-P), else following the
+focus there, and taking the focus only when CONTEXT is current, the window has no marks
+and the adoption is not quiet \(WM-QUIET-ADOPTION-P)."
+  (let* ((marks (adoption-marks window))
+         (seat (primary-seat wm))
+         (focus (not (or (wm-quiet-adoption-p wm) marks))))
+    (if (new-window-floats-p window)
+        (open-dialog wm seat window context :focus focus :marks marks)
+        (place-in-context wm seat (list window) context
+                          :focus focus :marks marks :follow t))))
 
 (defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage

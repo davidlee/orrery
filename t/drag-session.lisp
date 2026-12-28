@@ -1456,6 +1456,23 @@ third, the tile being (250 150 500 300)."
     (is (equal '(0 0) (multiple-value-list (window-size window)))
         "a hint is not a size: the client reports where it is drawn, separately")))
 
+;;; River names a window's parent, or null for none (IMP-260).
+
+(test a-parent-event-records-the-parent-until-it-is-taken-back-or-closes
+  (let* ((parent (proxied-window :parent-node))
+         (window (proxied-window :node))
+         (wm (register-windows (make-test-wm) parent window)))
+    (flet ((parent-sent (proxy)
+             (deliver-window-event wm 'rwm:river-window-v1-parent window proxy)
+             (window-parent window)))
+      (is (null (window-parent window)))
+      (is (eq parent (parent-sent (window-proxy parent))))
+      (is (null (parent-sent nil)))
+      (parent-sent (window-proxy parent))
+      (setf (window-closed-p parent) t)
+      (reap-sent wm)
+      (is (null (window-parent window)) "it still names a window river destroyed"))))
+
 (test a-grow-step-stops-where-the-client-says-it-will-shrink-no-further
   ;; f's tile is (250 150 500 300), its right side grabbed at 720, so a floor of
   ;; 300 wide stops that side at 550 -- not at the 100 placeholder. A step out

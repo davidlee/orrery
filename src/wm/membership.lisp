@@ -178,6 +178,34 @@ when it placed any."
         (window-arrived wm seat window context :focus focus))
       t)))
 
+(defun shown-window-rect (wm cell window)
+  "Where a fresh plan of CELL shows WINDOW open, or NIL when it does not, or cannot be made."
+  (when (and (cell-holds-window-p cell window)
+             (not (member window (cell-suppressed-windows cell))))
+    (let* ((plan (call-contained "placing a dialog" (lambda () (fresh-plan wm cell))))
+           (placement (and plan (plan-placement plan window))))
+      (and placement
+           (placement-visible-p placement)
+           (placement-rect placement)))))
+
+(defun open-dialog (wm seat window context &key (focus t) marks)
+  "Float WINDOW, which no cell holds, in CONTEXT's cell with MARKS, centred on its parent
+when that is shown there (CENTRED-FLOAT-BOX): as large as its last float, else as half the
+area each way. Then WINDOW-ARRIVED, which takes the focus only when FOCUS is true; the
+current context's floats, if hidden, are then shown, as a client may wait on its dialog."
+  (let ((cell (context-cell context)))
+    (add-floating cell
+                  (child window 1 marks nil
+                         (centred-float-box (or (window-remembered-box window)
+                                                (rect 0 0 1/2 1/2))
+                                            (shown-window-rect wm cell (window-parent window))
+                                            (wm-area wm)
+                                            (cell-style wm cell)
+                                            (float-least window))))
+    (when focus
+      (reveal-float window wm))
+    (window-arrived wm seat window context :focus focus)))
+
 (defun cell-tile-p (cell item)
   "True when ITEM is in CELL's tree, its root included."
   (lineage (cell-tree cell) item))

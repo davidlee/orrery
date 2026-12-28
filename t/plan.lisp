@@ -3026,6 +3026,35 @@ first of TILES, forms of the floats there, at SIZE, (width height), or that one'
     (is (eq (child-box entry)
             (opened-float-box entry (list entry) nil (test-style) 0)))))
 
+;;; Where a dialog opens (IMP-260)
+
+(defun centred-tile (size around &key (least +no-least+) (style (test-style)))
+  "The tile, as (x y width height), of a float that opens in 800 by 600 under STYLE at
+SIZE, (width height), centred on AROUND, a rect's form or NIL, for a client that takes no
+less than LEAST."
+  (let ((area (rect 0 0 800 600)))
+    (rect-form (floating-tile
+                (centred-float-box (rect-fraction (apply #'rect 0 0 size) area)
+                                   (and around (apply #'rect around))
+                                   area style least)
+                area (floating-style style)))))
+
+(test a-dialog-is-centred-on-its-parent-else-on-the-area
+  (is (equal '(450 250 100 100) (centred-tile '(100 100) '(400 200 200 200))))
+  (is (equal '(300 200 200 200) (centred-tile '(200 200) nil))))
+
+(test a-dialog-by-an-edge-is-moved-inside-the-area
+  (is (equal '(0 0 400 300) (centred-tile '(400 300) '(0 0 100 100))))
+  (is (equal '(400 300 400 300) (centred-tile '(400 300) '(700 500 100 100)))))
+
+(test a-dialog-is-no-smaller-than-its-client-will-take
+  (is (equal '(250 200 300 200)
+             (centred-tile '(200 200) nil :least (rect 0 0 300 0)))))
+
+(test a-dialog-opened-where-nothing-can-be-measured-takes-the-size-it-is-given
+  (let ((box (apply #'rect *float-box*)))
+    (is (eq box (centred-float-box box nil nil (test-style))))))
+
 ;;; A float's title (IMP-158): added above the box the float has without one, so
 ;;; switching titles on or off moves and resizes no client.
 

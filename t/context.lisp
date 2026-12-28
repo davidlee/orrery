@@ -25,16 +25,6 @@ seat's history names it."
               (find window (seat-history seat) :key #'occurrence-window))
             (wm-seats wm))))
 
-(defparameter *reap-requests*
-  (cons (cons :chrome 'orrery.wm::destroy-window-chrome) *manage-requests*)
-  "The manage requests, and a recorder for the chrome a reap destroys first.")
-
-(defun reap-sent (wm &key results)
-  "Every request one REAP-CLOSED-WINDOWS of WM sends, oldest first. RESULTS as
-for REQUESTS-SENT."
-  (requests-sent *reap-requests* (lambda () (orrery.wm::reap-closed-windows wm))
-                 :results results))
-
 ;;; Construction and the fixture
 
 (test a-new-wm-has-one-current-context-and-it-is-blank

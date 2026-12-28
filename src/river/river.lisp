@@ -123,6 +123,12 @@ each seat's keyboard."
     (setf (window-min-width window) min-width
           (window-min-height window) min-height)))
 
+;;; A dialog, a file picker or the like names the window it belongs to: with the window
+;;; itself when it has one by then, and again on a change; a null parent is none.
+
+(defmethod river-window-v1-parent ((proxy river-window-v1) parent)
+  (setf (window-parent (window-of proxy)) (and parent (window-of parent))))
+
 ;;; Title and app id arrive as events; they request no manage sequence, as
 ;;; river follows each event with one. A null title arrives as NIL.
 

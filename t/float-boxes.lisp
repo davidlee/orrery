@@ -159,6 +159,98 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
       (adopted-into wm)
       (is (equal '((100 150 200 150) (310 150 200 150)) (float-tiles wm))))))
 
+;;; Dialogs: new windows that open as floats (IMP-260)
+
+(defun dialog-wm (&key (tree '(share-h () x y)))
+  "An 800 by 600 WM whose cell tiles TREE, its focus on Y."
+  (wm-with-output (make-test-wm :tree tree :focus '(y)) :out 800 600))
+
+(defun opened-dialog (wm &key (parent 'x) remembered minimised-p)
+  "The window n, new and with PARENT, after WM adopted it. It last floated in REMEMBERED, a
+rect, when given, and its client asked to be minimised when MINIMISED-P. Second, the
+requests that sent (ADOPT-WINDOWS)."
+  (let ((new (identified-window 'n :adopted-p nil)))
+    (setf (window-parent new) parent
+          (orrery.wm::window-remembered-box new) remembered
+          (orrery.wm::window-minimize-requested-p new) minimised-p)
+    (register-windows wm new)
+    (let ((sent (adopt-windows wm)))
+      (values new sent))))
+
+(defmacro with-dialogs ((&optional (floats-p ''dialog-p)) &body body)
+  "Run BODY under the zero style with FLOATS-P deciding which new windows float."
+  `(with-zero-style
+     (let ((*new-window-floats-p* ,floats-p))
+       ,@body)))
+
+(test a-new-window-with-a-parent-floats-centred-on-it-and-has-the-focus
+  (with-dialogs ()
+    (let* ((wm (dialog-wm))
+           (new (opened-dialog wm)))
+      (is (equal '(share-h () x y) (cell-form wm)))
+      (is (equal '((0 150 400 300)) (float-tiles wm)) "half the area each way")
+      (is (eq new (primary-focus wm))))))
+
+(test a-new-window-without-a-parent-is-tiled
+  (with-dialogs ()
+    (let ((wm (dialog-wm)))
+      (opened-dialog wm :parent nil)
+      (is (null (float-tiles wm))))))
+
+(test a-dialog-opens-at-the-size-it-last-floated-at
+  (with-dialogs ()
+    (let ((wm (dialog-wm)))
+      (opened-dialog wm :remembered (rect 0 0 1/4 1/4))
+      (is (equal '((100 225 200 150)) (float-tiles wm))))))
+
+(test a-dialog-whose-parent-is-not-shown-is-centred-on-the-area
+  (with-dialogs ()
+    (loop for (why tree parent) in '(("in no cell" (share-h () x y) z)
+                                     ("minimised" (share-h () (:minimised x) y) x))
+          do (let ((wm (dialog-wm :tree tree)))
+               (opened-dialog wm :parent parent)
+               (is (equal '((200 150 400 300)) (float-tiles wm)) "~A" why)))))
+
+(test a-minimised-dialog-does-not-take-the-focus
+  (with-dialogs ()
+    (let ((wm (dialog-wm)))
+      (opened-dialog wm :minimised-p t)
+      (is (= 1 (length (float-tiles wm))))
+      (is (eq 'y (primary-focus wm))))))
+
+(test a-dialog-shows-the-hidden-floats-it-joins
+  (with-dialogs ()
+    (let ((wm (dialog-wm)))
+      (setf (tier-shown-p :floats wm) nil)
+      (let ((new (opened-dialog wm)))
+        (is-true (tier-shown-p :floats wm))
+        (is (eq new (primary-focus wm)))))))
+
+(test a-dialog-leaves-a-pending-split-for-the-next-window
+  (with-dialogs ()
+    (let ((wm (dialog-wm)))
+      (set-hint (presented-cell wm) 'y :left)
+      (opened-dialog wm)
+      (is (equal '(y :left) (hint-data (cell-hint (presented-cell wm))))))))
+
+(test the-setting-decides-which-new-windows-float
+  (with-dialogs ((constantly nil))
+    (let ((wm (dialog-wm)))
+      (opened-dialog wm)
+      (is (null (float-tiles wm)))))
+  (with-dialogs ((constantly t))
+    (let ((wm (dialog-wm)))
+      (opened-dialog wm :parent nil)
+      (is (equal '((200 150 400 300)) (float-tiles wm))))))
+
+(test a-setting-that-fails-is-reported-and-the-window-is-tiled
+  (with-dialogs ((lambda (window) (error "no answer for ~A" window)))
+    (let ((wm (dialog-wm)))
+      (multiple-value-bind (new sent) (opened-dialog wm)
+        (is (= 1 (count :contained sent :key #'first)))
+        (is (null (float-tiles wm)))
+        (is (cell-holds-window-p (presented-cell wm) new))))))
+
 (test windows-pasted-from-a-plain-float-float-one-by-the-last
   (with-gap-style (10)
     (let* ((p (identified-window 'p))

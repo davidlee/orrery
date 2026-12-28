@@ -166,7 +166,7 @@ caller-owned memory, shared memory, and statx."))
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:lifted-run-box #:floated-box #:lift-placement #:floating-tile #:moved-box
-   #:opened-float-box
+   #:opened-float-box #:centred-float-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
@@ -452,7 +452,7 @@ mailbox and gate locks."))
    ;; the style evaluations read
    #:*style* #:default-style
    #:*cursor-theme*
-   #:*new-window-policy*
+   #:*new-window-policy* #:*new-window-floats-p* #:dialog-p
    ;; the cell's insertion hint, a plan evaluated without storing it, and the
    ;; display plan with the laid-out output's rect
    #:set-hint #:clear-hint #:pending-split #:fresh-plan #:laid-out-output-rect #:display-plan
@@ -461,7 +461,7 @@ mailbox and gate locks."))
    #:window-classifications
    #:windows-with-attribute #:window-id #:window-proxy
    #:window-width #:window-height #:window-size #:window-min-size
-   #:window-min-width #:window-min-height
+   #:window-min-width #:window-min-height #:window-parent
    #:window-closed-p #:window-new-p #:window-title #:window-app-id #:window-label
    #:window-of-app-p
    #:window-fullscreen-requested-p #:window-maximize-requested-p
@@ -805,7 +805,9 @@ mailbox and gate locks."))
    #:tree-clear-param
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
-   #:window-app-id #:window-title
+   #:window-app-id #:window-title #:window-parent
+   ;; which new windows float
+   #:*new-window-floats-p* #:dialog-p #:window-of-app-p
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy #:pinned-context
    #:checked-merge-attributes #:trailing-context #:sequence-context-p

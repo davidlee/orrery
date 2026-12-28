@@ -100,6 +100,7 @@ root-keys-mode, which is empty already.")
   `(("rules" "orrery.wm::*rules*" "(reverse old)")
     ("default-rule" "orrery.wm::*default-rule*" "'orrery.model:share-v")
     ("new-window-policy" "orrery.wm::*new-window-policy*" ":last")
+    ("new-window-floats-p" "orrery.wm:*new-window-floats-p*" "(constantly nil)")
     ("terminal" "orrery.commands::*terminal*"
      "(lambda (&key directory command) (declare (ignore directory command)) (error \"orrery perturb: a test used the shipped *terminal*\"))")
     ("editor" "orrery.commands::*editor*" "\"orrery-perturb-editor\"")
