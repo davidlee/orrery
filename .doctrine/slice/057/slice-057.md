@@ -116,12 +116,13 @@ Risks and assumptions:
 
 Open questions:
 
-- **OQ-1, the licence.** `orrery.asd` says MIT, the repository holds the GPLv3
-  text, and the vendored Lisp is MIT. The user decides before anything is
-  published.
-- **OQ-2, updating the source of an installed orrery.** An edit to a checkout is picked up at
-  the next restart; an image has its code built in. Is `init.lisp` plus live
-  redefinition enough for an installed orrery, with a checkout for the rest?
+- **OQ-1, the licence. Settled 2026-12-28 (user):** GPLv3 or newer
+  (`GPL-3.0-or-later`). `orrery.asd` said MIT and is corrected. The vendored
+  Lisp stays MIT, and the package ships its licence texts too.
+- **OQ-2, updating the source of an installed orrery. Settled 2026-12-28
+  (user):** keep it simple. An installed orrery has its code built in, and
+  `init.lisp` and live redefinition change it. Whoever wants to edit orrery's
+  source and restart into it runs a checkout.
 - **OQ-3, where the libraries in the release archive come from:** pinned
   copies in the repository, or gathered by the release recipe.
 - **OQ-4, the defaults.** Which default keys and settings assume foot,
