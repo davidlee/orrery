@@ -28,3 +28,15 @@ Amended (SL-004, 2026-12-04; REV-004): directional move is answered by the rule'
 ## Note (2026-12-08, SL-020 reconcile, REV-025; user reply "agreed")
 
 "Offscreen plan entries are excluded" has a scrolling reading: on a `run-h` root, a column the camera moves off screen stays `visible-p`, so it is a candidate; focus reaches it and the camera follows (REQ-013 criteria 1 and 2). No placement classes were built (DEC-192).
+
+
+## Amended 2026-12-28 (ISS-087; user agreed)
+
+The strict pass gains a preference: among the strict candidates, those that lie beside the
+origin win, that is, whose extent across the direction overlaps the origin's. Only when no
+strict candidate does are the other strict ones considered, then the diagonal ones. The
+nearest centre still decides within the chosen set.
+
+This replaces the user's ruling of 2026-12-11, that the plain nearest centre was intended
+until it was felt in use. The grid prototype (IMP-256) showed it: from a wide cell in the
+last row, left went to the row above instead of to the cell next to it.

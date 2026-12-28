@@ -35,7 +35,7 @@ the fix amends that decision.
 By inference, not checked: any layout with wide cells under narrow ones can show it, and
 turned on its side, tall cells beside short ones for up and down.
 
-## Possible fix
+## Fix (agreed and built 2026-12-28)
 
 Among the strict candidates, prefer those whose extent across the direction overlaps the
 origin's; use the others only when none does. `plan-neighbour` and `reach-step` both step
@@ -43,3 +43,8 @@ through `step-towards`, so both would change.
 
 Out of scope: left from `i` and right from `j`, where nothing is beside the window, go to the
 row above by DEC-018's diagonal fallback.
+
+As built: `beside-p` in `src/model/neighbour.lisp`, read by `step-towards`. Touching at an edge
+is not overlap. DEC-018 is amended; REV-069 carries REQ-014 and SPEC-002. Tests:
+`plan-neighbour-prefers-what-lies-beside-to-a-nearer-diagonal`, both ways round, and
+`plan-neighbour-goes-diagonally-when-nothing-lies-beside` (`t/neighbour.lisp`).

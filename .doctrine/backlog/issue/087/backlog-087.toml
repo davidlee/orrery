@@ -5,11 +5,11 @@ id = 87
 slug = "focus-prefers-the-same-row"
 title = "Directional focus leaves the row for a nearer window above, with a neighbour beside it"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-28"
 updated = "2026-12-28"
-tags = ["area:focus"]
+tags = ["area:focus", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
