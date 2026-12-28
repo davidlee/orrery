@@ -22,3 +22,33 @@ is a left column, and no longer knows that s was on the right.
 
 A random check in `.doctrine/state/sl-046/kept-master-proto.lisp` counts such
 cases as "never left".
+
+## Reproduction (2026-12-28, headless)
+
+It goes wrong both ways, and without the master as well (a run that spans both columns):
+
+```
+r p̶ | q | s    q r s, up     ->  r s p̶ | q |        s goes left
+r | q | s p̶    q r s, down   ->  | q | p̶ r s        r goes right
+```
+
+Over every master-stack of 3 to 5 children, any of them minimised, `:left-max` 0 to 3, `:all` and
+`:auto`, every run of two or more and every side (2640 moves): 130 put an open window in the
+wrong column when the run passed only bars.
+
+Cause, confirmed: `tree-unwrap-spread` refits against the tree in which the run is one item,
+so the run's own columns are lost.
+
+## Sketch (not agreed yet)
+
+1. When the run passed only bars, so that the open children stand in the order they had,
+   `settle-run` has the spread refitted from the container the run left, not from the
+   gathered one.
+2. `kept-left-count` counts to the last *open* child kept left, then over the bars after it
+   that were left too. A bar that was passed no longer stretches the left column.
+
+Prototyped in memory: all 130 are put right, none of the 2640 gets worse, and the unit suite
+shows no new failure. In 4 more moves a bar, not a window, is dealt differently.
+
+Left as it is: 18 moves in which the run passes an open window. The run then lands in one
+column, as a gathered run does.
