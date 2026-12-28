@@ -232,8 +232,9 @@ down. Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
   (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
 
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY"))
-                restore hold subscribers on-restore-failed on-ready)
-  "Manage the river session on Wayland DISPLAY from a new thread. RESTORE, a
+                river-session restore hold subscribers on-restore-failed on-ready)
+  "Manage the river session on Wayland DISPLAY from a new thread. RIVER-SESSION
+is the token subscribers are told it by, or NIL when it is unknown. RESTORE, a
 saved state, is applied once the hold is released; HOLD keeps the WM held
 until RELEASE-RESTORE-HOLD, so no window is adopted meanwhile. SUBSCRIBERS are
 the state subscribers to start with, and ON-RESTORE-FAILED is called when the
@@ -248,6 +249,7 @@ before the error goes on, and START can be called again."
   (when *wm*
     (error "orrery is already running on ~A." (wm-display-name *wm*)))
   (let ((wm (connect display
+                     :river-session river-session
                      :pending-restore restore
                      :held-p hold
                      :subscribers subscribers

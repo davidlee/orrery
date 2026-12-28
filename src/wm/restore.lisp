@@ -397,10 +397,11 @@ current one if it does, or NIL."
                  :documentation (and name (documentation name 'variable)))))
 
 (defun state-run (wm)
-  "The run fact of WM: (:started INSTANT :restored BOOLEAN :config-loaded
-INSTANT-or-NIL)."
+  "The run fact of WM: (:started INSTANT :restored BOOLEAN :river-session
+STRING-or-NIL :config-loaded INSTANT-or-NIL)."
   (list :started (wm-started wm)
         :restored (wm-restored-p wm)
+        :river-session (wm-river-session wm)
         :config-loaded (wm-config-loaded wm)))
 
 (defun state-snapshot (wm)

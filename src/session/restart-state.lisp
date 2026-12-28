@@ -28,6 +28,11 @@ signals for a missing or odd file."
         (when (eq type :socket)
           (list device inode seconds nanoseconds))))))
 
+(defun session-token (identity)
+  "IDENTITY, a SESSION-IDENTITY, as the string subscribers are given: equal for
+equal identities alone, and otherwise without meaning to them. NIL for NIL."
+  (and identity (format nil "~{~D~^-~}" identity)))
+
 ;;; The store: what a start may read, and what it may write, or nothing
 
 (defun restart-store (&key (xdg-runtime-dir (uiop:getenv "XDG_RUNTIME_DIR"))

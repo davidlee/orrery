@@ -81,8 +81,8 @@ and no file has: each window's title, app id and reported size (SL-042), its
 classifications and their sources (SPEC-005 § Classifiers), the
 windows that wait for a claim, each marked so,
 who has the keyboard, which keymap the primary seat is in (a restart starts at
-root), and when orrery started, loaded its init file and whether it restored
-(DEC-297). `saved-state` is what a file decodes to:
+root), when orrery started, loaded its init file and whether it restored
+(DEC-297), and the token of its river session (IMP-257; see § Reading at start). `saved-state` is what a file decodes to:
 windows named by identifier. The current pad has the same form in both as in
 the file. Both are immutable.
 
@@ -170,6 +170,11 @@ is no store when either variable is unset or empty, when `WAYLAND_SOCKET`
 is set (an inherited connection has no socket file), when the directory
 fails its ownership and mode check, or when the display names no socket.
 orrery then runs without saving or restoring, and says so once.
+
+**The token.** The event stream's `snapshot` gives subscribers the same
+identity, as an opaque string (`session-token`), or null when there is no store.
+It is the value read at start: a socket put at the path later does not change
+it. Equal tokens mean one river session, not that the state was restored.
 
 **The checks.** `read-restart-state` takes them in this order, and stops at
 the first that fails. It runs `lstat` before opening, so a FIFO cannot

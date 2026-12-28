@@ -67,8 +67,10 @@ key."
 
 (defun run-literal (&rest overrides)
   "A run fact as a snapshot holds it: by default started at an instant in
-milliseconds since the Unix epoch, restored, with a later config load time."
-  (literal-with '(:started 1796629000000 :restored t :config-loaded 1796629100000)
+milliseconds since the Unix epoch, restored, on an unknown river session, with a
+later config load time."
+  (literal-with '(:started 1796629000000 :restored t :river-session nil
+                  :config-loaded 1796629100000)
                 overrides))
 
 (defun body-literal (&key (contexts (list (context-literal)))
@@ -693,6 +695,8 @@ not keep, changed one at a time."
            (snapshot-with base :run (run-literal :started 1796629000001)))
      (list "run restored"
            (snapshot-with base :run (run-literal :restored nil)))
+     (list "run river-session"
+           (snapshot-with base :run (run-literal :river-session "38-1042")))
      (list "run config-loaded"
            (snapshot-with base :run (run-literal :config-loaded nil)))
      (list "no run" (snapshot-with base :run nil)))))

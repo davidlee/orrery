@@ -269,6 +269,53 @@ in the directory RUNTIME."
                                   :test #'equal)
                           "the second river's WM restored the first one's context")))))))))
 
+(test the-feed-names-one-river-session-across-a-restart
+  (with-session-directory
+    (with-runtime-directory (runtime)
+      (with-headless-river (display :xdg-runtime-dir runtime)
+        (with-state-path (path)
+          (with-observer
+            (let ((session (river-session runtime display))
+                  (listener nil))
+              (labels ((window-ids (snapshot)
+                         (map 'list (lambda (window) (fact window "id"))
+                              (fact snapshot "windows")))
+                       (seen (server)
+                         ;; what a new subscriber can hold on to
+                         (with-event-stream (stream server)
+                           (let ((snapshot (next-event stream)))
+                             (list (fact snapshot "river_session")
+                                   (window-ids snapshot))))))
+                (let (before)
+                  (with-restored-orrery ((wm saver) display path :session session)
+                    (release-restore-hold wm)
+                    (spawn-windows 1)
+                    (is-true (await-idle-after 0) "the WM never went idle")
+                    (with-control-socket (server)
+                      (setf before (seen server))
+                      (is (equal before (seen server))
+                          "two subscribers were told different things")))
+                  (is (stringp (first before)) "no river session: ~S" before)
+                  (is (= 1 (length (second before))))
+                  (with-restored-orrery ((wm saver) display path :session session)
+                    (release-restore-hold wm)
+                    (is-eventually (and (not (wm-held-p wm)) (in-wm (wm-windows *wm*)))
+                                   "the window was never adopted")
+                    (is-true (await-idle-after 0) "the WM never went idle")
+                    (with-control-socket (server)
+                      (is (equal before (seen server))
+                          "the restart changed the session or the window's id")
+                      (unwind-protect
+                           (progn
+                             (sb-posix:unlink display)
+                             (setf listener (make-bound-socket display :listen t))
+                             (is (not (equal session (river-session runtime display)))
+                                 "the control: the path still has the old identity")
+                             (is (equal before (seen server))
+                                 "a socket put at the path renamed the running session"))
+                        (when listener
+                          (sb-bsd-sockets:socket-close listener))))))))))))))
+
 (test a-restart-into-an-empty-context-takes-the-keyboard-from-the-hidden-window
   (with-saved-values (*default-rule* *new-window-policy*)
     (setf *default-rule* 'master-stack

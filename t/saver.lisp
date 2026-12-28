@@ -126,6 +126,22 @@ listener is closed and the files removed afterwards."
        (is (null (session-identity empty display)))
        (is (null (session-identity directory empty)))))))
 
+(test equal-identities-alone-have-equal-tokens
+  (is (null (session-token nil)))
+  (is (equal (session-token (list 38 1042 1796629000 512000000))
+             (session-token (list 38 1042 1796629000 512000000))))
+  (let ((tokens (mapcar #'session-token
+                        '((38 1042 1796629000 512000000)
+                          (3 1042 1796629000 512000000)
+                          (38 104 1796629000 512000000)
+                          (38 1042 1796629001 512000000)
+                          (38 1042 1796629000 512000001)
+                          ;; the same digits, divided elsewhere
+                          (381 42 1796629000 512000000)))))
+    (is (every #'stringp tokens))
+    (is (equal tokens (remove-duplicates tokens :test #'equal))
+        "two identities share a token: ~S" tokens)))
+
 (test file-status-names-the-type-of-a-file
   (with-socket-path (path)
     (let ((directory (directory-of path))

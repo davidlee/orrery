@@ -27,6 +27,7 @@
     `((:snapshot
        (:started :time)
        (:restored :boolean)
+       (:river-session :string)
        (:config-loaded :time)
        (:contexts (:items ,@(rest context)))
        (:windows (:items ,@(rest window)))
@@ -264,6 +265,7 @@ items, or NIL, the layer and locked flags, and since when."
     (list :snapshot
           :started (getf run :started)
           :restored (getf run :restored)
+          :river-session (getf run :river-session)
           :config-loaded (getf run :config-loaded)
           :contexts (mapcar (lambda (context) (context-fact snapshot context))
                             (context-order snapshot))

@@ -55,6 +55,7 @@
                  :snapshot
                  :started 1796629000000
                  :restored t
+                 :river-session nil
                  :config-loaded 1796629100000
                  :contexts (list (context-said "ctxb") (context-said "ctxa")
                                  (context-said "ctxc") (context-said "ctxd")
@@ -1090,6 +1091,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
          (snapshot
            (snapshot-with
             base
+            :run (run-literal :river-session "38-1042")
             :contexts (list (event-context base "ctxa")
                             (event-context base "ctxb")
                             (event-context base "ctxd"))
@@ -1109,6 +1111,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
             "snapshot" "2026-12-07T07:36:40.000+00:00"
             (field-json "started" "\"2026-12-07T07:36:40.000+00:00\"")
             (field-json "restored" "true")
+            (field-json "river_session" "\"38-1042\"")
             (field-json "config_loaded" "\"2026-12-07T07:38:20.000+00:00\"")
             (field-json "contexts"
                         (json-array-of
@@ -1149,6 +1152,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
             "snapshot" "2026-12-07T07:36:40.000+00:00"
             (field-json "started" "\"2026-12-07T07:36:40.000+00:00\"")
             (field-json "restored" "false")
+            (field-json "river_session" "null")
             (field-json "config_loaded" "null")
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
@@ -1395,6 +1399,7 @@ QUERY-WINDOWS, the windows query's."
             "snapshot" "2026-12-15T16:41:07.312+11:00"
             (field-json "started" "\"2026-12-07T04:36:40.000-03:00\"")
             (field-json "restored" "true")
+            (field-json "river_session" "null")
             (field-json "config_loaded" "\"2026-12-07T13:08:20.000+05:30\"")
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
