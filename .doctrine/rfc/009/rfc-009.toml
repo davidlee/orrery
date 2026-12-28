@@ -6,7 +6,7 @@ slug = "v1-programme"
 title = "v1 programme: themes and current state of the scope:v1 backlog"
 status = "open"
 created = "2026-12-22"
-updated = "2026-12-23"
+updated = "2026-12-28"
 tags = []
 
 [relationships]
@@ -69,4 +69,8 @@ target = "SL-051"
 [[relation]]
 label = "related"
 target = "SL-054"
+
+[[relation]]
+label = "related"
+target = "SL-057"
 
