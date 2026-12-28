@@ -44,7 +44,21 @@ Not checked: a real client. The tests send the event to orrery's own handlers.
 
 Known gaps:
 
-- A dialog of a window in a pad, or of a pinned one, opens in the current context, as any new
-  window does, so it can lie under them.
+- A fullscreen parent that takes the focus back covers its dialog, as fullscreen covers
+  every float (SPEC-003).
 - The title bar is not counted when the dialog is centred, so on a dialog as high as the area
   it is off the screen. IMP-263 may remove the bar.
+
+## Reopened and fixed (2026-12-28)
+
+The user: "a dialog appearing under its parent seems .. not how it should work". The first
+version left two ways for that to happen. Both are fixed, in 66746b45:
+
+- **Tier.** A dialog of a window in a pad, or of a pinned one, opened in the current context,
+  beneath it. It now opens in the cell that shows its parent, and takes the focus there.
+- **Stacking.** Floats stack by focus recency (DEC-182, amended), so focusing a floating
+  parent raised it over its dialog. A dialog is now always stacked above its parent's float.
+  This takes in what the sketch left out as "keeping a child stacked directly above its
+  parent".
+
+The fixture `tiers-wm` (`t/commands.lisp`) registered its windows as one nested list. Fixed.

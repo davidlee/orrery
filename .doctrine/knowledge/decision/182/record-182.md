@@ -14,3 +14,10 @@ Refined in drafting and review (SL-016 design.md): the whole stack is one pure l
 ## Note, 2026-12-14 (SL-029 reconcile, RV-147 F-12)
 
 Since DEC-271, the consequence "show-zoom already hides floats under a fullscreen tile" holds for fullscreen only: a maximised tile leaves its context's own floats drawn above it.
+
+## Amended, 2026-12-28 (IMP-260)
+
+One exception to focus recency: a dialog, a window that floats alone and has a parent, is
+stacked just above the float that holds its parent when recency would put it below. Focusing
+the parent therefore raises both. The user's words: "a dialog appearing under its parent seems
+.. not how it should work". The order is still derived; nothing is stored.
