@@ -1,0 +1,22 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 88
+slug = "directional-focus-from-a-wide-windows-outer-edge-goes-to-a-narrower-one-that-reaches-no-further"
+title = "Directional focus from a wide window's outer edge goes to a narrower one that reaches no further"
+kind = "issue"
+status = "closed"
+resolution = "wont-do"
+created = "2026-12-28"
+updated = "2026-12-28"
+tags = ["area:focus"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }

@@ -2,10 +2,10 @@ memory_uid = "mem_01a263956a897562a8a2e3f911f368b7"
 schema_version = 1
 memory_type = "fact"
 status = "active"
-title = "Directional focus may reach sideways; deliberate until it bites"
+title = "Directional focus: the sideways fallback is relied on; level windows win since ISS-087"
 summary = "plan-neighbour ranks strict candidates by centre distance with no perpendicular-overlap preference, so focus can leave the column. The user ruled this intentional, not a defect."
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-28"
 
 [scope]
 paths = ["src/model/neighbour.lisp"]
