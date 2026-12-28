@@ -1,4 +1,4 @@
-# ORRERY
+<h1><img src="./orrery-logo.svg" alt="Orrery" width="480"></h1>
 
 A contextual, task-oriented, hierarchical tiling window manager written in Common Lisp, for the
 [river](https://codeberg.org/river/river) compositor. You can modify Orrery live in a REPL.
