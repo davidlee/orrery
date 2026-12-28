@@ -2904,6 +2904,20 @@ once the function EDIT is applied to it."
                (floated-forms `(,op () a (,tr () b c)) '() 'c))
         "the container left with one child was kept")))
 
+(test floating-a-run-with-the-master-keeps-each-window-in-its-column
+  (with-master-left
+    (loop for (form . runs) in `((,(columns '(a) 'm '(b)) (m a) (m b) (m a b))
+                                 (,(columns '(a b) 'm '(c d)) (m a) (m b c) (m a b d))
+                                 (,(columns '(a b) 'm '()) (m a) (m a b)))
+          for tree = (tree-of form)
+          do (dolist (run runs)
+               (flet ((floating (column)
+                        (remove-if-not (lambda (item) (member item run)) column)))
+                 (destructuring-bind (left master right) (shown-columns tree)
+                   (is (equal (list (floating left) master (floating right))
+                              (shown-columns (child-item (first (nth-value 1 (floated tree '() run nil))))))
+                       "~S of ~S" run form)))))))
+
 (test unfloating-puts-the-window-at-the-position-with-the-marks-it-had-floating
   (let ((floating (floating-list-of '((c) (b :maximized :on)))))
     (multiple-value-bind (tree* floating*)

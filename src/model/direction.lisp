@@ -457,16 +457,6 @@ its INPUTS and values, whose meeting is JOIN-SIBLING. Where nothing is next to i
 nothing it can share a container with, it does what TREE-MOVE does."
   (apply #'tree-travel tree window side #'join-sibling inputs))
 
-(defun kept-run (run from)
-  "RUN, a container of children that left FROM, as the container that keeps them as they
-were arranged there: under FROM's RUN-RULE, with its params, refitted from it
-\(RULE-REFITTED). The children keep their weights, widths and marks."
-  (rule-refitted (rebuild-container
-                  run
-                  :rule (run-rule from (mapcar #'child-item (container-children run)))
-                  :params (container-params from))
-                 from))
-
 (defun settle-run (tree container from)
   "TREE with CONTAINER, the temporary one a run that left FROM moved in, settled by
 where it is. It is dissolved where its parent has FROM's rule, as FROM itself has when the

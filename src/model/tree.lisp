@@ -1259,16 +1259,27 @@ its own below a root: as CONTAINER's run-rule trait says, else its NESTABLE-RULE
         (funcall handler container run)
         (nestable-rule rule))))
 
+(defun kept-run (run from)
+  "RUN, a container of children that left FROM, as the container that keeps them as they
+were arranged there: under FROM's RUN-RULE, with its params, refitted from it
+\(RULE-REFITTED). The children keep their weights, widths and marks."
+  (rule-refitted (rebuild-container
+                  run
+                  :rule (run-rule from (mapcar #'child-item (container-children run)))
+                  :params (container-params from))
+                 from))
+
 (defun run-container (container run)
-  "A new container of RUN, siblings in CONTAINER, alone: CONTAINER without an id or its
-other children, under RUN-RULE. The children keep their weights and marks, not their
-widths."
-  (rebuild-container container
-                     :id nil
-                     :rule (run-rule container run)
-                     :children (loop for child in (container-children container)
-                                     when (member (child-item child) run :test #'eq)
-                                       collect (child-with child :width nil))))
+  "A new container of RUN, siblings in CONTAINER, alone, arranged as they are there
+\(KEPT-RUN): CONTAINER without an id or its other children. The children keep their
+weights and marks, not their widths."
+  (kept-run (rebuild-container
+             container
+             :id nil
+             :children (loop for child in (container-children container)
+                             when (member (child-item child) run :test #'eq)
+                               collect (child-with child :width nil)))
+            container))
 
 (defun floating-child (tree items)
   "The child that ITEMS, siblings in TREE, float as: a sole item's own, TREE's root as a
