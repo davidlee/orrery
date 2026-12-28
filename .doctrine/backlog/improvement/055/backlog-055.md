@@ -4,7 +4,14 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-## Where it stands (2026-12-23)
+## Where it stands (2026-12-28)
+
+SL-039 is done: the defaults half. Each rule's defaults are in `*rule-defaults*`, read with
+`rule-defaults` and set with `(setf rule-default)`; the `getf` fallbacks are gone. Left:
+declare each param's name, type and range, check them in `tree-set-param` and in the
+defaults' setters (a misspelt key is silent today), and a query that lists them.
+
+## Where it stood (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
 against slices, commits and code. [read] marks a claim seen in the code;

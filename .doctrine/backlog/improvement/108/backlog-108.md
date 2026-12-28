@@ -18,3 +18,8 @@ own default rule and keymap; its bindings apply while it is current and fall
 through to the global keymap. Today a context carries only a name and a
 new-window policy (DEC-097). Touches keymap dispatch, context state and
 restart state: a light slice.
+
+## Note (2026-12-28)
+
+SL-039 added the global `*default-rule*`, which a new context's root takes. The rule half of this
+item is now a value per context that wins over it.
