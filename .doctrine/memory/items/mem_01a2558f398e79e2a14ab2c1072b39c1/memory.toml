@@ -7,7 +7,7 @@ status = "active"
 title = "A config-defined layout rule needs no private access, and its symbol is package-sensitive"
 summary = "Registering a rule from the config uses four exported names (placement, make-rule-traits, rule-traits, *rules*); the rule symbol must be interned in ORRERY, since set-rule reads it there."
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-28"
 
 [scope]
 paths = ["src/model/rule.lisp", "src/model/plan.lisp", "src/wm/cell.lisp", "src/commands/commands.lisp"]

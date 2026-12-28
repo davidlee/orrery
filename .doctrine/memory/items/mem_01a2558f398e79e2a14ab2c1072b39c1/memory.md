@@ -11,11 +11,16 @@ rule-traits)`, `*rules*`. A prototype rule therefore needs no `::` reach.
 (setf (rule-traits 'my-rule) (make-rule-traits :axis :vertical :transparent-p t))
 ```
 
-**Footgun: the symbol is package-sensitive.** A command defined in `ORRERY`
-reads `set-rule 'my-rule` as `ORRERY::MY-RULE`, and `encode-rule` writes
-`("ORRERY" "MY-RULE")` for the restart. So the config's `defun` must be in
-`ORRERY` (the file's `(in-package #:orrery)` does this) — a rule defined in
-`CL-USER` is a different symbol and `set-rule` finds no function.
+**The symbol is package-sensitive.** The config defines its own package,
+`orrery-user`, so the rule, its `set-rule` or `apply-rule` calls and its bindings
+must all be read there. `encode-rule` saves `("ORRERY-USER" "GRID")`, and that
+restores: saved rules are resolved after the init file has loaded, so the package
+exists (checked with `orrery quit` and a new start, 2026-12-28, IMP-256). A rule
+read in another package is a different symbol, and `set-rule` stores it without
+a check.
+
+`~/.config/orrery/grid.lisp` (IMP-256) is a worked example with step and beside
+handlers and no `::` reach.
 
 What DEC-223's *rules* kind adds is shape, not ability: a name, a documented
 contract, a stability mark, and a check that the symbol names a function
