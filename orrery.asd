@@ -2,7 +2,7 @@
 
 (defsystem "orrery"
   :description "A tiling window manager for the river compositor."
-  :license "MIT"
+  :license "GPL-3.0-or-later"
   :depends-on ("alexandria"
                "cffi"
                "sb-bsd-sockets"

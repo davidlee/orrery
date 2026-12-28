@@ -230,6 +230,11 @@ doctrine adr list         # architectural decisions
 doctrine knowledge list   # smaller decisions, evidence, open questions
 ```
 
+## Licence
+
+Orrery is free software under the [GNU General Public License](LICENCE-GPLv3.txt), version 3
+or, at your option, any later version. The libraries in [vendor](vendor/README.md) are MIT-licensed.
+
 ## Specifications and decisions
 
 <!-- BEGIN:readme-index -->
