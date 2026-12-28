@@ -6,7 +6,7 @@ notes = "The install replaces wm-contexts and wm-overlays, writes the pad slot a
 [[edge]]
 target = "SPEC-002"
 type = "uses"
-notes = "A saved tree is rebuilt as an arrangement tree and normalised only when something was dropped or a rule fell back; a saved rule resolves against the engine's rules, falling back to the first of *rules*."
+notes = "A saved tree is rebuilt as an arrangement tree and normalised only when something was dropped or a rule fell back; a saved rule resolves against the engine's rules, falling back to *default-rule*, or below a root to a rule that may stand there."
 # Interactions — outbound spec -> spec edges (tech specs only).
 # Seeded empty; authored via `doctrine spec interactions add`:
 #   [[edge]]

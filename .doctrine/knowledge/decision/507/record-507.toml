@@ -7,7 +7,7 @@ title = "*default-rule* names a new root's rule; at restore, a root-only default
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-26"
-updated = "2026-12-26"
+updated = "2026-12-28"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

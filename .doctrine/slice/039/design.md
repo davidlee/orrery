@@ -326,6 +326,12 @@ roots as it always did; one that fails leaves them with the new default. After t
 release nothing follows the variable: a later change affects only contexts made
 after it.
 
+The step is contained: a default that is no rule is reported and does not delay a
+restore. One that names no function reaches these roots as it reaches any new one, and
+their windows are not laid out until the rule is set. A context made during the hold,
+by the init file or as the trailing one, keeps the default of its making, so an init
+file sets the default before it names a context. (Added at reconcile, RV-316 F-3.)
+
 ### A saved rule that no longer exists
 
 At a restart a container whose saved rule cannot be found takes the default rule
@@ -419,9 +425,9 @@ each decision below, under a table of unusual values:
 
 | param | decisions |
 |---|---|
-| `:left-max` | the rule; a move to a column's top or bottom, past a bar, and into the other column; a join beside the master; the mirror; the refit when items enter, leave, are grouped or spread; `left-max-adjusted`; the vertical edge move; `weight-sharers` |
+| `:left-max` | the rule; a move to a column's top or bottom, past a bar, and into the other column; a join beside the master; the mirror; the refit when items enter, leave, are grouped or spread; `left-max-adjusted`; the vertical edge move; `weight-sharers`; an edge facing the master; the edge of a run across columns; a refit past a column of bars |
 | `:ratio` | the rule; the divider's move |
-| `:width` | the rule; the camera's extent; an edge move; `tree-cycle-column-width` |
+| `:width` | the rule; the camera's extent; the camera that centres; an edge move; `tree-cycle-column-width` |
 | `:margin` | the camera |
 | `:column-rule` | a window put above or below a column; a join in a strip |
 | `:duration`, `:easing` | the slide of a strip; the fold of an accordion |
@@ -480,7 +486,8 @@ as `just perturb NAME`.
 The runner checks only that a variable changed as a whole, which one key would
 satisfy. A row's form therefore compares its plist with the shipped entry, and
 stops the run when a shipped key is missing from the row or keeps its value. A
-default added later without a perturbation fails there.
+key added later to a rule that has a row fails there; a rule new to the table needs a
+row of its own.
 
 <!-- doctrine:section sec-6 -->
 ## Code impact, documents and governance
@@ -499,7 +506,8 @@ default added later without a perturbation fails there.
 | `src/model/animation.lisp` | `fold-after` without its own defaults |
 | `src/model/direction.lisp`, `src/model/resize.lisp` | writers name one change; the `:replace` answer |
 | `src/model/restart-state.lisp` | the rule of a nested container |
-| `src/wm/cell.lisp`, `src/wm/restore.lisp` | `*default-rule*` and its two readers |
+| `src/wm/cell.lisp`, `src/wm/restore.lisp` | `*default-rule*` and its readers |
+| `src/wm/context.lisp` | marks the first contexts, on a held WM, to take the default rule at the release |
 | `src/commands/queries.lisp` | the `tree` query reads the stored entry |
 | `src/packages.lisp` | exports; the facade's documentation of params |
 | `scripts/perturb-defaults.lisp` | the rows |
@@ -526,6 +534,7 @@ waits until the build that has it is promoted.
   way back; clearing a param; defaults for a derived rule.
 - `docs/architecture.md`: the new file, and `*default-rule*` in `cell.lisp`'s
   row.
+- `docs/control-socket.md`: the `tree` query's `params` are the stored ones.
 
 ### Specs and decisions, at reconcile
 

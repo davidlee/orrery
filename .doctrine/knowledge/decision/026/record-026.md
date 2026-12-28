@@ -32,3 +32,9 @@ Amended 2026-12-21 (ISS-062; user reply "yes" to the proposal): weight rules (1)
 ## Amended 2026-12-22 (SL-046 reconcile, RV-279 F-6; user reply "yes")
 
 The hint's container-making case no longer always takes its rule from the side. In a scrolling strip it takes the column rule: the root's `:column-rule` param, else `*column-rule*` (DEC-410). Split, edge drops and join follow it. `tree-group` and the `group` commands do not: their rule is still the argument, by side as here (DEC-411).
+
+
+
+## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
+
+`*column-rule*` is gone. A strip whose root stores no `:column-rule` takes the default of that param, in the table of rule defaults (DEC-503).

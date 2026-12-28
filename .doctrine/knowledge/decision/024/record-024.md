@@ -86,3 +86,9 @@ These parts no longer hold:
 - The master-stack's entry and swap. A newcomer is the master from every side (DEC-403), and the master swaps with the most recent window of the column, whatever the policy (DEC-404).
 
 The climb, the handler questions and the weights stand, for join too.
+
+
+
+## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
+
+The step answer noted above as `(:replace CHILDREN ENTRY)` is now `(:replace CHILDREN KEY VALUE ...)`: it names the params it changes (DEC-504).

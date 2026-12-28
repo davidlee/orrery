@@ -7,7 +7,7 @@ title = "The rule registry and rule cycles are separate: a cycle is an ordered l
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2026-12-28"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

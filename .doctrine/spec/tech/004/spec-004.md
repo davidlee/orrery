@@ -28,13 +28,20 @@ start-saver ──────────────────────�
 read-restart-state ── saved-state
 start :restore :hold ───▶  held: no adoption, no publish
 load-init-file
-release-restore-hold ───▶  settle-restore: build, install
+release-restore-hold ───▶  default rule to the first roots
+                           settle-restore: build, install
                            ... every manage sequence:
                            publish-state ─ snapshot ─▶ handoff ─▶ wait 1 s,
                                                                 encode, write
 WM thread ends
 stop-saver ──────────────────────────────────────────────▶  final write
 ```
+
+The first context and the pinned one are made before the init file loads. At the
+release each of their roots that nothing has edited since takes `*default-rule*`, so a
+default set in the init file reaches them (DEC-507). An applied restore then replaces
+them; a failed one leaves them with the default. The step is contained: a default that
+is no rule is reported and does not delay the restore.
 
 ## What is saved
 
@@ -233,9 +240,10 @@ Repaired:
   dropped. One line counts the saved windows that did not come back.
 - **Rules.** A rule that does not resolve to a function (the package
   exists, the symbol is fbound, and it is neither a macro nor a special
-  operator) takes the default rule, the first of `*rules*`, and is
-  reported with its container's id (DEC-194). A param that holds a saved rule which
-  does not resolve is left out, with a note, so a strip then follows `*column-rule*`.
+  operator) takes the default rule, `*default-rule*`. Below a root, a floating
+  container's included, a root-only default gives way to the share along its axis.
+  The report names the container's id and the rule it takes (DEC-194, DEC-507). A param that holds a saved rule which
+  does not resolve is left out, with a note, so a strip then follows the default of `:column-rule`.
 - **Trees.** A tree is normalised only when something was dropped or a rule
   fell back, so an intact tree comes back exactly as saved, container ids
   included.
@@ -421,12 +429,12 @@ tests use a private runtime directory (ISS-022).
   saved until the next start. This is deliberate (no second attempt), and
   it keeps the file intact.
 - **A missing extension falls back only for rules (IMP-106).** A rule that
-  is no longer defined restores under the default rule, with a report. The
+  is no longer defined restores under the default rule (§ Rules above), with a report. The
   new-window policies are a closed set (`new-window-policy`), so an unknown
   policy is a malformed file today. When policies become an extension
   point, the restore needs the same fallback. A fallen-back container keeps
   its saved params; since params hold one entry per rule (DEC-206), the
-  default rule reads its own entry, and the old rule's entry is kept.
+  rule it takes reads its own entry, and the old rule's entry is kept.
 - **The saver's join timeout.** `stop-saver` waits 2 s. A final write that
   takes longer is not awaited, and the process can exit before it ends.
   The rename keeps the old file whole either way. RSK-009 is the same shape

@@ -12,3 +12,9 @@ Note 2026-12-08 (SL-017 reconcile, REV-023; user reply "agreed"): the package is
 ## Note, 2026-12-18 (SL-036 reconcile, RV-246 F-3)
 
 SL-036 moved the format from 6 to 7, because an older orrery refuses a marks list with a key it does not know (DEC-325). A file of another format starts fresh, as here. Later formats belong to the slices that made them.
+
+
+
+## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
+
+The default rule a container falls back to is `*default-rule*`, not the first of `*rules*`. Below a root, floats included, a root-only default gives way to the share along its axis. The note names the rule taken (DEC-507).

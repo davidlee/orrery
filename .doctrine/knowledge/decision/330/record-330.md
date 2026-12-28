@@ -15,3 +15,9 @@ Consequences:
 
 
 Amended 2026-12-16 (user, on inq-11 of SL-037, "A"): :easing is a keyword, :cubic-out or :linear, so that it survives a restart; a bad :duration or :easing means no animation and one warning. The defaults stand. See DEC-342.
+
+
+
+## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
+
+`:duration` and `:easing` are still params of the root, 180 ms and `:cubic-out` as shipped. Their defaults are in `*rule-defaults*`, which config changes with `(setf rule-default)`, and they have a perturbation row (DEC-502). That replaces "no shipped special, no perturbation row".

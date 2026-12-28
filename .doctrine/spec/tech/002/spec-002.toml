@@ -37,6 +37,11 @@ module = "orrery.model"
 
 [[source]]
 language = "lisp"
+identifier = "src/model/rule-defaults.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
 identifier = "src/model/builtin-rules.lisp"
 module = "orrery.model"
 

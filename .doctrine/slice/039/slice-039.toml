@@ -1,9 +1,9 @@
 id = 39
 slug = "rule-defaults-and-default-rule"
 title = "Rule defaults and the default context rule"
-status = "reconcile"
+status = "done"
 created = "2026-12-18"
-updated = "2026-12-27"
+updated = "2026-12-28"
 tags = ["area:config", "area:rules", "scope:v1"]
 
 [relationships]
@@ -92,6 +92,14 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/control-socket.md"
 intent = "design-target"
 
 [[relation]]

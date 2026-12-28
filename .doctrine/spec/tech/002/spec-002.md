@@ -17,10 +17,25 @@ A layout tree has a root container. Each container has an ordered list of
 children, a rule that places them, and its params: one property list of
 settings per rule the container has used, keyed by the rule's name as a
 keyword (DEC-206, DEC-207). A rule, its reserve function and its handlers
-see only the current rule's entry, read by `rule-params` and written by
-`container-with-rule-params`. A child holds a window, another container or an embed, a positive
+see only the current rule's params. A child holds a window, another container or an embed, a positive
 rational weight, the occurrence's marks (zoom, ADR-004; minimised, below) and a width. A share
 rule interprets each weight relative to the weights of its siblings.
+
+A param's value comes from the first of three sources that has its key, a nil
+value included (DEC-501, DEC-502):
+
+1. the **stored entry**: what the container keeps for its current rule
+   (`stored-rule-params`);
+2. what the rule derives from the style, by its `style-params` trait;
+3. the rule's **defaults**: its plist in `*rule-defaults*`, which config changes
+   with `(setf rule-default)`.
+
+`params-in-effect` lays the three over each other for the evaluator, which has the
+style. `rule-params` gives the same without the second source, for handlers, edits
+and motion, which read no style-derived param. A rule function is handed its params
+and never reads the table. A writer names one param (`container-with-param`), so no
+default is ever stored (DEC-504). A stored value equal to the default stays when the
+default changes; clearing it makes the container follow the default again.
 
 The width is nil or a positive rational: the child's width as a column of a
 strip (`run-h`), as a fraction of the viewport, which is the padded area. Nil
@@ -195,7 +210,7 @@ between containers (REQ-035).
 | Handler | Arguments | Answer |
 |---|---|---|
 | `move-edge` | `(container child edge delta)` | The replacement container. Returning the original container claims the edge and stops the move. `nil` passes the edge up. |
-| `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. `(:replace CHILDREN ENTRY)` reorders the container: CHILDREN are its children in a new order and ENTRY, which may be nil, is the rule's new params entry (DEC-205). The edit builds the container itself and signals an error unless CHILDREN are the container's children, each once. |
+| `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. `(:replace CHILDREN KEY VALUE ...)` reorders the container: CHILDREN are its children in a new order, and each KEY is a param to store as VALUE; with none, the params stay (DEC-205, DEC-504). The edit builds the container itself and signals an error unless CHILDREN are the container's children, each once, and the changes come in pairs. |
 | `beside` | `(container child side &rest inputs)` | `(:before child)` or `(:after child)`. `nil` means this container has no place on that side. |
 | `entry` | `(container side &rest inputs)` | A container position: `:first`, `:last`, `(:before child)` or `(:after child)`. |
 
@@ -222,8 +237,12 @@ Two more traits name functions that an edit calls:
 
 | Trait | Called as | Answer |
 |---|---|---|
-| `cross-rule` | `(params)` | The rule of a container made beside a child of this one (`beside-rule`). Nil leaves the choice to the edit. Only `run-h` declares it (DEC-410). |
+| `cross-rule` | `(params)`, those of `rule-params` | The rule of a container made beside a child of this one (`beside-rule`). Nil leaves the choice to the edit. Only `run-h` declares it (DEC-410). |
 | `refit` | `(container from &key exit &allow-other-keys)` | CONTAINER, with its params changed so that the windows FROM showed stay where they were. It is called when children are gathered into one or spread out of one, when an item enters, when a join merges two children, and when an item leaves a child to stand beside it; then `:exit` is the side it left by. A handler must accept other keys. Only `master-stack` declares it. |
+
+The defaults below are the shipped values of `*rule-defaults*`. A rule derived from a
+built-in takes that rule's defaults explicitly, as it does its traits; without them it
+fails, in its cell alone, where it needs a param that is missing.
 
 | Built-in rule | Placement | Axis and transparency |
 |---|---|---|
@@ -233,7 +252,7 @@ Two more traits name functions that an edit calls:
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar. Its step and entry handlers run along the tab bar (`tabbed-step`, `tabbed-entry`; DEC-392). | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. Render reads two params that the rule does not: `:duration`, how long a fold takes, in milliseconds (default 220; 0 turns it off), and `:easing` (default `:expo-in-out`), one of `*easings*`. With any other value it opens at once, with a warning (DEC-486). | Vertical, keeps one child |
-| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or another of `*easings*`: `:linear`, `:cubic-in-out`, `:expo-in-out`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). Edits read one more, `:column-rule`: the rule of a column made in the strip, else `*column-rule*` (shipped `share-v`). A root-only rule there gives `share-v` (DEC-410, DEC-413). | Horizontal, keeps one child, root only |
+| `run-h` | Columns left to right from the rect's left edge, each with the rect's full height; weights are ignored. A column is as wide as its own width, else the root's `:width` (default 1/2), times the rect's width, and is shown at most 2 rects wide. The cap changes no stored width. The strip may run past the rect's right edge. The camera step follows the focus and keeps the view within the strip, whose extent is the sum of the widths shown. It also reads three params that the rule does not: `:margin` (default 32 px); `:centre`, when the focused column is centred: `:never` (the default, and for any other value), `:always`, or `:on-overflow`, when it and its neighbour on the side the focus came from cannot share the viewport; and `:centre-fitting`, which centres a strip that fits (default nil). Where the root gives no `:centre` or `:centre-fitting`, the style's `:strip-centre` and `:strip-centre-fitting` stand (`run-params`; shipped `:never` and nil). A centred column may show space beyond the strip's ends; a column wider than the viewport is always followed (IMP-163). While a seat is selecting, the camera instead follows its run's far end, whatever `:centre` says, unless that item is wider than the viewport or a strip that fits is centred (IMP-175). Render's motion step reads two more that the rule does not: `:duration`, in milliseconds (default 180; 0 turns the slide off), and `:easing`, `:cubic-out` (the default) or another of `*easings*`: `:linear`, `:cubic-in-out`, `:expo-in-out`. With any other value the strip moves at once, with one warning for that scroll (DEC-330, DEC-342). Edits read one more, `:column-rule`: the rule of a column made in the strip, `share-v` by default. A stored nil and a root-only rule give `share-v` too (DEC-410, DEC-413, DEC-503). | Horizontal, keeps one child, root only |
 
 In `master-stack` the master is the first open child. The others are dealt left
 and right in child order under `:left-max`, minimised ones counted, so minimising
@@ -290,16 +309,16 @@ last's. Its top and bottom do nothing (DEC-309).
 
 ### Reserve functions
 
-A reserve function takes the params, the rounded container rect and the
+A reserve function takes the params its rule is called with, the rounded container rect and the
 style. It returns two integer rects, the reserve and the remaining
 content, or `nil` for both when the rect is too small to hold a reserve.
 The evaluator validates that both rects fit inside the container and
 can be sent to river. It publishes the reserved band in the ordered plan bar
 list and passes the content rect to the placement rule. The optional
-`style-params` trait derives call-local placement parameters. Reserve
-callbacks and saved state continue to use the stored parameter values. `tabbed` reserves a strip
-at the top of the container's inset box (see "From tree to plan"). The `:bar-height` param takes precedence over the style's
-bar height (DEC-036, DEC-039).
+`style-params` trait derives call-local params from the style (see "The layout
+tree"). Saved state holds the stored entries only. `tabbed` reserves a strip
+at the top of the container's inset box (see "From tree to plan"). A stored `:bar-height` takes precedence over the style's
+bar height (DEC-036, DEC-039), and the style's over a default.
 
 ## Tree edits
 
@@ -312,7 +331,7 @@ The cell calls these pure edits through `edit-tree`, or, for a move between two 
 | `tree-remove-windows` | Remove the named windows and normalise once. Other weights stay as they were. |
 | `tree-swap`, `tree-to-end` | Reorder within one container, keeping the children's weights; the item may be a window or a container. A swap at an end moves the item to the other end, the others keeping their order. `tree-to-end` moves it to `:first` or `:last`, or, already there, swaps it with the one child beside it. |
 | `container-rotated`, `container-mirrored`, `container-equalised` | Container functions: rotate the children one place (the far end wraps round), reverse them, or set every child's weight to 1. `rule-mirrored` mirrors as the container's rule says: its `mirror` trait, else `container-mirrored`. |
-| `tree-set-rule`, `tree-set-param` | Set the container's rule symbol, or a param in the current rule's entry. A rule change keeps every rule's entry, so a rule finds its params intact when the container returns to it. `tree-set-rule` applies `container-with-rule`. |
+| `tree-set-rule`, `tree-set-param`, `tree-clear-param` | Set the container's rule symbol, or store or remove a param in the current rule's entry. A removed param follows the style or the default again. A rule change keeps every rule's entry, so a rule finds its params intact when the container returns to it. `tree-set-rule` applies `container-with-rule`. |
 | `left-max-adjusted` | A master-stack with its visible left count moved by a delta, clamped to the stack and stored as `:left-max` (`:all` at the top); the container itself when the count does not move. The `adjust-left-max` command applies it to the nearest master-stack at or above the selection's container (DEC-208). |
 | `tree-group` | Replace the incumbent's place with a container holding the members in the supplied order; the incumbent is one of them (PRD-002). Move the other members there from their former containers. |
 | `tree-move` | Take one directional step: past the neighbour, whatever it holds, or out of the container (DEC-400). |
@@ -610,7 +629,7 @@ The split command sets an insertion hint for the next adoption.
 
 The arrangement code lives in `orrery.model` (L1, ADR-003).
 `src/model/tree.lisp` holds tree values and edits, the shown tree, and the insertion hint.
-The rule contract and built-ins live in `rule.lisp` and
+The rule contract, the defaults and the built-ins live in `rule.lisp`, `rule-defaults.lisp` and
 `builtin-rules.lisp`. `side.lisp` holds the side vocabulary that rules and
 edits share: `axis-step`, `side-rule` and `side-ordered`. Directional edits
 use `direction.lisp` and `resize.lisp`. The evaluator and operation lists
@@ -660,8 +679,8 @@ each shipped default changed to another legal value.
   with no gap they overlap by a shared border; window rects also lose the
   inner border and container lines. With a styled plan, the criterion about window entry
   rects partitioning the container is false. Evaluation also consults
-  the current rule and reserve definitions, so repeatability assumes
-  those definitions and traits stay fixed (REQ-034).
+  the current rule and reserve definitions and the table of rule defaults, so
+  repeatability assumes that these and the traits stay fixed (REQ-034).
 - **Handler fallback (REQ-035).** In a move or a join, a missing step
   starts a search using ancestor beside handlers. During beside insertion,
   a missing beside answer creates a group in place, by the `cross-rule` trait

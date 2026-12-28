@@ -67,3 +67,30 @@ line numbers there are of 2026-12-26.
 
 F-8. DEC-024, DEC-026, DEC-194, DEC-205, DEC-206, DEC-221, DEC-294, DEC-330, DEC-410,
 DEC-507.
+
+## Reconciliation Outcome
+
+Approved by the user in one reply ("yes"), 2026-12-28.
+
+### Direct edits applied
+
+- F-2: design-target selectors for `src/wm/context.lisp` and `docs/control-socket.md`, and
+  their rows in design.md sec-6. `slice conformance` reports nothing undeclared.
+- F-3: design.md sec-4, the three behaviours of the step at the release.
+- F-4: design.md sec-5, what the perturbation run notices.
+- F-6: design.md sec-5, four more decisions in the table.
+
+### REVs completed
+
+- REV-068 (`reconcile-sl-039`), done: SPEC-002, SPEC-004, SPEC-005, REQ-035, REQ-055,
+  REQ-062 (F-8). It also anchors `rule-defaults.lisp` in SPEC-002, which the brief did not
+  list.
+
+### Decisions amended (F-8)
+
+- Dated notes in DEC-024, 026, 194, 205, 206, 221, 294, 330, 410 and 507.
+
+### Fixed in the audit, or tolerated
+
+- F-1: fixed in the audit.
+- F-5, F-7: tolerated; the reasons are in their dispositions.

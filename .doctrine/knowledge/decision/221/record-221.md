@@ -13,3 +13,9 @@ Amended 2026-12-21 (user, IMP-163, chose "Style values"): the camera's `:centre`
 ## Amended 2026-12-22 (SL-046 reconcile, RV-279 F-6; user reply "yes")
 
 The strip's root also holds `:column-rule`, the rule of the columns made in it (DEC-410). Its default is the variable `*column-rule*`, not a style value, because tree edits see no style.
+
+
+
+## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
+
+`:width`, `:margin` and `:column-rule` are still params of the root. Their defaults are in `*rule-defaults*`, which config changes with `(setf rule-default)`, and each has a perturbation row (DEC-502). `*column-rule*` is gone (DEC-503).
