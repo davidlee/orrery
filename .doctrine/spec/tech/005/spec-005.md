@@ -344,7 +344,7 @@ them past it today:
 | Rule cycle | `*rules*` | `setf` |
 | A new root's rule | `*default-rule*` | `setf` |
 | Rule params, the column rule included | `rule-defaults` | `(setf rule-default)`, `(setf rule-defaults)`; per container, `tree-set-param` |
-| Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
+| Policies | `*new-window-policy*`, `*entry-policy*`, `*new-window-floats-p*` | `setf`; for the first, per context, `context-new-window-policy` |
 | Commands | the command table | `defcommand` with the same name |
 | Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
 | Application roles | `*file-manager*`, `*editor*`, `*terminal*` | `setf` |

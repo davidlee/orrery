@@ -727,6 +727,16 @@ at most one per key.
      token.
   3. Any other window is placed in the current context.
 
+  A window placed with no box of a claim's opens as a **dialog** when
+  `*new-window-floats-p*`, a function of the window, says so. Its default,
+  `dialog-p`, is true for a window with a parent (IMP-260). A dialog floats
+  (`open-dialog`), centred on its parent where the context shows it open, else on
+  the area, and inside the padded area. It is as large as the window's last float,
+  else half the area each way, and no smaller than its client takes. When it
+  takes the focus it shows the context's floats if they are hidden. A function that
+  fails is reported and counts as false. The parent is asked for once: a later
+  `parent` event moves nothing.
+
   A claim settles when its window is in a context, no longer new and no longer
   waiting. The settled claims are removed first, and each callback then runs
   once, guarded. Binding makes a retried adoption neither insert the window

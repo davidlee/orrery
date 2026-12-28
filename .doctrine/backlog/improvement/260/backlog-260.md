@@ -7,7 +7,7 @@
 Split from IMP-091 (user, 2026-12-28): the first of four small items. It covers the
 parented half of REQ-016's criterion "Dialogs and windows with a parent float by default".
 
-## Sketch (proposed 2026-12-28, not agreed yet)
+## Sketch (agreed by the user, 2026-12-28)
 
 - **Record the parent.** River sends a `parent` event, null for none; orrery has no method
   for it (`src/river/river.lisp`). Add a `parent` slot on the window and the method that
@@ -24,3 +24,27 @@ parented half of REQ-016's criterion "Dialogs and windows with a parent float by
 
 Not included: keeping a child stacked directly above its parent, moving or closing it with its
 parent, and a parent set after the window was placed.
+
+## Resolved (2026-12-28)
+
+Done as sketched, in b289c114. The setting is `*new-window-floats-p*`; its default is
+`dialog-p`. SPEC-003 (adoption), SPEC-005 (policies) and `docs/layout.md` follow. Gate,
+perturb and cold-cache lint are green.
+
+Settled while building:
+
+- A dialog that takes the focus shows the context's floats when they are hidden: an app may
+  wait on a dialog the user cannot see.
+- A setting that fails is reported, and the window opens as if it were false.
+- A window claim that gives no box names only a context, so its window can still open as a
+  dialog there. A claim with a box, as a pad's, decides the place itself.
+- A pending split is left for the next window.
+
+Not checked: a real client. The tests send the event to orrery's own handlers.
+
+Known gaps:
+
+- A dialog of a window in a pad, or of a pinned one, opens in the current context, as any new
+  window does, so it can lie under them.
+- The title bar is not counted when the dialog is centred, so on a dialog as high as the area
+  it is off the screen. IMP-263 may remove the bar.
