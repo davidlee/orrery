@@ -39,7 +39,7 @@ wrong column when the run passed only bars.
 Cause, confirmed: `tree-unwrap-spread` refits against the tree in which the run is one item,
 so the run's own columns are lost.
 
-## Sketch (not agreed yet)
+## Fix (agreed and built 2026-12-28)
 
 1. When the run passed only bars, so that the open children stand in the order they had,
    `settle-run` has the spread refitted from the container the run left, not from the
@@ -52,3 +52,9 @@ shows no new failure. In 4 more moves a bar, not a window, is dealt differently.
 
 Left as it is: 18 moves in which the run passes an open window. The run then lands in one
 column, as a gathered run does.
+
+As built, the choice in step 1 is `tree-unwrap-spread`'s (`passed-only-bars-p`), so that
+`swap-next` and `swap-previous` of a selection, which spread through `unwrap-run`, are put
+right too. Tests: `a-run-that-passes-a-bar-in-its-master-stack-keeps-every-window-in-its-column`
+(`t/selection.lisp`) and the property
+`a-run-that-passes-only-bars-moves-no-open-window-to-another-column` (`t/properties.lisp`).

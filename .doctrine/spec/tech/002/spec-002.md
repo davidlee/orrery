@@ -288,8 +288,10 @@ An edit inside a master-stack keeps the open windows it does not involve in the
 column they were shown in (DEC-413). `master-stack-refit` changes `:left-max`
 to the new left count, or to `:all` when that is the whole stack, and only when
 the count shown would otherwise be wrong. Nothing is refitted when an item leaves the
-master-stack altogether, as when a window closes. A selection of several that
-includes the master can still push another window across (ISS-064).
+master-stack altogether, as when a window closes. A selection of several that passes only
+minimised children keeps every open window in its column too: it is refitted from the
+container it was gathered out of (ISS-064). One that passes an open window lands in one
+column.
 
 `run-h` names one handler, `run-move-edge`, which edits widths (DEC-306,
 DEC-308). Its delta is a fraction of the viewport, and it works from the widths
