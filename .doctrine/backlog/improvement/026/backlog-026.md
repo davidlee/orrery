@@ -38,3 +38,18 @@ accessors, `master-stack` via `split-weighted`) and F-22 (`:minimum` for
 ## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
 
 F-21 is half done by SL-019: `master-stack` now places its columns through one `split-weighted` call (src/model/builtin-rules.lisp). The axis rect accessors (`rect-span` / `rect-with-span`) are not built and remain open, with F-22.
+
+## Sketch (proposed 2026-12-28, not agreed yet)
+
+Checked against the code; no behaviour changes.
+
+- **F-21, do.** Add `rect-extent` (RECT's length along an axis) and `rect-slice` (a piece of it
+  along an axis) to `src/model/geometry.lisp`. `share` reads the first and `placed-along` the
+  second (`src/model/builtin-rules.lisp`). `owner-extent` (`src/model/drag.lisp`) repeats the
+  body of `side-extent` (`src/model/plan.lisp`): call it instead. Unit tests for the two new
+  functions; the layout tests cover the callers.
+- **F-22, drop.** `*minimum-share*` is a documented user setting (SPEC-005, tunables). No caller
+  would pass `clamp-transfer` another minimum, and the tests bind the setting. The argument
+  would be plumbing without a use.
+
+Then close the item.
