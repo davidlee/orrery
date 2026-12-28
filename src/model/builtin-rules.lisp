@@ -85,9 +85,11 @@ row."
 
 (defun left-count (left-max n)
   "How many of N stack children sit left of the master under LEFT-MAX: N for
-:all; min(LEFT-MAX, N − 1), not below 0, for a non-negative integer; 0 for
-anything else."
+:all; 1 for :auto once N is above 2, so that the master is centred;
+min(LEFT-MAX, N − 1), not below 0, for a non-negative integer; 0 for anything
+else."
   (cond ((eq left-max :all) n)
+        ((eq left-max :auto) (if (> n 2) 1 0))
         ((typep left-max '(integer 0)) (min left-max (max 0 (1- n))))
         (t 0)))
 
@@ -95,14 +97,23 @@ anything else."
 ;; first in the system and LEFT-COUNT is defined below it (POL-001 allows no
 ;; forward reference).
 
+(defun left-max-showing (left n)
+  "The :left-max change (CONTAINER-WITH-CHANGE) that shows LEFT of N stack children
+left of a master-stack's master: :default when the rule's default shows that many,
+so that the container follows it again; :all when that is all of them, so the master
+stays on the right as the stack grows; else LEFT."
+  (cond ((= left (left-count (getf (rule-defaults 'master-stack) :left-max) n))
+         :default)
+        ((= left n) :all)
+        (t left)))
+
 (defun with-left-count (container left)
   "CONTAINER, a master-stack, showing LEFT of its stack children left of the
-master: stored as :all when that is all of them, so the master stays on the
-right as the stack grows. CONTAINER itself when it already shows that many."
+master (LEFT-MAX-SHOWING). CONTAINER itself when it already shows that many."
   (let ((n (length (rest (container-children container)))))
     (if (= left (left-count (getf (rule-params container) :left-max) n))
         container
-        (container-with-param container :left-max (if (= left n) :all left)))))
+        (container-with-change container :left-max (left-max-showing left n)))))
 
 (defun left-max-adjusted (container delta)
   "CONTAINER, a master-stack, with its visible left count moved by DELTA and

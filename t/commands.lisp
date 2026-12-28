@@ -2977,11 +2977,12 @@ windows are named by keyword."
   "A master-stack whose master slot holds a share-h container.")
 
 (test adjust-left-max-finds-the-master-stack-from-inside-the-master-slot
-  ;; p's container is the share-h; the master-stack above it is the target
-  (let ((wm (command-wm *master-in-a-row* 'p)))
-    (run-command wm 'adjust-left-max 1)
-    (is (equal '(master-stack (:left-max 1) (share-h () p q) a b)
-               (cell-form wm)))))
+  (with-master-left
+    ;; p's container is the share-h; the master-stack above it is the target
+    (let ((wm (command-wm *master-in-a-row* 'p)))
+      (run-command wm 'adjust-left-max 1)
+      (is (equal '(master-stack (:left-max 1) (share-h () p q) a b)
+                 (cell-form wm))))))
 
 (test adjust-left-max-with-no-master-stack-above-changes-nothing
   ;; the master-stack below the selection is not a target
@@ -2996,13 +2997,14 @@ windows are named by keyword."
           "~D changed the selection" delta))))
 
 (test adjust-left-max-keeps-the-selection
-  (let* ((wm (outlined-wm *master-in-a-row* 'p 1))
-         (id (outline-id wm)))
-    (is (integerp id) "fixture: a container is outlined")
-    (run-command wm 'adjust-left-max 1)
-    (is (equal '(master-stack (:left-max 1) (share-h () p q) a b) (cell-form wm))
-        "the command acted")
-    (is (eql id (outline-id wm)))))
+  (with-master-left
+    (let* ((wm (outlined-wm *master-in-a-row* 'p 1))
+           (id (outline-id wm)))
+      (is (integerp id) "fixture: a container is outlined")
+      (run-command wm 'adjust-left-max 1)
+      (is (equal '(master-stack (:left-max 1) (share-h () p q) a b) (cell-form wm))
+          "the command acted")
+      (is (eql id (outline-id wm))))))
 
 (test mirror-on-a-master-stack-keeps-the-master-and-the-selection
   (let* ((wm (outlined-wm (columns '(a) 'm '(b)) 'm 1))

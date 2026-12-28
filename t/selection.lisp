@@ -1161,14 +1161,15 @@ the tree and the selection it was given."
     (is-run-unmoved form 'm 'b :left 1/10)))
 
 (test a-run-hops-whole-from-one-column-of-a-master-stack-to-the-other
-  (is (equal '(master-stack (:left-max 3) a b d e c)
-             (moved-in-stack '(master-stack (:left-max 1) a b c d e)
-                             'd 'e :bottom))
-      "right to left, under b")
-  (is (equal '(master-stack (:left-max 1) a f d e b c)
-             (moved-in-stack '(master-stack (:left-max 3) a f b c d e)
-                             'b 'c :bottom))
-      "left to right, under e"))
+  (with-master-left
+    (is (equal '(master-stack (:left-max 3) a b d e c)
+               (moved-in-stack '(master-stack (:left-max 1) a b c d e)
+                               'd 'e :bottom))
+        "right to left, under b")
+    (is (equal '(master-stack (:left-max 1) a f d e b c)
+               (moved-in-stack '(master-stack (:left-max 3) a f b c d e)
+                               'b 'c :bottom))
+        "left to right, under e")))
 
 (test a-run-that-is-a-whole-column-of-a-master-stack-does-not-hop-but-wraps
   (with-run ((tree history selection) '(master-stack (:left-max 2) a b c d e) 'b 'c
@@ -1623,21 +1624,22 @@ the tree and the selection it was given."
 ;;; A run joining within its master-stack (SL-046)
 
 (test a-run-joining-within-its-master-stack-moves-no-other-window
-  ;; The tree must carry container ids: RELEASE-RUN finds the master-stack the run
-  ;; came from by its id, so without one it never puts back the old :left-max, and
-  ;; code that does so wrongly passes.
-  (with-run ((tree history selection)
-             '(master-stack (:left-max 3) m a b (share-v () e f) c d)
-             'a 'b :stamped t)
-    (multiple-value-bind (new-tree kept stop)
-        (travel-selection selection tree 'a history :bottom #'tree-join)
-      (is (null stop) "the join stopped: ~S" stop)
-      (is (equal '(((a b e f)) m (c d) 1)
-                 (destructuring-bind (left . others) (shown-layout new-tree)
-                   (cons (mapcar #'literal-windows left) others)))
-          "the columns shown are ~S" (shown-layout new-tree))
-      (is (equal '(a b) (selected-items kept new-tree 'a history))
-          "the run is not still selected"))))
+  (with-master-left
+    ;; The tree must carry container ids: RELEASE-RUN finds the master-stack the run
+    ;; came from by its id, so without one it never puts back the old :left-max, and
+    ;; code that does so wrongly passes.
+    (with-run ((tree history selection)
+               '(master-stack (:left-max 3) m a b (share-v () e f) c d)
+               'a 'b :stamped t)
+      (multiple-value-bind (new-tree kept stop)
+          (travel-selection selection tree 'a history :bottom #'tree-join)
+        (is (null stop) "the join stopped: ~S" stop)
+        (is (equal '(((a b e f)) m (c d) 1)
+                   (destructuring-bind (left . others) (shown-layout new-tree)
+                     (cons (mapcar #'literal-windows left) others)))
+            "the columns shown are ~S" (shown-layout new-tree))
+        (is (equal '(a b) (selected-items kept new-tree 'a history))
+            "the run is not still selected")))))
 
 ;;; Several windows settle (SL-046). The trees are stamped: a settling finds the
 ;;; container a run left by its id, so without ids wrong code passes.
@@ -1729,15 +1731,16 @@ Under WITH-MASTER-LEFT."
      (share-h () ((share-v () s (share-h () (b 2 1/3) (c 3 1/4))) 1 1/5) d))
     ("the master and a stack window, their stack merged into the container above"
      (share-v () x (master-stack (:left-max 1 :ratio 2/3) m a b)) (m a) :right
-     (share-v () x (master-stack (:left-max 0 :ratio 2/3) b m a))
+     (share-v () x (master-stack (:ratio 2/3) b m a))
      (share-v () x (b 1/2)
               ((master-stack (:left-max :all :ratio 2/3) m a) 1/2))))
   "What a run's move and its join give: (NAME FORM RUN SIDE MOVED JOINED).")
 
 (test a-run-settles-by-where-it-lands
-  (loop for (name form run side moved joined) in *settled-runs*
-        do (check-travelled-run name form run side 'tree-move moved)
-           (check-travelled-run name form run side 'tree-join joined)))
+  (with-master-left
+    (loop for (name form run side moved joined) in *settled-runs*
+          do (check-travelled-run name form run side 'tree-move moved)
+             (check-travelled-run name form run side 'tree-join joined))))
 
 (defparameter *kept-master-stack-cases*
   '(("the only stack window taken stays left"

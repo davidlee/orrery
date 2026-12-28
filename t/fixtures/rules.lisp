@@ -89,12 +89,12 @@ COLUMN-ITEMS answers them; they are the ones it shows while nothing is minimised
 
 (defun shown-layout (container)
   "The columns the master-stack CONTAINER shows, as item literals, and the
-:left-max it stores: (LEFT MASTER RIGHT LEFT-MAX)."
+:left-max in effect, its own or the default: (LEFT MASTER RIGHT LEFT-MAX)."
   (destructuring-bind (left master right) (shown-columns container)
     (list (mapcar #'item-form left)
           (and master (item-form master))
           (mapcar #'item-form right)
-          (getf (stored-rule-params container) :left-max))))
+          (getf (rule-params container) :left-max))))
 
 ;;; Rules written as data in the tests, and a reserve, that ask for bars
 ;;; (SL-024). A bar request rides a placement, so a rule may ask for one for any

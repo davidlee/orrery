@@ -100,24 +100,24 @@ stack."
 (defun hop-answer (master index left right child side into-left)
   "The step answer (:replace CHILDREN :left-max N) of a hop: CHILD, a window of
 one side column, moves to the same end of the other (the left one when
-INTO-LEFT), and N is the visible left count plus one when CHILD joins the left
-column, minus one when it leaves. INDEX is the place of MASTER among the children
-\(WITH-MASTER)."
+INTO-LEFT), and N shows the left column so made (LEFT-MAX-SHOWING). INDEX is the
+place of MASTER among the children (WITH-MASTER)."
   (multiple-value-bind (new-left new-right)
       (if into-left
           (values (at-end left child side) (remove child right))
           (values (remove child left) (at-end right child side)))
     (list :replace
           (with-master master (append new-left new-right) index)
-          :left-max (+ (length left) (if into-left 1 -1)))))
+          :left-max (left-max-showing (length new-left)
+                                      (+ (length left) (length right))))))
 
 (defun bar-pass-answer (container child answer)
   "The step answer (:replace CHILDREN KEY VALUE ...) of CHILD, a window of a
 side column CONTAINER, a master-stack, shows, that passes a bar there by ANSWER,
 a position in that column. The master and the columns shown stay: where the
 new order would deal an open window to the side that shows none, :left-max
-becomes 0 or :all, so that all stay in the one column; otherwise no param
-changes."
+shows none or all on the left (LEFT-MAX-SHOWING), so that all stay in the one
+column; otherwise no param changes."
   (let ((params (rule-params container))
         (children (container-children container)))
     (multiple-value-bind (left master right) (master-stack-columns children params)
@@ -128,7 +128,8 @@ changes."
                                       (position master children))))
           (list* :replace children
                  (unless (equal left (master-stack-columns children params))
-                   (list :left-max (if left :all 0)))))))))
+                   (list :left-max (left-max-showing (length left)
+                                                     (1- (length children)))))))))))
 
 (defun column-step (container left right master child side)
   "The step of CHILD, a window of the side column LEFT or RIGHT that CONTAINER, a
@@ -345,7 +346,7 @@ has it."
 
 (defun replaced-parent (parent answer)
   "PARENT with the (:replace CHILDREN KEY VALUE ...) ANSWER applied: its
-children in their new order and each KEY stored as VALUE (CONTAINER-WITH-PARAM).
+children in their new order and each KEY changed to VALUE (CONTAINER-WITH-CHANGE).
 An error when CHILDREN is not PARENT's children, each once, and when a KEY has no
 VALUE: the handler has a bug."
   (destructuring-bind (children &rest changes) (rest answer)
@@ -357,7 +358,7 @@ VALUE: the handler has a bug."
               of a key and a value: ~S" (container-rule parent) changes))
     (loop with new = (replace-children parent children)
           for (key value) on changes by #'cddr
-          do (setf new (container-with-param new key value))
+          do (setf new (container-with-change new key value))
           finally (return new))))
 
 (defun climb-beside (lineage child side inputs)

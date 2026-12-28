@@ -579,6 +579,13 @@ applies. CONTAINER itself when it stores none."
    container
    (alexandria:remove-from-plist (stored-rule-params container) key)))
 
+(defun container-with-change (container key value)
+  "CONTAINER with VALUE stored as param KEY of its current rule, or, when VALUE is
+:default, with none stored, so that the default applies."
+  (if (eq value :default)
+      (container-without-param container key)
+      (container-with-param container key value)))
+
 (defun replace-children (container children)
   "CONTAINER with CHILDREN; CONTAINER itself when they are its own."
   (if (same-members-p children (container-children container))

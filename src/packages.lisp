@@ -853,7 +853,8 @@ value too, which then stays when the default changes. tree-set-param does so in
 a tree, and tree-clear-param removes a stored param, so that the style or the
 default applies again. A step handler that reorders its container's children
 answers (:replace CHILDREN), or (:replace CHILDREN KEY VALUE ...) to store
-params as well; anything but pairs after CHILDREN is an error.
+params as well, a VALUE of :default removing the stored one; anything but pairs
+after CHILDREN is an error.
 
 A new context's root takes *default-rule*, and *rules* is only what cycle-rule
 steps through. The first context and the pinned one are made before the init file

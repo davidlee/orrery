@@ -11,7 +11,7 @@ accordion, and so on.
 | rule | arranges its children |
 |---|---|
 | `share-h`, `share-v` | side by side, or one above the other, sized by weight |
-| `master-stack` | a master area and a stack beside it; the `:ratio` [param](#params-and-their-defaults) sets the split |
+| `master-stack` | a master area and a stack beside it, or, with more than two windows in the stack, on both sides of it; the `:ratio` [param](#params-and-their-defaults) sets the split |
 | `overlay` | all at full size, with only the active one shown: monocle |
 | `tabbed` | as `overlay`, under a tab bar |
 | `accordion` | one child open, the others folded to strips |
@@ -257,7 +257,7 @@ stores the ones set on it, and takes the rule's *default* for any other:
 
 | rule | defaults, as shipped |
 |---|---|
-| `master-stack` | `:ratio` 1/2; `:left-max` 0, the number of children left of the master |
+| `master-stack` | `:ratio` 1/2; `:left-max` `:auto`, how many children sit left of the master: a number, `:all`, or `:auto`, one once there are more than two beside the master, so that it is centred, and none before |
 | `run-h` | `:width` 1/2, `:margin` 32, `:duration` 180, `:easing` `:cubic-out`, `:column-rule` `share-v` |
 | `accordion` | `:duration` 220, `:easing` `:expo-in-out` |
 
@@ -280,7 +280,9 @@ that isn't shown follows when it is next shown.
 A param stored on a container wins over the default, even when the two are equal,
 so it stays when the default changes. `tree-set-param` stores one, and so do the
 commands that move the master's divider (`:ratio`) or move windows between its
-columns (`:left-max`). `tree-clear-param` removes one, so that the default applies
+columns (`:left-max`). When such a move brings back the number of windows on the left
+that the default gives, the stored `:left-max` goes, and the container follows the
+default again. `tree-clear-param` removes a param, so that the default applies
 again:
 
 ```lisp

@@ -5,7 +5,7 @@
 (in-package #:orrery.model)
 
 (defvar *rule-defaults*
-  '((master-stack :ratio 1/2 :left-max 0)
+  '((master-stack :ratio 1/2 :left-max :auto)
     (run-h :width 1/2 :margin 32 :duration 180 :easing :cubic-out
            :column-rule share-v)
     (accordion :duration 220 :easing :expo-in-out))

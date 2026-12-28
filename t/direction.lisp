@@ -725,12 +725,12 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
          (master-stack (:left-max 1) m (share-v () x y) r1 r2) m :left
          (:entry-policy :last)
          (master-stack (:left-max 1) (share-v () x y) m r1 r2)
-         (master-stack (:left-max 0) (share-v () x y m) r1 r2))
+         (master-stack () (share-v () x y m) r1 r2))
         ("a side window swaps with a container master, joining into it"
          (master-stack (:left-max 1) (share-v () m1 m2) l r1 r2) l :right
          (:entry-policy :last)
          (master-stack (:left-max 1) l (share-v () m1 m2) r1 r2)
-         (master-stack (:left-max 0) (share-v () m1 m2 l) r1 r2))
+         (master-stack () (share-v () m1 m2 l) r1 r2))
         ("a right window joins a container master, which keeps the first slot"
          (master-stack (:left-max 1) (share-v () m1 m2) l r1 r2) r1 :left
          (:entry-policy :last)
@@ -759,7 +759,8 @@ TABLE by TREE-MOVE and TREE-JOIN."
                  name form window side inputs join-expected))))
 
 (test move-and-join-give-the-table
-  (check-move-and-join-table *move-and-join-cases*))
+  (with-master-left
+    (check-move-and-join-table *move-and-join-cases*)))
 
 (defparameter *stacking-cases*
   (with-rules ((stacked :axis :horizontal :stacked-p t))
@@ -1543,12 +1544,15 @@ their order: an edit that changes nothing."
   "x leaves the master-stack group: (LEFT-MAX CHILDREN SIDE EXPECTED LEFT-MAX-AFTER).")
 
 (test the-last-open-window-to-leave-the-masters-group-becomes-the-master
-  (loop for (left-max children side expected-children left-max-after)
-          in *group-leave-cases*
-        for form = `(master-stack (:left-max ,left-max) ,@children)
-        do (is (equal `(master-stack (:left-max ,left-max-after) ,@expected-children)
-                      (move-outcome form 'x side))
-               "~S ~S towards ~S" form 'x side)))
+  (with-master-left
+    (loop for (left-max children side expected-children left-max-after)
+            in *group-leave-cases*
+          for form = `(master-stack (:left-max ,left-max) ,@children)
+          for moved = (tree-of (move-outcome form 'x side))
+          do (is (equal (list left-max-after expected-children)
+                        (list (getf (rule-params moved) :left-max)
+                              (cddr (tree-form moved))))
+                 "~S ~S towards ~S" form 'x side))))
 
 (defparameter *master-container-leave-cases*
   '((1 ((share-v () x y) c d) :left ((x c) y (d)) 2)
@@ -1587,15 +1591,16 @@ their order: an edit that changes nothing."
   "x leaves the master container: (LEFT-MAX CHILDREN SIDE SHOWN LEFT-MAX-AFTER).")
 
 (test a-window-leaving-the-masters-container-moves-no-other-window
-  (loop for (left-max children side shown left-max-after)
-          in *master-container-leave-cases*
-        for form = `(master-stack (:left-max ,left-max) ,@children)
-        do (dolist (direction (if (listp side) side (list side)))
-             (let ((expected (append shown (list left-max-after)))
-                   (actual (shown-layout (tree-of (move-outcome form 'x direction)))))
-               (is (equal expected actual)
-                   "~S towards ~S: expected ~S, got ~S"
-                   form direction expected actual)))))
+  (with-master-left
+    (loop for (left-max children side shown left-max-after)
+            in *master-container-leave-cases*
+          for form = `(master-stack (:left-max ,left-max) ,@children)
+          do (dolist (direction (if (listp side) side (list side)))
+               (let ((expected (append shown (list left-max-after)))
+                     (actual (shown-layout (tree-of (move-outcome form 'x direction)))))
+                 (is (equal expected actual)
+                     "~S towards ~S: expected ~S, got ~S"
+                     form direction expected actual))))))
 
 (defparameter *side-column-leave-cases*
   (let ((e (embed "k")))
@@ -1611,14 +1616,15 @@ their order: an edit that changes nothing."
   "a leaves a side column's container: (LEFT-MAX CHILDREN SIDE SHOWN LEFT-MAX-AFTER).")
 
 (test a-window-leaving-a-side-columns-container-stays-in-that-column
-  (loop for (left-max children side shown left-max-after)
-          in *side-column-leave-cases*
-        for form = `(master-stack (:left-max ,left-max) ,@children)
-        do (let ((expected (append shown (list left-max-after)))
-                 (actual (shown-layout (tree-of (move-outcome form 'a side)))))
-             (is (equal expected actual)
-                 "~S towards ~S: expected ~S, got ~S"
-                 form side expected actual))))
+  (with-master-left
+    (loop for (left-max children side shown left-max-after)
+            in *side-column-leave-cases*
+          for form = `(master-stack (:left-max ,left-max) ,@children)
+          do (let ((expected (append shown (list left-max-after)))
+                   (actual (shown-layout (tree-of (move-outcome form 'a side)))))
+               (is (equal expected actual)
+                   "~S towards ~S: expected ~S, got ~S"
+                   form side expected actual)))))
 
 (defparameter *master-stack-leave-cases*
   '(((share-h () (master-stack (:left-max 2) m a b c) z)
@@ -1671,16 +1677,17 @@ their order: an edit that changes nothing."
 LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
 
 (test a-window-entering-a-master-stack-is-the-master-and-moves-no-other
-  (loop for (left-max children shown left-max-after w-bar-p)
-          in *master-stack-entry-cases*
-        for form = `(master-stack (:left-max ,left-max) ,@children)
-        do (dolist (side *sides*)
-             (let* ((moved (entered-container form side :minimised w-bar-p))
-                    (actual (shown-layout (tree-of moved)))
-                    (expected (append shown (list left-max-after))))
-               (is (equal expected actual)
-                   "~S towards ~S (w a bar ~S): expected ~S, got ~S"
-                   form side w-bar-p expected actual)))))
+  (with-master-left
+    (loop for (left-max children shown left-max-after w-bar-p)
+            in *master-stack-entry-cases*
+          for form = `(master-stack (:left-max ,left-max) ,@children)
+          do (dolist (side *sides*)
+               (let* ((moved (entered-container form side :minimised w-bar-p))
+                      (actual (shown-layout (tree-of moved)))
+                      (expected (append shown (list left-max-after))))
+                 (is (equal expected actual)
+                     "~S towards ~S (w a bar ~S): expected ~S, got ~S"
+                     form side w-bar-p expected actual))))))
 
 (defparameter *join-column-cases*
   (let ((e (embed "k")))
@@ -1709,18 +1716,19 @@ LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
       ((master-stack (:left-max :all) m a b c)
        a :bottom (((share-h () b a) c) m ()) :all)
       ((master-stack () m a b c)
-       a :bottom (() m ((share-h () b a) c)) nil)))
+       a :bottom (() m ((share-h () b a) c)) 0)))
   "A window joining into a side column, entering a container or stacking with a
 window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 
 (test a-window-that-joins-in-a-side-column-moves-no-other
-  (loop for (form window side shown left-max) in *join-column-cases*
-        for expected = (append shown (list left-max))
-        for actual = (with-master-left
-                       (shown-layout (tree-of (join-outcome form window side))))
-        do (is (equal expected actual)
-               "~S ~S towards ~S: expected ~S, got ~S"
-               form window side expected actual)))
+  (with-master-left
+    (loop for (form window side shown left-max) in *join-column-cases*
+          for expected = (append shown (list left-max))
+          for actual = (with-master-left
+                         (shown-layout (tree-of (join-outcome form window side))))
+          do (is (equal expected actual)
+                 "~S ~S towards ~S: expected ~S, got ~S"
+                 form window side expected actual))))
 
 (defparameter *master-pair-cases*
   '(("the master joins the recent right window"
@@ -1740,18 +1748,19 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
      (() (share-v () l m) (r)) 1)
     ("a bar before the master"
      (master-stack () (:minimised b) m c) m :right ()
-     (() (share-v () c m) ()) nil))
+     (() (share-v () c m) ()) 0))
   "A pair with the master is the master:
 \(NAME FORM WINDOW SIDE INPUTS SHOWN LEFT-MAX).")
 
 (test a-pair-with-the-master-is-the-master
-  (loop for (name form window side inputs shown left-max) in *master-pair-cases*
-        for expected = (append shown (list left-max))
-        for actual = (with-master-left
-                       (shown-layout
-                        (tree-of (apply #'join-outcome form window side inputs))))
-        do (is (equal expected actual) "~A: ~S ~S towards ~S: expected ~S, got ~S"
-               name form window side expected actual)))
+  (with-master-left
+    (loop for (name form window side inputs shown left-max) in *master-pair-cases*
+          for expected = (append shown (list left-max))
+          for actual = (with-master-left
+                         (shown-layout
+                          (tree-of (apply #'join-outcome form window side inputs))))
+          do (is (equal expected actual) "~A: ~S ~S towards ~S: expected ~S, got ~S"
+                 name form window side expected actual))))
 
 (defun column-leaf-sets (tree)
   "The sets of leaves in the (left master right) columns TREE shows."
@@ -1830,7 +1839,7 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
     ((master-stack () (:minimised b) a c (:minimised d)) c :bottom
      (master-stack () (:minimised b) a (:minimised d) c))
     ((master-stack (:left-max 1) a (:minimised b) c d) c :top
-     (master-stack (:left-max 0) a c (:minimised b) d))
+     (master-stack () a c (:minimised b) d))
     ((master-stack (:left-max 1) a c (:minimised b) (:minimised d)) c :bottom
      (master-stack (:left-max :all) a (:minimised b) c (:minimised d)))
     ((master-stack (:left-max 2) a (:minimised b) c d) c :top
@@ -1846,10 +1855,11 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
   "Passing bars: (FORM WINDOW SIDE EXPECTED).")
 
 (test a-window-passes-a-bar-in-a-column-of-a-master-stack
-  (loop for (form window side expected) in *bar-pass-cases*
-        do (dolist (policy '(:after-recent :last))
-             (is (equal expected (move-outcome form window side :entry-policy policy))
-                 "~S ~S towards ~S under ~S" form window side policy))))
+  (with-master-left
+    (loop for (form window side expected) in *bar-pass-cases*
+          do (dolist (policy '(:after-recent :last))
+               (is (equal expected (move-outcome form window side :entry-policy policy))
+                   "~S ~S towards ~S under ~S" form window side policy)))))
 
 (defparameter *master-stack-choice-cases*
   '(((master-stack () (:minimised b) a c d) c :left ()

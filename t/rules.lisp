@@ -437,6 +437,16 @@ as data.")
     (is (equal '((a b) m (c)) (columns-of '(master-stack (:left-max 2) m a b c))))
     (is (equal '(() m (a)) (columns-of '(master-stack (:left-max 2) m a))))))
 
+(test auto-centres-the-master-from-the-third-stack-window
+  ;; one window on the left however long the stack grows, so none crosses the
+  ;; master
+  (loop for (stack left right) in '((() () ()) ((a) () (a)) ((a b) () (a b))
+                                    ((a b c) (a) (b c))
+                                    ((a b c d e) (a) (b c d e)))
+        do (is (equal (list left 'm right)
+                      (columns-of `(master-stack (:left-max :auto) m ,@stack)))
+               "~S" stack)))
+
 (test a-value-that-is-not-a-cap-reads-as-0
   (dolist (value '(-1 3/2 :several nil 0))
     (is (equal '((10 20 60 60) (70 20 60 30) (70 50 60 30))
@@ -1759,7 +1769,7 @@ WITH-MASTER-LEFT."
 (test mirror-swaps-master-left-and-master-right
   (is (equal '(master-stack (:left-max :all) m a b)
              (mirrored-form (columns '() 'm '(a b)))))
-  (is (equal '(master-stack (:left-max 0) m a b)
+  (is (equal '(master-stack () m a b)
              (mirrored-form (columns '(a b) 'm '())))))
 
 (test mirror-moves-the-weights-with-their-children

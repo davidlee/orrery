@@ -2811,7 +2811,8 @@ once the function EDIT is applied to it."
                         (format nil "~A: expected ~S, got ~S" name expected got))))))
 
 (test child-width-follows-the-design-table
-  (is-each-edit *width-edits*))
+  (with-master-left
+    (is-each-edit *width-edits*)))
 
 (test a-strip-root-refuses-a-wrap-and-keeps-its-widths
   (let ((tree (tree-of '(run-h () (a 2 1/5) (b 3 1/3) (c 1 1/4)))))
@@ -3003,26 +3004,27 @@ once the function EDIT is applied to it."
   (length (master-columns (container-children container) (rule-params container))))
 
 (defun adjusted-states (container deltas)
-  "The (LEFT-COUNT STORED-CAP) of CONTAINER after each of DELTAS in turn through
+  "The (LEFT-COUNT CAP-IN-EFFECT) of CONTAINER after each of DELTAS in turn through
 LEFT-MAX-ADJUSTED, and the container after the last."
   (let ((states '()))
     (dolist (delta deltas)
       (setf container (left-max-adjusted container delta))
       (push (list (left-count-of container)
-                  (getf (stored-rule-params container) :left-max))
+                  (getf (rule-params container) :left-max))
             states))
     (values (nreverse states) container)))
 
 (test adjusting-up-walks-the-master-from-left-to-right-and-back
-  (let ((tree (tree-of '(master-stack (:left-max 0) m a b c))))
-    (multiple-value-bind (states end)
-        (adjusted-states tree '(1 1 1))
-      (is (equal '((1 1) (2 2) (3 :all)) states))
-      ;; the master is on the right: one more step changes nothing
-      (is (eq end (left-max-adjusted end 1)))
-      (multiple-value-bind (states left) (adjusted-states end '(-1 -1 -1))
-        (is (equal '((2 2) (1 1) (0 0)) states))
-        (is (eq left (left-max-adjusted left -1)))))))
+  (with-master-left
+    (let ((tree (tree-of '(master-stack (:left-max 0) m a b c))))
+      (multiple-value-bind (states end)
+          (adjusted-states tree '(1 1 1))
+        (is (equal '((1 1) (2 2) (3 :all)) states))
+        ;; the master is on the right: one more step changes nothing
+        (is (eq end (left-max-adjusted end 1)))
+        (multiple-value-bind (states left) (adjusted-states end '(-1 -1 -1))
+          (is (equal '((2 2) (1 1) (0 0)) states))
+          (is (eq left (left-max-adjusted left -1))))))))
 
 (test reaching-every-stack-window-stores-all-so-a-new-window-joins-the-left
   (let* ((full (nth-value 1 (adjusted-states
@@ -3054,6 +3056,49 @@ LEFT-MAX-ADJUSTED, and the container after the last."
       (dolist (delta '(1 -1))
         (is (eq tree (left-max-adjusted tree delta))
             "~S by ~D" form delta)))))
+
+;;; An edit that shows what the default deals stores no :left-max (IMP-255)
+
+(defparameter *returns-to-the-default-count*
+  `(("stepping up and back" (m a b c)
+     ,(lambda (tree) (left-max-adjusted tree 1))
+     ,(lambda (tree) (left-max-adjusted tree -1)))
+    ("stepping down and back" (m a b c)
+     ,(lambda (tree) (left-max-adjusted tree -1))
+     ,(lambda (tree) (left-max-adjusted tree 1)))
+    ("centring two stack windows and back" (m a b)
+     ,(lambda (tree) (left-max-adjusted tree 1))
+     ,(lambda (tree) (left-max-adjusted tree -1)))
+    ("mirroring twice" (m a b c)
+     ,#'rule-mirrored
+     ,#'rule-mirrored)
+    ("a hop and back" (m a b c d)
+     ,(lambda (tree) (tree-move tree 'b :top))
+     ,(lambda (tree) (tree-move tree 'b :top))))
+  "Edits of a master-stack whose default is :auto: a name, the children, an edit
+that shows another left count, and one that shows the first again.")
+
+(test an-edit-back-to-the-default-count-follows-the-default-again
+  (with-defaults-of ('master-stack '(:ratio 1/2 :left-max :auto))
+    (flet ((stored-count-p (tree)
+             (and (get-properties (stored-rule-params tree) '(:left-max)) t)))
+      (loop for (name children away back) in *returns-to-the-default-count*
+            for tree = (tree-of `(master-stack () ,@children))
+            for moved = (funcall away tree)
+            for returned = (funcall back moved)
+            do (is (/= (left-count-of tree) (left-count-of moved)) "~A" name)
+               (is (stored-count-p moved) "~A: nothing stored" name)
+               (is (equal (columns-of (tree-form tree))
+                          (columns-of (tree-form returned)))
+                   "~A" name)
+               (is (not (stored-count-p returned)) "~A: still stored" name)))))
+
+(test a-count-stored-over-auto-stays-as-the-stack-changes
+  (with-defaults-of ('master-stack '(:ratio 1/2 :left-max :auto))
+    (let ((left (left-max-adjusted (tree-of '(master-stack () m a b c)) -1)))
+      (is (= 0 (left-count-of (tree-insert left 'd :last)))))
+    (let ((centred (left-max-adjusted (tree-of '(master-stack () m a b)) 1)))
+      (is (= 1 (left-count-of (tree-insert centred 'c :last)))))))
 
 ;;; the minimised mark (SL-036)
 
