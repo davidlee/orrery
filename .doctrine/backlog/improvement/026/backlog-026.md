@@ -39,7 +39,7 @@ accessors, `master-stack` via `split-weighted`) and F-22 (`:minimum` for
 
 F-21 is half done by SL-019: `master-stack` now places its columns through one `split-weighted` call (src/model/builtin-rules.lisp). The axis rect accessors (`rect-span` / `rect-with-span`) are not built and remain open, with F-22.
 
-## Sketch (proposed 2026-12-28, not agreed yet)
+## Sketch (agreed by the user, 2026-12-28)
 
 Checked against the code; no behaviour changes.
 
@@ -53,3 +53,8 @@ Checked against the code; no behaviour changes.
   would be plumbing without a use.
 
 Then close the item.
+
+## Resolved (2026-12-28)
+
+Done as sketched, in f887abd0: F-21 landed and F-22 was dropped. Gate, perturb and
+cold-cache lint are green on that code.
