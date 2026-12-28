@@ -21,3 +21,20 @@ Seen on the model, not yet in a session:
 
 Likely fix, not tried: count an unmarked embed as open content there. Check what the
 evaluator draws for such a group first.
+
+## Fix (agreed and built 2026-12-28)
+
+Probed first. The evaluator was right: a plan is made from the shown tree, where the embed is
+replaced by its home's windows, and they are drawn. Only edits, which read the stored tree, took
+the group for minimised. Both cases above were reproduced.
+
+`all-minimised-p` now asks for no open window *or embed* (`open-leaves`, which `open-windows`
+also reads). An embed that is minimised, or inside a minimised container, stays closed.
+
+Accepted: when everything in the embed's home is minimised, or it has nothing to show, the
+group is drawn folded, but the stored tree cannot tell. A window then joins the folded group
+instead of passing it, and the group opens.
+
+Tests in `t/embeds.lisp`: `a-group-with-an-open-embed-is-not-minimised`,
+`a-window-joins-a-group-whose-open-content-is-an-embed`,
+`a-run-of-a-minimised-window-and-an-embed-moves-as-with-an-open-window`.
