@@ -45,7 +45,7 @@ Findings:
   a defect: with ten windows on a 2:1 area, left from the tenth goes to the sixth and not to
   the ninth beside it, because `plan-neighbour` compares centre distances and gives no
   preference to a window in the same row. Any layout with wide cells under narrow ones can
-  show it. A rule cannot correct it.
+  show it. A rule cannot correct it: ISS-087.
 
 Open, for use to answer:
 
