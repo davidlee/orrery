@@ -84,6 +84,33 @@ keywords and the literals of their trees."
     (is (null (open-windows leaf)))
     (is (equal (list leaf) (tree-embeds (tree-of `(share-h () a (share-v () b ,leaf))))))))
 
+(test a-group-with-an-open-embed-is-not-minimised
+  (let ((leaf (embed :k)))
+    (loop for (form minimised) in
+          `(((tabbed () (:minimised x) ,leaf) nil)
+            ((overlay () (:minimised x) (share-v () (:minimised y) ,leaf)) nil)
+            ((tabbed () (:minimised x) (:minimised ,leaf)) t)
+            ((tabbed () (:minimised x) (:minimised (share-v () (:minimised y) ,leaf))) t))
+          for tree = (tree-of `(share-h () a ,form))
+          do (is (eq minimised (and (minimised-p (second (container-children tree))) t))
+                 "~S" form))))
+
+(test a-window-joins-a-group-whose-open-content-is-an-embed
+  (let* ((leaf (embed :k))
+         (tree (tree-of `(share-h () a (tabbed () (:minimised x) ,leaf) b))))
+    (is-tree `(share-h () (tabbed () a (:minimised x) ,leaf) b)
+             (travel-selection nil tree 'a (row-history 'a) :right #'tree-join))))
+
+(test a-run-of-a-minimised-window-and-an-embed-moves-as-with-an-open-window
+  (flet ((moved (last)
+           (with-run ((tree history selection)
+                      `(master-stack (:ratio 3/5 :left-max 1) m l (:minimised x) ,last)
+                      'x last)
+             (subst 'last last
+                    (tree-form (travel-selection selection tree 'x history :top
+                                                 #'tree-move))))))
+    (is (equal (moved 'y) (moved (embed :k))))))
+
 ;;; A host and its home
 
 (defun place-embed (wm context)

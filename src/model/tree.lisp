@@ -355,13 +355,17 @@ itself."
 is a container. An embed has none: they are its home's."
   (remove-if #'embed-p (item-leaves item)))
 
-(defun open-windows (item)
-  "The windows of ITEM, in tree order, that are neither minimised nor inside a
-minimised container within it. ITEM's own mark is on the child that holds it,
-so it does not count."
+(defun open-leaves (item)
+  "The windows and embeds of ITEM, in tree order, that are neither minimised nor
+inside a minimised container within it. ITEM's own mark is on the child that holds
+it, so it does not count."
   (if (container-p item)
-      (tree-windows item :unless #'marked-minimised-p)
-      (item-windows item)))
+      (tree-leaves item :unless #'marked-minimised-p)
+      (item-leaves item)))
+
+(defun open-windows (item)
+  "The windows among ITEM's OPEN-LEAVES."
+  (remove-if #'embed-p (open-leaves item)))
 
 (defun opening-lineage (tree floating item)
   "What opening ITEM, a window or a container of TREE or FLOATING, clears the
@@ -381,8 +385,9 @@ themselves when none is set."
                                  (lambda (marks) (with-mark marks :minimised nil))))))
 
 (defun all-minimised-p (item)
-  "True when ITEM holds windows and none of them is open in it (OPEN-WINDOWS)."
-  (and (item-windows item) (null (open-windows item))))
+  "True when ITEM holds windows and nothing is open in it (OPEN-LEAVES). An open embed
+counts as open, whatever its home shows: a stored tree cannot tell (ISS-068)."
+  (and (item-windows item) (null (open-leaves item))))
 
 (defun closed-stack-p (item)
   "True when ITEM is a container that shows one child at a time (RULE-STACKED-P) and
