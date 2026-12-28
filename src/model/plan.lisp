@@ -1401,6 +1401,20 @@ unchanged."
                                (held-position (child-item entry) positions))
                           most-positive-fixnum))))
 
+(defun stacked-above (stacking above)
+  "STACKING, windows most recent first, with each WINDOW it holds of ABOVE, a list of
+\(WINDOW . OTHERS), just before the first of its OTHERS there unless it is before them
+already. One may be among the OTHERS of the next, but no two among each other's."
+  (loop repeat (length above) ; a round settles every window above the settled ones
+        do (loop for (window . others) in above
+                 for start = (position-if (lambda (other) (member other others)) stacking)
+                 for from = (position window stacking)
+                 when (and start from (< start from))
+                   do (setf stacking (append (subseq stacking 0 start)
+                                             (list window)
+                                             (remove window (nthcdr start stacking))))))
+  stacking)
+
 (defun tile-under-title (tile title style)
   "TILE, a float's, grown upwards to hold TITLE, a title request or nil, as well:
 the title carved from it leaves the client where TILE alone places it under

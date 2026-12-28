@@ -2574,7 +2574,8 @@ leaves the keyboard in the base. Every window is registered."
                          (remove-duplicates (append tiles floats pins pinned-focus)
                                             :from-end t)))
          (named (lambda (names) (windows-named names by-name))))
-    (register-windows
+    (apply
+     #'register-windows
      (make-pinned-wm :tree (list* 'share-h nil (funcall named tiles))
                      :focus (funcall named (and base-focus (list base-focus)))
                      :floating (apply #'floats-in-box (funcall named floats))

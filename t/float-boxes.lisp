@@ -173,9 +173,15 @@ requests that sent (ADOPT-WINDOWS)."
     (setf (window-parent new) parent
           (orrery.wm::window-remembered-box new) remembered
           (orrery.wm::window-minimize-requested-p new) minimised-p)
-    (register-windows wm new)
+    (register-also wm new)
     (let ((sent (adopt-windows wm)))
       (values new sent))))
+
+(defun floats-bottom-up (wm cell)
+  "The windows floating in CELL as a fresh plan stacks them, the lowest first."
+  (let ((floats (mapcan #'item-windows (mapcar #'child-item (cell-floating cell)))))
+    (remove-if-not (lambda (window) (member window floats))
+                   (mapcar #'car (plan-windows (fresh-plan wm cell))))))
 
 (defmacro with-dialogs ((&optional (floats-p ''dialog-p)) &body body)
   "Run BODY under the zero style with FLOATS-P deciding which new windows float."
@@ -210,6 +216,29 @@ requests that sent (ADOPT-WINDOWS)."
           do (let ((wm (dialog-wm :tree tree)))
                (opened-dialog wm :parent parent)
                (is (equal '((200 150 400 300)) (float-tiles wm)) "~A" why)))))
+
+(test a-dialog-of-a-window-in-a-pad-or-pinned-opens-over-it-and-has-the-focus
+  (with-dialogs ()
+    (loop for place in '(:pad :pin)
+          do (multiple-value-bind (wm a parent)
+                 (placed-window-wm (list place) :focused-p t :area '(0 0 800 600))
+               (declare (ignore a))
+               (let ((cell (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+                     (new (opened-dialog wm :parent parent)))
+                 (is (equal (list new cell)
+                            (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
+                     "~S" place)
+                 (is (equal (list parent new) (floats-bottom-up wm cell)) "~S" place))))))
+
+(test a-dialog-stays-above-its-floating-parent-when-that-is-focused
+  (with-dialogs ()
+    (multiple-value-bind (wm a parent) (placed-window-wm '(:float) :focused-p t
+                                                                  :area '(0 0 800 600))
+      (declare (ignore a))
+      (let ((new (opened-dialog wm :parent parent)))
+        (take-focus (wm-seat wm) parent wm)
+        (is (eq parent (primary-focus wm)))
+        (is (equal (list parent new) (floats-bottom-up wm (presented-cell wm))))))))
 
 (test a-minimised-dialog-does-not-take-the-focus
   (with-dialogs ()

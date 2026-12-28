@@ -844,13 +844,25 @@ as WM shows it (SHOWN-FOREST) otherwise."
           (unsuppressing (car forest) (cdr forest) (pending-subject seat wm)))
         forest)))
 
+(defun dialogs-above (wm floating)
+  "What STACKED-ABOVE keeps in FLOATING, a floating list: each window of WM that floats
+there alone, before the windows of the float that holds its parent (IMP-260)."
+  (loop for window in (wm-windows wm)
+        for parent = (window-parent window)
+        for below = (and parent
+                         (floating-entry floating window)
+                         (holding-entry floating parent))
+        when below
+          collect (cons window (item-windows (child-item below)))))
+
 (defun plan-inputs (wm &optional (cell (presented-cell wm)) (preview t))
   "The PLAN-INPUTS of CELL, WM's current cell by default, with no zoom: the style is
 its context's (CELL-STYLE) and the camera CELL's (see CELL-CAMERA). The primary
 seat's gesture is previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is nil,
 which reads CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). The
 stacking is that history's windows CELL owns, suppressed ones too
-\(SEAT-OWNED-HISTORY): a shaded float keeps its place among the floats. The focus
+\(SEAT-OWNED-HISTORY): a shaded float keeps its place among the floats, and a dialog is
+above its parent whichever has the focus (DIALOGS-ABOVE). The focus
 history is that less the windows the forest suppresses (SEAT-FOCUS-HISTORY). The
 camera follows the far end of the seat's run while it is selecting
 \(SELECTING-FAR-END). The classifications are the values of WM's latest
@@ -864,7 +876,8 @@ derivation; no classifier is called. The only place they are chosen."
                       :history (seat-focus-history seat cell wm history forest)
                       :style (cell-style wm cell)
                       :camera (cell-camera cell)
-                      :stacking (seat-owned-history seat cell wm history)
+                      :stacking (stacked-above (seat-owned-history seat cell wm history)
+                                               (dialogs-above wm (cdr forest)))
                       :follow (selecting-far-end seat cell wm)
                       :classifications (derivation-values
                                         (wm-derived-classifications wm)))))

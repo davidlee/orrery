@@ -309,7 +309,9 @@ windows (`paste-windows`) go where new ones would, each at the size it last
 floated at.
 
 A dialog, a new window whose client names a parent for it, floats centred on that
-parent, or on the screen when the parent isn't open in the current context.
+parent, and stays above it whichever has the focus. The dialog of a window in a pad
+or of a pinned window opens there too. When the parent isn't on screen, the dialog
+opens in the middle of the current context.
 `orrery:*new-window-floats-p*`, a function of the new window, decides which windows
 do this. To float an app's windows as well:
 

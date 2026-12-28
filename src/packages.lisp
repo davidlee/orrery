@@ -169,7 +169,7 @@ caller-owned memory, shared memory, and statx."))
    #:opened-float-box #:centred-float-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
-   #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
+   #:show-floating #:floating-order #:stacked-above #:show-camera #:unsendable-float #:unsendable-float-window
    #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
    #:plan-fullscreen-p #:plan-places-visible-window-p
    #:show-zoom #:shown-plan #:zoom-operations

@@ -3026,7 +3026,18 @@ first of TILES, forms of the floats there, at SIZE, (width height), or that one'
     (is (eq (child-box entry)
             (opened-float-box entry (list entry) nil (test-style) 0)))))
 
-;;; Where a dialog opens (IMP-260)
+;;; Dialogs above their parents, and where one opens (IMP-260)
+
+(test a-window-is-stacked-just-before-the-first-of-those-it-goes-above
+  (loop for (above expected) in '((((d p)) (a d p b))
+                                  (((d b p)) (a d p b))
+                                  (((d a)) (d a p b))
+                                  (((d z)) (a p b d))
+                                  (((z p)) (a p b d))
+                                  (((b a) (d b)) (d b a p))
+                                  (((d b) (b a)) (d b a p)))
+        do (is (equal expected (stacked-above '(a p b d) above)) "~S" above))
+  (is (equal '(d a p) (stacked-above '(d a p) '((d p)))) "one already above stays there"))
 
 (defun centred-tile (size around &key (least +no-least+) (style (test-style)))
   "The tile, as (x y width height), of a float that opens in 800 by 600 under STYLE at
