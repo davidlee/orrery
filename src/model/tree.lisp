@@ -1013,27 +1013,40 @@ already do."
                                                        total))))
                            children)))))
 
-(defun tree-unwrap-spread (tree container)
+(defun passed-only-bars-p (container from)
+  "True when CONTAINER has the children of FROM in another order, the open ones in the
+same: what moved among them passed only bars."
+  (flet ((same-order-p (key)
+           (equal (mapcar #'child-item (funcall key (container-children container)))
+                  (mapcar #'child-item (funcall key (container-children from))))))
+    (and (same-order-p (lambda (children) (remove-if #'minimised-p children)))
+         (not (same-order-p #'identity)))))
+
+(defun tree-unwrap-spread (tree container &optional from)
   "TREE with CONTAINER's children taking its place among CONTAINER's siblings as
 TREE-UNWRAP does, their weights first scaled, exactly, so that together they
 weigh what CONTAINER's own child weighs: the container shrinks or grows as one
-item and its children share the change. Its parent is refitted (RULE-REFITTED).
-Returns (values tree stop) as TREE-UNWRAP."
+item and its children share the change. Its parent is refitted (RULE-REFITTED): from
+FROM, the container CONTAINER's children were gathered out of, if any, when they
+PASSED-ONLY-BARS-P there, as the parent cannot tell where each of them was; else from the
+parent itself. Returns (values tree stop) as TREE-UNWRAP."
   (check-type container container)
   (let ((above (rest (lineage tree container))))
     (if above
         (values (edit-lineage
                  above
                  (lambda (parent)
-                   (let ((spread (spread-weight
-                                  container
-                                  (child-weight
-                                   (find-child (container-children parent)
-                                               container)))))
-                     (rule-refitted
-                      (container-unwrapped parent container
-                                           (container-children spread))
-                      parent))))
+                   (let* ((spread (spread-weight
+                                   container
+                                   (child-weight
+                                    (find-child (container-children parent)
+                                                container))))
+                          (unwrapped (container-unwrapped
+                                      parent container (container-children spread))))
+                     (rule-refitted unwrapped
+                                    (if (and from (passed-only-bars-p unwrapped from))
+                                        from
+                                        parent)))))
                 nil)
         (tree-unwrap tree container))))
 

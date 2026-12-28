@@ -4265,6 +4265,43 @@ child has one to itself when there are several. They are those COLUMNS-AS-READ."
       (is (plusp two-sides) "no trial had two side columns")
       (is (plusp closed) "no trial had nothing open"))))
 
+(defun open-window-columns (tree)
+  "The open windows in each column the master-stack TREE shows: (LEFT MASTER RIGHT)."
+  (let ((open (open-windows tree)))
+    (destructuring-bind (left master right) (shown-columns tree)
+      (flet ((open-in (column) (remove-if-not (lambda (item) (member item open)) column)))
+        (list (open-in left) master (open-in right))))))
+
+(test a-run-that-passes-only-bars-moves-no-open-window-to-another-column
+  ;; ISS-064, by a move and by a swap
+  (with-fixed-random-state
+    (let ((spanning 0))
+      (for-all ((form (gen-master-stack-with-bars)))
+        (let* ((tree (tree-of form))
+               (columns (open-window-columns tree))
+               (defects '()))
+          (loop for (anchor . others) on (open-windows tree)
+                for history = (row-history anchor)
+                do (dolist (end others)
+                     (let ((run (selection-of anchor tree anchor history end)))
+                       (dolist (moved
+                                (append
+                                 (loop for side in *sides*
+                                       collect (travel-selection run tree anchor history
+                                                                 side #'tree-move))
+                                 (loop for direction in '(:next :previous)
+                                       collect (edit-run run tree anchor history
+                                                         (lambda (tree item)
+                                                           (tree-swap tree item direction))))))
+                         (when (and (equal (open-windows tree) (open-windows moved))
+                                    (not (equal (tree-windows tree) (tree-windows moved)))
+                                    (eq 'master-stack (container-rule moved)))
+                           (when (and (first columns) (third columns)) (incf spanning))
+                           (unless (equal columns (open-window-columns moved))
+                             (push (list anchor end (tree-form moved)) defects)))))))
+          (is (null defects) "~S: in other columns: ~S" form defects)))
+      (is (plusp spanning) "no run passed a bar with two side columns shown"))))
+
 (test a-resize-keeps-the-order-of-the-children
   (with-fixed-random-state
     (let ((hard 0))

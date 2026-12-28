@@ -169,15 +169,21 @@ that comes sooner, so that MASTER is still the first open child."
                  children))
 
 (defun kept-left-count (from stack)
-  "How many of STACK, the stack children of a master-stack, reach to the last that
-holds a leaf FROM, the master-stack before, deals to its left column, or to its master
-when it has a left column: what is spread out of the master stays beside it."
+  "How many of STACK, the stack children of a master-stack, reach to the last open one
+that holds a leaf FROM, the master-stack before, deals to its left column, or to its
+master when it has a left column: what is spread out of the master stays beside it. The
+bars next to it that FROM deals there count too, but none beyond a child it does not."
   (multiple-value-bind (left master)
       (master-columns (container-children from) (rule-params from))
     (let ((kept (holding-any stack (mapcan (lambda (child)
                                              (copy-list (item-leaves (child-item child))))
                                            (if (and left master) (cons master left) left)))))
-      (if kept (1+ (position (first (last kept)) stack)) 0))))
+      (flet ((kept-p (child) (member child kept)))
+        (let ((last-open (position-if (lambda (child)
+                                        (and (kept-p child) (not (minimised-p child))))
+                                      stack :from-end t)))
+          (or (position-if-not #'kept-p stack :start (if last-open (1+ last-open) 0))
+              (length stack)))))))
 
 (defun entry-left-count (from left)
   "How many stack children sit left of a newcomer that is now the master of FROM, so

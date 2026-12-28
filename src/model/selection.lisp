@@ -308,8 +308,7 @@ NEW-SELECTION is nil without a FOCUS."
   "TREE with CONTAINER, the temporary one a run moved in, dissolved into its
 parent (TREE-UNWRAP-SPREAD), wherever the run came FROM: EDIT-RUN's default
 UNGROUP."
-  (declare (ignore from))
-  (tree-unwrap-spread tree container))
+  (tree-unwrap-spread tree container from))
 
 (defun release-run (edited from token ungroup)
   "EDITED, a tree with a run gathered (TREE-GATHER) out of FROM, its container

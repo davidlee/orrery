@@ -470,7 +470,7 @@ and wherever that rule may not be below the root. Elsewhere it is kept, one item
                         :key #'child-item :test #'same-item-p)))
     (if (or (rule-root-only-p rule)
             (and (eq rule (container-rule parent)) (not entered)))
-        (tree-unwrap-spread tree container)
+        (tree-unwrap-spread tree container from)
         (edit-lineage lineage (lambda (run) (kept-run run from))))))
 
 (defun travel-selection (selection tree focus history side edit &rest inputs)

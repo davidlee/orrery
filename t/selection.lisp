@@ -1067,6 +1067,27 @@ in TREE, focused at ANCHOR."
       (is-tree '(run-h () (share-v () c (a 3/8) (b 5/8) d)) new-tree)
       (is (equal '(a b) (selected-items kept new-tree 'a history))))))
 
+(defun shown-after-travel (form anchor end side)
+  "SHOWN-COLUMNS of the master-stack FORM once the run from ANCHOR to END moved to SIDE."
+  (with-run ((tree history selection) form anchor end)
+    (shown-columns (travel-selection selection tree anchor history side #'tree-move))))
+
+(test a-run-that-passes-a-bar-in-its-master-stack-keeps-every-window-in-its-column
+  ;; ISS-064: the run spans columns, which its gathered container cannot tell
+  (loop for (form anchor end side columns)
+          in '(((master-stack (:left-max 2) (:minimised p) q r s) q s :top
+                ((r) q (s p)))
+               ((master-stack (:left-max 1) q r s (:minimised p)) q s :bottom
+                ((p r) q (s)))
+               ;; without the master
+               ((master-stack (:left-max 1) q r s (:minimised p)) r s :bottom
+                ((p r) q (s)))
+               ;; a bar behind the last window on the left stays there
+               ((master-stack (:left-max 3) (:minimised p) q r (:minimised o) s) q s :top
+                ((r o) q (s p))))
+        do (is (equal columns (shown-after-travel form anchor end side))
+               "~S to ~S, ~S in ~S" anchor end side form)))
+
 ;;; A run carries the widths of its columns (SL-034): a kept container enters
 ;;; with none, a dissolved one leaves its children theirs.
 
