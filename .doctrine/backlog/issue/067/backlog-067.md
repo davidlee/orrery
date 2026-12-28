@@ -19,3 +19,9 @@ SL-046 repairs the same fault for a selection that moves or joins: `kept-run` in
 `src/model/direction.lisp` refits the kept container from its old one
 (`rule-refitted`). `run-container` could do the same. It also clears the windows'
 widths, which `kept-run` does not.
+
+## Fixed (2026-12-28)
+
+`run-container` now builds the float through `kept-run`, which the move path uses, so both
+refit `:left-max` the same way; `kept-run` moved to `src/model/tree.lisp`. Test:
+`floating-a-run-with-the-master-keeps-each-window-in-its-column` (`t/tree.lisp`).

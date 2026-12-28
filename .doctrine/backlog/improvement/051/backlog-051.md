@@ -69,3 +69,16 @@ copies to reconcile.
   `split-weighted`) is the mechanical first step of the same job.
 - `after` IMP-023 — more param-taking rules make the shared-key hazard worse.
 - References IDE-003, REQ-011, REQ-012, REQ-013, SPEC-002, ADR-004.
+
+## Closed as obsolete (user, 2026-12-28)
+
+The item was to land before the scrolling, columns and grid layouts, so that they would not
+each arrive as a copy. Read against the code:
+
+- `share` divides by weight, and `master-stack` splits its columns with `split-weighted`;
+  `run-h` gives children their own widths, with a camera; `placed-along` places for both.
+- `place` and presets are not built, and no layout needs them.
+- The master-stack defects tied to it (ISS-064, ISS-067) come from how edits set
+  `:left-max`, not from geometry.
+
+What is left lives elsewhere: axis accessors in IMP-026, the grid in IMP-256.
