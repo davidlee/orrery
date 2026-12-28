@@ -54,8 +54,8 @@ if any (RECORD-INIT-FILE-LOAD); one that fails is not."
                                      (delay 1) on-ready)
   "Start the WM for the river session on DISPLAY, restoring what was saved at
 PATH for SESSION: start the saver for PATH, read the file, and start the WM
-held, with what was read and with the saver subscribed, so a failed restore
-marks the file to be set aside; ON-READY is START's. A NIL PATH starts a held
+held, with what was read, with SESSION's token for the feed and with the saver
+subscribed, so a failed restore marks the file to be set aside; ON-READY is START's. A NIL PATH starts a held
 WM with no saver and reads nothing. A start that signals a serious condition stops the saver first,
 so the caller sees that condition and no saver thread outlives the call.
 Answers (values wm saver). The hold is released by RELEASE-RESTORE-HOLD."
@@ -67,6 +67,7 @@ Answers (values wm saver). The hold is released by RELEASE-RESTORE-HOLD."
                                (declare (ignore condition))
                                (when saver (stop-saver saver)))))
                (start :display display
+                      :river-session (session-token session)
                       :restore saved
                       :hold t
                       :subscribers (and saver (list (saver-subscriber saver)))

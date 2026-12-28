@@ -469,6 +469,7 @@ is one JSON object. The snapshot is broken up here to fit the page:
 ```
 {"event":"snapshot","ts":"2026-12-17T16:30:25.583+11:00",
  "started":"2026-12-17T16:30:25.366+11:00","restored":false,
+ "river_session":"45-1187-1797485420-311906224",
  "config_loaded":"2026-12-17T16:30:25.369+11:00",
  "contexts":[{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
              {"id":"ds9gf9e","name":null,"position":2,"role":"sequence","attributes":{}},
@@ -536,7 +537,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `config_loaded`, `contexts`, `windows`, `current`, `current_since`, `keymap`, `focus`, `tiers`, `idle` |
+| `snapshot` | you subscribe | `started`, `restored`, `river_session`, `config_loaded`, `contexts`, `windows`, `current`, `current_since`, `keymap`, `focus`, `tiers`, `idle` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
@@ -576,6 +577,7 @@ In the snapshot:
 |---|---|
 | `started` | when orrery started, in the form of `ts` |
 | `restored` | true if orrery took up the state saved by an earlier run |
+| `river_session` | a string that names the River session, or null if orrery can't tell; see [The River session](#the-river-session) |
 | `config_loaded` | when the init file last loaded completely; null if it never has |
 | `contexts` | every context: the sequence in order, then the pinned context and the pads |
 | `windows` | every window |
@@ -731,6 +733,28 @@ No event is sent for:
 Two changes are told only in part. A container that goes isn't named, but the one it
 was in is, as its children changed. When a context opens or closes, the new
 positions of the others aren't sent: if you show positions, count again.
+
+### The River session
+
+`river_session` tells you whether a new snapshot is from the same River session as
+the last one. Windows outlive a restart of orrery, but not one of River. The string
+has no other meaning: compare it, and don't take it apart.
+
+| the two values | what you know |
+|---|---|
+| equal strings | the same River session. orrery may have restarted in between |
+| different strings | don't assume that anything carried over |
+| null in either, or in both | nothing |
+
+Every login gives a new string, the first after a boot too. orrery reads it once,
+when it starts, from River's Wayland socket. It is null when orrery can't save its
+state either: `WAYLAND_SOCKET` is set, `XDG_RUNTIME_DIR` or `WAYLAND_DISPLAY` is not,
+the runtime directory isn't yours alone, or the display names no socket.
+
+To follow a window over a reconnect, match `river_session` and the window's `id`
+together. An id you don't know is a window new to you: when orrery can't restore its
+state, windows get new ids in the same River session. Equal strings say nothing of
+what happened while you were away, the focus included.
 
 ### How a stream ends
 

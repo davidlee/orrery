@@ -388,7 +388,7 @@ mailbox and gate locks."))
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-layers
    #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-thread
-   #:wm-started #:wm-restored-p #:wm-config-loaded #:clock-instant #:motion-instant
+   #:wm-started #:wm-river-session #:wm-restored-p #:wm-config-loaded #:clock-instant #:motion-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed #:wm-on-ready
    #:wm-quiet-adoption-p
    #:wm-published-state #:wm-state-subscribers #:wm-actors #:note-actor
@@ -612,7 +612,7 @@ mailbox and gate locks."))
    #:state-queueing-subscriber #:listed-subscribers
    ;; the session's files in the runtime directory, its identity, and the store
    #:runtime-file-path #:default-state-path #:restart-store #:read-restart-state
-   #:session-identity
+   #:session-identity #:session-token
    ;; the whole start: restore what was saved, and the release that applies it
    #:start-restored #:release-restore-hold
    ;; the restart state's file, the report about it, and the saver

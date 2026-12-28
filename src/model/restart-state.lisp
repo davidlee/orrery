@@ -73,7 +73,8 @@ when the primary seat's keyboard was in it, or NIL when no pad is current;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
 :context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
 seat's active keymap (see KEYMAP-FACT); IDLENESS, NIL when unknown or whether the
-primary seat has had no input for a while (:idle BOOLEAN :since TIME); RUN, NIL or \(:started TIME :restored BOOLEAN :config-loaded TIME-or-NIL);
+primary seat has had no input for a while (:idle BOOLEAN :since TIME); RUN, NIL or
+\(:started TIME :restored BOOLEAN :river-session STRING-or-NIL :config-loaded TIME-or-NIL);
 and LINGERS, NIL or (:focus LINGER :context LINGER), since when the keyboard and
 the current context hold (see NEXT-LINGER), and ACTOR, NIL or the one of
 *ACTORS* whose act published it (see WINNING-ACTOR); the publish point stamps

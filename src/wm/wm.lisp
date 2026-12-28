@@ -304,6 +304,10 @@ says which binds a lock leaves live.")
    (started :initform (clock-instant) :reader wm-started
             :documentation "When orrery started, a CLOCK-INSTANT: read as the WM
 is made, and never written again.")
+   (river-session :initarg :river-session :initform nil :reader wm-river-session
+                  :documentation "The token of the river session orrery started
+in, a string, or NIL when it is unknown. Never written again: what is at the
+socket's path later may be another river's.")
    (restored-p :initform nil :accessor wm-restored-p
                :documentation "True once a saved state has been installed, and
 NIL until then, and after a restore that fails. Only SETTLE-RESTORE writes
@@ -373,6 +377,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (stopping :e7) (stop-re-requested :e7) (exit-requested :e7)
              (published-state :e7) (state-subscribers :e7)
              (windows :lifecycle) (seats :lifecycle) (started :lifecycle)
+             (river-session :lifecycle)
              (restored-p :lifecycle) (config-loaded :lifecycle)
              (pending-restore :lifecycle) (held-p :lifecycle)
              (on-restore-failed :lifecycle) (on-ready :lifecycle)
