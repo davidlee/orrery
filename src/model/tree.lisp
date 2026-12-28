@@ -1005,22 +1005,24 @@ returned tree until RELEASE-RUN takes the name away again."
                             (lambda (container) (rule-refitted container from)))
               token))))
 
-(defun spread-weight (container weight)
-  "CONTAINER with its children's weights scaled, exactly, so that together they
-weigh WEIGHT, the weight the container's child has; CONTAINER itself when they
-already do."
-  (let* ((children (container-children container))
-         (total (reduce #'+ children :key #'child-weight)))
-    (if (or (null children) (= total weight))
+(defun spread-weight (container weight
+                      &optional (sharers (container-children container)))
+  "CONTAINER with the weights of SHARERS, by default all its children, scaled,
+exactly, so that together they weigh WEIGHT, the weight the container's child has;
+CONTAINER itself when they already do."
+  (let ((total (reduce #'+ sharers :key #'child-weight)))
+    (if (or (null sharers) (= total weight))
         container
         (rebuild-container
          container
          :children (mapcar (lambda (child)
-                             (child-with child
-                                         :weight (* weight
-                                                    (/ (child-weight child)
-                                                       total))))
-                           children)))))
+                             (if (member child sharers :test #'eq)
+                                 (child-with child
+                                             :weight (* weight
+                                                        (/ (child-weight child)
+                                                           total)))
+                                 child))
+                           (container-children container))))))
 
 (defun passed-only-bars-p (container from)
   "True when CONTAINER has the children of FROM in another order, the open ones in the
@@ -1031,11 +1033,12 @@ same: what moved among them passed only bars."
     (and (same-order-p (lambda (children) (remove-if #'minimised-p children)))
          (not (same-order-p #'identity)))))
 
-(defun tree-unwrap-spread (tree container &optional from)
+(defun tree-unwrap-spread (tree container
+                           &optional from (sharers (container-children container)))
   "TREE with CONTAINER's children taking its place among CONTAINER's siblings as
 TREE-UNWRAP does, their weights first scaled, exactly, so that together they
 weigh what CONTAINER's own child weighs: the container shrinks or grows as one
-item and its children share the change. Its parent is refitted (RULE-REFITTED): from
+item and its children, or SHARERS alone among them, share the change. Its parent is refitted (RULE-REFITTED): from
 FROM, the container CONTAINER's children were gathered out of, if any, when they
 PASSED-ONLY-BARS-P there, as the parent cannot tell where each of them was; else from the
 parent itself. Returns (values tree stop) as TREE-UNWRAP."
@@ -1049,7 +1052,8 @@ parent itself. Returns (values tree stop) as TREE-UNWRAP."
                                    container
                                    (child-weight
                                     (find-child (container-children parent)
-                                                container))))
+                                                container))
+                                   sharers))
                           (unwrapped (container-unwrapped
                                       parent container (container-children spread))))
                      (rule-refitted unwrapped

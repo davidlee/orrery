@@ -1306,6 +1306,29 @@ the tree and the selection it was given."
         (resize-selection selection tree 'b history :left -1/10)
       (is-tree '(share-h () (a 2) (b 8/5) (c 12/5) (d 4)) new-tree))))
 
+(test a-run-grown-counts-the-minimised-only-where-they-take-space-by-weight
+  (with-minimum-share
+    (with-rules ((weighs-all :axis :horizontal))
+      (loop for (form anchor end edge expected) in
+            `(;; the open ones gain 1/10 of the space the bars leave; b keeps its weight
+              ((share-h () a (:minimised b) c d) a c :right
+               (share-h () (a 23/20) (:minimised b) (c 23/20) (d 7/10)))
+              ((share-h () (a 2) (b 1) ((:minimised c) 4) (d 1)) b c :left
+               (share-h () (a 8/5) (b 7/5) ((:minimised c) 4) d))
+              ;; a column of a master-stack
+              ((master-stack (:ratio 3/5) m a (:minimised b) c d) a c :bottom
+               (master-stack (:ratio 3/5) m (a 23/20) (:minimised b) (c 23/20) (d 7/10)))
+              ;; the whole container is one item, at its own weight
+              ((share-h () (share-v () a (:minimised b)) d) a b :right
+               (share-h () ((share-v () a (:minimised b)) 6/5) (d 4/5)))
+              ;; a rule that lays its minimised children out by weight
+              ((,weighs-all () a (:minimised b) c d) a c :right
+               (,weighs-all () (a 17/15) ((:minimised b) 17/15) (c 17/15) (d 3/5))))
+            do (is-tree expected (resized-run form anchor end edge 1/10))))))
+
+(test a-run-of-minimised-items-alone-does-not-move
+  (is-run-unmoved '(share-h () a (:minimised b) (:minimised c) d) 'b 'c :right 1/10))
+
 (test a-run-that-cannot-grow-leaves-the-tree-alone
   ;; d is already at *MINIMUM-SHARE*, so the edge cannot move and FN changes
   ;; nothing: the answer is the tree and the selection as they were

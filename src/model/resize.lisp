@@ -275,10 +275,26 @@ bar's own edges do not move, so the open items of RUN say whose edge it is."
                                run))))
     (and open (funcall run-edge container open edge))))
 
+(defun run-sharers (tree gathered)
+  "The children of GATHERED, a container of TREE that holds a run (TREE-GATHER), whose
+weights divide the space where the run lies (WEIGHT-SHARERS-OF); all when none does."
+  (let ((children (container-children gathered)))
+    (or (weight-sharers-of (container-rule (second (lineage tree gathered))) children)
+        children)))
+
+(defun move-gathered-edge (tree gathered edge delta)
+  "TREE-MOVE-EDGE for GATHERED, a container of TREE that holds a run, at the weight of
+its RUN-SHARERS alone, so that DELTA is a fraction of the space the run divides."
+  (let* ((weight (reduce #'+ (run-sharers tree gathered) :key #'child-weight))
+         (weighed (tree-set-weight tree gathered weight))
+         (moved (tree-move-edge weighed gathered edge delta)))
+    (if (eq moved weighed) tree moved)))
+
 (defun resize-selection (selection tree focus history edge delta)
   "Move EDGE of the run SELECTION covers in TREE, given FOCUS and HISTORY, by
 DELTA, a fraction of its container's extent, as TREE-MOVE-EDGE moves one item's:
-the run grows or shrinks as one tile, and its items share the change in
+the run grows or shrinks as one tile, and those of its items that take space by
+weight, minimised ones only where the rule says so (RUN-SHARERS), share the change in
 proportion to their weights (TREE-UNWRAP-SPREAD). Where the run is not one tile,
 the item its edge belongs to moves it (RUN-EDGE-ITEM). Returns (values new-tree
 new-selection stop), as EDIT-RUN does: STOP is :no-edge-moved when TREE is
@@ -294,7 +310,13 @@ unchanged, and NIL otherwise."
                             (kept-run-selection anchor run tree new-tree focus
                                                 history))))
               (edit-run selection tree focus history
-                        (lambda (tree item)
-                          (values (tree-move-edge tree item edge delta) nil))))
+                        (lambda (start item)
+                          (values (if (lineage tree item) ; a unit, not gathered
+                                      (tree-move-edge start item edge delta)
+                                      (move-gathered-edge start item edge delta))
+                                  nil))
+                        (lambda (edited gathered from)
+                          (tree-unwrap-spread edited gathered from
+                                              (run-sharers edited gathered)))))
         (values new-tree new-selection
                 (and (eq new-tree tree) :no-edge-moved))))))
