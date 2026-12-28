@@ -1966,6 +1966,28 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
                  (cell-proxy-form (destination-cell wm))))
       (is (equal '(:on) (marks-in-cells wm c :fullscreen)) "the zoom mark is lost"))))
 
+(test a-moved-container-opens-the-windows-the-destination-holds-unless-minimised-in-the-source
+  ;; g is minimised itself in the source, so the destination's stays as it is; b opens,
+  ;; whether its container is minimised in the source or not, and with it the one that
+  ;; holds it in the destination, whose other window, y, stays minimised
+  (loop for (source arrivals destination) in
+        '(((share-v () :b (:minimised :g) :c) (:c)
+           (share-h () :x (share-v () :b (:minimised :y)) (:minimised :g) :c))
+          ((:minimised (share-v () :b (:minimised :g) :c)) (:c)
+           (share-h () :x (share-v () :b (:minimised :y)) (:minimised :g) :c))
+          ;; nothing arrives
+          ((share-v () :b (:minimised :g)) ()
+           (share-h () :x (share-v () :b (:minimised :y)) (:minimised :g))))
+        for wm = (container-move-wm
+                  :source-tree `(share-h () :a ,source :e)
+                  :destination-tree '(share-h () :x
+                                      (:minimised (share-v () (:minimised :b) (:minimised :y)))
+                                      (:minimised :g))
+                  :policy :last)
+        do (is (equal arrivals (mapcar #'window-proxy (move-container wm))) "~S" source)
+           (is (equal destination (cell-proxy-form (destination-cell wm))) "~S" source)
+           (is (equal '(share-h () :a :e) (cell-proxy-form (presented-cell wm))) "~S" source)))
+
 (test attaching-leaves-the-first-occurrence-minimised
   (let* ((wm (container-move-wm :source-tree '(share-h () (:minimised :a) :e)
                                 :destination-tree '(share-h () :x)))

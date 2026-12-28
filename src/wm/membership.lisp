@@ -495,7 +495,8 @@ a refusal settle nothing (DEC-284, DEC-363)."
 The arrivals enter DESTINATION's tree together, in their order, through
 TREE-INSERT-RUN, so their zoom marks survive, each at weight 1 and with nothing
 in it minimised (OPENED-CHILD); a window DESTINATION already holds stays where it
-is. SEAT is the commanding seat, or NIL; only its focus history gains the arrivals, and every seat loses its occurrences of the
+is, and opens there (RESTORE-ITEM) unless its own occurrence in SOURCE is marked
+minimised (DEC-210). SEAT is the commanding seat, or NIL; only its focus history gains the arrivals, and every seat loses its occurrences of the
 moved windows in SOURCE. The destination's tree is stored, and the arrivals
 remembered, before SOURCE's occurrences go, so a pending switch previewing one
 of the moved windows keeps it. Moving to SOURCE itself, an item SOURCE does not
@@ -518,6 +519,9 @@ return NIL, the last with a refusal."
              (arriving (remove-if (lambda (window)
                                     (member window held :test #'eq))
                                   windows))
+             (opening (remove-if (lambda (window)
+                                   (marked-minimised-p (tree-child source-tree window)))
+                                 held))
              ;; the children SOURCE holds for ITEMS, less the windows
              ;; DESTINATION keeps and the embeds, which stay in SOURCE, opened: an
              ;; OVERLAY, which NORMALISE keeps whole
@@ -547,6 +551,8 @@ return NIL, the last with a refusal."
         (store-edited-trees destination-cell destination-tree
                             source-cell departing)
         (remember-windows seat destination-cell ordered)
+        (dolist (window opening)
+          (restore-item destination-cell window wm))
         (forget-cell-windows wm source-cell windows)
         (tidy-contexts wm)
         arriving))))
