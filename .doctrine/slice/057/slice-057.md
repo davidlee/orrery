@@ -110,7 +110,13 @@ Risks and assumptions:
 - **SLY in the image.** Not tried. slynk loads from the user's SLY at start
   and may need SBCL modules that the image must then carry or find.
 - **Arch itself.** Not tried: the probe used nixpkgs' river, not Arch's.
-  Closure needs a real Arch system, or a container with headless river.
+  Closure needs Arch, in two forms (user's suggestion, 2026-12-28):
+  - **A container** (distrobox, or plain podman) for the package build and the
+    headless suite on Arch's river. Distrobox shares the host's home directory
+    by default, which would hide a leaked path or read the author's config, so
+    give it a home of its own (`--home`).
+  - **A virtual machine** (quickemu) for what a container cannot show: the
+    login entry, river on a real seat, and a user with no configuration.
 - **Drift between two rivers.** The fork is the river the suite runs on, so
   use of something stock lacks could go unnoticed. Objective 8 is the guard.
 
