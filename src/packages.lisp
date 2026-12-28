@@ -39,6 +39,7 @@ caller-owned memory, shared memory, and statx."))
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:inset-rect #:rect-union #:scale-rect #:rect-moved #:rect-fraction
+   #:rect-extent #:rect-slice
    #:clamp-offset
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused

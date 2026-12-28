@@ -30,13 +30,7 @@ is a folded strip."
   (loop with offset = 0
         for child in children
         for extent in extents
-        collect (placement (ecase axis
-                             (:horizontal
-                              (rect (+ (rect-x rect) offset) (rect-y rect)
-                                    extent (rect-height rect)))
-                             (:vertical
-                              (rect (rect-x rect) (+ (rect-y rect) offset)
-                                    (rect-width rect) extent)))
+        collect (placement (rect-slice rect axis offset extent)
                            t (and (minimised-p child) (folded-along axis)))
         do (incf offset extent)))
 
@@ -60,10 +54,7 @@ under PARAMS, the others the rest by weight."
   "Placements for CHILDREN side by side (AXIS :horizontal) or top to bottom
 \(:vertical) in RECT, sized by SHARED-EXTENTS under PARAMS."
   (placed-along axis rect children
-                (shared-extents children params
-                                (ecase axis
-                                  (:horizontal (rect-width rect))
-                                  (:vertical (rect-height rect))))))
+                (shared-extents children params (rect-extent rect axis))))
 
 (defun share-h (children params rect active)
   "Place CHILDREN side by side, widths by weight; a minimised one is a narrow

@@ -1,7 +1,7 @@
-;;;; Exact rational geometry: has-area-p, split-weighted, align,
-;;;; sendable-rect-p, scale-rect, rect-fraction, clamp-offset, and the rect
-;;;; type. See design § Exact arithmetic, § Rects that can be sent, and
-;;;; (SL-016) § The plan.
+;;;; Exact rational geometry: has-area-p, rect-extent, rect-slice,
+;;;; split-weighted, align, sendable-rect-p, scale-rect, rect-fraction,
+;;;; clamp-offset, and the rect type. See design § Exact arithmetic, § Rects
+;;;; that can be sent, and (SL-016) § The plan.
 
 (in-package #:orrery/tests)
 
@@ -25,6 +25,21 @@
   (is-true (has-area-p (rect -5 -5 1/2 3)))
   (is-false (has-area-p (rect 0 0 0 10)))
   (is-false (has-area-p (rect 0 0 10 0))))
+
+;;; extents and slices along an axis
+
+(test rect-extent-is-the-length-along-the-axis
+  "A rect's extent is its width along :horizontal, its height along :vertical."
+  (let ((rect (rect 1 2 30 40)))
+    (is (= 30 (rect-extent rect :horizontal)))
+    (is (= 40 (rect-extent rect :vertical)))))
+
+(test rect-slice-cuts-along-the-axis-and-keeps-the-other
+  "A slice starts at its offset from the rect's start along the axis, with the
+length asked for, and spans the rect across it, exactly."
+  (let ((rect (rect 1 2 30 40)))
+    (is (equalp (rect 11/2 2 10/3 40) (rect-slice rect :horizontal 9/2 10/3)))
+    (is (equalp (rect 1 13/2 30 10/3) (rect-slice rect :vertical 9/2 10/3)))))
 
 ;;; split-weighted
 

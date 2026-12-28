@@ -49,6 +49,22 @@ no rounding."
         (max 0 (- (rect-width rect) left right))
         (max 0 (- (rect-height rect) top bottom))))
 
+(defun rect-extent (rect axis)
+  "The length of RECT along AXIS: its width for :horizontal, its height for
+:vertical."
+  (ecase axis
+    (:horizontal (rect-width rect))
+    (:vertical (rect-height rect))))
+
+(defun rect-slice (rect axis offset extent)
+  "The piece of RECT that starts OFFSET from its start along AXIS and is EXTENT
+long, as wide across as RECT. Exact: no rounding, and not clipped to RECT."
+  (ecase axis
+    (:horizontal (rect (+ (rect-x rect) offset) (rect-y rect)
+                       extent (rect-height rect)))
+    (:vertical (rect (rect-x rect) (+ (rect-y rect) offset)
+                     (rect-width rect) extent))))
+
 (defun split-weighted (start length weights)
   "Divide the span [START, START+LENGTH) into adjacent (offset . size) pieces
 sized in proportion to WEIGHTS, positive rationals. Exact: no rounding, so the

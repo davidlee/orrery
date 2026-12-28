@@ -290,9 +290,7 @@ has no entry for OWNER."
   (let ((entry (plan-container-entry plan owner)))
     (when entry
       (let* ((content (container-entry-content entry))
-             (extent (ecase edge
-                       ((:left :right) (rect-width content))
-                       ((:top :bottom) (rect-height content))))
+             (extent (side-extent content edge))
              (sharers (and (rule-collapses-p (container-rule owner))
                            (weight-sharers owner child edge)))
              (params (rule-call-params owner (owner-style plan owner))))
