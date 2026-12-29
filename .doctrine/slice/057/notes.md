@@ -396,3 +396,65 @@ CALL-AT.
 - PHASE-07: a swaylock that cannot be launched at all is reported at the second deadline, like one
   that starts and fails (tier: decide).
 - PHASE-07: lock messages go to stderr as well as on screen (tier: decide).
+
+### PHASE-05, 2026-12-29: complete
+
+Change mrsrwprx. All criteria met. The program is packaging/orrery_session.py; packaging/README.md,
+"The session supervisor", has its command line, environment, files, limits and exit status.
+
+What later phases build on:
+
+- **Command:** `orrery-session [--manager PROGRAM]`; PROGRAM defaults to `orrery-wm` beside the
+  launcher, by the launcher's own path, and gets no arguments. River re-executes the launcher by its
+  absolute path with `--supervise SOCKET`, so the installed file needs its executable bit.
+  `main(timings=...)` is the only way to change a timing.
+- **For PHASE-09:** the hook is $XDG_CONFIG_HOME/orrery/ready. It must be executable and have a `#!`
+  line; its output goes to the log. River's output goes to the log too, not to the terminal.
+- **For PHASE-10:** the file's first line is `#!/usr/bin/env python3`. On Nix a wrapped script's
+  sys.argv[0] is the unwrapped file, so `orrery-wm` must be beside that one, or --manager given.
+  `river`, `dbus-update-activation-environment` and `systemctl` are found on PATH. A wrapper's saved
+  pairs pass through to the manager and are restored for the hook.
+- **For PHASE-11:** the log has `next start in N s` for each delay, `started ROLE (pid N)`,
+  `orrery failed too often; ending the session`, and `ending river: REASON`.
+- **For PHASE-12:** which of the two D-Bus brokers runs matters to the clear (below). Look at both D-Bus
+  activation and `systemctl --user show-environment` after logout.
+
+Evidence:
+
+- **Final runs, on mrsrwprx:** gate green (36376 and 489 checks, 57 packaging tests, lint 0 warnings);
+  integration green (243 tests, 2070 checks, 20.8 s of 25 s); lint on an empty XDG_CACHE_HOME 0
+  warnings. No Lisp changed, so perturb was not run. The supervisor's 34 tests passed ten times in a
+  row (24 s each) and once with 64 busy loops on 32 processors (50 s).
+- **VA-1:** the supervisor with scripts/session as its manager on a headless river 0.6.0-dev, in
+  private directories with no bus and stand-ins for the two publishing programs. `orrery quit`: the
+  foot window came back with the same identifier and pid after 1.1 s, the first hook had ended and one
+  ran. TERM then ended all with status 0; the launcher's runtime directory was gone.
+  The shipped timings are compared with the design's in a test; ruff and pyright are clean.
+- **Mutations, each failing a test:** in the stop, the deadlines, the marker reading, the channel, the
+  history, the hook's order, the publishing and clearing, the pairs, and the end after an error.
+- **Tests after code:** the first set was red only for want of the module, so the mutations stand in
+  for most of its red runs.
+- **Concurrency review (Opus):** no blocker. Repaired: an error in the outer mode left River running.
+  Three gaps in the tests are closed.
+
+Known limits:
+
+- The outer mode does not wait for the supervisor. With a child that ignores TERM the clear comes some
+  seconds after the return to the greeter, and could empty the values of a login made at once with the
+  same display name.
+- That dbus-broker passes activation variables on to the user manager, the reason for the clear's order,
+  is from memory and was not checked here.
+- A publishing program killed after its 2 s and stuck in the kernel would hold the supervisor.
+- The log grows without limit: IMP-269.
+
+### Autonomy log, PHASE-05
+
+- PHASE-05: when the user manager names another display, D-Bus activation is left alone too, though
+  EX-11 names only the user manager: its values are then that session's (tier: decide).
+- PHASE-05: River's and the hook's output go to the session log (tier: decide).
+- PHASE-05: publishing and clearing block, 2 s at most a program, while no child of the supervisor
+  is alive (tier: decide).
+- PHASE-05: a lost supervisor alone does not make the exit status 1, since at a normal logout River
+  ends it first (tier: decide).
+- PHASE-05: the supervisor's tests, 24 s, are in the gate's quick set (tier: decide).
+- PHASE-05: IMP-269 filed (tier: defer).
