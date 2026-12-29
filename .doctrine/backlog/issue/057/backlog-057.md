@@ -62,3 +62,22 @@ format and its history.
 
 Rejected: proposing sizes to hidden windows from their contexts' plans at start. It needs
 no format change, but can resize windows out of view, and minimised ones need another answer.
+
+## Done, 2026-12-29
+
+The user agreed to the sketch with one correction: `install-restore` sets the saved size
+only when river has not reported one, since a report can come before the restore, while the
+init file loads.
+
+The live probe, after a restart: the hidden window is 320x720 and the minimised one 320x360,
+as before it. `the-arrangement-survives-a-restart` now has a minimised window and compares
+sizes.
+
+- **The saver and a resize drag** (read from the code, not measured): the saver waits a fixed
+  1 s after a change and writes the newest state, so a drag writes about once a second. It
+  did so before too, since a drag changes the saved weights or boxes.
+- **A size alone is now published**, where `snapshot-equal` ignored it. The event feed has no
+  event for it, so subscribers are sent nothing.
+- **The saved size can lag**: river reports a size after the publish, so it is saved with the
+  next manage sequence. The one that hides or minimises a window saves its last.
+- **The first restart onto this build still shows 0**, and an older build starts fresh.

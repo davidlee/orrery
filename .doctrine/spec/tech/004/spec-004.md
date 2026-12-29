@@ -55,7 +55,8 @@ id, rule and params; each child's weight, marks and width; each leaf's window) a
 the floating list (each entry's weight, marks, box and item: a window, or a
 floating container saved as a tree is). Per window: river's
 identifier (`river_window_v1.identifier`, protocol v4), orrery's id, the
-box it remembers from its last float, the attributes, and the client's two zoom requests,
+box it remembers from its last float, the size its client last reported (river does
+not repeat it for a window that is not shown), the attributes, and the client's two zoom requests,
 fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
 focus history, as `(context id . window)` pairs, which also carries each
 container's active child and the float stacking (DEC-195). A window in no
@@ -66,7 +67,7 @@ whether it is shown, and whether the primary seat's keyboard was in it
 (DEC-290).
 
 Not saved: anything derived (plans, geometry, chrome, classifications), anything river sends
-again (title, app id, size), anything the init file rebuilds (keymaps,
+again (title, app id), anything the init file rebuilds (keymaps,
 the global style, rules, defaults), and transient state (modes, selection, drags, the
 insertion hint, the last focus and zoom sent to river). The camera is not
 saved (DEC-220). Nor is a second seat's history, the minter's issued set,
@@ -77,7 +78,7 @@ so the file does not grow with the session's age.
 Two values carry this state. `snapshot` holds live objects: the contexts,
 each with its tree and floating list by reference, window facts keyed by
 window, and focus by window. It also holds what only the event stream reads
-and no file has: each window's title, app id and reported size (SL-042), its
+and no file has: each window's title and app id (SL-042), its
 classifications and their sources (SPEC-005 § Classifiers), the
 windows that wait for a claim, each marked so,
 who has the keyboard, which keymap the primary seat is in (a restart starts at
@@ -92,7 +93,7 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 13 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:orrery-restart-state :format 14 :session (DEVICE INODE CTIME-S CTIME-NS))
 (:contexts (CONTEXT ...) :windows (WINDOW ...)
  :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
@@ -100,7 +101,8 @@ PAD       (:id CONTEXT-ID :shown BOOLEAN :keyboard BOOLEAN) | nil
 CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :style :attributes :tree :floating)
           :style is a plist of :inner-gap, :nested-gap, :title-bars, any left out
           :attributes is an attribute record, NIL when empty, always written
-WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requested)
+WINDOW    (:identifier :id :box :size :attributes :fullscreen-requested :maximize-requested)
+          :size is (WIDTH HEIGHT), integers, 0 until the client reports one, always written
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
 PARAMS    (RULE-KEY (KEY VALUE ...) ...)  VALUE: plain data | (:rule PACKAGE-NAME . SYMBOL-NAME)
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
@@ -132,9 +134,10 @@ container as in a tree, and a plain floating or focus entry whose window has no
 facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 13. Every change to a saved shape
-bumps it (DEC-194). Files of formats 8 to 12 are read as they are
-(`restart-format-readable-p`): a body of format 12 is one of format 13 whose
+**Format.** `+restart-state-format+` is 14. Every change to a saved shape
+bumps it (DEC-194). Files of formats 8 to 13 are read as they are
+(`restart-format-readable-p`): a body of format 13 is one of format 14 whose
+windows leave out `:size`, a body of format 12 is one of format 13 whose
 contexts leave out `:attributes`, a body of format 11 is one of format 12 with no
 saved rule in its params, a body of format 10 is one of format 11 with no embed,
 a body of format 9 is one of format 10 whose
@@ -150,12 +153,13 @@ every tree child gained its width (DEC-306); 6 when a context gained
 minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094); 9 when a floating entry could
 hold a container (SL-038, DEC-353); 10 when a context gained `:style` (IMP-192);
 11 when a tree could hold an embed (SL-043); 12 when a param could hold a saved rule (SL-046, DEC-410); 13 when a context
-gained `:attributes` (SL-048, DEC-418).
+gained `:attributes` (SL-048, DEC-418); 14 when a window gained `:size` (ISS-057).
 A width above 2 is valid, since
 only its display is capped (SPEC-002). A floating entry has no width. A
 saved context may leave out three fields: its role, read as `:sequence`, its
 style, read as no changes, and its attributes, read as none, in any readable
-format. A present record is validated, then stored sorted by key, so a restored
+format. A window may leave out its size, read as none reported. A present
+attribute record is validated, then stored sorted by key, so a restored
 record equals its first snapshot.
 
 ## Reading at start
@@ -291,7 +295,8 @@ plain float in the box (RFC-003 R7). The install then writes, outside any
 handler:
 
 1. each matched window's saved id (`restore-window-id`, the one writer
-   besides minting), box, attributes and zoom requests;
+   besides minting), box, attributes and zoom requests, and its size unless
+   river has reported one: river reports none for a window that is not shown;
 2. `wm-contexts` and `wm-overlays`, replacing what `start` made; the pad
    slot and flag as saved, or no pad, hidden (DEC-295); the summoner cleared;
    every window claim, wait and recorded activation dropped;
@@ -352,7 +357,9 @@ put after the close. No encoding or I/O happens under its lock.
 WM and stops after the WM thread ends (DEC-197, DEC-203). Its subscriber
 puts a new snapshot in the handoff when it is the first, or when
 `same-saved-state-p` says it differs from the last one published. So a title
-change is published and not written. The saver waits for a value, waits
+change is published and not written. River reports a size after the publish, so a
+size reaches the file with the next manage sequence; the one that hides a window
+saves its last. The saver waits for a value, waits
 `delay` (1 s, a keyword argument) or until closed, takes the newest value,
 encodes and writes it. A snapshot is kept until it or a newer one is
 written, so a failed write is retried after the next delay. A failure is
