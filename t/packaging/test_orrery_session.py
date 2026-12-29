@@ -473,8 +473,9 @@ class Restarting(unittest.TestCase):
 
   def test_lines_left_in_the_pipe_at_exit_count(self):
     # more than a turn reads, all written and the manager ended while the
-    # supervisor is paused, so that it sees the end with the lines still unread
-    late = ["await 1 test go", "say " + "x" * 20000, MANAGING, COMPLETE, "exit 0"]
+    # supervisor is paused, so that it sees the end with the lines still unread.
+    # Less than 8 KiB, all that a new pipe holds for a user who has many open
+    late = ["await 1 test go", "say " + "x" * 6000, MANAGING, COMPLETE, "exit 0"]
     session = Session(self, late, RUNS, delays=(20, 20)).start()
     session.await_event("manager")
     supervisor_pid = int((session.root / "init").read_text())
