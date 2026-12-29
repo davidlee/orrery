@@ -33,6 +33,7 @@ private() {
   local own
   own=$(mktemp -d "$work/private.XXXX")
   mkdir -m 700 "$own"/{home,run,cache,config,state}
+  [ ! -d "$work/lisp" ] || ln -s "$work/lisp" "$own/home/common-lisp"
   env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u ORRERY_SOCKET \
     HOME="$own/home" XDG_RUNTIME_DIR="$own/run" XDG_CACHE_HOME="$own/cache" \
     XDG_CONFIG_HOME="$own/config" XDG_STATE_HOME="$own/state" "$@"
@@ -70,13 +71,18 @@ arch_probe() { "$containers" probe "$(arch_package)" "$archive" "$out/arch"; }
 arch_session() { "$containers" session "$(arch_package)" "$archive" "$out/arch"; }
 arch_suites() { "$containers" suites "$(arch_package)" "$archive" "$out/arch"; }
 
-# A release of the archive, unpacked once, with the SBCL and the libraries that a
-# system without the development shell's Lisp has.
+# The archive, unpacked once. Its suites get plain SBCL, and FiveAM with its own
+# libraries where ASDF looks for a user's, from where this shell's sbcl finds them.
 release() {
   if ! [ -d "$work/release" ]; then
     mkdir "$work/release" "$work/lisp" "$work/bin"
     tar -xf "$archive" -C "$work/release" --strip-components 1
-    scripts/test-libraries "$work/lisp"
+    local system from
+    for system in fiveam net.didierverna.asdf-flv trivial-backtrace; do
+      from=$(sbcl --noinform --non-interactive --eval '(require :asdf)' \
+        --eval "(format t \"~&~a~%\" (asdf:system-source-directory \"$system\"))" | tail -n 1)
+      cp -rL "$from" "$work/lisp/$system"
+    done
     ln -s "$(command -v sbcl-bare)" "$work/bin/sbcl"
   fi
 }
@@ -88,7 +94,7 @@ suite() {
   shift 2
   release
   PATH=$river:$work/bin:$PATH river -version
-  private env PATH="$river:$work/bin:$PATH" ORRERY_TEST_LISP="$work/lisp" \
+  private env PATH="$river:$work/bin:$PATH" \
     ORRERY_RUN="$(command -v orrery-run)" "$@" "$work/release/scripts/release-suite" "$system"
 }
 
@@ -150,7 +156,7 @@ facts() {
 
 # said LOG: its totals and skips.
 said() {
-  grep -E '^(Ran [0-9]+ tests|OK|FAILED|integration:|external:|  skipped:|lint:|perturb)|\.\.\. skipped|, [0-9]+ failed|river offers no' "$1" |
+  grep -E '^(Ran [0-9]+ tests|OK|FAILED|integration:|external:|unit:|all:|  skipped:|lint:|perturb)|\.\.\. skipped|, [0-9]+ failed|river offers no' "$1" |
     sort -u | cut -c -700
 }
 

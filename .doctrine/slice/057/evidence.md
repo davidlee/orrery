@@ -1,7 +1,101 @@
 # Evidence for SL-057: the two packages
 
-What was run on the final packages, with the means to run it again. Logs and files named here are in
-`.doctrine/state/slice/057/packages/`, which is not committed. PHASE-11 continues this file.
+What was run on the packages, with the means to run it again. The first part, "Headless evidence", is on the
+final packages. What follows it, "How the packages came about", is PHASE-10's, on an earlier build.
+
+## Headless evidence (PHASE-11, 2026-12-30)
+
+All of it was made in one go by
+
+    nix develop -c .doctrine/slice/057/run-evidence OUTPUT [STEP...]
+
+which builds both packages from the commit it is on, runs what follows, and writes OUTPUT/summary.txt. It takes
+15 minutes. OUTPUT was `.doctrine/state/slice/057/evidence/`, which is not committed; logs named here are there.
+The commands are the script's functions, one for each step; packaging/README.md explains their variables.
+
+| | |
+|---|---|
+| code | change tsmxkpvm |
+| archive, SHA-256 | 9b6600984d2183df72ff04b6ababa58430659dc40f1f19b8832ba7777045195f, from `archive.py --revision` and from the flake, byte for byte the same |
+| Arch package | arch-build/orrery-0.1.0-1-x86_64.pkg.tar.zst, 19,570,685 bytes, SHA-256 c56e4cdf5bfe62c2ab6c3ecefa08fa2bed737d31be8d7b67aa4cc90cdcabf1d5 |
+| Nix package | /nix/store/fxz9q3aj8kg6s5n4vb0z8ny85z9r27qv-orrery-0.1.0 |
+| Arch's versions | sbcl 2.6.11-1, river 0.5.2-1, foot 1.29.0-2, python 3.14.10-1, wayland 1.26.0-1, cairo 1.18.6-1, libxkbcommon 1.13.3-1 |
+| Nix's versions | SBCL 2.6.9; river 0.6.0-dev, the pinned fork, and nixpkgs' 0.5.2, unpatched |
+
+makepkg had no network but `lo`. The two file lists compare equal but for the six originals of Nix's wrappers.
+
+### The source works with each River (EX-1)
+
+The integration suite from the unpacked archive, with plain SBCL; FiveAM is Arch's cl-fiveam, or nixpkgs' sources:
+
+| River | Tests | Checks | Failed | Skipped | Time | Log |
+|---|---|---|---|---|---|---|
+| the fork, 0.6.0-dev | 247 | 2102 | 0 | 0 | 21.5 s of 25 s | source_fork.log |
+| nixpkgs' stock, 0.5.2 | 247 | 2055 | 0 | 5 | 19.6 s | source_stock.log |
+| Arch's stock, 0.5.2-1, in the container | 247 | 2054 | 0 | 5 | 18.1 s | arch/integration.log |
+
+The skips are the same five on both stock Rivers, each with the global it lacks:
+
+| Global | Tests |
+|---|---|
+| river_axis_bindings_v1 | a-wheel-step-runs-the-command-of-its-direction |
+| river_activation_manager_v1 | activation-places-a-held-window-in-the-spawns-context, a-held-window-is-not-released-when-its-wake-asks-for-nothing, spawned-foot-is-claimed-by-pid-and-a-stranger-is-released-by-its-wake |
+| river_workspace_manager_v1 | bar-shows-contexts-and-its-activate-switches |
+
+### The installed executable works (EX-2 to EX-4)
+
+None of these is counted above, and no in-process test is among them.
+
+| Run | Arch package, river 0.5.2-1 | Nix package |
+|---|---|---|
+| external cases, identity checked against the image | 26 tests, 376 checks, 0 failed, 0 skipped (with SBCL, which drives them) | the same, on the fork, and again on 0.5.2 |
+| of which a mapped foot window | a-launched-session-maps-a-real-terminal | the same |
+| image probes (test_image.py) | 14: 13 passed, 1 skipped (no SBCL here, nor a checkout) | 14 passed |
+| the wrappers (test_packages.py, Wrapped) | none to test | 6 passed, on the fork |
+| supervisor faults, shipped timings (test_installed_session.py) | 5 passed, 127 s | 5 passed, on the fork, 128 s |
+| check of the paths named | 1 passed | 1 passed |
+| stock wheel warning | 1 passed | 1 passed, on 0.5.2 |
+| its control, a River with the protocol | skipped: no such River there | 1 passed, on the fork |
+
+- **Skips:** test_a_module_that_is_not_bundled_can_be_required (the Arch package carries no SBCL modules) and
+  test_a_river_with_the_protocol_says_nothing.
+- **Faults (EX-3),** each a login of its own with the installed launcher, the executable beside it and real foot
+  windows: an init of 45 s after managing ends with one start; three `(orrery:stop)` through slynk, each as
+  soon as startup is complete, keep both windows, with four starts and no delay; five quits keep the window and
+  cost nothing, and exit-session returns 0; an init that stops orrery ends the session at the third start,
+  status 1; so do three crashes after managing, and three starts that hang, crash and hang, the hangs stopped at 30 s.
+  The delays of 1 s and 5 s are read from the log and borne out by its times.
+- **How far these are a login's:** dbus-update-activation-environment and systemctl are stand-ins, and River has no
+  screen. No bus or user manager took part. For the hanging starts `--manager` names a script that runs the
+  installed executable on a socket that never answers.
+- **The wheel warning (EX-4)** is one line, which names the 12 shipped wheel bindings and the test's own
+  (arch/session.log, nix_session.log).
+
+### The build and the defaults (EX-5)
+
+| | |
+|---|---|
+| warnings of the two cold builds | none from orrery's code. 17 in each from libraries in lib/ |
+| "redefining ... in DEFMETHOD" | 48 in each, and the same 48 in a cold build of 67325553, before the slice (logs/p11-baseline-cold-build.log). POL-001 excludes load-time redefinition notices |
+| lint, empty cache and home | 0 warnings |
+| perturb, private home | all: pass |
+| gate | 36414 and 489 checks; 91 packaging tests, 30 skipped as slow or for a package |
+| integration, from the checkout | 247 tests, 2102 checks, 22.0 s of 25 s |
+| package-test | 91 tests, 14 skipped: 7 for want of a Nix package, 7 for want of a named launcher |
+
+### Repeats (EX-6)
+
+The first run, on change tynyywro (archive 5c1691cb), failed Arch's suites: 177 checks for want of an
+XDG_RUNTIME_DIR in the container and 2 for want of fd. Both were the container's; xvkovuxt supplies them, and all runs then
+passed (archive 193b8d39). tsmxkpvm has the container take FiveAM from Arch in place of copied sources. Each of
+the two changed the archive, so both packages were rebuilt and every run repeated; the tables have only the third.
+The two stock runs differ by a check or so from one run to the next, probably because some tests check once for each event seen.
+A later change to anything in the archive (CONTENTS in packaging/archive.py) needs the same.
+
+# How the packages came about
+
+Files named from here on are in `.doctrine/state/slice/057/packages/`. These packages are superseded: the
+digests differ from the final ones, by tests, the containers, README and the Maintainer line.
 
 ## The packages (PHASE-10, 2026-12-29)
 
@@ -58,7 +152,7 @@ Twelve warnings, none on the build itself:
 
 | Warning | Judgement |
 |---|---|
-| Missing Maintainer tag | true: the user's to fill in |
+| Missing Maintainer tag | true then; given since, and gone from the final namcap.log |
 | river, foot, jq, socat, wayland, libxkbcommon, cairo "may not be needed" | needed: started as programs or loaded at run time |
 | python3, sh, bash "uninstalled dependency" | python is a dependency; the shells are in base |
 | clisp "uninstalled dependency" | the first line of four libraries' release scripts, installed as sources and never run |

@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-29 · PHASE-01 to PHASE-08 complete · see jj log
+fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-11 complete · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -772,3 +772,35 @@ Asked by the seat after PHASE-10, answered by number ("1. yes", "2. dav@davlee.c
 - **The PKGBUILD's maintainer** is the address dav@davlee.com alone. No name was given.
 - **orrery.el's repository is public,** so the links to it stay.
 - **PHASE-06/VH-1:** accepted for now, as PHASE-06 has it.
+
+### PHASE-11, 2026-12-30: complete
+
+Changes lmmysmqz (tests, one installation), tynyywro, xvkovuxt and tsmxkpvm (suites without just, containers), and
+run-evidence beside this file. evidence.md has every result. All criteria met.
+
+What PHASE-12 builds on:
+
+- **The package under test:** .doctrine/state/slice/057/evidence/arch-build/orrery-0.1.0-1-x86_64.pkg.tar.zst,
+  SHA-256 c56e4cdf5bfe62c2ab6c3ecefa08fa2bed737d31be8d7b67aa4cc90cdcabf1d5. In a clean guest:
+  `pacman -Syu`, then `pacman -U PACKAGE`, which takes its dependencies from Arch's repositories.
+- **scripts/setup-arch-guest is in the archive** (scripts/ is), so adding it changes the digest, though not one
+  installed file. EX-6 then asks for a rebuild: run-evidence does it all in 15 minutes.
+- **init.lisp can run before `orrery: managing` is written.** An init that crashes at once is then logged as "before
+  managing". It is a failure either way.
+- Not run headless: a bus, a user manager, a screen, a portal, a greeter.
+
+Known limit: some definitions made as a fasl loads (in cffi, bordeaux-threads, closure-common, the client's core and
+src/foreign/{cairo,statx}) name the .fasl, not the .lisp, so M-. on those would probably find no file. Inferred
+from the names in the image, not tried. The source test accepts these when the .lisp is installed.
+
+Mutations, each failing its test: a changed delay, a delay served late, a clean quit counted as a failure, a
+readiness limit that covers init, and one source file left out of the installer.
+
+Worker: one Sonnet (tests transcribed from criteria), good at the first attempt.
+
+### Autonomy log, PHASE-11
+
+- PHASE-11: the evidence script is in the slice's folder, outside the archive (tier: decide).
+- PHASE-11: scripts/release-suite ships in the archive, in place of README's list of exports, since both the container and the host run them (tier: decide).
+- PHASE-11: the external cases also ran with the Nix package on stock River (tier: decide).
+- PHASE-11: the 48 redefinition notices stay: POL-001 excludes them and the baseline has the same (tier: decide).
