@@ -183,6 +183,7 @@
                (:module "fixtures"
                 :serial t
                 :components ((:file "faults")
+                             (:file "native-interfaces")
                              (:file "globals")
                              (:file "waiting")
                              (:file "sides")

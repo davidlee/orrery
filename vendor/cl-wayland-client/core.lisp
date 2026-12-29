@@ -7,9 +7,12 @@
   (:export #:wayland-argument #:int #:uint #:fixed #:string #:object #:array #:fd)
   (:export #:wayland-message #:name #:signature #:types)
   (:export #:wayland-interface #:name #:version #:method-count #:methods #:event-count #:events)
-  (:export #:populate-wayland-interface #:clear-wayland-interface)
+  (:export #:reserve-interface #:load-interface #:rebuild-interfaces) ; orrery
   (:export #:wl-proxy-marshal-array #:wl-proxy-marshal-array-constructor-versioned))
 (cl:in-package #:com.andrewsoutar.cl-wayland-client/core)
+
+(uiop:define-package #:com.andrewsoutar.cl-wayland-client/interface (:use)
+  (:documentation "Each symbol in this package represents a Wayland interface"))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (define-foreign-library libwayland-client
@@ -142,6 +145,54 @@
     (dotimes (i event-count)
       (clear-wayland-message (mem-aptr events '(:struct wayland-message) i)))
     (foreign-free events)))
+
+;;; orrery: an interface is a symbol of the INTERFACE package. Its value is the
+;;; native struct that libwayland reads; its INTERFACE-DESCRIPTION property,
+;;; set once the struct is filled, is what the struct holds, as Lisp data:
+;;; (name version requests events), each message (name signature . references),
+;;; a reference being the symbol of an argument's interface, or NIL. A process
+;;; started from a saved image has the descriptions and none of the structs.
+
+(defun allocate-interface (interface)
+  (setf (symbol-value interface) (foreign-alloc '(:struct wayland-interface))))
+
+(defun fill-interface (interface description)
+  (flet ((resolve (message)
+           (destructuring-bind (name signature . references) message
+             (list* name signature
+                    (mapcar (lambda (reference)
+                              (if reference (symbol-value reference) (null-pointer)))
+                            references)))))
+    (destructuring-bind (name version requests events) description
+      (populate-wayland-interface (symbol-value interface) name version
+                                  (mapcar #'resolve requests)
+                                  (mapcar #'resolve events)))))
+
+(defun reserve-interface (interface)
+  "Give INTERFACE an empty struct. One it already has is kept at its address,
+where other interfaces refer to it, and its contents freed."
+  (cond ((not (boundp interface)) (allocate-interface interface))
+        ((get interface 'interface-description)
+         (clear-wayland-interface (symbol-value interface))
+         (remprop interface 'interface-description))))
+
+(defun load-interface (interface description)
+  "Fill INTERFACE's struct from DESCRIPTION and keep that for later."
+  (fill-interface interface description)
+  (setf (get interface 'interface-description) description))
+
+(defun rebuild-interfaces ()
+  "Make every loaded interface's struct again, references between them included.
+Reads no address from before the call, which in a new process means nothing; the
+old structs are left as they are."
+  (let ((interfaces (loop for interface being the present-symbols
+                            of '#:com.andrewsoutar.cl-wayland-client/interface
+                          when (get interface 'interface-description)
+                            collect interface)))
+    ;; All allocated before any is filled, so that no reference is to an old one.
+    (mapc #'allocate-interface interfaces)
+    (dolist (interface interfaces)
+      (fill-interface interface (get interface 'interface-description)))))
 
 (defmethod initialize-instance :after ((proxy wayland-proxy) &key version &allow-other-keys)
   (when (and version (not (slot-boundp proxy 'version)))

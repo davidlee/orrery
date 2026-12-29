@@ -178,13 +178,24 @@ Signals an error naming any referenced interface INDEX does not know."
 
 ;;; orrery: one list of protocol directories, in lookup order, shared by
 ;;; FIND-PROTOCOL-XML and INTERFACE-INDEX so the two agree on which file
-;;; defines a protocol. $WAYLAND_PROTOCOL_DIRS comes first, so the XML can come
-;;; from the packages a Nix shell names (wayland.xml, river's own protocols).
+;;; defines a protocol. The repository's protocols/ comes first, so that a
+;;; checkout and a release archive generate the same bindings with no
+;;; environment (SL-057). $WAYLAND_PROTOCOL_DIRS names what protocols/ lacks.
+(defun repository-protocols ()
+  "The protocols/ directory of the repository that holds this system."
+  ;; Two levels up from vendor/cl-wayland-client/, with no \"..\" in the path:
+  ;; ROOT-PROTOCOL-FILES takes each file's name relative to its root.
+  (subpathname (uiop:pathname-parent-directory-pathname
+                (uiop:pathname-parent-directory-pathname
+                 (system-source-directory "com.andrewsoutar.cl-wayland-client.generator")))
+               "protocols/"))
+
 (defun protocol-search-roots ()
-  "Directories holding protocol XML, in lookup order: each
-$WAYLAND_PROTOCOL_DIRS entry, then each XDG data directory's
+  "Directories holding protocol XML, in lookup order: the repository's
+protocols/, each $WAYLAND_PROTOCOL_DIRS entry, then each XDG data directory's
 wayland-protocols/ and wayland/."
-  (append (uiop:getenv-absolute-directories "WAYLAND_PROTOCOL_DIRS")
+  (append (list (repository-protocols))
+          (uiop:getenv-absolute-directories "WAYLAND_PROTOCOL_DIRS")
           (loop for dir in (cons (uiop:xdg-data-home) (uiop:xdg-data-dirs))
                 collect (subpathname dir "wayland-protocols/")
                 collect (subpathname dir "wayland/"))))

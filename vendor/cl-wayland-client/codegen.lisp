@@ -6,9 +6,6 @@
   (:export #:int #:uint #:fixed #:string #:object #:new-id #:array #:fd))
 (cl:in-package #:com.andrewsoutar.cl-wayland-client/codegen)
 
-(define-package #:com.andrewsoutar.cl-wayland-client/interface (:use)
-  (:documentation "Each symbol in this package represents a Wayland interface"))
-
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun interface-var-name (interface-name)
     (intern (lispify interface-name) "COM.ANDREWSOUTAR.CL-WAYLAND-CLIENT/INTERFACE")))
@@ -21,40 +18,36 @@
          ,@(when description `((:documentation ,description))))
        ,@(when export `((eval-when (:compile-toplevel :load-toplevel :execute)
                           (export ',class-name ',(package-name *package*)))))
-       (if (boundp ',interface-var)
-           (when (get ',interface-var 'interface-initialized)
-             (clear-wayland-interface (symbol-value ',interface-var)))
-           (setf (symbol-value ',interface-var) (foreign-alloc '(:struct wayland-interface))))
-       (setf (get ',interface-var 'interface-initialized) nil)
+       (reserve-interface ',interface-var)
        (defmethod wayland-interface ((proxy-object ,class-name)) (symbol-value ',interface-var)))))
 
 (defmacro initialize-interface (interface-name interface-version &body (requests events))
-  (flet ((create-message (message)
+  ;; orrery: emits the description LOAD-INTERFACE keeps, where upstream emitted
+  ;; code that filled the struct with live pointers.
+  (flet ((describe-message (message)
            (destructuring-bind (name since &rest args) message
-             ``(,,name
-                ,,(apply #'concatenate 'string (format nil "~@[~A~]" since)
-                         (mapcar (lambda (arg)
-                                   (destructuring-bind (type allow-null-p interface) arg
-                                     (format nil "~:[~;?~]~A" allow-null-p
-                                             (ecase type
-                                               (int "i")
-                                               (uint "u")
-                                               (fixed "f")
-                                               (string "s")
-                                               (object "o")
-                                               (new-id (if interface "n" "sun"))
-                                               (array "a")
-                                               (fd "h")))))
-                                 args))
-                ,,@(mapcar (lambda (arg)
-                             (if (third arg) `(symbol-value ',(interface-var-name (third arg))) '(null-pointer)))
-                           args)))))
-    (let ((interface-var (interface-var-name interface-name)))
-      `(progn (populate-wayland-interface (symbol-value ',interface-var)
-                                          ,interface-name ,interface-version
-                                          `(,,@(mapcar #'create-message requests))
-                                          `(,,@(mapcar #'create-message events)))
-              (setf (get ',interface-var 'interface-initialized) t)))))
+             (list* name
+                    (apply #'concatenate 'string (format nil "~@[~A~]" since)
+                           (mapcar (lambda (arg)
+                                     (destructuring-bind (type allow-null-p interface) arg
+                                       (format nil "~:[~;?~]~A" allow-null-p
+                                               (ecase type
+                                                 (int "i")
+                                                 (uint "u")
+                                                 (fixed "f")
+                                                 (string "s")
+                                                 (object "o")
+                                                 (new-id (if interface "n" "sun"))
+                                                 (array "a")
+                                                 (fd "h")))))
+                                   args))
+                    (mapcar (lambda (arg)
+                              (and (third arg) (interface-var-name (third arg))))
+                            args)))))
+    `(load-interface ',(interface-var-name interface-name)
+                     '(,interface-name ,interface-version
+                       ,(mapcar #'describe-message requests)
+                       ,(mapcar #'describe-message events)))))
 
 (defmacro define-enum ((interface-name enum-name &key description bitfield-p export) &body entries)
   (let* ((lisp-type (if bitfield-p '(unsigned-byte 32) 'integer))

@@ -48,10 +48,11 @@
     # wheel bindings upstream does not carry (IMP-064, IDE-033 § 9, RFC-005),
     # river-activation-v1, which forwards window activations to orrery
     # (SL-052), and a fix: river waits only once for a client that misses a
-    # configure, not in every sequence (ISS-031). orrery needs the protocols to
-    # build, not to run. The commit is the head of the slow-clients branch,
-    # stacked on activation and axis-bindings, and is tagged slow-clients-1, so
-    # a rebase of the branch cannot lose it. Its Zig
+    # configure, not in every sequence (ISS-031). orrery builds its bindings
+    # from copies of these protocols in protocols/, which a change of the
+    # commit must bring up to date (protocols/README.md). The commit is the head
+    # of the slow-clients branch, stacked on activation and axis-bindings, and is
+    # tagged slow-clients-1, so a rebase of the branch cannot lose it. Its Zig
     # dependencies match 0.5.2's, so nixpkgs' zigDeps hash still holds. Re-pin
     # deliberately: rebase the fork, tag it, then change rev and hash.
     #
@@ -118,9 +119,10 @@
       LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibs pkgs);
       # fontconfig (via cairo, and foot) sees exactly these fonts.
       FONTCONFIG_FILE = "${fontsConf pkgs}";
-      # Where vendor/cl-wayland-client finds protocol XML (wayland.xml,
-      # stable/river-*.xml, the wayland-protocols tree), so bindings match the
-      # river in this shell. Named here, not left to XDG_DATA_DIRS.
+      # The protocol XML of the river and the packages in this shell. orrery's
+      # own bindings come from the pinned copies in protocols/, which are
+      # checked against these; vendor/cl-wayland-client reads these for the
+      # protocols only the tests use. Named here, not left to XDG_DATA_DIRS.
       WAYLAND_PROTOCOL_DIRS = pkgs.lib.concatStringsSep ":" [
         "${pkgs.wayland-scanner.out}/share/wayland"
         "${river pkgs}/share/river-protocols"

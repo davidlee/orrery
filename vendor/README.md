@@ -17,7 +17,8 @@ The generated Lisp goes to the ASDF output cache, not this tree.
 Each change is marked with an `orrery:` comment in the source.
 
 1. `generator.lisp`: find protocol XML through one list of search roots:
-   `$WAYLAND_PROTOCOL_DIRS` first (set by the flake), then each XDG data
+   the repository's `protocols/` (change 10), then
+   `$WAYLAND_PROTOCOL_DIRS` (set by the flake), then each XDG data
    directory's `wayland-protocols/` and `wayland/`. A protocol's generated
    system depends on, and its package uses, every protocol that defines an
    interface it references (`interface=`, or the prefix of a dotted `enum=`),
@@ -54,7 +55,17 @@ Each change is marked with an `orrery:` comment in the source.
    different threads share the table: upstream could lose a proxy to a
    concurrent write, or to another thread's reuse of a freed address, and the
    next event for it signalled "No wayland-proxy found for pointer".
+10. `generator.lisp`: the first search root is the repository's `protocols/`,
+    found two levels above this system's own directory, so a checkout and a
+    release archive generate the same bindings with no environment (SL-057).
+11. `core.lisp`, `codegen.lisp`: each interface's name, version and messages
+    are kept as Lisp data, references to other interfaces by symbol, and one
+    function fills the native struct from them. `rebuild-interfaces` makes
+    every struct again without reading an old address, for a process started
+    from a saved image (SL-057). The interface package moved to `core.lisp`.
+    Upstream generated code that filled each struct with live pointers, once.
 
+`t/generator.lisp` covers 10 and 11.
 `t/workspaces-headless.lisp` covers 6 and 7 end to end. Generating the
 `river-activation-v1` bindings exercises 8, `t/proxies.lisp` covers 9,
 and `t/flush.lisp` covers 2's full socket.

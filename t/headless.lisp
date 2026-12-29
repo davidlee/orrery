@@ -840,24 +840,11 @@ thread reads it.")
 
 (defun interface-requests (interface)
   "The protocol name of INTERFACE, a Wayland interface's class symbol, and the
-names of its requests in opcode order: (values name requests). Read from the
-wl_interface the bindings populate when they load, which INTERFACE's
-WAYLAND-INTERFACE method answers."
-  (let ((class (find-class interface))
-        (struct '(:struct com.andrewsoutar.cl-wayland-client/core:wayland-interface))
-        (message '(:struct com.andrewsoutar.cl-wayland-client/core:wayland-message)))
-    (unless (sb-mop:class-finalized-p class)
-      (sb-mop:finalize-inheritance class))
-    (let ((pointer (com.andrewsoutar.cl-wayland-client/core:wayland-interface
-                    (sb-mop:class-prototype class))))
-      (flet ((slot (slot)
-               (cffi:foreign-slot-value pointer struct slot)))
-        (values (slot 'com.andrewsoutar.cl-wayland-client/core:name)
-                (loop with methods = (slot 'com.andrewsoutar.cl-wayland-client/core:methods)
-                      for index below (slot 'com.andrewsoutar.cl-wayland-client/core:method-count)
-                      collect (cffi:foreign-slot-value
-                               (cffi:mem-aptr methods message index) message
-                               'com.andrewsoutar.cl-wayland-client/core:name)))))))
+names of its requests in opcode order: (values name requests)."
+  (destructuring-bind (name version requests events)
+      (read-interface (proxy-interface interface))
+    (declare (ignore version events))
+    (values name (mapcar #'first requests))))
 
 (defun interface-request-functions (interface)
   "The functions that send the requests of INTERFACE, a Wayland interface's

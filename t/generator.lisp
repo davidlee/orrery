@@ -1,7 +1,8 @@
 (in-package #:orrery/tests)
 
-;;; The vendored generator's cross-protocol dependency discovery (SL-001).
-;;; Discovery and loaded-binding tests read the dev shell's protocol XML.
+;;; The vendored generator: cross-protocol dependency discovery (SL-001), where
+;;; the XML is found, and the native interfaces it fills (SL-057). Discovery and
+;;; loaded-binding tests read protocols/, then the dev shell's protocol XML.
 
 (def-suite* generator :in :unit)
 
@@ -110,8 +111,9 @@
 ;;; Index robustness, against a temporary protocol root
 
 (defun call-with-protocol-root (files function)
-  "Call FUNCTION with the generator's search roots narrowed to a fresh
-directory holding FILES, an alist of subname → XML text."
+  "Call FUNCTION with the environment's protocol roots narrowed to a fresh
+directory holding FILES, an alist of subname → XML text. The repository's
+protocols/ is still searched first."
   (let* ((root (uiop:ensure-directory-pathname
                 (format nil "~Aorrery-protocols-~36R/"
                         (uiop:native-namestring (uiop:temporary-directory))
@@ -151,3 +153,94 @@ directory holding FILES, an alist of subname → XML text."
     (let ((message (handler-case (progn (gen::interface-index) nil)
                      (error (e) (princ-to-string e)))))
       (is (search "c/broken.xml" message)))))
+
+;;; The repository's protocols come first (SL-057)
+
+(defun orrery-protocols ()
+  "Subnames of the protocols system orrery is built from."
+  (let ((prefix (concatenate 'string *protocol-system* "/")))
+    (cons "wayland"
+          (loop for name in (asdf:system-depends-on (asdf:find-system "orrery"))
+                when (and (stringp name) (uiop:string-prefix-p prefix name))
+                  collect (subseq name (length prefix))))))
+
+(defun empty-protocol (subname)
+  (cons subname "<protocol name=\"decoy\"/>"))
+
+(test orrerys-protocols-come-from-the-repository
+  (let ((repository (asdf:system-relative-pathname "orrery" "protocols/")))
+    (call-with-protocol-root
+     (mapcar #'empty-protocol (orrery-protocols))
+     (lambda ()
+       (dolist (subname (orrery-protocols))
+         (let ((pinned (probe-file (uiop:subpathname repository subname :type "xml"))))
+           (is-true pinned "~A has no file under protocols/" subname)
+           (is (equal pinned (gen::find-protocol-xml subname)))))))))
+
+(test a-protocol-the-repository-lacks-comes-from-the-environment
+  (with-protocol-root ((empty-protocol "a/elsewhere"))
+    (is (uiop:subpathp (gen::find-protocol-xml "a/elsewhere")
+                       (first (uiop:getenv-absolute-directories "WAYLAND_PROTOCOL_DIRS"))))))
+
+;;; The native interfaces, made again (SL-057)
+
+(defun proxy-classes ()
+  "Every generated proxy class: the direct subclasses of WAYLAND-PROXY that
+have an interface."
+  (remove-if-not #'proxy-interface
+                 (sb-mop:class-direct-subclasses
+                  (find-class 'com.andrewsoutar.cl-wayland-client/core:wayland-proxy))))
+
+(defun native-interfaces (classes)
+  "What the interfaces of CLASSES hold, each type address replaced by the name of
+the interface of CLASSES at that address (left a number when there is none); and
+their addresses."
+  (let ((names (make-hash-table))
+        (addresses '()))
+    (dolist (class classes)
+      (let ((pointer (proxy-interface class)))
+        (push (cffi:pointer-address pointer) addresses)
+        (setf (gethash (cffi:pointer-address pointer) names)
+              (first (read-interface pointer)))))
+    (flet ((named (message)
+             (destructuring-bind (name signature . types) message
+               (list* name signature
+                      (mapcar (lambda (type) (gethash type names type)) types)))))
+      (values (mapcar (lambda (class)
+                        (destructuring-bind (name version requests events)
+                            (read-interface (proxy-interface class))
+                          (list name version
+                                (mapcar #'named requests)
+                                (mapcar #'named events))))
+                      classes)
+              (nreverse addresses)))))
+
+(test interfaces-made-again-refer-only-to-each-other
+  (let ((classes (proxy-classes)))
+    (is (< 1 (length classes)))
+    (multiple-value-bind (contents addresses) (native-interfaces classes)
+      (loop repeat 2
+            do (com.andrewsoutar.cl-wayland-client/core:rebuild-interfaces)
+               (multiple-value-bind (again new-addresses) (native-interfaces classes)
+                 (is (null (intersection addresses new-addresses)))
+                 ;; A reference to a struct from before the call stays a
+                 ;; number, so these differ.
+                 (is (equal contents again))
+                 (setf addresses new-addresses))))))
+
+(defun reload-protocol (subname)
+  "Load the compiled bindings of protocol SUBNAME again."
+  (let ((system (format nil "~A/~A" *protocol-system* subname)))
+    (handler-bind ((sb-kernel:redefinition-warning #'muffle-warning))
+      (load (first (asdf:output-files 'asdf:compile-op
+                                      (asdf:find-component system "generated")))))))
+
+(test a-protocol-loads-again-after-the-interfaces-are-made-again
+  ;; viewporter has no events, so loading it again replaces no handler.
+  (let ((classes (proxy-classes)))
+    (com.andrewsoutar.cl-wayland-client/core:rebuild-interfaces)
+    (multiple-value-bind (contents addresses) (native-interfaces classes)
+      (reload-protocol "stable/viewporter/viewporter")
+      (multiple-value-bind (again new-addresses) (native-interfaces classes)
+        (is (equal addresses new-addresses))
+        (is (equal contents again))))))

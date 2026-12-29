@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="river_axis_bindings_v1">
+  <copyright>
+    SPDX-FileCopyrightText: © 2026 David Lee
+    SPDX-License-Identifier: MIT
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to
+    deal in the Software without restriction, including without limitation the
+    rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+    sell copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+    IN THE SOFTWARE.
+  </copyright>
+
+  <description summary="bind pointer axis (scroll) input">
+    This protocol allows the river-window-management-v1 window manager to
+    bind pointer axis input, for example from a mouse wheel or a touchpad, in
+    combination with keyboard modifiers.
+
+    The window manager receives the distance scrolled rather than discrete
+    trigger events. Policy such as how far to scroll before performing an action
+    or how often an action may be repeated is left to the window manager.
+
+    The key words "must", "must not", "required", "shall", "shall not",
+    "should", "should not", "recommended", "may", and "optional" in this
+    document are to be interpreted as described in IETF RFC 2119.
+  </description>
+
+  <interface name="river_axis_bindings_v1" version="1">
+    <description summary="axis bindings global interface">
+      This global interface should only be advertised to the client if the
+      river_window_manager_v1 global is also advertised.
+    </description>
+
+    <enum name="error">
+      <entry name="invalid_orientation" value="0"
+        summary="invalid orientation enum value"/>
+    </enum>
+
+    <enum name="orientation">
+      <description summary="scroll orientation">
+        The values of this enum match those of wl_pointer.axis.
+      </description>
+      <entry name="vertical" value="0"/>
+      <entry name="horizontal" value="1"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the river_axis_bindings_v1 object">
+        This request indicates that the client will no longer use the
+        river_axis_bindings_v1 object.
+
+        Existing river_axis_binding_v1 objects are not affected.
+      </description>
+    </request>
+
+    <request name="get_axis_binding">
+      <description summary="define a new axis binding">
+        Define an axis binding for the given seat in terms of a scroll
+        orientation and keyboard modifiers.
+
+        Both directions of the given orientation are bound.
+
+        The new axis binding is not enabled until the enable request is made
+        during a manage sequence.
+
+        An orientation argument that is not a valid orientation enum value is a
+        protocol error.
+
+        If the seat has been removed, the new axis binding is inert: it is never
+        triggered and requests other than destroy are ignored.
+      </description>
+      <arg name="seat" type="object" interface="river_seat_v1"/>
+      <arg name="id" type="new_id" interface="river_axis_binding_v1"/>
+      <arg name="orientation" type="uint" enum="orientation"/>
+      <arg name="modifiers" type="uint" enum="river_seat_v1.modifiers"/>
+    </request>
+  </interface>
+
+  <interface name="river_axis_binding_v1" version="1">
+    <description summary="configure an axis binding, receive scroll deltas">
+      This object allows the window manager to configure an axis binding and
+      receive the distance scrolled while the binding is triggered.
+
+      Normally, all pointer axis events are sent to the surface with pointer
+      focus by the compositor. Pointer axis events that trigger an axis binding
+      are eaten: they are not sent to the surface with pointer focus. All other
+      pointer axis events are unaffected.
+
+      A pointer axis event triggers an enabled axis binding if its orientation
+      matches and the keyboard modifiers held are exactly those of the binding.
+
+      Scrolling with fingers, for example on a touchpad, forms a continuous
+      gesture that ends when the fingers are lifted. For such a gesture, the
+      above rule is applied only to the first pointer axis event in each
+      orientation. The remainder of the gesture in that orientation is routed
+      the same way, even if the modifiers held change or an axis binding is
+      enabled, disabled, or destroyed. If the triggered axis binding is
+      destroyed, the remainder of the gesture is eaten.
+
+      Gestures made on different input devices are independent, even if the
+      devices belong to the same seat. If an input device is assigned to another
+      seat during a gesture, the remainder is a new gesture on that seat.
+
+      For all other sources of pointer axis events, for example a mouse wheel,
+      the rule is applied to each pointer axis event individually.
+
+      Triggering an axis binding does not affect pointer focus. Axis bindings
+      may be triggered during an interactive pointer operation and while pointer
+      buttons are pressed.
+
+      If multiple axis bindings would be triggered by a single pointer axis
+      event, it is compositor policy which one of them is triggered.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the axis binding object">
+        This request indicates that the client will no longer use the axis
+        binding object and that it may be safely destroyed.
+      </description>
+    </request>
+
+    <request name="enable">
+      <description summary="enable the axis binding">
+        This request should be made when the window manager wishes the axis
+        binding to be able to be triggered.
+
+        This request modifies window management state and may only be made as
+        part of a manage sequence, see the river_window_manager_v1 description.
+      </description>
+    </request>
+
+    <request name="disable">
+      <description summary="disable the axis binding">
+        This request may be used to temporarily disable the axis binding. It
+        may be later re-enabled with the enable request.
+
+        This request does not affect an in progress finger gesture that has
+        already triggered the axis binding.
+
+        This request modifies window management state and may only be made as
+        part of a manage sequence, see the river_window_manager_v1 description.
+      </description>
+    </request>
+
+    <event name="delta">
+      <description summary="distance scrolled">
+        The distance scrolled since the last delta event for this object. The
+        compositor should combine consecutive pointer axis events into a single
+        delta event if the window manager has not yet been notified of them.
+
+        The value argument is in the same coordinate space and has the same sign
+        as the value argument of the wl_pointer.axis event the surface with
+        pointer focus would otherwise receive: positive values are down or
+        right.
+
+        The value120 argument is the part of the distance that came from a
+        source with discrete steps, such as a mouse wheel, in fractions of 120
+        as defined by the wl_pointer.axis_value120 event. One step is 120, a
+        high-resolution wheel may send smaller values. It is 0 if the source has
+        no discrete steps, such as a touchpad.
+
+        The scroll factor of the input device, if any, has been applied to both
+        arguments.
+
+        This event will be followed by a manage_start event after all other new
+        state has been sent by the server.
+
+        The compositor should wait for the manage sequence to complete before
+        processing further input events other than consecutive pointer axis
+        events. This allows the window manager client to, for example, modify
+        key bindings and keyboard focus without racing against future input
+        events. The window manager should of course respond as soon as possible
+        as the capacity of the compositor to buffer incoming input events is
+        finite.
+      </description>
+      <arg name="value" type="fixed" summary="distance scrolled"/>
+      <arg name="value120" type="int"
+        summary="distance scrolled in fractions of 120 of a discrete step"/>
+    </event>
+
+    <event name="stop">
+      <description summary="scrolling stopped">
+        Scrolling has stopped, for example because the fingers were lifted from
+        the touchpad. The window manager may wish to discard any distance it has
+        accumulated that was not sufficient to perform an action.
+
+        This event is sent after any delta event for the same gesture. Not all
+        sources report the end of scrolling, a mouse wheel for example does not.
+        The window manager must not rely on this event, as it is also not sent if
+        for example the input device is removed during a gesture.
+
+        This event will be followed by a manage_start event after all other new
+        state has been sent by the server.
+      </description>
+    </event>
+  </interface>
+</protocol>

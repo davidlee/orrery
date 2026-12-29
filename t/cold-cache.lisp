@@ -3,21 +3,28 @@
 ;;; ISS-002: a generated protocol system loads on its own from a cold cache.
 ;;; A child SBCL sends only the wayland bindings' output to an empty directory,
 ;;; so they are generated afresh while the other dependencies' fasls are reused.
+;;; Its environment names no protocol, so they come from protocols/ (SL-057).
 
 (def-suite* cold-cache :in :integration)
 
 (defun orrery-root ()
   (asdf:system-source-directory "orrery"))
 
-(defun run-in-child-sbcl (forms)
+(defparameter *no-protocol-environment*
+  '("WAYLAND_PROTOCOL_DIRS=" "XDG_DATA_HOME=/var/empty" "XDG_DATA_DIRS=/var/empty")
+  "Variables under which the environment offers the generator no protocol.")
+
+(defun run-in-child-sbcl (forms &key environment)
   "Evaluate FORMS in a fresh SBCL that finds orrery and vendor/ in its source
-registry. Return its output and error output as one string, and its exit code."
+registry, with ENVIRONMENT, a list of NAME=VALUE strings, set. Return its output
+and error output as one string, and its exit code."
   (let ((root (orrery-root)))
     (multiple-value-bind (output error-output code)
         (uiop:run-program
          `("env"
            ,(format nil "CL_SOURCE_REGISTRY=~A:~Avendor//"
                     (uiop:native-namestring root) (uiop:native-namestring root))
+           ,@environment
            "sbcl" "--noinform" "--non-interactive"
            ,@(loop for form in forms
                    collect "--eval"
@@ -39,7 +46,8 @@ Return its output and exit code."
                  :**/ :*.*.*)
                 (,(uiop:native-namestring cache) :**/ :*.*.*))
                :inherit-configuration))
-            (asdf:load-system ,system)))
+            (asdf:load-system ,system))
+          :environment *no-protocol-environment*)
       (uiop:delete-directory-tree cache :validate t :if-does-not-exist :ignore))))
 
 (test extension-protocol-loads-alone-on-cold-cache
