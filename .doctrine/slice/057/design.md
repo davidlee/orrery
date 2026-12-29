@@ -51,3 +51,25 @@ The shared script accepts a final prefix and a staging root. Arch builds with /u
 The shared installation includes orrery-wm, the orrery CLI, the session launcher, orrery-project-files, matching Lisp sources, the commented init.lisp, documentation, licences and Noctalia plugins. Each recipe supplies runtime dependencies, wrappers and a Wayland session entry that invokes its own launcher. Compare the relative file lists after accounting for these platform differences. Keep the desktop entry and its executable in the same package so upgrades select the matching supervisor.
 
 Build both packages from the same archive digest. Test with the build tree removed and a fresh home. A missing archive dependency must fail the offline build with the missing system named. A drift check should detect a deliberately changed protocol input even when both packages still compile.
+<!-- doctrine:section sec-image -->
+## Saving and restoring Orrery
+
+The checkout loads Orrery into a fresh SBCL. The installed executable resumes a saved Lisp heap. Both enter the same session function for stale socket checking and orrery:main. Leave start available to a REPL without any socket removal. A saved address of a Wayland interface points into the builder’s process and can crash the new process before a single window opens.
+
+### Before saving
+
+Start SBCL without site or user startup files. Restrict the ASDF source registry to the release tree and its libraries. Compile Orrery with the installed source namestring for each file, retaining the relative directory structure. Load sb-cltl2, sb-introspect, sb-posix, sb-bsd-sockets and sb-concurrency for SLY. Register the loaded systems as immutable so loading a user project cannot silently rebuild the running window manager.
+
+Keep the protocol descriptions in Lisp. The vendored Wayland generator must reconstruct each native interface and its references in the new process before the first bind. Close foreign libraries before saving so SBCL cannot try to reopen a missing library before our error handler runs. Run the UIOP image dump hook and save the executable with runtime option handling enabled. Disable stripping for the entire executable. Removing the appended image can leave an apparently executable Lisp prompt.
+
+### On every launch
+
+1. Disable the debugger and restore UIOP state. Seed a fresh random state. Recompute the project registry and JSON and TOML export paths from the current home and XDG directories before reading user configuration.
+2. Load Wayland client, xkbcommon and Cairo under an error handler. On failure print the library error to stderr, flush and exit with status 1. Recreate native protocol structures before any client connection. Keep the handler local to startup so normal session error recovery still applies.
+3. Enter shared startup. Preserve the user’s library and Lisp environment when spawning applications. Remove only overrides introduced by the package wrapper. On Nix resolve extra modules from the exact SBCL used to build the image. On Arch use the bundled modules (DEC-511).
+
+### Evidence required
+
+Run the installed image in a different home with no build tree. Load a small user ASDF system from that home and check its output cache. Launch a client that reports its inherited environment. Verify the project exports land under the runtime home. In a disposable test environment with a required library hidden, require a diagnostic and nonzero exit before the supervisor timeout. A killed hung process fails this check.
+
+Check the final packaged executable after packaging hooks by opening an actual window and querying it through the CLI. In Emacs attach SLY and jump to quit with M-. Compare the opened file and definition with the installed release. The prototype demonstrated wire evaluation. Editor navigation and the final package environment still require this test.
