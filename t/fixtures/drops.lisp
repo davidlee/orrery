@@ -89,7 +89,8 @@ is (490 0 490 300) and its parent column's content (490 0 490 600)."
   (make-plan-inputs :tree (plan-tree plan) :floating (plan-floating plan)
                     :area (plan-area plan) :history (plan-history plan)
                     :style (plan-style plan) :camera (plan-camera plan)
-                    :stacking (plan-stacking plan) :zoom zoom))
+                    :stacking (plan-stacking plan) :dialogs (plan-dialogs plan)
+                    :zoom zoom))
 
 (defun drop-box-tile (proposal plan)
   "The tile PROPOSAL's :float box names in PLAN, read with PLAN's float style,

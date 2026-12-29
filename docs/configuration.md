@@ -117,6 +117,7 @@ These aren't part of the style. Set each with `setf` in your init file:
 | `:bar-height` | the height of a tab bar, and the thickness of a minimised window's bar, in pixels; with 0 a minimised window has no bar |
 | `:bar-border` | the colour of a bar's outline; transparent means the inner border's unfocused colour |
 | `:title-bars` | `t` gives every visible tiled window a title bar; `nil` (the default) gives none. A context can [differ](#gaps-and-title-bars-in-one-context) |
+| `:dialog-title-bars` | `t` gives a floating dialog, a window whose client names a parent for it, a title bar too while `:title-bars` is on; `nil` (the default) leaves it without one. Tiled, or in a floating container, a dialog has a title as any window does |
 | `:title-badge` | a string put before the label of every bar and tab; `nil` for none |
 | `:tab-focused` | `(fill text)` colours of the active tab in the container that has focus |
 | `:tab-active` | the same, for the active tab in any other container |

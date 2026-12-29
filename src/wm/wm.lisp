@@ -861,6 +861,11 @@ as WM shows it (SHOWN-FOREST) otherwise."
           (unsuppressing (car forest) (cdr forest) (pending-subject seat wm)))
         forest)))
 
+(defun wm-dialogs (wm)
+  "The windows of WM that are dialogs now (DIALOG-P), whatever *NEW-WINDOW-FLOATS-P* made
+of them: a float its config chose for another reason is an ordinary window."
+  (remove-if-not #'dialog-p (wm-windows wm)))
+
 (defun dialogs-above (wm floating)
   "What STACKED-ABOVE keeps in FLOATING, a floating list: each window of WM that floats
 there alone, before the windows of the float that holds its parent (IMP-260)."
@@ -879,7 +884,8 @@ seat's gesture is previewed (PREVIEWED-FOREST, SEAT-HISTORY) unless PREVIEW is n
 which reads CELL's SHOWN-FOREST and the stored history (SEAT-STORED-HISTORY). The
 stacking is that history's windows CELL owns, suppressed ones too
 \(SEAT-OWNED-HISTORY): a shaded float keeps its place among the floats, and a dialog is
-above its parent whichever has the focus (DIALOGS-ABOVE). The focus
+above its parent whichever has the focus (DIALOGS-ABOVE). The dialogs are WM's
+\(WM-DIALOGS). The focus
 history is that less the windows the forest suppresses (SEAT-FOCUS-HISTORY). The
 camera follows the far end of the seat's run while it is selecting
 \(SELECTING-FAR-END). The classifications are the values of WM's latest
@@ -895,6 +901,7 @@ derivation; no classifier is called. The only place they are chosen."
                       :camera (cell-camera cell)
                       :stacking (stacked-above (seat-owned-history seat cell wm history)
                                                (dialogs-above wm (cdr forest)))
+                      :dialogs (wm-dialogs wm)
                       :follow (selecting-far-end seat cell wm)
                       :classifications (derivation-values
                                         (wm-derived-classifications wm)))))

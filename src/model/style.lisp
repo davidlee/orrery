@@ -87,7 +87,9 @@ shows are drawn clear inside it, and its bar is of the same colour.")
    "the colour of the border a bar draws inside its box, over its fill. It wants to
 read on every face, so it is not a pair.")
   (title-bars nil checked-boolean
-   "whether every visible tiled window has an ordinary title.")
+   "whether every visible window, tiled or floating, has an ordinary title.")
+  (dialog-title-bars nil checked-boolean
+   "whether, under TITLE-BARS, a dialog that floats alone has one too.")
   (title-badge nil checked-optional-string
    "nil or a string put before the label of every bar and tab.")
   (tab-focused nil checked-colour-pair

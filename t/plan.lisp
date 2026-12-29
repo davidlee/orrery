@@ -2966,21 +2966,20 @@ zoom the plan shows it in, and the operations for A in order.")
 
 ;;; Where a float opened from a float goes (IMP-204)
 
-(defun opened-float-tile (tiles &key size (style (test-style :inner-gap 10 :bar-height 20
+(defun opened-float-tile (tiles &key size dialogs (style (test-style :inner-gap 10 :bar-height 20
                                                              :float-margin 32)))
   "The tile, as (x y width height), of a float opened in 800 by 600 under STYLE from the
-first of TILES, forms of the floats there, at SIZE, (width height), or that one's."
+first of TILES, forms of the floats f, g and so on there, at SIZE, (width height), or that
+one's. DIALOGS are those that are dialogs."
   (let ((area (rect 0 0 800 600)))
     (flet ((box (form) (rect-fraction (apply #'rect form) area)))
       (let ((floating (loop for tile in tiles
                             for name in '(f g h i j k l)
                             collect (child name 1 '() nil (box tile)))))
         (rect-form (floating-tile
-                    (if size
-                        (opened-float-box (first floating) floating area style
-                                          (style-inner-gap style) (box (list* 0 0 size)))
-                        (opened-float-box (first floating) floating area style
-                                          (style-inner-gap style)))
+                    (apply #'opened-float-box (first floating) floating area style
+                           (style-inner-gap style) :dialogs dialogs
+                           (and size (list :size (box (list* 0 0 size)))))
                     area (floating-style style)))))))
 
 (test a-float-opened-from-a-float-takes-the-first-free-side
@@ -3006,6 +3005,15 @@ first of TILES, forms of the floats there, at SIZE, (width height), or that one'
           do (is (equal expected (opened-float-tile (cons '(300 200 200 150) others)
                                                     :style style))
                  "beside ~S" others))))
+
+(test a-float-opened-by-an-untitled-dialog-has-room-for-its-own-title
+  (let ((style (test-style :inner-gap 10 :bar-height 20 :title-bars t)))
+    (is (equal '(510 220 200 150)
+               (opened-float-tile '((300 200 200 150)) :style style :dialogs '(f)))
+        "its title is level with the top of the dialog")
+    (is (equal '(300 380 200 150)
+               (opened-float-tile '((300 200 200 150) (600 200 50 50))
+                                  :style style :dialogs '(f))))))
 
 (test a-float-with-no-room-by-it-opens-a-title-bars-height-off-at-a-free-corner
   (flet ((taken (&rest corners)
@@ -3087,6 +3095,44 @@ less than LEAST."
            (is (null (bar-forms untitled)))
            (is (equal (window-form untitled 'f) (window-form titled 'f))
                "the title moved or resized the client")))
+
+;;; A dialog's title (IMP-263)
+
+(defun titled-with-dialogs (tree floating dialogs &rest style)
+  "The plan of TREE and FLOATING, where the windows DIALOGS are dialogs, under a style that
+gives windows titles, and STYLE, more keywords of it."
+  (evaluated-plan tree :floating floating :dialogs dialogs :area *worked-area*
+                       :style (apply #'worked-float-style
+                                     (append style '(:bar-height 20 :title-bars t)))))
+
+(test a-floating-dialog-has-a-title-only-when-the-style-says-dialogs-do
+  (flet ((plan (&rest style)
+           (apply #'titled-with-dialogs '(share-h ()) (floats-in-box 'd 'f) '(d) style)))
+    (is (equal '(f) (mapcar #'second (bar-forms (plan)))))
+    (is (equal '(d f) (mapcar #'second (bar-forms (plan :dialog-title-bars t)))))
+    (is (null (bar-forms (plan :dialog-title-bars t :title-bars nil))))
+    (is (equal (window-form (plan :dialog-title-bars t) 'd) (window-form (plan) 'd))
+        "the title moved or resized the client")))
+
+(test a-dialog-in-a-tile-or-in-a-floating-container-has-a-title
+  (is (equal '(d) (mapcar #'second
+                          (bar-forms (titled-with-dialogs '(share-h () d) '() '(d))))))
+  (is (equal '(d a) (mapcar #'second
+                            (bar-forms (titled-with-dialogs
+                                        '(share-h ()) (list (list '(share-h () d a) *float-box*))
+                                        '(d)))))))
+
+(test a-minimised-dialog-keeps-its-strip
+  (is (equal '((:strip d))
+             (mapcar (lambda (form) (subseq form 0 2))
+                     (bar-forms (titled-with-dialogs
+                                 '(share-h ()) (floats-in-box '(d :minimised :on)) '(d)))))))
+
+(test a-plan-is-not-current-once-a-window-is-or-stops-being-a-dialog
+  (let* ((plan (titled-with-dialogs '(share-h ()) (floats-in-box 'd) '(d)))
+         (inputs (recorded-inputs plan)))
+    (is-true (plan-current-p plan inputs))
+    (is-false (plan-current-p plan (plan-inputs-with inputs :dialogs '())))))
 
 (test a-float-above-the-top-edge-keeps-its-place-when-titled
   ;; a bar may go off screen: the float is still there to be dragged (user,

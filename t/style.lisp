@@ -32,6 +32,7 @@
     (is (null (style-rings style)))
     (is (eql 0 (style-bar-height style)))
     (is (null (style-title-bars style)))
+    (is (null (style-dialog-title-bars style)))
     (is (null (style-bar-focused style)))
     (is (null (style-bar-active style)))
     (is (null (style-bar-inactive style)))
@@ -237,7 +238,8 @@ docs, in order."
   (is (eq t (style-title-bars (make-style :title-bars t))))
   (is (null (style-title-bars (make-style :title-bars nil))))
   (dolist (value '(1 0 "t" :yes (t)))
-    (signals error (make-style :title-bars value))))
+    (signals error (make-style :title-bars value))
+    (signals error (make-style :dialog-title-bars value))))
 
 (test make-style-rejects-a-bad-float-offset
   ;; D1: a list of exactly two integers, either sign

@@ -311,6 +311,17 @@ the adoption that follows. Second, the requests both adoptions sent."
                      "~S" place)
                  (is (equal (list parent new) (floats-bottom-up wm cell)) "~S" place))))))
 
+(test a-floating-window-has-no-title-while-it-has-a-parent
+  (with-dialogs ()
+    (setf *style* (test-style :bar-height 20 :title-bars t))
+    (let* ((wm (dialog-wm))
+           (new (opened-dialog wm)))
+      (flet ((titled ()
+               (mapcar #'second (bar-forms (fresh-plan wm)))))
+        (is (equal '(x y) (titled)))
+        (setf (window-parent new) nil)
+        (is (equal (list 'x 'y new) (titled)) "its parent closed")))))
+
 (test a-dialog-stays-above-its-floating-parent-when-that-is-focused
   (with-dialogs ()
     (multiple-value-bind (wm a parent) (placed-window-wm '(:float) :focused-p t

@@ -21,15 +21,15 @@ so the last is the float drawn on top, the front float."
                    (mapcar #'car (plan-windows plan)))))
 
 (defun evaluated-plan (form &key history (area *tile*) (style (make-style))
-                              floating (stacking history))
+                              floating (stacking history) dialogs)
   "The plan EVALUATE builds in AREA, with STYLE, from FORM: a tree, or a tree
 literal that is stamped first, so its containers have ids. With FLOATING, specs
 as for BOXED-FLOATING-LIST, the plan SHOW-FLOATING makes of it, the floats
-stacked by STACKING, by default the HISTORY."
+stacked by STACKING, by default the HISTORY, and DIALOGS the windows that are dialogs."
   (let ((plan (evaluate (if (container-p form) form (stamped form))
                         area history style)))
     (if floating
-        (show-floating plan (boxed-floating-list floating) stacking)
+        (show-floating plan (boxed-floating-list floating) stacking dialogs)
         plan)))
 
 (defun cell-inputs (cell area &rest inputs)

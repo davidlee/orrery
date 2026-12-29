@@ -45,7 +45,8 @@ caller-owned memory, shared memory, and statx."))
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
    #:style #:+style-slots+ #:make-style #:style-inner-gap #:style-padding #:style-rings
-   #:style-bar-height #:style-title-bars #:style-tab-focused
+   #:style-bar-height #:style-title-bars #:style-dialog-title-bars
+   #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
    #:style-bar-active #:style-bar-inactive #:style-bar-minimised
    #:style-bar-border
@@ -145,7 +146,7 @@ caller-owned memory, shared memory, and statx."))
    #:border-box #:plan-layer #:plan-box #:plan-holding-tree
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
-   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-stacking
+   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-stacking #:plan-dialogs
    #:plan-camera
    #:plan-classifications #:plan-subject-styles #:subject-style
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
@@ -153,7 +154,8 @@ caller-owned memory, shared memory, and statx."))
    #:bar-request-kind #:bar-request-height #:bar-request-orientation
    #:plan-inputs #:make-plan-inputs #:plan-inputs-with
    #:plan-inputs-tree #:plan-inputs-floating #:plan-inputs-area #:plan-inputs-history
-   #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking #:plan-inputs-follow
+   #:plan-inputs-style #:plan-inputs-camera #:plan-inputs-stacking #:plan-inputs-dialogs
+   #:plan-inputs-follow
    #:plan-inputs-classifications
    #:make-zoom-inputs
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-centring
@@ -778,7 +780,8 @@ mailbox and gate locks."))
    #:*style* #:*cursor-theme* #:make-style #:make-ring #:ring-width
    #:ring-focused #:ring-unfocused
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
-   #:style-bar-height #:style-title-bars #:style-tab-focused
+   #:style-bar-height #:style-title-bars #:style-dialog-title-bars
+   #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
    #:style-bar-active #:style-bar-inactive #:style-bar-minimised
    #:style-bar-border

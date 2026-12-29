@@ -166,8 +166,9 @@ and the global style's inner gap apart, which the context's toggle does not clos
                          (opened-float-box entry floating (wm-area wm)
                                            (cell-style wm cell)
                                            (style-inner-gap *style*)
-                                           (or (window-remembered-box window)
-                                               (child-box entry)))))))
+                                           :size (or (window-remembered-box window)
+                                                     (child-box entry))
+                                           :dialogs (wm-dialogs wm))))))
 
 (defun place-in-context (wm seat windows context &key (focus t) marks follow)
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as

@@ -43,7 +43,8 @@ floating list the plan was shown with. STYLE: the style the
 plan was evaluated with. AREA: the rect it was evaluated in. HISTORY: the
 focus history that picked each container's active child. STACKING: the windows
 its floats are stacked by, most recent first, minimised ones included, which
-HISTORY may leave out; nil in a rule plan from EVALUATE. ZOOMS: an alist
+HISTORY may leave out; nil in a rule plan from EVALUATE. DIALOGS: the windows that were
+dialogs, nil there too. ZOOMS: an alist
 ((window . zoom) ...) of the zooms the plan shows, at most one per layer, the
 tiles' first, or nil when it shows none; a rule plan from EVALUATE always has
 nil, a shown plan names each window that shows a zoom. CAMERA: the camera its
@@ -67,6 +68,7 @@ or a shown plan loses it."
   (area nil :read-only t)
   (history nil :read-only t)
   (stacking '() :read-only t)
+  (dialogs '() :read-only t)
   (zooms '() :read-only t)
   (camera nil :read-only t)
   (follow nil :read-only t)
@@ -87,6 +89,7 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :area (plan-area plan)
                        :history (plan-history plan)
                        :stacking (plan-stacking plan)
+                       :dialogs (plan-dialogs plan)
                        :zooms (plan-zooms plan)
                        :camera (plan-camera plan)
                        :follow (plan-follow plan)
@@ -112,7 +115,7 @@ floating list laid out. AREA: the rect they are laid out in, or NIL while there 
 none. HISTORY: the focus history, most recent first, that picks each container's
 active child. STYLE: the style. CAMERA: the camera the tiles are shown from (see
 SHOW-CAMERA). STACKING: the windows the floats are stacked by, most recent first
-\(see SHOW-FLOATING). ZOOM: a ZOOM-INPUTS, or NIL for a plan that shows no zoom.
+\(see SHOW-FLOATING). DIALOGS: the windows that are dialogs (see SHOWN-FLOAT). ZOOM: a ZOOM-INPUTS, or NIL for a plan that shows no zoom.
 FOLLOW: the item the camera keeps in view in place of the recent tile, as a
 selection's far end while it is extended, or NIL (see STRIP-CAMERA).
 CLASSIFICATIONS: the latest derivation, ((window . ((name . value) ...)) ...),
@@ -125,6 +128,7 @@ here is added to PLAN-INPUTS-WITH too."
   (style nil :read-only t)
   (camera (origin-camera) :read-only t)
   (stacking '() :read-only t)
+  (dialogs '() :read-only t)
   (zoom nil :read-only t)
   (follow nil :read-only t)
   (classifications '() :read-only t))
@@ -141,6 +145,7 @@ replaced. The one place, with PLAN-INPUTS, that names the slots for a copy."
                        :style (plan-inputs-style inputs)
                        :camera (plan-inputs-camera inputs)
                        :stacking (plan-inputs-stacking inputs)
+                       :dialogs (plan-inputs-dialogs inputs)
                        :zoom (plan-inputs-zoom inputs)
                        :follow (plan-inputs-follow inputs)
                        :classifications (plan-inputs-classifications inputs)))))
@@ -1429,12 +1434,15 @@ STYLE, and takes the place of the top inner border."
 where the float's bar lies while it is minimised."
   (box-outset (top-of-box (inset-tile tile style) (style-bar-height style)) style))
 
-(defun shown-float (child area style)
+(defun shown-float (child area style dialogs)
   "The tile CHILD, a float, is shown in, in AREA under STYLE, the FLOATING-STYLE, and the
 title it wears or NIL, as (values tile title): FLOATING-TILE of its box, grown to hold
-the title (TILE-UNDER-TITLE), or the folded strip of a minimised one (SHADED-TILE)."
-  (let* ((bare (floating-tile (child-box child) area style))
-         (title (ordinary-title-request (child-item child) (placement bare) t nil style))
+the title (TILE-UNDER-TITLE), or the folded strip of a minimised one (SHADED-TILE). One of
+DIALOGS wears a title only under STYLE's :dialog-title-bars."
+  (let* ((item (child-item child))
+         (bare (floating-tile (child-box child) area style))
+         (title (and (or (style-dialog-title-bars style) (not (member item dialogs)))
+                     (ordinary-title-request item (placement bare) t nil style)))
          (open (tile-under-title bare title style)))
     (values (if (minimised-p child) (shaded-tile open style) open)
             title)))
@@ -1472,20 +1480,23 @@ right while it is WITHIN-P, then up and left. NIL when there are none."
                       while (funcall within-p moved)
                       unless (funcall taken-p moved) return moved)))
 
-(defun opened-float-box (entry floating area style gap &optional (size (child-box entry)))
+(defun opened-float-box (entry floating area style gap
+                         &key (size (child-box entry)) dialogs)
   "The box of a window that opens as a float from ENTRY, one of FLOATING, a floating
 list, in AREA under STYLE, the context's own: as large as SIZE, a box, and at the first of
 RECTS-BESIDE ENTRY that is in the padded area and GAP clear of every float. With
 none, a STEPPED-RECT from ENTRY by STYLE's bar height, titles or not, to a corner no float
 has: in the padded area, else wherever CLAMPED-TILE would not move it. A title counts as
-part of its float. SIZE itself when there is no area to measure in."
+part of its float, one of DIALOGS having its own rule for that (SHOWN-FLOAT). SIZE itself when there is no area to measure in."
   (let* ((style (floating-style style))
          (padded (and area (padded-area area style))))
     (if (and padded (has-area-p padded))
-        (let* ((shown (mapcar (lambda (child) (shown-float child area style)) floating))
-               (from (shown-float entry area style))
+        (let* ((shown (mapcar (lambda (child) (shown-float child area style dialogs))
+                              floating))
+               (from (shown-float entry area style dialogs))
+               ;; the new window's, so ENTRY's as if it were no dialog
                (title-height (- (rect-y (floating-tile (child-box entry) area style))
-                                (rect-y from)))
+                                (rect-y (shown-float entry area style '()))))
                (tile (floating-tile size area style))
                (width (rect-width tile))
                (height (+ (rect-height tile) title-height))
@@ -1546,14 +1557,14 @@ counted. SIZE itself when there is no area to measure in."
               (box-of-tile (rect-moved centred dx dy) area style))))
         size)))
 
-(defun show-floating (plan floating stacking)
+(defun show-floating (plan floating stacking &optional dialogs)
   "PLAN with the entries of each float of FLOATING, a floating list,
 appended after the tiles, bottom to top in the FLOATING-ORDER of STACKING,
-windows most recent first, and both recorded. A window gives one window entry, and a
+windows most recent first, and both recorded, as are DIALOGS. A window gives one window entry, and a
 container what ITEM-ENTRIES gives for it, its active children by PLAN's history. Each float is placed by
 FLOATING-TILE in PLAN's area with the FLOATING-STYLE of PLAN's, always visible. Under the
-style's :title-bars each wears a title above that tile's box, published after
-PLAN's bars: the title moves no float, so it can lie off the screen. A minimised
+style's :title-bars each wears a title above that tile's box, one of DIALOGS by a rule
+of its own (SHOWN-FLOAT), published after PLAN's bars: the title moves no float, so it can lie off the screen. A minimised
 float, a container whole, is a folded strip where its title would be, at the top of its box without
 titles (SHADED-TILE); its box is recorded as it was. Signals unsendable-float when
 a float's tile, title included, cannot be sent. An empty FLOATING changes no
@@ -1567,7 +1578,7 @@ entry."
           for item = (child-item child)
           for shaded-p = (minimised-p child)
           for (tile title) = (multiple-value-list
-                              (shown-float child (plan-area plan) style))
+                              (shown-float child (plan-area plan) style dialogs))
           do (unless (sendable-rect-p tile)
                (error 'unsendable-float :window (first (item-windows item))))
              (multiple-value-bind (window-entries container-entries item-bars)
@@ -1584,7 +1595,8 @@ entry."
                  :containers (after (plan-containers plan) containers)
                  :bars (after (plan-bars plan) bars)
                  :floating floating
-                 :stacking stacking))))
+                 :stacking stacking
+                 :dialogs dialogs))))
 
 (defun evaluate-shown (inputs)
   "The rule plan of INPUTS, a PLAN-INPUTS, whose zoom is not read: SHOW-FLOATING of
@@ -1596,7 +1608,8 @@ SHOW-CAMERA of EVALUATE."
                               (plan-inputs-camera inputs)
                               (plan-inputs-follow inputs))
                  (plan-inputs-floating inputs)
-                 (plan-inputs-stacking inputs)))
+                 (plan-inputs-stacking inputs)
+                 (plan-inputs-dialogs inputs)))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."
@@ -1643,7 +1656,7 @@ the same children as FLOATING (SAME-MEMBERS-P), their boxes with them."
 (defun plan-current-p (plan inputs)
   "True when PLAN was evaluated and shown from INPUTS, a PLAN-INPUTS, whose zoom is
 not compared: its setting is theirs (PLAN-SETTING-CURRENT-P), PLAN-TREE is EQ their
-tree, PLAN-HISTORY and PLAN-STACKING are EQUAL to their history and stacking,
+tree, PLAN-HISTORY, PLAN-STACKING and PLAN-DIALOGS are EQUAL to theirs,
 PLAN-CAMERA is EQUALP their camera, and PLAN-FOLLOW is EQ the item they follow.
 Neither classifications nor subject styles are compared: they change colours
 only, so they are no geometry input."
@@ -1654,6 +1667,7 @@ only, so they are no geometry input."
        (eq (plan-tree plan) (plan-inputs-tree inputs))
        (equal (plan-history plan) (plan-inputs-history inputs))
        (equal (plan-stacking plan) (plan-inputs-stacking inputs))
+       (equal (plan-dialogs plan) (plan-inputs-dialogs inputs))
        (equalp (plan-camera plan) (plan-inputs-camera inputs))
        (eq (plan-follow plan) (plan-inputs-follow inputs))))
 
