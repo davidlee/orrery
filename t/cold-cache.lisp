@@ -15,15 +15,15 @@
   "Variables under which the environment offers the generator no protocol.")
 
 (defun run-in-child-sbcl (forms &key environment)
-  "Evaluate FORMS in a fresh SBCL that finds orrery and vendor/ in its source
-registry, with ENVIRONMENT, a list of NAME=VALUE strings, set. Return its output
-and error output as one string, and its exit code."
-  (let ((root (orrery-root)))
+  "Evaluate FORMS in a fresh SBCL that finds orrery, vendor/ and an unpacked
+release's lib/ in its source registry, with ENVIRONMENT, a list of NAME=VALUE
+strings, set. Return its output and error output as one string, and its exit
+code."
+  (let ((root (uiop:native-namestring (orrery-root))))
     (multiple-value-bind (output error-output code)
         (uiop:run-program
          `("env"
-           ,(format nil "CL_SOURCE_REGISTRY=~A:~Avendor//"
-                    (uiop:native-namestring root) (uiop:native-namestring root))
+           ,(format nil "CL_SOURCE_REGISTRY=~A:~:*~Avendor//:~:*~Alib//" root)
            ,@environment
            "sbcl" "--noinform" "--non-interactive"
            ,@(loop for form in forms

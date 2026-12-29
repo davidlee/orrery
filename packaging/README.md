@@ -86,6 +86,7 @@ Without `just`, from the root of the tree (an unpacked release too), with the
 river to be tested first on `PATH`:
 
     export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:"
+    export WAYLAND_PROTOCOL_DIRS=/usr/share/wayland-protocols:/usr/share/wlr-protocols
     export XDG_DATA_HOME=/var/empty SHELL="$(command -v sh)" ORRERY_RUN=...
     sbcl --noinform --non-interactive --eval '(require :asdf)' \
       --eval '(asdf:test-system "orrery/integration")'
@@ -93,10 +94,14 @@ river to be tested first on `PATH`:
 For the external run, export `ORRERY_EXECUTABLE` (and `ORRERY_EXECUTABLE_IMAGE`
 for a wrapper) and test `orrery/external`; it needs no `ORRERY_RUN`. The trailing
 colon keeps the system's libraries: FiveAM is not among the release's `lib/`,
-and `release.lisp` would hide it.
+and `release.lisp` would hide it. The flake's `sbcl` adds its own registry and
+refuses a second such colon, so leave it out there. Give each release an
+`XDG_CACHE_HOME` of its own: all its files have one time, and ASDF would take an
+earlier release's fasls for current ones.
 
-Both need SBCL, river, foot, wtype, jq, socat, coreutils and the Lisp libraries,
-FiveAM among them. `ORRERY_RUN`, for the source run, is a program that runs its
+Both need SBCL as `sbcl`, river, foot, wtype, jq, socat, coreutils, the protocols
+that only the tests use (wayland-protocols and wlr-protocols) and the Lisp
+libraries, FiveAM among them. `ORRERY_RUN`, for the source run, is a program that runs its
 arguments with jq and socat on `PATH`, whatever `PATH` it is given itself: a
 script of `PATH=/usr/bin; export PATH; exec "$@"` serves.
 
