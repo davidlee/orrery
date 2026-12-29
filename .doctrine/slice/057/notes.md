@@ -139,6 +139,28 @@ Evidence:
   `doctrine slice record-delta 57 PHASE-01 --start <wvzuttnl>- --end <vwuxwvvr>`, with
   commit ids, records it again; not done.
 
+### PHASE-03, 2026-12-29: blocked on a permission, pins done
+
+The pins and located licence texts are committed. The archive command, its tests and the
+recipes are not written. The worker's brief, with the command's design, is the phase
+sheet, `.doctrine/state/slice/057/phases/phase-03.md`.
+
+- **What was denied:** auto mode refused two of the worker's commands as "Destructive or
+  Unwanted Actions". One created t/packaging/support.py and test_archive.py, edited
+  test_protocol_drift.py and ran `just package-test`. The other edited orrery.asd (a
+  `:version`), flake.nix (git, gnupatch, bubblewrap, a bare sbcl) and the justfile (the
+  quick and full split, ruff and pyright in lint) and ran `just lint`. Neither was retried.
+- **The pins** (packaging/libraries.toml, TOML: tomllib and builtins.fromTOML): 17
+  libraries, Quicklisp's files. Each unpacks to the hash the flake's nixpkgs pins, so the
+  development shell and the release use the same sources. None needs a patch so far.
+- **Four libraries ship no licence file**, not three: flexi-streams too. All four texts are
+  the authors' own, in packaging/licences/. The unpacked global-vars, trivial-garbage and
+  flexi-streams equal an upstream commit file for file, and their texts are the headers of
+  their sources. closure-common equals commit e3c5f5f; its sources cite a COPYING that the
+  repository held from its first commit (0a7fe86) until bfacce5 removed it. That is the text.
+- **Uncommitted and never run:** packaging/release.lisp (the release's ASDF registry) and
+  ruff.toml, left in the working copy.
+
 ## Autonomy log
 
 - PHASE-01: reloading after a rebuild is shown on viewporter, which has no events, so
@@ -151,6 +173,11 @@ Evidence:
 - PHASE-02: open-terminal's command is resolved like any other argv, since the terminal
   may search another PATH than the one the command was checked on (tier: decide).
 - PHASE-02: `just lint` shellchecks scripts/session (tier: decide).
+- PHASE-03: flexi-streams joins the three libraries whose licence text is located
+  (tier: decide).
+- PHASE-03: designed, not built: the archive is an uncompressed tar, because a
+  compressor's output changes with its version and the two digests must agree; 0.1.0 is
+  stated once, in orrery.asd (tier: decide).
 
 ### User ruling during PHASE-01, 2026-12-29
 
