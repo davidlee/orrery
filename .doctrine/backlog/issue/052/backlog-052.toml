@@ -5,10 +5,10 @@ id = 52
 slug = "a-tiled-bar-leaves-out-its-border-where-a-floats-bar-happens-to-line-up-with-it"
 title = "A tiled bar leaves out its border where a float's bar happens to line up with it"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-17"
-updated = "2026-12-21"
+updated = "2026-12-29"
 tags = ["area:chrome", "next", "quick", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

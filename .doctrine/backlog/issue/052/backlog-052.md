@@ -7,3 +7,10 @@ one whose box starts exactly where the tile's bar ends, over the same span. The 
 share no edge. The other way round is right, and `shaded-floats-that-line-up-keep-their-whole-borders` holds it.
 
 Give `following-bar-p` the tiled bars only.
+
+## Resolved, 2026-12-29
+
+Reproduced, then fixed as proposed: `bar-items` compares the tiled bars only with each
+other. It showed only when every float was a plain window: with a floating container,
+`plan-pictures` draws the tiles and each float apart. Test:
+`a-tiled-bar-keeps-its-whole-border-where-a-floats-bar-lines-up`.

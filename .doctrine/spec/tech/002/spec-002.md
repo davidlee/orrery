@@ -479,7 +479,8 @@ An explicit rule request takes precedence. The shared tab bar supplies the
 immediate active pane title. Bar height, border and focused, active and
 inactive title and strip colours come from the style. A label that is not
 empty follows the style's `:title-badge`, when it has one (IMP-150). A window rect with no area is hidden. Hidden windows
-keep their rects.
+keep their rects. A tile that rounds to no area has no title, strip or tab row, though a
+border shared across no gap reaches back from it (ISS-053).
 
 A minimised tile is a strip request in its slot. A minimised container is one bar
 for everything inside it, labelled by `bar-caption-window`: its most recent open
