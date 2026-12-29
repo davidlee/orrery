@@ -158,13 +158,26 @@ don't inherit its environment. An installed session gives them what they need to
 | `XDG_SESSION_TYPE` | `wayland` |
 | `ORRERY_SOCKET` | the path of the [control socket](control-socket.md) |
 
-Desktop portals rely on them: to share the screen, install `xdg-desktop-portal` and
-`xdg-desktop-portal-wlr`. The session starts nothing else: neither
-`graphical-session.target` nor the desktop's autostart entries.
+The session starts nothing else: neither `graphical-session.target` nor the desktop's
+autostart entries.
 
 The variables are cleared after you log out. That can take a few seconds, so a login made at
 once may find them empty. If portals or services can't reach the new session, log out and in
 again.
+
+### Sharing the screen
+
+Install `xdg-desktop-portal` and `xdg-desktop-portal-wlr`, which rely on those variables. The
+second asks which screen or window to share, and needs a menu to do it with: `wmenu`, `wofi`,
+`rofi`, `bemenu`, `mew` or `fuzzel`. **Without one it refuses to share**, and the program that
+asked says only that it isn't allowed. noctalia has a menu too, which takes two lines in
+`~/.config/xdg-desktop-portal-wlr/config`:
+
+```ini
+[screencast]
+chooser_type=dmenu
+chooser_cmd=noctalia dmenu --prompt Share
+```
 
 ## Attaching Emacs
 

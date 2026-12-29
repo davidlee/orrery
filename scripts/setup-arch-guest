@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# setup-arch-guest PACKAGE: make a fresh Arch virtual machine ready for a first login to
+# orrery from PACKAGE, the file that makepkg built. Run it as root, inside the guest. It
+# prepares the machine and checks nothing of the desktop: that is for whoever logs in.
+#
+# It was written for this guest:
+#
+#   image      Arch-Linux-x86_64-basic.qcow2, from
+#              https://geo.mirror.pkgbuild.com/images/latest/. Its account arch, with the
+#              password arch, may use sudo and ssh.
+#   graphics   a virtio GPU: 3D acceleration isn't needed, since river draws with llvmpipe
+#              without it. QEMU's -device virtio-vga, or quickemu with gl="off", will do.
+#   machine    4 GB of memory and a network connection, for Arch's packages.
+#
+# and leaves in it:
+#
+#   greeter    SDDM, started at boot, with a session named Orrery
+#   account    orrery, with the password orrery and an empty home
+#   packages   PACKAGE with its dependencies, and both desktop portals, for screen sharing
+#
+# It installs no program that is optional but the portals and what they need, and no
+# configuration. Run it again after a failure, or with another PACKAGE: it does only what is
+# missing, and leaves an account that exists, and its files, alone.
+set -euo pipefail
+
+account=orrery
+packages=(sddm xdg-desktop-portal xdg-desktop-portal-wlr)
+
+die() { echo "setup-arch-guest: $*" >&2; exit 1; }
+say() { echo "setup-arch-guest: $*"; }
+
+[ $# -eq 1 ] && [ -f "$1" ] || die 'usage: setup-arch-guest PACKAGE'
+package=$(realpath "$1")
+[ "$(id -u)" -eq 0 ] || die 'run it as root'
+[ -f /etc/arch-release ] || die 'this is not Arch Linux'
+systemd-detect-virt --quiet --vm || die 'this is not a virtual machine'
+
+# Is it this very build that is installed, not only its version?
+installed() {
+  local name version
+  read -r name version < <(pacman -Qp "$package")
+  bsdtar -xOf "$package" .MTREE | cmp --silent - "/var/lib/pacman/local/$name-$version/mtree"
+}
+
+missing=$(pacman -T "${packages[@]}") || {
+  say "installing ${missing//$'\n'/ }"
+  # The whole system with them: Arch supports no partial upgrade.
+  # shellcheck disable=SC2086 # one word for each package
+  pacman -Syu --noconfirm --needed $missing
+}
+
+installed || {
+  say "installing $package"
+  pacman -U --noconfirm "$package"
+}
+
+id "$account" >/dev/null 2>&1 || {
+  say "making the account $account, with the password $account"
+  useradd --create-home "$account"
+  echo "$account:$account" | chpasswd
+}
+
+[ "$(systemctl get-default)" = graphical.target ] || systemctl set-default graphical.target
+systemctl is-enabled --quiet sddm || systemctl enable sddm
+systemctl is-active --quiet sddm || systemctl start sddm
+
+say "ready: choose Orrery at the login screen, and log in as $account"

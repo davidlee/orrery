@@ -41,7 +41,8 @@
 ;;; Programs that orrery's keys need
 
 ;; foot is installed with orrery. The others are optional: press a key whose
-;; program is missing, and orrery names it on screen.
+;; program is missing, and orrery names it on screen. (Not for Super+Shift+slash: without
+;; its plugin nothing shows, and the next key is lost.)
 ;;
 ;;   Super+Return                    foot, or the terminal chosen above
 ;;   Super+Ctrl+Shift+l              noctalia, or swaylock: locks the screen

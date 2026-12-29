@@ -167,6 +167,14 @@ Docker masks parts of `/proc`, so the probes' `bwrap` cannot mount one of its
 own there. `probe` and `session` set `ORRERY_SANDBOX_PROC=bind`; the clean container
 holds nothing of the build for it to show.
 
+### A login in a virtual machine
+
+    scripts/setup-arch-guest PACKAGE
+
+Run it as root in a fresh Arch virtual machine: it installs a login screen, the package and
+the portals, and makes an account with an empty home. The script says which image and what
+graphics it was written for. Then log in by hand and look.
+
 ## The Nix package
 
     nix build .#orrery
