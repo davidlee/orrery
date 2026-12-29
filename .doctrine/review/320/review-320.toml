@@ -1,0 +1,340 @@
+id    = 320
+slug  = "reconciliation-audit-of-sl-057"
+title = "Reconciliation audit of SL-057"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+SL-057 at main 10b241a0 against design.md, the commitment ledger, plan criteria, POL-001, POL-002, ADR-002, ADR-003 and the specs it touches. Read: all changed source outside t/ and docs/. Run: gate, integration on the fork, cold-cache lint, perturb, verify-vt, conformance, the release archive's digest and the kept Arch package's. Taken from evidence.md, not repeated: the package builds, the stock-river suites, the installed-session faults and the guest login. Tests and documents were sampled, not read through.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-057"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The supervisor should not mistake a healthy start for a hung one; a garbled ready line makes it do so"
+detail = """
+Expected: a start that manages river is seen as ready (design, Session supervision).
+Observed: readiness is one line on orrery's stderr, matched at its start (hear_manager, packaging/orrery_session.py). The WM thread prints it with several stream writes while the main thread may be loading init.lisp and printing to the same unlocked stream. RSK-016 recorded this race for the author's own watcher; SL-057 raises its cost, since a missed line now stops a working orrery after 30 s, and three in a row end the session.
+Measured, same FORMAT calls, overlap forced on each of 1000 trials: about 2 garbled against 20 warnings, 0 against one line.
+"""
+disposition = "follow-up"
+response = """
+RSK-016 owns it, now with this consumer, the measurement and a control that closes the window (one write call for each line). Not deferred for size: the repair is small. It changes the release archive, whose bytes the guest login and the user's acceptance were made on, for a fault that is rare when forced, keeps every window, and predates the slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+RSK-016 owns it, now with this consumer, the measurement and a control that closes the window (one write call for each line). Not deferred for size: the repair is small. It changes the release archive, whose bytes the guest login and the user's acceptance were made on, for a fault that is rare when forced, keeps every window, and predates the slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "The supervisor ends an exhausted session with the literal 1, beside a constant that says never 1"
+detail = """
+packaging/orrery_session.py, count_failure: self.end(1, ...). Elsewhere FAILED (2) is used, and its comment says why a session must not end with 1 (SDDM). This status is the supervisor mode's, which only River's init child carries; the outer mode returns FAILED on its own account, as the guest showed (evidence 9-faults).
+"""
+disposition = "tolerated"
+response = """
+Nothing reads this status: it is River's init child's, and the outer mode reports FAILED by its own rule. Changing it would change the archive and call for every package run again. To go with RSK-016's repair, which touches the same contract.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Nothing reads this status: it is River's init child's, and the outer mode reports FAILED by its own rule. Changing it would change the archive and call for every package run again. To go with RSK-016's repair, which touches the same contract.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "scripts/setup-arch-guest is a shipped shell script that lint does not check"
+detail = """
+Expected: just lint shellchecks each shell script (justfile, lint; scripts/release-suite and packaging/* are listed).
+Observed: scripts/setup-arch-guest, added in PHASE-12, is missing from the list. shellcheck run by hand on it is clean.
+"""
+disposition = "fix-now"
+response = """
+Added to the shellcheck list in the justfile. The justfile is not in the archive, so no package evidence is affected. just lint: 0 warnings with it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added to the shellcheck list in the justfile. The justfile is not in the archive, so no package evidence is affected. just lint: 0 warnings with it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Declared design targets do not match what the slice touched"
+detail = """
+doctrine slice conformance 57: 68 conformant, 80 undeclared, 1 undelivered.
+Undelivered: src/wm/chrome.lisp. The message is applied by src/wm/wm.lisp (message-chrome) and src/wm/paint.lisp; DEC-514's amendment and commitment C-85 predicted chrome.lisp.
+Undeclared: 6 are backlog items this slice filed and 2 its own notes and evidence script, which is bookkeeping. The other 72 are source, tests, docs and tooling. All trace to a phase: the wake service (PHASE-06, DEC-453's third case), the lock (PHASE-07), with-programs (PHASE-06), client environment (PHASE-02), test fixtures. No unexplained scope was found. The design's Code impact table names none of the new src/model and src/session files.
+"""
+disposition = "design-wrong"
+response = """
+The table and selectors were not kept up. Brief, Per-slice: the selector changes, and Code impact as their mirror.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The table and selectors were not kept up. Brief, Per-slice: the selector changes, and Code impact as their mirror.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "REQ-045 asks every fork-only feature to say it is missing; only wheel bindings do"
+detail = """
+REQ-045's second criterion: a fork-only feature on mainline river reports that it is unavailable and why, once.
+Observed: wheels are named once per connection (name-unbound-wheels). A missing river_activation_manager_v1 (src/wm/claims.lisp, add-token) or river_workspace_manager_v1 (src/wm/workspaces.lisp) is silent. README, What stock river lacks, documents both, which is all the design asked for (First login with stock River).
+"""
+disposition = "follow-up"
+response = """
+Filed as IMP-271. The slice met its own commitment, the wheel warning, and documented the rest. REQ-045 stays pending: brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Filed as IMP-271. The slice met its own commitment, the wheel warning, and documented the rest. REQ-045 stays pending: brief, Governance/spec.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "SPEC-001 describes a ticker, a motion handoff and a hold timer that no longer exist"
+detail = """
+SPEC-001 anchors src/session/ticker.lisp, a deleted file, and describes the motion handoff, the ticker and arm-wake in § threads, § render, § failure containment, § start and stop, and in a requirement's list of shared state. The code has one wake service (src/session/wake-service.lisp, src/model/wakes.lisp; wake-at, call-at), as DEC-453's 2026-12-29 amendment says.
+Also stale there: the launcher that removes a stale control socket is named as scripts/session; it is run-session, shared by scripts/session.lisp and the saved executable. startup-complete, the client environment's saved pairs and the lock attempt are absent.
+"""
+disposition = "design-wrong"
+response = """
+The spec is behind; the code follows DEC-453 as amended. Brief, Governance/spec: SPEC-001.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The spec is behind; the code follows DEC-453 as amended. Brief, Governance/spec: SPEC-001.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Other governing text is behind the slice"
+detail = """
+- SPEC-010: no on-screen message, its key kind, its place above the outlines, or its style fallback.
+- SPEC-009, Packaging: names only the flake's noctalia-plugins, not share/orrery/noctalia of the two packages; and a missing program is now reported on screen as well as refused (open-picker).
+- PRD-002 (glossary): defines "ticker", which is gone, and "message" as a function posted to the mailbox, while the code now also has show-message and *message-seconds* for on-screen text.
+- PRD-003: OQ-5 says packaging stays out of scope.
+- PRD-001: says notifications are other programs' and that orrery draws none; its own message is now the fallback.
+- ADR-001 and DEC-001: bindings come from the XML of the river in the dev shell. They come from protocols/, which the gate compares with it.
+- DEC-426: names scripts/session.lisp as the only caller of the stale-socket removal.
+- DEC-512 and DEC-513: two paths have lost their variable, /orrery/session.log and /orrery/ready. DEC-512 omits the exit status, 2.
+- DEC-514: written for either display; amended, no change needed.
+"""
+disposition = "design-wrong"
+response = """
+Brief, Governance/spec and Decisions: one entry for each text named.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, Governance/spec and Decisions: one entry for each text named.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The session supervisor, the packages and the lock have no spec"
+detail = """
+Their contracts are in SL-057's design, DEC-508 to DEC-516, packaging/README.md and docs/session.md. No tech spec owns: supervision and its limits, the published session environment, the saved image and its start, the release archive and installer, or how a lock is asked for and confirmed. notes.md, For reconcile, says the same.
+"""
+disposition = "design-wrong"
+response = """
+Brief, Needs the user first: a question to the user on /spec-coverage-assessment, before any spec is written.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, Needs the user first: a question to the user on /spec-coverage-assessment, before any spec is written.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "design.md states choices that execution and the user changed"
+detail = """
+From the commitment ledger's variances and the phases:
+- First login, Missing programs: a missing tool is shown through noctalia when it answers, else by orrery (DEC-514 amendment); the design says always orrery's own display.
+- First login, lock step 2: the both-missing text also shows when only the fallback, swaylock, is missing (C-88).
+- Release archive: the comparison of protocols is a recipe of the gate, not CI (C-47); the Nix build makes the archive itself, equal byte for byte, and is not handed Arch's (C-97, C-96).
+- Session supervision: a failed session exits 2, never 1, since SDDM takes 1 for a failed login and leaves a black screen. Found in the guest; the design is silent.
+- First login: sharing a screen through xdg-desktop-portal-wlr also needs a menu program.
+- Code impact: see F-4.
+"""
+disposition = "design-wrong"
+response = """
+Brief, Per-slice: design.md by section.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, Per-slice: design.md by section.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Requirements the slice's evidence bears on are all still pending, with no coverage recorded"
+detail = """
+REQ-002 (init file at startup): its third criterion, usable defaults without an init file including quit, was the gap; Super+Ctrl+Shift+F12 closes it, and the guest login showed an empty home working.
+REQ-047 (platform dependencies declared with their cost): README Install, What stock river lacks, PKGBUILD depends and optdepends, protocols/README.md; the guest showed that the required dependencies alone give a working session.
+REQ-045: F-5 leaves its second criterion unmet, so it stays pending.
+doctrine coverage show reports no observation for any of them.
+"""
+disposition = "design-wrong"
+response = """
+Brief, Governance/spec: coverage and status for REQ-002 and REQ-047, subject to the user; REQ-045 unchanged.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Brief, Governance/spec: coverage and status for REQ-002 and REQ-047, subject to the user; REQ-045 unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

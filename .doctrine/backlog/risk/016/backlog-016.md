@@ -27,3 +27,20 @@ The slice made one line load-bearing.
   narrows but does not close the window.
 
 Raised by RV-287 F-11 (`doctrine review show RV-287 -f F-11`).
+
+## Since SL-057 (2026-12-30, RV-320 F-1)
+
+The packaged session's supervisor (`packaging/orrery_session.py`) reads the same line
+through a pipe that only orrery writes. It takes a garbled one for a start that never
+became ready. The ready hook does not run, and after 30 s orrery is stopped and started
+again. Windows survive. Three such starts in a row end the session.
+`orrery: startup-complete` is read the same way: garbled, a later `quit` counts as a
+failure and restarts after 1 s.
+
+Measured with the same FORMAT calls on SBCL 2.6.9, the overlap forced on every trial:
+about 2 of 1000 ready lines garbled by a main thread that prints 20 warnings, and none
+of 1000 by one that prints a single line. In a real start the two need not overlap.
+
+A control that closes the window: write each of the two lines, with a newline before and
+after it, in one `write` system call to the descriptor. A pipe keeps a write of up to
+PIPE_BUF (4096 bytes) whole.

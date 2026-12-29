@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 accepted · see jj log
+fresh-as-of: 2026-12-30 · audit concluded (RV-320) · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -15,13 +15,15 @@ fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 accepted · 
 - The plan, and commitment-ledger.toml. RV-318 (commitments) and RV-319
   (sequencing) concluded; their verifications cover plan text only.
 - DEC-514 amended 2026-12-29 (user): messages go through noctalia when available.
+- RV-320 — the audit, with the reconciliation brief.
+- minted: IMP-271 — fork-only features other than the wheel say that they are missing.
 
 ### Learned
 - DEC-512, DEC-513 — readiness, restart limits and hook ownership.
 - DEC-514 — compositor lock confirmation and delayed fallback.
 - DEC-515 — separate installed executable and source suite evidence.
 - RV-319 F-2 — a Nix store copy hard-links equal files, which changes a tar's bytes.
-- PHASE-12 — SDDM takes a session's exit status 1 for a failed login, and leaves a black screen.
+- mem.fact.session.sddm-exit-status-one — a failed session must not exit 1.
 - PHASE-12 — xdg-desktop-portal-wlr shares nothing without a menu program.
 - RV-319 F-7 — docker's default seccomp profile refuses namespaces.
 
@@ -32,7 +34,10 @@ fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 accepted · 
   ("its ok for now"); no change asked.
 - PHASE-12/VH-1, the user's review of the clean login: accepted by the user, 2026-12-30
 - ISS-089, IMP-270, from the guest.
-- For reconcile: the list under PHASE-12.
+- RSK-016 — a garbled ready line can stop a healthy packaged session; the first repair after the slice.
+- RV-320 F-8 — which spec owns the supervisor, the packages and the lock: a question for the user.
+- For reconcile: RV-320's brief, which takes in the list under PHASE-12.
+- Phase state is only in .worktrees/sl-057: reconcile and close there.
 
 ## Implementation run
 

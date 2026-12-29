@@ -1,0 +1,47 @@
+memory_uid = "mem_01a2c25a99207a408be54728bd67cd4c"
+memory_key = "mem.fact.session.sddm-exit-status-one"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "SDDM takes a session's exit status 1 for a failed login and leaves a black screen"
+summary = ""
+created = "2026-12-29"
+updated = "2026-12-29"
+
+[scope]
+paths = ["packaging/orrery_session.py"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b7efd9a87e4deaae54375ef0b1d5449c0da3ac01"
+ref_name = ""
+checkout_state_id = "f91dfed6d2dd5b56dd171976af3564dc484ae99a5a1c64d22ac6f9f28ebf031f"
+base_commit = "10b241a0c5aabc3a42ab0ade1b380e579d48dd52"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "doc"
+ref = "SL-057 evidence.md"
+
