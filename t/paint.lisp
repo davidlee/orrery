@@ -230,6 +230,21 @@ error (an undefined PAINT, a type error) is not the painter refusing."
     (is (< short (text-width "mm" "sans-serif" 28)))
     (is (zerop (text-width "" "sans-serif" 14)))))
 
+;;; Float traps
+
+(test a-c-library-may-overflow-while-cairo-draws-and-lisp-traps-as-before
+  (let ((traps (getf (sb-int:get-floating-point-modes) :traps))
+        (overflowed nil))
+    (cffi:with-foreign-object (pixel :uint32)
+      (orrery.wm::call-with-context
+       pixel 1 1
+       (lambda (context)
+         (declare (ignore context))
+         (setf overflowed
+               (cffi:foreign-funcall "exp" :double 1000d0 :double)))))
+    (is (sb-ext:float-infinity-p overflowed))
+    (is (equal traps (getf (sb-int:get-floating-point-modes) :traps)))))
+
 ;;; Shared memory bindings
 
 (test shared-memory-bindings-round-trip-a-painted-fill

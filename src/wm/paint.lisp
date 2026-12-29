@@ -99,20 +99,23 @@ wide, from its lower left corner upwards."
 (argb32-stride WIDTH) x HEIGHT bytes, and answer what it answers. Signals when
 cairo refuses the surface, FUNCTION then not called, or fails a step. Cairo
 objects are destroyed on every exit."
-  (let ((surface (cairo-image-surface-create-for-data
-                  pointer +cairo-format-argb32+ width height (argb32-stride width)))
-        (context nil))
-    (unwind-protect
-         (progn
-           (check-status (cairo-surface-status surface) "surface")
-           (setf context (cairo-create surface))
-           (check-status (cairo-status context) "context")
-           (multiple-value-prog1 (funcall function context)
-             (check-status (cairo-status context) "context after painting")
-             (cairo-surface-flush surface)))
-      (when context
-        (cairo-destroy context))
-      (cairo-surface-destroy surface))))
+  ;; cairo and the font libraries under it compute with C's float traps off;
+  ;; with SBCL's on, fontconfig can trap while it matches a font.
+  (sb-int:with-float-traps-masked (:overflow :invalid :divide-by-zero)
+    (let ((surface (cairo-image-surface-create-for-data
+                    pointer +cairo-format-argb32+ width height (argb32-stride width)))
+          (context nil))
+      (unwind-protect
+           (progn
+             (check-status (cairo-surface-status surface) "surface")
+             (setf context (cairo-create surface))
+             (check-status (cairo-status context) "context")
+             (multiple-value-prog1 (funcall function context)
+               (check-status (cairo-status context) "context after painting")
+               (cairo-surface-flush surface)))
+        (when context
+          (cairo-destroy context))
+        (cairo-surface-destroy surface)))))
 
 (defun paint (picture pointer width height orientation)
   "Paint PICTURE onto POINTER, which holds (argb32-stride WIDTH) x HEIGHT bytes.
