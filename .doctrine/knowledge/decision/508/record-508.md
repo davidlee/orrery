@@ -1,0 +1,3 @@
+On 29 December 2026 the user agreed to SL-057 research R1–R4 with amendments. Include the REQ-045 wheel warning and REQ-002 quit binding. Review the exact chord with the user against their inherited keymap before settling it. Strongly recommend Noctalia and use its lock first, falling back to swaylock. Show a visible error if neither can lock. Require foot and strongly recommend Ghostty. Run an optional user script each time Orrery becomes ready, including restarts.
+
+Design input for review: provide an easily copied and editable starter config independent of the personal Nix setup. Delivery and contents remain open.
