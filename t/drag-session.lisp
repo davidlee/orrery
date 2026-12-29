@@ -1120,7 +1120,7 @@ found by where the hint sits, or NIL."
           (is (equal '((:op-end :seat)) (calls-named :op-end sent)) "~A: op_end" zoom)
           (is (eq :ending (seat-drag seat))))))))
 
-(test a-zoomed-float-drawn-without-the-focus-ends-a-resize-and-leaves-a-carry
+(test a-zoomed-pin-that-takes-the-focus-ends-a-resize-and-leaves-a-carry
   ;; Reversed under a zoom (EX-9): a :resize ends, while a :move carry runs on
   ;; with NIL/NIL when the zoomed pin is drawn.
   (with-drag-session
@@ -1133,15 +1133,16 @@ found by where the hint sits, or NIL."
             do (is (eq expected
                        (drag-after wm command
                                    (lambda ()
-                                     (mark-in-cell (pinned-cell wm) pin :maximized mark))))
+                                     (mark-in-cell (pinned-cell wm) pin :maximized mark)
+                                     (setf (seat-focus (wm-seat wm) (pinned-cell wm)) pin))))
                    "~S, with the pin's mark ~S" command mark)
                (when (and (eq command 'drag-under-pointer) (eq mark :on))
                  (let ((drag (seat-drag (first (wm-seats wm)))))
                    (when (drag-p drag)
                      (is-false (drag-proposal drag))
                      (is-false (drag-hint drag)))))
-               (is (eq (window-in wm 'a) (keyboard-focus (first (wm-seats wm)) wm))
-                   "fixture: the keyboard left a")))))
+               (is (eq pin (keyboard-focus (first (wm-seats wm)) wm))
+                   "fixture: the pin has no focus")))))
 
 (test a-fullscreen-pin-over-a-fullscreen-tile-ends-a-resize
   ;; The tile's own zoom leaves the resize running; river draws the pin over both.
@@ -1154,7 +1155,8 @@ found by where the hint sits, or NIL."
                      (drag-after wm 'drag-resize
                                  (lambda ()
                                    (orrery.wm::client-requests wm a :fullscreen t)
-                                   (mark-in-cell (pinned-cell wm) pin :fullscreen mark))))
+                                   (mark-in-cell (pinned-cell wm) pin :fullscreen mark)
+                                   (setf (seat-focus (wm-seat wm) (pinned-cell wm)) pin))))
                  "with the pin's mark ~S" mark)
              (is (eq :fullscreen (plan-zoom-of (cell-plan (presented-cell wm)) a))
                  "fixture: the tile shows no zoom"))))
@@ -1828,6 +1830,7 @@ third, the tile being (250 150 500 300)."
            (seat (first (wm-seats wm)))
            (pin (pinned-window-in wm 'p)))
       (mark-in-cell (pinned-cell wm) pin :fullscreen :on)
+      (setf (seat-focus seat (pinned-cell wm)) pin)
       (manage-after-posting wm)
       (is-true (plan-fullscreen-p (cell-plan (pinned-cell wm)))
                "fixture: the pinned plan shows no fullscreen window")

@@ -970,9 +970,11 @@ STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
 (defun wm-zoom-inputs (wm cell)
   "What the zoom of CELL's plan is resolved from in WM: a ZOOM-INPUTS of
 WINDOW-ZOOM-REQUESTED-P, the laid-out output's whole rect and the windows CELL's
-tiers own (OWNED-WINDOWS), or NIL while no output is laid out."
+tiers own (OWNED-WINDOWS), or NIL while no output is laid out. A CELL above the
+focus's shows no zoom, which would cover the focused window (ABOVE-FOCUS-P)."
   (let ((rect (laid-out-output-rect wm))
-        (owned (owned-windows wm cell)))
+        (owned (unless (above-focus-p cell (primary-seat wm) wm)
+                 (owned-windows wm cell))))
     (when rect
       (make-zoom-inputs #'window-zoom-requested-p rect
                         (lambda (window) (member window owned :test #'eq))))))

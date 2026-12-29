@@ -105,11 +105,52 @@
     (let* ((wm (make-pinned-wm :area '(0 0 100 100)))
            (p (pinned-window wm)))
       (mark-in-cell (pinned-cell wm) p :maximized :on)
+      (setf (seat-focus (wm-seat wm) (pinned-cell wm)) p)
       (is-true (find (list :inform-maximized (window-proxy p))
                      (arranged wm) :test #'equal)
                "arrange did not tell the pinned cell's maximised float"))))
 
 ;;; Zoom across tiers (SL-029 PHASE-12, DEC-271)
+
+;;; No window shows a zoom above the keyboard's context: it would cover the window
+;;; the keyboard is in (DEC-273, across cells)
+
+(test a-pin-shows-its-zoom-only-while-nothing-beneath-it-has-the-keyboard
+  (with-zero-style
+    (dolist (zoom '(:fullscreen :maximized))
+      (destructuring-bind (a p q) (adopted-windows :a :p :q)
+        (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                                :pinned (floats-in-box p) :pads (floats-in-box q)
+                                :area '(0 0 1000 600)))
+               (seat (wm-seat wm))
+               (pinned (pinned-cell wm)))
+          (flet ((shown ()
+                   (arranged wm)
+                   (list (plan-zoom-of (cell-plan pinned) p)
+                         (window-form (cell-plan pinned) p))))
+            (let ((box (shown)))
+              (mark-in-cell pinned p zoom :on)
+              (is (equal box (shown)) "~S above the focused tile" zoom)
+              (setf (seat-focus seat pinned) p)
+              (let ((zoomed (shown)))
+                (is (eq zoom (first zoomed)) "~S with the focus" zoom)
+                (setf (seat-focus seat (presented-cell wm)) a)
+                (is (equal box (shown)) "~S once the focus is beneath it again" zoom)
+                (setf (seat-focus seat pinned) p)
+                (summon-pad (find-context wm "pad") seat wm)
+                (is (eq q (shown-focus seat wm)) "fixture: the pad has no focus")
+                (is (equal zoomed (shown)) "~S beneath the focused pad" zoom)))))))))
+
+(test a-fullscreen-tile-stays-so-beneath-a-focused-pin
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                 :pinned (floats-in-box p) :area '(0 0 1000 600)))
+             (base (presented-cell wm)))
+        (mark-in-cell base a :fullscreen :on)
+        (setf (seat-focus (wm-seat wm) (pinned-cell wm)) p)
+        (arranged wm)
+        (is (eq :fullscreen (plan-zoom-of (cell-plan base) a)))))))
 
 (test a-maximised-and-pinned-window-keeps-the-zoom-its-client-requests
   ;; The client's own request counts in both tiers, so the pin keeps the zoom

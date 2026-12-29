@@ -331,6 +331,12 @@ candidate is previewed."
         (values (occurrence-window candidate) (occurrence-cell candidate))
         (keyboard-focus seat wm))))
 
+(defun above-focus-p (cell seat &optional (wm *wm*))
+  "Whether CELL is shown above the cell of SEAT's SHOWN-FOCUS. False without a SEAT."
+  (let ((focused (nth-value 1 (shown-focus seat wm))))
+    (and (member cell (rest (member focused (shown-cells wm) :test #'eq)) :test #'eq)
+         t)))
+
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:
 the selection, the stored tree that holds SEAT's focus there (CELL-HOLDING-TREE),

@@ -563,27 +563,23 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
              (is (eq render-between (equal '(share-h () b a) (proxy-form wm)))
                  "render between ~A" render-between))))
 
-(test showing-pins-with-a-maximised-float-ends-a-resize-and-leaves-a-move-running
-  ;; Reversed (EX-9, DEC-389): under a maximised float a :resize still ends,
-  ;; while a placing :move runs on with no proposal.
+(test showing-pins-with-a-maximised-float-leaves-a-drag-running
+  ;; the pin has no focus, so it shows no zoom and covers no tile
   (with-drag-session
-    (loop for command in '(drag-resize drag-under-pointer)
-          for answers = (if (eq command 'drag-resize)
-                            '((nil :running) ((:maximized :on) :ended))
-                            '((nil :running) ((:maximized :on) :running)))
-          do (loop for (mark answer) in answers
-                   for wm = (pinned-grab-wm :pinned (list (list 'p *float-box* mark))
-                                            :pinned-focus '(p))
-                   for seat = (first (wm-seats wm))
-                   for a = (window-in wm 'a)
-                   do (setf (tier-shown-p :pinned wm) nil)
-                      (let ((*wm* wm)) (manage-sent wm) (rendered wm))
-                      (setf (seat-pointer-position seat) '(450 . 50))
-                      (is (eq a (keyboard-focus seat wm)) "fixture: keyboard not on a")
-                      (is (eq answer (drag-after wm command
-                                          (lambda () (setf (tier-shown-p :pinned wm) t))))
-                          "~S with mark ~S" command mark)
-                      (is (eq a (keyboard-focus seat wm)) "showing pins moved keyboard")))))
+    (dolist (command '(drag-resize drag-under-pointer))
+      (dolist (mark '(nil (:maximized :on)))
+        (let* ((wm (pinned-grab-wm :pinned (list (list 'p *float-box* mark))
+                                   :pinned-focus '(p)))
+               (seat (first (wm-seats wm)))
+               (a (window-in wm 'a)))
+          (setf (tier-shown-p :pinned wm) nil)
+          (let ((*wm* wm)) (manage-sent wm) (rendered wm))
+          (setf (seat-pointer-position seat) '(450 . 50))
+          (is (eq a (keyboard-focus seat wm)) "fixture: keyboard not on a")
+          (is (eq :running (drag-after wm command
+                                       (lambda () (setf (tier-shown-p :pinned wm) t))))
+              "~S with mark ~S" command mark)
+          (is (eq a (keyboard-focus seat wm)) "showing pins moved keyboard"))))))
 
 (test showing-pins-ends-the-drag-of-a-tile-that-is-also-pinned
   (with-drag-session
@@ -648,39 +644,35 @@ ONE and TWO, names, most recent last; and the name of the second seat's keyboard
         (is (funcall starts) "~A: no drag after render" zoom)))))
 
 (test a-pad-shown-again-leaves-a-resize-running
+  ;; the pad was fullscreen while it had the focus, and its stored plan still says so;
+  ;; shown again above the focus, it covers nothing
   (with-drag-session
-    (loop for clear in '(t nil)
-          do (destructuring-bind (a b w) (adopted-windows :a :b :w)
-               (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list a)
-                                       :pinned '() :pads (floats-in-box w)
-                                       :area '(0 0 1000 600)))
-                      (pad (find-context wm "pad"))
-                      (pad-cell (context-cell pad))
-                      (seat (first (wm-seats wm))))
-                 (mark-in-cell pad-cell w :fullscreen :on)
-                 (summon-pad pad seat wm)
-                 (let ((*wm* wm)) (manage-sent wm))
-                 (setf (tier-shown-p :pad wm) nil)
-                 (when clear (mark-in-cell pad-cell w :fullscreen nil))
-                 (let ((*wm* wm)) (manage-sent wm) (rendered wm))
-                 (is-true (plan-zooms (cell-plan pad-cell)) "fixture: no zoom")
-                 (setf (seat-pointer-position seat) *grab-point*)
-                 (is (drag-p (grabbed wm seat #'drag-resize)) "fixture: no resize drag")
-                 (let* ((width (lambda ()
-                                 (third (window-form (cell-plan (presented-cell wm)) a))))
-                        (before (funcall width))
-                        (sent (manage-after-posting
-                               wm (lambda () (setf (tier-shown-p :pad wm) t))
-                               (lambda ()
-                                 (multiple-value-call #'drag-step seat
-                                   (total-motion-to (seat-drag seat) '(550 . 300)))))))
-                   (is (not (= before (funcall width))) "step did not resize a")
-                   (if clear
-                       (is (and (drag-p (seat-drag seat))
-                                (null (calls-named :op-end sent))) "cleared")
-                       (is (and (eq :ending (seat-drag seat))
-                                (equal '((:op-end :seat)) (calls-named :op-end sent)))
-                           "marked"))))))))
+    (destructuring-bind (a b w) (adopted-windows :a :b :w)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list a)
+                              :pinned '() :pads (floats-in-box w)
+                              :area '(0 0 1000 600)))
+             (pad (find-context wm "pad"))
+             (pad-cell (context-cell pad))
+             (seat (first (wm-seats wm))))
+        (mark-in-cell pad-cell w :fullscreen :on)
+        (summon-pad pad seat wm)
+        (let ((*wm* wm)) (manage-sent wm))
+        (setf (tier-shown-p :pad wm) nil)
+        (let ((*wm* wm)) (manage-sent wm) (rendered wm))
+        (is-true (plan-zooms (cell-plan pad-cell)) "fixture: no zoom")
+        (setf (seat-pointer-position seat) *grab-point*)
+        (is (drag-p (grabbed wm seat #'drag-resize)) "fixture: no resize drag")
+        (let* ((width (lambda ()
+                        (third (window-form (cell-plan (presented-cell wm)) a))))
+               (before (funcall width))
+               (sent (manage-after-posting
+                      wm (lambda () (setf (tier-shown-p :pad wm) t))
+                      (lambda ()
+                        (multiple-value-call #'drag-step seat
+                          (total-motion-to (seat-drag seat) '(550 . 300)))))))
+          (is (not (= before (funcall width))) "step did not resize a")
+          (is (drag-p (seat-drag seat)) "the resize ended")
+          (is (null (calls-named :op-end sent))))))))
 
 (test a-new-window-arrives-in-view-with-the-floats-hidden
   (loop for hidden in '(t nil)

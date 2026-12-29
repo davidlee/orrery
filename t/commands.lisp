@@ -2621,19 +2621,20 @@ leaves the keyboard in the base. Every window is registered."
     (is (eq (pinned-window-in wm 'q) (primary-focus wm))
         "toggle-pinned-focus did not take the topmost pin")))
 
-(test a-maximised-top-pin-stays-maximised-when-either-reach-takes-it
+(test a-top-pin-marked-maximised-shows-so-when-either-reach-takes-it
   (dolist (command (list #'focus-other-layer #'toggle-pinned-focus))
     (let* ((wm (tiers-wm :floats '() :pins '(p q)))
            (pinned (pinned-cell wm))
            (q (pinned-window-in wm 'q)))
       (mark-in-cell pinned q :maximized :on)
       (arranged wm)
-      (is (eq :maximized (plan-zoom-of (cell-plan pinned) q)) "fixture: q is maximised")
+      (is (null (plan-zoom-of (cell-plan pinned) q))
+          "fixture: q shows its zoom above the focus")
       (run-command wm command)
-      (is (eq q (primary-focus wm)) "~S did not take the maximised pin" command)
+      (is (eq q (primary-focus wm)) "~S did not take the top pin" command)
       (arranged wm)
       (is (eq :maximized (plan-zoom-of (cell-plan pinned) q))
-          "~S ended the pin's zoom" command))))
+          "the pin ~S took shows no zoom" command))))
 
 (test focus-other-layer-into-the-tiles-takes-the-plans-active-leaf
   ;; only floats are remembered in the base, so the tiles' plan opens on its
