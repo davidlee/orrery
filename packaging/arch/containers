@@ -3,12 +3,17 @@
 # with no network, into the directory OUTPUT, with makepkg's and namcap's logs.
 # containers probe PACKAGE ARCHIVE OUTPUT: install PACKAGE where there is no SBCL
 # and run the archive's probes of the installed image, logging into OUTPUT.
+# containers session PACKAGE ARCHIVE OUTPUT: there too, the supervisor's faults with
+# the shipped timings, some minutes.
+# containers suites PACKAGE ARCHIVE OUTPUT: the archive's integration suite, then
+# with PACKAGE installed the external one, on Arch's river.
 # Needs docker; ORRERY_TEST_SLY names SLY's directory.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 
 usage() {
-  echo 'usage: containers build ARCHIVE OUTPUT | containers probe PACKAGE ARCHIVE OUTPUT' >&2
+  echo 'usage: containers build ARCHIVE OUTPUT' >&2
+  echo '       containers probe | session | suites PACKAGE ARCHIVE OUTPUT' >&2
   exit 2
 }
 
@@ -19,6 +24,8 @@ image() {
   cp "$here/Dockerfile" "$here/inside" "$here/../PKGBUILD" "$context"
   cp -rL "${ORRERY_TEST_SLY:?names the directory of SLY}" "$context/sly"
   chmod -R u+w "$context"
+  mkdir "$context/lisp"
+  "$here/../../scripts/test-libraries" "$context/lisp"
   docker build --target "$1" --tag "orrery-sl057-$1" "$context"
 }
 
@@ -37,9 +44,10 @@ case ${1-}:$# in
   build:3)
     run_in build makepkg "$3" build -v "$(realpath "$2"):/in/archive.tar:ro"
     ;;
-  probe:4)
-    # The probes' own sandbox needs namespaces and an executable /dev/shm.
-    run_in clean probe "$4" probe --security-opt seccomp=unconfined \
+  probe:4 | session:4 | suites:4)
+    [ "$1" = suites ] && stage=suites || stage=clean
+    # The tests' own sandbox needs namespaces and an executable /dev/shm.
+    run_in "$stage" "$1" "$4" "$1" --security-opt seccomp=unconfined \
       --tmpfs /dev/shm:exec \
       -v "$(realpath "$2"):/in/package.pkg.tar.zst:ro" \
       -v "$(realpath "$3"):/in/archive.tar:ro"

@@ -1,6 +1,6 @@
 #!/bin/sh
-# inside build | inside probe: what `containers` runs in its images, as root. The
-# archive and the package are in /in; what comes out goes to /out.
+# inside build | probe | session | suites: what `containers` runs in its images, as
+# root. The archive and the package are in /in; what comes out goes to /out.
 set -eu
 as_user() {
   runuser -u user -- "$@"
@@ -23,27 +23,60 @@ build() {
   pacman -Q sbcl river foot python wayland cairo libxkbcommon >/out/versions.txt
 }
 
-probe() {
+install_package() {
+  pacman -U --noconfirm /in/package.pkg.tar.zst
+  pacman -Q orrery river foot
+}
+
+# unpack: enter the unpacked archive, which the user owns.
+unpack() {
+  work=$(as_user mktemp -d)
+  as_user tar -xf /in/archive.tar -C "$work"
+  cd "$work"/*
+}
+
+# probe_installed PATTERN: the archive's probes in the files of PATTERN, on the
+# installed package.
+probe_installed() {
   if command -v sbcl; then
     echo "inside: SBCL is here, so this is no clean system" >&2
     exit 1
   fi
-  pacman -U --noconfirm /in/package.pkg.tar.zst
-  pacman -Q orrery
-  work=$(as_user mktemp -d)
-  as_user tar -xf /in/archive.tar -C "$work"
-  cd "$work"/*
+  install_package
+  unpack
   # docker lets no new /proc be mounted (packaging/README.md).
-  as_user env ORRERY_IMAGE=/usr/bin/orrery-wm ORRERY_CLI=/usr/bin/orrery \
-    ORRERY_TEST_SLY=/opt/sly ORRERY_SANDBOX_PROC=bind \
-    python -B -m unittest discover -v -s t/packaging -p test_image.py
+  as_user env ORRERY_SESSION=/usr/bin/orrery-session ORRERY_IMAGE=/usr/bin/orrery-wm \
+    ORRERY_CLI=/usr/bin/orrery ORRERY_STOCK_RIVER=/usr ORRERY_TEST_SLY=/opt/sly \
+    ORRERY_SANDBOX_PROC=bind python -B -m unittest discover -v -s t/packaging -p "$1"
+}
+
+probe() {
+  probe_installed test_image.py
+}
+
+session() {
+  probe_installed test_installed_session.py
+}
+
+# The source run comes first, so that nothing of the package can help it.
+suites() {
+  unpack
+  status=0
+  suite="as_user env HOME=/home/user ORRERY_TEST_LISP=/opt/lisp ORRERY_RUN=/usr/local/bin/orrery-run"
+  $suite scripts/release-suite orrery/integration >/out/integration.log 2>&1 || status=1
+  install_package
+  $suite ORRERY_EXECUTABLE=/usr/bin/orrery-wm \
+    scripts/release-suite orrery/external >/out/external.log 2>&1 || status=1
+  tail -n 3 /out/integration.log /out/external.log
+  return "$status"
 }
 
 case ${1-} in
   build) log=/out/makepkg.log ;;
   probe) log=/out/probes.log ;;
+  session | suites) log=/out/$1.log ;;
   *)
-    echo "usage: inside build | inside probe" >&2
+    echo "usage: inside build | probe | session | suites" >&2
     exit 2
     ;;
 esac

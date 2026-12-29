@@ -64,7 +64,7 @@ lint:
     ruff check --no-cache {{python}}
     ruff format --check --no-cache {{python}}
     pyright {{python}}
-    shellcheck bin/orrery bin/orrery-project-files bin/orrery-project-for scripts/session scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow packaging/build-image packaging/check-image packaging/install packaging/arch/containers packaging/arch/inside packaging/examples/ready
+    shellcheck bin/orrery bin/orrery-project-files bin/orrery-project-for scripts/session scripts/check-config scripts/promote scripts/release-suite scripts/test-libraries contrib/noctalia/picker/preview contrib/noctalia/keys/follow packaging/build-image packaging/check-image packaging/install packaging/arch/containers packaging/arch/inside packaging/examples/ready
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 

@@ -67,6 +67,7 @@ point them at an installed one:
 | Variable | What |
 |---|---|
 | `ORRERY_IMAGE` | the executable to probe |
+| `ORRERY_SESSION` | the installed `orrery-session`, for `test_installed_session.py` (below) |
 | `ORRERY_IMAGE_SOURCES` | the source directory it was built to name (default `/usr/share/orrery/src/`) |
 | `ORRERY_CLI` | the CLI (default: `orrery` on `PATH` with `ORRERY_IMAGE`, else the release's `bin/orrery`) |
 | `ORRERY_TEST_SLY` | SLY's directory, which holds `slynk/slynk.asd`; required, and set by the development shell |
@@ -93,28 +94,21 @@ run IMAGE: the program a wrapper starts, the executable itself by default (`""`
 keeps that default). A test that river lacks a protocol for is skipped, and the
 report names it.
 
-Without `just`, from the root of the tree (an unpacked release too), with the
-river to be tested first on `PATH`:
+From an unpacked release, without `just`:
 
-    export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:"
-    export WAYLAND_PROTOCOL_DIRS=/usr/share/wayland-protocols:/usr/share/wlr-protocols
-    export XDG_DATA_HOME=/var/empty SHELL="$(command -v sh)" ORRERY_RUN=...
-    sbcl --noinform --non-interactive --eval '(require :asdf)' \
-      --eval '(asdf:test-system "orrery/integration")'
+    ORRERY_TEST_LISP=DIR ORRERY_RUN=PROGRAM scripts/release-suite orrery/integration
+    ORRERY_TEST_LISP=DIR ORRERY_EXECUTABLE=... scripts/release-suite orrery/external
 
-For the external run, export `ORRERY_EXECUTABLE` (and `ORRERY_EXECUTABLE_IMAGE`
-for a wrapper) and test `orrery/external`; it needs no `ORRERY_RUN`. The trailing
-colon keeps the system's libraries: FiveAM is not among the release's `lib/`,
-and `release.lisp` would hide it. The flake's `sbcl` adds its own registry and
-refuses a second such colon, so leave it out there. Give each release an
-`XDG_CACHE_HOME` of its own: all its files have one time, and ASDF would take an
-earlier release's fasls for current ones.
+Both need, on `PATH`, plain SBCL as `sbcl`, the river to be tested, foot, wtype,
+jq, socat and coreutils; a font; and:
 
-Both need SBCL as `sbcl`, river, foot, wtype, jq, socat, coreutils, the protocols
-that only the tests use (wayland-protocols and wlr-protocols) and the Lisp
-libraries, FiveAM among them. `ORRERY_RUN`, for the source run, is a program that runs its
-arguments with jq and socat on `PATH`, whatever `PATH` it is given itself: a
-script of `PATH=/usr/bin; export PATH; exec "$@"` serves.
+| Variable | What |
+|---|---|
+| `ORRERY_TEST_LISP` | a directory with FiveAM and its libraries, which a release does not hold; `scripts/test-libraries DIR` fills one in the development shell. Not needed where ASDF finds FiveAM itself |
+| `WAYLAND_PROTOCOL_DIRS` | the protocols that only the tests use, of wayland-protocols and wlr-protocols (default: theirs under `/usr/share`) |
+| `ORRERY_RUN` | for the source run, a program that runs its arguments with jq and socat on `PATH`, whatever `PATH` it is given: a script of `PATH=/usr/bin; export PATH; exec "$@"` |
+| `ORRERY_EXECUTABLE`, `ORRERY_EXECUTABLE_IMAGE` | for the external run, EXECUTABLE and IMAGE as above |
+| `XDG_CACHE_HOME` | one for each release: all its files have one time, and ASDF would take an earlier release's fasls for current ones |
 
 ## Changing a pin
 
@@ -158,15 +152,19 @@ With docker, in the development shell:
 
     packaging/arch/containers build ARCHIVE OUTPUT
     packaging/arch/containers probe PACKAGE ARCHIVE OUTPUT
+    packaging/arch/containers session PACKAGE ARCHIVE OUTPUT
+    packaging/arch/containers suites PACKAGE ARCHIVE OUTPUT
 
 `build` runs the archive's `PKGBUILD` as an ordinary user with no network, then
-`namcap`. `probe` installs the package where there is no SBCL and runs the
-archive's `test_image.py`. Packages and logs go to `OUTPUT`. The images are
-`orrery-sl057-build` and `orrery-sl057-clean`.
+`namcap`. `probe` and `session` install the package where there is no SBCL and run
+the archive's `test_image.py` and `test_installed_session.py`. `suites` has SBCL: it
+runs the integration suite from the archive, then installs the package and runs
+the external one with it. Packages and logs go to `OUTPUT`. The images are
+`orrery-sl057-build`, `orrery-sl057-clean` and `orrery-sl057-suites`.
 
 Docker masks parts of `/proc`, so the probes' `bwrap` cannot mount one of its
-own there. `probe` sets `ORRERY_SANDBOX_PROC=bind`; the clean container holds
-nothing of the build for it to show.
+own there. `probe` and `session` set `ORRERY_SANDBOX_PROC=bind`; the clean container
+holds nothing of the build for it to show.
 
 ## The Nix package
 
@@ -188,6 +186,21 @@ unset `LD_LIBRARY_PATH`, so that only the wrappers can find the libraries:
       python3 -B -m unittest discover -s t/packaging -p test_image.py
 
 Then run it again with `-p test_packages.py -k Wrapped`.
+
+## The installed session
+
+`t/packaging/test_installed_session.py` runs the supervisor's faults with an
+installed launcher and executable, a headless river and the shipped timings, and
+has the executable name a wheel binding that stock river cannot take. It takes
+minutes. Without `ORRERY_SESSION` it is skipped, but for the check of the names.
+With it, `ORRERY_IMAGE` (the `orrery-wm` beside the launcher) and `ORRERY_CLI`
+must be given too, and `ORRERY_STOCK_RIVER` is the prefix of a stock river (the
+development shell sets nixpkgs'). The other variables are those above. In the
+development shell, for the Nix package, with `P` as above:
+
+    env -u LD_LIBRARY_PATH ORRERY_SESSION=$P/bin/orrery-session \
+      ORRERY_IMAGE=$P/bin/orrery-wm ORRERY_CLI=$P/bin/orrery \
+      python3 -B -m unittest discover -v -s t/packaging -p test_installed_session.py
 
 ## The session supervisor
 

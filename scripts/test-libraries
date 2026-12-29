@@ -1,0 +1,12 @@
+#!/bin/sh
+# test-libraries DIRECTORY: copy into DIRECTORY the Lisp libraries that only the
+# suites need, FiveAM and its own, from where this shell's sbcl finds them. A
+# release does not hold them; release-suite takes DIRECTORY as ORRERY_TEST_LISP.
+set -eu
+into=${1:?usage: test-libraries DIRECTORY}
+for system in fiveam net.didierverna.asdf-flv trivial-backtrace; do
+  from=$(sbcl --noinform --non-interactive --eval '(require :asdf)' \
+    --eval "(format t \"~&~a~%\" (asdf:system-source-directory \"$system\"))" | tail -n 1)
+  cp -rL "$from" "$into/$system"
+done
+chmod -R u+w "$into"

@@ -1,0 +1,14 @@
+#!/bin/sh
+# release-suite SYSTEM: run SYSTEM, orrery/integration or orrery/external, from an
+# unpacked release, with the river that is first on PATH and without just. Every
+# variable it reads is in packaging/README.md, "The suites".
+set -eu
+system=${1:?usage: release-suite SYSTEM}
+cd "$(dirname "$0")/.."
+# The trailing colon keeps the system's libraries.
+export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:${ORRERY_TEST_LISP:+$ORRERY_TEST_LISP//:}"
+: "${WAYLAND_PROTOCOL_DIRS:=/usr/share/wayland-protocols:/usr/share/wlr-protocols}"
+SHELL=$(command -v sh)
+export WAYLAND_PROTOCOL_DIRS SHELL XDG_DATA_HOME=/var/empty
+exec sbcl --noinform --non-interactive --eval '(require :asdf)' \
+  --eval "(asdf:test-system \"$system\")"
