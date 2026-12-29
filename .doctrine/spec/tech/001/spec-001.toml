@@ -93,6 +93,21 @@ module = "orrery.session"
 
 [[source]]
 language = "lisp"
+identifier = "src/model/lock.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/lock.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/reports.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
 identifier = "src/session/main.lisp"
 module = "orrery.session"
 

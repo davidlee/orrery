@@ -226,6 +226,32 @@ out, from the clock, what each sequence is for.
   one last sequence. From then on nothing slides, folds or waits: `wake-at` answers NIL,
   and `call-at` posts its function at once.
 
+## What the user is told, and the lock
+
+**Reports.** `report-to-user` (`src/session/reports.lisp`) says one line on stderr and on
+screen, from any thread. On screen it is a notification from noctalia. When noctalia is
+missing, fails or does not answer within 1 s, it is orrery's own message (SPEC-010
+§ Orrery's own message). It waits for nothing and signals nothing. A unit that fails
+after it does not take it back (ADR-006).
+
+**The lock.** Orrery asks another program to lock the session, and only river's
+`session_locked` says that it is locked. A locker's own success proves nothing. One
+attempt at most is pending, and it has up to two phases of 2 s each (DEC-514):
+
+1. noctalia is asked to lock. The phase ends when noctalia fails or its time is up.
+2. swaylock is started, once. When its time is up the user is told "Lock unconfirmed".
+
+Without noctalia the attempt begins with the second phase. When swaylock is due and
+missing, the user is told at once that the screen is still unlocked. Both messages are
+orrery's own, since noctalia has just failed.
+
+`lock-attempt-after` (`src/model/lock.lisp`) decides each step as a pure function of the
+attempt and an event. The WM thread applies it: at the press, at `session_locked`, at the
+phase's deadline (`call-at`, § The wake service) and when a thread that watches noctalia
+posts its failure. A lock ends the attempt as the event arrives. Each phase is an object
+of its own, so a late timer or reply for an earlier one changes nothing. An attempt is
+not undone by a unit that fails after the press (ADR-006).
+
 ## Source boundaries
 
 ADR-003 and DEC-014 place orrery's code in six layers. Each layer has a
@@ -360,8 +386,10 @@ bind prints none. A REPL start passes no `:on-ready` and makes no sync.
 Once the hold is released, `main` posts a function that prints and flushes "orrery:
 startup-complete", unless the WM has stopped or is stopping. An init file that fails
 still counts as loaded; one that stops orrery prints no such line. Whoever runs the
-session reads both lines from orrery's stderr. Each is one write to the descriptor,
-starting and ending with a newline, so no other thread's output can garble it.
+session reads both lines from orrery's stderr; SPEC-011 § What counts as a failure says
+what the installed session's supervisor makes of them and of the exit status. Each is
+one write to the descriptor, starting and ending with a newline, so no other thread's
+output can garble it.
 
 ### The project host
 
@@ -628,6 +656,7 @@ events: no eval, and no text run as code or passed to a shell.
 | Command table, request parsing, outcomes and replies | `t/control.lisp` |
 | Query fields, their encodings and the `plan` query | `t/control.lisp` |
 | A process's ancestry, the window a process names, and its refusals | `t/process.lisp`, `t/commands.lisp` |
+| The lock's phases, stale timers and messages; one locker after a silent noctalia | `t/lock.lisp`, `t/lock-headless.lisp` |
 | Socket lifecycle, deadlines, existing paths, the client | `t/control-headless.lisp` |
 | Classifying the windows in the sequence, and what a query sees | `t/classifiers.lisp`, `t/commands.lisp` |
 | Events from two snapshots, their order and their lines | `t/events.lisp` |

@@ -112,3 +112,7 @@ and after "SPEC-001 governs the WM process, its runtime, protocols and component
 >
 > "In CI" means the gate: the comparison is the recipe `just protocol-drift`. The repository
 > has no CI service.
+
+## Approval
+
+The user approved this wording on 2026-12-30 (reply "yes").

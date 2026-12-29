@@ -54,3 +54,5 @@ exception for a session that keeps failing in PRD-001 and REQ-003, and DEC-510's
   the end of a session that fails. PRD-003's platform requirement (REQ-047) is about declared
   dependencies.
 - RSK-016 is resolved, so the ready lines are written up as they now are.
+
+2026-12-30: the user approved REV-073, and it is applied.

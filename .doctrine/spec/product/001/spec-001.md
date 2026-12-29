@@ -88,7 +88,9 @@ Boundary assumptions:
 - **Find work by name.** Contexts are named and switched by name; position
   and number are never the only way to reach a task.
 - **Failure pauses; it never destroys.** A bug in user code or in orrery may
-  stop a command, but must not close windows or end the session.
+  stop a command, but must not close windows or end the session. The one exception is an
+  installed orrery that keeps failing as it starts or soon after: with no window manager
+  the user can do nothing with the windows, so the session ends (DEC-512).
 - **Policy is pure.** Arrangement decisions are functions of state, testable
   without a compositor; protocol handling stays thin.
 - **Arrangement is kept.** How the user grouped and ordered windows is
