@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# arch-guest make PACKAGE: make the Arch virtual machine in which a login to orrery is tried,
+#   from PACKAGE, the file that makepkg built, with setup-arch-guest. It downloads Arch's
+#   image the first time, and Arch's packages each time.
+# arch-guest start: that machine in a window, at its login screen, where nobody has logged in.
+# arch-guest start again: the last one started, with what was done in it.
+# arch-guest ssh [COMMAND...]: a shell or COMMAND in the running guest, as the account arch,
+#   which may use sudo.
+#
+# The guest shares no directory of the host, and its SSH port is open to this machine only.
+# Its files are in $XDG_CACHE_HOME/orrery/arch-guest (default ~/.cache/...); all but the
+# last guest's disk can be made again. Needs curl, ssh, and QEMU with KVM.
+#
+# To drive it without a person, give QEMU's monitor a line, from that directory:
+#   echo 'sendkey meta_l-ret' | socat - unix:monitor
+# 'screendump FILE -f png' takes a picture. (Its other format, PPM, slants at some widths.)
+set -euo pipefail
+
+here=$(dirname "$(realpath "$0")")
+image_url=https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-basic.qcow2
+port=22957
+guest=${XDG_CACHE_HOME:-$HOME/.cache}/orrery/arch-guest
+
+die() { echo "arch-guest: $*" >&2; exit 1; }
+say() { echo "arch-guest: $*"; }
+
+# boot DISK DISPLAY: run the machine until it is switched off.
+boot() {
+  qemu-system-x86_64 -name 'orrery: Arch guest' -enable-kvm -cpu host -smp 4 -m 4G \
+    -drive "file=$1,format=qcow2,if=virtio" \
+    -device virtio-vga -display "$2" -device qemu-xhci -device usb-tablet \
+    -netdev "user,id=net,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net \
+    -monitor unix:monitor,server=on,wait=off
+}
+
+# in_guest KNOWN-HOSTS [COMMAND...]: ssh with the guest's own key, and nothing of the user's.
+in_guest() {
+  local hosts=$1
+  shift
+  ssh -F none -i key -p "$port" -o IdentitiesOnly=yes -o IdentityAgent=none \
+    -o UserKnownHostsFile="$hosts" -o GlobalKnownHostsFile=none \
+    -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR \
+    -o ConnectTimeout=5 -o NumberOfPasswordPrompts=1 arch@127.0.0.1 "$@"
+}
+
+fetch_image() {
+  [ ! -f image.qcow2 ] || return 0
+  say "downloading $image_url"
+  local sum
+  sum=$(curl -fsSL "$image_url.SHA256")
+  curl -fL --progress-bar -o image.part "$image_url"
+  echo "${sum%% *}  image.part" | sha256sum --check --quiet || die 'the image is damaged'
+  mv image.part image.qcow2
+}
+
+# let_key_in QEMU: once the guest of process QEMU answers, give it the key, by its password.
+let_key_in() {
+  printf '#!/bin/sh\necho arch\n' >askpass
+  chmod +x askpass
+  local deadline=$((SECONDS + 180))
+  until SSH_ASKPASS=./askpass SSH_ASKPASS_REQUIRE=force in_guest new.hosts \
+    'umask 077; mkdir -p .ssh; cat >.ssh/authorized_keys' <key.pub 2>/dev/null; do
+    kill -0 "$1" 2>/dev/null || die 'QEMU ended'
+    [ "$SECONDS" -lt "$deadline" ] || die 'the guest does not answer'
+    sleep 2
+  done
+}
+
+make_guest() {
+  local package=$1 qemu
+  fetch_image
+  [ -f key ] || ssh-keygen -q -t ed25519 -N '' -C arch-guest -f key
+  rm -f new.hosts
+  cp image.qcow2 new.qcow2
+  say 'starting it, without a window'
+  boot new.qcow2 none &
+  qemu=$!
+  # shellcheck disable=SC2064 # this process, now
+  trap "kill $qemu 2>/dev/null || true" EXIT
+  let_key_in "$qemu"
+  in_guest new.hosts 'cat >/tmp/setup-arch-guest' <"$here/setup-arch-guest"
+  in_guest new.hosts 'cat >/tmp/orrery.pkg.tar.zst' <"$package"
+  in_guest new.hosts 'sudo bash /tmp/setup-arch-guest /tmp/orrery.pkg.tar.zst'
+  in_guest new.hosts 'sudo systemctl poweroff' || true # it may hang up first
+  wait "$qemu"
+  trap - EXIT
+  rm -f last.qcow2 # it holds only what differs from the old clean.qcow2
+  mv new.qcow2 clean.qcow2
+  mv new.hosts hosts
+  say 'made; arch-guest start opens it'
+}
+
+start_guest() {
+  [ -f clean.qcow2 ] || die 'there is no guest yet: arch-guest make PACKAGE'
+  if [ "$1" = again ]; then
+    [ -f last.qcow2 ] || die 'none was started yet: arch-guest start'
+  else
+    qemu-img create -q -f qcow2 -b clean.qcow2 -F qcow2 last.qcow2
+  fi
+  boot last.qcow2 gtk
+}
+
+enter() { mkdir -p "$guest" && chmod 700 "$guest" && cd "$guest"; }
+
+# enter_alone: enter, unless a guest runs. QEMU inherits the lock, and holds it to its end.
+enter_alone() {
+  enter
+  exec 9>lock
+  flock --nonblock 9 || die 'a guest is running, or being made'
+}
+
+case ${1-}:$# in
+  make:2)
+    [ -f "$2" ] || die "no such package: $2"
+    package=$(realpath "$2")
+    enter_alone
+    make_guest "$package"
+    ;;
+  start:1)
+    enter_alone
+    start_guest fresh
+    ;;
+  start:2)
+    [ "$2" = again ] || die 'usage: arch-guest start [again]'
+    enter_alone
+    start_guest again
+    ;;
+  ssh:*)
+    shift
+    enter
+    in_guest hosts "$@"
+    ;;
+  *) die 'usage: arch-guest make PACKAGE | start [again] | ssh [COMMAND...]' ;;
+esac

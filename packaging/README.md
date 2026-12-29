@@ -169,11 +169,21 @@ holds nothing of the build for it to show.
 
 ### A login in a virtual machine
 
-    scripts/setup-arch-guest PACKAGE
+    scripts/arch-guest make PACKAGE
+    scripts/arch-guest start [again]
+    scripts/arch-guest ssh [COMMAND...]
 
-Run it as root in a fresh Arch virtual machine: it installs a login screen, the package and
-the portals, and makes an account with an empty home. The script says which image and what
-graphics it was written for. Then log in by hand and look.
+`make` downloads Arch's image, if it has none, and runs `scripts/setup-arch-guest` in a
+machine made from it: that installs a login screen, the package and the portals, and makes
+an account with an empty home, `orrery`, password `orrery`. `start` opens the machine in a
+window as `make` left it, for a login by hand; `start again` opens it as you left it. `ssh`
+is for a look inside. It needs QEMU with KVM, which the development shell does not have.
+
+If your own window manager takes the keys, let them through first: in orrery,
+Super+Shift+Escape (`docs/keys.md`).
+
+In another virtual machine, run `setup-arch-guest PACKAGE` as root. Its header says which
+image and graphics it was written for.
 
 ## The Nix package
 
