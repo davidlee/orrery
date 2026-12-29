@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 97
+slug = "every-package-installs-the-same-files"
+title = "Every package installs the same files"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The Arch and Nix packages hold the same files at the same places below their prefix, from the same release archive (DEC-516)."
+tags = ["packaging"]
+acceptance_criteria = [
+  "compare_packages.py names any file that only one of two packages has, but for the wrappers' listed originals.",
+  "The session entry of each package runs that package's own orrery-session.",
+  "No installed file names the build's staging directory.",
+]

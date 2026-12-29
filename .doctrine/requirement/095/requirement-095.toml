@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 95
+slug = "one-ready-hook-runs-for-each-orrery-that-is-managing"
+title = "One ready hook runs for each orrery that is managing"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The user's ready hook runs each time orrery is managing, and never beside an earlier run of itself (DEC-513)."
+tags = ["supervisor"]
+acceptance_criteria = [
+  "After any number of restarts one hook process is running.",
+  "A hook that is missing, cannot run or fails changes nothing else.",
+  "The hook is given the user's environment, with no private pair in it.",
+  "The hook is stopped at the end of the session.",
+]

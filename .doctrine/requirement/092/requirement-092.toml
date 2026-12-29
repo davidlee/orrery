@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 92
+slug = "an-orrery-that-ends-is-replaced-within-limits-on-failure"
+title = "An orrery that ends is replaced, within limits on failure"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "When orrery ends while river lives, the supervisor starts another: at once after a restart the user asked for, and after a delay when orrery failed. It ends the session when orrery has failed too often (DEC-512)."
+tags = ["supervisor"]
+acceptance_criteria = [
+  "An exit with status 0 after both ready lines is followed by a new orrery at once, any number of times, with the windows still open.",
+  "A start that is not managing within 30 s is stopped and counts as a failure. Time spent in the init file does not count.",
+  "The session ends at the third failure within 30 s, and at the third start in a row that never managed, however far apart.",
+  "No orrery is started before the last one is reaped.",
+]

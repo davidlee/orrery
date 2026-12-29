@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 94
+slug = "programs-started-outside-the-session-can-reach-it-and-only-while-it-lasts"
+title = "Programs started outside the session can reach it, and only while it lasts"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Programs that D-Bus or the systemd user manager starts are given the session's display, desktop and control socket while it runs, and not after (DEC-513)."
+tags = ["supervisor", "environment"]
+acceptance_criteria = [
+  "The variables are published before orrery first starts, and cleared when the supervisor ends.",
+  "Values that another session has published since are left alone.",
+  "Without D-Bus or a user manager the session runs, and the log says what failed.",
+]

@@ -43,3 +43,14 @@ and the header of `src/session/lock.lisp`.
 - RSK-016's repair changes the ready-line contract. Doing it first saves writing it twice.
 - DEC-510's title says that drift is checked "in CI". It is a recipe of the gate, `just
   protocol-drift`; the repository has no CI. To amend when this is written.
+
+## Progress
+
+2026-12-30: SPEC-011 is written, as a draft, with REQ-092 to REQ-097. REV-073 holds the changes
+to accepted texts, for the user's approval: the lock in SPEC-001, SPEC-011 in SPEC-007, the
+exception for a session that keeps failing in PRD-001 and REQ-003, and DEC-510's amendment.
+
+- **Descent:** PRD-001, as SPEC-001's. REQ-003 is what the supervisor meets, once it allows for
+  the end of a session that fails. PRD-003's platform requirement (REQ-047) is about declared
+  dependencies.
+- RSK-016 is resolved, so the ready lines are written up as they now are.

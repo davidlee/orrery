@@ -1,0 +1,57 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 11
+slug = "installed-session"
+title = "The installed session"
+status = "draft"
+kind = "tech"
+category = "runtime"
+c4_level = "container"
+descends_from = "PRD-001"
+parent = "SPEC-007"
+tags = ["session", "supervisor", "image", "packaging"]
+responsibilities = [
+  "Run river once for a login, and hand control back to whatever started the session when it ends.",
+  "Start orrery again when it ends, within limits on how often it may fail.",
+  "Publish the session's variables to programs that D-Bus or systemd starts, and take them back.",
+  "Run the user's ready hook, one at a time, each time orrery is managing.",
+  "Make a process started from the saved image equal to a fresh one from a checkout.",
+  "Say which files an installed orrery has and where, alike in every package.",
+]
+
+# Code this spec governs. The release archive, the pins and the recipes are build
+# tooling, which packaging/README.md describes (§ Boundary).
+
+[[source]]
+language = "python"
+identifier = "packaging/orrery_session.py"
+
+[[source]]
+language = "lisp"
+identifier = "packaging/image.lisp"
+module = "orrery-image"
+
+[[source]]
+language = "lisp"
+identifier = "packaging/build-image.lisp"
+
+[[source]]
+language = "shell"
+identifier = "packaging/build-image"
+
+[[source]]
+language = "shell"
+identifier = "packaging/check-image"
+
+[[source]]
+language = "shell"
+identifier = "packaging/install"
+
+[[source]]
+language = "python"
+identifier = "packaging/compare_packages.py"
+
+[[source]]
+language = "desktop"
+identifier = "packaging/orrery.desktop"

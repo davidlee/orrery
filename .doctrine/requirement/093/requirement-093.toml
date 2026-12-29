@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 93
+slug = "the-session-always-hands-control-back-to-the-login"
+title = "The session always hands control back to the login"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Whichever of river, the supervisor or orrery ends or hangs first, orrery-session ends its river and returns in a bounded time, with a status that shows the login screen again (DEC-512)."
+tags = ["supervisor"]
+acceptance_criteria = [
+  "A supervisor that dies, or never says hello, ends river.",
+  "A child that ignores TERM is killed, and one that cannot be reaped does not keep the session.",
+  "A signal during a retry delay ends the session, and starts nothing more.",
+  "The status is 0 after a normal end and 2 after any failure, never 1.",
+]

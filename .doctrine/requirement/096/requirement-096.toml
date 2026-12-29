@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 96
+slug = "a-start-from-the-image-is-a-fresh-checkouts-start"
+title = "A start from the image is a fresh checkout's start"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A process started from the saved image behaves as one freshly loaded from a checkout by the same user: nothing of the build's machine, user or moment is left in it (DEC-511)."
+tags = ["image"]
+acceptance_criteria = [
+  "In another home, with no build tree and no SBCL, the image manages windows, and reads and writes nothing of the builder's.",
+  "A C library that is missing is named on stderr, and the process exits with status 1.",
+  "A bundled function can be redefined, and a user's system never replaces a bundled one.",
+  "An executable that has lost its heap fails check-image.",
+]
