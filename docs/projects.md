@@ -34,9 +34,10 @@ would without projects.
    (define-project :root "~/clients/acme/site" :name "acme-site")
    ```
 
-2. Load it with Super+a r, or `orrery reload-project-registry`. If you run
-   [noctalia](../contrib/noctalia/README.md), the desktop shell orrery's pickers use, a
-   notification says how many projects are active, or what is wrong.
+2. Load it with Super+a r, or `orrery reload-project-registry`. A message on screen says
+   how many projects are active, or what is wrong: a notification from
+   [noctalia](../contrib/noctalia/README.md), the desktop shell orrery's pickers use, or
+   orrery's own line when noctalia does not show one.
 3. Press Super+a s and choose a project. orrery switches to a context named after it,
    made if there is none. Super+Return now opens a terminal in the project's
    directory, and Super+a f finds a file in it.
@@ -115,8 +116,8 @@ program that decides what may be read or written must have its own rules.
 orrery loads the declarations in the background once your [init file](session.md#the-init-file)
 has finished, and again when you ask. Only `reload-project-registry` (Super+a r) reloads
 the registry of a running orrery; saving the file doesn't. The reply means that the load
-was scheduled. What came of it is a line in river's log, a notification if noctalia is
-on orrery's PATH, and the answer of `orrery project-registry-status`:
+was scheduled. What came of it is a line in river's log, a message on screen (noctalia's
+notification, or orrery's own), and the answer of `orrery project-registry-status`:
 
 | state | means |
 |---|---|
@@ -184,7 +185,7 @@ survives a restart, a reload and a new name for the context. These commands chan
 | `associate-project [ID]` | give the current context this project, in place of any other |
 | `associate-project-to CONTEXT ID` | the same, for the context you name |
 | `clear-project` | take the project from the current context |
-| `inspect-project` | say, in a notification, which project the current context has |
+| `inspect-project` | say, on screen, which project the current context has |
 
 Without the ID, a command opens the picker on the active projects. An inactive or unknown
 ID is refused. The [queries](control-socket.md#projects) behind the pickers are on the
@@ -363,7 +364,7 @@ environments:
 
 | found on | program | for |
 |---|---|---|
-| orrery's PATH | `noctalia`, `orrery` | the pickers; `noctalia` for notifications too |
+| orrery's PATH | `noctalia`, `orrery` | the pickers; `noctalia` for notifications too, and without it orrery shows its own messages |
 | | `orrery-project-files` | finding a file, unless the setting has an absolute path |
 | | `foot`, `xdg-open`, `vi`, or what you chose instead | the [applications](#applications) |
 | | `wl-copy` | copying a path |

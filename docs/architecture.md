@@ -67,7 +67,21 @@ One thread, the wake service, wakes orrery when no event will. It sends river
 window's wait for its claim, and sixty times a second while render says that a
 strip slides or a fold moves. It posts no closure: the WM thread reads the clock
 and works out what is due and where the strip is. If the service fails, strips
-jump to their place, windows are placed without waiting, and nothing else changes.
+jump to their place, windows are placed without waiting, a message stays until the
+first render after its time, and nothing else changes.
+
+orrery tells the user something outside a reply through `report-to-user`: a line
+on stderr, and on screen a noctalia notification. When noctalia is missing, fails
+or does not answer within a second, orrery shows its own message instead: one line
+in a box near the top of the output, above all windows, for four seconds or until
+a newer one.
+
+```
+ report-to-user ──► noctalia ──ok──► its notification
+                       │ missing, failed, silent
+                       └──► post to WM thread ──► show-message ──► chrome item
+                                                   (wake-at its end)
+```
 
 Keys work the same way. Each seat's keymap is reconciled with river's binding
 objects on every manage step, and a press runs its command on the WM thread,
@@ -169,6 +183,7 @@ new tree.
 | **session** (L4) | |
 | `session/session.lisp` | connecting, the WM thread, `start`, `stop`, `refresh`, `call-in-wm`, `spawn` |
 | `session/main.lisp` | the entry point as session WM: slynk, the init file |
+| `session/reports.lisp` | what the user is told outside a reply, by noctalia or by orrery's own message |
 | `session/wake-service.lisp` | the wake service: the thread that asks river for a manage sequence when a wake is due |
 | `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
 | `session/keymaps.lisp` | `bind`, `bind-keys`, `unbind`, `defkeymap` |

@@ -94,7 +94,7 @@ root the picker was opened on."
            (refuse "orrery: ~A is not a file below ~A." file root))
           ((not entry)
            (refuse "orrery: there is no file action ~S." action))
-          (t (with-programs ('act-on-file)
+          (t (with-programs ((second entry))
                (funcall (third entry) file root))
              nil))))
 

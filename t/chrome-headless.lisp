@@ -1403,3 +1403,66 @@ bar, after which the window is shown again, open and in focus."
                                      "b was never shown again"))))
                 (is (null (in-wm (cell-suppressed-windows (presented-cell)))))))
             (is-true (wm-alive-p) "river ended the session")))))))
+
+;;; Orrery's own message (SL-057)
+
+(defun call-watching-message (function)
+  "Call FUNCTION while each render of the WM tells whether orrery's message has a
+surface. FUNCTION gets SHOWN and GONE, semaphores signalled by the first render that
+leaves one with a buffer and the first after it that leaves none, and a function of
+no arguments that answers, as two values, the message first shown, (TEXT . END), and
+when it was gone. Nothing is asked of the WM for any of it."
+  (let ((shown (sb-thread:make-semaphore :name "test message shown"))
+        (gone (sb-thread:make-semaphore :name "test message gone"))
+        (message nil)
+        (gone-at nil)
+        (render #'orrery.wm::render))
+    (call-with-definitions
+     (list (cons 'orrery.wm::render
+                 (lambda (wm)
+                   (funcall render wm)
+                   (let ((surface (gethash (orrery.model::message-key) (wm-chrome wm))))
+                     (cond ((and (not message) surface (chrome-surface-buffer surface))
+                            (setf message (orrery.wm::wm-message wm))
+                            (sb-thread:signal-semaphore shown))
+                           ((and message (not gone-at) (not surface))
+                            (setf gone-at (get-internal-real-time))
+                            (sb-thread:signal-semaphore gone)))))))
+     (lambda ()
+       (funcall function shown gone (lambda () (values message gone-at)))))))
+
+(defun check-press-shows-a-message-that-goes (display key said)
+  "Check that pressing KEY in DISPLAY maps a surface for orrery's message SAID, and
+that with nothing further done it is gone, no sooner than the message's end."
+  (call-watching-message
+   (lambda (shown gone seen)
+     (press display key)
+     (is-true (sb-thread:wait-on-semaphore shown :timeout 5) "no message surface")
+     (is-true (sb-thread:wait-on-semaphore gone :timeout 5) "the message stayed")
+     (multiple-value-bind (message gone-at) (funcall seen)
+       (is (equal said (car message)))
+       (is (or (not gone-at) (>= gone-at (cdr message)))
+           "the message went before its time")))))
+
+(test a-message-appears-and-goes-by-itself
+  "A press for a tool command whose program is missing, on a real river, with no
+noctalia and with one that fails."
+  (with-saved-values (*root-keymap* *message-seconds*)
+    (setf *root-keymap* (test-keymap "Super+p" 'test-tool-command)
+          *message-seconds* 1/2)
+    (with-session (display)
+      (wait-for-seat)
+      (let* ((absent (path-holding))
+             (failing (path-holding))
+             (ran (format nil "~A/ran" failing)))
+        (write-script (format nil "~A/noctalia" failing)
+                      (format nil ": >'~A'; exit 1" ran))
+        (dolist (path (list absent failing))
+          ;; what types the key
+          (link-program "env" path)
+          (link-program "wtype" path)
+          (with-environment-variable ("PATH" path)
+            (check-press-shows-a-message-that-goes
+             display "Super+p"
+             "test-tool-command needs orrery-test-tool, which is not on PATH")))
+        (is-true (probe-file ran) "the failing noctalia was never run")))))

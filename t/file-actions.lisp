@@ -139,7 +139,9 @@
         (multiple-value-bind (launched refusals)
             (acted wm root (uiop:strcat root "/f") action)
           (if (uiop:string-prefix-p "copy-" action)
-              (let ((said "act-on-file needs wl-copy, which was not found"))
+              (let ((said (format nil "~A needs wl-copy, which was not found"
+                                  (second (assoc action orrery.commands::*file-actions*
+                                                 :test #'equal)))))
                 (is (null launched) "~A: ~S" action launched)
                 (is (equal (list (format nil "orrery: ~A." said)) refusals))
                 (is (equal said (posted-message wm))))

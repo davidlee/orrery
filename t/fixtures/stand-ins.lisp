@@ -52,6 +52,10 @@ list of its arguments."
 (defparameter *stand-ins*
   '("foot" "ghostty" "kitty" "xdg-open" "wl-copy" "vi" "ed" "fm" "term"))
 
+(defun link-program (name directory)
+  "Put the program NAME, as PATH gives it now, in DIRECTORY, a PATH's entry as text."
+  (sb-posix:symlink (program-on-path name) (format nil "~A/~A" directory name)))
+
 (defun call-with-stand-ins (function)
   "Call FUNCTION with a fresh directory whose bin/ is the whole PATH: a recorder
 for each of *STAND-INS*, leaving NAME.record in the directory, and env. HOME is
@@ -61,8 +65,7 @@ its home/."
       (let ((path (merge-pathnames (uiop:strcat "bin/" name) root)))
         (ensure-directories-exist path)
         (write-recorder path (stand-in-record root name))))
-    (sb-posix:symlink (program-on-path "env")
-                      (uiop:native-namestring (merge-pathnames "bin/env" root)))
+    (link-program "env" (unslashed (merge-pathnames "bin/" root)))
     (ensure-directories-exist (merge-pathnames "home/" root))
     (unwind-protect
          (with-environment-variable ("PATH" (unslashed (merge-pathnames "bin/" root)))

@@ -73,7 +73,7 @@ integrations:
   - launcher (vicinae, etc)
   - bar (noctalia, waybar, ...)
 - noctalia for:
-  - notifications
+  - notifications (orrery shows its own messages when noctalia doesn't)
   - themes
   - wallpaper
   - idle lock / greeter

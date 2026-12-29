@@ -240,11 +240,12 @@ shows."
   "Call FUNCTION once each of PROGRAMS is found on PATH. When one is not, or
 FUNCTION signals PROGRAM-UNUSABLE, tell the user on screen that ACTION, a command
 or what it was asked to do, needs it, and refuse, for a caller that reads only
-the reply; NIL."
+the reply; NIL. A string ACTION is said as written, a symbol in lower case."
   (handler-case (progn (require-programs programs)
                        (funcall function))
     (program-unusable (condition)
-      (let ((said (format nil "~(~A~) needs ~A, which ~A" action
+      (let ((said (format nil "~A needs ~A, which ~A"
+                          (if (symbolp action) (string-downcase action) action)
                           (unusable-program condition) (unusable-why condition))))
         (report-to-user said)
         (refuse "orrery: ~A." said)))))

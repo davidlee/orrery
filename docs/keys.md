@@ -326,7 +326,8 @@ once. A binding's target is one of:
 Such a line runs as it stands, on your `PATH`, with no check first. orrery's own
 commands, which drive noctalia and a few Wayland tools, check for their programs on
 orrery's `PATH` and run on it. When one is missing they run nothing, and say which
-on screen.
+on screen: in a noctalia notification, or in a line of orrery's own when noctalia
+does not show one.
 
 A call's arguments are taken as written, not evaluated. To compute one, bind a
 `lambda`.
