@@ -42,10 +42,16 @@ perturb name="":
 # grepping covers those (DEC-048).
 style-independence: (perturb "style")
 
+# The Python that ruff and pyright check.
+python := "packaging t/packaging scripts/protocol_drift.py"
+
 # Compile from scratch; any warning, style warning included, fails. Shellcheck
 # bin/orrery directly, not via the package's build: the gate runs in jails with
 # no nix daemon (CHR-021).
 lint:
+    ruff check --no-cache {{python}}
+    ruff format --check --no-cache {{python}}
+    pyright {{python}}
     shellcheck bin/orrery bin/orrery-project-files bin/orrery-project-for scripts/session scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
@@ -59,15 +65,24 @@ luau-test:
 protocol-drift:
     python3 scripts/protocol_drift.py
 
-# The tests of the packaging programs. -B: no __pycache__ in the tree. unittest
-# fails a run that discovers no test (Python 3.12 on).
-package-test:
-    python3 -B -m unittest discover -s t/packaging
+# The tests of the packaging programs, those that build a release offline among
+# them unless MODE is "quick". -B: no __pycache__ in the tree. unittest fails a
+# run that discovers no test (Python 3.12 on).
+package-test mode="":
+    PACKAGING_TESTS={{mode}} python3 -B -m unittest discover -s t/packaging
+
+# Without the tests that need the real libraries and SBCL.
+package-test-quick: (package-test "quick")
+
+# Write the release archive to OUTPUT. The arguments are packaging/archive.py's.
+[positional-arguments]
+release-archive output *args:
+    python3 -B packaging/archive.py "$@"
 
 # The end-of-phase gate (`doctrine check gate` runs it): unit tests, the Luau
-# tests, the packaging tests, the protocol comparison and a zero-warning lint.
-# `integration` needs river, so it stays outside.
-gate: test luau-test package-test protocol-drift lint
+# tests, the quick packaging tests, the protocol comparison and a zero-warning
+# lint. `integration` needs river, so it stays outside.
+gate: test luau-test package-test-quick protocol-drift lint
 
 # Load the user's config (or the directory given) into this checkout as the
 # session WM on a throwaway headless river, and fail when it does not run clean.

@@ -1,0 +1,6 @@
+indent-width = 2
+line-length = 100
+
+[lint]
+# pycodestyle, pyflakes, import order, modern syntax, likely bugs, simpler forms
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]

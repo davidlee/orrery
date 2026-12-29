@@ -7,12 +7,12 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 
-REPOSITORY = Path(__file__).resolve().parents[2]
+from support import REPOSITORY, run, temporary_directory
+
 SCRIPT = REPOSITORY / "scripts" / "protocol_drift.py"
 
 CHANGED = "stable/river-workspace-v1.xml"
@@ -28,9 +28,7 @@ def change(file: Path) -> None:
 
 class ProtocolDrift(unittest.TestCase):
   def setUp(self) -> None:
-    temporary = tempfile.TemporaryDirectory()
-    self.addCleanup(temporary.cleanup)
-    self.root = Path(temporary.name)
+    self.root = temporary_directory(self)
     self.protocols = self.copy_protocols("protocols")
     self.environment = self.copy_protocols("environment")
 
@@ -39,17 +37,9 @@ class ProtocolDrift(unittest.TestCase):
 
   def check(self, *roots: Path, variable: str | None = None) -> subprocess.CompletedProcess[str]:
     """Run the program against ROOTS, or against VARIABLE as it stands."""
-    environ = dict(os.environ)
     if variable is None:
       variable = os.pathsep.join(map(str, roots or (self.environment,)))
-    environ["WAYLAND_PROTOCOL_DIRS"] = variable
-    return subprocess.run(
-      [sys.executable, str(SCRIPT), str(self.protocols)],
-      check=False,
-      env=environ,
-      capture_output=True,
-      text=True,
-    )
+    return run(sys.executable, SCRIPT, self.protocols, WAYLAND_PROTOCOL_DIRS=variable)
 
   def faults(self, result: subprocess.CompletedProcess[str]) -> dict[str, str]:
     """The fault of each file a failed run named."""

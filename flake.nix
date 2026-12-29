@@ -105,6 +105,11 @@
         luau # luau, luau-compile: the noctalia plugins' tests and lint (SL-042)
         fd # lists a project's files for the project file picker (SL-053)
         jujutsu
+        git # packaging/archive.py: archives a revision, and its tests (SL-057)
+        gnupatch # packaging/archive.py applies a pinned library's patches
+        bubblewrap # packaging tests: build a release with nothing of the host's
+        # packaging tests: nixpkgs' SBCL without the libraries of `sbcl` above
+        (writeShellScriptBin "sbcl-bare" ''exec ${pkgs.sbcl}/bin/sbcl "$@"'')
 
         # agents want python
         python314
