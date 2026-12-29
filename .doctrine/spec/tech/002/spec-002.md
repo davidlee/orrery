@@ -160,7 +160,7 @@ height plus `:bar-room` (the insets a tile has along the axis), at most an equal
 share of the rect, floored at 0 because the room is negative where boxes share a
 border, and 0 where the bar height is 0. With every child minimised the bars lie at
 the start of the rect. The values `:bar-height` and `:bar-room` reach `share-h`,
-`share-v`, `master-stack` and `run-h` through `:style-params`, so a rule still never
+`share-v`, `master-stack`, `grid` and `run-h` through `:style-params`, so a rule still never
 reads the style. A container's own `:bar-height` param wins.
 
 The `:collapses` trait says that a rule places its minimised children itself. All
@@ -176,6 +176,7 @@ the child, so a user rule works unchanged but frees no space.
 | `tabbed` | Still a tab; its content is never shown. |
 | `overlay` | Hidden, with no bar. |
 | `master-stack` | A row in a side column. |
+| `grid` | A narrow column with a vertical bar in its row. A row with no open child is a bar high, its horizontal bars side by side, and the other rows share its height. No child changes row. |
 
 A container whose rule shows one child at a time (the `stacked-p` trait: `tabbed` and
 `overlay`) has only an empty pane to show once no window in it is open. Its parent then
@@ -201,7 +202,7 @@ has no axis or reserve, keeps single-child containers and uses the default
 handlers. A share rule needs its axis to place children. The `root-only-p`
 trait marks a rule allowed only at a cell's root (DEC-217, DEC-222). The
 `weightless-p` trait marks a rule that ignores its children's weights: `run-h`,
-`tabbed`, `overlay` and `accordion`. It may instead name a function of the container
+`grid`, `tabbed`, `overlay` and `accordion`. It may instead name a function of the container
 and some of its items, true when the weight of one of them is ignored: `master-stack`'s
 answers whether its master is among them (ISS-063).
 
@@ -251,6 +252,7 @@ fails, in its cell alone, where it needs a param that is missing.
 | `share-h` | Side by side, with widths by weight | Horizontal, transparent |
 | `share-v` | Top to bottom, with heights by weight | Vertical, transparent |
 | `master-stack` | Three columns: a left stack, the master, a right stack. `:left-max` caps how many stack children sit left of the master; `:all` puts all of them there, and `:auto` (the default) puts one there once the stack holds more than two, so that the master is then centred, and none before (IMP-255). The master takes `:ratio` of the width (default 1/2); the side columns share the rest equally, and each shares its height by weight. A lone child fills the rect. | No single axis, transparent |
+| `grid` | Rows of equal cells, filled left to right; weights are ignored. A row holds `:columns` children, or, unless that is a positive integer, the square root of the count rounded up, minimised children counted. A short last row stretches to the full width. A step swaps with the neighbour in the row, or with the cell of the next row that the child's centre falls in, the left one on a tie; at the grid's edge there is none. A window that leaves a container in a cell takes a cell of its own beside it; anything else placed beside a cell divides it. | No axis, transparent |
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar. Its step and entry handlers run along the tab bar (`tabbed-step`, `tabbed-entry`; DEC-392). | No axis, keeps one child |
 | `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. Render reads two params that the rule does not: `:duration`, how long a fold takes, in milliseconds (default 220; 0 turns it off), and `:easing` (default `:expo-in-out`), one of `*easings*`. With any other value it opens at once, with a warning (DEC-486). | Vertical, keeps one child |

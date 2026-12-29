@@ -54,3 +54,7 @@ still say "2x2", and SPEC-002 does not know the rule.
     a tie; at the grid's edge there is none. A window that leaves a container in a cell
     takes a cell of its own beside it; anything else placed beside a cell divides it. | No
     axis, transparent |"
+
+## Approval
+
+The user approved this wording on 2026-12-29 (reply "yes").

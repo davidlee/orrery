@@ -3,7 +3,7 @@ version = 1
 
 id = 12
 slug = "grid-layout"
-title = "Grid 2x2 layout"
+title = "Grid layout"
 status = "pending"
 kind = "functional"
 
@@ -11,9 +11,10 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A grid layout arranges up to four of a container's children in a two-by-two grid."
+description = "A grid layout arranges any number of a container's children in rows of equal cells."
 tags = []
 acceptance_criteria = [
-  "One to four windows fill the area as a 2x2 grid (fewer windows take the spare cells).",
-  "The behaviour beyond four windows is defined (see open questions) and does not hide windows unreachably.",
+  "The number of columns is the square root of the number of children, rounded up, unless a param fixes it. Rows fill from left to right, and a short last row stretches to the full width, so four windows give two by two.",
+  "No open window is hidden, whatever the count.",
+  "Minimising a window gives its room to the open windows and moves none of them to another row.",
 ]

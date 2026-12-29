@@ -32,7 +32,7 @@ In scope (this spec's requirements):
   arrangements.
 - Arrangement as a tree of containers per context and output, built by
   layouts or by hand. Container layouts: master-stack (side or centre),
-  monocle, columns, grid 2x2, scrolling. Floating windows; fullscreen;
+  monocle, columns, grid, scrolling. Floating windows; fullscreen;
   scratchpads; pinned windows, shown in every context.
 - Key bindings, pointer move/resize of floating windows, spawning programs.
 - Binding modes: a key can enter a keymap as a mode, which ends by its exit
@@ -286,6 +286,8 @@ waited for.
   not built. More than one output: IMP-004.
 - **OQ-5: Grid with more than four windows.** Extra windows overflow how:
   a fifth row, a stack, or hidden behind a reachable indicator?
+  **Resolved 2026-12-29 (user; IMP-256), REV-070:** none of these. The grid
+  grows by rows and columns, so every open window has a cell.
 - **OQ-6: External control form.** QUE-002 (eval socket vs command protocol
   and CLI) settles the form of the external-control requirement (REQ-020).
   **Resolved 2026-12-06 (author):** QUE-002 answered: an orrery-native socket

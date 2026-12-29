@@ -1,8 +1,8 @@
 id      = 70
 slug    = "req-012-follows-imp-256-a-grid-for-any-number-of-windows"
 title   = "REQ-012 follows IMP-256: a grid for any number of windows"
-status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-29"
 tags    = []
 

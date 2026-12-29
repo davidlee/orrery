@@ -124,7 +124,7 @@ passes with the user's config as it is, with the one redefinition warning expect
 
 Left:
 
-1. The user approves the wording of REV-070; then the specs are edited to it.
+1. Done 2026-12-29: the user approved REV-070, and the specs follow it.
 2. The user promotes, and restarts orrery.
 3. `grid.lisp`, its load line and its icon leave the config. Until then the prototype's rule
    and traits replace core's, so a minimised window still keeps its cell.
