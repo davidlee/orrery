@@ -26,6 +26,36 @@ Observed 2026-12-19: the session "stopped working" an hour after a restart. The
 control socket answered and the log was clean; a read over the REPL showed the
 only seat in `*PASSTHROUGH-KEYMAP*`. Super+Escape recovered it.
 
+Recurrence of the 2026-12-19 one, 2026-12-29 (user's report): Super+Escape was
+pressed by accident at 14:14:01, and all keybinds seemed dead until 14:15:41.
+
+## Passthrough part (sketch agreed 2026-12-29)
+
+The first part to land. The permanent bar badge stays open here.
+
+1. **Harder to press.** Super+Shift+Escape enters and leaves passthrough, in place
+   of Super+Escape, in the root keymap and in `*passthrough-keymap*` (DEC-057,
+   the built-in passthrough decision, amended the same day).
+2. **Says it is on.** The noctalia key-help plugin (`contrib/noctalia/keys`) shows a
+   critical notice for 5 seconds when passthrough starts, and closes it if
+   passthrough ends sooner. The decision is pure: `announced` and `notice` in
+   `lib/help.luau`. The notice names the leaving keys from the live keymap.
+
+Findings:
+
+- noctalia's `noctalia.notify` (v5.8.0) takes neither a duration nor a way to
+  close a notice, so the plugin runs `notify-send`, and `busctl` to close it.
+- Do Not Disturb hides the notice, critical or not. The user accepted
+  `notify-send` "at least if DND is not enabled" (2026-12-29). A noctalia
+  notification filter with `bypass_dnd = true` lets it through. The badge would
+  not have this gap.
+
+Config prototype, live since 2026-12-29: the command `enter-passthrough` in
+`~/.config/orrery/commands.lisp` (enters the keymap and runs `notify-send`), and in
+`bindings.lisp` two unbinds of Super+Escape and the Super+Shift+Escape binds at
+root and in `*passthrough-keymap*`. Remove all of it once this part is promoted,
+not before: until then the running build has only the old key and no notice.
+
 ## Want
 
 The bar shows the seat's active keymap whenever it is not `*root-keymap*`, with
