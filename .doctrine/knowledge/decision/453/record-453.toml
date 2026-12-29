@@ -7,7 +7,7 @@ title = "A window claim names where its window goes, floats it only when given a
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-29"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

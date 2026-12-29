@@ -20,3 +20,11 @@ The hold timer calls `send-manage-request`, which moves with its helper `send` f
 ## Amendment 2026-12-24 (SL-052 reviewing, RV-296 F-7; user 'yes')
 
 `add-window-claim` keeps `context` as a required positional argument; `box` and the new slots (`attributes`, `token`, `token-expiry`, `hold-app-ids`) are keywords. This replaces "takes context, box and the new slots by keyword" in the consequences above.
+
+
+
+## Amendment 2026-12-29 (SL-057 PHASE-06, the third case)
+
+Orrery's own on-screen message, and next the lock's two deadlines, are the third case at which this decision says to unify the self-wakes. One wake service (`src/session/wake-service.lisp`, `src/model/wakes.lisp`) now replaces both the animation ticker and the per-hold SBCL timers. `wake-at` sets a deadline from any thread; one thread asks for a manage sequence at each deadline, and at each tick while a strip slides or a fold moves. The behaviour of held windows and slides is unchanged.
+
+Two consequences replace the text above. There is no timer per hold. When the service has ended, `wake-at` answers NIL and a window that would wait is placed at once; one already waiting is placed at the service's last request.

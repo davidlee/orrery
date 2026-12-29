@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-29 · PHASE-01 and PHASE-02 complete, ready for PHASE-03 · see git log
+fresh-as-of: 2026-12-29 · PHASE-01, PHASE-02 and PHASE-06 complete (06 ran before 03 to 05) · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -26,7 +26,8 @@ fresh-as-of: 2026-12-29 · PHASE-01 and PHASE-02 complete, ready for PHASE-03 ·
 ### Open
 - RV-317's five obligations are criteria now: F-1 PHASE-05/EX-4, F-2 PHASE-05/EX-5,
   F-3 PHASE-05/EX-6, F-5 PHASE-07/EX-3, F-6 PHASE-08/EX-6.
-- The user judges the look of orrery's own message at PHASE-06/VH-1.
+- PHASE-06/VH-1, the look of orrery's own message, is still the user's to judge: the two
+  commands are under PHASE-06 below.
 - For reconcile: PRD-003 OQ-5, ADR-001, DEC-001, SPEC-001, DEC-426, SPEC-010, DEC-453,
   and the commitment ledger's variances.
 
@@ -161,6 +162,73 @@ sheet, `.doctrine/state/slice/057/phases/phase-03.md`.
 - **Uncommitted and never run:** packaging/release.lisp (the release's ASDF registry) and
   ruff.toml, left in the working copy.
 
+### PHASE-06, 2026-12-29: complete, with VH-1 open
+
+Changes szvuxwor (wake service), yzlxkqnq (message), vozwkymq (report-to-user), nrnlzsyw
+(commands state their programs), spksvslm (river test, docs). Every criterion is met except
+**VH-1, which is open and not waived**: the look is provisional by the user's ruling.
+
+**To see the message (VH-1).** In this workspace, `nix develop -c just nested` prints a
+display name. Then, in a second terminal here, with that name in place of `wayland-N`:
+
+```sh
+nix develop -c sh -c 'CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//" exec sbcl --noinform \
+  --eval "(require :asdf)" --eval "(asdf:load-system :orrery)" \
+  --eval "(orrery:start :display \"wayland-N\")" --eval "(orrery:spawn \"foot\")" \
+  --eval "(defun say () (orrery.session:call-in-wm (lambda () (orrery.wm:show-message orrery.wm:*wm* \"screenshot-area needs slurp, which is not on PATH\"))))" \
+  --eval "(say)"'
+```
+
+`(say)` at its prompt shows it again; `(orrery:stop)` ends it. It does not involve noctalia.
+To judge: the look, the place (centred, a font size below the top or the bar) and the time
+(`orrery.wm:*message-seconds*`, 4). Its picture in the shipped style was painted and
+looked at: dark text on the focused bar's amber, a thin border, legible.
+
+What PHASE-07 builds on:
+
+- **`(orrery.wm:wake-at wm deadline)`**: a manage sequence at DEADLINE, an internal real time
+  (`(deadline-after 2)`), from any thread. True, or NIL when no wake service runs, so that no
+  wake will come. Never cancelled: decide on the WM thread, from the clock, whether anything is
+  due. Several deadlines may stand at once, and one sequence may serve several.
+- If the service ends after it accepted a deadline, it asks for one last sequence, with
+  `(wakes-closed-p (wm-wakes wm))` true. The lock must treat that as its deadline.
+- **`(orrery.wm:show-message wm text)`**: orrery's own message, on the WM thread, for
+  `*message-seconds*`, in place of any before it. Not taken back when the unit fails. The lock
+  calls it directly. Another thread posts: `(post-now wm (lambda () (show-message wm text)))`.
+  There is no way to take a message away early; none was needed.
+- **`(orrery.session:report-to-user message &key popup wm)`**, src/session/reports.lisp: stderr,
+  noctalia for `*notification-wait*` (1 s), else SHOW-MESSAGE. Any thread; waits for nothing.
+- **`(orrery.session::exit-code-within seconds process)`**: waits for a client, killing it when
+  time is up. Never on the WM thread.
+- **`with-programs`, `define-tool-commands`** (src/commands/commands.lisp): a command's programs,
+  looked up at each call; a missing one is said on screen and refused. `lock-session` is still
+  the noctalia line there: PHASE-07 replaces it. `spawn-on-own-path` runs a line on orrery's PATH.
+
+Evidence:
+
+- **Final runs, on spksvslm:** gate green (36299 and 489 checks, lint 0 warnings); integration
+  green (242 tests, 2064 checks, 20.9 s of 25 s); perturb green; lint on an empty XDG_CACHE_HOME
+  0 warnings. EN-1's gate was green before any change.
+- **VA-1, by reading src/:** SHOW-MESSAGE has one caller, reports.lisp. The new defaults
+  `*message-seconds*` and `*notification-wait*` are in scripts/perturb-defaults.lisp.
+- **Mutations, each failing a test:** 14 of the wake service (order, early and late wakes,
+  cadence, close, last request); the message's end, raise, wake and legibility; noctalia taken as
+  always or never answering, its client not killed, the WM thread waiting; no program check, the
+  client's PATH for a shipped line. VT-4 fails when SHOW-MESSAGE sets no wake.
+- **Tests after code:** the workers of the wake service and report-to-user wrote tests and code
+  together, so the mutations stand in for a red run there.
+
+Known limits:
+
+- A noctalia that shows a notification but takes over a second to exit gets orrery's message too.
+- A missing program gives two lines on stderr: the report, and the refusal for a caller over the
+  control socket.
+- One failed request ends the wake service for every user of it; before, a held window's timer
+  failed alone. A failed request means that river is gone.
+
+For reconcile: DEC-453 is amended. SPEC-010 (chrome) and SPEC-001 lack the message and the wake
+service, SPEC-009 describes OPEN-PICKER, not checked against its new argument, and SL-037's design names the ticker.
+
 ## Autonomy log
 
 - PHASE-01: reloading after a rebuild is shown on viewporter, which has no events, so
@@ -178,6 +246,18 @@ sheet, `.doctrine/state/slice/057/phases/phase-03.md`.
 - PHASE-03: designed, not built: the archive is an uncompressed tar, because a
   compressor's output changes with its version and the two digests must agree; 0.1.0 is
   stated once, in orrery.asd (tier: decide).
+- PHASE-06: run before PHASE-03 to PHASE-05, as the plan allows: it needs only PHASE-02
+  (tier: decide, by the seat's charter).
+- PHASE-06: the ticker joins the wake service, though EX-2 would let it stay apart
+  (tier: decide).
+- PHASE-06: the client of an unanswering noctalia is killed after its second, so that a late
+  one does not repeat the message (tier: decide).
+- PHASE-06: a missing program is refused as well as shown, so that a caller over the control
+  socket hears of it (tier: decide).
+- PHASE-06: commands whose program is a setting (terminal, editor, file manager) and the file
+  actions name what they miss by the same mechanism (tier: decide).
+- PHASE-06: the message falls back to plain dark colours and a sans-serif font where the style
+  has no opaque focused-bar fill or no font (tier: decide).
 
 ### User ruling during PHASE-01, 2026-12-29
 
