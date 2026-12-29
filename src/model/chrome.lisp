@@ -1295,15 +1295,17 @@ bar's coordinates. None without a CELL."
 BARS, those whose reserve has area. LABEL-OF maps a window to its label; FOCUSED
 is the focused window or nil. The style is the plan's, and CELL is the cell the
 plan is of, which a press region carries."
-  (flet ((followed-p (placed edge)
-           ;; floats share no seam, however they happen to line up
-           (and (eq :tiled (plan-layer plan (bar-subject (placed-bar-bar placed))))
-                (following-bar-p placed bars edge))))
-    (loop for placed in bars
-          collect (bar-item placed plan label-of focused
-                            (bar-press-regions placed plan cell)
-                            :follow-bottom-p (followed-p placed :below)
-                            :follow-right-p (followed-p placed :right)))))
+  ;; only tiles share a seam: a float does not, however its bar happens to line up
+  (let ((tiled (remove :floating bars
+                       :key (lambda (placed)
+                              (plan-layer plan (bar-subject (placed-bar-bar placed)))))))
+    (flet ((followed-p (placed edge)
+             (and (member placed tiled) (following-bar-p placed tiled edge))))
+      (loop for placed in bars
+            collect (bar-item placed plan label-of focused
+                              (bar-press-regions placed plan cell)
+                              :follow-bottom-p (followed-p placed :below)
+                              :follow-right-p (followed-p placed :right))))))
 
 (defun picture-chrome (picture float size-of label-of focused cell zooms)
   "The chrome of PICTURE, one of PLAN-PICTURES, of the float FLOAT or NIL: its container

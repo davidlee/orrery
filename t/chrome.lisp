@@ -1561,6 +1561,24 @@ line where that is 0."
     (dolist (item items)
       (is (equal (framed 200 20) (nthcdr 2 (chrome-item-picture item)))))))
 
+(test a-tiled-bar-keeps-its-whole-border-where-a-floats-bar-lines-up
+  ;; b's title is (0 0 980 20); f, a shaded float, has its bar just below it, then
+  ;; just right of it (a float's title lies above its box)
+  (loop for (box geometry) in '(((0 1/15 49/50 1/4) ((:screen 0 20) 980 20))
+                                ((49/50 1/30 1/50 1/4) ((:screen 980 0) 20 20)))
+        for plan = (evaluated-plan '(share-h () b (:minimised a))
+                                   :floating `((f ,box (:minimised :on)))
+                                   :area *wide-area*
+                                   :style (flat-parted-style :title-bars t))
+        for items = (loop for window in '(b f) collect (bar-item-of plan window))
+        do (is (equal `(((:screen 0 0) 980 20) ,geometry)
+                      (mapcar #'rest (chrome-geometry items)))
+               "fixture: the bars touch")
+           (loop for item in items
+                 for (nil width height) in (list '(nil 980 20) geometry)
+                 do (is (equal (framed width height)
+                               (nthcdr 2 (chrome-item-picture item)))))))
+
 (test a-minimised-bar-and-tab-take-the-minimised-pair-or-their-inactive-one
   (dolist (pair '((#x010101ff #x020202ff) nil))
     (let* ((style (flat-barred-style :bar-minimised pair))
