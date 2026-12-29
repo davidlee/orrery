@@ -646,3 +646,63 @@ Evidence:
   alone (tier: decide).
 - PHASE-08: a run of no tests, and a test without a single check, fail (tier: decide).
 - PHASE-08: a skip is decided by a connection of the test's own, not by what orrery bound (tier: decide).
+
+### PHASE-09, 2026-12-29: complete
+
+The starter files (packaging/examples/init.lisp and ready), the README's Install section, and
+docs/session.md, keys.md, projects.md, control-socket.md and contrib/noctalia/README.md for an
+installed orrery. All criteria met.
+
+**What the documents promise, for PHASE-10 to meet or correct:**
+
+| Promise | Where |
+|---|---|
+| `python packaging/archive.py packaging/orrery-0.1.0.tar`, then `makepkg -si` in packaging/: the PKGBUILD takes the archive of that name beside it | README, Arch Linux |
+| flake output `packages.<system>.orrery`, with `providedSessions`; `orrery` on PATH from `environment.systemPackages` | README, NixOS |
+| `environment.pathsToLink = [ "/share/orrery" ]` gives /run/current-system/sw/share/orrery, so everything shared is under share/orrery | README, NixOS |
+| a session named Orrery at the login screen; `orrery-session` on PATH; `orrery-wm` | README, First login; session.md |
+| /usr/share/orrery/examples/init.lisp and /usr/share/orrery/examples/ready | README |
+| /usr/share/orrery/src/, with src/commands/keymaps.lisp below it; its generated protocol code absent | keys.md, session.md |
+| /usr/share/orrery/noctalia, a noctalia path source holding picker/ and keys/ | contrib/noctalia/README.md |
+| both packages bring river, foot, jq and socat, `orrery` and `orrery-project-files`; not `orrery-project-for`, nor orrery.el | README, projects.md, control-socket.md |
+| the Nix package runs the river fork, and its orrery, orrery-project-files, preview and follow carry their tools (fd, jq, mktemp, grim, ImageMagick, socat) | README, projects.md, contrib |
+| on Arch grim, imagemagick, fd, wl-clipboard, both portals and the lockers are the user's to install | README, projects.md, contrib |
+| the packages install the libraries' licences | README, Licence |
+
+The design gives the examples and src paths; share/orrery/noctalia is from raw/defaults.md section 6.
+
+**Tried:** an archive of the working tree and its image, under packaging/orrery_session.py on nixpkgs'
+river 0.5.2, headless, with a private runtime directory, an empty home, no bus and stand-ins for
+the two publishing programs. Seen: start-slynk from init.lisp with :asd (listening on 127.0.0.1);
+the wheel warning at each start, 12 bindings; a hook without `#!` and one without its executable
+bit, both `cannot start hook`; the hook's output in the log, and ORRERY_SOCKET in it; the example
+hook without noctalia (status 127, harmless); five `orrery quit` in a row with the foot window kept;
+the missing-tool message and "Screen still unlocked. Start Noctalia or install swaylock."; the copied
+starter file; `orrery exit-session`, status 0 and the variables cleared. Both `install` commands ran
+on the archive's files. River's code confirms the layer surface closed without a window manager.
+
+**Not tried:** makepkg; the NixOS module; the greeter; the three noctalia plugin commands on an installed
+path; a real noctalia as the hook; /etc/environment and sessionVariables; the portals; swaylock's PAM
+line (nixpkgs' own modules set the same); orrery.el against an installed session; sly-connect from Emacs.
+
+Evidence:
+
+- **VT-1:** fails with one form uncommented in the file, and with a misspelt package in a commented form.
+- **VA-1:** read against raw/defaults.md section 7: each point is answered, or outside EX-3 to EX-6 (the
+  default font in configuration.md; GLIVER-VS-ARGEN.md, which PHASE-10 should not install).
+- **A second reader** (Sonnet, as a new Arch user, then NixOS and Emacs) made 26 points. 22 were acted
+  on. Left: three on the README's introduction and Status, the author's own prose, and one against
+  "strongly recommend", which is DEC-508's wording.
+- **Runs:** gate green (0 warnings); package-test 70 tests; integration green (247 tests, 21.3 s of 25 s);
+  lint on an empty XDG_CACHE_HOME 0 warnings. No file of src/ changed, so perturb was not run.
+- `just readme-index` had been stale before this phase; its update (SPEC-007 to 010, RFC-009 to 013,
+  ADR-006) is in the commit, and running it again changes nothing.
+
+### Autonomy log, PHASE-09
+
+- PHASE-09: the README's "Requirements", "Try it" and "Use it for real" became Install, a checkout trial and
+  a link to session.md, so that each fact has one home (tier: decide).
+- PHASE-09: keyboard layout, monitors and portals are documented though no criterion asks: a new user
+  is stuck without the first (tier: decide).
+- PHASE-09: the README links https://github.com/davidlee/orrery.el, from that repository's remote. Whether
+  it is public was not checked: no network use is ruled for it (tier: decide, for the user to confirm).
