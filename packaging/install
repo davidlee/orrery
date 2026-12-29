@@ -1,0 +1,48 @@
+#!/bin/sh
+# install PREFIX [STAGING]: from an unpacked release, build orrery and put it in
+# STAGING+PREFIX, to run from PREFIX. This is the one list of what a package
+# holds. SBCL names the SBCL to build with.
+set -eu
+case $#:${1-} in
+  [12]:/*) ;;
+  *)
+    echo "usage: install PREFIX [STAGING], with PREFIX absolute" >&2
+    exit 2
+    ;;
+esac
+prefix=${1%/}
+root=$(cd "$(dirname "$0")/.." && pwd)
+# The mode of every directory, and of what a program writes itself.
+umask 022
+mkdir -p "${2-}$prefix/bin"
+to=$(cd "${2-}$prefix/" && pwd)
+
+# copy MODE DIRECTORY FIND-ARGUMENT...: each file that find names, from here, to
+# the same relative path below DIRECTORY of the prefix.
+copy() {
+  mode=$1 into=$to/$2
+  shift 2
+  find "$@" -type f -exec sh -c '
+    mode=$1 into=$2
+    shift 2
+    for file; do install -D -m "$mode" "$file" "$into/$file" || exit; done
+  ' sh "$mode" "$into" {} +
+}
+
+# Never stripped: the saved heap would go with the symbols.
+"$root/packaging/build-image" "$to/bin/orrery-wm" "$prefix/share/orrery/src/"
+
+cd "$root"
+install -m 755 packaging/orrery_session.py "$to/bin/orrery-session"
+install -m 755 bin/orrery bin/orrery-project-files "$to/bin"
+mkdir -p "$to/share/wayland-sessions"
+sed "s|@BIN@|$prefix/bin|" packaging/orrery.desktop >"$to/share/wayland-sessions/orrery.desktop"
+# What M-. opens.
+copy 644 share/orrery/src orrery.asd src projects vendor lib packaging/image.lisp \
+  \( -name '*.lisp' -o -name '*.asd' \)
+(cd packaging && copy 644 share/orrery examples)
+(cd contrib/noctalia && copy 644 share/orrery/noctalia README.md picker keys ! -path '*/test/*')
+chmod 755 "$to/share/orrery/examples/ready" \
+  "$to/share/orrery/noctalia/picker/preview" "$to/share/orrery/noctalia/keys/follow"
+copy 644 share/doc/orrery README.md orrery.jpg orrery-logo.svg docs ! -name GLIVER-VS-ARGEN.md
+(cd licences && copy 644 share/licenses/orrery .)

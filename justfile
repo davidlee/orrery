@@ -64,7 +64,7 @@ lint:
     ruff check --no-cache {{python}}
     ruff format --check --no-cache {{python}}
     pyright {{python}}
-    shellcheck bin/orrery bin/orrery-project-files bin/orrery-project-for scripts/session scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow packaging/build-image packaging/check-image packaging/examples/ready
+    shellcheck bin/orrery bin/orrery-project-files bin/orrery-project-for scripts/session scripts/check-config scripts/promote contrib/noctalia/picker/preview contrib/noctalia/keys/follow packaging/build-image packaging/check-image packaging/install packaging/examples/ready
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 
@@ -85,6 +85,12 @@ package-test mode="":
 
 # Without the tests that need the real libraries and SBCL.
 package-test-quick: (package-test "quick")
+
+# Fail unless two installed prefixes, of the two packages say, hold the same
+# files and each session entry runs its own launcher.
+[positional-arguments]
+compare-packages first second:
+    python3 -B packaging/compare_packages.py "$@"
 
 # Write the release archive to OUTPUT. The arguments are packaging/archive.py's.
 [positional-arguments]

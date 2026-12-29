@@ -11,6 +11,9 @@
 | `build-image.lisp` | the build's steps, up to the save |
 | `image.lisp` | what the executable does at each start |
 | `check-image` | fails an executable that does not start as Orrery |
+| `install` | builds and installs a release; the one list of what a package holds |
+| `orrery.desktop` | the login session's entry, a template |
+| `compare_packages.py` | fails two installed packages that differ |
 
 ## The release archive
 
@@ -111,6 +114,31 @@ Edit the library's `version`, `url` and `sha256` in `libraries.toml`; take the
 files nixpkgs pins. Read the new licence text and update `licence`. Then run
 `just package-test`, which builds the release offline. A patch goes in this
 directory and is named in the library's `patches`.
+
+## The installer
+
+    packaging/install PREFIX [STAGING]
+    just compare-packages FIRST SECOND
+
+Run `install` from an unpacked release. It builds the executable and writes to
+`STAGING` followed by `PREFIX`, from where the files are to be run. `SBCL` is as
+for `build-image`. Directories and programs have mode 755, other files 644.
+
+| Below `PREFIX` | What |
+|---|---|
+| `bin/` | `orrery-wm`, `orrery-session`, `orrery`, `orrery-project-files` |
+| `share/wayland-sessions/orrery.desktop` | the session entry, which runs `PREFIX/bin/orrery-session` |
+| `share/orrery/src/` | the Lisp sources, which the executable's definitions name |
+| `share/orrery/examples/` | a starter `init.lisp` and `ready` hook |
+| `share/orrery/noctalia/` | the noctalia plugins, without their tests |
+| `share/doc/orrery/` | the README and `docs/` |
+| `share/licenses/orrery/` | every licence text |
+
+A package adds what it must (dependencies, wrappers, no stripping) and installs
+no file of its own. `compare-packages` takes two installed prefixes, names each
+file that only one holds, and fails too unless each session entry runs the
+launcher of its own package. The exceptions, the originals that Nix's wrappers
+keep, are listed by path in `compare_packages.py`.
 
 ## The session supervisor
 

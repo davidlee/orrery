@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Orrery
+Comment=A live-editable tiling window manager for river
+Type=Application
+DesktopNames=orrery;river;
+Exec=@BIN@/orrery-session
