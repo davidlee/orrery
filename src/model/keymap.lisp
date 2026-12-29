@@ -101,6 +101,15 @@ insertion order."
   (remove-duplicates (mapcar #'designator-trigger (keymap-keys keymap))
                      :test #'equalp :from-end t))
 
+(defun unnamed-wheels (keymaps named)
+  "The wheels that KEYMAPS bind and NAMED does not hold, each once, in the order
+the keymaps bind them."
+  (remove-if (lambda (designator)
+               (or (not (wheel-p designator))
+                   (member designator named :test #'equalp)))
+             (remove-duplicates (mapcan #'keymap-keys keymaps)
+                                :test #'equalp :from-end t)))
+
 (defun keymap-bind (keymap key target &key heading (locked nil locked-p))
   "A keymap like KEYMAP but with KEY bound to TARGET, under HEADING, a string, and
 live under a session lock when LOCKED.

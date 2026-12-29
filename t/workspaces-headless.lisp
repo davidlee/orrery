@@ -38,16 +38,13 @@
 (defun call-with-bar (display function)
   "Connect a bar to DISPLAY and call FUNCTION with its display connection and
 workspace manager, *BAR* bound to its view; disconnect afterwards."
-  (let ((*bar* (make-hash-table))
-        (connection (wl:wl-display-connect display)))
-    (unwind-protect
-         (let ((registry (wl:wl-display-get-registry connection
-                                                  (make-instance 'orrery.session::registry))))
-           (wl:wl-display-roundtrip connection)
-           (funcall function connection
-                    (orrery.session::bind-global registry "ext_workspace_manager_v1"
-                                                 'ext:ext-workspace-manager-v1)))
-      (wl:wl-display-disconnect connection))))
+  (let ((*bar* (make-hash-table)))
+    (call-with-registry
+     display
+     (lambda (connection registry)
+       (funcall function connection
+                (orrery.session::bind-global registry "ext_workspace_manager_v1"
+                                             'ext:ext-workspace-manager-v1))))))
 
 (defun bar-shows (connection)
   "What the bar on CONNECTION shows once its events are in: (NAME COORDINATE

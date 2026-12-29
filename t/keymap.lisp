@@ -366,3 +366,39 @@ TARGET). EXIT is an exit-rule designator."
       (is (null (live-p (keymap-bind marked key 'two :locked nil))))
       (is (null (live-p (keymap-bind (empty-keymap) key 'one)))
           "a bind is live under a lock by default"))))
+
+;;; Wheels on a river without river_axis_bindings_v1, as stock river is (SL-057):
+;;; they are not bound, and each is named once a connection.
+
+(test wheel-bindings-river-lacks-are-named-once-a-connection
+  (let ((*root-keymap* (test-keymap "Super+WheelUp" 'record-seat
+                                    "Super+x" 'record-seat
+                                    "Ctrl+WheelLeft" 'record-other)))
+    (flet ((connection (&rest initargs)
+             (apply #'make-test-wm
+                    :seats (list (make-seat :seat-proxy) (make-seat :seat-proxy-2))
+                    initargs))
+           (named (requests)
+             (mapcar #'second (calls-named :warning requests))))
+      (let* ((wm (connection))
+             (requests (wheel-requests wm))
+             (warnings (named requests)))
+        (is (= 1 (length warnings)) "not one warning for two seats: ~S" warnings)
+        (is (search "river_axis_bindings_v1" (first warnings)) "~S" warnings)
+        (is (search "Super+WheelUp, Ctrl+WheelLeft." (first warnings)) "~S" warnings)
+        (is (equal '(:get-binding :enable-binding :get-binding :enable-binding)
+                   (remove :warning (kinds requests))))
+        (dolist (seat (wm-seats wm))
+          (is (equalp (list (parse-key "Super+x"))
+                      (alexandria:hash-table-keys (seat-bindings seat)))))
+        (is (null (wheel-requests wm)) "the same bindings were named or sent again")
+        (setf *root-keymap*
+              (keymap-bind *root-keymap* (parse-key "Super+WheelRight") 'record-seat))
+        (let ((later (named (wheel-requests wm))))
+          (is (= 1 (length later)) "~S" later)
+          (is (search "out: Super+WheelRight." (first later))
+              "a wheel first bound later is not named alone: ~S" later)))
+      (is (= 1 (length (named (wheel-requests (connection)))))
+          "a new connection was not told")
+      (is (null (named (wheel-requests
+                        (connection :axis-bindings :axis-bindings))))))))

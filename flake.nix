@@ -137,7 +137,20 @@
       # SLY's sources, whose slynk the packaging probes have the saved image
       # load (t/packaging/test_image.py), as a user's SLY install would be.
       ORRERY_TEST_SLY = "${pkgs.emacsPackages.sly.src}";
+      # nixpkgs' river, unpatched, as most users have it: `just integration
+      # stock` runs the suite on it (SL-057).
+      ORRERY_STOCK_RIVER = "${pkgs.river}";
     };
+
+    # A closure member of its own name, for what buildEnv cannot take as it is: a
+    # source tree, or a second package with the same programs.
+    underShare = pkgs: name: path:
+      pkgs.linkFarm name [
+        {
+          name = "share/${name}";
+          inherit path;
+        }
+      ];
 
     # The client's runtime (CHR-021): `orrery-run SCRIPT ARGS…` sources SCRIPT
     # (bin/orrery) as writeShellApplication runs its text, with the tools the
@@ -223,12 +236,8 @@
             pkgs.wayland-scanner.out
             pkgs.wayland-protocols
             pkgs.wlr-protocols
-            (pkgs.linkFarm "orrery-test-sly" [
-              {
-                name = "share/orrery-test-sly";
-                path = pkgs.emacsPackages.sly.src;
-              }
-            ])
+            (underShare pkgs "orrery-test-sly" pkgs.emacsPackages.sly.src)
+            (underShare pkgs "orrery-stock-river" pkgs.river)
             # A file, and buildEnv takes directories.
             (pkgs.linkFarm "orrery-fonts-conf" [
               {

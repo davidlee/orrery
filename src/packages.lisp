@@ -253,7 +253,7 @@ caller-owned memory, shared memory, and statx."))
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-heading #:keymap-keys #:keymap-targets #:keymap-rows
    #:keymap-while-locked
-   #:keymap-triggers #:target-kind #:keymap-target-p
+   #:keymap-triggers #:unnamed-wheels #:target-kind #:keymap-target-p
    #:target-call #:accepts-argument-count-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p #:keymap-through-p
    #:parse-exit-rule #:injected-cancel-keys #:keymap-with-cancel-keys

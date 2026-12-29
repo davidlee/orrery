@@ -189,6 +189,14 @@ finds it. The cursor theme is THEME-MANAGE-RUNS-WITH's."
         (*cursor-theme* (theme-manage-runs-with wm)))
     (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals)))
 
+(defun wheel-requests (wm)
+  "The axis binding requests one RECONCILE-BINDINGS of WM sends, oldest first."
+  (requests-sent *manage-requests* (lambda () (orrery.wm::reconcile-bindings wm))
+                 :results (list (cons :get-axis-binding
+                                      (lambda (manager seat binding orientation modifiers)
+                                        (declare (ignore manager seat orientation modifiers))
+                                        binding)))))
+
 (defun kinds (requests)
   "The keyword of each of REQUESTS, in order."
   (mapcar #'first requests))

@@ -22,10 +22,14 @@ test:
     {{sbcl}} --eval '(asdf:test-system "orrery")'
     {{sbcl}} --eval '(asdf:test-system "orrery/projects")'
 
+# Puts nixpkgs' river, unpatched (flake.nix), before the fork on PATH.
+stock-river := 'PATH="${ORRERY_STOCK_RIVER:?is set in the dev shell}/bin:$PATH"'
+
 # Drive orrery against a headless river with real foot windows, the tests split
-# over processes (*suite-workers*, t/run-suite.lisp).
-integration:
-    {{suite-env}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
+# over processes (*suite-workers*, t/run-suite.lisp). The river is the pinned
+# fork, or `stock`.
+integration river="":
+    {{ if river == "stock" { stock-river } else if river == "" { "" } else { error("the river is stock, or not named") } }} {{suite-env}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
 
 # Evidence that no test depends on shipped config (STD-001, POL-002): run
 # scripts/perturb-defaults.lisp, every shipped default perturbed at once in one

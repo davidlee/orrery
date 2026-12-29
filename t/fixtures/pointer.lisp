@@ -116,28 +116,25 @@ The last waypoint's motion, the release and the frame go out in one flush
 (defun call-with-virtual-pointer (display function)
   "Connect a virtual pointer client to DISPLAY and call FUNCTION with
 *VIRTUAL-POINTER* bound; destroy the pointer and manager afterwards."
-  (let ((connection (wl:wl-display-connect display)))
-    (unwind-protect
-         (let ((registry (wl:wl-display-get-registry
-                          connection (make-instance 'orrery.session::registry))))
-           (wl:wl-display-roundtrip connection)
-           (let* ((manager (orrery.session::bind-global
-                            registry "zwlr_virtual_pointer_manager_v1"
-                            'vp:zwlr-virtual-pointer-manager-v1))
-                  (pointer (vp:zwlr-virtual-pointer-manager-v1-create-virtual-pointer
-                            manager nil (make-instance 'vp:zwlr-virtual-pointer-v1))))
-             (unwind-protect
-                  (progn
-                    ;; One roundtrip, so a protocol error surfaces here.
-                    (wl:wl-display-roundtrip connection)
-                    (let ((*pointer-connection* connection)
-                          (*virtual-pointer* pointer)
-                          (*pointer-extent* (layout-extent)))
-                      (funcall function)))
-               (vp:zwlr-virtual-pointer-v1-destroy pointer)
-               (vp:zwlr-virtual-pointer-manager-v1-destroy manager)
-               (wl:wl-display-flush connection))))
-      (wl:wl-display-disconnect connection))))
+  (call-with-registry
+   display
+   (lambda (connection registry)
+     (let* ((manager (orrery.session::bind-global
+                      registry "zwlr_virtual_pointer_manager_v1"
+                      'vp:zwlr-virtual-pointer-manager-v1))
+            (pointer (vp:zwlr-virtual-pointer-manager-v1-create-virtual-pointer
+                      manager nil (make-instance 'vp:zwlr-virtual-pointer-v1))))
+       (unwind-protect
+            (progn
+              ;; One roundtrip, so a protocol error surfaces here.
+              (wl:wl-display-roundtrip connection)
+              (let ((*pointer-connection* connection)
+                    (*virtual-pointer* pointer)
+                    (*pointer-extent* (layout-extent)))
+                (funcall function)))
+         (vp:zwlr-virtual-pointer-v1-destroy pointer)
+         (vp:zwlr-virtual-pointer-manager-v1-destroy manager)
+         (wl:wl-display-flush connection))))))
 
 (defmacro with-virtual-pointer ((display) &body body)
   "Run BODY with a virtual pointer on its own connection to DISPLAY. See

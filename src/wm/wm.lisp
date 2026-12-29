@@ -246,6 +246,9 @@ the bound wl-seat proxy, or NIL: the session's registry seam.")
    (axis-bindings :initarg :axis-bindings :initform nil :reader wm-axis-bindings
                   :documentation "The river_axis_bindings_v1 global proxy, or NIL
 when river does not offer it. Bound, wheels can be bound (IMP-064).")
+   (wheels-named :initform '() :accessor wm-wheels-named
+                 :documentation "The wheels this connection has been told river
+cannot bind, so that each is named once. Written only by NAME-UNBOUND-WHEELS.")
    (activation-manager :initarg :activation-manager :initform nil
                        :reader wm-activation-manager
                        :documentation "The river_activation_manager_v1 global
@@ -381,7 +384,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
              (workspace-group :e3) (default-layer-output :e3) (chrome :e3)
              (unmapped :e3) (rendered-layers :e3) (drawn-strips :e3)
-             (drawn-folds :e3) (derived-classifications :e3)
+             (drawn-folds :e3) (derived-classifications :e3) (wheels-named :e3)
              (minter :e5)
              (activations :e6)
              (thread :e7) (mailbox :e7) (gate :e7) (wakes :e7) (project-host :e7)

@@ -183,16 +183,16 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |
 | Ctrl+Shift+l | `lock-session` | |
 | Ctrl+p | `toggle-display-power` | |
+| Ctrl+Shift+F12 | `quit` | restart orrery: the windows stay and a new one restores them |
 
 Without Super: the media and brightness keys, Print (`screenshot-area`) and
 Ctrl+Print (`screenshot`), and Ctrl+Alt+Delete (`open-session-panel`), noctalia's
 session panel.
 
-`focus-last`, `quit` and `exit-session` have no key. `quit` ends orrery
-alone, and a session script that loops starts it again with the saved state:
-run `orrery quit` from a terminal when your bindings go wrong. `exit-session`
-ends the whole Wayland session, so if you bind it, put it somewhere you won't
-hit by accident.
+`focus-last` and `exit-session` have no key. `quit` ends orrery alone, and a
+session script that loops starts it again with the saved state; if your bindings
+go wrong, run `orrery quit` from a terminal. `exit-session` ends the whole
+Wayland session, so if you bind it, put it somewhere you won't hit by accident.
 
 ## Modes
 

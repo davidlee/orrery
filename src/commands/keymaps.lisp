@@ -276,5 +276,6 @@
 
   "Session"
   ("Ctrl+Alt+Delete" open-session-panel)
+  ("Super+Ctrl+Shift+F12" quit)
   ("Super+Ctrl+Shift+l" lock-session)
   ("Super+Ctrl+p" toggle-display-power))

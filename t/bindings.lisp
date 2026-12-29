@@ -507,3 +507,49 @@ hold's probes are root bindings, so the mode is entered and left inside it."
               (in-wm nil)
               (is (equal '(:other) (marks))
                   "a press after leaving the mode ran the binding: ~S" (marks)))))))))
+
+;;; A wheel on the river under test (SL-057): orrery runs it, or says on stderr
+;;; that it cannot. The keys bound beside it work either way.
+
+(defmacro with-standard-error ((said) &body body)
+  "Run BODY with what any thread writes to *ERROR-OUTPUT* kept, and SAID a local
+function answering it. The global value is set: the WM thread reads that one."
+  (let ((stream (gensym "STREAM"))
+        (saved (gensym "SAVED")))
+    `(let ((,stream (make-string-output-stream))
+           (,saved (sb-ext:symbol-global-value '*error-output*)))
+       (setf (sb-ext:symbol-global-value '*error-output*)
+             (make-broadcast-stream ,saved ,stream))
+       (unwind-protect
+            (let (kept)
+              (flet ((,said ()
+                       (setf kept (concatenate 'string kept
+                                               (get-output-stream-string ,stream)))))
+                ,@body))
+         (setf (sb-ext:symbol-global-value '*error-output*) ,saved)))))
+
+(test a-wheel-binding-is-run-or-named-never-dropped
+  (with-saved-values (*root-keymap*)
+    (setf *root-keymap* (test-keymap "Super+WheelUp" 'record-mode
+                                     "Super+x" 'record-other))
+    (with-standard-error (said)
+      (with-session (display)
+        (wait-for-seat)
+        (await-binding "Super+x")
+        (with-recordings
+          (if (global-offered-p display "river_axis_bindings_v1")
+              (progn
+                (await-binding "Super+WheelUp")
+                (with-held-modifiers (display "Super")
+                  (with-virtual-pointer (display)
+                    (scroll-notches :vertical-scroll -1)
+                    (is-true (await-marks 1) "the wheel step ran nothing")))
+                (is (not (search "river_axis_bindings_v1" (said)))
+                    "a wheel that works was named as left out: ~S" (said)))
+              (is (search "Super+WheelUp." (said))
+                  "the wheel was dropped without a word: ~S" (said)))
+          (let ((before (length (marks))))
+            (press display "Super+x")
+            (is-true (await-marks (1+ before)) "the key ran nothing"))
+          (is (eq :other (car (last (marks))))
+              "not the key's command: ~S" (marks)))))))

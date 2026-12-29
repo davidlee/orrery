@@ -350,14 +350,6 @@ runs a healthy one, which pushes :HEALTHY on the list PRESS's second value."
 ;;; Wheels (IMP-064): the two directions of an axis share one river binding, and
 ;;; what river says was scrolled becomes presses of one wheel or the other.
 
-(defun wheel-requests (wm)
-  "The axis binding requests one RECONCILE-BINDINGS of WM sends, oldest first."
-  (requests-sent *manage-requests* (lambda () (orrery.wm::reconcile-bindings wm))
-                 :results (list (cons :get-axis-binding
-                                      (lambda (manager seat binding orientation modifiers)
-                                        (declare (ignore manager seat orientation modifiers))
-                                        binding)))))
-
 (defun scroll-from-river (wm &rest deltas)
   "Deliver DELTAS, each (VALUE VALUE120) or :STOP, to the one binding object WM's
 first seat holds, as river does, and run what the handlers posted."
@@ -387,13 +379,6 @@ first seat holds, as river does, and run what the handlers posted."
       (is (null (wheel-requests wm)) "unbinding one direction touched river")
       (setf *root-keymap* (test-keymap))
       (is (equal (list (list :destroy-axis-binding binding)) (wheel-requests wm))))))
-
-(test without-axis-bindings-a-wheel-is-left-unbound
-  "Stock river does not offer the protocol: wheels do nothing, keys still bind."
-  (let* ((*root-keymap* (test-keymap "Super+WheelUp" 'record-seat "Super+x" 'record-seat))
-         (wm (make-test-wm :seats (list (make-seat :seat-proxy)))))
-    (is (equal '(:get-binding :enable-binding) (kinds (wheel-requests wm))))
-    (is (null (wheel-requests wm)) "a later sequence tried again")))
 
 (test scrolling-runs-the-target-of-the-direction-scrolled
   (let* ((log (make-log))

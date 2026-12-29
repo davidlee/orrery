@@ -90,6 +90,30 @@ as the global *STYLE* for the whole run, start to stop."
      (unwind-protect (progn ,@body)
        (stop))))
 
+;;; A client of the test's own, beside orrery.
+
+(defun call-with-registry (display function)
+  "Connect a client to DISPLAY and call FUNCTION with the connection and its
+registry, the advertised globals in it; disconnect afterwards."
+  (let ((connection (wl:wl-display-connect display)))
+    (unwind-protect
+         (let ((registry (wl:wl-display-get-registry
+                          connection (make-instance 'orrery.session::registry))))
+           (wl:wl-display-roundtrip connection)
+           (funcall function connection registry))
+      (wl:wl-display-disconnect connection))))
+
+(defun global-offered-p (display interface)
+  "True when a client of DISPLAY is offered the global INTERFACE: asked of river
+itself, not of what orrery bound."
+  (call-with-registry
+   display
+   (lambda (connection registry)
+     (declare (ignore connection))
+     (and (find interface (orrery.session::registry-globals registry)
+                :key #'first :test #'string=)
+          t))))
+
 ;;; A session: the two fixtures above, plus a temporary directory of our own
 ;;; for the files the test windows record what is typed into them.
 

@@ -77,10 +77,27 @@ river sends after its lock event runs nothing unmarked (RSK-007)."
   (let ((keymap (seat-active-keymap seat)))
     (if (wm-river-locked-p wm) (keymap-while-locked keymap) keymap)))
 
+(defun name-unbound-wheels (wm)
+  "When river offers no river_axis_bindings_v1, warn of the wheels the seats'
+LIVE-KEYMAPs bind, which BINDABLE-TRIGGERS leaves out: those not yet named on
+this connection, and nothing when there are none. The slot is written before the
+warning."
+  (unless (wm-axis-bindings wm)
+    (let ((wheels (unnamed-wheels (mapcar (lambda (seat) (live-keymap wm seat))
+                                          (wm-seats wm))
+                                  (wm-wheels-named wm))))
+      (when wheels
+        (setf (wm-wheels-named wm) (append (wm-wheels-named wm) wheels))
+        (warn "orrery: river offers no river_axis_bindings_v1, so these wheel ~
+               bindings are left out: ~{~A~^, ~}."
+              (mapcar #'key-string wheels))))))
+
 (defun reconcile-bindings (wm)
   "Make each seat of WM hold exactly the binding objects its LIVE-KEYMAP asks
 for: under a lock, only the marked keys are bound, so the others reach the lock
-screen. A seat with no keymap reconciles to the empty keymap."
+screen. A seat with no keymap reconciles to the empty keymap. Wheels river cannot
+bind are named (NAME-UNBOUND-WHEELS)."
+  (name-unbound-wheels wm)
   (dolist (seat (wm-seats wm))
     (let ((live (alexandria:hash-table-keys (seat-bindings seat)))
           (desired (bindable-triggers wm (live-keymap wm seat))))
