@@ -208,6 +208,54 @@ sequence that runs it."
         (manage-recorded wm)
         (is (eq 'run-h (container-rule (cell-tree (presented-cell wm)))))))))
 
+;;; The init file shipped for users to copy
+
+(defun uncomment-forms (text)
+  "TEXT with each line that starts \"; \" uncommented: the starter file's
+commented forms. Its prose starts \";;\" or more."
+  (format nil "~{~A~%~}"
+          (mapcar (lambda (line)
+                    (if (uiop:string-prefix-p "; " line) (subseq line 2) line))
+                  (uiop:split-string text :separator '(#\Newline)))))
+
+(defun cl-user-symbols ()
+  (loop for symbol being the present-symbols of :cl-user collect symbol))
+
+(test the-starter-file-changes-nothing-until-it-is-edited
+  (let ((starter (asdf:system-relative-pathname
+                  "orrery" "packaging/examples/init.lisp"))
+        (symbols (cl-user-symbols)))
+    (unwind-protect
+         (with-fresh-command-table
+           (with-saved-values (*root-keymap* orrery:*terminal* *style*)
+             (let ((keymap (test-keymap "Super+Ctrl+Shift+F12" 'quit
+                                        "Super+f" 'foo
+                                        "Super+Shift+g" 'bar))
+                   (terminal 'foo)
+                   (style (test-style)))
+               (setf *root-keymap* keymap
+                     orrery:*terminal* terminal
+                     *style* style)
+               (let ((report (load-init-file-reporting starter)))
+                 (is (string= "" report) "as it stands it reports ~S" report))
+               (is (eq keymap *root-keymap*) "as it stands it changes the keys")
+               (is (eq terminal orrery:*terminal*)
+                   "as it stands it changes the terminal")
+               (is (eq style *style*) "as it stands it changes the style")
+               (let* ((text (uiop:read-file-string starter :external-format :utf-8))
+                      (edited (uncomment-forms text)))
+                 (is (string/= text edited) "no form was uncommented")
+                 (let ((report (call-with-init-file edited
+                                                    #'load-init-file-reporting)))
+                   (is (string= "" report) "uncommented it reports ~S" report))
+                 (is (not (eq keymap *root-keymap*)) "no key form took effect")
+                 (is (not (eq terminal orrery:*terminal*))
+                     "no terminal form took effect")
+                 (is (not (eq style *style*)) "no style form took effect")))))
+      (dolist (symbol (set-difference (cl-user-symbols) symbols))
+        (fmakunbound symbol)
+        (unintern symbol :cl-user)))))
+
 ;;; The line that says startup is complete
 
 (defun startup-line (wm)

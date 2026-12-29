@@ -1,0 +1,16 @@
+#!/bin/sh
+# orrery's ready hook, to copy to ~/.config/orrery/ready. It must be executable:
+#
+#   chmod +x ~/.config/orrery/ready
+#
+# It runs each time orrery has taken charge of river: at login, and again after every
+# restart of orrery. What it prints goes to ~/.local/state/orrery/session.log.
+#
+# Before each new run, and at logout, the last run is stopped. Only this process is
+# stopped, not the programs it started. `exec` makes noctalia this process, so the old
+# bar ends before a new one starts. A program you start in the background, with `&`, is
+# yours to look after: without a check like this one, every restart adds another.
+#
+#   pgrep -x nm-applet >/dev/null || nm-applet &
+
+exec noctalia
