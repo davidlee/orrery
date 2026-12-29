@@ -188,3 +188,14 @@ sheet, `.doctrine/state/slice/057/phases/phase-03.md`.
   written before 18:39 that day are superseded; change ids still hold. main and stable
   may again be set on this workspace's head. Before editing, look: if a bookmark is on
   `@`, run `jj new` first, or the edit carries the bookmark with it.
+
+### User ruling during PHASE-03, 2026-12-29
+
+- Auto mode denied two commands of PHASE-03. The user then approved: creating
+  t/packaging/support.py and t/packaging/test_archive.py; moving shared helpers out of
+  t/packaging/test_protocol_drift.py; the edits to orrery.asd (version 0.1.0), justfile
+  (quick and full packaging tests; ruff and pyright in lint) and flake.nix (git, gnupatch,
+  bubblewrap and an SBCL without libraries, in the development shell only); and running
+  `just package-test` and `just lint`.
+- PHASE-03 runs in the jj workspace .worktrees/sl-057-archive, beside PHASE-06 in
+  .worktrees/sl-057. The seat merges the two.
