@@ -24,9 +24,9 @@ guest=${XDG_CACHE_HOME:-$HOME/.cache}/orrery/arch-guest
 die() { echo "arch-guest: $*" >&2; exit 1; }
 say() { echo "arch-guest: $*"; }
 
-# boot DISK DISPLAY: run the machine until it is switched off.
+# boot DISK DISPLAY: become the machine, until it is switched off.
 boot() {
-  qemu-system-x86_64 -name 'orrery: Arch guest' -enable-kvm -cpu host -smp 4 -m 4G \
+  exec qemu-system-x86_64 -name 'orrery: Arch guest' -enable-kvm -cpu host -smp 4 -m 4G \
     -drive "file=$1,format=qcow2,if=virtio" \
     -device virtio-vga -display "$2" -device qemu-xhci -device usb-tablet \
     -netdev "user,id=net,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net \
