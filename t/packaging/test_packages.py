@@ -5,7 +5,6 @@ import json
 import os
 import re
 import runpy
-import shutil
 import stat
 import subprocess
 import sys
@@ -15,17 +14,16 @@ from pathlib import Path
 from typing import Any
 
 from support import (
-  HEADLESS,
   REPOSITORY,
   Installation,
+  Login,
   RiverSession,
   Sandbox,
+  built,
   eventually,
   needs_a_build,
   run,
-  succeeded,
   temporary_directory,
-  unpacked_release,
   write,
 )
 
@@ -139,24 +137,15 @@ NEVER = (
 class Installed(unittest.TestCase):
   """This checkout's release, installed with prefix /usr below a staging root."""
 
-  root: Path  # of the build, temporary and staging directories
+  root: Path  # of the build and staging directories
   prefix: Path
   files: dict[str, Path]
 
   @classmethod
   def setUpClass(cls) -> None:
-    cls.root = temporary_directory(cls).resolve()
-    build, staging = cls.root / "build", cls.root / "staging"
-    build.mkdir()
-    install = unpacked_release(build) / "packaging" / "install"
-    (build / "tmp").mkdir()
-    sbcl = shutil.which("sbcl-bare")
-    assert sbcl, "sbcl-bare is not on PATH: run this in the development shell"
-    # The umask shows that the installed modes do not depend on it.
-    umasked = ("sh", "-c", 'umask 077; exec "$@"', "sh")
-    builder = {"SBCL": sbcl, "HOME": str(build), "TMPDIR": str(build / "tmp")}
-    succeeded(run(*umasked, install, "/usr", staging, **builder))
-    cls.prefix = staging / "usr"
+    # Always this checkout's, whatever ORRERY_IMAGE names.
+    cls.prefix = built().image.parent.parent
+    cls.root = cls.prefix.parent.parent
     cls.files = {
       path.relative_to(cls.prefix).as_posix(): path
       for path in cls.prefix.rglob("*")
@@ -301,27 +290,9 @@ class Wrapped(unittest.TestCase):
 
   def test_a_login_gives_clients_the_users_environment(self) -> None:
     sandbox = Sandbox(self, self.installed, "sh", "env", "mv")
-    # The real ones would tell the user's own session.
-    for name in ("dbus-update-activation-environment", "systemctl"):
-      stand_in = sandbox.bin / name
-      stand_in.write_text("#!/bin/sh\n")
-      stand_in.chmod(0o755)
-    write(sandbox.home, {".config/orrery/init.lisp": ENVIRONMENT_INIT})
     # As a login leaves them; a development shell, which this may run in, does not.
-    login = ("/bin/sh", "-c", 'unset LD_LIBRARY_PATH; exec "$0"')
-    session = subprocess.Popen(
-      sandbox.command(*login, self.prefix / "bin" / "orrery-session", variables=HEADLESS),
-      stdin=subprocess.DEVNULL,
-    )
-    self.addCleanup(session.wait)
-    self.addCleanup(session.kill)
-    log = sandbox.home / ".local" / "state" / "orrery" / "session.log"
-
-    def said() -> str:
-      return log.read_text(errors="replace") if log.exists() else ""
-
-    try:
-      eventually(lambda: "orrery: startup-complete" in said(), "start", timeout=120)
-      self.assert_users_environment(sandbox, None)
-    except AssertionError as missing:
-      raise AssertionError(f"{missing}\n{said()}") from None
+    unset = ("/bin/sh", "-c", 'unset LD_LIBRARY_PATH; exec "$0"')
+    launcher = self.prefix / LAUNCHER
+    login = Login(self, sandbox, *unset, launcher, init=ENVIRONMENT_INIT)
+    login.wait_for("orrery: startup-complete", timeout=120)
+    self.assert_users_environment(sandbox, None)

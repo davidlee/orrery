@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import astuple
 from pathlib import Path
 
-from support import REPOSITORY, temporary_directory
+from support import REPOSITORY, script, temporary_directory
 
 PACKAGING = REPOSITORY / "packaging"
 sys.path.insert(0, str(PACKAGING))
@@ -185,12 +185,6 @@ def lines_with(path: Path, text: str) -> list[str]:
 def wait_for(path: Path, text: str, count: int = 1) -> None:
   """Wait until COUNT lines of the file at PATH have TEXT."""
   wait_until(lambda: len(lines_with(path, text)) >= count, f"{count} of {text!r} in {path.name}")
-
-
-def script(path: Path, text: str) -> None:
-  path.parent.mkdir(parents=True, exist_ok=True)
-  path.write_text(text)
-  path.chmod(0o755)
 
 
 class Session:

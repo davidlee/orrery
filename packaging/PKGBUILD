@@ -1,3 +1,4 @@
+# Maintainer: <dav@davlee.com>
 # The Arch package of orrery (SL-057). It is built beside orrery-$pkgver.tar,
 # the release archive that packaging/archive.py makes (README.md, Arch Linux).
 

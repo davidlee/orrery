@@ -225,6 +225,17 @@ def slynk_eval(port: int, form: str) -> str:
   raise AssertionError("slynk closed the connection without an answer")
 
 
+def offer_slynk(sandbox: Sandbox) -> tuple[int, Path]:
+  """Give the home of SANDBOX the user's SLY. Answers a free port for slynk to
+  take, and SLY's directory, which the session must see."""
+  sly = os.environ.get("ORRERY_TEST_SLY")
+  assert sly, "ORRERY_TEST_SLY is not set: name SLY's directory, which holds slynk/slynk.asd"
+  share = sandbox.home / ".local" / "share"
+  share.mkdir(parents=True)
+  (share / "sly").symlink_to(sly)
+  return free_port(), Path(sly).resolve()
+
+
 @needs_a_build
 class UsersHome(unittest.TestCase):
   """One session in the home of a user with systems, newer copies of bundled
@@ -239,21 +250,16 @@ class UsersHome(unittest.TestCase):
 
   @classmethod
   def setUpClass(cls) -> None:
-    sly = os.environ.get("ORRERY_TEST_SLY")
-    assert sly, "ORRERY_TEST_SLY is not set: name SLY's directory, which holds slynk/slynk.asd"
     cls.sandbox = Sandbox(cls, installation(), *SESSION_TOOLS)
     home = cls.sandbox.home
     write(home, users_systems() | {"patch.lisp": PATCH})
-    share = home / ".local" / "share"
-    share.mkdir(parents=True)
-    (share / "sly").symlink_to(sly)
-    cls.port = free_port()
+    cls.port, sly = offer_slynk(cls.sandbox)
     cls.session = RiverSession(
       cls,
       cls.sandbox,
       USERS_INIT,
       variables=LAUNCHED | {"ORRERY_SLYNK_PORT": str(cls.port)},
-      visible=(Path(sly).resolve(),),
+      visible=(sly,),
       starts=10,
     )
     report = home / "report.json"
@@ -440,6 +446,23 @@ class Image(unittest.TestCase):
       if name.startswith("/") and not name.startswith((sources, str(sandbox.home)))
     ]
     self.assertEqual(elsewhere, [])
+    # What M-. opens is there, but for the generated bindings, which no release
+    # holds, and the registry that only the build loads. A definition made as a
+    # fasl loads names the fasl: no release holds one, but its source must be.
+    tree = sandbox.installed.image.parent.parent / "share" / "orrery" / "src"
+    files = {
+      re.sub(r"\.fasl$", ".lisp", name.removeprefix(sources))
+      for name in named
+      if name.startswith(sources)
+    }
+    absent = [
+      file
+      for file in sorted(files)
+      if not file.startswith("vendor/cl-wayland-client/generated/")
+      and file != "packaging/release.lisp"
+      and not (tree / file).is_file()
+    ]
+    self.assertEqual(absent, [])
 
   @unittest.skipUnless(CHECK_IMAGE.exists(), "no build scripts beside the tests")
   def test_a_stripped_image_is_refused(self) -> None:

@@ -1,5 +1,7 @@
 """What the packaging tests share (SL-057)."""
 
+import atexit
+import contextlib
 import functools
 import json
 import os
@@ -13,7 +15,7 @@ import threading
 import time
 import unittest
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -70,6 +72,14 @@ def write(root: Path, files: dict[str, str]) -> Path:
   return root
 
 
+def script(path: Path, text: str) -> Path:
+  """Make PATH a program that holds TEXT."""
+  path.parent.mkdir(parents=True, exist_ok=True)
+  path.write_text(text)
+  path.chmod(0o755)
+  return path
+
+
 def eventually[T](probe: Callable[[], T], what: str, timeout: float = 30) -> T:
   """PROBE's first true answer, asked again until there is one or TIMEOUT."""
   deadline = time.monotonic() + timeout
@@ -105,42 +115,50 @@ class Installation:
 
 
 @functools.cache
-def installation() -> Installation:
-  """ORRERY_IMAGE, or else one built here from this checkout's archive, once."""
-  sources = os.environ.get("ORRERY_IMAGE_SOURCES", SOURCES)
-  given = os.environ.get("ORRERY_IMAGE")
-  cli = os.environ.get("ORRERY_CLI")
-  if given:
-    cli = cli or shutil.which("orrery")
-    assert cli, "no orrery on PATH: set ORRERY_CLI"
-    return Installation(Path(given).resolve(), sources, Path(cli).resolve())
+def built() -> Installation:
+  """This checkout's archive, installed by its own installer, once for the run:
+  prefix /usr below a staging directory, beside the build's."""
   temporary = tempfile.TemporaryDirectory()
-  unittest.addModuleCleanup(temporary.cleanup)
-  root = Path(temporary.name)
-  build, installed = root / "build", root / "installed"
+  # Kept for every module of the run.
+  atexit.register(temporary.cleanup)
+  root = Path(temporary.name).resolve()
+  build, staging = root / "build", root / "staging"
   build.mkdir()
-  installed.mkdir()
-  release = unpacked_release(build)
-  (build / "tmp").mkdir()
   sbcl = shutil.which("sbcl-bare")
   assert sbcl, "sbcl-bare is not on PATH: run this in the development shell"
-  image = installed / "orrery-wm"
+  install = unpacked_release(build) / "packaging" / "install"
+  (build / "tmp").mkdir()
+  # The umask shows that the installed modes do not depend on it.
+  umasked = ("sh", "-c", 'umask 077; exec "$@"', "sh")
   # TMPDIR: the build's fasl cache is then in BUILD too.
   builder = {"SBCL": sbcl, "HOME": str(build), "TMPDIR": str(build / "tmp")}
-  succeeded(run(release / "packaging" / "build-image", image, sources, **builder))
+  succeeded(run(*umasked, install, "/usr", staging, **builder))
   home = "(progn (princ (sb-ext:native-namestring (sb-int:sbcl-homedir-pathname))) (terpri))"
   asked = run(sbcl, "--non-interactive", "--no-sysinit", "--no-userinit", "--eval", home)
   succeeded(asked)
   modules = Path(asked.stdout.splitlines()[-1]).resolve()
-  if not cli:
-    cli = str(shutil.copy(release / "bin" / "orrery", installed / "orrery"))
-  return Installation(image, sources, Path(cli).resolve(), (build, modules))
+  programs = staging / "usr" / "bin"
+  return Installation(programs / "orrery-wm", SOURCES, programs / "orrery", (build, modules))
+
+
+@functools.cache
+def installation() -> Installation:
+  """ORRERY_IMAGE, or else the one built here; with ORRERY_CLI, if set."""
+  given = os.environ.get("ORRERY_IMAGE")
+  cli = os.environ.get("ORRERY_CLI")
+  if not given:
+    here = built()
+    return replace(here, cli=Path(cli).resolve()) if cli else here
+  cli = cli or shutil.which("orrery")
+  assert cli, "no orrery on PATH: set ORRERY_CLI"
+  sources = os.environ.get("ORRERY_IMAGE_SOURCES", SOURCES)
+  return Installation(Path(given).resolve(), sources, Path(cli).resolve())
 
 
 class Sandbox:
-  """bwrap with the root read-only, nothing of the user's session or home, TOOLS
-  alone on PATH, and one writable directory, WORK, holding a home and a runtime
-  directory."""
+  """bwrap with the root read-only, nothing of the user's session or home, TOOLS,
+  by name or path, alone on PATH, and one writable directory, WORK, holding a home
+  and a runtime directory."""
 
   def __init__(self, test: Test, installed: Installation, *tools: str) -> None:
     self.installed = installed
@@ -152,7 +170,7 @@ class Sandbox:
     for tool in tools:
       found = shutil.which(tool)
       assert found, f"{tool} is not on PATH"
-      (self.bin / tool).symlink_to(found)
+      (self.bin / Path(tool).name).symlink_to(found)
 
   def command(
     self,
@@ -210,7 +228,25 @@ class Sandbox:
 HEADLESS = {"WLR_BACKENDS": "headless", "WLR_RENDERER": "pixman", "WLR_LIBINPUT_NO_DEVICES": "1"}
 
 
-class RiverSession:
+class Session:
+  """Orrery in SANDBOX, with INIT as the user's init.lisp, and its CLI."""
+
+  def __init__(self, sandbox: Sandbox, init: str) -> None:
+    write(sandbox.home, {".config/orrery/init.lisp": init})
+    self.sandbox = sandbox
+    self.socket = {"ORRERY_SOCKET": str(sandbox.runtime / "orrery.sock")}
+
+  def orrery(self, *words: str) -> subprocess.CompletedProcess[str]:
+    """Run the CLI with WORDS against this session."""
+    return self.sandbox.run(self.sandbox.installed.cli, *words, variables=self.socket)
+
+  def query(self, name: str) -> list[dict[str, Any]]:
+    """The items the query NAME answers, none while nothing answers."""
+    answered = self.orrery("--json", name)
+    return json.loads(answered.stdout) if answered.returncode == 0 else []
+
+
+class RiverSession(Session):
   """River, headless, in SANDBOX, with the image as its init command and INIT as
   the user's init.lisp. The image gets VARIABLES, sees the paths of VISIBLE, and
   is started again when it ends, STARTS times in all; after each it says
@@ -227,11 +263,7 @@ class RiverSession:
     visible: tuple[Path, ...] = (),
     starts: int = 1,
   ) -> None:
-    config = sandbox.home / ".config" / "orrery"
-    config.mkdir(parents=True, exist_ok=True)
-    (config / "init.lisp").write_text(init)
-    self.sandbox = sandbox
-    self.socket = {"ORRERY_SOCKET": str(sandbox.runtime / "orrery.sock")}
+    super().__init__(sandbox, init)
     self.lines: list[str] = []
     self._ended = False
     self._said = threading.Condition()
@@ -295,15 +327,6 @@ class RiverSession:
     """Return once river, or anything it runs, has said LINE COUNT times."""
     self.wait_until(lambda: self.lines.count(line) >= count, f"line {line!r}", timeout)
 
-  def orrery(self, *words: str) -> subprocess.CompletedProcess[str]:
-    """Run the CLI with WORDS against this session."""
-    return self.sandbox.run(self.sandbox.installed.cli, *words, variables=self.socket)
-
-  def query(self, name: str) -> list[dict[str, Any]]:
-    """The items the query NAME answers, none while nothing answers."""
-    answered = self.orrery("--json", name)
-    return json.loads(answered.stdout) if answered.returncode == 0 else []
-
   def end_river(self) -> None:
     """Kill river, which then tells its clients and its init command nothing."""
     waiting = [self.process.pid]
@@ -324,3 +347,59 @@ class RiverSession:
     for stream in (self.process.stdin, self.process.stdout):
       if stream:
         stream.close()
+
+
+class Login(Session):
+  """COMMAND, which runs orrery-session, as a login would, on a headless river in
+  SANDBOX. The programs that would tell the user's own session are stand-ins.
+  Ended with TEST, which kills bwrap and so everything in it."""
+
+  def __init__(
+    self,
+    test: Test,
+    sandbox: Sandbox,
+    *command: str | Path,
+    init: str = "",
+    variables: Mapping[str, str] = {},
+    visible: tuple[Path, ...] = (),
+  ) -> None:
+    super().__init__(sandbox, init)
+    for name in ("dbus-update-activation-environment", "systemctl"):
+      script(sandbox.bin / name, "#!/bin/sh\n")
+    self.path = sandbox.home / ".local" / "state" / "orrery" / "session.log"
+    environment = HEADLESS | self.socket | dict(variables)
+    self.process = subprocess.Popen(
+      sandbox.command(*command, visible=visible, variables=environment),
+      stdin=subprocess.DEVNULL,
+    )
+    at_end_of(test, self.stop)
+
+  def log(self) -> str:
+    """The session log, which has all that the session says."""
+    return self.path.read_text(errors="replace") if self.path.exists() else ""
+
+  def said(self, text: str) -> list[str]:
+    """The lines of the log that have TEXT."""
+    return [line for line in self.log().splitlines() if text in line]
+
+  def wait_until(self, true: Callable[[], bool], what: str, timeout: float = 30) -> None:
+    """Return once TRUE holds; fail at TIMEOUT, or when the session has ended."""
+    with contextlib.suppress(AssertionError):
+      eventually(lambda: true() or self.process.poll() is not None, what, timeout)
+    if not true():
+      raise AssertionError(f"no {what}:\n{self.log()}")
+
+  def wait_for(self, text: str, count: int = 1, timeout: float = 30) -> None:
+    """Return once COUNT lines of the log have TEXT."""
+    self.wait_until(lambda: len(self.said(text)) >= count, f"{count} of {text!r}", timeout)
+
+  def status(self, timeout: float = 30) -> int:
+    """The launcher's exit status, waited for."""
+    try:
+      return self.process.wait(timeout)
+    except subprocess.TimeoutExpired:
+      raise AssertionError(f"no end within {timeout} s:\n{self.log()}") from None
+
+  def stop(self) -> None:
+    self.process.kill()
+    self.process.wait()
