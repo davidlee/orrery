@@ -477,6 +477,28 @@ opposite stays where the grab found it, and the tiles around it keep their rects
                 (is (equalp (cdr entry) (current-tile-rect (car entry)))
                     "the tile beside the float moved")))))))))
 
+(test a-shrunk-float-stops-at-the-minimum-size-its-client-states
+  "Only river shows that a client's own xdg_toplevel.set_min_size reaches the
+float's floor. River sends the hint with the client's first dimensions, after it
+announces the window, so the test waits for it."
+  (with-session (display (bare-float-style))
+    (with-observer
+      (with-activating-client (client display :min-size '(300 . 200))
+        (is-eventually (= 1 (tree-window-count)) "the client was not adopted")
+        (in-wm-settled (toggle-floating))
+        (let ((float (floated-window)))
+          (is-eventually (equal '(300 200)
+                                (in-wm (multiple-value-list (window-min-size float))))
+                         "river never sent the client's minimum size")
+          (in-wm-settled (move-edge :right -9/10)
+                         (move-edge :bottom -9/10))
+          (is (equal '(300 200) (cddr (shown-rect float)))
+              "the float is ~S, not at its client's minimum" (shown-rect float))
+          (is-eventually (equal '(300 . 200) (activator-size client))
+                         "the client was last configured to ~S" (activator-size client))
+          (activator-roundtrip client)
+          (is (null (activator-error client))))))))
+
 (defun title-centre (window)
   "The centre of WINDOW's settled title bar, (x . y) on screen."
   (destructuring-bind (x y width height) (placed-bar-box (settled-bar-of window))

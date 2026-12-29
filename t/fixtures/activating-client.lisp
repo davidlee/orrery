@@ -146,10 +146,10 @@ failed, as after a protocol error."
 
 ;;; Setting up and tearing down
 
-(defun make-activator-objects (client)
-  "Bind the globals and make CLIENT's toplevel of app id \"activating-client\",
-ending with its initial, bufferless commit, which river answers with a
-configure."
+(defun make-activator-objects (client min-size)
+  "Bind the globals and make CLIENT's toplevel of app id \"activating-client\", its
+minimum size MIN-SIZE, (width . height), or unset when NIL, ending with its
+initial, bufferless commit, which river answers with a configure."
   (let* ((connection (activator-connection client))
          (registry (wl:wl-display-get-registry connection
                                                (make-instance 'orrery.session::registry))))
@@ -174,6 +174,8 @@ configure."
               (spb:wp-single-pixel-buffer-manager-v1-create-u32-rgba-buffer
                pixels (make-instance 'wl:wl-buffer) 0 0 0 #xffffffff))
         (xdg:xdg-toplevel-set-app-id toplevel "activating-client")
+        (when min-size
+          (xdg:xdg-toplevel-set-min-size toplevel (car min-size) (cdr min-size)))
         (wl:wl-surface-commit surface)
         (wl:wl-display-flush connection)))))
 
@@ -207,17 +209,18 @@ configure."
       (xdg:xdg-wm-base-destroy (activator-wm-base client)))
     (wl:wl-display-disconnect (activator-connection client))))
 
-(defun call-with-activating-client (display function)
+(defun call-with-activating-client (display function &key min-size)
   "Connect an activating client to DISPLAY, whose window river is offered at
-once, and call FUNCTION with it; end it and disconnect on every exit."
+once, its minimum size MIN-SIZE when given, (width . height), and call FUNCTION
+with it; end it and disconnect on every exit."
   (let ((client (%make-activator (wl:wl-display-connect display))))
     (unwind-protect
-         (progn (make-activator-objects client)
+         (progn (make-activator-objects client min-size)
                 (start-activator client)
                 (funcall function client))
       (stop-activator client))))
 
-(defmacro with-activating-client ((client display) &body body)
+(defmacro with-activating-client ((client display &key min-size) &body body)
   "Run BODY with CLIENT an activating client of DISPLAY. See
 CALL-WITH-ACTIVATING-CLIENT."
-  `(call-with-activating-client ,display (lambda (,client) ,@body)))
+  `(call-with-activating-client ,display (lambda (,client) ,@body) :min-size ,min-size))

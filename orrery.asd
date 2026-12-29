@@ -333,7 +333,8 @@
                (:file "restart-headless"
                 :depends-on ("headless" "fixtures/pointer" "fixtures/restart"))
                (:file "bindings" :depends-on ("headless" "fixtures/pointer"))
-               (:file "drag-headless" :depends-on ("headless" "fixtures/pointer"))
+               (:file "drag-headless"
+                :depends-on ("headless" "fixtures/pointer" "fixtures/activating-client"))
                (:file "pads-headless" :depends-on ("headless"))
                (:file "zoom-headless" :depends-on ("headless"))
                (:file "fixtures/activating-client" :depends-on ("headless"))
