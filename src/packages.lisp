@@ -166,7 +166,7 @@ caller-owned memory, shared memory, and statx."))
    #:strip-after #:drawn-strip-plan #:drawn-strip-motion #:drawn-strip-offset
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:lifted-run-box #:floated-box #:lift-placement #:floating-tile #:moved-box
-   #:opened-float-box #:centred-float-box
+   #:opened-float-box #:client-size-box #:centred-float-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:stacked-above #:show-camera #:unsendable-float #:unsendable-float-window
@@ -431,7 +431,7 @@ mailbox and gate locks."))
    #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
    #:*activation-wait*
    #:remove-window-claim #:pad-arrival
-   #:window-activation-requested #:mint-activation-token
+   #:window-activation-requested #:window-sized #:mint-activation-token
    #:check-sequence-member #:sequence-context-p #:pad-context-p #:wm-pads
    #:context-layers
    ;; the display: the tiers the shown cells give, composed when read

@@ -1513,6 +1513,19 @@ part of its float. SIZE itself when there is no area to measure in."
 
 ;;; Where a dialog opens (IMP-260)
 
+(defun client-size-box (width height area style)
+  "The box, at the origin, of a float whose client is WIDTH by HEIGHT in AREA under STYLE, the
+context's own, its frame added: at most as large as the padded area. NIL when there is no
+area to measure in."
+  (let* ((style (floating-style style))
+         (padded (and area (padded-area area style)))
+         (tile (leaf-outset (rect 0 0 width height) style)))
+    (and padded
+         (box-of-tile (rect (rect-x padded) (rect-y padded)
+                            (min (rect-width tile) (rect-width padded))
+                            (min (rect-height tile) (rect-height padded)))
+                      area style))))
+
 (defun centred-float-box (size around area style &optional (least +no-least+))
   "The box of a float as large as SIZE, a box, but no smaller than its client takes, LEAST
 \(FLOAT-MIN-TILE), in AREA under STYLE, the context's own: centred on AROUND, a rect, or on

@@ -324,6 +324,26 @@ each a boolean but the context."
                    (window-standing a))
             "tiled again")))))
 
+(test a-new-window-that-floats-opens-at-the-size-its-client-chose
+  ;; Only river shows that a waiting window is asked for its size, that the answer
+  ;; comes, and that orrery then gets the manage sequence that places it (IMP-261).
+  (with-saved-values (*new-window-floats-p*)
+    (setf *new-window-floats-p*
+          (lambda (window) (window-of-app-p window "chooser")))
+    (with-session (nil (bare-float-style))
+      (wait-for-seat)
+      (spawn "foot --app-id=chooser --window-size-pixels=500x300")
+      (flet ((chooser ()
+               (in-wm (find-if (lambda (window) (window-of-app-p window "chooser"))
+                               (wm-windows *wm*)))))
+        (is-eventually (let ((window (chooser)))
+                         (and window (getf (window-standing window) :floating)))
+                       "it was never placed")
+        (await-plan-sizes)
+        (is (equal '(500 300) (cddr (shown-rect (chooser)))))
+        (is (equal '(500 300) (multiple-value-list (window-size (chooser)))))
+        (is-true (getf (window-standing (chooser)) :focused))))))
+
 (test a-floats-box-survives-a-set-style-of-the-padding-and-a-second-toggle
   (with-session (nil (bare-float-style))
     (with-observer

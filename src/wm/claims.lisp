@@ -167,7 +167,9 @@ step (BIND-ACTIVATIONS). May be called at any time: nothing is decided here."
         (append (wm-activations wm) (list (cons window token)))))
 
 ;;; Holds: a new window no claim accepts may wait, hidden and in no context, to
-;;; be claimed by activation token (SL-052 design § Held windows).
+;;; be claimed by activation token (SL-052 design § Held windows). One that is to
+;;; open as a float waits so for its client to choose a size (IMP-261): its deadline is
+;;; :SIZE, no time, and each adoption tries to place it.
 
 (defun pending-hold-p (wm window)
   "True when WINDOW of WM still waits: it has a hold entry, is open and is in no
@@ -206,13 +208,14 @@ first; the wait ends no later than the last of them (DEC-458)."
                            (window-claim-token-expiry claim)))))
 
 (defun hold-outcome (deadline now &key closed-p placed-p bound-claim holding-p)
-  "What becomes of a waiting window at NOW: :DROP when it closed or something
-else placed it; (:CLAIM CLAIM) when CLAIM is bound to it, by an activation in
-this sequence or by one whose placement failed before; :RELEASE when DEADLINE
-has passed or no holding claim is left (HOLDING-P false); else :KEEP."
+  "What becomes of a window waiting until DEADLINE, a time or :SIZE, at NOW: :DROP
+when it closed or something else placed it; (:CLAIM CLAIM) when CLAIM is bound to
+it, by an activation in this sequence or by one whose placement failed before;
+:RELEASE when DEADLINE is no time or has passed, or no holding claim is left
+\(HOLDING-P false); else :KEEP."
   (cond ((or closed-p placed-p) :drop)
         (bound-claim (list :claim bound-claim))
-        ((or (<= deadline now) (not holding-p)) :release)
+        ((not (and (realp deadline) (< now deadline) holding-p)) :release)
         (t :keep)))
 
 ;; One self-wake per hold. The second such mechanism, beside the animation
@@ -234,20 +237,29 @@ harmless."
 
 (defun hold-window (wm window deadline)
   "Make WINDOW, new and in no context, wait until DEADLINE to be claimed: arm
-the wake, then enter it in WM's hold list, and return true. When no wake can be
+the wake, then enter it in WM's hold list, and return true. One that waits for its :SIZE
+needs no timer: its size is its wake (WINDOW-SIZED). When no wake can be
 armed, so it might wait for ever, warn, place it in the current context at once
-and return NIL."
-  (let ((problem (handler-case (progn (arm-wake wm deadline) nil)
-                   (error (condition) condition))))
-    (cond (problem
-           (warn "orrery: window ~A (~S) cannot wait for a window claim, so it ~
-                  is placed now: ~A." (window-id window) (window-label window)
-                 problem)
-           (place-adopted wm window (current-context wm))
-           nil)
-          (t
-           (setf (wm-holds wm) (append (wm-holds wm) (list (cons window deadline))))
-           t))))
+and return NIL, unless it must wait for its size anyway."
+  (let ((problem (and (realp deadline)
+                      (handler-case (progn (arm-wake wm deadline) nil)
+                        (error (condition) condition)))))
+    (when problem
+      (warn "orrery: window ~A (~S) cannot wait for a window claim, so it ~
+             is placed now: ~A." (window-id window) (window-label window)
+            problem))
+    (unless (and problem (place-adopted wm window (current-context wm)))
+      (setf (wm-holds wm) (append (wm-holds wm) (list (cons window deadline))))
+      t)))
+
+(defun window-sized (wm window width height)
+  "Record that WINDOW's client is WIDTH by HEIGHT. A waiting one (PENDING-HOLD-P) may be
+placed now, so ask for a manage sequence: river follows a size with none."
+  (setf (window-width window) width
+        (window-height window) height)
+  (when (pending-hold-p wm window)
+    (note-actor wm :application)
+    (send-manage-dirty wm)))
 
 ;;; Release: each adoption binds the activations river sent, then decides the
 ;;; waiting windows again
@@ -277,8 +289,8 @@ Binding is a slot write, so a placement that signals later loses no token."
 that no longer waits leaves the hold list and its request to be minimised is
 forgotten. A claim bound to a window that already has a context, or has closed,
 is removed without its callback; that includes one whose own placement signalled
-after the window reached its context. A placement that signals changes neither
-the list nor the claim."
+after the window reached its context. A placement that signals, or finds that WINDOW
+must wait for its size (PLACE-ADOPTED), changes neither the list nor the claim."
   (let* ((claim (claim-bound-to wm window))
          (outcome (hold-outcome
                    deadline now
@@ -286,12 +298,13 @@ the list nor the claim."
                    :placed-p (and (window-contexts wm window) t)
                    :bound-claim claim
                    :holding-p (and (holding-claims wm window now) t))))
-    (unless (eq outcome :keep)
-      (case outcome
-        (:drop (when claim
-                 (remove-window-claim (window-claim-key claim) wm)))
-        (:release (place-adopted wm window (current-context wm)))
-        (t (admit-claimed-window wm (second outcome) window)))
+    (when (case outcome
+            (:keep nil)
+            (:drop (when claim
+                     (remove-window-claim (window-claim-key claim) wm))
+             t)
+            (:release (place-adopted wm window (current-context wm)))
+            (t (admit-claimed-window wm (second outcome) window)))
       (setf (wm-holds wm) (remove window (wm-holds wm) :key #'car :test #'eq)
             (window-minimize-requested-p window) nil))))
 
@@ -346,30 +359,28 @@ room for is warned of, naming both, and the record is left as it was."
   "Admit WINDOW to CLAIM's context, the placement an adoption with a claim makes:
 write CLAIM's attributes, then float WINDOW at the claim's box, with no seat, no
 focus, no WINDOW-ARRIVED, no tree edit and no hint taken, or, with no box, place
-it as PLACE-ADOPTED does (design § Adoption with claims). Returns WINDOW."
+it as PLACE-ADOPTED does, whose answer this returns (design § Adoption with claims)."
   (tag-claimed-window claim window)
   (let ((context (window-claim-context claim))
         (box (window-claim-box claim)))
-    (if box
-        (add-floating (context-cell context)
-                      (child window 1 (adoption-marks window) nil box))
-        (place-adopted wm window context)))
-  window)
+    (cond (box
+           (add-floating (context-cell context)
+                         (child window 1 (adoption-marks window) nil box))
+           t)
+          (t (place-adopted wm window context)))))
 
 (defun place-new-window (wm window now)
   "Place WINDOW, new and in no context, by the claim that names it, else in the
 current context, and return NIL. But when no claim names it and some claim would
 make it wait at NOW, place nothing and return the internal real time its wait
-ends."
+ends, or :SIZE for one that waits for its client's size (PLACE-ADOPTED)."
   (let (claim claims)
     (cond ((setf claim (window-claim-for wm window))
-           (admit-claimed-window wm claim window)
-           nil)
+           (unless (admit-claimed-window wm claim window) :size))
           ((setf claims (holding-claims wm window now))
            (hold-deadline now *activation-wait* claims))
           (t
-           (place-adopted wm window (current-context wm))
-           nil))))
+           (unless (place-adopted wm window (current-context wm)) :size)))))
 
 (defun settle-adopted-claims (wm)
   "Finish every claim of WM that CLAIM-SETTLES-P answers true for: remove them all

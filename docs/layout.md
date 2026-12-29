@@ -309,7 +309,9 @@ windows (`paste-windows`) go where new ones would, each at the size it last
 floated at.
 
 A dialog, a new window whose client names a parent for it, floats centred on that
-parent, and stays above it whichever has the focus. The dialog of a window in a pad
+parent, and stays above it whichever has the focus. It is as large as its application
+makes it, within the screen: orrery asks for the size first, so the dialog appears a
+moment after it opens. The dialog of a window in a pad
 or of a pinned window opens there too. When the parent isn't on screen, the dialog
 opens in the middle of the current context.
 `orrery:*new-window-floats-p*`, a function of the new window, decides which windows

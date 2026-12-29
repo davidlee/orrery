@@ -165,17 +165,32 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
   "An 800 by 600 WM whose cell tiles TREE, its focus on Y."
   (wm-with-output (make-test-wm :tree tree :focus '(y)) :out 800 600))
 
-(defun opened-dialog (wm &key (parent 'x) remembered minimised-p)
-  "The window n, new and with PARENT, after WM adopted it. It last floated in REMEMBERED, a
-rect, when given, and its client asked to be minimised when MINIMISED-P. Second, the
-requests that sent (ADOPT-WINDOWS)."
-  (let ((new (identified-window 'n :adopted-p nil)))
+(defun arriving-dialog (wm &key (parent 'x) remembered minimised-p)
+  "The window n, new and with PARENT, after one adoption of WM. It last floated in
+REMEMBERED, a rect, when given, and its client asked to be minimised when MINIMISED-P.
+Second, the requests that sent (ADOPT-WINDOWS)."
+  (let ((new (make-window (make-instance 'rwm:river-window-v1) :n-node 'n)))
     (setf (window-parent new) parent
           (orrery.wm::window-remembered-box new) remembered
           (orrery.wm::window-minimize-requested-p new) minimised-p)
     (register-also wm new)
     (let ((sent (adopt-windows wm)))
       (values new sent))))
+
+(defun size-reported (wm window width height)
+  "The requests WM sends when river reports WINDOW's size, WIDTH by HEIGHT."
+  (requests-sent '((:manage-dirty . rwm:river-window-manager-v1-manage-dirty))
+                 (lambda ()
+                   (deliver-window-event wm 'rwm:river-window-v1-dimensions window
+                                         width height))))
+
+(defun opened-dialog (wm &rest arguments &key (size '(400 300)) &allow-other-keys)
+  "ARRIVING-DIALOG of WM with ARGUMENTS, after its client took SIZE, (width height), and
+the adoption that follows. Second, the requests both adoptions sent."
+  (multiple-value-bind (new sent)
+      (apply #'arriving-dialog wm (alexandria:remove-from-plist arguments :size))
+    (apply #'size-reported wm new size)
+    (values new (append sent (adopt-windows wm)))))
 
 (defun floats-bottom-up (wm cell)
   "The windows floating in CELL as a fresh plan stacks them, the lowest first."
@@ -194,7 +209,7 @@ requests that sent (ADOPT-WINDOWS)."
     (let* ((wm (dialog-wm))
            (new (opened-dialog wm)))
       (is (equal '(share-h () x y) (cell-form wm)))
-      (is (equal '((0 150 400 300)) (float-tiles wm)) "half the area each way")
+      (is (equal '((0 150 400 300)) (float-tiles wm)))
       (is (eq new (primary-focus wm))))))
 
 (test a-new-window-without-a-parent-is-tiled
@@ -206,8 +221,74 @@ requests that sent (ADOPT-WINDOWS)."
 (test a-dialog-opens-at-the-size-it-last-floated-at
   (with-dialogs ()
     (let ((wm (dialog-wm)))
-      (opened-dialog wm :remembered (rect 0 0 1/4 1/4))
+      (arriving-dialog wm :remembered (rect 0 0 1/4 1/4))
       (is (equal '((100 225 200 150)) (float-tiles wm))))))
+
+(test a-dialog-is-hidden-until-its-client-has-chosen-a-size-and-opens-at-that
+  (with-dialogs ()
+    (let* ((wm (dialog-wm))
+           (new (arriving-dialog wm))
+           (proxy (window-proxy new)))
+      (is (equal (list proxy) (first-proposals (arranged wm))))
+      (is-true (hidden-p (rendered wm) new))
+      (adopt-windows wm)
+      (is (null (float-tiles wm)) "it did not wait for the answer")
+      (is (eq 'y (primary-focus wm)))
+      (is (equal '(:manage-dirty) (mapcar #'first (size-reported wm new 200 100)))
+          "river follows a size with no manage sequence of its own")
+      (adopt-windows wm)
+      (is (equal '((100 250 200 100)) (float-tiles wm)))
+      (is (eq new (primary-focus wm)))
+      (is (null (size-reported wm new 220 100)) "a placed window asks for nothing"))))
+
+(test a-dialogs-frame-is-added-around-the-size-its-client-chose
+  (with-dialogs ()
+    (setf *style* (test-style :inner-gap 10 :rings '((2 0 0))))
+    (let* ((wm (dialog-wm))
+           (new (opened-dialog wm :size '(200 100)))
+           (placed (plan-placement (fresh-plan wm) new)))
+      (is (equal '(200 100) (cddr (rect-form (placement-rect placed))))))))
+
+(test a-dialog-larger-than-the-area-is-held-to-it
+  (with-dialogs ()
+    (let ((wm (dialog-wm)))
+      (opened-dialog wm :size '(1000 100))
+      (is (equal '((0 250 800 100)) (float-tiles wm))))))
+
+(test a-dialog-minimised-while-it-waits-is-placed-minimised
+  (with-dialogs ()
+    (let* ((wm (dialog-wm))
+           (new (arriving-dialog wm)))
+      (act-on-minimise wm new)
+      (size-reported wm new 200 100)
+      (adopt-windows wm)
+      (is-true (minimised-in-p (current-context wm) new))
+      (is (eq 'y (primary-focus wm))))))
+
+(test a-dialog-a-claim-names-waits-for-its-size-and-then-settles-the-claim
+  (with-dialogs ()
+    (with-claim-wm (wm now)
+      (let ((web (find-context wm "web"))
+            (ran '()))
+        (orrery.wm::add-window-claim :n (constantly t) web
+                                     :wm wm :lifetime 100
+                                     :callback (lambda (window) (push window ran)))
+        (let ((new (arriving-dialog wm :parent :none)))
+          (is (null ran))
+          (is-false (placed-in-p web new))
+          (size-reported wm new 200 100)
+          (adopt-windows wm)
+          (is-true (placed-in-p web new))
+          (is (equal (list new) ran)))))))
+
+(test a-dialog-with-no-wake-for-its-token-still-waits-for-its-size
+  (with-dialogs ()
+    (with-claim-wm (wm now)
+      (held-window-claim wm :notes)
+      (let ((new (arriving-window wm "foot")))
+        (setf (window-parent new) :none)
+        (adopt-at wm now 0 :signals '(:arm-timer))
+        (is-true (waiting-p wm new))))))
 
 (test a-dialog-whose-parent-is-not-shown-is-centred-on-the-area
   (with-dialogs ()

@@ -212,8 +212,8 @@ hide. Written only by pads.lisp and restore.")
                   :documentation "The pending window claims, oldest first
 \(design § The claim). Written only by claims.lisp.")
    (holds :initform '() :accessor wm-holds
-          :documentation "The new windows waiting to be claimed, an alist from
-window to the internal real time its wait ends. An entry may outlive the wait, so
+          :documentation "The new windows waiting to be claimed or for a size, an
+alist from window to the internal real time its wait ends, or :SIZE. An entry may outlive the wait, so
 PENDING-HOLD-P is the test of whether a window still waits. Entries are replaced,
 never changed in place. Written only by claims.lisp.")
    (activations :initform '() :accessor wm-activations
@@ -729,26 +729,38 @@ where the saved state put it."
 
 (defvar *new-window-floats-p* 'dialog-p
   "A function of a new window, true when it opens as a float (OPEN-DIALOG) and not where
-the new-window policy puts it. Asked once, as the window is placed, but not for one a
-window claim gives a box. One that fails is reported and counts as false.")
+the new-window policy puts it. Asked as the window is placed, and again after its client
+has chosen a size (SIZE-AWAITED-P), but not for one a window claim gives a box. One that
+fails is reported and counts as false.")
 
 (defun new-window-floats-p (window)
   "What *NEW-WINDOW-FLOATS-P* answers for WINDOW, false when it fails."
   (call-contained "*new-window-floats-p*"
                   (lambda () (funcall *new-window-floats-p* window))))
 
+(defun size-awaited-p (window)
+  "True when WINDOW has no size to open as a float with: none remembered, and its client
+has not said one yet."
+  (and (null (window-remembered-box window))
+       (zerop (window-width window))))
+
 (defun place-adopted (wm window context)
   "Place WINDOW, in no context, in CONTEXT as an adoption does: with its
 ADOPTION-MARKS, as a dialog when it is to float (NEW-WINDOW-FLOATS-P), else following the
 focus there, and taking the focus only when CONTEXT is current, the window has no marks
-and the adoption is not quiet \(WM-QUIET-ADOPTION-P)."
+and the adoption is not quiet \(WM-QUIET-ADOPTION-P). Return true; but place nothing and
+return NIL for one that is to float and must wait for its size (SIZE-AWAITED-P)."
   (let* ((marks (adoption-marks window))
          (seat (primary-seat wm))
          (focus (not (or (wm-quiet-adoption-p wm) marks))))
-    (if (new-window-floats-p window)
-        (open-dialog wm seat window context :focus focus :marks marks)
-        (place-in-context wm seat (list window) context
-                          :focus focus :marks marks :follow t))))
+    (cond ((not (new-window-floats-p window))
+           (place-in-context wm seat (list window) context
+                             :focus focus :marks marks :follow t)
+           t)
+          ((size-awaited-p window) nil)
+          (t
+           (open-dialog wm seat window context :focus focus :marks marks)
+           t))))
 
 (defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage
@@ -758,7 +770,8 @@ it says (ADMIT-CLAIMED-WINDOW), else place it in the current context
 or as a float of its own by a lone float that has it; either way minimised when
 its client has asked for that (ADOPTION-MARKS), and then not focused. But a
 window no claim names, while some claim could still take it by activation token,
-waits instead, in no context (PLACE-NEW-WINDOW). Then greet it; only then make it
+waits instead, in no context, and so does one that is to float until its client has
+chosen a size (PLACE-NEW-WINDOW). Then greet it; only then make it
 wait (HOLD-WINDOW), and unless it waits forget its request to be minimised; then
 clear its new mark, last. A placement or greet that signals leaves the window
 marked new, so the next sequence resumes the adoption and gives it one context.

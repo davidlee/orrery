@@ -106,9 +106,7 @@ each seat's keyboard."
   (setf (window-closed-p (window-of proxy)) t))
 
 (defmethod river-window-v1-dimensions ((proxy river-window-v1) width height)
-  (let ((window (window-of proxy)))
-    (setf (window-width window) width
-          (window-height window) height)))
+  (window-sized *wm* (window-of proxy) width height))
 
 ;;; The least extent the client will take, in logical pixels of its content, sent
 ;;; when it is new and again whenever it changes its mind (a font zoom, a mode
