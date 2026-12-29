@@ -122,10 +122,11 @@ Risks and assumptions:
 
 Research (`research/research.md`, 2026-12-28): a prototype package builds
 offline on Arch and runs on its river, headless, with the same five failing
-tests. The saved image's faults are listed there with their fixes. Two needs
-showed up that this scope does not yet hold: stock river breaks REQ-045 (wheel
-bindings are dropped in silence), and REQ-002's default way to quit is missing.
-PRD-003 OQ-5 kept packaging out of scope, and needs a revision.
+tests. The saved image's faults are listed there with their fixes. The slice includes the stock wheel warning (REQ-045), default restart key
+(REQ-002), lock feedback and starter configuration (DEC-508, DEC-514).
+Reconcile PRD-003 OQ-5 before closure. Both packages use the same offline
+archive and installer (DEC-509–511, DEC-516). Include Python 3 for the
+session supervisor, bounded retries and the ready hook (DEC-512–513).
 
 Open questions:
 
@@ -136,10 +137,9 @@ Open questions:
   (user):** keep it simple. An installed orrery has its code built in, and
   `init.lisp` and live redefinition change it. Whoever wants to edit orrery's
   source and restart into it runs a checkout.
-- **OQ-3, where the libraries in the release archive come from:** pinned
-  copies in the repository, or gathered by the release recipe.
-- **OQ-4, the defaults.** Which default keys and settings assume foot,
-  noctalia or the author's fonts, and what a new user sees without them.
+- **OQ-3, settled (DEC-509).** Gather verified libraries at release time.
+- **OQ-4, settled (DEC-508, DEC-514).** Require foot and preserve optional
+  shortcuts with on-screen diagnostics.
 
 Closure intent:
 
@@ -152,7 +152,14 @@ Closure intent:
 - The default-perturbation run is green (POL-002), with zero warnings from a
   cold cache (POL-001).
 
+- Record separate source compatibility and installed executable results for
+  Arch and Nix. Verify the reusable Arch guest setup, display manager login,
+  restart, hook replacement, portal sharing, SLY navigation, orrery.el smoke
+  check and recovery to the greeter under injected failures (DEC-515).
+
 ## Follow-Ups
+
+- Separate Emacs client packaging (IMP-268).
 
 - `river-orrery`, an Arch package of the fork.
 - A prebuilt archive for other distributions.

@@ -7,13 +7,15 @@ The lifetime of River determines whether windows survive. The session entry star
 
 ```mermaid
 flowchart TD
-  Login[Login manager] --> River
+  Login[Login manager] --> Outer[orrery-session]
+  Outer --> River
   River --> Launcher
   Launcher --> WM[Orrery executable]
   WM -->|managing| Hook[Launcher replaces ready script]
   WM -->|quit while River lives| Launcher
   WM -->|exit-session| End[River closes clients and returns to login]
-  Launcher -->|either retry limit reached| End
+  Launcher -->|retry limit or lost supervisor| Outer
+  Outer -->|stop River| End
 ```
 
 Super+Ctrl+Shift+F12 restarts Orrery. River keeps the windows alive while the replacement restores state. The separate exit-session command ends the desktop. A confirmed logout shortcut belongs to IMP-264.
@@ -24,19 +26,31 @@ The release archive carries everything needed for an offline build with declared
 <!-- doctrine:section sec-launcher -->
 ## Session supervision
 
-The desktop entry runs orrery-session. Its outer process starts River as a child and waits for it. River runs the same script in supervisor mode through its -c option. Only the outer process terminates River, using the child it started. The supervisor reports exhausted retries to that process over a private session channel. This matters because returning from the init command alone leaves River running without usable keys (docs/session.md).
+Package orrery-session as a Python 3 standard-library program in both recipes. Both modes use selectors, monotonic deadlines and Popen.poll to reap direct children. Wake the loop on signals with a nonblocking wakeup pipe. Check child status at least every 100 ms even if another process holds stderr open. Read diagnostics in bounded chunks so continuous output cannot starve timers.
 
-The supervisor publishes WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and XDG_SESSION_TYPE to D-Bus and the systemd user manager once the display exists. Log failures to the session log under the XDG state directory and continue if those services are absent. Start orrery-wm with the debugger disabled, keeping diagnostics available even before Lisp initialises. The executable calls remove-stale-control-socket before shared startup, preserving the live-owner check. Interactive start never removes a socket.
+### Who ends the desktop
+
+The outer launcher installs TERM, HUP and INT handlers before spawning River. It creates a mode 0700 temporary directory under XDG_RUNTIME_DIR and listens on a Unix stream socket inside it. River -c runs the shell-quoted absolute launcher in supervisor mode with that socket path. Close unrelated descriptors on exec. Accept one connection, unlink the socket name and require a hello within 30 seconds of spawning River. The supervisor connects before starting children and exits on connection failure.
+
+The outer loop watches River and the connection concurrently. A stop signal, missing hello, unexpected disconnect or an exhaust line ends the session. Mark stopping before signalling River. On exhaustion log the cause, send exhaust followed by a newline and close the connection even on write failure. EOF alone suffices because only the supervisor owns that endpoint. If River dies first, close the connection immediately. The supervisor treats EOF or TERM as shutdown, cancels retries and stops its children. Check the channel before counting any failure and before each spawn. A shutdown takes precedence over a retry.
+
+Use the same bounded stop for River, Orrery and the foreground hook. Send TERM to the owned live child, allow two seconds, then KILL if still running and reap. Keep servicing the loop during this grace period. On shutdown stop the hook and manager concurrently. Never start a replacement before reaping its predecessor. If reaping still fails two seconds after KILL, log the stuck PID and abandon the session. Treat a failed hook launch as optional. The outer process removes its runtime directory on exit.
+
+### Desktop and readiness
+
+Set DesktopNames=orrery;river; in the entry and export XDG_CURRENT_DESKTOP=orrery:river and XDG_SESSION_TYPE=wayland before starting River. The supervisor publishes WAYLAND_DISPLAY, DISPLAY if present, XDG_CURRENT_DESKTOP and XDG_SESSION_TYPE to D-Bus and the systemd user manager once the display exists. Log failures to the session log under the XDG state directory and continue if those services are absent. Start orrery-wm with the debugger disabled, keeping diagnostics available even before Lisp initialises. The executable calls remove-stale-control-socket before shared startup, preserving the live-owner check. Interactive start never removes a socket.
+
+Publish ORRERY_SOCKET when the control listener is bound. Run dbus-update-activation-environment --systemd for session variables, also supporting D-Bus alone when systemd is absent. On teardown clear the values exported for this session from D-Bus activation and unset them in the user manager if they still refer to this display. Assume a single graphical session per account. List xdg-desktop-portal and xdg-desktop-portal-wlr as optional dependencies and require both for the guest sharing check.
 
 Treat each child separately. Read its own stderr as it runs, copying it to the log. The first orrery: managing line for that child marks readiness (src/session/main.lisp, announce-managing). Ignore older log entries. Stop and reap the previous hook before running the optional executable ~/.config/orrery/ready, respecting XDG_CONFIG_HOME. A hook failure is logged independently. The example uses exec noctalia so the launcher can stop the actual bar.
 
 The launcher distinguishes these outcomes (DEC-512, DEC-513).
 
 - On River shutdown, cancel pending retries and stop the hook. The outer process reaps River and returns to the display manager.
-- After readiness, exit status zero while River lives requests immediate replacement. A normal quit consumes no retry budget. A nonzero exit or signal counts as a failure. A child exiting before readiness counts even on status zero.
-- Allow 30 seconds per start to reach readiness. On timeout terminate and reap the stuck child before retrying. Record failures by monotonic time. On the third failure in a rolling 30 seconds, log the last failure and end River. Also end River on the third consecutive failure to reach readiness, regardless of elapsed time. Count each child once even when termination follows a timeout. Readiness resets only the consecutive count. Keep recent failures in the rolling window.
+- After readiness and completed init, exit status zero with an explicit quit marker while River lives requests immediate replacement. A normal quit consumes no retry budget. Record the quit marker on an explicit quit command accepted after startup on the management thread. Ignore quit markers during init. Any other exit while River lives counts as a failure. Drain pending marker lines on child exit without waiting for EOF. Emit a separate startup-complete marker after init returns and the restore hold is released. Require both markers for clean replacement. Count a child exiting before either milestone as a startup failure even on status zero. Apply the startup deadline to both milestones. Delay failed retries by one second after the first failure and five seconds after the second. Use the larger of the rolling and consecutive failure counts to choose the delay.
+- Allow 30 seconds per start to reach readiness. On timeout terminate and reap the stuck child before retrying. Record failures by monotonic time. On the third failure in a rolling 30 seconds, log the last failure and end River. Also end River on the third consecutive failure to reach readiness, regardless of elapsed time. Count each child once even when termination follows a timeout. Completing both milestones resets only the consecutive count. Keep recent failures in the rolling window.
 
-For example, a timeout at 30 seconds, a crash before readiness at 32 seconds and another timeout at 62 seconds end the session. If the third child reaches readiness instead, it clears the consecutive count. Three rapid crashes after readiness still trigger the rolling limit.
+For example, a timeout at 30 seconds, a crash before readiness at 32 seconds and another timeout at 67 seconds end the session. If the third child completes both milestones instead, it clears the consecutive count. Three rapid crashes after readiness still trigger the rolling limit.
 
 Exercise rapid intentional restarts, early exits, a hung child, a live socket owner, repeated readiness and River disappearing during retry. Observe that exhausted retries actually return to the greeter in the Arch guest.
 <!-- doctrine:section sec-archive -->
@@ -60,13 +74,13 @@ The checkout loads Orrery into a fresh SBCL. The installed executable resumes a 
 
 Start SBCL without site or user startup files. Restrict the ASDF source registry to the release tree and its libraries. Compile Orrery with the installed source namestring for each file, retaining the relative directory structure. Load sb-cltl2, sb-introspect, sb-posix, sb-bsd-sockets and sb-concurrency for SLY. Register the loaded systems as immutable so loading a user project cannot silently rebuild the running window manager.
 
-Keep the protocol descriptions in Lisp. The vendored Wayland generator must reconstruct each native interface and its references in the new process before the first bind. Close foreign libraries before saving so SBCL cannot try to reopen a missing library before our error handler runs. Run the UIOP image dump hook and save the executable with runtime option handling enabled. Disable stripping for the entire executable. Removing the appended image can leave an apparently executable Lisp prompt.
+Keep the protocol descriptions in Lisp. The vendored Wayland generator must reconstruct each native interface and its references in the new process before the first bind. Close foreign libraries before saving so SBCL cannot try to reopen a missing library before our error handler runs. Run the UIOP image dump hook and save the executable with runtime option handling enabled. Start the builder with --dynamic-space-size 3072 and --control-stack-size 2 (MiB) on both platforms and save those runtime sizes. Set the initial GC allocation threshold to 64 MiB on restore and verify the effective values on both builds. These are starting values for measurement. Disable stripping for the entire executable. Removing the appended image can leave an apparently executable Lisp prompt.
 
 ### On every launch
 
 1. Disable the debugger and restore UIOP state. Seed a fresh random state. Recompute the project registry and JSON and TOML export paths from the current home and XDG directories before reading user configuration.
 2. Load Wayland client, xkbcommon and Cairo under an error handler. On failure print the library error to stderr, flush and exit with status 1. Recreate native protocol structures before any client connection. Keep the handler local to startup so normal session error recovery still applies.
-3. Enter shared startup. Preserve the user’s library and Lisp environment when spawning applications. Remove only overrides introduced by the package wrapper. On Nix resolve extra modules from the exact SBCL used to build the image. On Arch use the bundled modules (DEC-511).
+3. Enter shared startup. Preserve the user’s library and Lisp environment when spawning applications. Before changing LD_LIBRARY_PATH or any other wrapper variable, save its presence and exact value in a private variable pair. Construct the client environment by restoring each saved value, unsetting originally absent keys and stripping the private pairs. Keep an explicitly empty value distinct from an absent one. Test with a user library path containing two directories, empty and unset. On Nix resolve extra modules from the exact SBCL used to build the image. On Arch use the bundled modules (DEC-511).
 
 ### Live changes and dependency versions
 
@@ -90,7 +104,7 @@ The session works without copying any files. Show the copy command in the README
 
 Keep optional keys in the inherited map. Attach program prerequisites to the shipped commands, including both grim and slurp for area capture. Check on invocation so installing a tool during the session takes effect immediately. Report a missing executable through Orrery’s own display with the action and tool name (DEC-514). Keep arbitrary user shell commands outside this check.
 
-The lock command tries Noctalia first. An installed client can still have no running service. On a definite refusal or missing command, try swaylock. If the request times out, display “Lock unconfirmed” and stop. The first locker may already be active. Test a delayed reply and assert that no second locker starts. If both fail, display “Screen still unlocked. Start Noctalia or install swaylock.” Dispatch outside the window manager thread and return failures through its mailbox (ADR-002). The act of spawning a child alone provides no evidence that the screen locked. Test a missing client, an unreachable service, a successful fallback and both lockers failing with no notification daemon.
+Use the existing River session_locked event in src/river/river.lisp to confirm a lock. Check the current state before requesting a lock and again on the management thread before fallback or warning. Cancel pending timers on confirmation and ignore late replies for a completed attempt. The lock command tries Noctalia first. An installed client can still have no running service. On a definite refusal or missing command, try swaylock. A successful client acknowledgement still needs compositor confirmation. If confirmation times out, display “Lock unconfirmed” and stop. The first locker may already be active. Test a delayed reply and assert that no second locker starts. If both fail, display “Screen still unlocked. Start Noctalia or install swaylock.” Dispatch outside the window manager thread and return failures through its mailbox (ADR-002). The act of spawning a child alone provides no evidence that the screen locked. Test a missing client, an unreachable service, a successful fallback and both lockers failing with no notification daemon.
 
 ### Stock River
 
@@ -104,11 +118,15 @@ Record the archive digest, package revisions, River versions, test counts and sk
 
 Build the archive once. Give the Arch container its own home, preinstall declared build dependencies and disable networking during makepkg. Install the resulting package into a fresh runtime environment without SBCL, the checkout or builder caches. On Nix pass the identical archive to the sandboxed derivation. Compare installed files relative to each prefix and check the entry paths resolve. Require an additional matching SBCL module on Nix and run the saved-image probes on both.
 
-Run the integration suite against the installed executable. On the pinned fork require every case to pass. On stock River allow only the five cases named in the slice, each gated on the actual missing protocol. Print the test name and missing capability. When a capability appears run its tests. A missing executable, fixture failure or timeout always fails. Verify the stock warning independently so skipping a wheel event cannot hide a silent drop. Run the cold build with zero warnings from Orrery and run just perturb against shipped defaults with an isolated home.
+Report two separate totals. Run the full source suite from the unpacked archive against each River. Tests calling start in the test Lisp process count only toward source compatibility. For a separate installed run select the external launch cases via session-command in t/headless.lisp, pass an absolute installed executable and check /proc/PID/exe against its resolved path. Report these cases and the installed image probes separately from the source run. Require at least one external session with a mapped terminal per package. On the pinned fork require every case to pass. On stock River allow only the five cases named in the slice, each gated on the actual missing protocol. Print the test name and missing capability. When a capability appears run its tests. A missing executable, fixture failure or timeout always fails. Verify the stock warning independently so skipping a wheel event cannot hide a silent drop. Run the cold build with zero warnings from Orrery and run just perturb against shipped defaults with an isolated home.
+
+### Supervisor fault probes
+
+Use disposable child processes and monotonic deadlines. Ignore TERM separately in the hook, manager and fake River and observe escalation and reaping. Signal the outer process during a retry delay. Kill River with SIGKILL while the hook runs. Require no new attempts and no surviving hook or manager. Hold stderr open across child exit. Drop the supervisor connection and require the greeter path. Check one and five second delays, a quit during init, repeated normal quits and both failure limits. Verify the portal backend receives the live display and the user manager drops it on logout.
 
 ### Clean Arch guest
 
-Keep scripts/setup-arch-guest as a reusable guest-side script taking the local package path. Document the base Arch image, display manager, user and virtual graphics prerequisites. Use a dedicated empty account. Make reruns check for existing setup and preserve user files. Keep the first login free of the starter config and optional desktop programs. Record the following observations before closing SL-057.
+Keep scripts/setup-arch-guest as a reusable guest-side script taking the local package path. Document the base Arch image, display manager, user and virtual graphics prerequisites. Use a dedicated empty account. Install xdg-desktop-portal and xdg-desktop-portal-wlr before the screen share. Make reruns check for existing setup and preserve user files. Keep the first login free of the starter config and optional desktop programs. Record the following observations before closing SL-057.
 
 1. Choose Orrery at the greeter. Open two foot windows. Confirm tiling, focus and a visible missing-tool message without a notification service.
 2. Restart with the shipped chord and separately kill the manager. Compare window IDs and contents after each recovery. Copy the example and start the ready hook with Noctalia installed. Restart twice and count one visible bar and one hook process. Check a portal screen share from a client.
@@ -126,7 +144,7 @@ The guest setup script prepares the environment. A passing script alone cannot d
 | contrib/** | Keep the installed plugin files and helper programs aligned with the common install list. |
 | vendor/cl-wayland-client/codegen.lisp, vendor/cl-wayland-client/generator.lisp, vendor/README.md | Rebuild native interfaces and document local generator changes. |
 | scripts/session.lisp, src/session/main.lisp, src/session/session.lisp, src/session/projects.lisp | Share startup, restore user paths and preserve client environments. |
-| src/wm/bindings.lisp, src/commands/keymaps.lisp, src/commands/commands.lisp, src/commands/applications.lisp | Report unavailable bindings, add quit, check optional tools and handle lock outcomes. |
+| src/river/river.lisp, src/wm/bindings.lisp, src/commands/keymaps.lisp, src/commands/commands.lisp, src/commands/applications.lisp | Observe lock confirmation, report unavailable bindings, add quit, check optional tools and handle lock outcomes. |
 | t/headless.lisp, t/run-suite.lisp, t/packaging/**, scripts/setup-arch-guest | Select installed launchers, report named skips, exercise package failure cases and prepare the guest. |
 | README.md, docs/session.md, docs/keys.md, docs/projects.md, docs/control-socket.md | Describe login, recovery, stock limitations, starter files, installed helpers and Emacs integration. |
 
