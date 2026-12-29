@@ -110,6 +110,7 @@
                              (:file "restart-state")
                              (:file "saver")
                              (:file "keymaps")
+                             (:file "reports")
                              (:file "projects")
                              (:file "main")))
                (:module "commands"

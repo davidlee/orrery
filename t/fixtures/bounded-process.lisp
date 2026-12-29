@@ -13,17 +13,6 @@ NAME=VALUE for a string VALUE."
           (loop for (name . value) in environment
                 when value collect (format nil "~A=~A" name value))))
 
-(defun await-process (process bound)
-  "True when PROCESS ends within BOUND seconds; otherwise kill it and return NIL."
-  (let ((deadline (+ (get-internal-real-time) (* bound internal-time-units-per-second))))
-    (loop while (sb-ext:process-alive-p process)
-          do (when (> (get-internal-real-time) deadline)
-               (sb-ext:process-kill process 9)
-               (sb-ext:process-wait process)
-               (return-from await-process nil))
-             (sleep 0.02))
-    t))
-
 (defun run-bounded (program arguments &key environment clean input (bound 20))
   "Run PROGRAM on ARGUMENTS under env(1) with ENVIRONMENT, an alist of
 (NAME . VALUE) where a NIL VALUE unsets NAME; CLEAN starts from an empty
@@ -36,19 +25,19 @@ output, standard error, and the seconds it took."
          (flet ((file (name) (merge-pathnames name directory)))
            (with-open-file (out (file "in") :direction :output)
              (when input (write-string input out)))
-           (let* ((process (sb-ext:run-program
-                            "env"
-                            (append (and clean (list "-i"))
-                                    (environment-arguments environment)
-                                    (list program) arguments)
-                            :search t :wait nil
-                            :input (file "in") :output (file "out") :error (file "err")
-                            :if-output-exists :supersede :if-error-exists :supersede))
-                  (finished (await-process process bound))
-                  (elapsed (/ (- (get-internal-real-time) started)
-                              internal-time-units-per-second)))
-             (values (if finished (sb-ext:process-exit-code process) :hung)
-                     (uiop:read-file-string (file "out"))
-                     (uiop:read-file-string (file "err"))
-                     elapsed)))
+           (multiple-value-bind (exit-code killed-p)
+               (orrery.session::exit-code-within
+                bound
+                (uiop:launch-program (append (list "env")
+                                             (and clean (list "-i"))
+                                             (environment-arguments environment)
+                                             (list program) arguments)
+                                     :input (file "in") :output (file "out")
+                                     :error-output (file "err")))
+             (let ((elapsed (/ (- (get-internal-real-time) started)
+                               internal-time-units-per-second)))
+               (values (if killed-p :hung exit-code)
+                       (uiop:read-file-string (file "out"))
+                       (uiop:read-file-string (file "err"))
+                       elapsed))))
       (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore))))

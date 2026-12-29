@@ -129,25 +129,6 @@ that is still loading is not waited for."
       (say-guarded "publishing the projects did not finish within ~A s" timeout)
       nil)))
 
-;;; Reporting
-
-(defun report-to-user (message &key (popup t) (wm *wm*))
-  "Say MESSAGE, one line, on stderr and, with POPUP, in a notification from
-noctalia when that is on PATH. Waits for nothing, and signals nothing: a noctalia
-that cannot be launched is a line on stderr, and what one does once launched is
-not looked at."
-  (say-guarded "~A" message)
-  (when popup
-    (handler-case
-        ;; launched by the path found: a second search could find another
-        (let ((noctalia (program-on-path "noctalia")))
-          (when noctalia
-            (launch-client wm (list noctalia "msg" "notification-show"
-                                    "orrery" message))))
-      (serious-condition (condition)
-        (say-guarded "no notification was sent: ~A" (condition-report condition)))))
-  nil)
-
 ;;; A load, on a thread of its own
 
 (defun publish-load (host load)

@@ -522,12 +522,12 @@ harmless."
   "How many seconds orrery's own message stays on screen. Read when it is shown.")
 
 (defun show-message (wm text)
-  "Show TEXT, one line, on screen from the next render of WM for *MESSAGE-SECONDS*,
+  "Show TEXT, as one line, on screen from the next render of WM for *MESSAGE-SECONDS*,
 in place of any message there. On the WM thread. Where no wake service runs, it goes
 at the first render after its time."
   (check-wm-thread wm)
   (let ((end (deadline-after *message-seconds*)))
-    (setf (wm-message wm) (cons text end))
+    (setf (wm-message wm) (cons (on-one-line text) end))
     (wake-at wm end)))
 
 (defun leave-for-stop (wm)

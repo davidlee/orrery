@@ -13,10 +13,12 @@ each under.")
   "The pid of the process the recorded launcher answers.")
 
 (defun recorded-process (pid)
-  "A UIOP process info whose pid is PID, with no process behind it."
+  "A UIOP process info whose pid is PID, with no process behind it: it has ended,
+with success."
   (let ((info (make-instance 'uiop/launch-program::process-info)))
     (setf (slot-value info 'uiop/launch-program::process)
-          (sb-impl::make-process :pid pid :%status :exited :cookie (list nil)))
+          (sb-impl::make-process :pid pid :%status :exited :%exit-code 0
+                                 :cookie (list 0)))
     info))
 
 (defun spawn-sent (thunk &key on-launch signals)

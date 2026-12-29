@@ -1672,6 +1672,13 @@ own style and message time (STD-001); free its chrome buffers afterwards."
       (is (equal "another" (message-text wm)))
       (is (eq surface (message-surface wm)) "a second surface was made"))))
 
+(test a-message-is-one-line
+  "What it is made of may hold line breaks: a name, a path, an attribute."
+  (with-message-wm (wm)
+    (show-message wm (format nil "one~%line"))
+    (chrome-rendered wm)
+    (is (equal "one line" (message-text wm)))))
+
 (test a-message-goes-at-the-render-after-its-end
   (with-message-wm (wm)
     (show-message wm "one")

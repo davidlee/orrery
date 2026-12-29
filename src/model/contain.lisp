@@ -24,20 +24,23 @@ that fails, is silent: a report must not be the fault it reports."
 encoder accepts it."
   (<= #xD800 (char-code character) #xDFFF))
 
+(defun on-one-line (text)
+  "TEXT with line breaks as spaces and a surrogate as U+FFFD."
+  (substitute-if
+   (code-char #xFFFD) #'surrogate-p
+   (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return))) text)))
+
 (defun bounded-line (control &rest arguments)
-  "CONTROL formatted with ARGUMENTS as one bounded line: printing bounded in length,
-depth and cycles, never readably, cut to *REPORT-LENGTH-LIMIT* characters, line
-breaks as spaces and a surrogate as U+FFFD."
+  "CONTROL formatted with ARGUMENTS as one bounded line (ON-ONE-LINE): printing bounded
+in length, depth and cycles, never readably, cut to *REPORT-LENGTH-LIMIT*
+characters."
   (let ((text (let ((*print-length* 20)
                     (*print-level* 4)
                     (*print-circle* t)
                     (*print-readably* nil)
                     (*print-pretty* nil))
                 (apply #'format nil control arguments))))
-    (substitute-if
-     (code-char #xFFFD) #'surrogate-p
-     (substitute-if #\Space (lambda (char) (member char '(#\Newline #\Return)))
-                    (subseq text 0 (min (length text) *report-length-limit*))))))
+    (on-one-line (subseq text 0 (min (length text) *report-length-limit*)))))
 
 (defun condition-report (condition)
   "CONDITION as one bounded line of text, for the error log and stderr. A

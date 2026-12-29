@@ -357,7 +357,7 @@ and, given ID, visit-project of it."
         (is (equal "id-plain" (held-project wm (current-context wm))))))))
 
 (test with-no-active-project-the-registry-is-reported-and-nothing-opens
-  "Whether or not noctalia is there to open a picker."
+  "Whether or not noctalia is there to open a picker, or to say so."
   (with-picker-world (wm)
     (declare-projects "(define-project \"id-off\" :name \"off\" :active nil)")
     (let ((seat (in-a-mode wm))
@@ -389,6 +389,9 @@ and, given ID, visit-project of it."
                                         (is (equal notified launches) "~S ~S" state launches)
                                         (is (equal (format nil "orrery: ~A~%" said) stderr)
                                             "~S ~S" state stderr)
+                                        (is (equal (if notified nil said)
+                                                   (posted-message wm))
+                                            "~S ~S" state launches)
                                         (is (eq '*test-sticky-keymap*
                                                 (seat-keymap seat)))))))))))))
 

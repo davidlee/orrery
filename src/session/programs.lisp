@@ -1,4 +1,5 @@
-;;;; Finding programs, and checking what is launched before anything starts.
+;;;; Finding programs, checking what is launched before anything starts, and waiting
+;;;; for what was.
 ;;;; See SL-053 design § Launch primitive and errors.
 
 (in-package #:orrery.session)
@@ -99,3 +100,16 @@ DIRECTORY that cannot be used."
             (check-spawn-input (not problem) (format nil "program ~S" (first argv))
                                problem)
             (cons program (rest argv)))))))
+
+(defun exit-code-within (seconds process)
+  "The exit code of PROCESS, one of UIOP:LAUNCH-PROGRAM's, which is killed when it has
+not ended after SECONDS; and as a second value whether it was. It is gone on return.
+Looks again and again, since SBCL has no wait for a process with a time limit."
+  (loop with deadline = (deadline-after seconds)
+        with killed-p = nil
+        while (uiop:process-alive-p process)
+        do (unless (plusp (seconds-until deadline))
+             (uiop:terminate-process process :urgent t)
+             (setf killed-p t))
+           (sleep 1/50)
+        finally (return (values (uiop:wait-process process) killed-p))))

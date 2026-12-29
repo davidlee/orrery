@@ -223,7 +223,7 @@ caller-owned memory, shared memory, and statx."))
    #:drop-outlines #:drop-key
    #:*drop-hint-colours* #:*drop-grabbed-colour* #:*drop-outline-width*
    ;; containment: the one handler, its sink and what reports render
-   #:call-contained #:failure-kind #:*report-contained* #:report-contained #:condition-report #:*report-length-limit* #:bounded-line #:frame-names
+   #:call-contained #:failure-kind #:*report-contained* #:report-contained #:condition-report #:*report-length-limit* #:on-one-line #:bounded-line #:frame-names
    #:say-guarded #:default-report
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
@@ -631,7 +631,9 @@ mailbox and gate locks."))
    ;; the project registry's host; its three paths are on the facade
    #:*project-registry-file* #:*project-json-export-file*
    #:*project-toml-export-file* #:use-default-project-paths
-   #:request-project-load #:project-status #:report-to-user
+   #:request-project-load #:project-status
+   ;; what the user is told
+   #:report-to-user #:*notification-wait*
    #:make-project-host
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log

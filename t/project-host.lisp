@@ -511,6 +511,96 @@ the first."
        (is (search "no notification was sent: orrery test: no process" (funcall said)))
        (is (equal '("unlaunched") (published-ids)))))))
 
+;;; What orrery says itself when noctalia cannot
+
+(defun call-with-messages-recorded (function)
+  "Call FUNCTION with a function that answers the texts orrery has shown on its own
+surface (SHOW-MESSAGE) since the last such call, oldest first, once every noctalia
+has answered or been given up on."
+  (let ((texts '()))
+    (with-steps-before ((show-message (wm text)
+                          (declare (ignore wm))
+                          (push text texts)))
+      (funcall function
+               (lambda ()
+                 (await-notifications)
+                 (call-in-wm (constantly nil)) ; what they posted has run
+                 (nreverse (shiftf texts '())))))))
+
+(defun report-in-wm (message)
+  "Report MESSAGE to the user on the WM thread, as a command does."
+  (call-in-wm (lambda () (report-to-user message))))
+
+(defun write-waiting-noctalia ()
+  "Make the site's noctalia one that succeeds only once ANSWER-NOCTALIA is called."
+  (sb-posix:mkfifo (uiop:native-namestring (site-path "answer")) #o600)
+  (write-script (site-path "bin/noctalia")
+                (format nil "read line <'~A'" (uiop:native-namestring (site-path "answer")))))
+
+(defun answer-noctalia ()
+  "Let the waiting noctalia succeed, and wait until it has."
+  ;; open for both directions, which waits for no reader: there is none if it has ended
+  (with-open-file (answer (site-path "answer") :direction :io :if-exists :overwrite)
+    (write-line "shown" answer)
+    (finish-output answer)
+    (await-notifications)))
+
+(test what-noctalia-cannot-show-orrery-shows-once
+  (call-with-diagnostics
+   (lambda (said)
+     (with-loading-wm ()
+       (call-with-messages-recorded
+        (lambda (shown)
+          (let ((before (live-children)))
+            (report-in-wm "recorded")
+            (is (null (funcall shown)) "noctalia showed it, and so did orrery")
+            (with-environment-variable ("PATH" (directory-of (site-path "nowhere/x")))
+              (report-in-wm "missing"))
+            (is (equal '("missing") (funcall shown)))
+            (with-steps-before ((uiop:launch-program (command &rest options)
+                                  (declare (ignore command options))
+                                  (error "orrery test: no process")))
+              (report-in-wm "unlaunched"))
+            (is (equal '("unlaunched") (funcall shown)))
+            (write-script (site-path "bin/noctalia") "exit 1")
+            (report-in-wm "failed")
+            (is (equal '("failed") (funcall shown)))
+            (write-waiting-noctalia)
+            (report-in-wm "slow")
+            (is (set-difference (live-children) before)
+                "the WM thread waited for noctalia")
+            (answer-noctalia)
+            (is (null (funcall shown)) "an answer in time was not taken")
+            (with-steps-before ((orrery.session::make-reporting-thread (name function)
+                                  (declare (ignore name function))
+                                  (error "orrery test: no more threads")))
+              (report-in-wm "unwatched"))
+            (await-children before)     ; it cannot show the message too
+            (is (equal '("unwatched") (funcall shown)))
+            (setf *notification-wait* 1/20)
+            (report-in-wm "silent")
+            (is (equal '("silent") (funcall shown)))
+            (is (subsetp (live-children) before)
+                "a noctalia given up on can still show the message")
+            (is (search "orrery: silent" (funcall said))))))))))
+
+(test a-report-with-nowhere-to-show-it-is-said-on-stderr
+  "Without a WM, with one that has stopped, and with one that river has just left."
+  (with-project-site
+    (with-environment-variable ("PATH" (directory-of (site-path "nowhere/x")))
+      (flet ((said (wm)
+               (nth-value 1 (call-capturing-report
+                             (lambda () (report-to-user "alone" :wm wm))))))
+        (is (equal (format nil "orrery: alone~%") (said nil)))
+        (let ((stopped (make-spawnable (make-test-wm))))
+          (close-gate (wm-gate stopped))
+          (is (equal (format nil "orrery: alone~%") (said stopped)))
+          (is (null (take-all (wm-mailbox stopped)))))
+        (with-steps-before ((orrery.session::post-now (wm item)
+                              (declare (ignore wm item))
+                              (error "orrery test: river is gone")))
+          (is (search "orrery: alone" (said (make-spawnable (make-test-wm))))))))))
+
 (test the-noctalia-that-was-found-is-the-one-run
   "It goes away between the look-up and the launch: nothing is run in its place."
   (with-loading-wm ()

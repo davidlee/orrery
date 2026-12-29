@@ -16,15 +16,24 @@ run on other threads.")
   "Where the site's projects are exported as TYPE, \"json\" or \"toml\"."
   (site-path (format nil "exports/projects.~A" type)))
 
+(defun threads-named (name)
+  "The live threads called NAME."
+  (remove name (sb-thread:list-all-threads)
+          :key #'sb-thread:thread-name :test-not #'equal))
+
 (defun project-loads ()
   "The threads that load projects now."
-  (remove "orrery projects" (sb-thread:list-all-threads)
-          :key #'sb-thread:thread-name :test-not #'equal))
+  (threads-named "orrery projects"))
 
 (defun await-project-loads (&optional (loads (project-loads)))
   "Wait until the threads LOADS have ended. What they posted to the WM thread is then
 in its mailbox, before what the caller posts next."
   (mapc #'result-of loads))
+
+(defun await-notifications ()
+  "Wait until every noctalia run by REPORT-TO-USER has answered or been given up on.
+What its thread then posted to the WM thread is in its mailbox."
+  (mapc #'result-of (threads-named "orrery notification")))
 
 (defun live-children ()
   "The live child processes this image started with run-program."
@@ -37,12 +46,14 @@ in its mailbox, before what the caller posts next."
 (defun call-with-project-site (function)
   "Call FUNCTION with *PROJECT-SITE* a new directory, the project settings naming
 files in it, the default registry a new one, and a noctalia first on PATH that
-records its calls there. All are global values, which other threads see. The
-directory is deleted once no load, and no child process FUNCTION left, can write
-in it."
+records its calls there, given time to under any load. All are global values, which
+other threads see. The directory is deleted once no load, and no child process
+FUNCTION left, can write in it."
   (with-saved-values (*project-site* *project-registry-file* *project-json-export-file*
-                      *project-toml-export-file* orrery.projects:*registry*)
-    (setf *project-site* (fresh-temporary-directory "orrery-projects")
+                      *project-toml-export-file* *notification-wait*
+                      orrery.projects:*registry*)
+    (setf *notification-wait* 30
+          *project-site* (fresh-temporary-directory "orrery-projects")
           *project-registry-file* (site-path "projects.lisp")
           *project-json-export-file* (site-export "json")
           *project-toml-export-file* (site-export "toml")
@@ -54,6 +65,7 @@ in it."
                                (uiop:getenv "PATH")))
              (funcall function))
         (await-project-loads)
+        (await-notifications)
         (await-children before)
         (uiop:delete-directory-tree *project-site*
                                     :validate t :if-does-not-exist :ignore)))))
@@ -138,7 +150,7 @@ record is full; an unnamed context of id-demo; and a pad \"pad\" of id-demo."
      (ensure-directories-exist (site-path "demo/"))
      (write-text (site-path "afile") "")
      (let ((,wm (project-world)))
-       ,@body)))
+       (call-with-river-stubbed ,wm (lambda () ,@body)))))
 
 ;;; The picker: what a command launches, and the request it opens.
 
@@ -178,6 +190,13 @@ and as a second value the refusals."
                       (lambda ()
                         (setf refusals (apply #'command-warnings wm command arguments))))))
             refusals)))
+
+(defun posted-message (wm)
+  "The text of the message that REPORT-TO-USER has had WM show itself, taken away, or
+NIL when there is none."
+  (await-notifications)
+  (drain (wm-mailbox wm))
+  (car (shiftf (orrery.wm::wm-message wm) nil)))
 
 (defun json-data (value)
   "VALUE, decoded JSON, as data EQUAL compares: an object as the (KEY VALUE) of its
