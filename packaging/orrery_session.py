@@ -518,7 +518,7 @@ class Supervisor(Loop):
   def count_failure(self, now: float, ready: bool) -> None:
     self.history, delay = after_failure(self.history, now, ready, self.timings)
     if delay is None:
-      self.end(1, "orrery failed too often; ending the session")
+      self.end(FAILED, "orrery failed too often; ending the session")
       self.say(EXHAUST)
       self.channel.close()
     else:

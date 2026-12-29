@@ -129,24 +129,32 @@ the thread and WM, make it the stranded-stop hook and SIGTERM's handler."
         *stranded-stop-hook* #'request-process-exit)
   (sb-sys:enable-interrupt sb-unix:sigterm #'handle-sigterm))
 
-(defun print-session-line (stream control &rest arguments)
-  "Print \"orrery: \" and CONTROL, formatted with ARGUMENTS, as a line of STREAM,
-and flush it: a line that whoever runs the session watches for."
-  (format stream "~&orrery: ~?~%" control arguments)
-  (finish-output stream))
+(defconstant +stderr+ 2 "The descriptor of standard error.")
 
-(defun announce-managing (stream)
-  "A function of the WM that prints \"orrery: managing <display>\" to STREAM and
-flushes it. START-RESTORED's ON-READY for MAIN: river has then processed the
-binds, so a watcher that reads the line may rely on it."
+(defun write-session-line (descriptor control &rest arguments)
+  "Write \"orrery: \" and CONTROL, formatted with ARGUMENTS, as a line of
+DESCRIPTOR: a line that whoever runs the session acts on. It is one write, which a
+pipe keeps whole, and starts with a newline, which ends a line that another thread
+is in the middle of. *ERROR-OUTPUT* would not do: it has no lock, and mixes what
+threads print at once."
+  (let ((line (sb-ext:string-to-octets
+               (format nil "~%orrery: ~?~%" control arguments)
+               :external-format :utf-8)))
+    (sb-sys:with-pinned-objects (line)
+      (sb-posix:write descriptor (sb-sys:vector-sap line) (length line)))))
+
+(defun announce-managing (descriptor)
+  "A function of the WM that writes \"orrery: managing <display>\" to DESCRIPTOR.
+START-RESTORED's ON-READY for MAIN: river has then processed the binds, so a
+watcher that reads the line may rely on it."
   (lambda (wm)
-    (print-session-line stream "managing ~A" (wm-display-name wm))))
+    (write-session-line descriptor "managing ~A" (wm-display-name wm))))
 
-(defun announce-startup-complete (wm stream)
-  "Print \"orrery: startup-complete\" to STREAM, unless WM has stopped or is
+(defun announce-startup-complete (wm descriptor)
+  "Write \"orrery: startup-complete\" to DESCRIPTOR, unless WM has stopped or is
 stopping. MAIN posts this once the init file has returned."
   (when (wm-running-p wm)
-    (print-session-line stream "startup-complete")))
+    (write-session-line descriptor "startup-complete")))
 
 (defun main ()
   "Start slynk if ORRERY_SLYNK_PORT is set, then manage the river session on
@@ -170,29 +178,28 @@ a request that arrives in or after it does nothing."
   (setf *skip-wm-errors* t)
   (start-slynk)
   (multiple-value-bind (path session) (restart-store)
-    (let ((log *error-output*))         ; the WM thread sees no binding of it
-      (multiple-value-bind (wm saver)
-          (start-restored path session :on-ready (announce-managing log))
-        (let ((server (call-contained "starting the control socket"
-                                         #'start-control-socket)))
-          (install-process-exit wm)
-          (sb-sys:without-interrupts
-            (unwind-protect
-                 (sb-sys:with-local-interrupts
-                   (load-init-file)
-                   (request-initial-project-load wm)
-                   (release-restore-hold wm)
-                   (post-now wm (lambda () (announce-startup-complete wm log)))
-                   (sb-thread:join-thread (wm-thread wm) :default nil))
-              (claim-shutdown)
-              (ignore-sigterm)
-              (sb-sys:with-local-interrupts
-                (when saver
-                  (stop-saver saver))
-                (when server
-                  (stop-control-socket server))
-                (close-project-host (wm-project-host wm)))))
-          (sb-ext:exit :code (exit-code wm) :timeout 2))))))
+    (multiple-value-bind (wm saver)
+        (start-restored path session :on-ready (announce-managing +stderr+))
+      (let ((server (call-contained "starting the control socket"
+                                       #'start-control-socket)))
+        (install-process-exit wm)
+        (sb-sys:without-interrupts
+          (unwind-protect
+               (sb-sys:with-local-interrupts
+                 (load-init-file)
+                 (request-initial-project-load wm)
+                 (release-restore-hold wm)
+                 (post-now wm (lambda () (announce-startup-complete wm +stderr+)))
+                 (sb-thread:join-thread (wm-thread wm) :default nil))
+            (claim-shutdown)
+            (ignore-sigterm)
+            (sb-sys:with-local-interrupts
+              (when saver
+                (stop-saver saver))
+              (when server
+                (stop-control-socket server))
+              (close-project-host (wm-project-host wm)))))
+        (sb-ext:exit :code (exit-code wm) :timeout 2)))))
 
 (defun run-session ()
   "The start of a session, however orrery was loaded: remove the control socket

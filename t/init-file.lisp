@@ -256,18 +256,60 @@ commented forms. Its prose starts \";;\" or more."
         (fmakunbound symbol)
         (unintern symbol :cl-user)))))
 
-;;; The line that says startup is complete
+;;; The two lines that whoever runs the session acts on (RSK-016)
 
-(defun startup-line (wm)
-  "What ANNOUNCE-STARTUP-COMPLETE prints for WM."
-  (with-output-to-string (stream)
-    (orrery.session::announce-startup-complete wm stream)))
+(defun socket-pair ()
+  "Two connected descriptors that keep each write apart: a read returns one."
+  (let ((descriptors (make-array 2 :element-type '(signed-byte 32)))
+        (unix 1) (seqpacket 5))
+    (sb-sys:with-pinned-objects (descriptors)
+      (assert (zerop (sb-alien:alien-funcall
+                      (sb-alien:extern-alien
+                       "socketpair" (function sb-alien:int sb-alien:int sb-alien:int
+                                              sb-alien:int sb-sys:system-area-pointer))
+                      unix seqpacket 0 (sb-sys:vector-sap descriptors)))))
+    (values (aref descriptors 0) (aref descriptors 1))))
+
+(defun next-write (descriptor)
+  "The text of the next write to DESCRIPTOR's peer, or NIL once that is closed."
+  (let* ((octets (make-array 4096 :element-type '(unsigned-byte 8)))
+         (count (sb-sys:with-pinned-objects (octets)
+                  (sb-posix:read descriptor (sb-sys:vector-sap octets)
+                                 (length octets)))))
+    (when (plusp count)
+      (sb-ext:octets-to-string octets :end count :external-format :utf-8))))
+
+(defun writes-of (function)
+  "Call FUNCTION with a descriptor; return the text of each write it made there."
+  (multiple-value-bind (read write) (socket-pair)
+    (unwind-protect
+         (progn (unwind-protect (funcall function write)
+                  (sb-posix:close write))
+                (loop for text = (next-write read)
+                      while text collect text))
+      (sb-posix:close read))))
+
+(defun startup-writes (wm)
+  "What ANNOUNCE-STARTUP-COMPLETE writes for WM."
+  (writes-of (lambda (descriptor)
+               (orrery.session::announce-startup-complete wm descriptor))))
+
+(test each-line-a-watcher-acts-on-is-written-whole
+  "One write, with a newline at each end, so that no other thread's text, a line
+cut short included, can share its line."
+  (is (equal (list (format nil "~%orrery: managing wayland-é~%"))
+             (writes-of
+              (lambda (descriptor)
+                (funcall (orrery.session::announce-managing descriptor)
+                         (reinitialize-instance (make-test-wm)
+                                                :display-name "wayland-é"))))))
+  (is (equal (list (format nil "~%orrery: startup-complete~%"))
+             (startup-writes (make-test-wm)))))
 
 (test startup-is-announced-only-while-orrery-runs-with-no-stop-pending
-  (is (search "orrery: startup-complete" (startup-line (make-test-wm))))
   (let ((stopping (make-test-wm))
         (finished (make-test-wm)))
     (setf (orrery.wm::wm-stopping stopping) :requested
           (wm-finished-p finished) t)
-    (is (string= "" (startup-line stopping)))
-    (is (string= "" (startup-line finished)))))
+    (is (null (startup-writes stopping)))
+    (is (null (startup-writes finished)))))
