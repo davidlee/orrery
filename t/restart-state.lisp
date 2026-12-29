@@ -356,15 +356,16 @@ describes: only the checks on a floating list can fail it."
           "the saved policy"))))
 
 (test window-facts-round-trip
-  ;; both request flags true and false, a box, a list-valued attribute, and a
-  ;; window no cell holds
+  ;; both request flags true and false, a box, a size, a list-valued attribute,
+  ;; and a window no cell holds
   (let ((snapshot
           (snapshot-of
            :contexts '((:tree (share-h () a b d)))
            :windows '((a :box (1/4 1/4 1/2 1/2)
                          :attributes (("role" . "scratch"))
                          :fullscreen-requested-p t)
-                      (b :attributes (("tags" "x" "y"))
+                      (b :width 640 :height 480
+                         :attributes (("tags" "x" "y"))
                          :maximize-requested-p t)
                       (c :box (0 0 1 1/3)
                          :fullscreen-requested-p t :maximize-requested-p t)))))
@@ -372,7 +373,7 @@ describes: only the checks on a floating list can fail it."
          (list (window-literal :identifier "a" :id "wa" :box '(1/4 1/4 1/2 1/2)
                                :attributes '(("role" . "scratch"))
                                :fullscreen-requested t)
-               (window-literal :identifier "b" :id "wb"
+               (window-literal :identifier "b" :id "wb" :size '(640 480)
                                :attributes '(("tags" "x" "y"))
                                :maximize-requested t)
                (window-literal :identifier "c" :id "wc" :box '(0 0 1 1/3)
@@ -982,6 +983,10 @@ decode fails the calling test."
     ("a box with a negative height" (plus-window :box '(1/4 1/4 1/2 -1/2)))
     ("a box with a float" (plus-window :box '(0.25d0 1/4 1/2 1/2)))
     ("a box that is not a list" (plus-window :box 5))
+    ("a size that is not a list" (plus-window :size 5))
+    ("a size of one number" (plus-window :size '(640)))
+    ("a size with a negative width" (plus-window :size '(-1 480)))
+    ("a size with a height that is not an integer" (plus-window :size '(640 1/2)))
     ("attributes outside the grammar"
      (plus-window :attributes '(("bad key" . "x"))))
     ("attributes with a duplicate key"
@@ -1919,18 +1924,25 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-thirteen
-  (is (= 13 +restart-state-format+))
+(test the-restart-state-format-is-fourteen
+  (is (= 14 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 13 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 13")))
+    (is (= 14 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 14")))
 
-(test the-formats-read-are-eight-to-thirteen
+(test the-formats-read-are-eight-to-fourteen
   ;; format 8 floats no container; 9 leaves out context style; 10 has no embed;
-  ;; 11 has no saved rule in a param; 12 has no context attributes
-  (is (equal '(8 9 10 11 12 13)
+  ;; 11 has no saved rule in a param; 12 has no context attributes; 13 has no
+  ;; window size
+  (is (equal '(8 9 10 11 12 13 14)
              (remove-if-not #'restart-format-readable-p
-                            (alexandria:iota 14)))))
+                            (alexandria:iota 16)))))
+
+(test a-body-of-format-13-reads-its-windows-as-of-no-known-size
+  (let ((saved (decode-restart-text
+                (restart-file-text (without-key :size :windows (body-literal))
+                                   (header-for :format 13)))))
+    (is (equal (body-literal) (and saved (saved-state-form saved))))))
 
 (test a-body-of-format-11-reads-as-it-did
   ;; a format 11 file had no saved rule in a param; it still reads as before
@@ -1940,7 +1952,7 @@ back as data, as the codec reads it, not scanned for its print."
                                         :rule '("ORRERY.MODEL" "RUN-H")
                                         :params '(:run-h (:width 1/3)))))))
          (saved (decode-restart-text
-                 (restart-file-text (without-context-attributes body)
+                 (restart-file-text (without-key :attributes :contexts body)
                                     (header-for :format 11)))))
     (is (restart-format-readable-p 11))
     (is (not (null saved)) "a format 11 body did not decode")
@@ -2037,14 +2049,13 @@ back as data, as the codec reads it, not scanned for its print."
         (read stream)
         (read stream)))))
 
-(defun without-context-attributes (body)
-  "BODY, a body literal, with the :ATTRIBUTES key taken out of every context, as
-a file before format 13 holds it."
+(defun without-key (key part body)
+  "BODY, a body literal, with KEY taken out of every form of its PART (:CONTEXTS or
+:WINDOWS), as a file from before the key holds it."
   (let ((copy (copy-list body)))
-    (setf (getf copy :contexts)
-          (mapcar (lambda (context)
-                    (alexandria:remove-from-plist context :attributes))
-                  (getf body :contexts)))
+    (setf (getf copy part)
+          (mapcar (lambda (form) (alexandria:remove-from-plist form key))
+                  (getf body part)))
     copy))
 
 (defun decoded-context-attributes (body &optional (format +restart-state-format+))
@@ -2086,15 +2097,13 @@ FORMAT and decoded, or :REFUSED."
       (is-false (snapshot-equal first-snapshot second-snapshot))
       (is-false (same-saved-state-p first-snapshot second-snapshot)))))
 
-(test format-thirteen-context-attributes
+(test every-context-is-written-with-its-attributes
   (let* ((snapshot (snapshot-of
                     :contexts (list (list :attributes *context-attributes*)
                                     ()
                                     (list :role :pinned :ordinal 0
                                           :attributes '(("a" . "1"))))))
          (text (encode-snapshot snapshot)))
-    (with-input-from-string (stream text)
-      (is (= 13 (nth-value 0 (read-restart-header stream)))))
     (is (every (lambda (form) (member :attributes form))
                (getf (body-from-text text) :contexts))
         "a context was written without :attributes")
@@ -2107,7 +2116,7 @@ FORMAT and decoded, or :REFUSED."
                                             (other-context)))))
     (dolist (format '(8 9 12 13))
       (is (equal '(nil nil)
-                 (decoded-context-attributes (without-context-attributes body)
+                 (decoded-context-attributes (without-key :attributes :contexts body)
                                              format))
           "format ~D: an omitted record is not empty" format))
     (is (equal '(nil nil) (decoded-context-attributes body))

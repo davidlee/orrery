@@ -208,8 +208,9 @@ never placed. Not wrapped in a handler: anything that leaves it unreturned
 leaves the restore :APPLYING for the rest of the process."
   (let ((matched (built-restore-matched built)))
     ;; 5. each matched window takes back its id, remembered box, attributes and the two
-    ;; client zoom requests. Whether it is minimised is the saved state's to say. The
-    ;; process before proposed it a size.
+    ;; client zoom requests, and its size unless river has said one: river says
+    ;; none for a window that is not shown. Whether it is minimised is the saved
+    ;; state's to say. The process before proposed it a size.
     (loop for (window . facts) in matched
           do (restore-window-id window (window-facts-id facts))
              (setf (window-remembered-box window) (window-facts-box facts)
@@ -219,7 +220,10 @@ leaves the restore :APPLYING for the rest of the process."
                    (window-maximize-requested-p window)
                    (window-facts-maximize-requested-p facts)
                    (window-minimize-requested-p window) nil
-                   (window-proposed-p window) t))
+                   (window-proposed-p window) t)
+             (when (zerop (window-width window))
+               (setf (window-width window) (window-facts-width facts)
+                     (window-height window) (window-facts-height facts))))
     ;; 6. the built contexts replace the constructed ones, which hold nothing:
     ;; nothing has been adopted. The overlays are the pin, the saved one or a
     ;; fresh, empty one when the file had none, then the pads. The current pad
@@ -335,7 +339,7 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
 (defun state-windows (wm)
   "The windows snapshot WM holds now, as ((window . live-window-facts) ...): the
 saved facts of each window river has identified and not closed, with its title,
-app id, the size the client last reported, whether it is pending a hold, and its
+app id, whether it is pending a hold, and its
 classifications and their sources, a window still marked new being listed only
 when a cell holds it."
   (loop for window in (wm-windows wm)

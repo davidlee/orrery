@@ -184,8 +184,8 @@ sources; NIL for a NIL window or one SNAPSHOT has no facts for."
             :title (live-window-facts-title facts)
             :identifier (window-facts-identifier facts)
             :pid (live-window-facts-pid facts)
-            :width (live-window-facts-width facts)
-            :height (live-window-facts-height facts)
+            :width (window-facts-width facts)
+            :height (window-facts-height facts)
             :contexts (context-ids-with snapshot window #'context-windows)
             :minimised (context-ids-with snapshot window
                                          #'context-suppressed-windows)

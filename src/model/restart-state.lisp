@@ -8,17 +8,18 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 13
-  "The format number a restart-state header carries: 13 since a context may hold
-an extension record. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 14
+  "The format number a restart-state header carries: 14 since a window holds the
+size its client last reported. Every change to the saved shapes bumps it.")
 
 (defun restart-format-readable-p (format)
-  "True when the decoder reads a body of FORMAT: the one the encoder writes; 12,
-whose every body is one of format 13 whose contexts leave out their attributes;
-11, whose every body is one of format 12 with no saved rule in its params; 10, whose
-every body is one of format 11 with no embed; 9, whose every body is one of format
-10 whose contexts leave out their style; or 8, whose every body is one of format 9
-that floats no container."
+  "True when the decoder reads a body of FORMAT: the one the encoder writes; 13,
+whose every body is one of format 14 whose windows leave out their size; 12, whose
+every body is one of format 13 whose contexts leave out their attributes; 11, whose
+every body is one of format 12 with no saved rule in its params; 10, whose every
+body is one of format 11 with no embed; 9, whose every body is one of format 10
+whose contexts leave out their style; or 8, whose every body is one of format 9 that
+floats no container."
   (<= 8 format +restart-state-format+))
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
@@ -54,11 +55,14 @@ an alist sorted by key, never modified)."
 
 (defstruct (window-facts (:copier nil))
   "One window's saved facts: river's IDENTIFIER, orrery's ID, the BOX it
-remembers from its last float that went (a rect or nil), its ATTRIBUTES record,
-and the client's FULLSCREEN-REQUESTED-P and MAXIMIZE-REQUESTED-P."
+remembers from its last float that went (a rect or nil), the WIDTH and HEIGHT its
+client last reported, 0 until it reports one, its ATTRIBUTES record, and the
+client's FULLSCREEN-REQUESTED-P and MAXIMIZE-REQUESTED-P."
   (identifier nil :read-only t)
   (id nil :read-only t)
   (box nil :read-only t)
+  (width 0 :read-only t)
+  (height 0 :read-only t)
   (attributes nil :read-only t)
   (fullscreen-requested-p nil :read-only t)
   (maximize-requested-p nil :read-only t))
@@ -113,15 +117,12 @@ the last two and SNAPSHOT-EQUAL compares neither."
 
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
   "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
-sent, strings or NIL when river sent none, its client's PID or NIL, the size
-the client last reported, 0 until it reports one, PENDING-HOLD-P, true while
-it waits to be claimed, and the CLASSIFICATIONS and CLASSIFICATION-SOURCES
-records of the latest derivation."
+sent, strings or NIL when river sent none, its client's PID or NIL,
+PENDING-HOLD-P, true while it waits to be claimed, and the CLASSIFICATIONS and
+CLASSIFICATION-SOURCES records of the latest derivation."
   (title nil :read-only t)
   (app-id nil :read-only t)
   (pid nil :read-only t)
-  (width 0 :read-only t)
-  (height 0 :read-only t)
   (pending-hold-p nil :read-only t)
   (classifications nil :read-only t)
   (classification-sources nil :read-only t))
@@ -280,6 +281,14 @@ rationals with a positive width and height; nil when it is."
         ((notevery #'rationalp box) "the box has a part that is not a rational")
         ((not (plusp (third box))) "the box has no positive width")
         ((not (plusp (fourth box))) "the box has no positive height")))
+
+(defun size-problem (size)
+  "A problem string when SIZE is not (width height), two integers of 0 or more; nil
+when it is."
+  (unless (and (alexandria:proper-list-p size)
+               (= 2 (length size))
+               (every (lambda (extent) (typep extent 'unsigned-byte)) size))
+    "a window's size is not two integers of 0 or more"))
 
 (defun box-from-saved (box)
   "The rect of BOX, a well-formed saved box, or nil for nil."
@@ -476,17 +485,20 @@ for the problem."
 
 (defun saved-window (form ids)
   "The window-facts FORM describes, its id registered in IDS:
-\(values facts problem)."
+\(values facts problem). A window without a size reads as one whose client has
+reported none."
   (let ((problem
           (fields-problem form
-                          '(:identifier :id :box :attributes
+                          '(:identifier :id :box :size :attributes
                             :fullscreen-requested :maximize-requested)
-                          "window")))
+                          "window"
+                          :optional '(:size))))
     (if problem
         (values nil problem)
         (let* ((identifier (getf form :identifier))
                (id (getf form :id))
                (box (getf form :box))
+               (size (getf form :size '(0 0)))
                (attributes (getf form :attributes))
                (fullscreen (getf form :fullscreen-requested))
                (maximize (getf form :maximize-requested)))
@@ -500,6 +512,7 @@ for the problem."
                       ((not (attribute-record-p attributes))
                        "a window's attributes are outside the grammar")
                       (t (or (box-problem box)
+                             (size-problem size)
                              (register-id id ids "window")))))
           (if problem
               (values nil problem)
@@ -507,6 +520,8 @@ for the problem."
                       :identifier identifier
                       :id id
                       :box (box-from-saved box)
+                      :width (first size)
+                      :height (second size)
                       :attributes attributes
                       :fullscreen-requested-p fullscreen
                       :maximize-requested-p maximize)
@@ -984,6 +999,7 @@ leaving out entries whose window has no facts."
   (list :identifier (window-facts-identifier facts)
         :id (window-facts-id facts)
         :box (encode-box (window-facts-box facts))
+        :size (list (window-facts-width facts) (window-facts-height facts))
         :attributes (window-facts-attributes facts)
         :fullscreen-requested (window-facts-fullscreen-requested-p facts)
         :maximize-requested (window-facts-maximize-requested-p facts)))
@@ -1190,11 +1206,13 @@ and floating list by EQ."
 
 (defun window-facts-equal-p (left right)
   "True when window-facts LEFT and RIGHT agree on every fact by value: the
-identifier and id as strings, the box by rect value, the attributes by EQUAL
-and both request flags."
+identifier and id as strings, the box by rect value, the size, the
+attributes by EQUAL and both request flags."
   (and (equal (window-facts-identifier left) (window-facts-identifier right))
        (equal (window-facts-id left) (window-facts-id right))
        (box-equal-p (window-facts-box left) (window-facts-box right))
+       (eql (window-facts-width left) (window-facts-width right))
+       (eql (window-facts-height left) (window-facts-height right))
        (equal (window-facts-attributes left) (window-facts-attributes right))
        (eql (window-facts-fullscreen-requested-p left)
             (window-facts-fullscreen-requested-p right))

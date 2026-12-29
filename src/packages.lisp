@@ -333,6 +333,7 @@ caller-owned memory, shared memory, and statx."))
    #:context-facts-attributes
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
+   #:window-facts-width #:window-facts-height
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p

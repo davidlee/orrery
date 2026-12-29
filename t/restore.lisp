@@ -382,6 +382,10 @@ changes just it: an alist of the name and a function of (WM A B)."
            (lambda (wm a b)
              (declare (ignore wm b))
              (orrery.wm::remember-box a (apply #'rect *float-box*))))
+     (edit "the size a client reports"
+           (lambda (wm a b)
+             (declare (ignore b))
+             (window-sized wm a 640 480)))
      (edit "a window's attributes"
            (lambda (wm a b)
              (declare (ignore wm b))
@@ -1925,6 +1929,17 @@ handles never gets here."
       (is (not (window-maximize-requested-p a)))
       (is (window-maximize-requested-p b))
       (is (not (window-fullscreen-requested-p b))))))
+
+(test a-matched-window-takes-back-its-size-unless-river-has-said-one
+  (with-restore (wm (a b) calls)
+      (saved-state-named
+       (list (context-literal :id "cxa" :ordinal 1
+                              :tree (container-literal "ka2" '("a" "b"))))
+       (list (list "a" :size '(640 480)) (list "b" :size '(640 480))))
+    (window-sized wm b 320 240)
+    (settled wm)
+    (is (equal '(640 480) (multiple-value-list (window-size a))))
+    (is (equal '(320 240) (multiple-value-list (window-size b))))))
 
 (test build-restore-writes-nothing-and-install-restore-writes-what-it-built
   (with-restore (wm (a b) calls)

@@ -131,11 +131,11 @@ KEYBOARD-PLACE."
                (keyboard-place (current-seat) wm))))
 
 (defun arrange-windows ()
-  "Make an arrangement every part of the restart state shows: five windows in
+  "Make an arrangement every part of the restart state shows: six windows in
 the context \"mail\", the second moved to \"code\", the root's rule and a param
 set to non-default values, the third window floating, the last two floating as one
-container, an embed of \"code\", and the oldest focused. Leaves \"mail\" current."
-  (spawn-windows 5)
+container, the sixth minimised, an embed of \"code\", and the oldest focused. Leaves \"mail\" current."
+  (spawn-windows 6)
   (in-wm
     (let* ((mail (current-context))
            (windows (tree-windows (cell-tree (context-cell mail)))))
@@ -148,6 +148,8 @@ container, an embed of \"code\", and the oldest focused. Leaves \"mail\" current
       (set-rule 'share-v :root)
       (edit-tree (presented-cell)
                  (lambda (tree) (tree-set-param tree :root :ratio 2/3)))
+      (focus-window (sixth windows))
+      (minimise)
       (focus-window (third windows))
       (toggle-floating)
       (focus-window (fifth windows))
@@ -214,6 +216,8 @@ container, an embed of \"code\", and the oldest focused. Leaves \"mail\" current
                                  (equal recorded (recorded-arrangement wm)))))
                 (is-true (in-wm (every #'window-identifier (wm-windows *wm*)))
                          "river did not announce identifiers before the first manage sequence")
+                (is (notany #'zerop (in-wm (mapcar #'window-width (wm-windows *wm*))))
+                    "a window has no size after the restart")
                 (let ((restored (recorded-arrangement wm)))
                   (is (equal recorded restored)
                       "the restored arrangement differs.~%before: ~S~%after: ~S"

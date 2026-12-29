@@ -45,7 +45,7 @@ window, no floating entries, of role :SEQUENCE."
 (defun window-literal (&rest overrides)
   "A valid window of the file's body: the one the default context holds."
   (literal-with
-   '(:identifier "a1b2c3d4e5f6" :id "q6n3w9e" :box nil :attributes ()
+   '(:identifier "a1b2c3d4e5f6" :id "q6n3w9e" :box nil :size (0 0) :attributes ()
      :fullscreen-requested nil :maximize-requested nil)
    overrides))
 
@@ -137,11 +137,12 @@ holding the default window. The root is depth 1."
 
 (defun window-facts-from-literal (literal)
   "The window-facts of the window literal LITERAL."
-  (destructuring-bind (&key identifier id box attributes fullscreen-requested
+  (destructuring-bind (&key identifier id box size attributes fullscreen-requested
                          maximize-requested)
       literal
     (make-window-facts :identifier identifier :id id
                        :box (and box (apply #'rect box))
+                       :width (first size) :height (second size)
                        :attributes attributes
                        :fullscreen-requested-p fullscreen-requested
                        :maximize-requested-p maximize-requested)))
@@ -178,6 +179,7 @@ holding the default window. The root is depth 1."
    :id (window-facts-id facts)
    :box (let ((box (window-facts-box facts)))
           (and box (rect-form box)))
+   :size (list (window-facts-width facts) (window-facts-height facts))
    :attributes (window-facts-attributes facts)
    :fullscreen-requested (window-facts-fullscreen-requested-p facts)
    :maximize-requested (window-facts-maximize-requested-p facts)))
@@ -446,8 +448,8 @@ of each kind, and focus in more than one context."
                          (title (live-window-facts-title facts))
                          (app-id (live-window-facts-app-id facts))
                          (pid (orrery.model::live-window-facts-pid facts))
-                         (width (orrery.model::live-window-facts-width facts))
-                         (height (orrery.model::live-window-facts-height facts))
+                         (width (window-facts-width facts))
+                         (height (window-facts-height facts))
                          (box (window-facts-box facts))
                          (attributes (window-facts-attributes facts))
                          (fullscreen-requested-p
@@ -588,6 +590,8 @@ same value, as (description snapshot)."
    (list "identifier" (with-first-window-facts base :identifier "x"))
    (list "id" (with-first-window-facts base :id "x"))
    (list "box" (with-first-window-facts base :box (rect 0 0 1 1)))
+   (list "width" (with-first-window-facts base :width 640))
+   (list "height" (with-first-window-facts base :height 480))
    (list "attributes"
          (with-first-window-facts base :attributes '(("role" . "other"))))
    (list "attribute value case"
