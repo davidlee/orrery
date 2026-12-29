@@ -8,9 +8,195 @@ title = "design review of SL-057"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Design at e7908f74: launcher (exit status, retries, signals, exhaustion) against orrery and river source and small signal tests; image, first-login and verification sections against research, code and t/. Not examined: archive assembly beyond the text, a real Arch login."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-057"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "Terminate-and-reap has no SIGKILL bound, so a hung child can hang the launcher"
+detail = """
+Design, Session supervision: "On timeout terminate and reap the stuck child before retrying"; the previous hook is also stopped and reaped before the next one; the outer process terminates River.
+
+No step says what happens when SIGTERM is not enough. Evidence: an SBCL spinning inside without-interrupts was still alive 3 s after SIGTERM and needed SIGKILL (tested, SBCL 2.6.9). orrery also installs its own SIGTERM handler only after start-restored returns (src/session/main.lisp, install-process-exit).
+
+Consequence: the launcher waits for ever in the reap. The 30 s readiness limit, the retry limit and the return to the greeter all depend on that reap. A hook that ignores TERM blocks supervision in the same way.
+
+Repair: one helper for every child: TERM, a bounded wait, KILL, reap. Use it for orrery, the hook and River. Add a child that ignores TERM to the listed exercises."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "The outer process does not pass on SIGTERM, so a login manager's stop leaves River running"
+detail = """
+Design: the desktop entry runs orrery-session, whose outer process "starts River as a child and waits for it". Until now the entry ran river directly, and river stops cleanly on TERM (river/Server.zig:150-151, terminate).
+
+With a wrapper, the login manager's TERM reaches the wrapper. Evidence: a sh wrapper sent TERM exits 143 and its child stays alive, both with `cmd & wait` and with a foreground child (tested). River then keeps the seat with nobody waiting for it, and the supervisor has no outer process left to report exhausted retries to.
+
+Repair: trap TERM, HUP and INT in the outer process, stop River with the bounded helper, reap it, then exit. Add "TERM to the outer process ends River" to the exercises."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "The path from exhausted retries to River's end is named but not designed"
+detail = """
+Design: the supervisor reports exhaustion "over a private session channel". This is the only route back to the greeter, and three things are open.
+
+1. The outer process must wait for River's exit and for the channel at once. The text says only that it waits for River.
+2. River and everything it starts inherit an open descriptor. A pipe reader that waits for end of file can outlast River: with an orphan holding the write end, River was reaped at 1 s and the reader saw EOF at 3 s (tested). A hook child that outlives the session would delay the greeter.
+3. The behaviour when the report cannot be delivered is not stated.
+
+Repair, simpler than a channel: pass the outer PID to supervisor mode as an argument. On exhaustion the supervisor sends the outer process SIGTERM, and the outer's TERM handler (the previous finding) ends River. One mechanism then serves the login manager and exhaustion. An argument, not an environment variable, so clients do not inherit it."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "No delay between failed starts: three quick failures close every window in under a second"
+detail = """
+Design: a zero exit after readiness means "immediate replacement". For failures it says only "retrying" and "pending retries", and gives no delay. DEC-512 justifies the limit with "A transient failure can recover while a broken installation cannot spin forever".
+
+A saved image fails fast. Research measured 17 ms start-up; three bare SBCL starts that exit 1 took 80 ms in all (tested). Without a delay, all three attempts can fall inside one short fault, and the penalty is the loss of every client. Today's loop sleeps 1 s (docs/session.md).
+
+Repair: state a delay before each retry after a failure, for example 1 s then 5 s, and none after an intentional quit. The three-in-30-seconds rule the user accepted still holds."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "The lock timeout rule rests on a danger the protocol rules out, and ignores river's own lock event"
+detail = """
+Design, Missing programs: on a timeout show "Lock unconfirmed" and stop, because "the first locker may already be active".
+
+- A second locker is harmless. River denies a new lock client while one holds the lock (river/LockManager.zig:78-80, "denying new session lock client, an active one already exists").
+- orrery already receives the truth. River sends session_locked, and orrery records it (src/river/river.lisp:71-91, wm-river-locked-p). The design uses replies and exit statuses instead, and notes itself that a spawned child proves nothing.
+
+Consequence: when Noctalia hangs, the screen stays unlocked although swaylock is installed and safe to start.
+
+Repair: ask Noctalia; if session_locked has not arrived within the limit, start swaylock; if it still has not arrived, show "Screen still unlocked". One rule replaces the refusal, timeout and exit-status cases. It also avoids reading swaylock's exit status, since without -f swaylock runs until unlock.
+
+This changes the timeout rule the user accepted in DEC-514, so it needs the user's decision."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "major"
+title = '"Run the integration suite against the installed executable" is not what the suite does'
+detail = """
+Design, Verification: "Run the integration suite against the installed executable", and Code impact: t/headless.lisp will "Select installed launchers".
+
+Most integration tests do not launch an orrery process. with-session and with-orrery call (start :display ...) inside the test's own Lisp image (t/headless.lisp, call-with-session). There are 115 with-session uses in t/, against about ten launch-session or launch-session-process call sites. Selecting another launcher changes only the latter.
+
+Consequence: a green 230 of 235 would be recorded as evidence for the packaged image, while nearly all of it exercised orrery loaded from source.
+
+Repair: state two claims. The full suite, from the archive's source, shows compatibility with each River. The launched-session tests plus the saved-image probes show that the installed executable works. Record the counts separately."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "The supervisor is not told how River's end reaches it"
+detail = """
+Design: "On River shutdown, cancel pending retries and stop the hook". On a clean exit River sends TERM to the init process group (river/main.zig). When River crashes it sends nothing. orrery then loses its connection and exits non-zero, and the supervisor counts failures and retries against a dead display. The user's working init handles this with a liveness check on its parent (~/.config/river/init, "A river that crashes sends no SIGTERM").
+
+Repair: name both signals: a TERM trap that stops the retry loop, and a check that River lives before each start and before counting a failure. Have the outer process stop the supervisor once it has reaped River. Exercise kill -9 of River, with the hook checked afterwards."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "The launcher's language is undecided, and its duties exceed POSIX sh"
+detail = """
+The supervisor must wait for a child with a deadline while reading its stderr, reap several children, take signals during a retry delay and use monotonic time. The prototype is five lines of sh. POSIX sh has no timed read, no wait for any child and no monotonic clock.
+
+Repair: choose now. Bash has read -t and wait -n, and /proc/uptime is monotonic; it then becomes a declared runtime dependency. State also that a child's end is detected by wait, not by end of file on its stderr, which another process can hold open."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "A clean exit after readiness has no limit, so an init file that quits loops for ever"
+detail = """
+The managing line is printed before the init file loads (src/session/main.lisp, main), and a zero exit after it "consumes no retry budget". An init.lisp that calls (orrery:stop) or exits with 0 therefore restarts orrery without end or delay. No windows are adopted and the user never reaches the greeter.
+
+Repair, if judged worth it: a high separate cap on clean exits, for example ten in 30 seconds, treated as exhaustion. Otherwise record the case as accepted."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "The desktop name and the portal packages are not stated, though a portal screen share is a closure check"
+detail = """
+Design publishes XDG_CURRENT_DESKTOP but gives it no value, and the guest check needs a portal screen share. xdg-desktop-portal-wlr's wlr.portal has UseIn=wlroots;sway;Wayfire;river;phosh;Hyprland (read), so a value of Orrery alone does not match it. Research (raw/defaults.md) already concluded that the value must include river.
+
+Repair: DesktopNames=orrery;river or river. Name the portal packages as optional dependencies and as guest prerequisites. Publish DISPLAY and ORRERY_SOCKET too, for X11 clients and an Emacs started by systemd, and unset the variables at the end so a later session does not inherit a dead display."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "minor"
+title = "Two research results on the saved image are missing from the design"
+detail = """
+1. Heap size. Research found that the image keeps the dynamic space of the SBCL that built it (3145728000 bytes under the Nix wrapper) and advised stating heap and GC sizes in the recipe. The design saves runtime options but gives no sizes, so the Arch and Nix images will differ.
+2. Client environment. "Remove only overrides introduced by the package wrapper" is not enough when the wrapper extends a variable the user had set, such as LD_LIBRARY_PATH: removing it loses the user's value. The wrapper must save the original and orrery must restore it.
+
+Repair: state both in the image section, and give the environment test a user-set LD_LIBRARY_PATH."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
