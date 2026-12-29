@@ -80,6 +80,16 @@
     # cairo draws WM chrome (tab bars, frames) into shm buffers (IDE-001).
     nativeLibs = pkgs: with pkgs; [wayland libxkbcommon cairo];
 
+    # What each client program needs on PATH, stated once for the programs below
+    # and for the orrery package's wrappers.
+    clientTools = pkgs:
+      with pkgs; {
+        cli = [jq socat coreutils];
+        projectFiles = [fd jq coreutils];
+        preview = [grim imagemagick jq];
+        follow = [socat];
+      };
+
     # The fonts chrome text may name, pinned so jails (no host fonts) and the
     # host render alike. Hasklug is a placeholder for tab labels.
     fonts = pkgs: [pkgs.nerd-fonts.hasklug pkgs.nerd-fonts.proggy-clean-tt];
@@ -159,7 +169,7 @@
     orreryRun = pkgs:
       pkgs.writeShellApplication {
         name = "orrery-run";
-        runtimeInputs = with pkgs; [jq socat coreutils];
+        runtimeInputs = (clientTools pkgs).cli;
         text = ''
           script=''${1:?usage: orrery-run SCRIPT [ARGUMENTS]}
           shift
@@ -167,8 +177,106 @@
           . "$script"
         '';
       };
+
+    # orrery.asd is the only place the version is stated.
+    version = builtins.head (builtins.match
+      ".*\\(defsystem \"orrery\"[^()]*:version \"([^\"]+)\".*"
+      (builtins.readFile ./orrery.asd));
+
+    # The release archive, byte for byte what `packaging/archive.py --tree .`
+    # writes: that program says what it takes. The source leaves out what it
+    # never takes, so that a commit of notes does not rebuild the package.
+    archive = pkgs: let
+      inherit (pkgs.lib) fileset;
+      source = fileset.toSource {
+        root = ./.;
+        fileset = fileset.difference ./. (fileset.unions (map fileset.maybeMissing [
+          ./.claude
+          ./.doctrine
+          ./.pi
+          ./AGENTS.md
+          ./CLAUDE.md
+          ./flake.lock
+          ./flake.nix
+          ./justfile
+          ./nix
+        ]));
+      };
+      libraries = pkgs.linkFarm "orrery-libraries" (pkgs.lib.mapAttrsToList (_: pin: {
+        name = baseNameOf pin.url;
+        path = pkgs.fetchurl {inherit (pin) url sha256;};
+      }) (fromTOML (builtins.readFile ./packaging/libraries.toml)));
+    in
+      pkgs.runCommand "orrery-archive" {nativeBuildInputs = [pkgs.python3 pkgs.gnupatch];} ''
+        python3 -B ${source}/packaging/archive.py $out --tree ${source} --libraries ${libraries}
+      '';
+
+    # The installed window manager: the archive, installed by its own
+    # packaging/install, then wrapped with what it needs.
+    orrery = pkgs: let
+      inherit (pkgs) lib;
+      release = archive pkgs;
+      tools = clientTools pkgs;
+      libraries = lib.makeLibraryPath (nativeLibs pkgs);
+
+      # Saves NAME, before a wrapper changes it, so that clients are given the
+      # user's value (src/session/client-environment.lisp).
+      save = name: ''[ "''${ORRERY_HAD_${name}+1}" ] || export ORRERY_HAD_${name}="''${${name}+1}" ORRERY_OLD_${name}="''${${name}-}"'';
+      # wrapProgram's words for a variable of orrery's own, saved first.
+      prefixSaved = name: value: ["--run" (save name) "--prefix" name ":" value];
+      setSaved = name: value: ["--run" (save name) "--set" name value];
+      # And for a program that starts no client, which need save nothing.
+      onPath = inputs: ["--prefix" "PATH" ":" (lib.makeBinPath (lib.unique inputs))];
+      wrap = program: words: "wrapProgram $out/${program} ${lib.escapeShellArgs words}";
+    in
+      pkgs.stdenv.mkDerivation {
+        pname = "orrery";
+        inherit version;
+        unpackPhase = ''
+          tar -xf ${release}
+          cd orrery-${version}
+        '';
+        nativeBuildInputs = [pkgs.makeWrapper];
+        buildInputs = [pkgs.bashNonInteractive pkgs.python3]; # for the shebangs
+        # The saved Lisp heap is appended to the executable: stripping removes
+        # it, and patchelf can corrupt it.
+        dontStrip = true;
+        dontPatchELF = true;
+        # examples/ready keeps its #!/bin/sh: the user's copy must outlive this
+        # build's shell.
+        dontPatchShebangs = true;
+        # The build's SBCL has no libraries of nixpkgs', only the release's.
+        env.SBCL = "${pkgs.sbcl}/bin/sbcl";
+        # The build opens them, and check-image starts the executable.
+        env.LD_LIBRARY_PATH = libraries;
+        dontBuild = true;
+        installPhase = ''
+          runHook preInstall
+          sha256sum ${release}
+          packaging/install $out
+          ${wrap "bin/orrery-wm" (
+            prefixSaved "LD_LIBRARY_PATH" libraries
+            # Modules beyond the bundled ones, of the SBCL that built the image.
+            ++ setSaved "SBCL_HOME" "${pkgs.sbcl}/lib/sbcl/"
+            ++ prefixSaved "PATH" (lib.makeBinPath ([(placeholder "out") pkgs.foot] ++ tools.cli))
+          )}
+          ${wrap "bin/orrery-session" (prefixSaved "PATH" (lib.makeBinPath [(river pkgs)]))}
+          ${wrap "bin/orrery" (onPath tools.cli)}
+          ${wrap "bin/orrery-project-files" (onPath tools.projectFiles)}
+          ${wrap "share/orrery/noctalia/picker/preview" (onPath (tools.preview ++ [pkgs.coreutils]))}
+          ${wrap "share/orrery/noctalia/keys/follow" (onPath (tools.follow ++ [pkgs.coreutils]))}
+          patchShebangs --host $out/bin $out/share/orrery/noctalia
+          runHook postInstall
+        '';
+        passthru = {
+          providedSessions = ["orrery"];
+          archive = release;
+        };
+      };
   in {
     packages = forAll (pkgs: {
+      orrery = orrery pkgs;
+
       # The river orrery is built against; the host's river session runs it
       # (flakes: features/compositor.nix), so the two cannot drift.
       river = river pkgs;
@@ -184,7 +292,7 @@
       # compositor starts lacks the dev shell's PATH. `just lint` shellchecks it.
       orrery-project-files = pkgs.writeShellApplication {
         name = "orrery-project-files";
-        runtimeInputs = with pkgs; [fd jq coreutils];
+        runtimeInputs = (clientTools pkgs).projectFiles;
         text = ''
           exec ${./bin/orrery-project-files} "$@"
         '';
@@ -218,9 +326,9 @@
         cp -r ${./contrib/noctalia} $out
         chmod -R u+w $out
         wrapProgram $out/picker/preview \
-          --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [grim imagemagick jq])}
+          --prefix PATH : ${pkgs.lib.makeBinPath (clientTools pkgs).preview}
         wrapProgram $out/keys/follow \
-          --prefix PATH : ${pkgs.lib.makeBinPath [pkgs.socat]}
+          --prefix PATH : ${pkgs.lib.makeBinPath (clientTools pkgs).follow}
       '';
 
       # What dev-envs builds its jails, forms and shell from.

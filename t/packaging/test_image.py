@@ -10,6 +10,7 @@ import shutil
 import socket
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,16 @@ RESCAN_INIT = """
 (asdf:initialize-source-registry)
 (asdf:load-system "greeting")
 (format *error-output* "~&~a from a user's system~%" (uiop:symbol-call :greeting :hello))
+"""
+
+# Says whether sb-sprof, which the image does not bundle, is there before and
+# after it is required.
+MODULE_INIT = """
+(flet ((say (when)
+         (format *error-output* "~&sb-sprof ~a: ~a~%" when (and (find-package :sb-sprof) t))))
+  (say "before")
+  (require :sb-sprof)
+  (say "after"))
 """
 
 # A newer copy of a bundled system NAME, which says if it is ever loaded.
@@ -433,23 +444,48 @@ class Image(unittest.TestCase):
   def test_a_stripped_image_is_refused(self) -> None:
     sandbox = Sandbox(self, installation(), "env", "timeout")
     image = sandbox.installed.image
+    # What holds the saved heap: not the image when that is a wrapper.
+    saved = Path(os.environ.get("ORRERY_IMAGE_WRAPPED") or image)
 
     def check(executable: Path) -> int:
       return sandbox.run("/bin/sh", CHECK_IMAGE, executable, visible=(CHECK_IMAGE,)).returncode
 
+    def copied(name: str, harm: Callable[[Path], object]) -> Path:
+      """A copy of SAVED after HARM, started as the image starts SAVED."""
+      copy = Path(shutil.copy(saved, sandbox.work / name))
+      copy.chmod(0o755)
+      harm(copy)
+      if saved == image:
+        return copy
+      script = image.read_text()
+      self.assertIn(str(saved), script)
+      wrapper = sandbox.work / f"{name}-wrapper"
+      wrapper.write_text(script.replace(str(saved), str(copy)))
+      wrapper.chmod(0o755)
+      return wrapper
+
     self.assertEqual(check(image), 0)
+    # A refusal below is then the damage's, not the copying's.
+    self.assertEqual(check(copied("whole", lambda copy: None)), 0)
     strip = shutil.which("strip")
     assert strip, "strip is not on PATH"
     damage = {
       "stripped": lambda copy: self.assertEqual(run(strip, copy).returncode, 0),
-      "truncated": lambda copy: os.truncate(copy, image.stat().st_size // 2),
+      "truncated": lambda copy: os.truncate(copy, saved.stat().st_size // 2),
     }
     for name, harm in damage.items():
       with self.subTest(name):
-        copy = Path(shutil.copy(image, sandbox.work / name))
-        copy.chmod(0o755)
-        harm(copy)
-        self.assertEqual(check(copy), 1)
+        self.assertEqual(check(copied(name, harm)), 1)
+
+  @unittest.skipUnless(
+    os.environ.get("ORRERY_IMAGE_MODULES"),
+    "ORRERY_IMAGE_MODULES is not set: this package carries no SBCL modules",
+  )
+  def test_a_module_that_is_not_bundled_can_be_required(self) -> None:
+    sandbox = Sandbox(self, installation(), *SESSION_TOOLS)
+    session = RiverSession(self, sandbox, MODULE_INIT)
+    for line in ("sb-sprof before: NIL", "sb-sprof after: T"):
+      self.assertIn(line, session.lines, session.log())
 
 
 # Stands in for SBCL: notes the fasl cache it was given and writes a file there,

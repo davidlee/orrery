@@ -68,6 +68,11 @@ point them at an installed one:
 | `ORRERY_IMAGE_SOURCES` | the source directory it was built to name (default `/usr/share/orrery/src/`) |
 | `ORRERY_CLI` | the CLI (default: `orrery` on `PATH` with `ORRERY_IMAGE`, else the release's `bin/orrery`) |
 | `ORRERY_TEST_SLY` | SLY's directory, which holds `slynk/slynk.asd`; required, and set by the development shell |
+| `ORRERY_IMAGE_WRAPPED` | the program that `ORRERY_IMAGE`, a wrapper, starts; it holds the saved heap |
+| `ORRERY_IMAGE_MODULES` | set when the package can load SBCL's other modules, as the Nix one can |
+
+`t/packaging/test_packages.py` also tests the wrappers of the package at
+`ORRERY_PACKAGE`, its prefix. It is skipped without one.
 
 Besides the packages' own dependencies (river, foot, jq, socat, coreutils,
 Python 3) the probes need `bwrap` (bubblewrap), a SLY source tree, and for the
@@ -139,6 +144,27 @@ no file of its own. `compare-packages` takes two installed prefixes, names each
 file that only one holds, and fails too unless each session entry runs the
 launcher of its own package. The exceptions, the originals that Nix's wrappers
 keep, are listed by path in `compare_packages.py`.
+
+## The Nix package
+
+    nix build .#orrery
+
+`flake.nix` makes the release archive (`passthru.archive`; the build prints its
+digest) and runs `install` with the store path as `PREFIX`. It adds the
+wrappers: the C libraries, river, the tools each program runs, and SBCL's
+modules. Each variable it changes for `orrery-wm` or `orrery-session` is saved,
+so that clients get the user's value. Nothing is stripped.
+
+To probe a built package, in the development shell, give the variables above and
+unset `LD_LIBRARY_PATH`, so that only the wrappers can find the libraries:
+
+    P=$(nix build .#orrery --no-link --print-out-paths)
+    env -u LD_LIBRARY_PATH ORRERY_PACKAGE=$P ORRERY_IMAGE=$P/bin/orrery-wm \
+      ORRERY_IMAGE_WRAPPED=$P/bin/.orrery-wm-wrapped ORRERY_IMAGE_MODULES=1 \
+      ORRERY_IMAGE_SOURCES=$P/share/orrery/src/ ORRERY_CLI=$P/bin/orrery \
+      python3 -B -m unittest discover -s t/packaging -p test_image.py
+
+Then run it again with `-p test_packages.py -k Wrapped`.
 
 ## The session supervisor
 
