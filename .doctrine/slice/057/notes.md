@@ -458,3 +458,96 @@ Known limits:
   ends it first (tier: decide).
 - PHASE-05: the supervisor's tests, 24 s, are in the gate's quick set (tier: decide).
 - PHASE-05: IMP-269 filed (tier: defer).
+
+### PHASE-04, 2026-12-29: complete
+
+Change vzxvqsru: packaging/{build-image, build-image.lisp, image.lisp, check-image}, the probes
+and ORRERY_TEST_SLY in flake.nix. src/ is unchanged. All criteria met.
+
+What later phases build on:
+
+- **Build:** from an unpacked release, `packaging/build-image OUTPUT SOURCE-DIRECTORY`, with
+  `SBCL` naming the SBCL (default `sbcl`). About 12 s. SOURCE-DIRECTORY is where the release
+  root will be installed (`/usr/share/orrery/src/` gives `.../src/src/session/main.lisp`).
+  It uses a private, empty fasl cache: all files of an archive have one mtime, so ASDF
+  would take fasls of an earlier build for current ones.
+- **Start:** `orrery-wm` with no argument runs the session. `--version` makes every start
+  step but the session, prints `orrery VERSION` and exits 0. Any other argument prints a
+  usage line and exits 2, so a wrapper may pass only SBCL's runtime options, best closed by
+  `--end-runtime-options`.
+- **Failures:** a missing library gives one line, `orrery: cannot load NAME: ...`, and status
+  1 in about 20 ms; an unreachable display gives a backtrace and status 1. A start that River
+  refuses, because the last window manager is still leaving, exits 0 without
+  startup-complete.
+- **Check:** `packaging/check-image EXECUTABLE` starts it with `--version`. The build runs it;
+  PHASE-10 can run it again after the packaging hooks. A stripped or truncated image fails.
+- **Probes on an installed executable:** `python3 -B -m unittest discover -s t/packaging -p
+  test_image.py` with ORRERY_IMAGE, ORRERY_IMAGE_SOURCES (default /usr/share/orrery/src/),
+  ORRERY_CLI and ORRERY_TEST_SLY; packaging/README.md lists the tools they need, bwrap and
+  strip among them. In docker they need seccomp=unconfined.
+- **For PHASE-10:** the generated bindings name files under
+  vendor/cl-wayland-client/generated/, which no archive holds, so M-. on one opens nothing
+  unless the package installs them. ASDF's record of the bundled systems still names the
+  build directory: nothing reads it, but makepkg may warn of $srcdir in the file.
+
+What the save holds, and how each is made again:
+
+| State | At the start |
+|---|---|
+| 48 native Wayland interfaces, addresses of the builder's memory | rebuild-interfaces; the old addresses are unreachable (heap search) |
+| the three C libraries | closed before the save, and the build fails if one is open; loaded again by name |
+| the one callback | in the image's own static space; valid as it is |
+| project paths, ASDF's cache and registries | use-default-project-paths; UIOP's restore hook |
+| the release's own registry, kept by ASDF as a parameter | forgotten before the save, or a user's (asdf:initialize-source-registry) would get it back |
+| random state, GC threshold | set at each start |
+| threads, locks, streams, descriptors, clocks, signals, locale, float traps | SBCL makes them again; compared below |
+
+- **The comparison:** every bound variable of all packages, printed in the image and in a
+  fresh SBCL with the same release loaded, under C and en_US.UTF-8. What differed is
+  build counters, addresses made at each start, and *compile-time-types*, which holds only
+  loaded types. A walk of the heap found no other foreign address, thread or descriptor.
+- **The research's endless loop** did not recur: with the libraries closed, an uncaught error
+  at start exits 1 at once.
+
+Measurements (VA-1; nixpkgs' SBCL 2.6.9, headless River, one build):
+
+| | 64 MiB | 157286400 bytes, as the checkout |
+|---|---|---|
+| resident memory when ready | 129 MB | 125 MB |
+| after 2000 tree queries (286 MB allocated) | 162 MB | 255 MB |
+| collections, time in them | 3, 3 ms | 2, 4 ms |
+
+- One start to its version line takes 20 to 29 ms, sandbox included.
+- **Recommendation:** keep 3072, 2 and 64 MiB. The lower threshold saves about 90 MB under
+  load and its collections cost about 1 ms each. No variance.
+- **Size:** 357 to 490 MB from build to build with nixpkgs' SBCL, about 50 MB of it live and
+  the rest zeros that compiling leaves in the heap (gzip gives 22 MB); 62 MB on Arch in the
+  research. Compiling in one process and saving from a second gives 245 MB. Not done: it
+  costs disk space only.
+
+Evidence:
+
+- **Runs:** package-test 36 tests in 27 s; gate green (36 packaging tests, 14 skipped, lint 0
+  warnings); integration green (241 tests, 20.4 s of 25 s); lint on an empty XDG_CACHE_HOME
+  0 warnings.
+- **Mutations, each failing a test:** no library handler; no source naming on load, or on
+  compile-file; check-image ignoring the status, or the answer; no removal of an old OUTPUT;
+  no private cache, or one left behind; no restore hook; no forgotten registry; no immutable
+  registration; no project paths; no random seed; no GC setting; no runtime sizes; no
+  sb-cltl2; no rebuild-interfaces; a first start that is killed. The last passed the two main
+  session probes until the review: a session now fails if a start ends before it is ready.
+- **Review (Opus):** six findings. Fixed: the hidden first crash, and a stray argument starting
+  a second session. Documented: ASDF's build paths. Not fixed: the size; a user's compiled
+  system that may outlive an upgrade; SBCL's own endless loop when started in a deleted
+  directory, which a bare SBCL has too.
+- **Not run:** Arch, and an installed image (PHASE-10 and PHASE-11). The control stack size is
+  the runtime's setting, not measured in a thread.
+
+### Autonomy log, PHASE-04
+
+- PHASE-04: the executable takes `--version` and refuses other arguments; the design names
+  no command line (tier: decide).
+- PHASE-04: SLY's sources join the development shell as ORRERY_TEST_SLY, for the slynk probe
+  only (tier: decide).
+- PHASE-04: a private fasl cache for each build, for the reason above (tier: decide).
+- PHASE-04: the size of the nixpkgs image is left as it is (tier: decide).

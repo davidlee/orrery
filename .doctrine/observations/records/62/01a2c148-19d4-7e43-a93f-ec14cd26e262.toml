@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2c148-19d4-7e43-a93f-ec14cd26e262"
+recorded_at = "2026-12-29T10:10:57.620429888Z"
+kind = "friction"
+summary = "Parallel subagents share one session scratchpad"
+detail = "SL-057 PHASE-04: a sub-orchestrator in another workspace overwrote a worker's mutate.py in the shared scratchpad during its run. Give each charter its own subdirectory."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

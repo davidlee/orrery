@@ -14,7 +14,14 @@ import tarfile
 import unittest
 from pathlib import Path
 
-from support import REPOSITORY, needs_a_build, run, temporary_directory
+from support import (
+  REPOSITORY,
+  needs_a_build,
+  run,
+  temporary_directory,
+  unpacked_release,
+  write,
+)
 
 PROGRAM = REPOSITORY / "packaging" / "archive.py"
 TOP = "orrery-0.1.0"
@@ -60,13 +67,6 @@ TREE = {
 }
 
 LIBRARY = {"code.lisp": "(original)\n", "LICENSE": "the library's licence\n"}
-
-
-def write(root: Path, files: dict[str, str]) -> Path:
-  for name, content in files.items():
-    (root / name).parent.mkdir(parents=True, exist_ok=True)
-    (root / name).write_text(content)
-  return root
 
 
 def tarball(files: dict[str, str]) -> bytes:
@@ -343,15 +343,7 @@ class OfflineBuild(unittest.TestCase):
 
   @classmethod
   def setUpClass(cls) -> None:
-    root = temporary_directory(cls)
-    archive = root / "release.tar"
-    # The one use of the real library cache: its bytes are verified.
-    result = run(sys.executable, "-B", PROGRAM, archive, "--tree", REPOSITORY)
-    if result.returncode:
-      raise RuntimeError(result.stderr)
-    with tarfile.open(archive) as opened:
-      opened.extractall(root, filter="data")
-    [cls.release] = [path for path in root.iterdir() if path.is_dir()]
+    cls.release = unpacked_release(temporary_directory(cls))
 
   def build(self, *hidden: str) -> subprocess.CompletedProcess[str]:
     """Load system orrery from the release, the libraries in HIDDEN taken out."""
