@@ -54,9 +54,20 @@ lint:
 luau-test:
     luau contrib/noctalia/*/test/*_test.luau
 
+# The pinned XML in protocols/ is the development shell's, byte for byte
+# (SL-057); every file that differs or is missing is named.
+protocol-drift:
+    python3 scripts/protocol_drift.py
+
+# The tests of the packaging programs. -B: no __pycache__ in the tree. unittest
+# fails a run that discovers no test (Python 3.12 on).
+package-test:
+    python3 -B -m unittest discover -s t/packaging
+
 # The end-of-phase gate (`doctrine check gate` runs it): unit tests, the Luau
-# tests and a zero-warning lint. `integration` needs river, so it stays outside.
-gate: test luau-test lint
+# tests, the packaging tests, the protocol comparison and a zero-warning lint.
+# `integration` needs river, so it stays outside.
+gate: test luau-test package-test protocol-drift lint
 
 # Load the user's config (or the directory given) into this checkout as the
 # session WM on a throwaway headless river, and fail when it does not run clean.
