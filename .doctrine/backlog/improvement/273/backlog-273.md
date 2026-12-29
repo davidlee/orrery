@@ -22,3 +22,20 @@ drive the guest without a person. Whether they are worth keeping is open.
 
 `scripts/` is in the release archive (`CONTENTS`, `packaging/archive.py`), so this changes its
 digest. Best done with RSK-016's repair, which changes it anyway and needs a login test.
+
+## Done (2026-12-30)
+
+`scripts/arch-guest make PACKAGE | start [again] | ssh [COMMAND...]`, as sketched and agreed.
+
+- Plain QEMU, not quickemu. The last guest is an overlay on the clean disk, not a copy.
+- `qmp`, `login` and `in` are not kept: QEMU's own monitor, on a socket, sends keys and takes
+  pictures (the script's header says how). Take pictures as PNG: QEMU's PPM slants when the
+  width is not a multiple of 4, and the guest takes its width from the window.
+- One guest at a time, by a lock that QEMU inherits. Without it, `make` would have reached a
+  running guest on the shared port and set that one up.
+
+Tried with SL-057's package: `make` (84 s with the image's download), `start`, a login with two
+terminals, `start again` (a file made before is there), `start` (it is not), `ssh`; a second
+`start` and a `make` while one ran, refused; a `make` with a package that is none, status 1 and
+the clean disk as it was. Gate green. No unit test: with QEMU and ssh stubbed it would repeat
+the script.
