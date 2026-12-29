@@ -70,3 +70,15 @@ Either way the property should not fail on a generated plan.
 The default seed passes with and without the prototype. The failing plan is
 generated only because the stream shifted; `main` at seed 4 passes because it
 generates a different plan.
+
+## Resolved, 2026-12-29: the property was wrong
+
+The recorded tree still failed after the rounding change (IMP-100): 1,367 of 20,000
+generated styles and cameras, each with a recent window 0 wide and hidden. (The item does
+not record its style or previous camera, and its exact numbers did not come up.) Seeds 25, 67
+and 110 failed too.
+
+The tile is no wider than its gap share and rings, so its window's empty rect starts past
+the strip's end, where the camera rightly stops. The "in view" clause now asks nothing of a
+window with no width; the clauses on the strip's ends and on stillness still do. Seeds 0 to
+999 pass.
