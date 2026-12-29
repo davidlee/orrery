@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-29 · plan complete, ready for PHASE-01 · see git log
+fresh-as-of: 2026-12-29 · PHASE-01 and PHASE-02 complete, ready for PHASE-03 · see git log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -92,12 +92,64 @@ All criteria met.
   lacks, and a generator that ignores the environment (the test-only protocols).
 - The cold build prints undefined DESTROY-PROXY warnings from vendor/: ISS-047, known.
 
+### PHASE-02, 2026-12-29: complete
+
+Changes klrqmnpp (session start) and tryolxmo (clients' environment). All criteria met.
+
+What later phases build on:
+
+- **`orrery.session:run-session`** (src/session/main.lisp): removes a stale control
+  socket, then MAIN. scripts/session.lisp calls only it. It does not set the paths.
+- **`orrery.session:use-default-project-paths`** (src/session/projects.lisp): sets the
+  registry and both export paths from the present home and XDG directories. PHASE-04
+  calls it before `run-session`. No other defvar reads the environment at load.
+- **Lines**, on MAIN's stderr, each at the start of a line and flushed:
+  `orrery: managing <display>` and `orrery: startup-complete`. The second is posted, so
+  their order is what River's answers make it: managing came first in every run, but
+  nothing enforces it.
+- **`orrery.wm:wm-running-p`**: River has not finished with the WM and no stop is pending.
+- **Saved variables:** the header of src/session/client-environment.lisp is the format's
+  only definition. `ORRERY_HAD_<NAME>` is `1` when NAME was set, anything else when it was
+  absent; `ORRERY_OLD_<NAME>` is its exact value. In sh:
+  `[ "${ORRERY_HAD_X+1}" ] || export ORRERY_HAD_X="${X+1}" ORRERY_OLD_X="${X-}"`.
+  A launcher leaves a pair it finds, so the first to save keeps the user's value: this
+  matters when a wrapped supervisor starts a wrapped manager. Every name with either
+  prefix is withheld from clients.
+- **scripts/session** states five names absent (`ORRERY_HAD_<NAME>=0`):
+  LD_LIBRARY_PATH, ASDF, CL_SOURCE_REGISTRY, ASDF_OUTPUT_TRANSLATIONS,
+  WAYLAND_PROTOCOL_DIRS. `*own-environment*` is gone; that script is the only list.
+- **`checked-argv`** answers a bare program, and the `sh` of a shell command, as the path
+  found on orrery's PATH. What a shell command names is searched on the client's PATH.
+
+Evidence:
+
+- **Final runs (VA-1):** gate green (35993 and 489 checks, 7 packaging tests, lint 0
+  warnings); integration green (20.4 s of 25 s); lint on an empty XDG_CACHE_HOME 0
+  warnings; scripts/check-config green on a fixture config directory with one form.
+- **Mutations, each failing a test:** the script calling MAIN; no live-owner check; MAIN
+  before the removal; startup-complete before the init file; no condition on it; one
+  path left unset; an empty value as absent; an absent one as empty; private names left
+  in; a bare program or `sh` unresolved; a name dropped from scripts/session; a name
+  always withheld.
+- An init file that fails has no test of its own: LOAD-INIT-FILE reports and returns.
+- **A consequence of EX-5:** orrery started by hand in the development shell (a REPL, not
+  scripts/session) now gives its clients the shell's LD_LIBRARY_PATH and Lisp variables.
+- `doctrine slice verify-vt 57` calls the tests of both phases unattributable: the rebase
+  broke the recorded source range. `slice record-delta` can record it again, but it writes
+  to the primary checkout, so it is left to the seat.
+
 ## Autonomy log
 
 - PHASE-01: reloading after a rebuild is shown on viewporter, which has no events, so
   that no handler of orrery's is replaced (tier: decide).
 - PHASE-01: the cold-cache test's child now has no protocol in its environment, so EX-2
   has a permanent test (tier: decide).
+- PHASE-02: scripts/session is the only list of withheld names, so EX-4's and EX-5's
+  *own-environment* means the names that list held (tier: decide).
+- PHASE-02: the pair's format says that the first save stands (tier: decide).
+- PHASE-02: open-terminal's command is resolved like any other argv, since the terminal
+  may search another PATH than the one the command was checked on (tier: decide).
+- PHASE-02: `just lint` shellchecks scripts/session (tier: decide).
 
 ### User ruling during PHASE-01, 2026-12-29
 
