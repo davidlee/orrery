@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2329 # the steps are called by name
+# run-evidence OUTPUT [STEP...]: build both packages of SL-057 from the commit this
+# workspace is on and make PHASE-11's evidence on them. Run it from anywhere, as
+#
+#     nix develop WORKSPACE -c WORKSPACE/.doctrine/slice/057/run-evidence OUTPUT
+#
+# OUTPUT gets every log, both digests and summary.txt, from which evidence.md is
+# written. Each STEP is a function below; without one, all of $ALL run, in that
+# order, about 25 minutes. A failed step is recorded and the next one runs; the exit
+# status is 1 if any failed. A repeat of some steps takes the packages that OUTPUT has.
+#
+# River suites share the CPU, so no two steps run together, and none should run
+# beside another session's suite. It is not in the release archive, so a change here
+# changes no digest.
+set -uo pipefail
+
+ALL='build arch_probe arch_session arch_suites nix_probe nix_wrapped nix_session
+  nix_external nix_external_stock source_fork source_stock perturb
+  cold_lint gate integration package_test'
+
+out=$(mkdir -p "${1:?usage: run-evidence OUTPUT [STEP...]}" && cd "$1" && pwd)
+shift
+cd "$(dirname "$0")/../../.." || exit
+here=$PWD
+containers=$here/packaging/arch/containers
+archive=$out/orrery.tar
+work=$(mktemp -d)
+trap 'chmod -R u+w "$work" && rm -rf "$work"' EXIT
+
+# private COMMAND...: with nothing of the user's session or home.
+private() {
+  local own
+  own=$(mktemp -d "$work/private.XXXX")
+  mkdir -m 700 "$own"/{home,run,cache,config,state}
+  env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u ORRERY_SOCKET \
+    HOME="$own/home" XDG_RUNTIME_DIR="$own/run" XDG_CACHE_HOME="$own/cache" \
+    XDG_CONFIG_HOME="$own/config" XDG_STATE_HOME="$own/state" "$@"
+}
+
+nix_package() { cat "$out/nix-package.txt"; }
+arch_package() { echo "$out"/arch-build/*.pkg.tar.zst; }
+
+build() {
+  # Both packages are of the commit, so what the archive takes must be committed.
+  jj diff --summary | grep -v ' \.doctrine/' && {
+    echo 'uncommitted changes outside .doctrine' >&2
+    return 1
+  }
+  {
+    echo "code: $(jj log --no-graph -r 'latest(::@- & files(~root:".doctrine"))' \
+      -T 'change_id.short() ++ " " ++ commit_id.short() ++ " " ++ description.first_line()')"
+    git log -1 --format='head: %H'
+  } >"$out/revision.txt"
+  python3 -B packaging/archive.py "$archive" --revision HEAD || return
+  rm -rf "$out/arch-build"
+  "$containers" build "$archive" "$out/arch-build" || return
+  nix build .#orrery --no-link --print-out-paths >"$out/nix-package.txt" || return
+  nix log "$(nix_package)" >"$out/nix-build.log" 2>&1
+  local nix_archive
+  nix_archive=$(nix build .#orrery.archive --no-link --print-out-paths) || return
+  (cd "$out" && sha256sum orrery.tar arch-build/*.pkg.tar.zst) >"$out/SHA256SUMS"
+  sha256sum "$nix_archive" >>"$out/SHA256SUMS"
+  cmp "$archive" "$nix_archive" || return
+  mkdir "$work/arch" && tar --zstd -xf "$(arch_package)" -C "$work/arch" || return
+  python3 -B packaging/compare_packages.py "$work/arch/usr" "$(nix_package)"
+}
+
+arch_probe() { "$containers" probe "$(arch_package)" "$archive" "$out/arch"; }
+arch_session() { "$containers" session "$(arch_package)" "$archive" "$out/arch"; }
+arch_suites() { "$containers" suites "$(arch_package)" "$archive" "$out/arch"; }
+
+# A release of the archive, unpacked once, with the SBCL and the libraries that a
+# system without the development shell's Lisp has.
+release() {
+  if ! [ -d "$work/release" ]; then
+    mkdir "$work/release" "$work/lisp" "$work/bin"
+    tar -xf "$archive" -C "$work/release" --strip-components 1
+    scripts/test-libraries "$work/lisp"
+    ln -s "$(command -v sbcl-bare)" "$work/bin/sbcl"
+  fi
+}
+
+# suite RIVER SYSTEM VARIABLE...: SYSTEM from the unpacked archive; RIVER is a
+# directory of programs that comes first on PATH.
+suite() {
+  local river=$1 system=$2
+  shift 2
+  release
+  PATH=$river:$work/bin:$PATH river -version
+  private env PATH="$river:$work/bin:$PATH" ORRERY_TEST_LISP="$work/lisp" \
+    ORRERY_RUN="$(command -v orrery-run)" "$@" "$work/release/scripts/release-suite" "$system"
+}
+
+fork() { dirname "$(command -v river)"; }
+source_fork() { suite "$(fork)" orrery/integration; }
+source_stock() { suite "$ORRERY_STOCK_RIVER/bin" orrery/integration; }
+external() {
+  local package
+  package=$(nix_package)
+  suite "$1" orrery/external ORRERY_EXECUTABLE="$package/bin/orrery-wm" \
+    ORRERY_EXECUTABLE_IMAGE="$package/bin/.orrery-wm-wrapped"
+}
+nix_external() { external "$(fork)"; }
+nix_external_stock() { external "$ORRERY_STOCK_RIVER/bin"; }
+
+# probes FILE WORD...: the archive's tests in FILE, on the Nix package.
+probes() {
+  local file=$1 package
+  package=$(nix_package)
+  shift
+  release
+  (cd "$work/release" && private env -u LD_LIBRARY_PATH ORRERY_PACKAGE="$package" \
+    ORRERY_SESSION="$package/bin/orrery-session" ORRERY_IMAGE="$package/bin/orrery-wm" \
+    ORRERY_IMAGE_WRAPPED="$package/bin/.orrery-wm-wrapped" ORRERY_IMAGE_MODULES=1 \
+    ORRERY_IMAGE_SOURCES="$package/share/orrery/src/" ORRERY_CLI="$package/bin/orrery" \
+    python3 -B -m unittest discover -v -s t/packaging -p "$file" "$@")
+}
+nix_probe() { probes test_image.py; }
+nix_wrapped() { probes test_packages.py -k Wrapped; }
+nix_session() { probes test_installed_session.py; }
+
+perturb() { private just perturb; }
+cold_lint() { private just lint; }
+gate() { just gate; }
+integration() { just integration; }
+package_test() { just package-test; }
+
+# Every warning in a build's log that is not a redefinition notice, which POL-001
+# leaves out, with the file then compiled. SBCL puts the text on the next line.
+other_warnings() {
+  awk '/compiling file "/ { split($0, part, "\""); file = part[2] }
+       /WARNING:/ && !/==> / { said = $0; getline text
+                    if (text !~ /redefining /) print file ": " said " " text }' "$1"
+}
+
+facts() {
+  cat "$out/revision.txt" "$out/SHA256SUMS"
+  echo "Nix package: $(nix_package)"
+  echo "Nix versions: SBCL $(sbcl-bare --version), fork river $(river -version)," \
+    "stock river $("$ORRERY_STOCK_RIVER/bin/river" -version)"
+  echo "Arch versions: $(paste -sd, "$out/arch-build/versions.txt")"
+  local log
+  for log in arch-build/makepkg.log nix-build.log; do
+    echo "$log: $(grep -c 'redefining' "$out/$log") redefinition notices," \
+      "$(other_warnings "$out/$log" | wc -l) other warnings," \
+      "$(other_warnings "$out/$log" | grep -cv '/orrery-[0-9.]*/\(lib\|vendor\)/') of them not in lib/ or vendor/"
+  done
+}
+
+# said LOG: its totals and skips.
+said() {
+  grep -E '^(Ran [0-9]+ tests|OK|FAILED|integration:|external:|  skipped:|lint:|perturb)|\.\.\. skipped|, [0-9]+ failed|river offers no' "$1" |
+    sort -u | cut -c -700
+}
+
+summarise() {
+  facts
+  local step log
+  for step in $ALL; do
+    [ -f "$out/$step.log" ] || continue
+    printf '\n== %s: %s\n' "$step" "$(cat "$out/$step.status")"
+    said "$out/$step.log"
+  done
+  for log in integration external; do
+    [ -f "$out/arch/$log.log" ] || continue
+    printf '\n== arch %s\n' "$log"
+    said "$out/arch/$log.log"
+  done
+}
+
+failed=0
+# The words of $ALL, split, when no step is named.
+# shellcheck disable=SC2086
+for step in "${@:-$ALL}"; do for one in $step; do
+  began=$SECONDS
+  if "$one" >"$out/$one.log" 2>&1; then status=passed; else status=FAILED failed=1; fi
+  echo "$status in $((SECONDS - began)) s, $(git rev-parse --short HEAD)" >"$out/$one.status"
+  echo "$one: $(cat "$out/$one.status")"
+done; done
+summarise >"$out/summary.txt" 2>&1
+exit "$failed"

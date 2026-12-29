@@ -26,8 +26,8 @@ fresh-as-of: 2026-12-29 · PHASE-01 to PHASE-08 complete · see jj log
 ### Open
 - RV-317's five obligations are criteria now: F-1 PHASE-05/EX-4, F-2 PHASE-05/EX-5,
   F-3 PHASE-05/EX-6, F-5 PHASE-07/EX-3, F-6 PHASE-08/EX-6.
-- PHASE-06/VH-1, the look of orrery's own message, is still the user's to judge: the two
-  commands are under PHASE-06 below.
+- PHASE-06/VH-1, the look of orrery's own message: accepted for now by the user, 2026-12-29
+  ("its ok for now"); no change asked.
 - For reconcile: PRD-003 OQ-5, ADR-001, DEC-001, SPEC-001, DEC-426, SPEC-010, DEC-453,
   and the commitment ledger's variances.
 
@@ -162,11 +162,13 @@ sheet, `.doctrine/state/slice/057/phases/phase-03.md`.
 - **Uncommitted and never run:** packaging/release.lisp (the release's ASDF registry) and
   ruff.toml, left in the working copy.
 
-### PHASE-06, 2026-12-29: complete, with VH-1 open
+### PHASE-06, 2026-12-29: complete, VH-1 accepted for now
 
 Changes szvuxwor (wake service), yzlxkqnq (message), vozwkymq (report-to-user), nrnlzsyw
 (commands state their programs), spksvslm (river test, docs). Every criterion is met except
 **VH-1, which is open and not waived**: the look is provisional by the user's ruling.
+
+**VH-1, 2026-12-29, later:** the user's words are "its ok for now". Accepted for now, no change asked.
 
 **To see the message (VH-1).** In this workspace, `nix develop -c just nested` prints a
 display name. Then, in a second terminal here, with that name in place of `wayland-N`:
@@ -704,8 +706,8 @@ Evidence:
   a link to session.md, so that each fact has one home (tier: decide).
 - PHASE-09: keyboard layout, monitors and portals are documented though no criterion asks: a new user
   is stuck without the first (tier: decide).
-- PHASE-09: the README links https://github.com/davidlee/orrery.el, from that repository's remote. Whether
-  it is public was not checked: no network use is ruled for it (tier: decide, for the user to confirm).
+- PHASE-09: the README links https://github.com/davidlee/orrery.el, from that repository's remote. The
+  user says that it is public, 2026-12-29 (tier: decide).
 
 ### PHASE-10, 2026-12-29: complete, with one change denied
 
@@ -759,3 +761,14 @@ PKGBUILD and archive were built in the container. The NixOS module. aarch64.
 - PHASE-10: float traps are masked in CALL-WITH-CONTEXT, in src/, since EX-7 failed without it (tier: decide).
 - PHASE-10: the size probe reads the stack size as 32 bits, its width in SBCL 2.6.11 (tier: decide).
 - PHASE-10: the PKGBUILD has no Maintainer line: a name and address are the user's to give (tier: defer).
+
+### User rulings before the final packages, 2026-12-29
+
+Asked by the seat after PHASE-10, answered by number ("1. yes", "2. dav@davlee.com", "3. yes",
+"4. its ok for now"):
+
+- **The change denied in PHASE-10 is allowed:** `installation()` in t/packaging/support.py runs
+  packaging/install, and t/packaging/test_image.py checks that every source file the image names is installed.
+- **The PKGBUILD's maintainer** is the address dav@davlee.com alone. No name was given.
+- **orrery.el's repository is public,** so the links to it stay.
+- **PHASE-06/VH-1:** accepted for now, as PHASE-06 has it.
