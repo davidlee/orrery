@@ -99,8 +99,8 @@ A later change to anything in the archive (CONTENTS in packaging/archive.py) nee
 
 ## A login on a clean Arch machine (PHASE-12, 2026-12-30)
 
-Tried by an agent, which sent keys and took the pictures through QEMU's own monitor socket. It awaits the user's
-review (VH-1). Pictures and observations.txt, the output of each query, are in evidence/ beside this file; the
+Tried by an agent, which sent keys and took the pictures through QEMU's own monitor socket. The user logged
+in to the kept guest and accepted it (VH-1), 2026-12-30. Pictures and observations.txt, the output of each query, are in evidence/ beside this file; the
 full-size pictures and whole logs are in `.doctrine/state/slice/057/evidence/guest/`, not committed.
 
 | | |

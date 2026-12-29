@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 open · see jj log
+fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 accepted · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -30,7 +30,7 @@ fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 open · see 
   F-3 PHASE-05/EX-6, F-5 PHASE-07/EX-3, F-6 PHASE-08/EX-6.
 - PHASE-06/VH-1, the look of orrery's own message: accepted for now by the user, 2026-12-29
   ("its ok for now"); no change asked.
-- PHASE-12/VH-1, the user's review of the clean login: open. See "To repeat the login".
+- PHASE-12/VH-1, the user's review of the clean login: accepted by the user, 2026-12-30
 - ISS-089, IMP-270, from the guest.
 - For reconcile: the list under PHASE-12.
 
@@ -808,7 +808,7 @@ Worker: one Sonnet (tests transcribed from criteria), good at the first attempt.
 - PHASE-11: the external cases also ran with the Nix package on stock River (tier: decide).
 - PHASE-11: the 48 redefinition notices stay: POL-001 excludes them and the baseline has the same (tier: decide).
 
-### PHASE-12, 2026-12-30: done but for VH-1, the user's review
+### PHASE-12, 2026-12-30: complete, VH-1 accepted
 
 Changes nxzlymmx (scripts/setup-arch-guest, documents), vluqxprt (status 2) and wmnonyvz (a test). evidence.md, "A
 login on a clean Arch machine", has each observation; pictures are in evidence/. EX-2 to EX-6 were all observed.
@@ -848,7 +848,8 @@ Session list, "Orrery, faults" for the account DISPOSABLE, password `orrery`: it
 the login screen. To shut down, use the button at the top right of the login screen. SSH from this machine only:
 `./on arch COMMAND` in that directory, with a key made for the guest. When it has served, delete the directory.
 
-To accept, say so: only then is VH-1 recorded as accepted. The phase is marked completed without it, as PHASE-06 was.
+**VH-1, 2026-12-30: accepted.** The user logged in to the kept guest: "i logged into arch and it seems to work ok". Shown
+the criterion and the steps above, the user answered "yep pass". Which of the steps they repeated was not said.
 
 #### For reconcile (EX-8)
 
