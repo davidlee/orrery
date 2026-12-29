@@ -1,9 +1,9 @@
-;;;; What waits: the waitable, a lock and a wakeup, and the handoff on it, one
+;;;; What waits: the waitable, a lock and a wakeup, and on it the handoff, one
 ;;;; value crossing from the WM thread to another, the newest snapshot for the
-;;;; saver or whether a strip slides for the ticker, and the change queue, the
-;;;; changes a subscriber has yet to take. Every operation holds the lock for a
+;;;; saver, and the change queue, the changes a subscriber has yet to take. The
+;;;; wakes, in wakes.lisp, are the third. Every operation holds the lock for a
 ;;;; slot or flag read or write and nothing else. See SL-017 design § The
-;;;; handoff, SL-033 design § The queue and SL-037 design § The ticker.
+;;;; handoff and SL-033 design § The queue.
 
 (in-package #:orrery.model)
 
@@ -40,17 +40,23 @@ and answer BODY's value."
 (defun await-waitable (waitable answer timeout)
   "Call ANSWER on WAITABLE under its lock until it answers true, waiting to be
 woken between calls, and return that answer; NIL when TIMEOUT seconds pass first
-(forever when TIMEOUT is NIL). A condition wait that times out
-returns without the lock, so the lock is taken again for one last look, and
-released only when held."
-  (let ((lock (waitable-lock waitable))
-        (deadline (and timeout (deadline-after timeout))))
+(forever when TIMEOUT is NIL). TIMEOUT may be a function of WAITABLE instead, asked
+for the seconds left before each wait, when what wakes the waiter can move the end.
+A condition wait that times out returns without the lock, so the lock is taken again
+for one last look, and released only when held."
+  (let* ((lock (waitable-lock waitable))
+         (deadline (and (realp timeout) (deadline-after timeout)))
+         (seconds-left (if (functionp timeout)
+                           timeout
+                           (lambda (waitable)
+                             (declare (ignore waitable))
+                             (and deadline (seconds-until deadline))))))
     (sb-thread:grab-mutex lock)
     (unwind-protect
          (loop
            (let ((answered (funcall answer waitable)))
              (when answered (return answered)))
-           (let ((remaining (and deadline (seconds-until deadline))))
+           (let ((remaining (funcall seconds-left waitable)))
              (when (and remaining (<= remaining 0)) (return nil))
              (unless (sb-thread:condition-wait (waitable-wakeup waitable) lock
                                                :timeout remaining)

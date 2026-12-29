@@ -233,12 +233,12 @@ the stream asks river for nothing."
         (claim-nothing)
         (let ((started (get-internal-real-time))
               (delays '()))
-          ;; The delay the wake's timer is given shows a wake set too late. The
+          ;; The delay until the wake shows a wake set too late. The
           ;; time a release takes cannot: the clock starts with the image, so a
           ;; deadline taken for a delay is only seconds long in a young one.
-          (with-steps-before ((orrery.wm::arm-timer (function delay)
-                                (declare (ignore function))
-                                (push delay delays)))
+          (with-steps-before ((wake-at (wm deadline)
+                                (declare (ignore wm))
+                                (push (seconds-until deadline) delays)))
             (with-held-stranger (display stream)
               (let ((placed (await-window-event stream "window_attached" "activating-client")))
                 ;; The hold began after STARTED, so this cannot measure short.
@@ -249,7 +249,7 @@ the stream asks river for nothing."
                 (is (<= (first delays) *hold-wait*))))))))))
 
 (test a-held-window-is-not-released-when-its-wake-asks-for-nothing
-  "The negative control: the wake's timer is made and fires, but its manage
+  "The negative control: the wake is set and falls due, but its manage
 request is dropped. Only river shows that nothing else then releases the window."
   (with-spawn-session (display *hold-wait*)
     (with-control-socket (server)

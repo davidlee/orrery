@@ -226,10 +226,12 @@ caller-owned memory, shared memory, and statx."))
    #:say-guarded #:default-report
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
-   ;; the handoff, from the WM thread to the saver or the ticker, and the change queue
+   ;; the handoff, from the WM thread to the saver, the change queue and the wakes
    #:seconds-after #:deadline-after #:seconds-until
-   #:make-handoff #:handoff-value #:handoff-put #:handoff-take #:handoff-wait
+   #:make-handoff #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close
+   #:make-wakes #:wakes-instants #:wakes-ticking-p #:wakes-closed-p
+   #:set-wake #:set-ticking #:close-wakes #:await-wake
    ;; the stop's one re-request
    #:re-request-stop-p
    #:make-change-queue #:change-queue-put #:change-queue-take
@@ -401,7 +403,7 @@ mailbox and gate locks."))
    #:call-atomically #:call-unit #:at-commit #:*scope* #:own-global
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-project-host #:wm-gate #:wm-seats #:wm-outputs
-   #:wm-seat-binder #:wm-motion-handoff
+   #:wm-seat-binder #:wm-wakes #:wake-at
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
    #:wm-workspace-manager #:wm-idle-notifier #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm

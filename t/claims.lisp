@@ -329,15 +329,10 @@ return the window. CALLBACK is the claim's."
         "an activation outlived the claims")))
 
 ;;; Held windows: waiting through adoption, and release. The wait is bound by
-;;; each test (STD-001), times are stated (STD-004), and the adoption fixtures
-;;; record the wake's timer instead of arming it.
+;;; each test (STD-001) and times are stated (STD-004).
 
 (defun minimised-in-p (context window)
   (and (member window (cell-suppressed-windows (context-cell context))) t))
-
-(defun timer-delays (requests)
-  "The delay of each wake REQUESTS armed."
-  (mapcar #'third (calls-named :arm-timer requests)))
 
 (test a-window-no-claim-accepts-waits-as-a-hidden-unfocused-orphan
   (with-held-window (wm window now requests) ()
@@ -349,10 +344,7 @@ return the window. CALLBACK is the claim's."
     (is (member (window-proxy window) (first-proposals (arranged wm)))
         "the held window was not proposed 0 x 0")
     (is-true (hidden-p (rendered wm) window) "the held window is not hidden")
-    (destructuring-bind (&optional delay &rest more) (timer-delays requests)
-      (is (null more) "one hold armed more than one wake")
-      (is (and delay (< 9 delay) (<= delay 10))
-          "the wake is ~A s away, not the wait" delay))))
+    (is (equal '(10) (wakes-in wm now)) "the wakes set are not one as the wait ends")))
 
 (test a-held-window-is-placed-as-any-window-once-its-deadline-passes
   (with-held-window (wm window now) ()
@@ -381,11 +373,11 @@ return the window. CALLBACK is the claim's."
       (let ((web (find-context wm "web")))
         (held-window-claim wm :short :lifetime 3)
         (held-window-claim wm :long :context web)
-        (let* ((window (arriving-window wm "foot"))
-               (requests (adopt-at wm now)))
+        (let ((window (arriving-window wm "foot")))
+          (adopt-at wm now)
           (is (= 1 (length (orrery.wm::wm-holds wm)))
               "two claims did not hold the window once")
-          (is (= 1 (length (timer-delays requests))) "two claims armed two wakes")
+          (is (= 1 (length (wakes-in wm now))) "two claims set two wakes")
           (is-true (waits-at 4 wm window now)
                    "one claim's early end cut short a hold another justifies")
           (remove-context wm web)
@@ -424,23 +416,22 @@ return the window. CALLBACK is the claim's."
   ;; GREET-WINDOW's first request fails, before HOLD-WINDOW is reached.
   (with-claim-wm (wm now)
     (held-window-claim wm :notes)
-    (let* ((window (arriving-window wm "foot"))
-           (failed (adopt-at wm now 0 :signals '((:set-tiled 1)))))
+    (let ((window (arriving-window wm "foot")))
+      (adopt-at wm now 0 :signals '((:set-tiled 1)))
       (is (null (orrery.wm::wm-holds wm)) "a hold began before the greet")
-      (is (null (timer-delays failed)) "a wake was armed before the greet")
-      (let ((retried (adopt-at wm now)))
-        (is (= 1 (length (orrery.wm::wm-holds wm))) "the retry did not hold once")
-        (is (= 1 (length (timer-delays retried))) "the retry armed ~S" retried))
+      (is (null (wakes-in wm now)) "a wake was set before the greet")
+      (adopt-at wm now)
+      (is (= 1 (length (orrery.wm::wm-holds wm))) "the retry did not hold once")
+      (is (= 1 (length (wakes-in wm now))) "the retry did not set one wake")
       (is-true (waiting-p wm window) "the retried window does not wait"))))
 
-(test a-window-whose-wake-cannot-be-armed-is-placed-at-once
-  ;; A MAKE-TIMER or SCHEDULE-TIMER that fails must not leave a window waiting
-  ;; with nothing to release it.
+(test a-window-whose-wake-cannot-be-set-is-placed-at-once
   (with-claim-wm (wm now)
+    (close-wakes (wm-wakes wm))
     (held-window-claim wm :notes)
     (let ((window (arriving-window wm "foot")))
       (act-on-minimise wm window)
-      (let ((requests (adopt-at wm now 0 :signals '(:arm-timer))))
+      (let ((requests (adopt-at wm now)))
         (is (warning-names-p requests "cannot wait") "~S" requests))
       (is (placed-in-p (current-context wm) window) "the window was not placed")
       (is (null (orrery.wm::wm-holds wm)) "an entry exists without its wake")
@@ -448,6 +439,13 @@ return the window. CALLBACK is the claim's."
                "the request to be minimised was not honoured")
       (is-false (orrery.wm::window-minimize-requested-p window)
                 "the request to be minimised was kept"))))
+
+(test a-waiting-window-is-released-once-no-wake-will-come
+  "The wake service can end before the wait does; it asks for a sequence as it ends."
+  (with-held-window (wm window now) ()
+    (close-wakes (wm-wakes wm))
+    (adopt-at wm now 1)
+    (is (placed-in-p (current-context wm) window))))
 
 (test a-release-whose-placement-fails-keeps-the-entry-for-the-next-sequence
   (with-held-window (wm window now) ()
@@ -481,32 +479,15 @@ return the window. CALLBACK is the claim's."
                   when-asked)))))
 
 (test the-wake-asks-for-the-sequence-that-releases-the-window
-  (with-held-window (wm window now requests) ()
-    (let* ((wake (second (first (calls-named :arm-timer requests))))
-           (asked (requests-sent
-                   '((:send-manage-request . orrery.wm::send-manage-request))
-                   wake)))
-      (is (equal (list (list :send-manage-request wm)) asked)
-          "the wake did ~S" asked)
-      (is (equal '(:contained)
-                 (mapcar #'first
-                         (remove :send-manage-request
-                                 (requests-sent
-                                  '((:send-manage-request
-                                     . orrery.wm::send-manage-request))
-                                  wake :signals '(:send-manage-request))
-                                 :key #'first)))
-          "a failing wake was not contained"))
-    (adopt-at wm now 10)
-    (is (placed-in-p (current-context wm) window)
-        "the wake's sequence did not release the window")))
-
-(test a-deadline-already-passed-still-arms-a-short-wake
-  (with-claim-wm (wm now)
-    (held-window-claim wm :notes)
-    (arriving-window wm "foot")
-    (is (equal '(0.001) (timer-delays (adopt-at wm now -1000)))
-        "a passed deadline did not arm the shortest wake")))
+  "The wake is due just when the hold ends: a sequence then releases the window, and
+one a moment before does not."
+  (with-held-window (wm window now) ()
+    (destructuring-bind (wake) (wakes-in wm now)
+      (adopt-at wm now (- wake 1/1000))
+      (is-true (waiting-p wm window) "the wake is later than the hold's end")
+      (adopt-at wm now wake)
+      (is (placed-in-p (current-context wm) window)
+          "the wake's sequence did not release the window"))))
 
 (test a-held-window-is-reached-by-its-id-and-its-attributes
   (with-held-window (wm window now) ()

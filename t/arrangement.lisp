@@ -384,7 +384,7 @@ ends: settling returns only after the last."
   "Only river can show this (STD-005): that a manage request from another thread,
 with nothing else happening, brings a manage and a render, and so the next frame of
 a slide. So after the focus change the test asks for no sequence: it reads what was
-sent. Without the ticker's requests a stays at its first position."
+sent. Without the wake service's requests a stays at its first position."
   (with-session ()
     (with-observer
       (spawn-windows 3)

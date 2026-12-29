@@ -1,5 +1,5 @@
 ;;;; A strip that slides, on a hand-built WM with its clock rebound: what each
-;;;; render draws, what the motion handoff holds, and what puts the strip at rest. The
+;;;; render draws, whether the wakes tick, and what puts the strip at rest. The
 ;;;; step under test is advance-strips, which render runs first.
 
 (in-package #:orrery/tests)
@@ -56,7 +56,7 @@ how far into the client the clip starts."
 
 (defun is-drawn-at (offset wm requests)
   "Check that REQUESTS, WM's last render's, drew every shown tile of the current cell
-OFFSET px right of its place in the stored plan, and that the motion handoff is full
+OFFSET px right of its place in the stored plan, and that the wakes tick
 just when OFFSET is not 0."
   (let ((offsets (loop for (window . placed) in (plan-windows
                                                  (layer-plan (on-screen-plan wm) :tiled))
@@ -65,9 +65,9 @@ just when OFFSET is not 0."
                                     (rect-x (placement-rect placed))))))
     (is (equal (list offset) (remove-duplicates offsets))
         "the tiles are drawn at ~S, not ~D px right of rest" offsets offset))
-  (is (eq (/= 0 offset) (and (handoff-value (wm-motion-handoff wm)) t))
-      "the handoff holds ~S at an offset of ~D"
-      (handoff-value (wm-motion-handoff wm)) offset))
+  (is (eq (/= 0 offset) (wakes-ticking-p (wm-wakes wm)))
+      "the wakes tick: ~S, at an offset of ~D"
+      (wakes-ticking-p (wm-wakes wm)) offset))
 
 ;;; The slide
 
@@ -147,14 +147,14 @@ left of it, and the box it gets as it first floats."
                    (is (= settled (call-count calls))
                        "the render at ~D published" instant)))))))
 
-(test a-render-at-rest-writes-nothing-to-the-handoff
-  "The motion handoff is written once to start a slide and once to end it,
+(test a-render-at-rest-writes-nothing-to-the-wakes
+  "The wakes are written once to start a slide and once to end it,
 never at rest or on a tick."
   (with-strip (wm now)
     (let ((writes '()))
-      (with-steps-before ((handoff-put (handoff value)
-                           (when (eq handoff (wm-motion-handoff wm))
-                             (push value writes))))
+      (with-steps-before ((set-ticking (wakes ticking-p)
+                            (declare (ignore wakes))
+                            (push ticking-p writes)))
         (is-drawn-at 0 wm (next-frame wm))
         (is-drawn-at 0 wm (frame-after wm))
         (is-drawn-at 0 wm (next-frame wm))
@@ -175,7 +175,7 @@ never at rest or on a tick."
 
 (test a-removed-context-leaves-no-drawn-strip
   "Removing the current context mid-slide leaves its cell no drawn strip at the
-next render and empties the handoff."
+next render and stops the ticking."
   (with-slide (wm now)
     (let ((cell (presented-cell wm)))
       (is-true (assoc cell (wm-drawn-strips wm))
@@ -184,9 +184,7 @@ next render and empties the handoff."
       (next-frame wm)
       (is (null (assoc cell (wm-drawn-strips wm)))
           "the removed cell still has a drawn strip")
-      (is (null (handoff-value (wm-motion-handoff wm)))
-          "the handoff still holds ~S"
-          (handoff-value (wm-motion-handoff wm))))))
+      (is-false (wakes-ticking-p (wm-wakes wm)) "the wakes still tick"))))
 
 (test the-first-render-draws-the-strip-at-rest
   "A strip whose first render follows a scroll is drawn at rest there, and the
@@ -217,9 +215,9 @@ next scroll back to a slides from -960."
 
 (defun is-resting (wm)
   "Check that WM's last render, which did not show the strip, recorded none and left
-the motion handoff empty."
+nothing ticking."
   (is (null (wm-drawn-strips wm)))
-  (is (null (handoff-value (wm-motion-handoff wm)))))
+  (is-false (wakes-ticking-p (wm-wakes wm))))
 
 (test a-context-switch-draws-the-strip-at-rest
   "Away and back, with a focus taken meanwhile that moves the camera, and in
@@ -313,13 +311,13 @@ focused float: the strip's own CELL, the pinned context's and a pad's."
       (setf now 1075)
       (is-drawn-at 240 wm (next-frame wm)))))
 
-(test a-closed-handoff-draws-the-strip-at-rest
-  "With no ticker left to finish a slide, none starts, and one under way ends."
+(test closed-wakes-draw-the-strip-at-rest
+  "With no wake service left to finish a slide, none starts, and one under way ends."
   (with-strip (wm now)
-    (handoff-close (wm-motion-handoff wm))
+    (close-wakes (wm-wakes wm))
     (is-drawn-at 0 wm (frame-after wm (focusing wm 'd))))
   (with-slide (wm now)
-    (handoff-close (wm-motion-handoff wm))
+    (close-wakes (wm-wakes wm))
     (is-drawn-at 0 wm (next-frame wm))))
 
 ;;; The window a slide starts from
@@ -748,14 +746,14 @@ of the other scrolls the strip."
                      "~S closed under a press, and ~S has the focus"
                      closed (focused-name wm)))))))
 
-(test a-tile-drag-starts-without-a-ticker
+(test a-tile-drag-starts-without-a-wake-service
   "From rest, and once a render has put a slide that was cut short at rest."
   (dolist (command (list #'drag-under-pointer #'drag-resize))
     (with-strip (wm now)
-      (handoff-close (wm-motion-handoff wm))
+      (close-wakes (wm-wakes wm))
       (is (drag-p (grabbed wm (primary-seat wm) command)) "~S" command))
     (with-slide (wm now)
-      (handoff-close (wm-motion-handoff wm))
+      (close-wakes (wm-wakes wm))
       (is-drawn-at 0 wm (next-frame wm))
       (is (drag-p (grabbed wm (primary-seat wm) command)) "~S, after a slide" command))))
 ;;; A press on a bar of a strip that slides (SL-036 PHASE-10)
@@ -840,12 +838,12 @@ and then c took the focus at NOW, 1000, and a render drew the fold's first frame
                          collect (clip-height (next-frame wm) (window-in wm 'c)))))
       (is (every #'numberp heights) "c was not shown: ~S" heights)
       (is (apply #'< heights) "c did not open frame by frame: ~S" heights)
-      (is-true (handoff-value (wm-motion-handoff wm)) "the handoff was emptied mid-fold"))
+      (is-true (wakes-ticking-p (wm-wakes wm)) "the ticking stopped mid-fold"))
     (setf now 1100)
     (let ((target (rect-height (placement-rect (plan-placement (on-screen-plan wm)
                                                                (window-in wm 'c))))))
       (is (= target (clip-height (next-frame wm) (window-in wm 'c)))))
-    (is-false (handoff-value (wm-motion-handoff wm)) "the handoff is full at rest")))
+    (is-false (wakes-ticking-p (wm-wakes wm)) "the wakes tick at rest")))
 
 (test a-manage-in-mid-fold-proposes-only-the-target-sizes
   ;; a folding client keeps its size: the mask, not the client, folds
@@ -854,7 +852,7 @@ and then c took the focus at NOW, 1000, and a render drew the fold's first frame
     (let ((target (loop for (nil window width height)
                           in (arrange-operations (on-screen-plan wm))
                         collect (list (window-proxy window) width height))))
-      (is-true (handoff-value (wm-motion-handoff wm)) "fixture: not in mid-fold")
+      (is-true (wakes-ticking-p (wm-wakes wm)) "fixture: not in mid-fold")
       (dolist (call (calls-named :propose-dimensions
                                  (manage-after-posting wm (constantly nil))))
         (is (member (rest call) target :test #'equal)

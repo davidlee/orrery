@@ -162,7 +162,7 @@ bound, and the connection."
         (mapc #'release-global bound)
         (wl-display-disconnect display)))))
 
-;;; The threads beside the WM thread: the ticker, the saver, the event
+;;; The threads beside the WM thread: the wake service, the saver, the event
 ;;; subscribers.
 
 (defun make-reporting-thread (name function)
@@ -189,10 +189,10 @@ starter's. What FUNCTION signals is FUNCTION's to handle."
 (defun tear-down (wm)
   "Release WM's connection once nothing dispatches it, and clear *WM* unless
 another WM has taken its place. No other thread sends once the gate is closed,
-the ticker ends, and no load of the projects can publish any more; one that is
+the wake service ends, and no load of the projects can publish any more; one that is
 publishing is not waited for here, on the WM thread."
   (close-gate (wm-gate wm))
-  (handoff-close (wm-motion-handoff wm))
+  (close-wakes (wm-wakes wm))
   (retire-project-host (wm-project-host wm))
   ;; The chrome before the globals it was made from; the disconnect and
   ;; clearing *WM* even when a release fails.
@@ -224,8 +224,8 @@ down. Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
                        do (wl-display-dispatch (wm-display wm))))
        (tear-down wm)))))
 
-;; START-TICKER is defined in ticker.lisp, after this file.
-(declaim (ftype (function (t) t) start-ticker))
+;; START-WAKE-SERVICE is defined in wake-service.lisp, after this file.
+(declaim (ftype (function (t) t) start-wake-service))
 
 (defun make-wm-thread (wm)
   "Start the WM thread of WM."
@@ -243,7 +243,7 @@ thread once river has processed the binds, unless the WM has finished, is
 stopping or holds no layer shell; with NIL no callback is made. The minter is
 seeded with the saved state's ids, so no id made now can collide with a restored
 one. No file is read here, and no saver
-starts. The ticker starts before the WM thread, so before anything is drawn; a
+starts. The wake service starts before the WM thread, so before anything is drawn; a
 session can do without it. When the WM thread cannot be made, the WM is torn down
 before the error goes on, and START can be called again."
   (when *wm*
@@ -259,7 +259,7 @@ before the error goes on, and START can be called again."
     (setf *wm* wm
           ;; global, not bound: every thread of the session reports through it
           (sb-ext:symbol-global-value '*report-contained*) #'session-report)
-    (start-ticker wm)
+    (start-wake-service wm)
     ;; On an error alone, not on any unwind: an interrupt can leave MAKE-WM-THREAD
     ;; with the thread running, and then the connection is the thread's to release.
     (handler-bind ((error (lambda (condition)

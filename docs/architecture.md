@@ -62,11 +62,12 @@ do. river answers with `manage_start`, the WM thread wakes, and the closure
 runs. `call-in-wm` is that, plus waiting for the result. An error in the
 closure is signalled again in the caller, so a REPL mistake stays in the REPL.
 
-One thread asks for frames. While a strip slides, the ticker sends river
-`manage_dirty` sixty times a second; the rest of the time it waits on a handoff
-that render fills when a slide starts and empties when it ends. It posts no
-closure: render reads the clock and works out where the strip is. If the ticker
-fails, strips jump to their place and nothing else changes.
+One thread, the wake service, wakes orrery when no event will. It sends river
+`manage_dirty` at each instant `wake-at` was given, such as the end of a new
+window's wait for its claim, and sixty times a second while render says that a
+strip slides or a fold moves. It posts no closure: the WM thread reads the clock
+and works out what is due and where the strip is. If the service fails, strips
+jump to their place, windows are placed without waiting, and nothing else changes.
 
 Keys work the same way. Each seat's keymap is reconciled with river's binding
 objects on every manage step, and a press runs its command on the WM thread,
@@ -143,7 +144,8 @@ new tree.
 | `model/restart-state.lisp` | encoding and decoding the saved state |
 | `model/events.lisp` | the event stream: its vocabulary, the events between two snapshots, and an event as a line of JSON |
 | `model/mailbox.lisp` | the mailbox other threads post to |
-| `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver; whether a strip slides, for the ticker; and a subscriber's queue of changes |
+| `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver, and a subscriber's queue of changes |
+| `model/wakes.lisp` | when orrery is to wake itself: the instants set, and whether something ticks |
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
 | **wm** (L2) | |
 | `wm/proxies.lisp` | making a protocol object at most once, and releasing one by its version |
@@ -167,7 +169,7 @@ new tree.
 | **session** (L4) | |
 | `session/session.lisp` | connecting, the WM thread, `start`, `stop`, `refresh`, `call-in-wm`, `spawn` |
 | `session/main.lisp` | the entry point as session WM: slynk, the init file |
-| `session/ticker.lisp` | the ticker: the thread that asks river for each frame of a slide |
+| `session/wake-service.lisp` | the wake service: the thread that asks river for a manage sequence when a wake is due |
 | `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
 | `session/keymaps.lisp` | `bind`, `bind-keys`, `unbind`, `defkeymap` |
 | `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |

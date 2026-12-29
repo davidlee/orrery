@@ -218,37 +218,18 @@ it, by an activation in this sequence or by one whose placement failed before;
         ((not (and (realp deadline) (< now deadline) holding-p)) :release)
         (t :keep)))
 
-;; One self-wake per hold. The second such mechanism, beside the animation
-;; ticker (src/session/ticker.lisp): at a third case, unify them into one
-;; wake service (SL-052 design, "The wake"; DEC-453).
-(defun arm-timer (function delay)
-  "Call FUNCTION once, DELAY seconds from now, in a thread of its own."
-  (sb-ext:schedule-timer (sb-ext:make-timer function :thread t) delay))
-
-(defun arm-wake (wm deadline)
-  "Ask WM for a manage sequence at DEADLINE, an internal real time, or at once
-when it has passed. The timer's thread only asks: every decision is made on the
-WM thread. It is never cancelled: a sequence with nothing to release is
-harmless."
-  (arm-timer (lambda ()
-               (call-contained "a held window's wake"
-                               (lambda () (send-manage-request wm))))
-             (max 0.001 (seconds-until deadline))))
-
 (defun hold-window (wm window deadline)
-  "Make WINDOW, new and in no context, wait until DEADLINE to be claimed: arm
-the wake, then enter it in WM's hold list, and return true. One that waits for its :SIZE
-needs no timer: its size is its wake (WINDOW-SIZED). When no wake can be
-armed, so it might wait for ever, warn, place it at once as no claim's (PLACE-ADOPTED)
-and return NIL, unless it must wait for its size anyway."
-  (let ((problem (and (realp deadline)
-                      (handler-case (progn (arm-wake wm deadline) nil)
-                        (error (condition) condition)))))
-    (when problem
+  "Make WINDOW, new and in no context, wait until DEADLINE to be claimed: set
+the wake (WAKE-AT), then enter it in WM's hold list, and return true. One that waits
+for its :SIZE needs no wake set: its size is its wake (WINDOW-SIZED). When no wake
+will come, so it might wait for ever, warn, place it at once as no claim's
+\(PLACE-ADOPTED) and return NIL, unless it must wait for its size anyway."
+  (let ((unwakeable-p (and (realp deadline) (not (wake-at wm deadline)))))
+    (when unwakeable-p
       (warn "orrery: window ~A (~S) cannot wait for a window claim, so it ~
-             is placed now: ~A." (window-id window) (window-label window)
-            problem))
-    (unless (and problem (place-adopted wm window))
+             is placed now: no wake service runs to end the wait."
+            (window-id window) (window-label window)))
+    (unless (and unwakeable-p (place-adopted wm window))
       (setf (wm-holds wm) (append (wm-holds wm) (list (cons window deadline))))
       t)))
 
@@ -287,17 +268,20 @@ Binding is a slot write, so a placement that signals later loses no token."
 (defun release-held-window (wm window deadline now)
   "Do what HOLD-OUTCOME says of WINDOW, waiting until DEADLINE, at NOW. A window
 that no longer waits leaves the hold list and its request to be minimised is
-forgotten. A claim bound to a window that already has a context, or has closed,
-is removed without its callback; that includes one whose own placement signalled
-after the window reached its context. A placement that signals, or finds that WINDOW
-must wait for its size (PLACE-ADOPTED), changes neither the list nor the claim."
+forgotten. With the wakes closed no claim holds it: nothing would end its wait. A
+claim bound to a window that already has a context, or has closed, is removed
+without its callback; that includes one whose own placement signalled after the
+window reached its context. A placement that signals, or finds that WINDOW must wait
+for its size (PLACE-ADOPTED), changes neither the list nor the claim."
   (let* ((claim (claim-bound-to wm window))
          (outcome (hold-outcome
                    deadline now
                    :closed-p (window-closed-p window)
                    :placed-p (and (window-contexts wm window) t)
                    :bound-claim claim
-                   :holding-p (and (holding-claims wm window now) t))))
+                   :holding-p (and (not (wakes-closed-p (wm-wakes wm)))
+                                   (holding-claims wm window now)
+                                   t))))
     (when (case outcome
             (:keep nil)
             (:drop (when claim

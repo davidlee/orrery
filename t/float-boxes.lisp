@@ -287,7 +287,8 @@ the adoption that follows. Second, the requests both adoptions sent."
       (held-window-claim wm :notes)
       (let ((new (arriving-window wm "foot")))
         (setf (window-parent new) :none)
-        (adopt-at wm now 0 :signals '(:arm-timer))
+        (close-wakes (wm-wakes wm))
+        (adopt-at wm now)
         (is-true (waiting-p wm new))))))
 
 (test a-dialog-whose-parent-is-not-shown-is-centred-on-the-area

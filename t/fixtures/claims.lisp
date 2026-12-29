@@ -1,7 +1,7 @@
 ;;;; Window-claim fixtures: a WM to claim in, windows waiting on a claim, and
 ;;;; the faults that leave one half placed. The wait is bound by each fixture
-;;;; (STD-001) and times are stated (STD-004); the adoption fixtures record the
-;;;; wake's timer instead of arming it.
+;;;; (STD-001) and times are stated (STD-004). No wake service runs, so a wake is set
+;;;; and nothing comes of it.
 
 (in-package #:orrery/tests)
 
@@ -22,6 +22,11 @@ context \"web\" that is not current, and an empty pad \"pad\"."
 (defun seconds-of-time (n)
   "N seconds in internal time units, for times stated by a test."
   (* n internal-time-units-per-second))
+
+(defun wakes-in (wm now)
+  "The seconds after NOW of each wake set in WM, soonest first."
+  (mapcar (lambda (instant) (/ (- instant now) internal-time-units-per-second))
+          (wakes-instants (wm-wakes wm))))
 
 (defun held-window-claim (wm key &rest arguments
                           &key (context (current-context wm)) &allow-other-keys)

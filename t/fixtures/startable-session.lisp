@@ -21,9 +21,9 @@ has yet to wait for; only the test's own thread waits."
   (is (not (sb-thread:thread-alive-p thread)) "~A did not end" thread)
   (result-of thread))
 
-(defun tickers ()
-  "The tickers alive now."
-  (remove "orrery ticker" (sb-thread:list-all-threads)
+(defun wake-services ()
+  "The threads of the wake services alive now."
+  (remove "orrery wake service" (sb-thread:list-all-threads)
           :key #'sb-thread:thread-name :test-not #'equal))
 
 (defun call-with-startable-session (function)
@@ -65,7 +65,7 @@ ends before this returns."
             (lambda ()
               (unwind-protect (funcall function log #'finish)
                 (finish)
-                (mapc #'result-of (tickers))))))
+                (mapc #'result-of (wake-services))))))
          :record (lambda (request)
                    (when (eq :manage-dirty request)
                      (log-action log :request))))))))

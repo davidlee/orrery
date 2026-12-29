@@ -152,10 +152,10 @@ difference of two has a meaning."
    (gate :initform (make-gate) :reader wm-gate
          :documentation "Other threads send requests through it; it closes
 before the WM thread destroys the proxies and the display.")
-   (motion-handoff :initform (make-handoff) :reader wm-motion-handoff
-                   :documentation "Full while a drawn strip slides, so that the
-ticker keeps asking for frames, and empty otherwise. Closed, it means that no
-ticker runs. The ticker never takes the value.")
+   (wakes :initform (make-wakes) :reader wm-wakes
+          :documentation "The manage sequences orrery is to ask for itself: at the
+instants WAKE-AT sets, and at every tick while a strip slides or a fold moves
+\(SIGNAL-MOTION). Closed, it means that no wake service runs, so none will come.")
    (project-host :initarg :project-host :initform nil :reader wm-project-host
                  :documentation "The session's record of the loads of the project
 registry: CONNECT makes it, and it retires as the WM is torn down.")
@@ -375,7 +375,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (drawn-folds :e3) (derived-classifications :e3)
              (minter :e5)
              (activations :e6)
-             (thread :e7) (mailbox :e7) (gate :e7) (motion-handoff :e7) (project-host :e7)
+             (thread :e7) (mailbox :e7) (gate :e7) (wakes :e7) (project-host :e7)
              (stopping :e7) (stop-re-requested :e7) (exit-requested :e7)
              (published-state :e7) (state-subscribers :e7)
              (windows :lifecycle) (seats :lifecycle) (started :lifecycle)
@@ -507,6 +507,13 @@ if the WM has stopped dispatching."
   "Ask river for one more manage sequence of WM, from any thread. Return NIL, as
 SEND does, when WM has stopped dispatching."
   (send wm (lambda () (send-manage-dirty wm))))
+
+(defun wake-at (wm deadline)
+  "Ask for a manage sequence of WM at DEADLINE, an internal real time, or at once
+when it has passed, from any thread. Answers true, or NIL when no wake service runs,
+so that no wake will come. It is never cancelled: a sequence with nothing to do is
+harmless."
+  (set-wake (wm-wakes wm) deadline))
 
 (defun leave-for-stop (wm)
   "Return every live seat to root and send the eat cancel each needs. A
@@ -1211,10 +1218,10 @@ river announced since the last manage sequence is not adopted and is left out."
 
 (defun easing-possible-p (wm tiers)
   "True when WM can slide a strip of TIERS, its display: no tier shows a fullscreen
-window, which hides the strip, and the motion handoff is open. Closed, no ticker
-is left to finish a slide."
+window, which hides the strip, and the wakes are open. Closed, nothing asks for
+the frames that would finish a slide."
   (not (or (some #'plan-fullscreen-p (mapcar #'tier-plan tiers))
-           (handoff-wait-closed (wm-motion-handoff wm) 0))))
+           (wakes-closed-p (wm-wakes wm)))))
 
 (defun warn-of-motion-settings (plan)
   "Warn that the strip of PLAN moved at once, and name each setting at fault."
@@ -1222,18 +1229,17 @@ is left to finish a slide."
         (invalid-motion-params (rule-params (plan-tree plan)))))
 
 (defun signal-motion (wm)
-  "Keep WM's motion handoff full while a drawn strip is off its rest or a fold
-moves, and empty otherwise. It is written only on a change: every write wakes the
-threads that wait on it. The value is read without the lock, since only this
-writes it."
-  (let ((handoff (wm-motion-handoff wm))
+  "Have WM's wakes tick while a drawn strip is off its rest or a fold moves, and
+not otherwise. It is written only on a change: every write wakes the thread that
+waits. TICKING-P is read without the lock, since only this writes it."
+  (let ((wakes (wm-wakes wm))
         (moving-p (or (notevery (lambda (entry)
                                   (zerop (drawn-strip-offset (cdr entry))))
                                 (wm-drawn-strips wm))
                       (some (lambda (entry) (folded-cell-moving-p (cdr entry)))
                             (wm-drawn-folds wm)))))
-    (unless (eq moving-p (handoff-value handoff))
-      (handoff-put handoff moving-p))))
+    (unless (eq moving-p (wakes-ticking-p wakes))
+      (set-ticking wakes moving-p))))
 
 ;;; The folds (SL-047). A cell whose accordion folds is drawn from a
 ;;; second evaluation, its frame plan, while the fold moves; at rest, from its
@@ -1249,8 +1255,9 @@ they drew."
 
 (defun folded-cell-moving-p (folded)
   "True when a fold of FOLDED, a folded cell, moves."
-  (some (lambda (entry) (drawn-fold-motions (cdr entry)))
-        (folded-cell-folds folded)))
+  (and (some (lambda (entry) (drawn-fold-motions (cdr entry)))
+             (folded-cell-folds folded))
+       t))
 
 (defun redrawn-cell (wm cell target last-folds instant)
   "A folded cell for CELL, evaluated again against TARGET under LAST-FOLDS, the folds
@@ -1273,8 +1280,8 @@ on its stored plan: never the older entry, whose frame CELL no longer shows."
 following the folds last drawn in it, at INSTANT of the motion clock: the one
 writer of WM-DRAWN-FOLDS. A cell whose target plan is the one last drawn against,
 with no fold moving, keeps its entry; any other is evaluated again under its folds
-\(REDRAWN-CELL). With the motion handoff closed nothing folds."
-  (let ((possible-p (not (handoff-wait-closed (wm-motion-handoff wm) 0)))
+\(REDRAWN-CELL). With the wakes closed nothing folds."
+  (let ((possible-p (not (wakes-closed-p (wm-wakes wm))))
         (last-drawn (wm-drawn-folds wm)))
     (setf (wm-drawn-folds wm)
           (loop for cell in (shown-cells wm)
