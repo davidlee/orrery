@@ -36,3 +36,18 @@ fullscreen.
 Option 1 keeps a fullscreen base tier's own outlines; option 2 is simpler.
 Test as a pure function over `raise-operations` (see `t/chrome.lisp`, the
 `raised` helper around line 3036).
+
+## Resolved, 2026-12-29: neither option
+
+Reproduced in a test session: with the keyboard in the base and a pin fullscreen above it,
+`select-parent` or `start-span` drew the outline over the pin. A pending split's mark is
+raised by the same code.
+
+The user settled the question behind it: a window above the layer with the focus should
+show no zoom at all (DEC-273, amended). `wm-zoom-inputs` gives such a cell none
+(`above-focus-p`), so no selection lies beneath a fullscreen window of a higher tier, and
+the raise order needs no change. Test:
+`a-pin-shows-its-zoom-only-while-nothing-beneath-it-has-the-keyboard`.
+
+The outline of a focused fullscreen window, in selection mode or with a run, stays: not a
+fault (user).

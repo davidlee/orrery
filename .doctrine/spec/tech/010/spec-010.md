@@ -391,12 +391,8 @@ versions would break them more often than orrery would.
   IMP-119 move them into the style.
 - **Cleanup after a second failure can strand a surface or a buffer** (RSK-006): when an
   operation fails and a request in its cleanup fails too.
-- **An outline shows over a fullscreen pin** (ISS-071), since outlines are raised above
-  every tier.
 - **A touch on a tab bar may pick the wrong tab.** With several regions the mouse
   pointer's position decides, and a touch does not move it.
-- **Two known drawing faults**: a tiled bar can lose an edge to a float's bar that lines
-  up with it (ISS-052), and a title can be drawn on a tile with no height (ISS-053).
 - **A character the font lacks is drawn as a box** (IMP-212).
 
 Shapes past rects are possible since `:shape`, but every cut and every overlap check

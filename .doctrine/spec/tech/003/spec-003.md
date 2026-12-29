@@ -465,6 +465,12 @@ DEC-271 to DEC-273). A maximised window hides only the other windows of
 its own tier. Fullscreen covers every tier, and `drawn-tiers` stops at the
 first tier whose plan is fullscreen, so no tier above it draws chrome.
 
+A cell above the one with the focus shows no zoom (`above-focus-p`), which would cover
+the focused window; its marks and its clients' requests stay, and show once it has the
+focus (DEC-273, amended 2026-12-29). So a selection, always in the focused cell, is never
+beneath a fullscreen window of another. A fullscreen window beneath a focused pin or pad
+stays so and hides it: maximise is the zoom that leaves the higher tiers in view.
+
 ### Which cell a command acts in
 
 Three resolvers name the cell, and each command site uses exactly one

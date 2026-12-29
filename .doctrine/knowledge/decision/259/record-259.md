@@ -22,3 +22,10 @@ What a winner's own zoom does to the other tiers: a maximised window is placed i
 ## Note, 2026-12-14 (SL-029 reconcile, RV-147 F-12)
 
 Refined by DEC-271 (a maximised window hides only its own tier, so a context's own floats stay drawn above a maximised tile), which DEC-272 (each layer of a cell takes its own zoom subject) and DEC-273 (only a maximised tile's zoom persists while another window has the keyboard) refine in turn. The consequence "plan-zoom is one pair per plan" no longer holds: a plan carries at most one zoom per layer, at most two in all.
+
+
+
+## Amendment, 2026-12-29 (user, from ISS-071)
+
+"A maximised pin covers the whole output" holds only while the pin's cell, or one above it,
+has the focus. See DEC-273's amendment of the same date.
