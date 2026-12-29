@@ -360,8 +360,8 @@ bind prints none. A REPL start passes no `:on-ready` and makes no sync.
 Once the hold is released, `main` posts a function that prints and flushes "orrery:
 startup-complete", unless the WM has stopped or is stopping. An init file that fails
 still counts as loaded; one that stops orrery prints no such line. Whoever runs the
-session reads both lines from orrery's stderr. Another thread's output can garble one
-(RSK-016).
+session reads both lines from orrery's stderr. Each is one write to the descriptor,
+starting and ending with a newline, so no other thread's output can garble it.
 
 ### The project host
 

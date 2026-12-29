@@ -44,3 +44,22 @@ of 1000 by one that prints a single line. In a real start the two need not overl
 A control that closes the window: write each of the two lines, with a newline before and
 after it, in one `write` system call to the descriptor. A pipe keeps a write of up to
 PIPE_BUF (4096 bytes) whole.
+
+## Resolved (2026-12-30)
+
+The control of the last paragraph above: `write-session-line` (`src/session/main.lisp`)
+writes each of the two lines, a newline at each end, in one `write` to descriptor 2. Other
+session-log lines still share the unlocked stream and can garble one another; no program acts
+on those. A log usually has a blank line before each of the two. The supervisor's child ends
+an exhausted session with 2, not a literal 1 (RV-320 F-2). SPEC-001 follows by REV-072.
+
+- **Measured,** the ready line against 20 warnings, both threads released at one moment, 1000
+  trials, whole lines: 14 before, 1000 after. (The 2 in 1000 garbled of SL-057's measurement
+  understated it: that overlap was looser. In a real start the two still need not overlap.)
+- **Tests:** t/init-file.lisp reads each write apart, over a SOCK_SEQPACKET pair. Gate,
+  integration, perturb, and lint on a cold cache are green.
+- **The Arch package** of eded06f0 (SHA-256 7e1936a0...20bb6; archive a522fcf9...cacbf):
+  the image probes and the supervisor's faults pass in the container.
+- **A login in the guest** of `scripts/arch-guest`, driven by the agent: 4 starts, each seen
+  as managing and each running the ready hook, 3 of them clean restarts by Super+Ctrl+Shift+F12;
+  nothing stopped at 30 s; `orrery exit-session` returned to the login screen, status 0.

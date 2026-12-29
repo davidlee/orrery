@@ -39,3 +39,6 @@ terminals, `start again` (a file made before is there), `start` (it is not), `ss
 `start` and a `make` while one ran, refused; a `make` with a package that is none, status 1 and
 the clean disk as it was. Gate green. No unit test: with QEMU and ssh stubbed it would repeat
 the script.
+
+Found in RSK-016's use, and repaired there: a `make` that failed left its QEMU running, since
+the shell around it was killed and not QEMU. `boot` now becomes QEMU.

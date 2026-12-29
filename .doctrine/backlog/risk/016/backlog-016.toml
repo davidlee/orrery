@@ -5,10 +5,10 @@ id = 16
 slug = "the-ready-line-can-be-garbled-by-a-concurrent-write-to-the-session-log"
 title = "The ready line can be garbled by a concurrent write to the session log"
 kind = "risk"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-23"
-updated = "2026-12-23"
+updated = "2026-12-29"
 tags = []
 
 [facet]                         # risk only — every field typed; seeded empty
