@@ -159,24 +159,145 @@ stand-in left in RECORD."
           (is (stringp token))
           (is (equal (list directory "wayland-9" token "a b") words)))))))
 
-;;; What a launched program is not given (ISS-013)
+;;; What a launched program is not given (ISS-013), and what it is given back
+
+(defun saved-pair (name value)
+  "The variables, as CALL-WITH-ENVIRONMENT-VARIABLES takes them, with which a
+launcher says that NAME was VALUE before it changed it, or absent for NIL."
+  (list (cons (uiop:strcat "ORRERY_HAD_" name) (if value "1" ""))
+        (cons (uiop:strcat "ORRERY_OLD_" name) value)))
+
+(test a-saved-pair-becomes-what-env-is-told
+  (loop for (environment withheld settings)
+          in `((() () ())
+               (("A=1" "B=") () ())
+               (("ORRERY_HAD_X=1" "ORRERY_OLD_X=/a:/b" "X=new")
+                ("ORRERY_HAD_X" "ORRERY_OLD_X") ("X=/a:/b"))
+               (("ORRERY_HAD_X=1" "ORRERY_OLD_X=")
+                ("ORRERY_HAD_X" "ORRERY_OLD_X") ("X="))
+               (("ORRERY_HAD_X=0" "X=new") ("ORRERY_HAD_X" "X") ())
+               (("ORRERY_HAD_X=" "ORRERY_OLD_X=stale")
+                ("ORRERY_HAD_X" "ORRERY_OLD_X" "X") ())
+               (("ORRERY_OLD_X=a=b" ,(format nil "ORRERY_OLD_Y=two~%lines")
+                 "ORRERY_HAD_Y=1" "ORRERY_HAD_X=1")
+                ("ORRERY_OLD_X" "ORRERY_OLD_Y" "ORRERY_HAD_Y" "ORRERY_HAD_X")
+                (,(format nil "Y=two~%lines") "X=a=b"))
+               (("ORRERY_HAD_X=1") ("ORRERY_HAD_X") ("X="))
+               (("ORRERY_OLD_X=1" "X=new") ("ORRERY_OLD_X") ()))
+        do (let ((words (orrery.session::client-environment-words environment)))
+             (multiple-value-bind (names set command) (read-env-words words)
+               (is (null command) "~S gave env a program: ~S" environment words)
+               (is (null (set-exclusive-or withheld names :test #'string=))
+                   "~S withheld ~S" environment names)
+               (is (null (set-exclusive-or settings set :test #'string=))
+                   "~S set ~S" environment set)))))
+
+(defun saving-shell (name)
+  "The shell with which a launcher saves NAME and then changes it."
+  (format nil "[ \"${ORRERY_HAD_~A+1}\" ] || ~
+               export ORRERY_HAD_~:*~A=\"${~:*~A+1}\" ORRERY_OLD_~:*~A=\"${~:*~A-}\"; ~
+               export ~:*~A=changed; " name))
+
+(test the-shell-that-saves-a-variable-keeps-set-empty-and-absent-apart
+  ;; run twice, as by a second launcher: what the first saved stands
+  (multiple-value-bind (code output errors)
+      (run-bounded
+       (program-on-path "sh")
+       (list "-c" (format nil "~{~A~}~:*~{~A~}exec ~A -0"
+                          (mapcar #'saving-shell '("SET" "EMPTY" "ABSENT"))
+                          (program-on-path "env")))
+       :environment '(("SET" . "a b  *") ("EMPTY" . ""))
+       :clean t)
+    (is (eql 0 code) "sh exited ~A: ~A" code errors)
+    (multiple-value-bind (withheld settings)
+        (read-env-words (orrery.session::client-environment-words
+                         (butlast (uiop:split-string
+                                   output :separator (list (code-char 0))))))
+      (is (null (set-exclusive-or '("SET=a b  *" "EMPTY=") settings :test #'string=))
+          "set ~S" settings)
+      (is (member "ABSENT" withheld :test #'string=) "withheld only ~S" withheld))))
+
+(defun value-in (environment name)
+  "The value of NAME in ENVIRONMENT, a list of \"NAME=value\", or NIL when absent."
+  (let ((entry (find name environment :key #'entry-variable :test #'string=)))
+    (and entry (subseq entry (1+ (length name))))))
+
+(test a-client-gets-the-variables-the-wrapper-changed-as-they-were
+  (with-launch-site (root)
+    (let* ((record (merge-pathnames "record" root))
+           (report (format nil "'~A' -0 >'~A'" (program-on-path "env")
+                           (uiop:native-namestring record)))
+           ;; the user's PATH, with no sh, env or report on it
+           (users-path (text-below root "folder")))
+      (dolist (name '("bin/report" "bin/re=port"))
+        (write-script (ensure-directories-exist (file-below root name)) report))
+      (with-spawning-wm (wm)
+        (call-with-environment-variables
+         (append (saved-pair "LD_LIBRARY_PATH" "/a:/b")
+                 (saved-pair "ORRERY_TEST_EMPTY" "")
+                 (saved-pair "ORRERY_TEST_ABSENT" nil)
+                 (saved-pair "PATH" users-path)
+                 (list (cons "LD_LIBRARY_PATH" "/the/wrapper's")
+                       (cons "ORRERY_TEST_EMPTY" "the wrapper's")
+                       (cons "ORRERY_TEST_ABSENT" "the wrapper's")
+                       (cons "PATH" (format nil "~A:~A" (text-below root "bin")
+                                            (uiop:getenv "PATH")))))
+         (lambda ()
+           ;; a bare program, a shell command and one env would read as a setting
+           (dolist (command (list '("report") report '("re=port")))
+             (let ((given (launched-record record command)))
+               (is (equal "/a:/b" (value-in given "LD_LIBRARY_PATH")) "~S" command)
+               (is (equal "" (value-in given "ORRERY_TEST_EMPTY")) "~S" command)
+               (is (null (value-in given "ORRERY_TEST_ABSENT")) "~S" command)
+               (is (equal users-path (value-in given "PATH")) "~S" command)
+               (is (notany (lambda (entry) (private-variable-p (entry-variable entry))) given)
+                   "~S was given a saved pair" command)))))))))
+
+(defun session-script-environment (root)
+  "The environment scripts/session leaves for its sbcl, run in an empty one with a
+stand-in sbcl below ROOT, on a PATH where no other is."
+  (let ((record (merge-pathnames "sbcl-environment" root))
+        (bin (ensure-directories-exist (file-below root "script-bin/"))))
+    (write-script (merge-pathnames "sbcl" bin)
+                  (format nil "exec env -0 >'~A'" (uiop:native-namestring record)))
+    (dolist (name '("env" "dirname"))
+      (sb-posix:symlink (program-on-path name)
+                        (uiop:native-namestring (merge-pathnames name bin))))
+    (multiple-value-bind (code output errors)
+        (run-bounded (uiop:native-namestring
+                      (asdf:system-relative-pathname "orrery" "scripts/session"))
+                     '()
+                     :environment (list (cons "PATH" (unslashed bin)))
+                     :clean t)
+      (declare (ignore output))
+      (is (eql 0 code) "scripts/session exited ~A: ~A" code errors))
+    (recorded-words record)))
 
 (test a-spawned-client-does-not-inherit-orrerys-own-environment
   (with-launch-site (root)
-    (let ((record (merge-pathnames "record" root))
-          (own '("LD_LIBRARY_PATH" "ASDF" "CL_SOURCE_REGISTRY"
-                 "ASDF_OUTPUT_TRANSLATIONS" "WAYLAND_PROTOCOL_DIRS")))
+    (let* ((record (merge-pathnames "record" root))
+           (own '("LD_LIBRARY_PATH" "ASDF" "CL_SOURCE_REGISTRY"
+                  "ASDF_OUTPUT_TRANSLATIONS" "WAYLAND_PROTOCOL_DIRS"))
+           (statements
+             (loop for entry in (session-script-environment root)
+                   for name = (entry-variable entry)
+                   when (private-variable-p name)
+                     collect (cons name (subseq entry (1+ (length name)))))))
       (with-spawning-wm (wm)
-        (let ((given (call-with-environment-variables
-                      (acons "ORRERY_TEST_OTHER" "the user's"
-                             (loop for name in own collect (cons name "orrery's")))
-                      (lambda ()
-                        (launched-record
-                         record (format nil "env -0 >'~A'" (uiop:native-namestring record)))))))
-          (flet ((given-p (name)
-                   (find-if (lambda (word) (uiop:string-prefix-p (uiop:strcat name "=") word))
-                            given)))
+        (flet ((given (statements)
+                 (call-with-environment-variables
+                  (append statements
+                          (acons "ORRERY_TEST_OTHER" "the user's"
+                                 (loop for name in own collect (cons name "set"))))
+                  (lambda ()
+                    (launched-record
+                     record (format nil "env -0 >'~A'" (uiop:native-namestring record)))))))
+          (let ((from-the-script (given statements))
+                (with-no-statement (given '())))
             (dolist (name own)
-              (is (null (given-p name)) "the client was given ~A" (given-p name)))
-            (is (equal "ORRERY_TEST_OTHER=the user's" (given-p "ORRERY_TEST_OTHER")))
-            (is (equal "WAYLAND_DISPLAY=wayland-9" (given-p "WAYLAND_DISPLAY")))))))))
+              (is (null (value-in from-the-script name))
+                  "under scripts/session the client was given ~A" name)
+              ;; a user's own, when no launcher says it added it
+              (is (equal "set" (value-in with-no-statement name)) "~A" name))
+            (is (equal "the user's" (value-in from-the-script "ORRERY_TEST_OTHER")))
+            (is (equal "wayland-9" (value-in from-the-script "WAYLAND_DISPLAY")))))))))

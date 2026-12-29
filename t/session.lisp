@@ -482,9 +482,9 @@ being recorded as a request."
 (defun spawned-argv (&rest token)
   "The argv SPAWN launches \"cmd\" with on a spawnable WM, with TOKEN, when
 given, in XDG_ACTIVATION_TOKEN."
-  (append '("env") (orrery.session::without-own-environment) '("WAYLAND_DISPLAY=wayland-9")
+  (append '("env" "WAYLAND_DISPLAY=wayland-9")
           (mapcar (lambda (token) (format nil "XDG_ACTIVATION_TOKEN=~A" token)) token)
-          '("sh" "-c" "cmd")))
+          (list (program-on-path "sh") "-c" "cmd")))
 
 (defun claims (wm)
   (orrery.wm::wm-window-claims wm))

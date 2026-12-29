@@ -99,6 +99,7 @@
                 :serial t
                 :components ((:file "skipping")
                              (:file "programs")
+                             (:file "client-environment")
                              (:file "session")
                              (:file "ticker")
                              (:file "command-table")

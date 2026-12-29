@@ -82,14 +82,22 @@ role setting saved."
        ,wm
        (call-with-stand-ins (lambda (,root) (declare (ignorable ,root)) ,@body)))))
 
+(defun by-name (words)
+  "WORDS, a program and its arguments, with each word that is the path PATH gives
+for a program replaced by the program's name."
+  (loop for word in words
+        for name = (subseq word (1+ (or (position #\/ word :from-end t) -1)))
+        collect (if (equal word (program-on-path name)) name word)))
+
 (defun launches (thunk)
   "What THUNK sends: for each launch (DIRECTORY . ARGV), DIRECTORY as text or
-NIL and ARGV without its env words; (:ERROR TEXT) for an error that escapes."
+NIL and ARGV without its env words, BY-NAME; (:ERROR TEXT) for an error that
+escapes."
   (loop for (kind value . keys) in (spawn-sent thunk)
         when (eq kind :launch)
           collect (let ((directory (getf keys :directory)))
                     (cons (and directory (uiop:native-namestring directory))
-                          (without-env-words value)))
+                          (by-name (without-env-words value))))
         when (eq kind :error)
           collect (list :error value)))
 

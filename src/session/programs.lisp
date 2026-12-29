@@ -44,13 +44,21 @@ entries are passed over."
 PATHS-ON-PATH), or NIL."
   (find-if #'program-file-p (paths-on-path name directory)))
 
+(defun program-word (name directory)
+  "The word to launch the program NAME by in DIRECTORY: the path found on PATH
+now, since env would search the client's, or else NAME."
+  (or (program-on-path name directory) name))
+
 (defun program-problem (name directory)
   "Why a child in DIRECTORY cannot run the program NAME, a pathname if it holds a
-slash and else searched for on PATH; NIL when it can."
-  (let ((paths (if (find #\/ name)
-                   (list (path-from directory name))
-                   (paths-on-path name directory))))
-    (cond ((some #'program-file-p paths) nil)
+slash and else searched for on PATH; NIL when it can, and then, as a second
+value, the word to run it by: NAME with a slash, or else the path found."
+  (let* ((slash (find #\/ name))
+         (paths (if slash
+                    (list (path-from directory name))
+                    (paths-on-path name directory)))
+         (found (find-if #'program-file-p paths)))
+    (cond (found (values nil (if slash name found)))
           ((some #'file-mode paths) "is not executable")
           (t "was not found"))))
 
@@ -74,19 +82,20 @@ process may enter."
   "The argv SPAWN launches COMMAND with in DIRECTORY, or in the WM's own for NIL.
 A string is a shell command, and is not looked into. A list or vector of words is
 answered as a list, word for word, once its first names a program that can be run
-from there. Signals otherwise, and for a DIRECTORY that cannot be used."
+from there. The program, or a shell command's sh, is given as PROGRAM-PROBLEM gives
+it, since what runs the argv may have another PATH. Signals otherwise, and for a
+DIRECTORY that cannot be used."
   (check-spawn-input (or (null directory) (directory-text-p directory)) "directory"
                      "must be NIL or the absolute path of a directory that can be entered")
-  (if (stringp command)
-      (list "sh" "-c" command)
-      (let ((argv (and (or (vectorp command) (alexandria:proper-list-p command))
-                       (coerce command 'list))))
-        (check-spawn-input (and argv (every #'word-p argv))
-                           "command"
-                           "must be a string, or a nonempty list or vector of strings without NUL")
-        (let ((problem (program-problem
-                        (first argv)
-                        (or directory (uiop:native-namestring (uiop:getcwd))))))
-          (check-spawn-input (not problem) (format nil "program ~S" (first argv))
-                             problem))
-        argv)))
+  (let ((from (or directory (uiop:native-namestring (uiop:getcwd)))))
+    (if (stringp command)
+        (list (program-word "sh" from) "-c" command)
+        (let ((argv (and (or (vectorp command) (alexandria:proper-list-p command))
+                         (coerce command 'list))))
+          (check-spawn-input (and argv (every #'word-p argv))
+                             "command"
+                             "must be a string, or a nonempty list or vector of strings without NUL")
+          (multiple-value-bind (problem program) (program-problem (first argv) from)
+            (check-spawn-input (not problem) (format nil "program ~S" (first argv))
+                               problem)
+            (cons program (rest argv)))))))

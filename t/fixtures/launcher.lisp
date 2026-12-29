@@ -40,14 +40,39 @@ and an error that escapes THUNK are as for REQUESTS-SENT."
   "The argv of each launch of REQUESTS, oldest first."
   (mapcar #'second (calls-named :launch requests)))
 
+(defun read-env-words (words)
+  "(values WITHHELD SETTINGS COMMAND) of WORDS, what env is given: the names it
+withholds, the variables it sets, and the program and arguments it runs."
+  (let ((withheld '())
+        (settings '()))
+    (loop (cond ((equal "-u" (first words))
+                 (push (second words) withheld)
+                 (setf words (cddr words)))
+                ((find #\= (first words))
+                 (push (pop words) settings))
+                (t (return (values (nreverse withheld) (nreverse settings) words)))))))
+
 (defun without-env-words (argv)
-  "The program and arguments ARGV, a launch's, has env run: what follows env, the
-names it withholds and the variables it sets."
-  (loop for words = (rest argv) then (if (equal "-u" (first words))
-                                         (cddr words)
-                                         (rest words))
-        while (or (equal "-u" (first words)) (find #\= (first words)))
-        finally (return words)))
+  "The program and arguments ARGV, a launch's, has env run."
+  (nth-value 2 (read-env-words (rest argv))))
+
+(defun private-variable-p (name)
+  "True when the environment variable NAME is half of a launcher's saved pair."
+  (or (uiop:string-prefix-p "ORRERY_HAD_" name)
+      (uiop:string-prefix-p "ORRERY_OLD_" name)))
+
+(defun entry-variable (entry)
+  "The variable of ENTRY, a \"NAME=value\" of an environment."
+  (subseq entry 0 (position #\= entry)))
+
+(defun call-with-no-saved-variables (function)
+  "Call FUNCTION with no saved pair in the environment, whatever launched this
+image."
+  (call-with-environment-variables
+   (loop for name in (mapcar #'entry-variable (sb-ext:posix-environ))
+         when (private-variable-p name)
+           collect (cons name nil))
+   function))
 
 (defun make-spawnable (wm &key (activation t))
   "WM, given the display name SPAWN reads and, unless ACTIVATION is false, the
@@ -60,9 +85,9 @@ activation global."
 (defmacro with-spawning-wm ((wm &rest keys) &body body)
   "Run BODY with WM a test WM made spawnable (MAKE-SPAWNABLE, with KEYS), whose
 ids are strings as in production, running as *WM* on this thread, and no cursor
-theme (STD-001)."
+theme (STD-001) and no launcher's saved variables."
   `(let* ((,wm (make-spawnable (make-test-wm :minter (string-minter)) ,@keys))
           (*wm* ,wm)
           (*cursor-theme* nil))
      (setf (wm-thread ,wm) sb-thread:*current-thread*)
-     ,@body))
+     (call-with-no-saved-variables (lambda () ,@body))))

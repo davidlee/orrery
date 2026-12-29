@@ -442,32 +442,21 @@ file cannot be read or parsed."
     (stat-parent-pid (uiop:read-file-string
                       (format nil "/proc/~D/stat" pid)))))
 
-(defparameter *own-environment*
-  '("LD_LIBRARY_PATH" "ASDF" "CL_SOURCE_REGISTRY" "ASDF_OUTPUT_TRANSLATIONS"
-    "WAYLAND_PROTOCOL_DIRS")
-  "The environment variables that are for orrery alone: where its libraries, its
-Lisp systems and its protocol files are. flake.nix sets them (projectEnv, and the
-sbcl wrapper's). A client given them would load orrery's libraries before its
-own (ISS-013).")
-
-(defun without-own-environment ()
-  "The options with which env withholds *OWN-ENVIRONMENT* from what it runs."
-  (loop for name in *own-environment* collect "-u" collect name))
-
 (defun launch-client (wm argv &key token directory)
   "Launch ARGV, a program and its arguments, literally, as a client of WM's river
-session, without orrery's own environment; with TOKEN, when given, in
-XDG_ACTIVATION_TOKEN and DIRECTORY, a native namestring, as its working directory.
-Return the process."
+session, in the environment CLIENT-ENVIRONMENT-WORDS says; with TOKEN, when
+given, in XDG_ACTIVATION_TOKEN and DIRECTORY, a native namestring, as its
+working directory. ARGV's program is a path, or env looks for it on the client's
+PATH. Return the process."
   (apply #'uiop:launch-program
-         (list* "env" (append (without-own-environment)
+         (list* "env" (append (client-environment-words (sb-ext:posix-environ))
                               (spawn-environment (wm-display-name wm))
                               (when token
                                 (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
                               ;; env reads a first word holding = as one more
                               ;; assignment; nice, changing nothing, execs it
                               (when (find #\= (first argv))
-                                '("nice" "-n" "0" "--"))
+                                (list (program-word "nice" directory) "-n" "0" "--"))
                               argv))
          (when directory
            (list :directory
@@ -524,6 +513,11 @@ client sends it."
 process. A string is a shell command. A nonempty list or vector of strings is a
 program and its arguments, passed on word for word with no shell: the program is
 a pathname if its name holds a slash, and is otherwise searched for on PATH.
+
+The client gets the environment as it was before orrery's launcher changed it
+(see client-environment.lisp), so its PATH may not be orrery's. A bare program,
+and the sh of a shell command, are found on orrery's PATH; what a shell command
+names is looked for on the client's.
 
 DIRECTORY, the absolute path of a directory as a string, is the command's working
 directory, and a relative program is taken from it; with none it is the window

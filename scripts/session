@@ -3,5 +3,14 @@
 # ExecStart. Runs scripts/session.lisp with the debugger disabled. Not
 # `sbcl --script`: that implies --lose-on-corruption, under which a stack
 # overflow kills the process instead of reaching the session debugger hook.
+
+# The development shell and the Nix sbcl wrapper set these for orrery alone, and
+# a client given them loads orrery's libraries before its own (ISS-013). Each is
+# stated to have been absent (src/session/client-environment.lisp): the wrapper
+# sets its own after this script, which so cannot save their earlier values.
+export ORRERY_HAD_LD_LIBRARY_PATH=0 ORRERY_HAD_ASDF=0 \
+  ORRERY_HAD_CL_SOURCE_REGISTRY=0 ORRERY_HAD_ASDF_OUTPUT_TRANSLATIONS=0 \
+  ORRERY_HAD_WAYLAND_PROTOCOL_DIRS=0
+
 exec sbcl --noinform --disable-ldb --non-interactive --no-sysinit --no-userinit \
   --load "$(dirname "$0")/session.lisp"
