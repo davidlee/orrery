@@ -9,6 +9,10 @@
                    (eq kind (chrome-key-kind (chrome-item-key item))))
                  items))
 
+(defun steps-of (kind item)
+  "The steps of ITEM's picture of KIND, such as :fill or :text, in paint order."
+  (remove-if-not (lambda (step) (eq kind (first step))) (chrome-item-picture item)))
+
 (defun desired-chrome (plan size-of label-of focused outlined &key split drag cell)
   "The chrome PLAN asks for, flat: CHROME-PARTS, whose arguments these are, joined
 bottom to top."

@@ -51,6 +51,12 @@ across WIDTH from X."
   (multiple-value-bind (left ink-width) (cairo-ink-left-width context text)
     (- (+ x (/ (- width ink-width) 2)) left)))
 
+(defun select-font (context family size)
+  "Have CONTEXT draw and measure text in FAMILY at SIZE pixels."
+  (cairo-select-font-face context family +cairo-font-slant-normal+
+                          +cairo-font-weight-normal+)
+  (cairo-set-font-size context size))
+
 (defun paint-text (context text x y width height colour family size
                    &optional centred-p)
   "Draw TEXT on one line from the left of the rectangle, or with its ink
@@ -58,9 +64,7 @@ centred across it when CENTRED-P, centred vertically and clipped to it."
   (cairo-save context)
   (cairo-rectangle context x y width height)
   (cairo-clip context)
-  (cairo-select-font-face context family +cairo-font-slant-normal+
-                          +cairo-font-weight-normal+)
-  (cairo-set-font-size context size)
+  (select-font context family size)
   (multiple-value-bind (ascent descent) (cairo-font-ascent-descent context)
     (cairo-move-to context
                    (if centred-p (ink-centred-x context text x width) x)
@@ -90,29 +94,49 @@ wide, from its lower left corner upwards."
   (cairo-translate context 0 height)
   (cairo-rotate context (/ pi -2)))
 
+(defun call-with-context (pointer width height function)
+  "Call FUNCTION with a cairo context that draws onto POINTER, which holds
+(argb32-stride WIDTH) x HEIGHT bytes, and answer what it answers. Signals when
+cairo refuses the surface, FUNCTION then not called, or fails a step. Cairo
+objects are destroyed on every exit."
+  (let ((surface (cairo-image-surface-create-for-data
+                  pointer +cairo-format-argb32+ width height (argb32-stride width)))
+        (context nil))
+    (unwind-protect
+         (progn
+           (check-status (cairo-surface-status surface) "surface")
+           (setf context (cairo-create surface))
+           (check-status (cairo-status context) "context")
+           (multiple-value-prog1 (funcall function context)
+             (check-status (cairo-status context) "context after painting")
+             (cairo-surface-flush surface)))
+      (when context
+        (cairo-destroy context))
+      (cairo-surface-destroy surface))))
+
 (defun paint (picture pointer width height orientation)
   "Paint PICTURE onto POINTER, which holds (argb32-stride WIDTH) x HEIGHT bytes.
 With ORIENTATION :vertical the picture is one composed lying down, HEIGHT wide and
 WIDTH high, and is turned a quarter anticlockwise: it reads from bottom to top.
 Clears exactly those bytes to transparent, then paints the steps in order.
 Signals for an unknown step or when cairo refuses the surface or fails a step;
-a refused size writes nothing. Cairo objects are destroyed on every exit."
-  (let* ((stride (argb32-stride width))
-         (surface (cairo-image-surface-create-for-data
-                   pointer +cairo-format-argb32+ width height stride))
-         (context nil))
-    (unwind-protect
-         (progn
-           (check-status (cairo-surface-status surface) "surface")
-           (clear-pixels pointer stride height)
-           (setf context (cairo-create surface))
-           (check-status (cairo-status context) "context")
-           (when (eq :vertical orientation)
-             (turn-upright context height))
-           (dolist (step picture)
-             (paint-step context step))
-           (check-status (cairo-status context) "context after painting")
-           (cairo-surface-flush surface))
-      (when context
-        (cairo-destroy context))
-      (cairo-surface-destroy surface))))
+a refused size writes nothing."
+  (call-with-context
+   pointer width height
+   (lambda (context)
+     (clear-pixels pointer (argb32-stride width) height)
+     (when (eq :vertical orientation)
+       (turn-upright context height))
+     (dolist (step picture)
+       (paint-step context step)))))
+
+(defun text-width (text family size)
+  "How many whole pixels TEXT, drawn on one line in FAMILY at SIZE, reaches to
+the right of the point it is drawn at."
+  (cffi:with-foreign-object (pixel :uint32)
+    (call-with-context
+     pixel 1 1
+     (lambda (context)
+       (select-font context family size)
+       (multiple-value-bind (left width) (cairo-ink-left-width context text)
+         (ceiling (+ left width)))))))

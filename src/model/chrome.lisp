@@ -125,9 +125,13 @@ ROLE is :grabbed, the carried item, or :hint, where it lands."
   "The key of the pad dim: one per display."
   (list :pad-dim))
 
+(defun message-key ()
+  "The key of orrery's own message: one per display."
+  (list :message))
+
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :split, :drop
-or :pad-dim."
+  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :split, :drop,
+:pad-dim or :message."
   (first key))
 
 (defun chrome-key-window (key)
@@ -1344,6 +1348,48 @@ casts shadows by its own zooms, a float's by PLAN's."
   "The chrome items of PARTS, parted as CHROME-PARTS parts them, joined in order."
   (apply #'append parts))
 
+;;; The message: orrery's own line of text, shown when nothing else can say it
+;;; (DEC-514). It is no tier's chrome.
+
+(defun message-style (style)
+  "STYLE as the message is drawn in: its :bar-focused pair where the fill is opaque
+and the text shows, else light text on plain dark; its font, else a plain one."
+  (destructuring-bind (&optional (fill 0) (text 0)) (style-bar-focused style)
+    (style-with style
+                :bar-focused (if (and (= #xff (ldb (byte 8 0) fill)) (opaque-p text))
+                                 (list fill text)
+                                 (list #x202020ff #xf0f0f0ff))
+                :font-family (or (style-font-family style) "sans-serif")
+                :font-size (if (plusp (style-font-size style))
+                               (style-font-size style)
+                               14))))
+
+(defun message-item (text end now area style measure)
+  "The chrome item of the message TEXT at NOW, or NIL from END on, both internal
+real times, or without room in AREA, a rect or NIL. It lies centred a font size
+below the top of AREA, as wide as TEXT and an inset each side but a font size clear
+of AREA's sides, a longer TEXT clipped. STYLE gives MESSAGE-STYLE's colours and
+font and a bar's border; MEASURE, a function of text, family and size, gives the
+width of TEXT in pixels. It takes no press."
+  (when (and area (< now end))
+    (let* ((style (message-style style))
+           (size (style-font-size style))
+           (width (min (+ (funcall measure text (style-font-family style) size)
+                          (* 2 (floor size 2)))
+                       (- (rect-width area) (* 2 size))))
+           (height (* 2 size)))
+      (when (plusp width)
+        (make-chrome-item
+         :key (message-key)
+         :origin (list :screen
+                       (+ (rect-x area) (floor (- (rect-width area) width) 2))
+                       (+ (rect-y area) size))
+         :width width :height height
+         :picture (append (tab-face-steps text (list 0 0 width height)
+                                          (style-bar-focused style) style)
+                          (border-steps width height (bar-line-width style)
+                                        (bar-line-colour style))))))))
+
 ;;; The stack
 
 (defun floating-chrome-p (plan key)
@@ -1431,9 +1477,10 @@ whole display, above every tier, so no tier's bar, ring or container line cuts
 them."
   (raises-of-kinds desired '(:selection :split :drop)))
 
-(defun raise-operations (tiers parts focused-window focused-cell)
+(defun raise-operations (tiers parts focused-window focused-cell &optional over)
   "Raise a display: the stack of each of TIERS, bottom to top, then the
-interaction outlines once, above them all. PARTS is each tier's desired chrome
+interaction outlines once, above them all, and last of all OVER, the chrome that
+is no tier's. PARTS is each tier's desired chrome
 parted as CHROME-PARTS, a list parallel to TIERS, NIL for a tier that asks for
 none, and FOCUSED-WINDOW and
 FOCUSED-CELL are the pair SHOWN-FOCUS answers; only the tier TIER-FOCUS names
@@ -1445,7 +1492,9 @@ focus colour. A display of one cell raises what one plan raised."
                                          (tier-focus tier focused-window
                                                      focused-cell)))
           (outline-operations
-           (loop for its-parts in parts append (joined-chrome its-parts)))))
+           (loop for its-parts in parts append (joined-chrome its-parts)))
+          (loop for item in over
+                collect (list :raise-chrome (chrome-item-key item)))))
 
 ;;; Reconcile
 

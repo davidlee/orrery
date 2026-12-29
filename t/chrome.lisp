@@ -4525,3 +4525,84 @@ child; each is read with its own focus."
           (is (equal `((:draw (:bar :child ,(container-id tabbed))))
                      (operation-keys (operations one none))))
           (is (equal (style-bar-inactive style) (bar-face none tabbed 'c))))))))
+
+;;; The message (SL-057): orrery's own line of text near the top of the output.
+;;; Times are stated and text is measured at ten pixels a character (STD-004).
+
+(defun ten-a-character (text family size)
+  "A text measure: ten pixels a character, whatever the font."
+  (declare (ignore family size))
+  (* 10 (length text)))
+
+(defun message-shown (text &key (end 100) (now 0) (area (rect 0 0 800 600))
+                             (style (barred-style)))
+  "MESSAGE-ITEM of TEXT under STYLE in AREA at NOW, ending at END."
+  (message-item text end now area style #'ten-a-character))
+
+(test a-message-is-shown-until-its-time-and-the-newest-wins
+  (let ((first (message-shown "one" :now 99))
+        (second (message-shown "another" :now 99)))
+    (is (equal '("one") (mapcar #'second (steps-of :text first))))
+    (is (equal '("another") (mapcar #'second (steps-of :text second))))
+    (is (equal `((:draw ,second)) (chrome-operations (list first) (list second)))
+        "a newer message takes the older one's place")
+    (is (null (chrome-item-press-regions first)) "a message takes a press")
+    (is (null (message-shown "one" :now 100)) "shown at its end")
+    (is (null (message-shown "one" :now 101)) "shown after its end")
+    (is (null (message-shown "one" :area nil)) "shown with no output")))
+
+(test a-message-lies-centred-near-the-top-of-its-area
+  (let* ((area (rect 100 40 801 600))
+         (item (message-shown "0123456789" :area area)))
+    (destructuring-bind (x y) (rest (chrome-item-origin item))
+      (is (< 40 y (+ 40 (* 2 (chrome-item-height item)))) "not a little below the top")
+      (is (<= (abs (- (- x 100) (- 901 (+ x (chrome-item-width item))))) 1)
+          "not centred: x ~D, width ~D" x (chrome-item-width item)))
+    (is (< 100 (chrome-item-width item) 801)
+        "not as wide as its text and an inset each side")))
+
+(test a-long-message-is-clipped-inside-its-area
+  (let* ((item (message-shown (make-string 200 :initial-element #\a)
+                              :area (rect 100 40 800 600)))
+         (x (second (chrome-item-origin item)))
+         (width (chrome-item-width item)))
+    (is (< 100 x (+ x width) 900) "no margin at the sides: ~D wide at ~D" width x)
+    (destructuring-bind (x y text-width &rest more)
+        (cddr (first (steps-of :text item)))
+      (declare (ignore y more))
+      (is (< (+ x text-width) width) "the text is not clipped within the box"))
+    (is (null (message-shown "one" :area (rect 0 0 10 600)))
+        "shown in an area with no room for it")))
+
+(test a-message-takes-the-focused-bar-colours-where-they-can-be-read
+  (is (equal '(#xfc0000ff #xfd0000ff)
+             (step-colours
+              (chrome-item-picture
+               (message-shown "one" :style (barred-style :bar-focused '(#xfc0000ff #xfd0000ff)
+                                                         :bar-border 0
+                                                         :inner-border nil)))))
+      "not the style's focused bar pair"))
+
+(test a-message-is-legible-under-any-style
+  (dolist (style (list (make-style)
+                       (barred-style :bar-focused nil)
+                       (barred-style :bar-focused '(#xfc000080 #xfd0000ff))
+                       (barred-style :bar-focused '(#xfc0000ff #xfd000000))))
+    (let* ((item (message-shown "one" :style style))
+           (fill (sixth (first (steps-of :fill item))))
+           (text (first (steps-of :text item))))
+      (is (eql #xff (ldb (byte 8 0) fill)) "the fill is not opaque: ~8,'0X" fill)
+      (destructuring-bind (label x y width height colour family size) (rest text)
+        (declare (ignore label x y))
+        (is (and (plusp width) (plusp height) (plusp size) family))
+        (is (eql #xff (ldb (byte 8 0) colour)))
+        (is (/= fill colour))))))
+
+(test chrome-that-is-no-tiers-is-raised-last-of-all
+  (let ((plan (floats-over-tiles)))
+    (multiple-value-bind (tiers chrome)
+        (one-cell-display plan (list (sample-item '(:selection 0 :top))))
+      (is (equal '(:raise-chrome (:message))
+                 (car (last (raise-operations
+                             tiers (mapcar (lambda (items) (list items '())) chrome)
+                             'a plan (list (message-shown "one"))))))))))

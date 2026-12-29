@@ -221,6 +221,15 @@ error (an undefined PAINT, a type error) is not the painter refusing."
                "a refused size writes nothing"))
       (cffi:foreign-free memory))))
 
+;;; Measuring
+
+(test text-is-measured-as-wider-the-longer-and-the-larger-it-is
+  (let ((short (text-width "mm" "sans-serif" 14)))
+    (is (plusp short))
+    (is (< short (text-width "mmmm" "sans-serif" 14)))
+    (is (< short (text-width "mm" "sans-serif" 28)))
+    (is (zerop (text-width "" "sans-serif" 14)))))
+
 ;;; Shared memory bindings
 
 (test shared-memory-bindings-round-trip-a-painted-fill

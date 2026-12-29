@@ -156,6 +156,9 @@ before the WM thread destroys the proxies and the display.")
           :documentation "The manage sequences orrery is to ask for itself: at the
 instants WAKE-AT sets, and at every tick while a strip slides or a fold moves
 \(SIGNAL-MOTION). Closed, it means that no wake service runs, so none will come.")
+   (message :initform nil :accessor wm-message
+            :documentation "Orrery's own message, (TEXT . END), END the internal
+real time at which it ends, or NIL before the first. Only SHOW-MESSAGE writes it.")
    (project-host :initarg :project-host :initform nil :reader wm-project-host
                  :documentation "The session's record of the loads of the project
 registry: CONNECT makes it, and it retires as the WM is torn down.")
@@ -368,7 +371,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
              (layer-shell :e1)
              (workspace-manager :e1) (idle-notifier :e1) (viewporter :e1) (single-pixel-buffers :e1)
-             (compositor :e1) (shm :e1)
+             (compositor :e1) (shm :e1) (message :e7)
              (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
              (workspace-group :e3) (default-layer-output :e3) (chrome :e3)
              (unmapped :e3) (rendered-layers :e3) (drawn-strips :e3)
@@ -514,6 +517,18 @@ when it has passed, from any thread. Answers true, or NIL when no wake service r
 so that no wake will come. It is never cancelled: a sequence with nothing to do is
 harmless."
   (set-wake (wm-wakes wm) deadline))
+
+(defvar *message-seconds* 4
+  "How many seconds orrery's own message stays on screen. Read when it is shown.")
+
+(defun show-message (wm text)
+  "Show TEXT, one line, on screen from the next render of WM for *MESSAGE-SECONDS*,
+in place of any message there. On the WM thread. Where no wake service runs, it goes
+at the first render after its time."
+  (check-wm-thread wm)
+  (let ((end (deadline-after *message-seconds*)))
+    (setf (wm-message wm) (cons text end))
+    (wake-at wm end)))
 
 (defun leave-for-stop (wm)
   "Return every live seat to root and send the eat cancel each needs. A
@@ -1141,6 +1156,16 @@ or a style."
     (when (and rect (has-area-p rect) style (plan-places-visible-window-p plan))
       (list (pad-dim-item rect (style-pad-dim style))))))
 
+(defun message-chrome (wm)
+  "WM's message as a list of its chrome item, over the area the windows are laid out
+in; NIL when there is none to show."
+  (let ((message (wm-message wm)))
+    (when message
+      (destructuring-bind (text . end) message
+        (alexandria:ensure-list
+         (message-item text end (get-internal-real-time) (wm-area wm) *style*
+                       #'text-width))))))
+
 (defun tier-chrome (wm tiers window cell)
   "The chrome each of TIERS asks for, one list per tier, parallel to TIERS and
 read bottom to top, each tier's CHROME-PARTS of its own plan: one list per
@@ -1334,7 +1359,8 @@ reading of the motion clock, and signal whether anything still moves."
 \(ADVANCE-MOTION), then the window operations of WM's tiers, hiding each
 live window no tier places; then each tier's chrome, first destroying what the
 last render unmapped; then the raise list, which raises each tier's stack bottom
-to top and the interaction outlines once above them all. The tiers and the
+to top, the interaction outlines once above them all and the message (SHOW-MESSAGE),
+which is chrome of no tier, above those. The tiers and the
 primary seat's shown focus (SHOWN-FOCUS) are read once a pass. The chrome functions are in chrome.lisp.
 Records the layers drawn in RENDERED-LAYERS."
   (advance-motion wm)
@@ -1346,6 +1372,10 @@ Records the layers drawn in RENDERED-LAYERS."
       (setf (wm-rendered-layers wm) (shown-layers wm))
       (destroy-unmapped-chrome wm)
       (let* ((parts (tier-chrome wm tiers window cell))
-             (chrome (loop for its-parts in parts append (joined-chrome its-parts))))
+             (message (message-chrome wm))
+             (chrome (append (loop for its-parts in parts
+                                   append (joined-chrome its-parts))
+                             message)))
         (apply-chrome wm (chrome-operations (live-chrome-items wm) chrome))
-        (send-raise-operations wm (raise-operations tiers parts window cell))))))
+        (send-raise-operations wm (raise-operations tiers parts window cell
+                                                    message))))))

@@ -1610,3 +1610,91 @@ and apply the desired chrome; the calls recorded."
       (is (null (calls-named :munmap calls)))
       (is (null (calls-named :close calls)))
       (is (buffer-cleared-p buffer)))))
+
+;;; The message (SL-057): render shows it above everything until its time.
+
+(defparameter *chrome-render-requests*
+  (remove-duplicates (append *render-requests* *applier-requests*)
+                     :key #'cdr)
+  "What a render that makes chrome sends.")
+
+(defun chrome-rendered (wm)
+  "The requests one RENDER of WM sends, its chrome made over real shared memory."
+  (requests-sent *chrome-render-requests* (lambda () (render wm))
+                 :results *constructor-results*))
+
+(defun message-surface (wm)
+  "The live chrome surface of WM's message, or NIL."
+  (gethash '(:message) (wm-chrome wm)))
+
+(defun message-text (wm)
+  "The text WM's message shows on screen, or NIL."
+  (let ((surface (message-surface wm)))
+    (and surface
+         (second (first (steps-of :text (chrome-surface-item surface)))))))
+
+(defmacro with-message-wm ((wm) &body body)
+  "Run BODY with WM a test WM of one window in an 800x600 area, under the test's
+own style and message time (STD-001); free its chrome buffers afterwards."
+  `(let ((*style* (bare-float-style))
+         (*message-seconds* 100)
+         (,wm (with-stand-in-globals
+               (layered-wm '(:a) :tiles '(:a) :floats '()))))
+     (arranged ,wm)
+     (unwind-protect (progn ,@body)
+       (release-chrome-buffers ,wm))))
+
+(test a-message-is-rendered-last-on-top-and-is-left-alone-at-rest
+  (with-message-wm (wm)
+    (show-message wm "one")
+    (let ((calls (chrome-rendered wm)))
+      (is (equal "one" (message-text wm)))
+      (is (equal (chrome-surface-node (message-surface wm))
+                 (car (last (placed-on-top calls))))
+          "something was raised above the message"))
+    (let* ((surface (message-surface wm))
+           (objects (list (chrome-surface-surface surface)
+                          (chrome-surface-role surface)
+                          (chrome-surface-node surface))))
+      (is (equal '() (remove-if-not (lambda (call)
+                                      (and (not (eq :place-top (first call)))
+                                           (intersection objects (rest call))))
+                                    (chrome-rendered wm)))
+          "the unchanged message was sent again"))))
+
+(test a-newer-message-replaces-the-one-shown
+  (with-message-wm (wm)
+    (show-message wm "one")
+    (chrome-rendered wm)
+    (let ((surface (message-surface wm)))
+      (show-message wm "another")
+      (chrome-rendered wm)
+      (is (equal "another" (message-text wm)))
+      (is (eq surface (message-surface wm)) "a second surface was made"))))
+
+(test a-message-goes-at-the-render-after-its-end
+  (with-message-wm (wm)
+    (show-message wm "one")
+    (chrome-rendered wm)
+    (let ((*message-seconds* -1))
+      (show-message wm "over"))
+    (chrome-rendered wm)
+    (is (null (message-surface wm)))))
+
+(test showing-a-message-asks-for-a-wake-at-its-end
+  (with-message-wm (wm)
+    (let ((before (get-internal-real-time)))
+      (show-message wm "one")
+      (destructuring-bind (seconds) (wakes-in wm before)
+        (is (<= *message-seconds* seconds (1+ *message-seconds*)))))))
+
+(test a-message-outlives-a-failed-unit
+  (with-message-wm (wm)
+    (let ((*wm* wm))
+      (requests-sent '() (lambda ()
+                           (call-unit "a failing unit"
+                                      (lambda ()
+                                        (show-message wm "kept")
+                                        (error "orrery test: the unit fails"))))))
+    (chrome-rendered wm)
+    (is (equal "kept" (message-text wm)))))

@@ -213,7 +213,8 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
    #:chrome-item-press-regions
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
-   #:shadow-strips #:pad-dim-key #:pad-dim-item #:chrome-parts #:joined-chrome
+   #:shadow-strips #:pad-dim-key #:pad-dim-item #:message-item
+   #:chrome-parts #:joined-chrome
    #:press-region #:make-press-region #:press-region-box
    #:press-region-window #:press-region-subject #:press-region-cell #:press-region-title-p
    #:press-boxes #:pressed-region
@@ -404,6 +405,8 @@ mailbox and gate locks."))
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-project-host #:wm-gate #:wm-seats #:wm-outputs
    #:wm-seat-binder #:wm-wakes #:wake-at
+   ;; orrery's own message on screen
+   #:show-message #:*message-seconds*
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
    #:wm-workspace-manager #:wm-idle-notifier #:wm-viewporter
    #:wm-single-pixel-buffers #:wm-compositor #:wm-shm
@@ -529,7 +532,7 @@ mailbox and gate locks."))
    #:suppressed-in-p
    #:wm-drawn-strips #:wm-tile-drag-since-render-p #:cell-offset
    #:write-float-box
-   #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
+   #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint #:text-width
    #:seat-switch #:seat-pending #:pending-candidate #:pending-subject #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pressed-modifiers #:seat-pointer-position
    #:seat-shell-interaction #:record-press #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
