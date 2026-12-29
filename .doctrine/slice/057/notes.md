@@ -98,3 +98,13 @@ Committed as 22ab12935: protocols/, the search order, `rebuild-interfaces`
   that no handler of orrery's is replaced (tier: decide).
 - PHASE-01: the cold-cache test's child now has no protocol in its environment, so EX-2
   has a permanent test (tier: decide).
+
+### User ruling during PHASE-01, 2026-12-29
+
+- **Drift check:** auto mode denied the command that wrote it; the user then approved
+  creating scripts/protocol_drift.py and t/packaging/test_protocol_drift.py, and adding
+  their recipes to the justfile and to `just gate`.
+- The user promoted this line while PHASE-01 was open, and rebased it: commit ids
+  written before 18:39 that day are superseded; change ids still hold. main and stable
+  may again be set on this workspace's head. Before editing, look: if a bookmark is on
+  `@`, run `jj new` first, or the edit carries the bookmark with it.
