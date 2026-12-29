@@ -141,5 +141,5 @@ Left to do (SL-038 closed 2026-12-18):
 - Seen, not changed: a root floated and tiled again comes back nested,
   `(master-stack (master-stack a b))`.
 - A floating container in a pad or on a pin (IMP-114): done in SL-045 (2026-12-21).
-- R2's case there: a window opened with the keyboard on a group in a pad or the pins tiles in
-  the current context. It should join the group (RV-276 F-8).
+- R2's case there, a window opened with the keyboard on a group in a pad or the pins (RV-276
+  F-8): done in IMP-265 (2026-12-29). It joins the group.

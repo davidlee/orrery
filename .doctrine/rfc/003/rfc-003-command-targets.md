@@ -103,6 +103,10 @@ Agreed by the user on 2026-12-17: R1 to R7. None is open.
   pin, a new window or a paste still goes to the context beneath, by the window last focused
   there. This replaces the first consequence accepted on 2026-12-18, that a window opened
   from a pad's floating container joins the pad.
+  *Amended by the user, 2026-12-29 (`IMP-265`):* that consequence is restored. With the
+  keyboard in a pad or on a pin, a new window or a paste joins the floating container there
+  that has the focus, or the plain float there that `split-*` was used on. From a plain
+  float there with no split, it still goes to the context beneath.
 - **R3. `toggle-floating` on one window of a floating container.** It pops out
   as a float of its own, or it becomes a tile.
   *Agreed:* becomes a tile. The command keeps its meaning of crossing

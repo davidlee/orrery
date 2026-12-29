@@ -712,7 +712,8 @@ at most one per key.
   placement runs sees the window tagged. With a box, the window is added to the
   claim's cell as a float there: no seat focuses it, and the tree is not edited.
   With none, it is placed in the claim's context as any adopted window is
-  (`place-adopted`), and takes the focus only when that context is current. A
+  (`place-adopted`), and takes the focus only when that context is current or has
+  the keyboard. A
   window whose record has no room for the attributes is placed untagged, with a
   warning.
 - **Adoption.** `adopt-new-windows` (SPEC-001 § Manage sequence) sweeps
@@ -725,7 +726,10 @@ at most one per key.
      claim stays pending.
   2. A window no claim accepts waits, when some claim could still take it by
      token.
-  3. Any other window is placed in the current context.
+  3. Any other window is placed in the current context, or in the overlay that has
+     the keyboard when it joins a float there (`arrival-context`, IMP-265): a
+     floating container, or a lone float with a split pending. It then takes the
+     focus there. A paste follows the same rule. A dialog joins no float.
 
   A window placed with no box of a claim's opens as a **dialog** when
   `*new-window-floats-p*`, a function of the window, says so. Its default,
