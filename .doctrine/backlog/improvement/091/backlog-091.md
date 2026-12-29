@@ -31,6 +31,14 @@ The sections below are history where they differ from this list.
 
 Then close this item, and update RFC-009's theme E and its count.
 
+**Done, 2026-12-29:**
+
+1. `a-shrunk-float-stops-at-the-minimum-size-its-client-states` (`t/drag-headless.lisp`).
+   It shrinks through `move-edge`, as the shrink keys do; a resize drag reads the same floor
+   (`float-least`) and has its unit test. With the hint ignored, the test fails.
+2. Filed as IMP-267, which says how it meets IMP-152's `:center` target.
+3. Confirmed: a move drag stores the clamped box. DEC-185 is amended.
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item

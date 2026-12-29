@@ -13,8 +13,8 @@ the float's own extent (`*resize-step*`, `src/packages.lisp:478-479`). There is
 no command that says *be the left half*. The tiling side has the jump
 operations — `mirror`, `equalise`, `adjust-left-max` — and floats have none.
 
-`window-center` (umbriel's `Mod+Shift+C`, floats only) is owed by IMP-091 and
-unimplemented. It is the trivial member of this family.
+`window-center` (umbriel's `Mod+Shift+C`, floats only) is IMP-267, split from
+IMP-091, and unimplemented. It is the trivial member of this family.
 
 ## Sketch
 
@@ -56,7 +56,7 @@ the side that would overflow, and the opposite side stays put.
 - OQ-3 — does an extent write the stored box? Yes (it is a user act, not a
   render), which makes it interact with IMP-094's per-occurrence boxes.
 - OQ-4 — `window-center` should *be* `float-extent :center`, not its own
-  command: whichever of IMP-091 and this item lands first should own the
+  command: whichever of IMP-267 and this item lands first should own the
   vocabulary and the other should be folded in. Recorded to prevent two
   spellings of one act.
 - OQ-5 — should a target also be reachable by *dragging* a float to an edge
