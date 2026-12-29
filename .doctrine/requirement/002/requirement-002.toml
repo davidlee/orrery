@@ -4,7 +4,7 @@ version = 1
 id = 2
 slug = "init-file"
 title = "Lisp init file at startup"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

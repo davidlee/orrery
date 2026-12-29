@@ -78,7 +78,17 @@ module = "orrery.model"
 
 [[source]]
 language = "lisp"
-identifier = "src/session/ticker.lisp"
+identifier = "src/session/wake-service.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/wakes.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/client-environment.lisp"
 module = "orrery.session"
 
 [[source]]

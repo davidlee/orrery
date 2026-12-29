@@ -1,8 +1,8 @@
 id      = 71
 slug    = "reconcile-sl-057"
 title   = "reconcile SL-057"
-status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-29"
 tags    = []
 
@@ -24,3 +24,67 @@ tags    = []
 [relationships]
 needs = []
 after = []
+
+[[change]]
+target = "SPEC-001"
+action = "modify"
+primary = true
+
+[[change]]
+target = "REQ-027"
+action = "modify"
+primary = false
+
+[[change]]
+target = "ADR-001"
+action = "modify"
+primary = false
+
+[[change]]
+target = "ADR-002"
+action = "modify"
+primary = false
+
+[[change]]
+target = "SPEC-003"
+action = "modify"
+primary = false
+
+[[change]]
+target = "SPEC-009"
+action = "modify"
+primary = false
+
+[[change]]
+target = "SPEC-010"
+action = "modify"
+primary = false
+
+[[change]]
+target = "PRD-001"
+action = "modify"
+primary = false
+
+[[change]]
+target = "PRD-002"
+action = "modify"
+primary = false
+
+[[change]]
+target = "PRD-003"
+action = "modify"
+primary = false
+
+[[change]]
+target = "REQ-002"
+action = "status"
+primary = false
+from = "pending"
+to_status = "active"
+
+[[change]]
+target = "REQ-047"
+action = "status"
+primary = false
+from = "pending"
+to_status = "active"

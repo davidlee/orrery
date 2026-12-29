@@ -18,3 +18,7 @@ Inference: a supervisor or script that restarts orrery within milliseconds
 of a crash could see orrery exit at once. A restart by hand is far slower.
 The test retries (`start-restored-once-river-lets-go`). Options if it ever
 matters: `main` retries the bind for a short bound; or accept.
+
+2026-12-30: the packaged session's supervisor (SL-057, DEC-512) retries such a start after 1 s,
+and it counts toward the three failures that end the session. A checkout's init loop is
+unchanged.

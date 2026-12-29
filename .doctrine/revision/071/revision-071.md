@@ -494,3 +494,21 @@ After:
 > which the gate compares with that of the river in the dev shell (see DEC-001;
 > amended by REV-071, for SL-057: a build needs no dev shell).
 
+### REQ-002 and REQ-047: status active
+
+Driven by RV-320 F-10. The evidence is SL-057's (`evidence.md`), with its weak points:
+
+- REQ-002: `t/init-file.lisp` covers loading the init file and one that fails. In the Arch
+  guest an empty home gave terminals, closing and a restart by the shipped keys. Switching
+  contexts has shipped keys, but the guest's record does not say that it was tried.
+- REQ-047: README (Install, What stock river lacks), `protocols/README.md` and the PKGBUILD
+  declare the dependencies, and the guest worked with the required ones alone. The river
+  fork comes with the Nix package only: Arch users are told what they lack, not how to
+  install it.
+
+REQ-045 is not changed: its second criterion waits for IMP-271.
+
+## Approval
+
+The user approved this wording on 2026-12-30 (reply "yes"), with the additions to ADR-002 and
+SPEC-003, and the two statuses.

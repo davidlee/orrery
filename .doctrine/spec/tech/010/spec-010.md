@@ -83,7 +83,8 @@ reported size, because its origin is relative to the client.
 
 **Style comes from the plan.** The plan carries the style it was evaluated with, so
 chrome cannot draw new widths around old rects. A plan without a style asks for no
-chrome.
+chrome. The one exception is orrery's own message, which has no plan and reads the
+global style.
 
 ### Kinds
 
@@ -99,6 +100,7 @@ chrome.
 | `:selection` | a strip of the outline round a selected item | index, edge |
 | `:split` | the strip that marks a pending split | edge |
 | `:drop` | a strip of a drag's outline: the item carried, or where it would land | role, edge |
+| `:message` | orrery's own message | one for the display |
 
 - **Keys are read through `chrome-key-kind` and `chrome-key-window`.** Their shape is
   the model's own.
@@ -124,6 +126,22 @@ stacking alone.
 
 A window shown fullscreen has no strips and no bar. No shadow is cast by a tier's tiles
 while one of them is zoomed, nor by its floats while anything in the tier is.
+
+### Orrery's own message
+
+One line of text that orrery shows itself, for what nothing else can say: a report when
+noctalia cannot show it as a notification, and what became of a lock (DEC-514).
+`show-message` sets it, in place of any before it, for `*message-seconds*`.
+
+- **It is no tier's chrome.** `message-item` derives it from the text, the clock and the
+  area windows are laid out in, not from a plan. It takes no press.
+- **It lies** centred, a font size below the top of the area, and as wide as its text. A
+  text too long for the area is clipped.
+- **It ends by a wake** (SPEC-001 § The wake service). Where no wake service runs, it goes
+  at the first render after its time.
+- **It is always legible.** It has the `:bar-focused` pair, the bar's border and the
+  style's font. Without an opaque pair it is light text on dark, and without a font,
+  `sans-serif` at 14 (`message-style`).
 
 ### Floats as pictures
 
@@ -296,7 +314,7 @@ bottom to top:
 
 When floats are drawn as pictures, each picture goes through this list whole, a floating
 container's windows first. The outlines (selection, split and drop) are raised once,
-above every tier. Shadows are never raised: each is a decoration under its window, and
+above every tier, and orrery's own message above those. Shadows are never raised: each is a decoration under its window, and
 river keeps it there.
 
 Rings are screen surfaces and not decorations, because a decoration can lie neither above
@@ -378,6 +396,7 @@ versions would break them more often than orrery would.
 - Drawing and failure: DEC-044, DEC-045, DEC-051, DEC-448.
 - Rings, bars and outlines: DEC-037, DEC-077, DEC-224, DEC-233, DEC-242, DEC-249, DEC-485.
 - Tiers and the dim: DEC-260, DEC-288.
+- Orrery's own message: DEC-514.
 - The style: DEC-293, DEC-346, DEC-492, DEC-498.
 - Presses: DEC-234, DEC-376, DEC-433.
 - Verification: DEC-048.

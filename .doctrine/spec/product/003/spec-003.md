@@ -66,8 +66,8 @@ Out of scope:
   requires of the platform and how it degrades, not how river is changed.
 - Hook machinery as a general mechanism (ADR-003, DEC-223); see § 4.
 - A configuration language other than Lisp (PRD-001).
-- Multi-user distribution concerns such as a package registry for third-party
-  extensions. See OQ-5.
+- Distributing third-party extensions, for example through a package registry. See
+  OQ-5.
 
 ## 3. Principles
 
@@ -283,7 +283,9 @@ review, not by tests.
   acceptable and no stability is promised yet, provided every name is clearly
   marked (REQ-046). The stance is expected to change as orrery settles, since
   it looks worth sharing; promoting names to stable is that change.
-  Packaging and third-party extensions stay out of scope until then.
+  Third-party extensions stay out of scope until then. **Amended 2026-12-30 (REV-071;
+  SL-057):** orrery itself is packaged, for Arch and for Nix, from one release archive.
+  Neither package is published yet. No name is promised as stable by this.
 - **OQ-6 — Policies as functions.** Settled (user, 2026-12-08): a placement
   policy is a function with a contract, like a rule. The built-in policies
   (today the keywords of DEC-065 and DEC-097) become named entries of the same

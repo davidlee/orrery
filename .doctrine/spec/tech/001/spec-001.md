@@ -36,9 +36,9 @@ item keeps what it did. When an item's run leaves
 abnormally with items still queued, the drain requests another sequence,
 unless the sequence started `:stopped`. The *gate* protects sends
 from other threads against connection teardown. Closing it waits for a sender
-already inside and excludes later senders. A third object, the *motion handoff*,
-coordinates with orrery's own ticker thread and not with callers
-([Render sequence](#render-sequence)).
+already inside and excludes later senders. A third object, the *wakes*,
+coordinates with orrery's own wake service and not with callers
+([The wake service](#the-wake-service)).
 
 - `refresh` sends `manage_dirty` and flushes the connection through the gate.
   river schedules a manage sequence so orrery can lay out the windows again.
@@ -164,7 +164,7 @@ them. A strip is drawn at rest when:
   (DEC-340);
 - a tier shows a fullscreen window;
 - a tile drag has run since the last render (DEC-339);
-- the motion handoff is closed, so no ticker is left to finish a slide.
+- the wakes are closed, so nothing is left to finish a slide.
 
 **Folds.** When another child of an accordion opens, the edges between its children
 ease from where they were drawn to their new places (`fold-after`,
@@ -176,20 +176,13 @@ The clip is the mask: no client changes size. An accordion is drawn at rest when
   drawn at their targets (DEC-488);
 - it gained or lost a child, or one of its children is a container;
 - the last render did not draw it;
-- the motion handoff is closed.
+- the wakes are closed.
 
 A cell is evaluated again only when its target plan has changed or a fold in it moves.
 A failed evaluation draws the cell at rest on its stored plan.
 
-The *motion handoff* is full while a strip is drawn off its rest or an accordion folds,
-and empty otherwise. The *ticker* (`src/session/ticker.lisp`) is a session thread that
-sleeps while it is empty. While it is full, the ticker sends `manage_dirty`
-through the gate every 1/60 s, so river opens a manage and then a render sequence
-for each frame. After a slide ends, at most two late sequences follow, and then
-the ticker does not wake river (DEC-341). The only other self-wake is the
-one-shot timer of a window that waits for a claim (`arm-wake`,
-`src/wm/claims.lisp`; SPEC-003 § Window claims). It asks once, at the wait's
-deadline, and decides nothing. A third should unify them (DEC-453).
+Render then says whether anything still moves: the wakes tick while a strip is drawn
+off its rest or an accordion folds, and not otherwise ([The wake service](#the-wake-service)).
 
 Then orrery uses the display: the tiers of each shown cell's frame plan, which is
 the stored plan, folded and shifted as the motions stand (SPEC-003 § Tiers). It sends each tier's window operations in plan order, bottom to
@@ -209,6 +202,29 @@ above every tier; the selection outline is drawn only by the tier that holds tha
 window, tiles or floats. This step uses the plan's style, current window sizes, labels
 and primary-seat focus. SPEC-010 states how chrome is derived, drawn and pressed.
 orrery ends with `render_finish`.
+
+## The wake service
+
+Orrery wakes itself for what no event of river's will bring. One session thread does
+it, the *wake service* (`src/session/wake-service.lisp`; DEC-453). It waits on the
+*wakes* (`src/model/wakes.lisp`): a list of deadlines, and whether to tick. When one is
+due it sends `manage_dirty` through the gate. It decides nothing: the WM thread works
+out, from the clock, what each sequence is for.
+
+- **Ticks.** While something moves, one every 1/60 s, so river opens a manage and then a
+  render sequence for each frame. After the motion ends, at most two late sequences
+  follow (DEC-341). The WM thread alone turns ticking on and off.
+- **Deadlines.** `wake-at` sets one, from any thread. A window that waits for a claim
+  (SPEC-003 § Window claims) and orrery's own message (SPEC-010 § Orrery's own message)
+  use it. It is never cancelled, since a sequence with nothing to do is harmless. One
+  sequence serves every deadline that has passed.
+- **Calls.** `call-at`, on the WM thread, has a function called in the first manage
+  sequence at or after a deadline: `manage` posts what is due before it drains the
+  mailbox. It cannot be cancelled either, so the function decides for itself whether it
+  still applies.
+- **The end.** The service closes the wakes as it ends, however it ends, and asks for
+  one last sequence. From then on nothing slides, folds or waits: `wake-at` answers NIL,
+  and `call-at` posts its function at once.
 
 ## Source boundaries
 
@@ -262,7 +278,7 @@ Reloading a protocol system by itself replaces orrery's event methods
 | A classifier's pass | One contained step for each classifier. A failure, entering the debugger included, is reported once and disables that classifier until it is defined again; its answers in that pass are dropped. The other classifiers and the rest of the sequence still run (DEC-493). |
 | Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. Under `main`, the session debugger hook chooses it. |
 | Off-thread `call-in-wm` | Any serious condition the function signals is delivered to its caller, after the unit's commit actions (REQ-028). |
-| The ticker | A condition is reported and ends the thread, which closes the motion handoff and asks for one last manage sequence, so a strip in mid-slide goes to rest. From then on strips jump. A river that stalls for about 5 s in mid-slide can cause this (ISS-049). |
+| The wake service | A condition is reported and ends the thread, which closes the wakes and asks for one last manage sequence, so a strip in mid-slide goes to rest, a waiting window is placed and every timed call runs. From then on strips jump. A river that stalls for about 5 s in mid-slide can cause this (ISS-049). |
 | Chrome | Each chrome operation, each raise and each surface's destroy is contained. A surface that fails to destroy keeps what it has not released and stays listed for the next render (RSK-006: create and draw cleanup stays open). |
 
 Every containment point reports through one sink, which the session sets:
@@ -292,8 +308,8 @@ binds window management, xkb bindings, the compositor and shared memory.
 It binds layer shell when river offers it, and `river_activation_manager_v1`,
 an extension of the user's river fork, likewise (DEC-452). If binding fails, it releases
 what it has bound and disconnects. On success it publishes `*wm*`, starts the
-ticker and then the WM thread. A ticker that cannot be made is reported, and the
-session goes on with strips that jump. When the WM thread cannot be made, `start`
+wake service and then the WM thread. A wake service that cannot be made is reported,
+and the session goes on with strips that jump. When the WM thread cannot be made, `start`
 tears the WM down before it signals the error, so it can be called again. `spawn` starts a client with
 the managed display in `WAYLAND_DISPLAY`. It takes a shell command as a
 string, or a program and its arguments as a list or vector of strings, passed on
@@ -302,6 +318,13 @@ the WM's own never changes. Before it launches or claims anything, `spawn`
 signals for a malformed command, a directory that cannot be entered and, for a
 list or vector, a program that is not found or not executable. It does not check
 a shell command (`src/session/programs.lisp`).
+
+A client is given the user's environment, not orrery's. A launcher that changes a
+variable for orrery's own use first saves it in a private pair, `ORRERY_HAD_NAME` and
+`ORRERY_OLD_NAME`, and `spawn` gives the client the saved value, or no variable where
+there was none. A pair already there is left alone, so the first launcher to save keeps
+the user's value. The pairs never reach a client. The header of
+`src/session/client-environment.lisp` defines the format.
 
 With `:attributes`, `:match`, `:app-id` or `:lifetime`, `spawn` also claims the
 window its command opens, for the context current at the call, in one call on the
@@ -314,7 +337,12 @@ Recognition is best effort: a window not recognised in time is placed as usual,
 untagged. When the command that called `spawn` fails, its rollback drops the
 claim and the process runs on (ADR-006).
 
-`main` (`src/session/main.lisp`) starts through `start-restored`. It
+A session starts in `run-session` (`src/session/main.lisp`), however orrery was loaded:
+from a checkout by `scripts/session.lisp`, or from the saved executable. It removes a
+stale control socket (§ Control interface) and calls `main`. A REPL calls `start`, which
+removes nothing.
+
+`main` starts through `start-restored`. It
 resolves the restart store (`restart-store`), starts the saver, reads the
 file, and starts the WM *held*, with what was read and with the saver
 subscribed. It starts the control socket, loads the init file,
@@ -328,6 +356,12 @@ The WM thread's first act is `wl_display.sync`. When river answers it,
 the WM is not finished, not stopping and has the layer shell bound (DEC-432).
 The line therefore means river has processed this instance's binds; a refused
 bind prints none. A REPL start passes no `:on-ready` and makes no sync.
+
+Once the hold is released, `main` posts a function that prints and flushes "orrery:
+startup-complete", unless the WM has stopped or is stopping. An init file that fails
+still counts as loaded; one that stops orrery prints no such line. Whoever runs the
+session reads both lines from orrery's stderr. Another thread's output can garble one
+(RSK-016).
 
 ### The project host
 
@@ -379,7 +413,7 @@ from asking) asks river for one more, once per stop (DEC-424, DEC-431).
 
 When river reports `finished`, or refuses window management with
 `unavailable`, the dispatch loop ends. The WM thread closes the gate and the
-motion handoff, which ends the ticker, and retires the project host without
+wakes, which ends the wake service, and retires the project host without
 waiting for it. It then cleans up chrome, releases the
 globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
@@ -572,7 +606,7 @@ events: no eval, and no text run as code or passed to a shell.
   socket. Path `$ORRERY_SOCKET`, else
   `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`; parent owned by the user,
   mode 0700; socket mode 0600. orrery never removes a file it finds at the
-  path. The launcher, `scripts/session`, alone removes a stale one before
+  path. `run-session` alone removes a stale one, before
   `main`: a socket of the user's own that refuses a connection (DEC-426). One
   thread serves one request at a time: read (1 s deadline),
   parse and validate, `call-in-wm`, write (1 s deadline), close. It hands an
@@ -625,8 +659,8 @@ change the order if it preserves the requirements.
   the gate, reply coordination, the restart-state handoff (immutable values
   only), the saver's set-aside mark (REV-023), each subscriber's change queue
   (immutable values only), the control server's list of subscribers
-  (REV-038), the motion handoff, which says only whether a strip slides
-  (REV-041), and the project host's lock and gate, beside the registry's own
+  (REV-038), the wakes, which hold only when to wake and
+  whether to tick (REV-041, REV-071), and the project host's lock and gate, beside the registry's own
   immutable snapshots (REV-057). Startup and shutdown
   lifecycle state is still outside that list. ADR-004 also
   allows off-thread reads of immutable tree and plan values, while REQ-027

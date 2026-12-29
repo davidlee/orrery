@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-30 · audit concluded (RV-320) · see jj log
+fresh-as-of: 2026-12-30 · reconciled (REV-071; RV-320, Reconciliation Outcome) · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -17,6 +17,8 @@ fresh-as-of: 2026-12-30 · audit concluded (RV-320) · see jj log
 - DEC-514 amended 2026-12-29 (user): messages go through noctalia when available.
 - RV-320 — the audit, with the reconciliation brief.
 - minted: IMP-271 — fork-only features other than the wheel say that they are missing.
+- REV-071 — the governing texts reconciled. REQ-002 and REQ-047 active.
+- minted: IMP-272 — a spec for the installed session, with the coverage census.
 
 ### Learned
 - DEC-512, DEC-513 — readiness, restart limits and hook ownership.
@@ -35,9 +37,7 @@ fresh-as-of: 2026-12-30 · audit concluded (RV-320) · see jj log
 - PHASE-12/VH-1, the user's review of the clean login: accepted by the user, 2026-12-30
 - ISS-089, IMP-270, from the guest.
 - RSK-016 — a garbled ready line can stop a healthy packaged session; the first repair after the slice.
-- RV-320 F-8 — which spec owns the supervisor, the packages and the lock: a question for the user.
-- For reconcile: RV-320's brief, which takes in the list under PHASE-12.
-- Phase state is only in .worktrees/sl-057: reconcile and close there.
+- IMP-272 — which spec owns the supervisor, the packages and the lock.
 
 ## Implementation run
 

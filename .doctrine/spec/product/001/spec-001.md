@@ -68,7 +68,8 @@ Out of scope:
 - Compositors other than river; Lisp implementations other than SBCL.
 - Desktop shell features (bar, notifications, launcher): provided by other
   programs such as noctalia or waybar. orrery reserves their space and
-  supplies them state; it does not draw them.
+  supplies them state; it does not draw them. What orrery itself has to say goes to
+  them as a notification. When none can be shown, orrery shows one line of its own.
 - A declarative configuration language: configuration is Lisp.
 
 Boundary assumptions:

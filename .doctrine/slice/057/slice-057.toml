@@ -44,7 +44,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "README.md"
@@ -107,18 +107,6 @@ selector = "src/commands/applications.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/headless.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/run-suite.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/packaging/**"
-intent = "design-target"
-
-[[selector]]
 selector = "docs/session.md"
 intent = "design-target"
 
@@ -143,10 +131,6 @@ selector = "src/model/chrome.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/wm/chrome.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/wm/claims.lisp"
 intent = "design-target"
 
@@ -156,6 +140,106 @@ intent = "design-target"
 
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = ".gitignore"
+intent = "design-target"
+
+[[selector]]
+selector = "ruff.toml"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/architecture.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/layout.md"
+intent = "design-target"
+
+[[selector]]
+selector = "projects/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/protocol_drift.py"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/release-suite"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/session"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/file-actions.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/projects.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/contain.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/handoff.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/keymap.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/lock.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/wakes.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/client-environment.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/lock.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/programs.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/reports.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/wake-service.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/paint.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/cl-wayland-client/core.lisp"
 intent = "design-target"
 
 [[relation]]

@@ -258,8 +258,9 @@ They follow that design and are reconciled when SL-005 closes.
 | facade | The `orrery` package. It re-exports the REPL API from the layers and has no code of its own. |
 | WM thread | The one thread that owns all WM state. It runs every event handler and every manage and render sequence. |
 | mailbox | The queue through which other threads reach the WM thread. ADR-002 lists everything that threads share. |
-| ticker | The thread that asks river for a manage sequence for each frame of a slide or an accordion's fold, and sleeps while nothing moves (DEC-341). |
-| message | A function posted to the mailbox. The WM thread runs it in the next manage sequence. Never "item" (compare *item*, *chrome item*). |
+| wake service | The thread through which orrery wakes itself: it asks river for a manage sequence at each deadline set, and for each frame of a slide or an accordion's fold. It sleeps while nothing is due (DEC-453). |
+| message | A function posted to the mailbox. The WM thread runs it in the next manage sequence. Never "item" (compare *item*, *chrome item*). Not to be confused with an *on-screen message*. |
+| on-screen message | One line of text that orrery shows itself for a few seconds, when no notification can say it (DEC-514). In code, `show-message`. |
 | gate | The lock through which other threads send to river. The WM thread closes it before it destroys its proxies. After that, nothing is sent. |
 | containment point | A place that catches a failure, reports it, and lets the WM go on: the next message, the next step, or the next event. |
 

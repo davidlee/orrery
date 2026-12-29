@@ -125,3 +125,41 @@ close here, then land by fast-forward.
 - **F-8:** no spec owns the supervisor, the saved image, the packages or the lock. CLAUDE.md
   makes that a cue to ask the user about `/spec-coverage-assessment`. A new spec, or
   SPEC-001 taking some of it, is that assessment's answer, and not decided here.
+
+## Reconciliation Outcome
+
+Every item of the brief is resolved, 2026-12-30. The user approved the wording, the coverage
+assessment and the two statuses together (reply "yes").
+
+### Direct edits applied
+
+- design.md, First login with stock River, One release archive, Session supervision, and
+  Verification's line on the Nix archive, which said the same: as the brief has it (F-9).
+- Selectors as listed, and the Code impact table as their mirror (F-4). Beyond the brief,
+  `t/headless.lisp`, `t/run-suite.lisp` and `t/packaging/**` were removed: `t/**` holds them,
+  and conformance counted them as undelivered. It now lists none undelivered, and as
+  undeclared only backlog items, notes and the evidence script.
+- The locked design run was not touched. The direct edits are not in it, and `design adopt`
+  was not run.
+
+### REVs completed
+
+- REV-071 (`reconcile-sl-057`): done. SPEC-001 and REQ-027 (F-6); SPEC-009, SPEC-010, PRD-001,
+  PRD-002, PRD-003 and ADR-001 (F-7); REQ-002 and REQ-047 active, with coverage recorded as an
+  agent's attestation (F-10). REQ-045 is unchanged (F-5, IMP-271).
+- Not in the brief, found while drafting and approved by the user: ADR-002 and SPEC-003 still
+  described the ticker and the hold timer. In the same REV.
+
+### Decisions amended
+
+- DEC-001, DEC-426, DEC-512, DEC-513 (F-7).
+
+### Settled by assessment
+
+- F-8: the coverage census is in IMP-272. It proposes one container spec, "The installed
+  session", and a section of SPEC-001 for the lock and reports. They are written there, after
+  this slice.
+
+### Follow-up and tolerated
+
+- F-1: follow-up, RSK-016. F-2: tolerated, to go with RSK-016's repair. F-3: fixed in the audit.

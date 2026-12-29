@@ -764,9 +764,9 @@ at most one per key.
   whose tokens arrived, then asks the pure `hold-outcome` about each waiting
   window: placed by its claim, placed in the current context untagged, forgotten
   because it closed or something else placed it, or kept. An activation beats a
-  deadline that passes in the same sequence. Each wait has a one-shot timer that
-  asks for a manage sequence at the deadline (SPEC-001 § Render sequence); if it
-  cannot be made, the window is placed at once.
+  deadline that passes in the same sequence. Each wait sets a wake for its
+  deadline (SPEC-001 § The wake service); when the wakes are closed, the window is
+  placed at once.
 - **Waiting for a size.** A window that is to open as a float with no remembered
   box waits in `wm-holds` too, with `:size` for a deadline (IMP-261). River tells
   a client's own size only after orrery proposes 0 by 0, which a waiting window

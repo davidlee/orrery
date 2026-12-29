@@ -122,7 +122,9 @@ orrery has two openers. `picker-panel-line` writes the shell line of the shipped
 `pick-*-panel` commands, and `open-picker` (`src/commands/projects.lisp`) sends
 a request of its own. Each names the other in a comment. `open-picker` also
 finds each program's full path, because noctalia's PATH may differ, and leaves any
-mode first, so that the picker gets the keys.
+mode first, so that the picker gets the keys. When a program that the request
+names is missing, `open-picker` refuses it and says on screen what is missing; nothing
+opens and no mode is left.
 
 ### The request
 
@@ -298,7 +300,9 @@ replies, so a drift between a query and a plugin shows only by hand (DEC-388).
 
 **Packaging** (DEC-383). A checkout's `contrib/noctalia` is a noctalia path source.
 The flake's `noctalia-plugins` is a copy whose shell scripts have their tools wrapped
-onto PATH. `orrery` is not wrapped, so that a plugin talks to the session's own.
+onto PATH. The Arch and Nix packages of orrery install the plugins in
+`share/orrery/noctalia`. `orrery` is not wrapped, so that a plugin talks to the
+session's own.
 
 ## Verification
 
