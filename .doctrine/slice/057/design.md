@@ -79,3 +79,19 @@ Exercise both paths in the installed image. Redefine a bundled function and obse
 Run the installed image in a different home with no build tree. Load a small user ASDF system from that home and check its output cache. Launch a client that reports its inherited environment. Verify the project exports land under the runtime home. In a disposable test environment with a required library hidden, require a diagnostic and nonzero exit before the supervisor timeout. A killed hung process fails this check.
 
 Check the final packaged executable after packaging hooks by opening an actual window and querying it through the CLI. In Emacs attach SLY and jump to quit with M-. Compare the opened file and definition with the installed release. The prototype demonstrated wire evaluation. Editor navigation and the final package environment still require this test.
+<!-- doctrine:section sec-first-login -->
+## First login with stock River
+
+With an empty home, Super+Return opens foot. Include foot in both runtime environments. A user can open another window, move focus, close a window and restart Orrery without a bar or an Emacs server. Super+Ctrl+Shift+F12 invokes quit. Check that loading a copy of the starter file preserves that binding until the user changes it (DEC-508).
+
+The session works without copying any files. Show the copy command in the README using the installed examples directory. Keep the terminal override commented so copying init.lisp works before Ghostty is installed. Show how to replace and remove an inherited binding, and how to create an executable ready hook for Noctalia. An upgrade leaves the user copy alone. Link to the separate Emacs adapter and explain how the session socket reaches Emacs.
+
+### Missing programs
+
+Keep optional keys in the inherited map. Attach program prerequisites to the shipped commands, including both grim and slurp for area capture. Check on invocation so installing a tool during the session takes effect immediately. Report a missing executable through Orrery’s own display with the action and tool name (DEC-514). Keep arbitrary user shell commands outside this check.
+
+The lock command tries Noctalia first. An installed client can still have no running service. If the request fails, try swaylock. If both fail, display “Screen still unlocked. Start Noctalia or install swaylock.” Dispatch outside the window manager thread and return failures through its mailbox (ADR-002). The act of spawning a child alone provides no evidence that the screen locked. Test a missing client, an unreachable service, a successful fallback and both lockers failing with no notification daemon.
+
+### Stock River
+
+At binding installation collect wheel triggers that require an absent axis protocol. Warn once for the affected bindings and keep all supported triggers, including keys bound to the same command. Reinstalling the same bindings on the same connection must not repeat the warning. A fresh connection checks its advertised capabilities again. Exercise a mixed key and wheel map on stock River and run the wheel command on the fork. Document the activation and workspace limitations and the known 100 ms stall (ISS-031) alongside installation instructions.
