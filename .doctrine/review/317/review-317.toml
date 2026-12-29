@@ -10,19 +10,24 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
 role = "raiser"
 note = "Design at e7908f74: launcher (exit status, retries, signals, exhaustion) against orrery and river source and small signal tests; image, first-login and verification sections against research, code and t/. Not examined: archive assembly beyond the text, a real Arch login."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All eleven findings verified against design.md at commit 5e4a0049 (sha256 3b864034...), including the startup-complete and control socket changes and the lock fallback. That commit is not an ancestor of the shared working copy at the time of writing. Not examined: archive assembly beyond the text, a real Arch login."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-057"
 
 [[finding]]
 id = "F-1"
-status = "contested"
+status = "verified"
 severity = "major"
 title = "Terminate-and-reap has no SIGKILL bound, so a hung child can hang the launcher"
 detail = """
@@ -34,7 +39,8 @@ Consequence: the launcher waits for ever in the reap. The 30 s readiness limit, 
 
 Repair: one helper for every child: TERM, a bounded wait, KILL, reap. Use it for orrery, the hook and River. Add a child that ignores TERM to the listed exercises."""
 disposition = "fix-now"
-response = "Bound TERM grace and KILL escalation for all owned children with stubborn-child probes."
+response = "TERM-ignoring owned children must be killed and reaped within the bounded shutdown procedure. Exercise each role separately."
+route = "probe"
 
 [[finding.turn]]
 act = "raise"
@@ -56,9 +62,21 @@ act = "reopen"
 role = "raiser"
 note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "TERM-ignoring owned children must be killed and reaped within the bounded shutdown procedure. Exercise each role separately."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route recorded. The repair was verified earlier and still stands in the design at 5e4a0049."
+
 [[finding]]
 id = "F-2"
-status = "contested"
+status = "verified"
 severity = "major"
 title = "The outer process does not pass on SIGTERM, so a login manager's stop leaves River running"
 detail = """
@@ -68,7 +86,8 @@ With a wrapper, the login manager's TERM reaches the wrapper. Evidence: a sh wra
 
 Repair: trap TERM, HUP and INT in the outer process, stop River with the bounded helper, reap it, then exit. Add "TERM to the outer process ends River" to the exercises."""
 disposition = "fix-now"
-response = "Outer handles HUP INT TERM and reaps River. Signal during delay covered."
+response = "Signal the outer process during retry and require River to exit and no later spawn."
+route = "probe"
 
 [[finding.turn]]
 act = "raise"
@@ -90,9 +109,21 @@ act = "reopen"
 role = "raiser"
 note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Signal the outer process during retry and require River to exit and no later spawn."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route recorded. The repair was verified earlier and still stands in the design at 5e4a0049."
+
 [[finding]]
 id = "F-3"
-status = "contested"
+status = "verified"
 severity = "major"
 title = "The path from exhausted retries to River's end is named but not designed"
 detail = """
@@ -104,7 +135,8 @@ Design: the supervisor reports exhaustion "over a private session channel". This
 
 Repair, simpler than a channel: pass the outer PID to supervisor mode as an argument. On exhaustion the supervisor sends the outer process SIGTERM, and the outer's TERM handler (the previous finding) ends River. One mechanism then serves the login manager and exhaustion. An argument, not an environment variable, so clients do not inherit it."""
 disposition = "fix-now"
-response = "Single Unix connection with hello deadline, explicit exhaust line and disconnect shutdown. Avoids PID reuse."
+response = "Drop the private connection and hold another child stderr open. Require greeter recovery independent of log EOF."
+route = "probe"
 
 [[finding.turn]]
 act = "raise"
@@ -126,9 +158,21 @@ act = "reopen"
 role = "raiser"
 note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Drop the private connection and hold another child stderr open. Require greeter recovery independent of log EOF."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route recorded. The repair was verified earlier and still stands in the design at 5e4a0049."
+
 [[finding]]
 id = "F-4"
-status = "contested"
+status = "verified"
 severity = "major"
 title = "No delay between failed starts: three quick failures close every window in under a second"
 detail = """
@@ -138,7 +182,8 @@ A saved image fails fast. Research measured 17 ms start-up; three bare SBCL star
 
 Repair: state a delay before each retry after a failure, for example 1 s then 5 s, and none after an intentional quit. The three-in-30-seconds rule the user accepted still holds."""
 disposition = "fix-now"
-response = "Failed starts delay one then five seconds. Intentional quit stays immediate."
+response = "One then five seconds permits recovery before destructive logout while retaining DEC-512. Intentional restarts remain immediate."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -160,9 +205,21 @@ act = "reopen"
 role = "raiser"
 note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "One then five seconds permits recovery before destructive logout while retaining DEC-512. Intentional restarts remain immediate."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route recorded. The repair was verified earlier and still stands in the design at 5e4a0049."
+
 [[finding]]
 id = "F-5"
-status = "contested"
+status = "verified"
 severity = "major"
 title = "The lock timeout rule rests on a danger the protocol rules out, and ignores river's own lock event"
 detail = """
@@ -176,8 +233,9 @@ Consequence: when Noctalia hangs, the screen stays unlocked although swaylock is
 Repair: ask Noctalia; if session_locked has not arrived within the limit, start swaylock; if it still has not arrived, show "Screen still unlocked". One rule replaces the refusal, timeout and exit-status cases. It also avoids reading swaylock's exit status, since without -f swaylock runs until unlock.
 
 This changes the timeout rule the user accepted in DEC-514, so it needs the user's decision."""
-disposition = "aligned"
-response = "Use session_locked for confirmation. Preserve user DEC-514 timeout warning and no second locker on uncertainty. River exclusion permits another policy but does not require one."
+disposition = "fix-now"
+response = "DEC-514 now authorizes one fallback after two seconds. Drive both timers with a late primary confirmation. Require at most one fallback and no warning once confirmed."
+route = "probe"
 
 [[finding.turn]]
 act = "raise"
@@ -199,9 +257,21 @@ act = "reopen"
 role = "raiser"
 note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "DEC-514 now authorizes one fallback after two seconds. Drive both timers with a late primary confirmation. Require at most one fallback and no warning once confirmed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the design at 5e4a0049 with DEC-514 as amended: Noctalia first; after a definite failure or 2 s without session_locked, swaylock once; after 2 s more, 'Lock unconfirmed'. Confirmation from either ends the attempt, and stale timers and replies are tagged. This is the repair the finding proposed."
+
 [[finding]]
 id = "F-6"
-status = "contested"
+status = "verified"
 severity = "major"
 title = '"Run the integration suite against the installed executable" is not what the suite does'
 detail = """
@@ -213,7 +283,8 @@ Consequence: a green 230 of 235 would be recorded as evidence for the packaged i
 
 Repair: state two claims. The full suite, from the archive's source, shows compatibility with each River. The launched-session tests plus the saved-image probes show that the installed executable works. Record the counts separately."""
 disposition = "fix-now"
-response = "Separate source and installed counts with process identity and mapped terminal required."
+response = "Reject a source process or wrapper substituted for the installed image by comparing the actual executable with the resolved package image. Count source and external cases separately."
+route = "control"
 
 [[finding.turn]]
 act = "raise"
@@ -234,6 +305,18 @@ note = "Checked at 3a496f68: separate totals for source and installed runs. For 
 act = "reopen"
 role = "raiser"
 note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Reject a source process or wrapper substituted for the installed image by comparing the actual executable with the resolved package image. Count source and external cases separately."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route recorded. The repair was verified earlier and still stands in the design at 5e4a0049."
 
 [[finding]]
 id = "F-7"
