@@ -100,7 +100,8 @@ From an unpacked release, without `just`:
     ORRERY_TEST_LISP=DIR ORRERY_EXECUTABLE=... scripts/release-suite orrery/external
 
 Both need, on `PATH`, plain SBCL as `sbcl`, the river to be tested, foot, wtype,
-jq, socat and coreutils; a font; and:
+fd, jq, socat and coreutils; a font; `XDG_RUNTIME_DIR`, a directory of the user's
+own; and:
 
 | Variable | What |
 |---|---|
