@@ -71,26 +71,26 @@ At 67325553, before any SL-057 code: `nix develop -c just gate` green (35903 and
 checks, lint 0 warnings); `nix develop -c just integration` green (237 tests, 2044
 checks, 19.7 s of a 25 s budget).
 
-### PHASE-01, 2026-12-29: open, blocked on the drift check
+### PHASE-01, 2026-12-29: complete
 
-Committed as 22ab12935: protocols/, the search order, `rebuild-interfaces`
-(vendor/cl-wayland-client/core.lisp), READMEs. EX-1, EX-2, EX-4, EX-5, VT-1, VT-2 met.
+Change wvzuttnl: protocols/, the search order, `rebuild-interfaces`
+(vendor/cl-wayland-client/core.lisp), READMEs. Change vwuxwvvr: the drift check.
+All criteria met.
 
-- **Not met: EX-3, VT-3**, so EX-6 holds only for the gate without the drift check.
-  Auto mode's permission check denied the worker's command that would have created
-  scripts/protocol-drift and t/packaging/test_protocol_drift.py and added
-  `protocol-drift` and `packaging-test` to the gate. Nothing of it was written, and it
-  was not tried another way. protocols/README.md and a flake.nix comment already
-  describe the check.
+- **The drift check:** `just protocol-drift` (scripts/protocol_drift.py) and
+  `just package-test` (unittest over t/packaging/) are in `just gate`, which therefore
+  needs python3 and $WAYLAND_PROTOCOL_DIRS, both in the flake's tools and projectEnv.
+  Final runs with it: gate green (35932 and 488 checks, 7 packaging tests, lint 0
+  warnings), integration green (20.0 s of 25 s). ruff check and pyright clean.
 - **Evidence (VA-1):** gate green (35931 and 488 checks, lint 0 warnings); integration
   green (237 tests, 2044 checks); lint on an empty XDG_CACHE_HOME 0 warnings; system
   orrery built on an empty cache with WAYLAND_PROTOCOL_DIRS empty and both XDG data
   variables at /var/empty. The ten files were compared with the shell's by hand: equal.
 - **Mutations:** protocols/ last in the roots, a rebuild that fills before all structs
-  are allocated, and a reload that allocates again each fail their test.
+  are allocated, and a reload that allocates again each fail their test. So do a
+  drift check that stops at the first fault, one that accepts a file the environment
+  lacks, and a generator that ignores the environment (the test-only protocols).
 - The cold build prints undefined DESTROY-PROXY warnings from vendor/: ISS-047, known.
-- plan.toml PHASE-03/EX-6 names the packaging recipe `package-test`; use that name for
-  the drift tests' recipe too, not `packaging-test`.
 
 ## Autonomy log
 
