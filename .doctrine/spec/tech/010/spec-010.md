@@ -189,7 +189,7 @@ both where a window goes and what is drawn, and the two must agree.
 
 | Group | Slots | Read by |
 |---|---|---|
-| Space | `inner-gap` `nested-gap` `padding` `title-bars` | the evaluator |
+| Space | `inner-gap` `nested-gap` `padding` `title-bars` `dialog-title-bars` | the evaluator |
 | Floats | `float-offset` `float-margin` | the evaluator |
 | Scrolling strips | `strip-centre` `strip-centre-fitting` | `run-h` |
 | Borders | `rings` `inner-border` `outer-border` `container-border` `embed-border` | the evaluator for widths, chrome for colours |

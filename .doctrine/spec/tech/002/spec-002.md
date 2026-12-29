@@ -470,6 +470,10 @@ An embed has a title whatever `:title-bars` says, with the name of its home, unl
 tab or a strip of the host names it already (DEC-485).
 A tile's title is cut from its tile. A float's is added above its box, so it moves
 and resizes no float, and it can lie off the screen.
+A dialog that floats alone has a title only when `:dialog-title-bars`, off by default,
+is on as well (`shown-float`, IMP-263). The dialogs are the windows with a parent, which the
+WM process supplies (`wm-dialogs`); in a tile or a floating container one is titled as any
+window is. A minimised dialog keeps its folded strip.
 An explicit rule request takes precedence. The shared tab bar supplies the
 immediate active pane title. Bar height, border and focused, active and
 inactive title and strip colours come from the style. A label that is not
@@ -498,6 +502,7 @@ The two 50 px tiles still meet at their shared edge.
 | Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility, its active child, the rect its children are laid out in and the outline its border follows. |
 | Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box the bar shares with what it titles. A bar appears ahead of bars from its descendants. |
 | Stacking | The owned focus history before suppressed windows are dropped. Floats stack by it, so a shaded float keeps its place. A dialog that floats alone comes before the windows of the float that holds its parent, so it is above it whichever has the focus (`stacked-above`, IMP-260). It is the `stacking` of the `plan-inputs` record (SL-036, CHR-048). |
+| Dialogs | The windows that were dialogs, the `dialogs` of the `plan-inputs` record. |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 | Classifications | Each classified window's values, by classifier name, as the WM process supplied them (DEC-498). Not limited to the plan's own windows. |
 | Subject styles | For each window or container that a `:classified` entry changes, the style its bar, tab, border, rings and shadow are drawn with (`subject-style`). It differs from the plan's style in colours only, so no classification moves a window. A container takes only the bar and tab pairs of entries that rise (DEC-492). Any other subject is drawn with the plan's style. |
