@@ -1,1 +1,3 @@
 SL-057. User agreed to preserve inherited optional shortcuts and show a brief on-screen error on use when a tool is missing, even without a notification daemon. For DEC-508 lock failures explicitly warn that the screen remains unlocked. Document optional tools beside their shortcuts in the starter config. Warn once at startup about unsupported wheel bindings on stock River. This preserves existing configs and makes missing programs visible.
+
+User accepted the timeout rule. If the lock request gets no reply, display Lock unconfirmed and do not launch a second locker. Only a definite failure permits fallback.

@@ -24,23 +24,23 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "packaging/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "contrib/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "flake.nix"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "justfile"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "orrery.asd"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
@@ -48,11 +48,91 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "README.md"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "docs/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "protocols/**"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/setup-arch-guest"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/cl-wayland-client/codegen.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/cl-wayland-client/generator.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "vendor/README.md"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/main.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/projects.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/keymaps.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/applications.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/run-suite.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/packaging/**"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/session.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/keys.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/projects.md"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/control-socket.md"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

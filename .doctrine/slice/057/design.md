@@ -90,8 +90,46 @@ The session works without copying any files. Show the copy command in the README
 
 Keep optional keys in the inherited map. Attach program prerequisites to the shipped commands, including both grim and slurp for area capture. Check on invocation so installing a tool during the session takes effect immediately. Report a missing executable through Orrery’s own display with the action and tool name (DEC-514). Keep arbitrary user shell commands outside this check.
 
-The lock command tries Noctalia first. An installed client can still have no running service. If the request fails, try swaylock. If both fail, display “Screen still unlocked. Start Noctalia or install swaylock.” Dispatch outside the window manager thread and return failures through its mailbox (ADR-002). The act of spawning a child alone provides no evidence that the screen locked. Test a missing client, an unreachable service, a successful fallback and both lockers failing with no notification daemon.
+The lock command tries Noctalia first. An installed client can still have no running service. On a definite refusal or missing command, try swaylock. If the request times out, display “Lock unconfirmed” and stop. The first locker may already be active. Test a delayed reply and assert that no second locker starts. If both fail, display “Screen still unlocked. Start Noctalia or install swaylock.” Dispatch outside the window manager thread and return failures through its mailbox (ADR-002). The act of spawning a child alone provides no evidence that the screen locked. Test a missing client, an unreachable service, a successful fallback and both lockers failing with no notification daemon.
 
 ### Stock River
 
 At binding installation collect wheel triggers that require an absent axis protocol. Warn once for the affected bindings and keep all supported triggers, including keys bound to the same command. Reinstalling the same bindings on the same connection must not repeat the warning. A fresh connection checks its advertised capabilities again. Exercise a mixed key and wheel map on stock River and run the wheel command on the fork. Document the activation and workspace limitations and the known 100 ms stall (ISS-031) alongside installation instructions.
+<!-- doctrine:section sec-verification -->
+## Verification and closure
+
+Record the archive digest, package revisions, River versions, test counts and skip names with each result. The prototype ran headless. The following checks apply to the final installed packages (DEC-515).
+
+### Offline builds and headless sessions
+
+Build the archive once. Give the Arch container its own home, preinstall declared build dependencies and disable networking during makepkg. Install the resulting package into a fresh runtime environment without SBCL, the checkout or builder caches. On Nix pass the identical archive to the sandboxed derivation. Compare installed files relative to each prefix and check the entry paths resolve. Require an additional matching SBCL module on Nix and run the saved-image probes on both.
+
+Run the integration suite against the installed executable. On the pinned fork require every case to pass. On stock River allow only the five cases named in the slice, each gated on the actual missing protocol. Print the test name and missing capability. When a capability appears run its tests. A missing executable, fixture failure or timeout always fails. Verify the stock warning independently so skipping a wheel event cannot hide a silent drop. Run the cold build with zero warnings from Orrery and run just perturb against shipped defaults with an isolated home.
+
+### Clean Arch guest
+
+Keep scripts/setup-arch-guest as a reusable guest-side script taking the local package path. Document the base Arch image, display manager, user and virtual graphics prerequisites. Use a dedicated empty account. Make reruns check for existing setup and preserve user files. Keep the first login free of the starter config and optional desktop programs. Record the following observations before closing SL-057.
+
+1. Choose Orrery at the greeter. Open two foot windows. Confirm tiling, focus and a visible missing-tool message without a notification service.
+2. Restart with the shipped chord and separately kill the manager. Compare window IDs and contents after each recovery. Copy the example and start the ready hook with Noctalia installed. Restart twice and count one visible bar and one hook process. Check a portal screen share from a client.
+3. Attach SLY and verify source navigation. Load the separately obtained Emacs adapter, record its revision, run orrery-refresh and check that orrery-command-windows lists the terminal.
+4. Invoke exit-session and observe the greeter. In a separate disposable login force three startup failures. Require a diagnostic and return to the greeter. Keep this destructive case inside the guest.
+
+The guest setup script prepares the environment. A passing script alone cannot discharge the desktop checks.
+<!-- doctrine:section sec-impact -->
+## Code impact
+
+| Paths | Responsibility |
+| --- | --- |
+| packaging/**, protocols/** | Dependency pins, archive assembly, shared installer, saved image, Arch recipe, session supervisor and desktop files, starter config and protocol inputs. |
+| flake.nix, justfile, orrery.asd | Expose the Nix package, declare offline generation inputs and provide drift, package and suite commands. |
+| contrib/** | Keep the installed plugin files and helper programs aligned with the common install list. |
+| vendor/cl-wayland-client/codegen.lisp, vendor/cl-wayland-client/generator.lisp, vendor/README.md | Rebuild native interfaces and document local generator changes. |
+| scripts/session.lisp, src/session/main.lisp, src/session/session.lisp, src/session/projects.lisp | Share startup, restore user paths and preserve client environments. |
+| src/wm/bindings.lisp, src/commands/keymaps.lisp, src/commands/commands.lisp, src/commands/applications.lisp | Report unavailable bindings, add quit, check optional tools and handle lock outcomes. |
+| t/headless.lisp, t/run-suite.lisp, t/packaging/**, scripts/setup-arch-guest | Select installed launchers, report named skips, exercise package failure cases and prepare the guest. |
+| README.md, docs/session.md, docs/keys.md, docs/projects.md, docs/control-socket.md | Describe login, recovery, stock limitations, starter files, installed helpers and Emacs integration. |
+
+### Governing text to reconcile
+
+Revise PRD-003 OQ-5 to cover distribution. Align ADR-001 and DEC-001 with repository XML. Reconcile SPEC-001 and DEC-426 with the executable startup boundary. Check installed CLI and plugin locations against SPEC-009, DEC-119 and DEC-383. Preserve the existing checkout launch path and the user’s personal River init. The VM run and package tests are evidence required at closure. They remain pending during design.
