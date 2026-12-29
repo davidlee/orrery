@@ -207,3 +207,19 @@ sequence that runs it."
         (recorded-send wm (lambda () (release-restore-hold wm)))
         (manage-recorded wm)
         (is (eq 'run-h (container-rule (cell-tree (presented-cell wm)))))))))
+
+;;; The line that says startup is complete
+
+(defun startup-line (wm)
+  "What ANNOUNCE-STARTUP-COMPLETE prints for WM."
+  (with-output-to-string (stream)
+    (orrery.session::announce-startup-complete wm stream)))
+
+(test startup-is-announced-only-while-orrery-runs-with-no-stop-pending
+  (is (search "orrery: startup-complete" (startup-line (make-test-wm))))
+  (let ((stopping (make-test-wm))
+        (finished (make-test-wm)))
+    (setf (orrery.wm::wm-stopping stopping) :requested
+          (wm-finished-p finished) t)
+    (is (string= "" (startup-line stopping)))
+    (is (string= "" (startup-line finished)))))

@@ -486,6 +486,11 @@ nothing. In a unit the mark is made at its commit (AT-COMMIT)."
                (unless (wm-stopping wm)
                  (setf (wm-stopping wm) :requested)))))
 
+(defun wm-running-p (wm)
+  "True while river has not finished with WM and no stop is pending."
+  (and (not (wm-finished-p wm))
+       (not (wm-stopping wm))))
+
 (defun send-manage-dirty (wm)
   "Ask river for one more manage sequence."
   (river-window-manager-v1-manage-dirty (wm-manager wm)))

@@ -495,15 +495,68 @@ which manages, printed it to river.log."
         (is (not (log-has-managing-line-p second-log))
             "the refused process printed its ready line")))))
 
+;;; The start every session shares, RUN-SESSION, and the lines it prints
+
 (test a-session-starts-over-a-stale-socket
-  ;; A crash left a socket file; the launcher removes it, so orrery's own start,
-  ;; which never removes a file, can bind (IMP-082).
+  ;; A crash left a socket file; the session's start removes it, so orrery's own
+  ;; start, which never removes a file, can bind (IMP-082).
   (with-session-directory
     (with-socket-path (socket)
       (stale-socket-file socket)
-      (let* ((marker (merge-pathnames "init-ran" *session-directory*))
+      ;; A second name keeps the stale file's inode from being used again.
+      (sb-posix:link socket (concatenate 'string socket ".stale"))
+      (let* ((stale (path-identity socket))
+             (marker (merge-pathnames "init-ran" *session-directory*))
              (river (launch-session "overflow" marker socket)))
         (unwind-protect
-             (is-true (wait-for (lambda () (session-wm-answering-p socket)) :timeout 180)
-                      "the session did not answer on its control socket; see river.log")
+             (progn
+               (is-true (wait-for (lambda () (session-wm-answering-p socket)) :timeout 180)
+                        "the session did not answer on its control socket; see river.log")
+               (is (not (equal stale (path-identity socket)))))
           (end-launched-session river socket))))))
+
+(defun socket-found-by-main (socket)
+  "Run RUN-SESSION with SOCKET for the control socket and a MAIN that starts
+nothing; the identity of the file MAIN found there, or NIL for none."
+  (let ((found :main-not-called))
+    (with-environment-variable ("ORRERY_SOCKET" socket)
+      (call-with-definitions
+       (list (cons 'main (lambda () (setf found (path-identity socket)))))
+       (lambda () (call-capturing-report #'run-session))))
+    found))
+
+(test a-session-start-keeps-a-live-owners-socket
+  (with-socket-path (socket)
+    (let ((listener (make-bound-socket socket :listen t)))
+      (unwind-protect
+           (let ((identity (path-identity socket)))
+             (is (equal identity (socket-found-by-main socket)))
+             (is-true (connectable-p socket)))
+        (sb-bsd-sockets:socket-close listener)))))
+
+(test a-session-start-removes-a-stale-socket-before-main
+  (with-socket-path (socket)
+    (stale-socket-file socket)
+    (is (null (socket-found-by-main socket)))))
+
+(defun river-log ()
+  "What the session LAUNCH-SESSION launched, and its river, have printed."
+  (uiop:read-file-string (merge-pathnames "river.log" *session-directory*)))
+
+(test startup-is-complete-once-the-init-file-has-returned
+  (with-fixture-session ("reports-done" marker socket pid display-name status-file)
+    (is-true (wait-for (lambda () (search "orrery: startup-complete" (river-log)))
+                       :timeout 60)
+             "the session never said startup was complete; see river.log")
+    (let* ((log (river-log))
+           (places (mapcar (lambda (line) (search line log))
+                           '("orrery: managing" "init file: done"
+                             "orrery: startup-complete"))))
+      (is-true (and (every #'identity places) (apply #'< places))
+               "the lines are missing or out of order: ~S" places))))
+
+(test a-stop-from-the-init-file-leaves-startup-incomplete
+  (with-fixture-session ("stops-orrery" marker socket pid display-name status-file)
+    (is (eql 0 (session-exit-code status-file)))
+    (is (search "orrery: managing" (river-log)))
+    (is (not (search "orrery: startup-complete" (river-log))))))

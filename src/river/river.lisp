@@ -22,8 +22,7 @@ answers it. Made and dispatched on the WM thread only."))
   "True when WM is managing, as far as river's answer to a sync can show: river
 has not finished with it (a refused bind is answered unavailable), it is not
 stopping, and it holds the layer shell."
-  (and (not (wm-finished-p wm))
-       (not (wm-stopping wm))
+  (and (wm-running-p wm)
        (wm-layer-shell wm)
        t))
 

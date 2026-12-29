@@ -27,7 +27,7 @@
    ;; the command
    #:print-project-for #:main
    ;; paths
-   #:native-pathname #:usable-path #:path-below)
+   #:declarations-file #:native-pathname #:usable-path #:path-below)
   (:documentation
    "Declared projects: their identity, roots and direct relations, held as
 immutable snapshots in a registry handle."))

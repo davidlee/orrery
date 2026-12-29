@@ -163,8 +163,8 @@ when it is missing, else DIRECTORY-PROBLEM's text."
                            (sb-posix:stat-mode status)
                            (sb-posix:getuid)))))
 
-;;; The launcher's stale socket (SL-049, DEC-426). Only scripts/session calls
-;;; this; START-CONTROL-SOCKET never removes a file.
+;;; The launcher's stale socket (SL-049, DEC-426). Only RUN-SESSION calls this;
+;;; START-CONTROL-SOCKET never removes a file.
 
 (defun stale-socket-p (socket-p owner user connect)
   "True when a file is a stale control socket: a socket (SOCKET-P) whose uid

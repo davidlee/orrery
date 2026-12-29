@@ -544,3 +544,33 @@ the first."
         (is (null (found "" "real"))))
       (is (equal (uiop:native-namestring (site-path "real/tool"))
                  (found (entry "directory") (entry "plain") (entry "real")))))))
+
+(defun default-project-paths ()
+  "The three settings, as namestrings, after USE-DEFAULT-PROJECT-PATHS."
+  (use-default-project-paths)
+  (mapcar #'uiop:native-namestring
+          (list *project-registry-file* *project-json-export-file*
+                *project-toml-export-file*)))
+
+(test project-paths-follow-the-running-environment
+  (with-saved-values (*project-registry-file* *project-json-export-file*
+                      *project-toml-export-file*)
+    (call-with-environment-variables
+     '(("HOME" . "/nowhere/home") ("XDG_CONFIG_HOME") ("XDG_CACHE_HOME"))
+     (lambda ()
+       (is (equal '("/nowhere/home/.config/projects/projects.lisp"
+                    "/nowhere/home/.cache/orrery/projects.json"
+                    "/nowhere/home/.cache/orrery/projects.toml")
+                  (default-project-paths)))))
+    (call-with-environment-variables
+     '(("XDG_CONFIG_HOME" . "/nowhere/config") ("XDG_CACHE_HOME" . "/nowhere/cache"))
+     (lambda ()
+       (is (equal '("/nowhere/config/projects/projects.lisp"
+                    "/nowhere/cache/orrery/projects.json"
+                    "/nowhere/cache/orrery/projects.toml")
+                  (default-project-paths)))))
+    ;; what init.lisp sets afterwards is what a load reads
+    (setf *project-registry-file* "/nowhere/mine.lisp")
+    (is (equal "/nowhere/mine.lisp"
+               (orrery.session::project-load-path
+                (orrery.session::requested-load nil))))))

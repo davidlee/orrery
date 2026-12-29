@@ -1,9 +1,9 @@
 (in-package #:orrery.session)
 
 ;;; orrery as the session's window manager: river's init command runs
-;;; scripts/session.lisp, which calls MAIN. MAIN starts slynk first when river
-;;; configures a port, so Emacs can attach even if what follows hangs
-;;; (QUE-001); the init file is where a user sets the style and keymaps.
+;;; scripts/session.lisp, which calls RUN-SESSION and so MAIN. MAIN starts slynk
+;;; first when river configures a port, so Emacs can attach even if what follows
+;;; hangs (QUE-001); the init file is where a user sets the style and keymaps.
 
 (defun slynk-port (value)
   "The port VALUE, ORRERY_SLYNK_PORT's value, configures for slynk, or NIL when
@@ -129,21 +129,33 @@ the thread and WM, make it the stranded-stop hook and SIGTERM's handler."
         *stranded-stop-hook* #'request-process-exit)
   (sb-sys:enable-interrupt sb-unix:sigterm #'handle-sigterm))
 
+(defun print-session-line (stream control &rest arguments)
+  "Print \"orrery: \" and CONTROL, formatted with ARGUMENTS, as a line of STREAM,
+and flush it: a line that whoever runs the session watches for."
+  (format stream "~&orrery: ~?~%" control arguments)
+  (finish-output stream))
+
 (defun announce-managing (stream)
   "A function of the WM that prints \"orrery: managing <display>\" to STREAM and
 flushes it. START-RESTORED's ON-READY for MAIN: river has then processed the
 binds, so a watcher that reads the line may rely on it."
   (lambda (wm)
-    (format stream "~&orrery: managing ~A~%" (wm-display-name wm))
-    (finish-output stream)))
+    (print-session-line stream "managing ~A" (wm-display-name wm))))
+
+(defun announce-startup-complete (wm stream)
+  "Print \"orrery: startup-complete\" to STREAM, unless WM has stopped or is
+stopping. MAIN posts this once the init file has returned."
+  (when (wm-running-p wm)
+    (print-session-line stream "startup-complete")))
 
 (defun main ()
   "Start slynk if ORRERY_SLYNK_PORT is set, then manage the river session on
 $WAYLAND_DISPLAY until river finishes with orrery, skipping errors in event
 handlers, then exit. The WM starts held, restoring the saved state the session
 has, if any; the hold is released once the init file has loaded, so no window
-is adopted before then. The project registry loads in the background from then
-on, by the settings the init file left, and nothing waits for it. The control
+is adopted before then, and a line then says that startup is complete, unless
+the init file stopped orrery. The project registry loads in the background from
+then on, by the settings the init file left, and nothing waits for it. The control
 socket starts after the WM and before the init file, so a command the init file
 defines is reachable at once, and stops once the WM thread has ended, or as MAIN
 unwinds, so the socket file goes either way. The saver stops before the socket,
@@ -158,24 +170,32 @@ a request that arrives in or after it does nothing."
   (setf *skip-wm-errors* t)
   (start-slynk)
   (multiple-value-bind (path session) (restart-store)
-    (multiple-value-bind (wm saver)
-        (start-restored path session :on-ready (announce-managing *error-output*))
-      (let ((server (call-contained "starting the control socket"
-                                       #'start-control-socket)))
-        (install-process-exit wm)
-        (sb-sys:without-interrupts
-          (unwind-protect
-               (sb-sys:with-local-interrupts
-                 (load-init-file)
-                 (request-initial-project-load wm)
-                 (release-restore-hold wm)
-                 (sb-thread:join-thread (wm-thread wm) :default nil))
-            (claim-shutdown)
-            (ignore-sigterm)
-            (sb-sys:with-local-interrupts
-              (when saver
-                (stop-saver saver))
-              (when server
-                (stop-control-socket server))
-              (close-project-host (wm-project-host wm)))))
-        (sb-ext:exit :code (exit-code wm) :timeout 2)))))
+    (let ((log *error-output*))         ; the WM thread sees no binding of it
+      (multiple-value-bind (wm saver)
+          (start-restored path session :on-ready (announce-managing log))
+        (let ((server (call-contained "starting the control socket"
+                                         #'start-control-socket)))
+          (install-process-exit wm)
+          (sb-sys:without-interrupts
+            (unwind-protect
+                 (sb-sys:with-local-interrupts
+                   (load-init-file)
+                   (request-initial-project-load wm)
+                   (release-restore-hold wm)
+                   (post-now wm (lambda () (announce-startup-complete wm log)))
+                   (sb-thread:join-thread (wm-thread wm) :default nil))
+              (claim-shutdown)
+              (ignore-sigterm)
+              (sb-sys:with-local-interrupts
+                (when saver
+                  (stop-saver saver))
+                (when server
+                  (stop-control-socket server))
+                (close-project-host (wm-project-host wm)))))
+          (sb-ext:exit :code (exit-code wm) :timeout 2))))))
+
+(defun run-session ()
+  "The start of a session, however orrery was loaded: remove the control socket
+file a crash left, which orrery's own start never does (DEC-426), then run MAIN."
+  (remove-stale-control-socket)
+  (main))

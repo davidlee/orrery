@@ -391,7 +391,7 @@ mailbox and gate locks."))
   (:export
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-layers
-   #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-thread
+   #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-running-p #:wm-thread
    #:wm-started #:wm-river-session #:wm-restored-p #:wm-config-loaded #:clock-instant #:motion-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed #:wm-on-ready
    #:wm-quiet-adoption-p
@@ -590,7 +590,7 @@ mailbox and gate locks."))
   (:export
    #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
    #:post-to-manage
-   #:spawn-environment #:proc-parent #:main
+   #:spawn-environment #:proc-parent #:main #:run-session
    ;; for the commands layer only, off the facade
    #:program-on-path #:program-problem #:directory-text-p #:checked-argv
    #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
@@ -625,7 +625,7 @@ mailbox and gate locks."))
    #:saver-set-aside
    ;; the project registry's host; its three paths are on the facade
    #:*project-registry-file* #:*project-json-export-file*
-   #:*project-toml-export-file*
+   #:*project-toml-export-file* #:use-default-project-paths
    #:request-project-load #:project-status #:report-to-user
    #:make-project-host
    ;; skipping WM errors

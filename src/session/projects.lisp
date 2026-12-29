@@ -17,17 +17,29 @@
 
 ;;; Settings, read when a load is requested
 
-(defvar *project-registry-file* (uiop:xdg-config-home "projects/projects.lisp")
+(defun default-export-file (type)
+  "Where the export of TYPE, \"json\" or \"toml\", goes by default."
+  (uiop:xdg-cache-home (format nil "orrery/projects.~A" type)))
+
+(defvar *project-registry-file* (orrery.projects:declarations-file)
   "The file of project declarations, a string or a pathname. A change takes
 effect at the next load.")
 
-(defvar *project-json-export-file* (uiop:xdg-cache-home "orrery/projects.json")
+(defvar *project-json-export-file* (default-export-file "json")
   "Where each load writes the projects as JSON, or NIL to write none. A change
 takes effect at the next load.")
 
-(defvar *project-toml-export-file* (uiop:xdg-cache-home "orrery/projects.toml")
+(defvar *project-toml-export-file* (default-export-file "toml")
   "Where each load writes the projects as TOML, or NIL to write none. A change
 takes effect at the next load.")
+
+(defun use-default-project-paths ()
+  "Set the three paths to their defaults under the present home and XDG
+directories. An image keeps the values it was built with, so its start calls
+this before the init file can set its own."
+  (setf *project-registry-file* (orrery.projects:declarations-file)
+        *project-json-export-file* (default-export-file "json")
+        *project-toml-export-file* (default-export-file "toml")))
 
 (defun path-text (path)
   "PATH, a setting, for the user to read, usable or not."
