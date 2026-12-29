@@ -4,7 +4,7 @@ version = 1
 id = 12
 slug = "grid-layout"
 title = "Grid layout"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders
