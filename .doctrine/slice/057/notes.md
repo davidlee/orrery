@@ -64,3 +64,9 @@ Set down at planning, 2026-12-29. The seat's preflight adds to this section.
 - **Network:** the planned downloads are allowed: pinned Lisp sources (PHASE-03),
   Arch packages and images (PHASE-10 to PHASE-12), Nix build inputs. Any other
   outward reach still halts the affected work. Nothing is published or pushed.
+
+### Baseline, 2026-12-29 (PHASE-01/EN-2)
+
+At 67325553, before any SL-057 code: `nix develop -c just gate` green (35903 and 488
+checks, lint 0 warnings); `nix develop -c just integration` green (237 tests, 2044
+checks, 19.7 s of a 25 s budget).
