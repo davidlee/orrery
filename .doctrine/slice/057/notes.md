@@ -329,3 +329,70 @@ Evidence (VA-1):
 - PHASE-03: `just release-archive` is the command's recipe (tier: decide).
 - PHASE-03: archive.py is 283 lines, over the sheet's own aim of 250; functions were kept
   small instead of joined (tier: decide).
+
+### PHASE-07, 2026-12-29: complete
+
+Change wzvpvssy. All criteria met.
+
+What later phases build on:
+
+- **`lock-session`** calls `(orrery.session:request-lock)`, from any thread. src/model/lock.lisp
+  has the pure step, src/session/lock.lisp what acts on it. `*lock-wait*` (2) is the seconds each
+  locker has; a test may shorten it.
+- **The state is one value,** `(wm-lock-attempt wm)`: NIL, or an immutable attempt made anew for
+  each phase. A timer or a failure carries the attempt it was made for, and one that is not EQ to
+  the current attempt does nothing. session_locked ends the attempt as the event arrives.
+- **`(orrery.wm:call-at wm deadline function)`**: FUNCTION is called on the WM thread in the first
+  manage sequence at or after DEADLINE. When the wake service ends or has ended, that is the next
+  sequence, so its end counts as the deadline.
+- **`launch-found`, `watch-program`, `post-if-failed`** (src/session/session.lisp) launch a program
+  found on PATH and post an item if it fails. report-to-user uses them too.
+- **For PHASE-09 and PHASE-10:** locking needs noctalia or swaylock on orrery's own PATH.
+  swaylock runs with no arguments, so with the user's configuration of it, and it needs its PAM
+  service file to unlock.
+
+Evidence:
+
+- **EN-1:** the merged tree at pppqlusn, before any change: gate green (36298 and 489 checks, lint
+  0 warnings), integration green (242 tests, 2064 checks, 20.9 s of 25 s). PHASE-06/VH-1 stays open.
+- **Final runs, on wzvpvssy:** gate green (36377 and 489 checks, lint 0 warnings); integration green
+  (243 tests, 2070 checks, 21.0 s); perturb green; lint on an empty XDG_CACHE_HOME 0 warnings.
+- **VA-1, the real lockers:** nixpkgs' river 0.5.2, headless in a private runtime directory with no
+  D-Bus address; swaylock 1.8.6; a stand-in noctalia that exits 0 and does nothing. `lock-session`
+  launched noctalia at once and swaylock at 2.006 s; session_locked came at 2.034 s, 28 ms after
+  swaylock's launch. A press while locked did nothing. A second swaylock exited 2, "Failed to lock
+  session -- is another lockscreen running?", and the session stayed locked. Three seconds later there
+  was no attempt and no message. Not shown: an unlock with a password, and the real noctalia.
+- **VA-1, the keys:** src/commands/keymaps.lisp binds lock-session in both places: in
+  shell-mode (l, Super+l, Super+Alt+l) and at root (Super+Ctrl+Shift+l).
+- **Mutations, each failing a test:** no staleness check; the lock not ending the attempt; a client's
+  exit 0 taken as failure; a repeat press starting again; river's word not read again; the closed
+  wakes passed over; the timer rolled back with a failed unit; swaylock launched twice; the timer
+  never waking.
+- **Tests after code:** the table and CALL-AT's tests were red first. The applier's and the river
+  test's first ran after the code, so the mutations stand in for a red run there.
+- **Concurrency review (Opus):** no blocker. Its one finding, that no test held the timer across a
+  rollback, is repaired.
+
+Known limits, from the review:
+
+- River reports a lock only when a manage sequence starts. A lock that lands during the very sequence
+  in which a deadline is acted on brings a needless swaylock, which river refuses, or a "Lock
+  unconfirmed" that is not true. The window is that one sequence.
+- With the wake service dead and river alive, both lockers start almost together and "Lock
+  unconfirmed" shows before either could confirm.
+- Orrery stopped or restarted within the four seconds loses the attempt and its warning. A locker
+  already started carries on.
+
+For reconcile: no spec has the lock's behaviour. DEC-453's users of the wake service now include
+CALL-AT.
+
+### Autonomy log, PHASE-07
+
+- PHASE-07: a deadline is a general primitive, CALL-AT, and not a step of the lock's own in MANAGE,
+  so that the lock stays out of the WM layer (tier: decide).
+- PHASE-07: a noctalia client that has not ended at its deadline is killed, as for a notification, so
+  that it does not ask for a lock later (tier: decide).
+- PHASE-07: a swaylock that cannot be launched at all is reported at the second deadline, like one
+  that starts and fails (tier: decide).
+- PHASE-07: lock messages go to stderr as well as on screen (tier: decide).
