@@ -1,0 +1,28 @@
+#!/bin/sh
+# build-image OUTPUT SOURCE-DIRECTORY: compile this release tree and save it as
+# the executable OUTPUT, whose definitions name SOURCE-DIRECTORY, where the tree
+# will be installed. SBCL names the SBCL to build with. A failure leaves no
+# OUTPUT.
+set -eu
+[ $# -eq 2 ] || {
+  echo "usage: build-image OUTPUT SOURCE-DIRECTORY" >&2
+  exit 2
+}
+packaging=$(cd "$(dirname "$0")" && pwd)
+rm -f "$1"
+# A fasl cache of the build's own, empty. Every file of an archive has the same
+# time, so an earlier fasl would pass as current, and it keeps the names it was
+# compiled under.
+cache=$(mktemp -d)
+trap 'rm -rf "$cache"' EXIT
+# The runtime sizes are saved with the image.
+env -u ASDF_OUTPUT_TRANSLATIONS XDG_CACHE_HOME="$cache" \
+  "${SBCL:-sbcl}" --dynamic-space-size 3072 --control-stack-size 2 \
+  --noinform --disable-ldb --non-interactive --no-sysinit --no-userinit \
+  --eval '(with-compilation-unit (:source-namestring "build-image")
+             (load (second sb-ext:*posix-argv*)))' \
+  --end-toplevel-options "$packaging/build-image.lisp" "$1" "$2"
+"$packaging/check-image" "$1" || {
+  rm -f "$1"
+  exit 1
+}

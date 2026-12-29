@@ -134,6 +134,9 @@
         "${pkgs.wayland-protocols}/share/wayland-protocols"
         "${pkgs.wlr-protocols}/share/wlr-protocols"
       ];
+      # SLY's sources, whose slynk the packaging probes have the saved image
+      # load (t/packaging/test_image.py), as a user's SLY install would be.
+      ORRERY_TEST_SLY = "${pkgs.emacsPackages.sly.src}";
     };
 
     # The client's runtime (CHR-021): `orrery-run SCRIPT ARGS…` sources SCRIPT
@@ -220,6 +223,12 @@
             pkgs.wayland-scanner.out
             pkgs.wayland-protocols
             pkgs.wlr-protocols
+            (pkgs.linkFarm "orrery-test-sly" [
+              {
+                name = "share/orrery-test-sly";
+                path = pkgs.emacsPackages.sly.src;
+              }
+            ])
             # A file, and buildEnv takes directories.
             (pkgs.linkFarm "orrery-fonts-conf" [
               {

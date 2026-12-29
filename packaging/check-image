@@ -1,0 +1,29 @@
+#!/bin/sh
+# check-image EXECUTABLE: fail unless it starts and answers --version. A stripped
+# or truncated image can be a bare Lisp, which reads its input and reports
+# success, so what it says is what counts.
+set -eu
+[ $# -eq 1 ] || {
+  echo "usage: check-image EXECUTABLE" >&2
+  exit 2
+}
+case $1 in
+  */*) image=$1 ;;
+  *) image=./$1 ;;
+esac
+refuse() {
+  echo "check-image: $image $1" >&2
+  exit 1
+}
+# No compositor in reach: an image that took no notice of --version would manage
+# the one this shell runs under.
+said=$(env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u ORRERY_SOCKET \
+  XDG_RUNTIME_DIR=/nonexistent timeout -k 5 30 "$image" --version </dev/null) ||
+  refuse "did not exit with status 0"
+newline='
+'
+case $said in
+  *"$newline"*) refuse "said more than its version: $said" ;;
+  "orrery "[0-9]*) ;;
+  *) refuse "did not say its version: $said" ;;
+esac

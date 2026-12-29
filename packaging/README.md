@@ -6,6 +6,10 @@
 | `libraries.toml` | the pinned Lisp libraries; its header describes the fields |
 | `licences/` | texts for the libraries that ship none |
 | `release.lisp` | the ASDF registry of an unpacked release |
+| `build-image` | builds the executable from an unpacked release |
+| `build-image.lisp` | the build's steps, up to the save |
+| `image.lisp` | what the executable does at each start |
+| `check-image` | fails an executable that does not start as Orrery |
 
 ## The release archive
 
@@ -31,6 +35,39 @@ or a suite reads from anywhere else belongs in that list.
 
 To build from the unpacked archive, load `packaging/release.lisp` in an SBCL
 without site or user files, then load system `orrery`.
+
+## The executable
+
+    packaging/build-image OUTPUT SOURCE-DIRECTORY
+    packaging/check-image EXECUTABLE
+
+Run `build-image` from an unpacked release. `SBCL` names the SBCL (default
+`sbcl`). `SOURCE-DIRECTORY` is where the release will be installed: every
+definition names its file there, for `M-.` in SLY. The generated bindings are
+named under `vendor/cl-wayland-client/generated/`, which the release does not
+hold. A failed build leaves no `OUTPUT`. ASDF's record of the bundled systems
+still names the build directory, which nothing reads.
+
+The build ends with `check-image`, which starts the executable with `--version`
+and expects the line `orrery VERSION`.
+
+**Never strip the executable.** The saved Lisp heap is appended to the SBCL
+runtime, and stripping removes it. What is left can be a bare Lisp prompt that
+reports success. A package must turn stripping off.
+
+The probes in `t/packaging/test_image.py` build an image of their own. These
+point them at an installed one:
+
+| Variable | What |
+|---|---|
+| `ORRERY_IMAGE` | the executable to probe |
+| `ORRERY_IMAGE_SOURCES` | the source directory it was built to name (default `/usr/share/orrery/src/`) |
+| `ORRERY_CLI` | the CLI (default: `orrery` on `PATH` with `ORRERY_IMAGE`, else the release's `bin/orrery`) |
+| `ORRERY_TEST_SLY` | SLY's directory, which holds `slynk/slynk.asd`; required, and set by the development shell |
+
+Besides the packages' own dependencies (river, foot, jq, socat, coreutils,
+Python 3) the probes need `bwrap` (bubblewrap), a SLY source tree, and for the
+stripped-image probe `strip` (binutils).
 
 ## Changing a pin
 
