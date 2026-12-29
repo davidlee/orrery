@@ -116,8 +116,8 @@ program that decides what may be read or written must have its own rules.
 orrery loads the declarations in the background once your [init file](session.md#the-init-file)
 has finished, and again when you ask. Only `reload-project-registry` (Super+a r) reloads
 the registry of a running orrery; saving the file doesn't. The reply means that the load
-was scheduled. What came of it is a line in river's log, a message on screen (noctalia's
-notification, or orrery's own), and the answer of `orrery project-registry-status`:
+was scheduled. What came of it is a line in [the log](session.md#the-log), a message on
+screen (noctalia's notification, or orrery's own), and the answer of `orrery project-registry-status`:
 
 | state | means |
 |---|---|
@@ -352,9 +352,9 @@ It reads the declaration file itself each time, so orrery need not be running an
 exports need not exist. It takes about 0.3 s, which suits a session's start and not a
 prompt. Compare by `id`; `name` is for display.
 
-**With Nix**, install the flake's package `orrery-project-for`, which carries SBCL and the
-library. **Without Nix**, run `bin/orrery-project-for` from a checkout with `sbcl` on PATH
-and the checkout in `CL_SOURCE_REGISTRY`, the libraries as [below](#getting-the-libraries).
+It isn't in the Arch or Nix package of orrery. **With Nix**, install the flake's package
+`orrery-project-for`, which carries SBCL and the library. **Without Nix**, run
+`bin/orrery-project-for` from a checkout with `sbcl` on PATH and the checkout in `CL_SOURCE_REGISTRY`, the libraries as [below](#getting-the-libraries).
 
 ## What each part needs
 
@@ -366,22 +366,24 @@ environments:
 |---|---|---|
 | orrery's PATH | `noctalia`, `orrery` | the pickers; `noctalia` for notifications too, and without it orrery shows its own messages |
 | | `orrery-project-files` | finding a file, unless the setting has an absolute path |
-| | `foot`, `xdg-open`, `vi`, or what you chose instead | the [applications](#applications) |
+| | `foot`, which the packages install, `xdg-open` and `$EDITOR` or `vi`, or what you chose instead | the [applications](#applications) |
 | | `wl-copy` | copying a path |
-| noctalia's PATH | `fd` or `fdfind`, `jq`, `mktemp` | `orrery-project-files` from a checkout |
+| noctalia's PATH | `fd` or `fdfind`, `jq`, `mktemp` | `orrery-project-files`, except in a Nix package |
 | | what [the picker](../contrib/noctalia/README.md#dependencies) needs | the previews and renaming in the picker of `visit-project` |
 
-orrery's PATH is the one river's init command gives it; your shell's may differ. `orrery`
-and `orrery-project-files` are passed to the picker by absolute path, so noctalia's PATH
-needn't have them. A
-checkout's `orrery` still needs `jq` and `socat` there. `ORRERY_FD`, which names another
-`fd`, is read from noctalia's environment. If you set `XDG_STATE_HOME`, set it for both.
+orrery's PATH is the one the session starts with; your shell's may differ. `orrery`
+and `orrery-project-files` are passed to the project pickers by absolute path, so for those
+noctalia's PATH needn't have them. Unless `orrery` comes from a Nix package, it still needs `jq` and
+`socat` there. `ORRERY_FD`, which names another `fd`, is read from noctalia's environment. If you set `XDG_STATE_HOME`, set it for both.
 
-**With Nix**, install the flake's packages `orrery-cli`, `orrery-project-files` and
+**Installed**, `orrery` and `orrery-project-files` come with orrery. Install `fd` and
+`wl-clipboard`, and [the picker](../contrib/noctalia/README.md#install-from-a-package).
+
+**From a checkout, with Nix**, install the flake's packages `orrery-cli`, `orrery-project-files` and
 [`noctalia-plugins`](../contrib/noctalia/README.md#install-from-the-flake). The first two
 carry the tools they need.
 
-**Without Nix**:
+**From a checkout, without Nix**:
 
 1. Give SBCL the Lisp libraries, as [below](#getting-the-libraries). orrery itself
    won't start without `bordeaux-threads`, even if you declare no projects.

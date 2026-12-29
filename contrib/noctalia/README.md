@@ -35,6 +35,22 @@ Minimised and orphaned windows are marked. Each kind can show a preview of the
 selected item beside the list: a window's capture, or the windows of a context
 or container composed over the wallpaper.
 
+## Install, from a package
+
+The Arch and Nix packages of orrery have the plugins in `/usr/share/orrery/noctalia`, which on
+NixOS is [`/run/current-system/sw/share/orrery/noctalia`](../../README.md#nixos). Tell noctalia
+once, while it runs:
+
+```sh
+noctalia msg plugins source add orrery path /usr/share/orrery/noctalia
+noctalia msg plugins enable orrery/picker
+noctalia msg plugins enable orrery/keys
+```
+
+Super+Shift+slash then shows the keys, and Super+j picks a context. On Arch the picker's
+previews also need `grim` and `imagemagick`. An upgrade of orrery upgrades the plugins with
+it.
+
 ## Install, from a checkout
 
 ```sh
@@ -49,7 +65,7 @@ with `socat`.
 
 ## Install, from the flake
 
-The flake output `packages.<system>.noctalia-plugins` (flake
+This is for a checkout's session, without the orrery package. The flake output `packages.<system>.noctalia-plugins` (flake
 `github:davidlee/orrery`) is a copy of `contrib/noctalia` whose
 `picker/preview` is wrapped with grim, ImageMagick and jq on its PATH, and whose
 `keys/follow` with socat. The wrappers prefix PATH and keep the inherited one, so
@@ -355,20 +371,20 @@ orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
 
 - **noctalia v5.7.0 or later** (plugin API 57): both plugins. The picker was
   tested with v5.7.0, the key help with v5.8.0.
-- **grim, ImageMagick (`magick`), jq**: the preview only. Without them the
+- **grim, ImageMagick (`magick`), jq**: the preview only. The Nix packages carry them.
+  Without them the
   preview pane shows no image and the picker still works.
-- **socat**: the key help only. Without it no panel opens.
+- **socat**: the key help only. The packages bring it. Without it no panel opens.
 - **`notify-send` (libnotify) and `busctl` (systemd)**, on noctalia's PATH: the
-  key help's passthrough notice only. The flake's package does not carry them.
+  key help's passthrough notice only. The packages do not carry them.
   Without `notify-send` there is no notice; without `busctl` it always stays its
   five seconds.
 - **fd (or fdfind), jq, mktemp**: `orrery-project-files`, which lists a project's files,
-  when it runs from a checkout. The flake's package carries its own. See
+  unless it comes from a Nix package, which carries its own. See
   [what each part needs](../../docs/projects.md#what-each-part-needs).
 - **`orrery` on noctalia's PATH**: without it the picker lists nothing, and no key
-  help opens. A
-  checkout's `bin/orrery` needs jq and socat on that PATH too; the flake's
-  `orrery-cli` carries its own.
+  help opens. It needs
+  jq and socat on that PATH too, unless it comes from a Nix package.
 
 ## What they read
 

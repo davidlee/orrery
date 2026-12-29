@@ -377,8 +377,8 @@ focus only if that context is still current. orrery recognises it by `:match`,
 or by its process. Failing that, it goes by the activation token the command is
 given in `XDG_ACTIVATION_TOKEN`, if the client sends it back.
 
-The token needs a river that offers `river-activation-v1`, such as the one
-`flake.nix` builds. On any other river a spawn gives no token and no window waits,
+The token needs a river that offers `river-activation-v1`, such as the fork that
+`flake.nix` builds and the Nix package runs. On any other river a spawn gives no token and no window waits,
 so only `:match` or the process can recognise the window.
 
 While a claim is pending, a new window that no claim has recognised may stay

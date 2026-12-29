@@ -2,7 +2,8 @@
 
 These are the keys orrery ships with, and how to change them. They're my
 defaults, not a recommendation: the keymap lives at the bottom of
-`src/commands/keymaps.lisp`, and rebinding is one line.
+`src/commands/keymaps.lisp` (in `/usr/share/orrery/src/` when orrery is installed), and
+[rebinding](#binding-keys) is one line.
 
 A few words used throughout:
 
@@ -67,8 +68,9 @@ See [hiding and showing tiers](contexts.md#hiding-and-showing-tiers).
 ### Wheel
 
 A touchpad's scroll counts as a wheel. This needs a river that offers
-`river-axis-bindings-v1`, such as the one `flake.nix` builds; on any other river
-these do nothing.
+`river-axis-bindings-v1`, such as the fork that `flake.nix` builds and the Nix package
+runs. On any other river these do nothing, and orrery [warns in the log](session.md#the-log)
+at each start.
 
 | Super+ | command | does |
 |---|---|---|
@@ -181,18 +183,42 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | Shift+t | `pick-tree-panel` | show this context's tree in the same picker: choose a window to focus it, or press Delete to detach it |
 | Alt+space | `toggle-launcher` | show or hide noctalia's launcher |
 | b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |
-| Ctrl+Shift+l | `lock-session` | |
-| Ctrl+p | `toggle-display-power` | |
+| Ctrl+Shift+l | `lock-session` | [lock the screen](#locking), with noctalia or swaylock |
+| Ctrl+p | `toggle-display-power` | turn every screen off, or on again, with wlopm. No other key or the pointer turns them on |
 | Ctrl+Shift+F12 | `quit` | restart orrery: the windows stay and a new one restores them |
 
-Without Super: the media and brightness keys, Print (`screenshot-area`) and
-Ctrl+Print (`screenshot`), and Ctrl+Alt+Delete (`open-session-panel`), noctalia's
-session panel.
+Without Super: the media and brightness keys, by noctalia; Print (`screenshot-area`), with
+grim and slurp, and Ctrl+Print (`screenshot`), with grim; and Ctrl+Alt+Delete
+(`open-session-panel`), noctalia's session panel.
 
-`focus-last` and `exit-session` have no key. `quit` ends orrery alone, and a
-session script that loops starts it again with the saved state; if your bindings
-go wrong, run `orrery quit` from a terminal. `exit-session` ends the whole
+`focus-last` and `exit-session` have no key. `quit` ends orrery alone, and the
+[session](session.md#restarting-and-logging-out) starts it again with the saved state; if
+your bindings go wrong, run `orrery quit` from a terminal. `exit-session` ends the whole
 Wayland session, so if you bind it, put it somewhere you won't hit by accident.
+
+#### Missing programs
+
+A key of orrery's whose program isn't on orrery's `PATH` runs nothing, and says so on
+screen for four seconds:
+
+```
+screenshot-area needs slurp, which is not on PATH
+```
+
+Install the program and press the key again; orrery needn't restart. While noctalia runs,
+the message is one of its notifications.
+
+#### Locking
+
+`lock-session` needs noctalia or swaylock on orrery's `PATH`. It asks noctalia first. If
+river hasn't said within two seconds that the screen is locked, or noctalia fails, it
+starts swaylock, with your own swaylock configuration. A second press while it tries does
+nothing.
+
+| message | means |
+|---|---|
+| Screen still unlocked. Start Noctalia or install swaylock. | noctalia is missing, or didn't lock, and there is no swaylock |
+| Lock unconfirmed | swaylock was started too, and river still hasn't said within two more seconds that the screen is locked. Take it as unlocked |
 
 ## Modes
 
@@ -323,11 +349,8 @@ once. A binding's target is one of:
 (orrery:bind "Super+Shift+Return" 'start-firefox)
 ```
 
-Such a line runs as it stands, on your `PATH`, with no check first. orrery's own
-commands, which drive noctalia and a few Wayland tools, check for their programs on
-orrery's `PATH` and run on it. When one is missing they run nothing, and say which
-on screen: in a noctalia notification, or in a line of orrery's own when noctalia
-does not show one.
+Such a line runs as it stands, on your `PATH`, with no check for
+[missing programs](#missing-programs). If its program is missing, you see nothing.
 
 A call's arguments are taken as written, not evaluated. To compute one, bind a
 `lambda`.

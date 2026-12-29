@@ -116,19 +116,38 @@ and one of `CLAUDECODE`, `PI_CODING_AGENT` or `CODEX_VERSION` is, it sends
 
 ### Installing it
 
-In the repository the client is `bin/orrery`. For daily use install the flake
+The Arch and Nix [packages](../README.md#install) install it as `orrery`, with the `jq` and
+`socat` it needs.
+
+In a checkout the client is `bin/orrery`. For daily use install the flake
 package `orrery-cli` (`nix build .#orrery-cli`, or add it to your profile). It's
 the same script with `jq`, `socat` and `coreutils` wrapped in, which matters
 because a picker started by the compositor doesn't have your dev shell's
 `PATH`.
 
-Pickers also need to find the socket. Export its path from
-`~/.config/river/init`, before orrery starts:
+### Finding the socket
+
+A client finds the socket by `ORRERY_SOCKET`, or else by `WAYLAND_DISPLAY`. A program that
+orrery starts inherits what it needs. One that D-Bus or systemd starts doesn't descend from
+the session: an installed session [gives them both variables](session.md#what-the-session-publishes).
+With your own river init command, do the same there, before orrery starts:
 
 ```sh
 export ORRERY_SOCKET="$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock"
 systemctl --user import-environment ORRERY_SOCKET
 ```
+
+**Emacs** has `ORRERY_SOCKET` if you start it from orrery, or as a systemd user service once
+the session has begun. A daemon that was already running, such as one that systemd started
+as you logged in, does not. Restart it, or set the variable in it, with the path that
+`echo $ORRERY_SOCKET` prints in a terminal of the session:
+
+```elisp
+(setenv "ORRERY_SOCKET" "/run/user/1000/orrery-wayland-1.sock")    ; your path here
+```
+
+[orrery.el](https://github.com/davidlee/orrery.el) reads that variable each time it
+connects, and doesn't look at `WAYLAND_DISPLAY`.
 
 ### Window fields
 
@@ -407,15 +426,15 @@ open and streams events: see [the event stream](#the-event-stream).
 `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`. The socket is mode 0600 and
 orrery insists its directory is yours and mode 0700. The path must be
 absolute, at most 107 characters, and made of letters, digits and
-`/ . _ - + @`. If orrery can't set the socket up, it says why in river's log
+`/ . _ - + @`. If orrery can't set the socket up, it says why in [the log](session.md#the-log)
 and runs without one.
 
-A crash can leave the socket file behind. `scripts/session`, which river runs
-as its init command, removes it before orrery starts, and only when the file is
-a socket of yours that refuses a connection, so nothing listens on it. Anything
+A crash can leave the socket file behind. Orrery as the session's window manager,
+installed or run by `scripts/session`, removes it before it starts, and only when the
+file is a socket of yours that refuses a connection, so nothing listens on it. Anything
 else is left where it is: a live socket, a file that isn't a socket, a file
-another user owns. orrery's own start never removes a file; it reports that the
-path exists and runs without a socket.
+another user owns. `(orrery:start)` at a REPL never removes a file; it reports that
+the path exists and runs without a socket.
 
 **Request.**
 
@@ -767,7 +786,7 @@ last line can be cut short.
 | orrery is stopping | `stopping`, if you read everything before it within about 2 s; else none. A SIGTERM, a second one too, does not cut it short; it can be missing when river itself ends |
 | you took more than 1 s to accept a line | none |
 | you fell 1024 changes behind | none |
-| orrery failed to work out an event or its line; river's log says so | none |
+| orrery failed to work out an event or its line; [the log](session.md#the-log) says so | none |
 
 Changes made while orrery is stopping may not be sent. If you stop reading, you are
 dropped. If you read slowly but steadily, you can still fall behind, or miss

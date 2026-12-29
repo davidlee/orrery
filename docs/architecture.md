@@ -217,5 +217,6 @@ new tree.
 | `bin/orrery` | the command-line client |
 | `bin/orrery-project-files` | lists a project's files for the picker |
 | `projects/` | the project library: declarations, the registry, lookups and exports |
-| `scripts/session` | what river runs to start orrery |
+| `scripts/session` | what river runs to start orrery from a checkout |
+| `packaging/` | the release archive, the saved image, the session supervisor and the example files (see `packaging/README.md`) |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |

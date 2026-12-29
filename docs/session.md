@@ -2,6 +2,35 @@
 
 ## Starting it
 
+### Installed
+
+Choose Orrery at the login screen, or run `orrery-session` at a console. The
+[README](../README.md#install) has the installation.
+
+`orrery-session` starts river, which runs orrery and starts it again whenever it ends.
+Your windows belong to river, so they stay open meanwhile, and orrery
+[puts them back where they were](#what-survives-a-restart).
+
+```
+login screen ─► orrery-session ─► river ─► orrery-session ─┬─► orrery-wm, the window manager
+                                           (supervising)   └─► ~/.config/orrery/ready, if there
+```
+
+It assumes that your account has one graphical session at a time. Two would overwrite
+each other's [published variables](#what-the-session-publishes).
+
+#### Keyboard and monitors
+
+Orrery has no settings for these.
+
+- river takes the keyboard layout from the variable `XKB_DEFAULT_LAYOUT`, which must be set
+  before you log in: `XKB_DEFAULT_LAYOUT=de` in `/etc/environment` on Arch, or
+  `environment.sessionVariables.XKB_DEFAULT_LAYOUT = "de";` on NixOS.
+- For the resolution, scale and position of monitors, use a tool such as `wlr-randr` or
+  `kanshi`.
+
+### From a checkout
+
 river runs one init command. Make that command a loop around orrery's session
 script, run with an SBCL that can find orrery's Lisp libraries (the flake's
 dev shell provides one; [without Nix](projects.md#getting-the-libraries), note that
@@ -13,15 +42,45 @@ river -c 'while true; do /path/to/orrery/scripts/session; sleep 1; done'
 
 Don't skip the loop. If orrery exits without it, river carries on with no
 window manager and no key does anything. With it, a new orrery starts within a
-second, adopts the windows that are still open and puts them back where they
-were.
+second. The loop has no limit on failures, publishes nothing and runs no ready hook:
+those belong to the installed `orrery-session`.
 
-That makes restarting cheap, and it's the intended way to get a fresh Lisp
-image: call `(orrery:stop)` from the REPL and the loop does the rest. You need
-that now and then, because some changes (a struct's layout, most often) can't
-be loaded into a running image.
+Rebuilding orrery from edited source is a checkout's work. An installed orrery is one
+saved Lisp image, and its source files are there to read.
 
-## Stopping it
+## Restarting and logging out
+
+| do this | and |
+|---|---|
+| press Super+Ctrl+Shift+F12, or run `orrery quit` | orrery restarts, and your windows stay |
+| call `(orrery:stop)` from Lisp | the same |
+| run `orrery exit-session` | the session ends, with every program in it |
+
+`exit-session` has no key. noctalia's session panel, Ctrl+Alt+Delete, can also log you out.
+
+A restart loads your [init file](#the-init-file) afresh and undoes whatever you changed
+from the REPL. In a checkout it also runs the source as it is now. You need that now and
+then, because some changes (a struct's layout, most often) can't be loaded into a running
+image.
+
+### When orrery keeps failing
+
+An installed orrery that you restart in one of the first two ways, once its init file has
+loaded, starts again at once, as often as you like. Any other end is a failure: a crash, a
+kill, or a stop before the init file is done. So is a start that hasn't taken charge of
+river within 30 seconds, which is stopped. The time your init file takes doesn't count.
+
+Orrery starts again 1 second after a failure. After a second one within 30 seconds, or a
+second start in a row that never took charge of river, it waits 5. The session ends at
+
+- the third failure within 30 seconds, or
+- the third start in a row that never took charge of river.
+
+**That closes every program**, and returns you to the login screen. [The log](#the-log) says
+what failed. If your init file is the cause, switch to a console with Ctrl+Alt+F3 (river's
+own key), log in and move the file away.
+
+### Stopping it from Lisp
 
 `(orrery:stop)` waits for the window manager thread to end, for `:timeout`
 seconds in all (5 by default): one deadline covers asking and waiting. It
@@ -29,11 +88,11 @@ answers:
 
 - `nil`, when orrery was not running;
 - `:stopped`, when the thread ended within the deadline;
-- `:exiting`, when the deadline passed under `scripts/session`: the process
-  then exits, which ends the thread. This is the last resort. The exit goes
+- `:exiting`, when the deadline passed and orrery is the session's window manager: the
+  process then exits, which ends the thread. This is the last resort. The exit goes
   through the session's own cleanup, which saves the state, stops the control
-  socket and tells event streams `stopping`, and the exit code is 1, so the loop
-  in [Starting it](#starting-it) starts a fresh orrery;
+  socket and tells event streams `stopping`. The exit code is 1, so an installed orrery
+  counts it as a failure and starts again;
 - otherwise it writes one line to `*error-output*` and signals
   `still-running`. The thread is still running and still holds river's one
   window manager binding, so a new orrery cannot start. `*wm*` stays set, so
@@ -46,32 +105,124 @@ SIGTERM ends orrery the same way, with the same cleanup. Once one SIGTERM is
 being handled, or the cleanup has begun, further ones are ignored, so a second
 signal cannot cut the cleanup short.
 
+## The log
+
+An installed session writes `~/.local/state/orrery/session.log` (or `orrery/session.log`
+under `$XDG_STATE_HOME`): what river, orrery and the ready hook print, and each start, end
+and retry. Every session adds to the same file, and nothing shortens it. Delete it when you
+like, best before you log in.
+
+In a checkout orrery writes to river's standard error, which you can redirect where you
+start river.
+
+On a river without wheel bindings, which includes river 0.5, each start of orrery logs one
+warning, with 12 bindings if you haven't changed them:
+
+```
+WARNING:
+   orrery: river offers no river_axis_bindings_v1, so these wheel bindings are left out: …
+```
+
+It is harmless: every other key works. `unbind` the wheel keys in your init file to silence
+it.
+
+## The ready hook
+
+`~/.config/orrery/ready` (or `orrery/ready` under `$XDG_CONFIG_HOME`) is a program of yours
+that an installed session runs each time orrery takes charge of river: at login, and after
+every restart. It's the place to start a bar: river closes one that appears while orrery isn't
+running.
+
+The [example](../README.md#copy-the-examples) is a shell script that ends in `exec noctalia`.
+
+- It must be executable (`chmod +x`) and start with a `#!` line, such as `#!/bin/sh`.
+  Otherwise it doesn't run, and the log says `cannot start hook`.
+- Its output goes to [the log](#the-log).
+- Before it runs again, and at logout, the previous run is told to stop, and killed after 2
+  seconds. Only the hook's own process is stopped, which is why the example uses `exec`:
+  noctalia then is that process.
+- A program that it starts in the background is its own to look after. Check that the
+  program isn't running already, or every restart adds one.
+
+A hook that fails changes nothing else, and isn't run again until orrery next starts.
+
+## What the session publishes
+
+Programs started by D-Bus or by systemd's user manager don't descend from river, so they
+don't inherit its environment. An installed session gives them what they need to reach it:
+
+| variable | value |
+|---|---|
+| `WAYLAND_DISPLAY`, `DISPLAY` | river's displays; the second for X11 programs, if river offers one |
+| `XDG_CURRENT_DESKTOP` | `orrery:river` |
+| `XDG_SESSION_TYPE` | `wayland` |
+| `ORRERY_SOCKET` | the path of the [control socket](control-socket.md) |
+
+Desktop portals rely on them: to share the screen, install `xdg-desktop-portal` and
+`xdg-desktop-portal-wlr`. The session starts nothing else: neither
+`graphical-session.target` nor the desktop's autostart entries.
+
+The variables are cleared after you log out. That can take a few seconds, so a login made at
+once may find them empty. If portals or services can't reach the new session, log out and in
+again.
+
 ## Attaching Emacs
 
-Set `ORRERY_SLYNK_PORT` in river's environment, to 4008 say. orrery then
-starts a slynk server on localhost at that port, and you connect with
-`M-x sly-connect`.
+Orrery can serve SLY, the Common Lisp mode for Emacs, through a *slynk* server: SLY's half
+inside the Lisp process. It loads the slynk of your own SLY, since the two must match.
 
-slynk starts before anything else does, so you can still get in when the rest
-of startup hangs. If slynk itself fails to start, orrery says so in river's
-log and runs without it.
+In an installed session, start it from the init file:
 
-One piece of setup: slynk has to match your SLY. orrery loads it from
-`$XDG_DATA_HOME/sly/slynk/slynk.asd`, so link `$XDG_DATA_HOME/sly` to SLY's
-package directory.
+```lisp
+(orrery.session:start-slynk
+ :port-value "4008"
+ :asd #p"/home/you/.emacs.d/elpa/sly-1.0.43/slynk/slynk.asd")
+```
+
+`:asd` names the file `slynk/slynk.asd` in SLY's directory, which `M-: sly-path` shows in
+Emacs. Without `:asd` it is `$XDG_DATA_HOME/sly/slynk/slynk.asd`, in `~/.local/share` by
+default, so you can link `~/.local/share/sly` to that directory instead. Then connect with
+`M-x sly-connect`, to `localhost` and port 4008. Only this machine can connect, but any
+program on it can, and then run code as you.
+
+[The log](#the-log) says `Slynk started at port: 4008`, or why it didn't; orrery runs without
+it then. Orrery's own names have the prefix `orrery:` at the prompt, as in
+`(orrery:recent-errors)`.
+
+To get in even when the init file hangs, start slynk before everything else instead: set
+`ORRERY_SLYNK_PORT=4008` where you would set the [keyboard layout](#keyboard-and-monitors),
+and link `~/.local/share/sly` as above.
+
+### What you can change from there
+
+`M-.` on one of orrery's functions opens its definition: in a checkout, or in the sources
+installed under `/usr/share/orrery/src/`, which match the installed program. The code
+generated for the Wayland protocols isn't among them.
+
+Evaluate a changed function or method and the running window manager uses it from the next
+call. Some limits:
+
+- A restart brings back the installed definitions. To keep a change, put it in your init
+  file, or load a file of patches from there.
+- SBCL copies an *inline* function into its callers, and they keep the old version until
+  you evaluate them again too.
+- A change to a struct needs a rebuild, and so a checkout.
+- The libraries inside an installed orrery are fixed. A system of your own that asks for a
+  newer version of one gets an error.
 
 ## The init file
 
 After it starts, orrery loads `~/.config/orrery/init.lisp` (or the equivalent
 under `$XDG_CONFIG_HOME`) if there is one. This is where your
 [style](configuration.md), [key bindings](keys.md) and anything else you've
-written go. It's ordinary Lisp with orrery already loaded.
+written go. It's ordinary Lisp with orrery already loaded. The packages have an
+[example](../README.md#copy-the-examples) to copy.
 
 Three things to know:
 
 - Don't load orrery again from the init file. Reloading it in a running
   session can stall river.
-- If the file signals an error, orrery logs it to river's log and carries on
+- If the file signals an error, orrery writes it to [the log](#the-log) and carries on
   without the rest of the file.
 - The file has to return. orrery adopts no windows until it does (see the
   next section), so an init file that blocks forever leaves you with an empty
@@ -136,10 +287,10 @@ again. So as the session WM, orrery never does:
 
 | the error is in | what happens |
 |---|---|
-| a command bound to a key | logged to river's log as a warning; the command is abandoned |
+| a command bound to a key | written to [the log](#the-log) as a warning; the command is abandoned |
 | work sent with `call-in-wm` | signalled again in the caller, so a REPL mistake lands in the REPL |
 | anything else on the WM thread while handling an event (a stack overflow, say) | recorded and logged; that event is skipped |
-| outside any event (river going away, say) | orrery exits, and the loop starts a fresh one |
+| outside any event (river going away, say) | orrery exits, and [is started again](#when-orrery-keeps-failing) unless river has gone |
 
 The skipped errors are kept, with their backtraces:
 
