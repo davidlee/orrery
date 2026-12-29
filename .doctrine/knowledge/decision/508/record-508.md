@@ -1,3 +1,5 @@
 The user agreed to SL-057 research R1–R4 with amendments and subsequently approved the chord and starter config. Include the REQ-045 wheel warning. Bind Super+Ctrl+Shift+F12 to quit (REQ-002), restarting Orrery under the launcher while clients stay alive. Strongly recommend Noctalia and use its lock first, falling back to swaylock. Show a visible error if neither can lock. Require foot and strongly recommend Ghostty. Run an optional user script each time Orrery becomes ready, including restarts.
 
 Ship a single commented /usr/share/orrery/examples/init.lisp independent of the personal Nix setup for users to copy into ~/.config/orrery/. Include a Ghostty override for Super+Return, Noctalia startup instructions for the ready hook and examples of changing and removing inherited bindings.
+
+The user approved shipping matching Lisp sources in both packages under the package share directory (Arch /usr/share/orrery/src/, Nix relative to its output). Record installed source locations in the image. Verify on a clean install that M-. on quit in attached Emacs SLY opens the matching definition. Keep startup independent of these sources. Use a checkout for rebuilds.
