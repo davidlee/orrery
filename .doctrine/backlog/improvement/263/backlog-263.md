@@ -30,3 +30,10 @@ the area no longer has its title off the screen (a gap recorded in IMP-260).
 A double title can still happen on other windows: river's `decoration_hint` event says when a
 client supports only its own decorations, and orrery does not read it (DEC-046). No item is
 filed for that.
+
+**Known gap: a restart of orrery.** River sends a window's parent only when it differs from
+what it last sent, and does not send it again to a new window manager
+(`Window.manageStart`, read, not run). A dialog open across a restart would so have no
+parent: it would get a title, and IMP-260's stacking above its parent is lost already. Either
+river's fork sends it for a new object, as it does the size hints, or orrery saves it.
+Proposed: leave it, as dialogs are short-lived.
