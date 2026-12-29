@@ -1,0 +1,1 @@
+SL-057 user agreement. Both recipes pass the same unpacked release archive, final prefix and staging directory to one offline build and install script. Record final installed source paths for Emacs navigation. Keep dependencies, wrappers and desktop entry paths platform-specific. A shared file list prevents drift.
