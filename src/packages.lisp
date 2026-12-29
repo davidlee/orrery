@@ -441,7 +441,7 @@ mailbox and gate locks."))
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:check-attachable
    #:orphans
-   #:attach-to-context #:cell-tile-p
+   #:arrival-context #:attach-to-context #:cell-tile-p
    #:detach-from-context #:move-window-to-context #:move-items-to-context
    #:move-float-to-context #:detach-held #:leaving-box #:moved-container-selection
    #:lift-box #:toggle-floating-in-context #:float-from-embed

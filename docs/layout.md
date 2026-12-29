@@ -304,7 +304,11 @@ default), `:first` or `:last` in its container. A context can override it
 
 With the focus on a floating window, a new window floats too: the same size,
 beside it where there is room clear of other floats, else a title bar's height
-down and right of it. In a floating container it joins the container. Pasted
+down and right of it. In a floating container it joins the container.
+
+With the keyboard on a pad or a pin, a new window goes to the current context, by
+the window last focused there. It joins the pad or the pins only when the focus is in
+a floating container there, or on a floating window that a split was used on. Pasted
 windows (`paste-windows`) go where new ones would, each at the size it last
 floated at.
 

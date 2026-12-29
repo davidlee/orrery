@@ -884,11 +884,9 @@ in a new one, by *COLUMN-RULE* in a strip (TRAVEL, TREE-JOIN)."
 (defun split (side)
   "Hint that the focused cell's next new window goes on SIDE of the focused
 window, if that window still has the primary seat's focus when the new one
-arrives. A float then holds both in its box. Nothing with the keyboard on an overlay,
-where no new window goes."
-  (unless (keyboard-on-overlay-p)
-    (when-let ((window (focused-window)))
-      (set-hint (holding-cell (focused-cell) window) window side))))
+arrives. A float then holds both in its box, one in a pad or among the pins too."
+  (when-let ((window (focused-window)))
+    (set-hint (holding-cell (focused-cell) window) window side)))
 
 (defun toggle-split (side)
   "SPLIT towards SIDE, or cancel the pending split when it is already that one."
@@ -1273,8 +1271,9 @@ PASTE-EMBED."
   (detach-window))
 
 (defcommand paste-windows ()
-  "Attach the copied windows to the current context, or, with the focus in an embed, to the
-one it shows, where new windows would go, and focus the first. They arrive in the order
+  "Attach the copied windows where new windows would go, and focus the first: to the current
+context, to the one an embed with the focus shows, or to the pad or the pins, when the
+keyboard is on a floating container or a split float there. They arrive in the order
 they were copied, side by side, or from a lone float as a float each, and the clipboard
 is then empty. A window that context already holds stays where it is, and one closed since
 the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
@@ -1282,8 +1281,8 @@ the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
                                 (wm-copied-windows *wm*))))
     (setf (wm-copied-windows *wm*) '())
     (cond (windows
-           (attach-to-context *wm* (current-seat) windows (current-context)
-                              :follow t)
+           (attach-to-context *wm* (current-seat) windows
+                              (arrival-context *wm* (current-seat)) :follow t)
            (focus-window (first windows)))
           (t (pick-window-panel)))))
 

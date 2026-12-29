@@ -2790,14 +2790,6 @@ focused after a selection made on a tile."
 (test stepping-to-a-sibling-does-nothing-while-a-float-has-the-focus
   (is-inert-with-a-float-focused #'focus-next-sibling))
 
-(test splitting-sets-no-hint-while-a-pin-has-the-focus
-  (with-zero-style
-    (let* ((wm (pin-next-wm :base-focus 'a))
-           (cell (run-command wm #'orrery.commands::focused-cell)))
-      (is-true (run-command wm #'orrery.commands::keyboard-on-overlay-p) "fixture: a pin")
-      (run-command wm #'split-right)
-      (is (null (cell-hint cell))))))
-
 (test cycle-root-rule-still-changes-the-root-while-a-float-has-the-focus
   (let ((*rules* *cycle-rules*)
         (wm (layered-wm '(:a :f))))

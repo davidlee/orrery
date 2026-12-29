@@ -461,6 +461,7 @@ send is not repeated."
 (declaim (ftype (function (t t) t) sweep-window-claims))
 (declaim (ftype (function (t t) t) release-held-windows))
 (declaim (ftype (function (t t t) t) place-new-window))
+(declaim (ftype (function (t t) t) arrival-context))
 (declaim (ftype (function (t t t) t) hold-window))
 (declaim (ftype (function (t t) t) pending-hold-p))
 (declaim (ftype (function (t) t) settle-adopted-claims))
@@ -744,31 +745,34 @@ has not said one yet."
   (and (null (window-remembered-box window))
        (zerop (window-width window))))
 
-(defun place-adopted (wm window context)
-  "Place WINDOW, in no context, in CONTEXT as an adoption does: with its
-ADOPTION-MARKS, as a dialog when it is to float (NEW-WINDOW-FLOATS-P), else following the
-focus there, and taking the focus only when CONTEXT is current, the window has no marks
-and the adoption is not quiet \(WM-QUIET-ADOPTION-P). Return true; but place nothing and
+(defun place-adopted (wm window &optional claimed)
+  "Place WINDOW, in no context, as an adoption does: in the context CLAIMED for it, or
+with none in the current one, or in the overlay whose float it joins (ARRIVAL-CONTEXT).
+It has its ADOPTION-MARKS, and enters as a dialog when it is to float
+\(NEW-WINDOW-FLOATS-P), which joins no float, else following the focus there. It takes the
+focus only where ARRIVAL-FOCUSED-P allows, when the window has no marks and the adoption is
+not quiet \(WM-QUIET-ADOPTION-P). Return true; but place nothing and
 return NIL for one that is to float and must wait for its size (SIZE-AWAITED-P)."
   (let* ((marks (adoption-marks window))
          (seat (primary-seat wm))
          (focus (not (or (wm-quiet-adoption-p wm) marks))))
     (cond ((not (new-window-floats-p window))
-           (place-in-context wm seat (list window) context
+           (place-in-context wm seat (list window) (or claimed (arrival-context wm seat))
                              :focus focus :marks marks :follow t)
            t)
           ((size-awaited-p window) nil)
           (t
-           (open-dialog wm seat window context :focus focus :marks marks)
+           (open-dialog wm seat window (or claimed (current-context wm))
+                        :focus focus :marks marks)
            t))))
 
 (defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage
 sequence: unless a cell already holds it, admit it as the window claim that names
-it says (ADMIT-CLAIMED-WINDOW), else place it in the current context
-(PLACE-ADOPTED), in the floating container that holds the focus there if one does,
-or as a float of its own by a lone float that has it; either way minimised when
-its client has asked for that (ADOPTION-MARKS), and then not focused. But a
+it says (ADMIT-CLAIMED-WINDOW), else place it in the current context, or the overlay
+whose float it joins (PLACE-ADOPTED), in the floating container that holds the focus
+there if one does, or as a float of its own by a lone float that has it; either way
+minimised when its client has asked for that (ADOPTION-MARKS), and then not focused. But a
 window no claim names, while some claim could still take it by activation token,
 waits instead, in no context, and so does one that is to float until its client has
 chosen a size (PLACE-NEW-WINDOW). Then greet it; only then make it
@@ -1124,7 +1128,8 @@ cell is the keyboard's and holds its window (TIER-FOCUS), so the keyboard's ring
 is the focused one and no other tier's is (DEC-260); the selection outline only
 by that tier too, read against the tree that holds its WINDOW, the tiles' or a
 float's: a selection applies only under the focus it was made in (DEC-083); the
-strip of a pending split (PENDING-SPLIT) only by the tier that holds its target; the
+strip of a pending split (PENDING-SPLIT) only by the tier that holds its target and
+is of the keyboard's cell; the
 carry's drop outlines only by the drawn tier of the drag's cell that holds ITEM
 (CARRY-LAYER); and strips whose press carries the tier's cell. Only the drawn
 tiers of TIERS (DRAWN-TIERS) ask for anything: no tier above one whose plan shows
@@ -1139,6 +1144,7 @@ SHOWN-FOCUS answers."
   (let* ((seat (primary-seat wm))
          (carry (running-carry wm))
          (split (pending-split wm seat))
+         (split-cell (nth-value 1 (keyboard-focus seat wm)))
          (drawn (drawn-tiers tiers))
          (pad (shown-pad wm))
          (pad-cell (and pad (context-cell pad)))
@@ -1159,7 +1165,7 @@ SHOWN-FOCUS answers."
                                    :cell that-cell
                                    :split (and split
                                                (tier-focus tier (hint-target split)
-                                                           (presented-cell wm))
+                                                           split-cell)
                                                split)
                                    :drag (and carry
                                               (eq (drag-cell carry) that-cell)

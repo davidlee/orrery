@@ -58,6 +58,10 @@ The pins and the pads hold only floating windows. Tiles that you send there, wit
 floating container. A floating container goes whole, in the place and size it
 has. One window of it can leave by itself, but no other part of it can.
 
+To open a window inside a pad or among the pins, focus a floating container there, or
+use a split (`split-right`, say) on a floating window first: the next new window joins
+it. From a floating window with no split, new windows open in the current context.
+
 Super+F1, Super+F2 and Super+F3 toggle the floats, the pins and the pad, and
 Super+Ctrl+l pins. The others have no key to begin with:
 

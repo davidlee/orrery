@@ -777,6 +777,125 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
     (is (member window (tree-windows (cell-tree (presented-cell wm)))))
     (is (equal '(((share-h () a b))) (floats-form wm)))))
 
+;;; With the keyboard on an overlay, a pad or the pins (IMP-265)
+
+(defparameter *overlay-roles* '(:pinned :pad))
+
+(defun overlay-wm (role focus &rest floats)
+  "A FLOAT-TREE-WM whose base floats p, last focused there, and whose overlay of ROLE floats
+FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
+  (let* ((wm (float-tree-wm 'p '(p)))
+         (seat (wm-seat wm))
+         (context (ecase role
+                    (:pinned (pinned-context wm))
+                    (:pad (ensure-pad "pad" wm)))))
+    (add-floats (context-cell context) (apply #'floats-in-box (mapcar #'list floats)))
+    (when (eq role :pad)
+      (summon-pad context seat wm))
+    (setf (seat-focus seat (context-cell context)) focus)
+    (is (eq focus (keyboard-focus seat wm)) "fixture: the ~(~A~) has no keyboard" role)
+    (values wm context)))
+
+(defun overlay-floats (wm context)
+  "The literal for the floats of CONTEXT, n in them for the window WM met last."
+  (subst 'n (first (wm-windows wm)) (floating-form (context-cell context))))
+
+(defparameter *base-as-built* '((share-h () x y) ((p)))
+  "What ADOPTED-INTO answers of an OVERLAY-WM's base when no window entered it.")
+
+(test a-new-window-joins-the-overlay-group-that-has-the-keyboard-and-takes-it
+  (dolist (role *overlay-roles*)
+    (let ((*new-window-policy* :after-focused))
+      (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
+        (is (equal *base-as-built* (adopted-into wm)) "~S" role)
+        (is (equal '(((share-h () j n k))) (overlay-floats wm context)) "~S" role)
+        (is (eq (first (wm-windows wm)) (keyboard-focus (wm-seat wm) wm)) "~S" role)))))
+
+(test a-split-in-an-overlay-puts-the-next-new-window-on-that-side-once
+  (loop for (command lone grouped)
+          in '((split-right (share-h () j n) (share-h () j n k))
+               (split-up (share-v () n j) (share-h () (share-v () n j) k)))
+        do (dolist (role *overlay-roles*)
+             (loop for (float expected) in `((j ,lone) ((share-h () j k) ,grouped))
+                   do (multiple-value-bind (wm context) (overlay-wm role 'j float)
+                        (run-command wm command)
+                        (is (equal *base-as-built* (adopted-into wm))
+                            "~S ~S ~S" role command float)
+                        (is (equal `((,expected)) (overlay-floats wm context))
+                            "~S ~S ~S" role command float)
+                        (is (null (cell-hint (context-cell context)))
+                            "~S ~S ~S" role command float))))))
+
+(test a-lone-float-of-an-overlay-takes-no-new-window-unless-split
+  (dolist (role *overlay-roles*)
+    (multiple-value-bind (wm context) (overlay-wm role 'j 'j)
+      ;; the second split cancels the first
+      (run-command wm #'split-right)
+      (run-command wm #'split-right)
+      (is (equal '((share-h () x y) ((p) (n))) (adopted-into wm)) "~S" role)
+      (is (equal '((j)) (overlay-floats wm context)) "~S" role))))
+
+(test an-arrival-in-an-overlay-leaves-the-split-pending-beneath
+  (dolist (role *overlay-roles*)
+    (let ((wm (overlay-wm role 'j '(share-h () j k))))
+      (set-hint (presented-cell wm) 'p :left)
+      (adopted-into wm)
+      (is (equal '(p :left) (hint-data (cell-hint (presented-cell wm)))) "~S" role))))
+
+(test a-window-with-no-focus-to-take-joins-an-overlay-group-and-leaves-the-keyboard
+  (dolist (role *overlay-roles*)
+    (let ((*new-window-policy* :last))
+      (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
+        (adopted-into wm :minimised-p t)
+        (is (equal '(((share-h () j k (:minimised n)))) (overlay-floats wm context)) "~S" role)
+        (is (eq 'j (keyboard-focus (wm-seat wm) wm)) "~S" role))
+      (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
+        (setf (orrery.wm::wm-quiet-adoption-p wm) t)
+        (adopted-into wm)
+        (is (equal '(((share-h () j k n))) (overlay-floats wm context)) "~S" role)
+        (is (eq 'j (keyboard-focus (wm-seat wm) wm)) "~S" role)))))
+
+(test a-claimed-window-and-one-that-floats-pass-an-overlay-group-by
+  (dolist (role *overlay-roles*)
+    (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
+      (orrery.wm::add-window-claim :n (constantly t) (current-context wm) :wm wm)
+      (is (equal '((share-h () x y) ((p) (n))) (adopted-into wm)) "~S: claimed" role)
+      (is (equal '(((share-h () j k))) (overlay-floats wm context)) "~S: claimed" role))
+    (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
+      (let ((orrery.wm::*new-window-floats-p* (constantly t))
+            (new (identified-window 'n :adopted-p nil)))
+        (orrery.wm::remember-box new (rect 0 0 1/4 1/4))
+        (register-windows wm new)
+        (adopt-windows wm)
+        (is (cell-holds-window-p (presented-cell wm) new) "~S: floats" role)
+        (is (equal '(((share-h () j k))) (overlay-floats wm context)) "~S: floats" role)))))
+
+(test windows-pasted-with-the-keyboard-on-an-overlay-go-where-new-ones-would
+  (dolist (role *overlay-roles*)
+    (let ((*new-window-policy* :after-focused)
+          (n (identified-window 'n))
+          (m (identified-window 'm)))
+      (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
+        (pasted-from wm n m)
+        (is (equal `(((share-h () j ,n ,m k))) (floating-form (context-cell context)))
+            "~S" role)
+        (is (equal *base-as-built* (list (cell-form wm) (floats-form wm))) "~S" role)
+        (is (eq n (keyboard-focus (wm-seat wm) wm)) "~S" role))
+      (multiple-value-bind (wm context) (overlay-wm role 'j 'j)
+        (pasted-from wm n)
+        (is (equal '((j)) (floating-form (context-cell context))) "~S: lone" role)
+        (is (equal `((p) (,n)) (floats-form wm)) "~S: lone" role)))))
+
+(test following-into-an-overlay-that-would-tile-the-window-is-refused
+  (let* ((wm (float-tree-wm 'p '(p)))
+         (window (identified-window 'n))
+         (pins (pinned-context wm)))
+    (register-windows wm window)
+    (is (= 1 (length (warnings-from
+                      (lambda ()
+                        (attach-to-context wm (wm-seat wm) (list window) pins :follow t))))))
+    (is (null (cell-windows (context-cell pins))))))
+
 ;;; A whole float moves to another context (SL-045). Windows, seats and places are
 ;;; SEATED-WM's; the first seat commands, and a second is watched.
 

@@ -135,6 +135,22 @@ current cell places it, once arranged."
         (take-focus seat a wm)
         (is (= 1 (length (split-strips wm))))))))
 
+(test a-split-strip-shows-on-the-pin-or-pad-window-that-has-the-keyboard
+  (with-split-style ()
+    (dolist (role '(:pinned :pad))
+      (destructuring-bind (a) (adopted-windows :a)
+        (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                                :area '(0 0 800 600)))
+               (seat (wm-seat wm))
+               (context (ecase role
+                          (:pinned (pinned-context wm))
+                          (:pad (summon-pad (find-context wm "pad") seat wm)))))
+          (take-focus seat (first (cell-windows (context-cell context))) wm)
+          (run-command wm #'split-right)
+          (is (equal '(:right) (mapcar #'first (split-strips wm))) "~S" role)
+          (take-focus seat a wm)
+          (is (null (split-strips wm)) "~S" role))))))
+
 ;;; Cancelling
 
 (defun hint-after-commands (wm &rest commands)

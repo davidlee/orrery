@@ -165,7 +165,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | Alt+v | `pick-embed-panel` | choose a named context in [orrery's noctalia picker](../contrib/noctalia/README.md) and show it here as one tile, an embed. Its windows stay in their own context, and an edit made in either shows in both. Closing that context removes it |
 | (none) | `embed-context` | the same, for the context you name |
 | (none) | `paste-embed` | the same, for the copied context: select its root (`select-parent`) and copy first |
-| v | `paste-windows` | attach the copied windows to this context as well, or, with the focus in an embed, to the context it shows, and focus the first; with the focus on a floating window they float beside it; with nothing copied, choose a window in [orrery's noctalia picker](../contrib/noctalia/README.md) (`pick-window-panel`) |
+| v | `paste-windows` | attach the copied windows to this context as well, or, with the focus in an embed, to the context it shows, and focus the first; with the focus on a floating window they float beside it; with the keyboard on a pad or a pin they join its floating container or split window, else go to this context; with nothing copied, choose a window in [orrery's noctalia picker](../contrib/noctalia/README.md) (`pick-window-panel`) |
 | Ctrl+o | `attach-orphans` | attach every window in no context to this one |
 | Ctrl+Shift+q | `close-context` | remove this context; the windows only it held stay open, in no context |
 
@@ -202,7 +202,7 @@ Both take one arrow and then exit. Space backs out.
 
 | key | command | does |
 |---|---|---|
-| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one; a floating window shares its box with it. A strip marks that side until then; the same split again cancels it |
+| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one; a floating window, in a pad or pinned too, shares its box with it. A strip marks that side until then; the same split again cancels it |
 | arrow, in group-mode | `group-left` … | group the selection with its neighbour on that side; a neighbour that is folded, tabbed or in an overlay brings its whole container |
 
 ### selection-mode

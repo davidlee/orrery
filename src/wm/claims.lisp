@@ -239,7 +239,7 @@ harmless."
   "Make WINDOW, new and in no context, wait until DEADLINE to be claimed: arm
 the wake, then enter it in WM's hold list, and return true. One that waits for its :SIZE
 needs no timer: its size is its wake (WINDOW-SIZED). When no wake can be
-armed, so it might wait for ever, warn, place it in the current context at once
+armed, so it might wait for ever, warn, place it at once as no claim's (PLACE-ADOPTED)
 and return NIL, unless it must wait for its size anyway."
   (let ((problem (and (realp deadline)
                       (handler-case (progn (arm-wake wm deadline) nil)
@@ -248,7 +248,7 @@ and return NIL, unless it must wait for its size anyway."
       (warn "orrery: window ~A (~S) cannot wait for a window claim, so it ~
              is placed now: ~A." (window-id window) (window-label window)
             problem))
-    (unless (and problem (place-adopted wm window (current-context wm)))
+    (unless (and problem (place-adopted wm window))
       (setf (wm-holds wm) (append (wm-holds wm) (list (cons window deadline))))
       t)))
 
@@ -303,7 +303,7 @@ must wait for its size (PLACE-ADOPTED), changes neither the list nor the claim."
             (:drop (when claim
                      (remove-window-claim (window-claim-key claim) wm))
              t)
-            (:release (place-adopted wm window (current-context wm)))
+            (:release (place-adopted wm window))
             (t (admit-claimed-window wm (second outcome) window)))
       (setf (wm-holds wm) (remove window (wm-holds wm) :key #'car :test #'eq)
             (window-minimize-requested-p window) nil))))
@@ -370,8 +370,8 @@ it as PLACE-ADOPTED does, whose answer this returns (design § Adoption with cla
           (t (place-adopted wm window context)))))
 
 (defun place-new-window (wm window now)
-  "Place WINDOW, new and in no context, by the claim that names it, else in the
-current context, and return NIL. But when no claim names it and some claim would
+  "Place WINDOW, new and in no context, by the claim that names it, else where the
+focus leads (PLACE-ADOPTED), and return NIL. But when no claim names it and some claim would
 make it wait at NOW, place nothing and return the internal real time its wait
 ends, or :SIZE for one that waits for its client's size (PLACE-ADOPTED)."
   (let (claim claims)
@@ -380,7 +380,7 @@ ends, or :SIZE for one that waits for its client's size (PLACE-ADOPTED)."
           ((setf claims (holding-claims wm window now))
            (hold-deadline now *activation-wait* claims))
           (t
-           (unless (place-adopted wm window (current-context wm)) :size)))))
+           (unless (place-adopted wm window) :size)))))
 
 (defun settle-adopted-claims (wm)
   "Finish every claim of WM that CLAIM-SETTLES-P answers true for: remove them all

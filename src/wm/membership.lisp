@@ -93,6 +93,36 @@ most recent, also where SEAT took it in a host of CELL."
 taken."
   (cell-entry-site context cell seat wm focus (take-hint cell)))
 
+(defun pending-position (wm seat cell focus)
+  "Where a window that follows FOCUS, SEAT's in CELL, would enter CELL, its hint left there
+\(CELL-ENTRY-SITE)."
+  (values (cell-entry-site (cell-context wm cell) cell seat wm focus (cell-hint cell))))
+
+(defun overlay-joined-p (wm seat context)
+  "True when CONTEXT is an overlay, a pad or the pins, where a window that follows SEAT's
+focus joins the float that has it: a floating container, or a lone float with a split
+pending."
+  (and (overlay-context-p context)
+       (let* ((cell (context-cell context))
+              (focus (seat-focus seat cell wm)))
+         (and focus
+              (not (eq :float (pending-position wm seat cell focus)))))))
+
+(defun arrival-context (wm seat)
+  "The context where a new window or a paste goes: the overlay SEAT's keyboard is in when
+it joins a float there (OVERLAY-JOINED-P; RFC-003, R2), else the current one."
+  (let* ((cell (nth-value 1 (keyboard-focus seat wm)))
+         (context (and cell (cell-context wm cell))))
+    (if (and context (overlay-joined-p wm seat context))
+        context
+        (current-context wm))))
+
+(defun arrival-focused-p (wm seat context)
+  "True when what arrives in CONTEXT may take SEAT's focus: CONTEXT is current, or has
+SEAT's keyboard."
+  (or (eq context (current-context wm))
+      (eq (context-cell context) (nth-value 1 (keyboard-focus seat wm)))))
+
 (defun pending-split (wm seat)
   "The insertion hint that a new window following SEAT's keyboard would take
 \(CELL-ENTRY-SITE), and the cell that stores it, as (values hint cell); NIL when it
@@ -101,19 +131,16 @@ would take none."
     (when window
       (let* ((cell (holding-cell host window wm))
              (hint (cell-hint cell))
-             (position (and hint
-                            (cell-entry-site (cell-context wm cell) cell seat wm
-                                             window hint))))
+             (position (and hint (pending-position wm seat cell window))))
         (when (and (consp position) (eq :beside (first position)))
           (values hint cell))))))
 
 (defun window-arrived (wm seat window context &key (focus t))
-  "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and CONTEXT is
-current, else remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT,
-only the tidy."
+  "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and ARRIVAL-FOCUSED-P,
+else remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT, only the tidy."
   (when seat
     (let ((cell (context-cell context)))
-      (if (and focus (eq context (current-context wm)))
+      (if (and focus (arrival-focused-p wm seat context))
           (setf (seat-focus seat cell) window)
           (remember-window seat cell window))))
   (tidy-contexts wm))
@@ -174,7 +201,7 @@ when it placed any."
                                                          entering)
                                                  position)))))
       (dolist (window (arrival-order seat entering
-                                     (and focus (eq context (current-context wm)))))
+                                     (and focus (arrival-focused-p wm seat context))))
         (window-arrived wm seat window context :focus focus))
       t)))
 
@@ -337,13 +364,28 @@ when the focus is not in it."
     (selection-of (if (lineage tree container) container tree)
                   tree focus (seat-stored-history seat))))
 
+(defmacro with-overlay-departures ((wm destination source) &body body)
+  "Run BODY, which writes a move from SOURCE to DESTINATION, inside
+WITH-DEPARTURES when either is an overlay, the pins or a pad (DEC-284, DEC-363).
+Answers BODY's values."
+  (let ((w (gensym "WM"))
+        (write (gensym "WRITE")))
+    `(let ((,w ,wm))
+       (flet ((,write () ,@body))
+         (if (or (overlay-context-p ,destination) (overlay-context-p ,source))
+             (with-departures (,w) (,write))
+             (,write))))))
+
 (defun attach-to-context (wm seat windows context &key follow)
   "Place WINDOWS in CONTEXT, or where FOLLOW leads; refuse and change nothing when CONTEXT
-draws no tiles, or one is not attachable. Otherwise what PLACE-IN-CONTEXT returns."
+draws no tiles and they join no float there (OVERLAY-JOINED-P), or one is not attachable.
+Otherwise what PLACE-IN-CONTEXT returns."
   (check-context-member wm context)
-  (when (and (check-tiles-drawn context)
+  (when (and (or (and follow (overlay-joined-p wm seat context))
+                 (check-tiles-drawn context))
              (every (lambda (window) (check-attachable wm window)) windows))
-    (place-in-context wm seat windows context :follow follow)))
+    (with-overlay-departures (wm context context)
+      (place-in-context wm seat windows context :follow follow))))
 
 (defun orphaned-p (wm window)
   "True when no context of WM holds WINDOW."
@@ -382,18 +424,6 @@ over."
             (when (plusp orphaned)
               (warn "orrery: ~D window~:P now in no context." orphaned)))
           (tidy-contexts wm))))))
-
-(defmacro with-overlay-departures ((wm destination source) &body body)
-  "Run BODY, which writes a move from SOURCE to DESTINATION, inside
-WITH-DEPARTURES when either is an overlay, the pins or a pad (DEC-284, DEC-363).
-Answers BODY's values."
-  (let ((w (gensym "WM"))
-        (write (gensym "WRITE")))
-    `(let ((,w ,wm))
-       (flet ((,write () ,@body))
-         (if (or (overlay-context-p ,destination) (overlay-context-p ,source))
-             (with-departures (,w) (,write))
-             (,write))))))
 
 (defun departure-order (wm seat cell windows)
   "WINDOWS, which are about to leave CELL, most recently used by SEAT there
