@@ -68,6 +68,12 @@ Keep the protocol descriptions in Lisp. The vendored Wayland generator must reco
 2. Load Wayland client, xkbcommon and Cairo under an error handler. On failure print the library error to stderr, flush and exit with status 1. Recreate native protocol structures before any client connection. Keep the handler local to startup so normal session error recovery still applies.
 3. Enter shared startup. Preserve the user’s library and Lisp environment when spawning applications. Remove only overrides introduced by the package wrapper. On Nix resolve extra modules from the exact SBCL used to build the image. On Arch use the bundled modules (DEC-511).
 
+### Live changes and dependency versions
+
+ASDF treats each bundled system as already loaded at its recorded version. A user system requiring a newer version gets a dependency error. Users can still evaluate replacement functions and methods through SLY or explicitly load a patch file. Already inlined calls may need their callers recompiled. Restart restores the packaged definitions before init.lisp reapplies any persistent patches.
+
+Exercise both paths in the installed image. Redefine a bundled function and observe its new result through an ordinary call. Load a user system requiring a higher version of its dependency and verify that ASDF reports the mismatch and the live patch still works. Restart without the patch and verify the original result.
+
 ### Evidence required
 
 Run the installed image in a different home with no build tree. Load a small user ASDF system from that home and check its output cache. Launch a client that reports its inherited environment. Verify the project exports land under the runtime home. In a disposable test environment with a required library hidden, require a diagnostic and nonzero exit before the supervisor timeout. A killed hung process fails this check.

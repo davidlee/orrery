@@ -1,1 +1,3 @@
 SL-057. Both packages run a saved executable. Restore native interfaces and ASDF state on startup and load Slynk from user SLY on demand. The user approved build-only SBCL for Arch, with required contribs bundled. Verify without system SBCL. For Nix the user accepted the larger runtime closure to make additional contribs available to live Lisp through the matching build SBCL in the Nix store. Verify by requiring an additional module from the installed image.
+
+User confirmed live patching of bundled Lisp functions and methods remains available. Register bundled systems as immutable with ASDF to prevent automatic replacement. Reject unsatisfied dependency versions. Explicit evaluation and direct LOAD remain available. Document restart and inlining limits.
