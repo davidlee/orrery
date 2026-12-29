@@ -485,6 +485,37 @@ its right.")
       (is (null (funcall (rule-handler 'master-stack :step) (tree-of form) nil side))
           "~S towards ~S" form side))))
 
+;;; grid: a b c over d e, and four windows 2x2
+
+(test grid-steps-swap-with-the-cell-towards-the-side
+  (is-answers '(grid () a b c d e)
+              '((:step b :left (:swap a)) (:step b :right (:swap c))
+                (:step d :right (:swap e)) (:step e :left (:swap d))
+                ;; between rows of three and two: the cell the centre faces
+                (:step a :bottom (:swap d)) (:step c :bottom (:swap e))
+                (:step d :top (:swap a)) (:step e :top (:swap c))
+                ;; b's centre is on the line between d and e: the left one
+                (:step b :bottom (:swap d))))
+  (is-answers '(grid (:columns 2) a b c d e)
+              '((:step c :top (:swap a)) (:step d :bottom (:swap e))
+                (:step e :top (:swap c)))))
+
+(test grid-steps-stop-at-the-edge-and-at-the-end-of-a-row
+  (is-answers '(grid () a b c d e)
+              '((:step a :left nil) (:step c :right nil) (:step d :left nil)
+                (:step e :right nil) (:step a :top nil) (:step d :bottom nil))))
+
+(test grid-steps-change-places-with-a-bar
+  (is-answers '(grid () a (:minimised b) c d)
+              '((:step a :right (:swap b)) (:step d :top (:swap b)))))
+
+(test grid-beside-is-a-cell-only-for-a-window-leaving-one
+  (loop for (side expected) in '((:left (:before b)) (:top (:before b))
+                                 (:right (:after b)) (:bottom (:after b)))
+        do (is-answers '(grid () a b c d) `((:beside b ,side nil)))
+           (is-answers '(grid () a b c d) `((:beside b ,side ,expected))
+                       :leaving t)))
+
 ;;;; Directional move. See design § Directional move.
 
 (def-suite* directional-move :in :unit)
@@ -567,6 +598,12 @@ above it in a share-v for :bottom, below it for :top. MINIMISED makes w a bar."
     ("accordion: a window inside a slot climbs out to a slot of its own"
      (accordion () (share-v () a b) c) b :bottom ()
      (accordion () a b c))
+    ("grid: down swaps with the cell below"
+     (grid () a b c d) a :bottom () (grid () c b a d))
+    ("grid: a window at the edge leaves the grid"
+     (grid () a b c d) b :right () (share-h () (grid () a c d) b))
+    ("grid: a window leaving a column in a cell takes a cell beside it"
+     (grid () a (share-v () b c) d) b :left () (grid () a b c d))
     ("tabbed: up leaves the tabs, above"
      (share-v () a (tabbed () b c d) e) c :top ()
      (share-v () a c (tabbed () b d) e))

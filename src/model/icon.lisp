@@ -63,6 +63,8 @@ pixel, so edges along the axes are sharp."
     share-v (:grid 16 (:frame 2 1 12 6 1) (:frame 2 9 12 6 1))
     master-stack (:grid 16 (:rect 1 2 8 12) (:frame 10 2 5 5 1)
                   (:frame 10 9 5 5 1))
+    grid (:grid 16 (:frame 1 1 6 6 1) (:frame 9 1 6 6 1)
+          (:frame 1 9 6 6 1) (:frame 9 9 6 6 1))
     overlay (:grid 16 (:frame 5 1 10 9 1) (:rect 1 6 10 9))
     tabbed (:grid 16 (:rect 1 1 6 3) (:frame 8 1 7 3 1) (:frame 1 5 14 10 1))
     accordion (:grid 16 (:rect 2 1 12 2) (:frame 2 4 12 8 1) (:rect 2 13 12 2))

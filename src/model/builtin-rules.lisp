@@ -23,32 +23,34 @@ room is negative where boxes share a border, and a thinner bar then takes 0."
         (max 0 (min (+ height (getf params :bar-room 0)) (/ extent count)))
         0)))
 
-(defun placed-along (axis rect children extents)
+(defun placed-along (axis rect children extents &optional (folded axis))
   "A placement for each of CHILDREN, one after the other along AXIS from RECT's
 start, its own of EXTENTS long and as wide across as RECT: a minimised child's
-is a folded strip."
+is a strip folded along the axis FOLDED."
   (loop with offset = 0
         for child in children
         for extent in extents
         collect (placement (rect-slice rect axis offset extent)
-                           t (and (minimised-p child) (folded-along axis)))
+                           t (and (minimised-p child) (folded-along folded)))
         do (incf offset extent)))
 
 ;;; share-h, share-v
 
-(defun weighted-extents (children extent)
-  "EXTENT divided among CHILDREN by weight."
-  (mapcar #'cdr (split-weighted 0 extent (mapcar #'child-weight children))))
+(defun extents-beside-bars (items bar-p weight params extent)
+  "How much of EXTENT each of ITEMS takes: one that BAR-P is true of its
+BAR-EXTENT under PARAMS, the others the rest in proportion to their WEIGHT, a
+function of an item."
+  (let* ((open (remove-if bar-p items))
+         (bars (- (length items) (length open)))
+         (bar (if (plusp bars) (bar-extent params extent (length items)) 0))
+         (shares (split-weighted 0 (- extent (* bars bar)) (mapcar weight open))))
+    (loop for item in items
+          collect (if (funcall bar-p item) bar (cdr (pop shares))))))
 
 (defun shared-extents (children params extent)
   "How much of EXTENT each of CHILDREN takes: a minimised one its BAR-EXTENT
 under PARAMS, the others the rest by weight."
-  (let* ((open (remove-if #'minimised-p children))
-         (bars (- (length children) (length open)))
-         (bar (if (plusp bars) (bar-extent params extent (length children)) 0))
-         (shares (weighted-extents open (- extent (* bars bar)))))
-    (loop for child in children
-          collect (if (minimised-p child) bar (pop shares)))))
+  (extents-beside-bars children #'minimised-p #'child-weight params extent))
 
 (defun share (axis children params rect)
   "Placements for CHILDREN side by side (AXIS :horizontal) or top to bottom
@@ -269,6 +271,41 @@ master's own weight is ignored. One placement per child, in child order."
                                                         (rect-height rect)))))))
           (loop for child in children collect (cdr (assoc child placed))))
         (share :vertical children params rect))))
+
+;;; grid
+
+(defun grid-rows (children params)
+  "CHILDREN, those of a grid, in its rows. Each holds :columns in PARAMS, or the
+square root of their count, rounded up, unless that is a positive integer; the
+last holds what is left. Minimised ones count, so minimising moves no window to
+another row."
+  (loop with given = (getf params :columns)
+        with columns = (if (typep given '(integer 1))
+                           given
+                           (ceiling (sqrt (length children))))
+        for rest on children by (lambda (rest) (nthcdr columns rest))
+        collect (subseq rest 0 (min columns (length rest)))))
+
+(defun grid (children params rect active)
+  "Place CHILDREN in equal cells, row by row (GRID-ROWS), a short last row
+stretched to RECT's width; weights are ignored. A minimised child is a narrow
+column in its row, and a row with none open is a bar high, its bars side by side."
+  (declare (ignore active))
+  (flet ((bars-p (row) (every #'minimised-p row))
+         (even-extents (items bar-p extent)
+           (extents-beside-bars items bar-p (constantly 1) params extent)))
+    (loop with rows = (grid-rows children params)
+          with offset = 0
+          for row in rows
+          for height in (even-extents rows #'bars-p (rect-height rect))
+          for band = (rect-slice rect :vertical offset height)
+          for folded = (bars-p row)
+          nconc (placed-along :horizontal band row
+                              (even-extents row
+                                            (if folded (constantly nil) #'minimised-p)
+                                            (rect-width rect))
+                              (if folded :vertical :horizontal))
+          do (incf offset height))))
 
 ;;; run-h
 
@@ -595,6 +632,10 @@ layout, so it passes."
                         :refit 'master-stack-refit
                         :run-edge 'master-stack-run-edge
                         :run-rule 'master-stack-run-rule)
+      (rule-traits 'grid)
+      (make-rule-traits :transparent-p t :weightless-p t :collapses t
+                        :style-params 'bar-params
+                        :step 'grid-step :beside 'grid-beside)
       (rule-traits 'overlay)
       (make-rule-traits :stacked-p t :weightless-p t :collapses t
                         :step 'no-step)

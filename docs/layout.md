@@ -12,6 +12,7 @@ accordion, and so on.
 |---|---|
 | `share-h`, `share-v` | side by side, or one above the other, sized by weight |
 | `master-stack` | a master area and a stack beside it, or, with more than two windows in the stack, on both sides of it; the `:ratio` [param](#params-and-their-defaults) sets the split |
+| `grid` | in equal cells, row by row, as near square as the count allows; a short last row stretches to the full width. The `:columns` [param](#params-and-their-defaults) fixes the number of columns |
 | `overlay` | all at full size, with only the active one shown: monocle |
 | `tabbed` | as `overlay`, under a tab bar |
 | `accordion` | one child open, the others folded to strips |
@@ -20,7 +21,8 @@ accordion, and so on.
 Super+w cycles the selection's container through `orrery:*rules*`, and
 Super+Shift+w does the same for the root. `*rules*` is an ordinary list:
 reorder it, drop what you don't use, add your own. It says only what the two
-keys step through. `run-h` isn't in it by default.
+keys step through. `run-h` and `grid` aren't in it by default, and no key is bound to
+`grid`.
 
 A new context starts with `orrery:*default-rule*`, `master-stack` unless you set
 another, whether or not `*rules*` lists it; the order of `*rules*` doesn't
@@ -85,6 +87,7 @@ never has the focus. What you get depends on the rule of the container it is in:
 | `share-h` | a narrow column, with its bar on end: the title reads from bottom to top |
 | `share-v` | a row as high as a bar |
 | `master-stack` | a row as high as a bar in a side column. The master is the first child that isn't minimised. A side column with only bars isn't laid out: they join the other one, or stand under the master |
+| `grid` | a narrow column in its row, with its bar on end. A row with only bars is as high as a bar, with the bars side by side. No window changes row |
 | `overlay` | hidden, with no bar |
 | `tabbed` | still a tab |
 | `accordion` | one of the folded strips, never the open child |

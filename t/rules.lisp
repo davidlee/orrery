@@ -514,6 +514,37 @@ as data.")
   (is (equal '((10 20 120 60) (10 20 120 60 :hidden) (10 20 120 60 :hidden))
              (rule-placements 'overlay '(a (b 2) (c 5)) :active 0))))
 
+;;; grid
+
+(defun grid-forms (&rest row-lengths)
+  "The placement forms of a grid whose rows hold ROW-LENGTHS equal cells each and
+share *TILE* evenly."
+  (flet ((even-split (axis rect count)
+           (apply #'split-forms axis rect
+                  (loop for i from 0 to count collect (/ i count)))))
+    (loop for length in row-lengths
+          for row in (even-split :vertical *tile* (length row-lengths))
+          append (even-split :horizontal (apply #'rect row) length))))
+
+(test a-grid-is-as-near-square-as-its-count-allows-and-stretches-a-short-last-row
+  (loop for (count . row-lengths) in '((1 1) (2 2) (3 2 1) (4 2 2) (5 3 2) (6 3 3)
+                                       (7 3 3 1) (8 3 3 2) (9 3 3 3) (10 4 4 2))
+        do (is (equal (apply #'grid-forms row-lengths)
+                      (rule-placements 'grid (alexandria:iota count)))
+               "~D windows" count)))
+
+(test a-grid-takes-its-columns-from-a-positive-integer-param-only
+  (loop for (columns . row-lengths) in '((1 1 1 1 1 1) (2 2 2 1) (4 4 1) (9 5)
+                                         (nil 3 2) (0 3 2) (3/2 3 2) (:all 3 2))
+        do (is (equal (apply #'grid-forms row-lengths)
+                      (rule-placements 'grid '(a b c d e)
+                                       :params (list :columns columns)))
+               ":columns ~S" columns)))
+
+(test a-grid-ignores-weights-and-places-no-children
+  (is (equal (grid-forms 2 1) (rule-placements 'grid '((a 5) b (c 3)))))
+  (is (null (rule-placements 'grid '()))))
+
 ;;; traits
 
 (test share-rules-traits-are-their-axis-and-transparent-with-the-default-move
@@ -1845,14 +1876,15 @@ ORIENTATION NIL when the placement asks for no bar."
     (is-false (placement-suppressed-p (placement *tile*)))))
 
 (test the-collapses-trait-is-declared-by-every-built-in
-  (dolist (rule '(share-h share-v master-stack run-h accordion tabbed overlay))
+  (dolist (rule '(share-h share-v master-stack run-h accordion tabbed overlay grid))
     (is-true (rule-collapses-p rule) "~S does not declare :collapses" rule))
   (is-false (rule-collapses-p (make-symbol "UNTRAITED")))
   (with-rules ((ruled :collapses t))
     (is-true (rule-collapses-p ruled) "a made rule with :collapses"))
   (loop for (rule params) in '((share-h bar-params) (share-v bar-params)
                                (run-h run-params) (accordion accordion-params)
-                               (master-stack bar-params) (tabbed bar-params) (overlay nil))
+                               (master-stack bar-params) (tabbed bar-params) (overlay nil)
+                               (grid bar-params))
         do (is (eq params (rule-style-params rule))
                "~S style params" rule)))
 
@@ -1931,6 +1963,54 @@ ORIENTATION NIL when the placement asks for no bar."
                       (placements-with-requests
                        rule '((:minimised m) (:minimised n) (:minimised o))
                        :params '(:bar-height 50 :bar-room 10) :active 99)))))
+
+(test a-grid-folds-a-minimised-child-inside-its-row
+  ;; *tile* is 120 by 60 at 10 20, a bar 10+2=12. No window changes row.
+  (dolist (row
+           '(("a narrow column; the row's open cells share the rest evenly"
+              (a ((:minimised m) 9) (b 5) c d)
+              (((10 20 54 30) nil nil) ((64 20 12 30) :strip :vertical)
+               ((76 20 54 30) nil nil)
+               ((10 50 60 30) nil nil) ((70 50 60 30) nil nil)))
+             ("a row of bars is a bar high; the other row takes its height"
+              (a b c (:minimised m) (:minimised n))
+              (((10 20 40 48) nil nil) ((50 20 40 48) nil nil)
+               ((90 20 40 48) nil nil)
+               ((10 68 60 12) :strip :horizontal)
+               ((70 68 60 12) :strip :horizontal)))
+             ("every child: rows of bars from the top"
+              ((:minimised m) (:minimised n) (:minimised o))
+              (((10 20 60 12) :strip :horizontal)
+               ((70 20 60 12) :strip :horizontal)
+               ((10 32 120 12) :strip :horizontal)))))
+    (destructuring-bind (what children expected) row
+      (is (equal expected
+                 (placements-with-requests
+                  'grid children :params '(:bar-height 10 :bar-room 2)
+                  :active 99))
+          "~A" what))))
+
+(test a-grid-with-an-open-child-fills-its-rect-whatever-is-minimised
+  ;; bars of 40 are above every share of *tile*, so the cap binds too
+  (loop for count from 1 to 7
+        do (loop for minimised below (1- (ash 1 count))
+                 for children = (loop for i below count
+                                      collect (if (logbitp i minimised)
+                                                  (list :minimised i)
+                                                  i))
+                 do (dolist (bar '(0 10 40))
+                      (let ((areas (loop for (nil nil width height)
+                                           in (rule-placements
+                                               'grid children
+                                               :params (list :bar-height bar))
+                                         collect (* width height))))
+                        (is (= (* 120 60) (reduce #'+ areas))
+                            "~S, bars ~D" children bar)
+                        (is (loop for i below count
+                                  for area in areas
+                                  always (or (logbitp i minimised) (plusp area)))
+                            "~S, bars ~D: an open child has no space"
+                            children bar))))))
 
 (test more-bars-than-fit-leave-every-open-child-some-space
   ;; 8 children of 120 across or 60 down share 1/8 each however much the bars

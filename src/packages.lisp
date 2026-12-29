@@ -122,7 +122,7 @@ caller-owned memory, shared memory, and statx."))
    #:edit-run #:extended-selection #:selection-far-end
    #:selection-of #:group-selection #:arrived-selection #:sibling-step
    ;; built-in rules
-   #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
+   #:share-h #:share-v #:master-stack #:grid #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
    #:bar-extent #:bar-params
    #:master-columns #:master-stack-columns #:with-master #:left-count
@@ -762,7 +762,7 @@ mailbox and gate locks."))
    ;; modes
    #:enter-keymap #:leave-keymap #:*cancel-keys* #:entered-keymap
    ;; rules
-   #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:accordion
+   #:share-h #:run-h #:share-v #:master-stack #:grid #:overlay #:tabbed #:accordion
    #:placement
    #:rule-params #:rule-params-key #:container-with-param
    #:rule-defaults #:rule-default

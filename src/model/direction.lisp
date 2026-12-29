@@ -238,6 +238,35 @@ no children."
            (length right))
           container))))
 
+;;; grid
+
+(defun facing-cell (index row other)
+  "The child of OTHER, a row of a grid, that faces the one at INDEX in ROW: the cell
+its centre falls in, the left one on a tie, as directional focus chooses. Nil for no
+OTHER."
+  (and other
+       (nth (1- (ceiling (* (+ index 1/2) (length other)) (length row))) other)))
+
+(defun grid-step (container child side &key &allow-other-keys)
+  "The step handler of grid: CHILD swaps with the cell towards SIDE; nil at the
+grid's edge and at the end of a row."
+  (let* ((rows (grid-rows (container-children container) (rule-params container)))
+         (row (find child rows :test #'member))
+         (index (position child row)))
+    (swap-with (ecase side
+                 ((:left :right)
+                  (neighbour row child (axis-step :horizontal side)))
+                 ((:top :bottom)
+                  (facing-cell index row
+                               (neighbour rows row (axis-step :vertical side))))))))
+
+(defun grid-beside (container child side &key leaving &allow-other-keys)
+  "The beside handler of grid: a window LEAVING a container in the cell CHILD takes
+the cell before or after it. Nil for any other, which divides the cell."
+  (declare (ignore container))
+  (and leaving
+       (toward (if (member side '(:left :top)) :previous :next) child)))
+
 ;;; overlay
 
 (defun no-step (container child side &key &allow-other-keys)

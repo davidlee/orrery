@@ -2154,6 +2154,13 @@ that names no function, a macro, a special operator, and none at all."
     ("COMMON-LISP" "IF")
     nil))
 
+(test a-rule-saved-from-a-user-package-resolves-once-orrery-exports-its-name
+  ;; a config's own rule, promoted into orrery under the same name (IMP-256)
+  (let ((package (make-package (gensym "USER") :use '(#:orrery))))
+    (unwind-protect
+         (is (eq 'grid (orrery.wm::resolve-rule (package-name package) "GRID")))
+      (delete-package package))))
+
 (test an-unresolved-root-is-restored-under-the-default-rule
   (dolist (rule (unresolvable-rules))
     (let ((saved (saved-state-named
