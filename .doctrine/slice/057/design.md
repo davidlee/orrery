@@ -105,7 +105,13 @@ The session works without copying any files. Show the copy command in the README
 
 Keep optional keys in the inherited map. Attach program prerequisites to the shipped commands, including both grim and slurp for area capture. Check on invocation so installing a tool during the session takes effect immediately. Report a missing executable through Orrery’s own display with the action and tool name (DEC-514). Keep arbitrary user shell commands outside this check.
 
-Use the existing River session_locked event in src/river/river.lisp to confirm a lock. Check the current state before requesting a lock and again on the management thread before fallback or warning. Cancel pending timers on confirmation and ignore late replies for a completed attempt. The lock command tries Noctalia first. An installed client can still have no running service. On a definite refusal or missing command, try swaylock. A successful client acknowledgement still needs compositor confirmation. If confirmation times out, display “Lock unconfirmed” and stop. The first locker may already be active. Test a delayed reply and assert that no second locker starts. If both fail, display “Screen still unlocked. Start Noctalia or install swaylock.” Dispatch outside the window manager thread and return failures through its mailbox (ADR-002). The act of spawning a child alone provides no evidence that the screen locked. Test a missing client, an unreachable service, a successful fallback and both lockers failing with no notification daemon.
+River confirms a lock through session_locked (src/river/river.lisp). Keep one pending attempt on the management thread. Ignore repeat presses while pending or locked. Dispatch commands off-thread and post results through the mailbox (ADR-002). Tag timers and replies with the attempt and phase so stale events cannot trigger another locker.
+
+1. Request a Noctalia lock and start a two-second monotonic timer immediately. A successful client reply alone cannot confirm a lock.
+2. On definite failure or expiry, recheck River’s lock state. If still unconfirmed, try swaylock exactly once and start a fresh two-second timer. River refuses a second active locker. If both programs are missing, immediately display “Screen still unlocked. Start Noctalia or install swaylock.”
+3. Confirmation from either locker ends the attempt and cancels both timers. At the second deadline recheck the compositor state. If still unconfirmed, show “Lock unconfirmed” without a notification daemon and end the attempt. A later lock event still updates the normal session state.
+
+Drive a fake clock across both deadlines. Check confirmation just before fallback, late Noctalia confirmation during fallback, a client acknowledgement without a lock, missing programs, repeat presses, stale timers after unlock and silence through both deadlines. Assert the exact launch count and visible result in each case.
 
 ### Stock River
 
