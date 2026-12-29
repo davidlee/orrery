@@ -1,0 +1,310 @@
+# Implementation plan for SL-057 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-057"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order: the array order IS the
+# order. Phase and criterion ids are immutable; edits append, never renumber.
+[[phase]]
+id        = "PHASE-01"
+name      = "Pinned protocols, and interfaces that can be made again"
+objective = "Bindings come from ten XML files in this repository, and one call makes every native Wayland interface again from its Lisp description. Design sec-archive, sec-image; DEC-510."
+entrance_criteria = [
+  { id = "EN-1", text = "A jj workspace .worktrees/sl-057 exists on the commit that holds this plan, with .doctrine/state/slice/057 copied in and a fasl cache of its own." },
+  { id = "EN-2", text = "In that workspace, before any SL-057 code, nix develop -c just gate and nix develop -c just integration are green, or each failure is filed and shown to predate the slice (result in notes.md)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "protocols/ holds the ten XML files that system orrery needs: wayland, river-window-management-v1, river-layer-shell-v1, river-axis-bindings-v1, river-workspace-v1, river-activation-v1, river-xkb-bindings-v1, viewporter, single-pixel-buffer-v1 and ext-idle-notify-v1. Each is byte for byte the development shell's file, with its licence text." },
+  { id = "EX-2", text = "A checkout generates the ten bindings from protocols/, ahead of $WAYLAND_PROTOCOL_DIRS and the XDG data directories. System orrery builds cold with neither of those naming any protocol. The protocols only the tests use still come from the environment." },
+  { id = "EX-3", text = "just protocol-drift compares the ten with the development shell's inputs, fails, and names every file that differs or is missing. It is part of just gate: the repository has no CI service, so the gate is where the design's CI comparison runs. A deliberately changed copy fails it although the changed XML still compiles." },
+  { id = "EX-4", text = "One function in vendor/cl-wayland-client/ allocates and fills every generated interface again from descriptions kept in Lisp, references between interfaces included, without reading any address from before the call. A proxy class and a request made afterwards use the new structs. Reloading a protocol system still works." },
+  { id = "EX-5", text = "vendor/README.md records the generator changes as numbered local changes. protocols/README.md gives each file's source and revision, and says that an update needs a review of the changed generated Lisp and a run of both River suites." },
+  { id = "EX-6", text = "nix develop -c just gate and nix develop -c just integration are green, and lint on an empty XDG_CACHE_HOME shows no warning from orrery's own code (POL-001; the warm cache hides some, ISS-040)." },
+]
+verification = [
+  { id = "VT-1", expects = "each of the ten resolves to protocols/ even when $WAYLAND_PROTOCOL_DIRS offers another file; a test-only protocol resolves to the environment.", test_file = "t/generator.lisp", keywords = ["orrerys-protocols-come-from-the-repository", "a-protocol-the-repository-lacks-comes-from-the-environment"], waived = false },
+  { id = "VT-2", expects = "after the call every generated interface has a new address, the same name, version and message signatures, and references that point only at new addresses; a second call does the same.", test_file = "t/generator.lisp", keywords = ["interfaces-made-again-refer-only-to-each-other"], waived = false },
+  { id = "VT-3", expects = "the drift check passes on the repository, and fails naming the file for one changed and for one missing file.", test_file = "t/packaging/test_protocol_drift.py", keywords = ["test_a_changed_protocol_is_named", "test_a_missing_protocol_is_named"], waived = false },
+  { id = "VA-1", expects = "notes.md records the green gate and integration runs, the cold lint and a cold build of system orrery with no protocol in the environment. The two READMEs say what EX-5 asks." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "One session start, read from the running environment"
+objective = "The checkout and the saved image will enter the same function; paths and the clients' environment are taken at start, and a line says when startup is complete. Design sec-launcher, sec-image; RV-317 F-9, F-11."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete, gate green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One function in src/session/main.lisp calls remove-stale-control-socket and then main. scripts/session.lisp calls it and nothing else after loading. A socket with a live owner is not removed. start, and so a REPL, never removes a socket." },
+  { id = "EX-2", text = "One function sets *project-registry-file*, *project-json-export-file* and *project-toml-export-file* from the present home and XDG directories; the variables' initial values come from the same code. A value init.lisp sets still wins." },
+  { id = "EX-3", text = "After init.lisp has returned, or failed, and the restore hold is released, MAIN enqueues with post-now, and does not wait for, a callback that prints and flushes orrery: startup-complete on the stream that has the managing line. The callback prints only while the manager runs with no stop pending, so an init.lisp that calls (orrery:stop) and returns gives no such line. It is not sent with call-in-wm, which signals after five seconds." },
+  { id = "EX-4", text = "A launcher's wrapper can save a variable before it changes it, as a private pair: whether it was set, and its exact value. A client is given each saved variable's exact value, an empty one as empty, has the ones that were absent unset, and sees no private pair. The pair's format is written down once, for the wrapper of PHASE-10 to use." },
+  { id = "EX-5", text = "What orrery withholds from clients is what its launcher says it added. scripts/session's checkout form still withholds every name in *own-environment* (ISS-013). A process started with no wrapper and no such statement passes on the user's own LD_LIBRARY_PATH and Lisp variables." },
+  { id = "EX-6", text = "The checkout launch path is otherwise unchanged: the options in scripts/session, the exit codes and the managing line stay as they are, and scripts/check-config passes. The gate and the integration suite are green." },
+]
+verification = [
+  { id = "VT-1", expects = "with another HOME and other XDG directories, the call moves all three settings; a setting made afterwards stands.", test_file = "t/project-host.lisp", keywords = ["project-paths-follow-the-running-environment"], waived = false },
+  { id = "VT-2", expects = "a real session prints managing, then startup-complete after its init file has returned; one whose init file stops orrery prints managing and no startup-complete, and exits 0.", test_file = "t/session-script.lisp", keywords = ["startup-is-complete-once-the-init-file-has-returned", "a-stop-from-the-init-file-leaves-startup-incomplete"], waived = false },
+  { id = "VT-3", expects = "a client's own report of its environment, for a saved LD_LIBRARY_PATH of two directories, an empty one and an absent one; no private pair is in it.", test_file = "t/spawn.lisp", keywords = ["a-client-gets-the-variables-the-wrapper-changed-as-they-were", "a-spawned-client-does-not-inherit-orrerys-own-environment"], waived = false },
+  { id = "VT-4", expects = "the shared start removes a stale socket and keeps a live owner's.", test_file = "t/session-script.lisp", keywords = ["a-session-starts-over-a-stale-socket", "a-session-start-keeps-a-live-owners-socket"], waived = false },
+  { id = "VA-1", expects = "notes.md records the green runs, and scripts/check-config on a fixture config directory. No test reads the user's config (STD-001)." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The release archive"
+objective = "One command turns a revision into an archive that builds with no network, the same bytes each time. Design sec-archive; DEC-509."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete, gate green: the archive carries protocols/ and the changed generator." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A pin file under packaging/ records each Lisp library that system orrery needs to build, those of the binding generator included: version, source URL, SHA-256, licence and any local patches. Its format is one both Python and Nix read without an added parser." },
+  { id = "EX-2", text = "The archive command verifies a library's bytes, fetched or from a cache, before it patches or unpacks them. A mismatch stops it, naming the library. It is the only step in the slice that fetches Lisp sources." },
+  { id = "EX-3", text = "The archive holds a licence text for orrery, both vendored systems, every library and the protocols. closure-common, global-vars and trivial-garbage ship none, so their texts are located for the pinned revision and recorded with their origin. A library with no text stops the command, naming it." },
+  { id = "EX-4", text = "The archive holds the tracked files that the build, the installed files and both test suites need, with the patched libraries. Two preparations of one revision, from different directories and at different times, give the same bytes. The command prints the digest." },
+  { id = "EX-5", text = "From the unpacked archive, with no network, an empty home and an ASDF source registry restricted to the release tree and its libraries, system orrery compiles with an SBCL that brings no libraries. With one library taken out, the build fails and names the missing system." },
+  { id = "EX-6", text = "The packaging tests are Python 3 standard-library unittest files in t/packaging/, run by just package-test. The quick ones, which need no network and no SBCL build, also run in just gate, with ruff over packaging/ and t/packaging/." },
+]
+verification = [
+  { id = "VT-1", expects = "with a local source as the pinned URL: a wrong checksum is refused before a patch is applied, a missing licence text is refused, and each message names the library.", test_file = "t/packaging/test_archive.py", keywords = ["test_a_wrong_checksum_stops_before_patching", "test_a_library_without_a_licence_text_is_refused"], waived = false },
+  { id = "VT-2", expects = "two preparations from two directories have one digest.", test_file = "t/packaging/test_archive.py", keywords = ["test_two_preparations_are_the_same_bytes"], waived = false },
+  { id = "VT-3", expects = "the offline compile succeeds with the network namespace empty, and with one library removed fails with its system's name.", test_file = "t/packaging/test_archive.py", keywords = ["test_the_archive_builds_offline", "test_a_missing_library_is_named"], waived = false },
+  { id = "VA-1", expects = "Each pin's licence field is checked against the text in the archive, and the three located texts against the pinned revisions. notes.md records the digest, size and SBCL version of the offline build. just package-test runs every packaging test, and just gate its quick ones and ruff." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "The saved image"
+objective = "One executable, built from the archive, that starts orrery in any home on a machine without the sources or an SBCL. Design sec-image; DEC-511."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 and PHASE-03 complete, gate green: the image enters the shared session start, and is built from the archive." },
+  { id = "EN-2", text = "The interfaces can be made again in a new process (PHASE-01/EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The build script starts SBCL with no site or user file, restricts the ASDF source registry to the release tree and its libraries, --dynamic-space-size 3072 and --control-stack-size 2, and saves the executable with runtime option handling enabled and those sizes. It takes the final source directory as an argument and compiles each orrery file with its installed namestring, so that no build or staging directory is recorded as a definition's source." },
+  { id = "EX-2", text = "Before saving it loads sb-cltl2, sb-introspect, sb-posix, sb-bsd-sockets and sb-concurrency, registers every loaded system as immutable, closes the foreign libraries and runs the UIOP dump hook." },
+  { id = "EX-3", text = "At start, in this order: disable the debugger; restore UIOP's state; seed a fresh random state; set the GC threshold to 64 MiB; set the project paths (PHASE-02/EX-2); load wayland-client, xkbcommon and cairo under a handler of their own; make the native interfaces again; enter the shared session start. That handler is not in force afterwards, so the session's own error recovery is as it was." },
+  { id = "EX-4", text = "With any one of the three libraries missing, the image prints the library's error on stderr, flushes and exits 1, well inside the 30-second readiness deadline. A process that had to be killed fails the check." },
+  { id = "EX-5", text = "In another home, with the build tree and the builder's caches unreachable and no SBCL on PATH, the image runs as river's window manager: a real window is mapped, the orrery CLI lists it, and the project exports land under the running home. The effective dynamic space, control stack and GC threshold are the ones stated." },
+  { id = "EX-6", text = "In that home a small user ASDF system loads and its fasls go to that home's cache. Slynk loads from a SLY directory and evaluates a form over its wire protocol. A client reports the environment that PHASE-02/EX-4 and EX-5 promise." },
+  { id = "EX-7", text = "Live changes: a redefined bundled function gives its new result through an ordinary call. A user system that needs a newer version of a bundled one gets ASDF's version error, and a patch file loaded directly still works. After a restart without the patch the original result is back." },
+  { id = "EX-8", text = "The build script checks the executable it wrote by starting it, so a stripped or truncated image, which is a bare Lisp prompt that reports success, fails the build." },
+]
+verification = [
+  { id = "VT-1", expects = "EX-4 for each of the three libraries, hidden in a sandbox: message, exit code 1, time taken.", test_file = "t/packaging/test_image.py", keywords = ["test_a_missing_library_is_reported_and_exits_1"], waived = false },
+  { id = "VT-2", expects = "EX-5 under a headless river, in a sandbox that hides the build tree and the builder's home; the runtime sizes are read from the running image.", test_file = "t/packaging/test_image.py", keywords = ["test_the_image_manages_windows_in_another_home", "test_the_saved_runtime_sizes_are_in_force"], waived = false },
+  { id = "VT-3", expects = "EX-6: the user system, its cache location, slynk over the wire and the client's environment.", test_file = "t/packaging/test_image.py", keywords = ["test_a_user_system_loads_into_the_users_cache", "test_slynk_evaluates_a_form", "test_a_client_gets_the_users_environment"], waived = false },
+  { id = "VT-4", expects = "EX-7, all three parts and the restart.", test_file = "t/packaging/test_image.py", keywords = ["test_a_bundled_function_can_be_redefined", "test_a_newer_dependency_is_a_version_error"], waived = false },
+  { id = "VT-5", expects = "sb-introspect's source for a function of each layer is the installed directory given to the build; no string of the build directory is any definition's source; a stripped copy fails the build's own check.", test_file = "t/packaging/test_image.py", keywords = ["test_definitions_name_the_installed_source", "test_a_stripped_image_is_refused"], waived = false },
+  { id = "VA-1", expects = "notes.md records image size, start time, resident memory and GC behaviour at 64 MiB beside the checkout's 157286400 bytes, with a recommendation to keep or change the starting values. A change is a variance in the commitment ledger." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The session supervisor"
+objective = "orrery-session starts River once, restarts orrery while River lives, and always gives the seat back. Design sec-launcher; DEC-512, DEC-513; RV-317 F-1, F-2, F-3."
+entrance_criteria = [
+  { id = "EN-1", text = "The managing and startup-complete lines are what PHASE-02 left them (PHASE-02/EX-3)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "packaging/orrery-session is one Python 3 standard-library program with two modes. Each runs one loop of selectors, monotonic deadlines and Popen.poll, woken by signals through a nonblocking pipe, that looks at its children at least every 100 ms. A child's end is found by poll, never by end of file on its stderr. Diagnostics are read in bounded chunks, so steady output delays no timer." },
+  { id = "EX-2", text = "The outer mode installs TERM, HUP and INT handlers before it spawns River, listens in a 0700 temporary directory under XDG_RUNTIME_DIR, runs River once with -c and the shell-quoted absolute launcher in supervisor mode with that socket path, accepts one connection, unlinks the name and wants a hello within 30 seconds of the spawn. A stop signal, a missing hello, an unexpected disconnect or an exhaust line each stop River; it marks itself stopping before it signals River. If River dies first it closes the connection at once. It removes its directory on exit. Unrelated descriptors are closed on exec." },
+  { id = "EX-3", text = "The supervisor connects before it starts any child, and exits if it cannot. EOF on the connection, or TERM, is shutdown: it cancels retries and stops the manager and the hook concurrently. It looks at the connection before it counts a failure and before each spawn; shutdown wins over a retry." },
+  { id = "EX-4", text = "RV-317 F-1 (probe): one bounded stop serves River, the manager and the hook: TERM, two seconds, KILL, reap; two seconds more without a reap logs the pid and abandons the session. A child that ignores TERM is killed and reaped within it, shown for each of the three roles separately, while the loop still serves its other events. No replacement starts before its predecessor is reaped." },
+  { id = "EX-5", text = "RV-317 F-2 (probe): TERM to the outer process during a retry delay ends River, and nothing is spawned afterwards. HUP and INT do the same." },
+  { id = "EX-6", text = "RV-317 F-3 (probe): with another process holding a child's stderr open, dropping the supervisor's connection still ends River and the outer process, so control returns to whatever started it. The greeter itself is seen in PHASE-12/EX-6." },
+  { id = "EX-7", text = "The first managing line of the present child cancels its 30-second deadline and clears the count of consecutive readiness failures; init.lisp has no deadline. Exit 0 after both markers restarts at once and costs nothing. Every other exit is one failure, a timed-out child included, and markers still in the pipe at exit are read first without waiting for EOF." },
+  { id = "EX-8", text = "A failure is retried after one second, the next after five, by the larger of the rolling and the consecutive count. The third failure in a rolling 30 seconds, or the third consecutive failure to reach readiness however long it took, logs the last failure, sends exhaust and closes the connection even when the write fails. The design's example (30, 32 and 67 seconds) ends the session, and with a third child that reaches managing does not." },
+  { id = "EX-9", text = "On each managing line the previous hook is stopped and reaped, then the executable $XDG_CONFIG_HOME/orrery/ready (default ~/.config/orrery/ready) runs in the foreground. No file, a failed start and a failing hook are logged and change nothing else. After any number of restarts one hook runs." },
+  { id = "EX-10", text = "XDG_CURRENT_DESKTOP=orrery:river and XDG_SESSION_TYPE=wayland are set before River starts. ORRERY_SOCKET is the user's value or $XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock, as bin/orrery has it, and is exported to the manager. WAYLAND_DISPLAY, DISPLAY when set, both desktop variables and ORRERY_SOCKET are published once the display exists, with dbus-update-activation-environment, with --systemd when a user manager is there. A failure is logged and does not end the session." },
+  { id = "EX-11", text = "At teardown the values this session published are cleared from D-Bus activation, and unset in the user manager only where they still name this display." },
+  { id = "EX-12", text = "The log is $XDG_STATE_HOME/orrery/session.log (default ~/.local/state/orrery/session.log). It has the manager's stderr from its first byte, so a failure before Lisp starts is there. A managing line already in the log counts for nothing. The supervisor's own channel never takes the place of ORRERY_SOCKET. The supervisor never removes a control socket: the manager's shared start does." },
+]
+verification = [
+  { id = "VT-1", expects = "the retry decision as a pure function of the failure times and kinds: the delays, both limits, the reset, the design's example and its variant.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_the_designs_example_ends_the_session", "test_managing_clears_the_consecutive_count", "test_three_quick_crashes_after_readiness_end_the_session"], waived = false },
+  { id = "VT-2", expects = "EX-4 with real disposable processes that ignore TERM, one test per role; reaped within the bound.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_a_stubborn_hook_is_killed_and_reaped", "test_a_stubborn_manager_is_killed_and_reaped", "test_a_stubborn_river_is_killed_and_reaped"], waived = false },
+  { id = "VT-3", expects = "EX-5 for each of the three signals, with a stand-in River that records later spawns.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_a_signal_during_a_retry_delay_ends_river"], waived = false },
+  { id = "VT-4", expects = "EX-6, and a child's exit seen while its stderr is held open.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_a_lost_supervisor_ends_the_session_with_stderr_held_open"], waived = false },
+  { id = "VT-5", expects = "River killed with SIGKILL while the hook runs and during a retry: no new attempt, no manager and no hook left.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_a_killed_river_leaves_no_child"], waived = false },
+  { id = "VT-6", expects = "an init that stops on each launch reaches the rolling limit; a long init after managing is left alone; rapid clean restarts are immediate and unlimited; repeated readiness leaves one hook; a hello that never comes ends River.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_an_early_stop_on_each_launch_reaches_the_limit", "test_a_slow_init_has_no_deadline", "test_clean_restarts_cost_nothing", "test_one_hook_after_many_restarts", "test_a_missing_hello_ends_river"], waived = false },
+  { id = "VT-7", expects = "the published and cleared variables, with stand-ins for the two programs, one of them absent, and a user manager that has moved on to another display.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_the_environment_is_published_and_cleared", "test_another_displays_values_are_left", "test_a_users_control_socket_path_is_kept"], waived = false },
+  { id = "VT-8", expects = "a manager that never prints managing is ended at the readiness deadline and counted once; a child that writes without pause delays no deadline; a stop whose reap never succeeds is logged with the pid and abandons the session; the runtime directory is gone after each kind of exit.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_a_hung_start_is_ended_at_its_deadline", "test_steady_output_delays_no_timer", "test_a_child_that_cannot_be_reaped_ends_the_session", "test_the_runtime_directory_is_removed"], waived = false },
+  { id = "VT-9", expects = "EX-12: a line the manager writes before Lisp would start is in the log; a managing line from an earlier session changes nothing; a control socket file is still there after the supervisor's own start and stop.", test_file = "t/packaging/test_orrery_session.py", keywords = ["test_the_log_has_the_first_line", "test_an_old_managing_line_counts_for_nothing", "test_the_supervisor_leaves_control_sockets_alone"], waived = false },
+  { id = "VA-1", expects = "Tests shorten the timings by one timing object; the shipped values are checked against the design (100 ms, 2 s, 2 s, 30 s, 30 s, 1 s, 5 s, 3 failures). ruff and pyright are clean. A session of the packaged supervisor, the PHASE-04 image and a headless river restarts on orrery quit with its window intact; recorded in notes.md." },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Orrery says it on screen"
+objective = "A short message appears without a notification daemon, and a shipped shortcut whose program is missing uses it. Design sec-first-login; DEC-514."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete, gate green." },
+  { id = "EN-2", text = "The presentation in plan.md, section On-screen messages, has the user's agreement or their change to it: the design names 'Orrery's own display', and orrery has none today." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A message is WM state: a text and the time it ends. The model turns it into a chrome item placed on the screen, by a pure function like the other chrome items, and the existing applier draws it. It is above windows, takes no input and no focus, a newer message replaces an older one, and it goes away by itself. It needs no other program." },
+  { id = "EX-2", text = "Timed wake-ups have one service. The held windows' timer (arm-wake) and the message's end use it, and PHASE-07's lock timers will: this is the third case at which DEC-453 says to unify. The ticker joins it, or its comment and DEC-453's amendment say why its per-frame wait stays apart. The behaviour of held windows and slides is unchanged." },
+  { id = "EX-3", text = "Each shipped command that runs an outside program states the programs it needs, beside its definition; the area capture states both grim and slurp. They are looked up on PATH at each call, so a tool installed during the session works at once. When one is missing nothing is launched and the message names the action and the tool." },
+  { id = "EX-4", text = "No optional key leaves the inherited map. A shell command the user passes to spawn is run as before, with no check." },
+  { id = "EX-5", text = "report-to-user and the new message do not repeat each other: one function decides how something is said to the user, and which callers use the noctalia popup is stated in its docstring." },
+  { id = "EX-6", text = "Any new shipped default is in scripts/perturb-defaults.lisp. The gate and the integration suite are green." },
+]
+verification = [
+  { id = "VT-1", expects = "the item from the state and the clock, as a pure function: shown, replaced, ended; no press region.", test_file = "t/chrome.lisp", keywords = ["a-message-is-shown-until-its-time-and-the-newest-wins"], waived = false },
+  { id = "VT-2", expects = "each shipped command with its program hidden launches nothing and names the action and the tool; grim present and slurp missing names slurp; the program put on PATH between two calls is found; a user's shell line is launched unchecked.", test_file = "t/commands.lisp", keywords = ["a-shipped-command-names-the-program-it-misses", "a-program-installed-meanwhile-is-found", "a-users-shell-command-is-not-checked"], waived = false },
+  { id = "VT-3", expects = "a wake asks for a sequence at its time, for a held window and for a message; the existing tests of held windows pass.", test_file = "t/claims.lisp", keywords = ["the-wake-asks-for-the-sequence-that-releases-the-window"], waived = false },
+  { id = "VT-4", expects = "on a real river, with noctalia absent, a press for a missing tool maps a message surface, and it is gone after its time with no other event.", test_file = "t/chrome-headless.lisp", keywords = ["a-message-appears-and-goes-by-itself"], waived = false },
+  { id = "VH-1", expects = "The user sees a message in a nested river (just nested) and accepts how it looks, where it is and how long it stays." },
+  { id = "VA-1", expects = "report-to-user's docstring states which callers use the popup, and a reading of src/ finds no second way to say something to the user. New defaults are in the perturbation table. notes.md has the green gate and integration runs." },
+]
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Locking tells the truth"
+objective = "The lock key asks Noctalia, then swaylock once, and believes only River. Design sec-first-login; DEC-514 as amended; RV-317 F-5."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 complete: the message (PHASE-06/EX-1) and the wake service (PHASE-06/EX-2) exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The attempt is a small state on the WM thread, moved on by a pure function of the state, the event and the time. session_locked alone confirms it. Commands run off the WM thread and their results come back through the mailbox (ADR-002)." },
+  { id = "EX-2", text = "A press while an attempt is pending or the session is locked does nothing. Timers and replies carry the attempt and its phase, so one that arrives late, or after an unlock, starts no locker and shows nothing." },
+  { id = "EX-3", text = "RV-317 F-5 (probe): the press asks Noctalia and starts two seconds at once. On a definite failure, or at two seconds, River's state is read again; still unlocked, swaylock is started exactly once with two fresh seconds. Confirmation from either locker ends the attempt, cancels both timers and suppresses the warning. Over both deadlines, with a late first confirmation, there is at most one fallback." },
+  { id = "EX-4", text = "At the second deadline River's state is read again; still unlocked, the message is 'Lock unconfirmed' and the attempt ends. A later lock event updates the session as usual. With both programs missing, the message 'Screen still unlocked. Start Noctalia or install swaylock.' shows at once. A swaylock that starts and fails is reported at the second deadline, not before." },
+  { id = "EX-5", text = "A success from the noctalia client without session_locked counts as nothing: the attempt goes on to the fallback." },
+  { id = "EX-6", text = "Both lock keys and the lock-session command take this path. The gate and the integration suite are green." },
+]
+verification = [
+  { id = "VT-1", expects = "a table over a fake clock with the exact launches and message of each row: confirmed just before the fallback; Noctalia confirmed during the fallback; an acknowledgement without a lock; one and both programs missing; repeat presses; a stale timer after an unlock; silence through both deadlines. Both lock keys and the command reach this path.", test_file = "t/lock.lisp", keywords = ["a-lock-attempt-launches-and-says-exactly-this", "a-stale-timer-or-reply-starts-no-locker", "every-shipped-lock-key-makes-a-lock-attempt"], waived = false },
+  { id = "VT-2", expects = "on a real river, with a stand-in noctalia that acknowledges and does nothing and a stand-in locker that takes ext-session-lock or records its call, the fallback is started once and the message shows; the wait is on events, not on a guessed time (STD-004).", test_file = "t/lock-headless.lisp", keywords = ["a-silent-noctalia-falls-back-to-one-locker"], waived = false },
+  { id = "VA-1", expects = "swaylock run by hand on a headless or nested stock river confirms with session_locked within two seconds, and a second locker is refused while the first holds. notes.md has the result and the green runs." },
+]
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Stock River, and suites that say what they ran"
+objective = "On stock River nothing is dropped silently, by orrery or by its tests, and a run names the executable it exercised. Design sec-first-login, sec-verification; REQ-045, REQ-002; RV-317 F-6."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 and PHASE-05 complete: there are an executable and a launcher for the external cases to select." },
+  { id = "EN-2", text = "River 0.5.2 is available beside the pinned fork: nixpkgs' river, unpatched. If the pinned nixpkgs has another version, its number is recorded and used." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "When bindings are installed on a river without river_axis_bindings_v1, one warning names the wheel bindings left out. Every other trigger is kept, a key bound to the same command included. Installing the same bindings again on that connection says nothing; a new connection reads the globals it is offered and warns again if it must. Nothing infers a feature from the XML that was built in." },
+  { id = "EX-2", text = "Super+Ctrl+Shift+F12 runs quit in the inherited root keymap, and docs/keys.md has it. exit-session still has no key (IMP-264)." },
+  { id = "EX-3", text = "Exactly the five tests that the slice names are gated, each on the global it needs. Where that is missing the test is skipped and the report has its name and the missing capability; where it is offered the test runs. A skip is counted apart from passes and failures, in split runs too." },
+  { id = "EX-4", text = "A missing executable, a fixture failure and a timeout are failures, never skips, on either river." },
+  { id = "EX-5", text = "session-command takes the launcher or executable to run, scripts/session by default. A run may select an absolute installed executable, and then runs only the external launch cases, reported under its own heading and total. The default run is headed as the source run." },
+  { id = "EX-6", text = "RV-317 F-6 (control): in an external run each case compares /proc/PID/exe of the process that manages with the resolved image. With scripts/session, and with a wrapper that starts a source process, put in the image's place, the check fails and says what it found. A wrapper that starts the image, as Nix's will, passes." },
+  { id = "EX-7", text = "The full integration suite passes on the pinned fork with no skip, and on stock River with only the named skips. The external cases pass against the PHASE-04 image, at least one of them with a mapped terminal." },
+]
+verification = [
+  { id = "VT-1", expects = "a mixed key and wheel map without the axis global: one warning, the kept triggers, silence on the second install, a warning again for a new connection; none when the global is there.", test_file = "t/keymap.lisp", keywords = ["wheel-bindings-river-lacks-are-named-once-a-connection"], waived = false },
+  { id = "VT-2", expects = "the report of a split run with a pass, a failure and a skip names the skipped test and the capability, and a skip does not hide a failure or a lost test. A missing executable, a broken fixture and a timeout are reported as failures.", test_file = "t/workers-test.lisp", keywords = ["a-skipped-test-is-named-with-what-it-lacks", "a-missing-executable-is-a-failure-not-a-skip"], waived = false },
+  { id = "VT-3", expects = "the identity check: the image passes, directly and through a wrapper; a source process, directly and through a wrapper, is refused.", test_file = "t/session-script.lisp", keywords = ["an-external-run-refuses-a-process-that-is-not-the-image"], waived = false },
+  { id = "VT-4", expects = "the inherited map binds the chord to quit.", test_file = "t/commands.lisp", keywords = ["the-inherited-map-has-a-restart-key"], waived = false },
+  { id = "VT-5", expects = "on stock River a mixed map gives the warning on orrery's stderr and its key works; on the fork the wheel step runs its command. This test is not one of the five and is never skipped.", test_file = "t/bindings.lisp", keywords = ["a-wheel-binding-is-run-or-named-never-dropped"], waived = false },
+  { id = "VA-1", expects = "notes.md records, for each river, its version, the source and external totals and the skip names with their capabilities." },
+]
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Starter files and documentation"
+objective = "A new user can start from the README alone, and has examples to copy. Design sec-overview, sec-first-login, sec-impact; DEC-508."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 to PHASE-08 complete: the files describe behaviour that exists." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "packaging/examples/init.lisp is commented and independent of the author's setup. Loaded as it is, it changes nothing: the inherited bindings, Super+Ctrl+Shift+F12 included, stay. It has a commented Ghostty override for Super+Return, how to replace and how to remove an inherited binding, and each optional tool beside its shortcut." },
+  { id = "EX-2", text = "packaging/examples/ready is an example hook that ends in exec noctalia, with a comment that says why exec, and that background processes are the script's own responsibility." },
+  { id = "EX-3", text = "The README has an install section: the Arch package and the Nix package, choosing Orrery at login, Super+Return, the copy command with the installed examples directory, making the hook executable, and that an upgrade leaves the user's copy alone. It links the separate Emacs adapter's repository." },
+  { id = "EX-4", text = "The same section says what stock River lacks: wheel bindings, window activation, contexts in the bar, and the 100 ms stall of a client that never answers (ISS-031)." },
+  { id = "EX-5", text = "docs/session.md covers the installed session beside the checkout one: restart and logout, the restart limits and what they close, the log's path, the ready hook, the published variables, SLY with the installed sources, live patches with their restart and inlining limits, that one graphical session per account is assumed, and that rebuilding from edited source is a checkout's work." },
+  { id = "EX-6", text = "docs/keys.md, docs/projects.md, docs/control-socket.md and contrib/noctalia/README.md name the installed commands and paths, the missing-tool message and the lock's behaviour. docs/control-socket.md says how ORRERY_SOCKET reaches Emacs. The checkout instructions stay correct." },
+]
+verification = [
+  { id = "VT-1", expects = "loading the shipped example leaves the root keymap, the terminal and the style as they were; its commented forms, uncommented, read and evaluate.", test_file = "t/init-file.lisp", keywords = ["the-starter-file-changes-nothing-until-it-is-edited"], waived = false },
+  { id = "VA-1", expects = "Each file is read against raw/defaults.md section 7, the research's list of what is wrong for an installed orrery, and against the behaviour of PHASE-05 to PHASE-08. just readme-index leaves no change." },
+]
+
+[[phase]]
+id        = "PHASE-10"
+name      = "One installer, two packages"
+objective = "Arch and Nix install the same files from the same archive. Design sec-archive, sec-image, sec-verification; DEC-511, DEC-516."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 to PHASE-05 and PHASE-09 complete: every file to install exists." },
+  { id = "EN-2", text = "docker runs an Arch container with a home of its own and no host mounts but the archive and an output directory. (The host has docker and distrobox, not podman. docker mounts /dev/shm noexec, which fails five suite checks: mount it exec.)" },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One script takes the unpacked archive, a final prefix and a staging root, builds the image and installs, by one list of files: orrery-wm, orrery, orrery-session, orrery-project-files, the Lisp sources, the examples, the documentation, the licences and the noctalia plugins. No staging or build directory is in an installed file or in a definition's source." },
+  { id = "EX-2", text = "Each package installs its session entry with DesktopNames=orrery;river; and an Exec that is the absolute path of its own orrery-session. The entry and the launcher are in the same package." },
+  { id = "EX-3", text = "packaging/PKGBUILD builds with makepkg and no network, with prefix /usr and stripping off for the package. It depends on river (0.5 or later), foot, python, jq, socat and the C libraries; sbcl is a build dependency only. noctalia, swaylock, ghostty, grim, slurp, fd, xdg-desktop-portal and xdg-desktop-portal-wlr are optional, each with what it is for." },
+  { id = "EX-4", text = "packages.<system>.orrery in flake.nix builds from the archive in the sandbox, with the store output as its prefix. Its wrapper adds the C libraries, Python 3, foot, jq, socat, the flake's river and SBCL's modules to the environment, saving each variable it changes in PHASE-02/EX-4's format. The modules are those of the very SBCL that built the image. Stripping is off for the image here too." },
+  { id = "EX-5", text = "Both packages are built from an archive of one digest, which each build prints. The existing flake packages, the checkout workflow, scripts/promote and the author's River init are unchanged. Nothing is published and the River fork is packaged only in the flake." },
+  { id = "EX-6", text = "The two installed file lists, relative to their prefixes, are equal but for a short stated list of platform differences; the comparison is a command, and a file added to one recipe alone fails it." },
+  { id = "EX-7", text = "After packaging hooks the installed executables still pass PHASE-04's probes: on Arch in a fresh container with neither SBCL, the checkout nor a build cache; on Nix from the store. On Nix a module that is not bundled, sb-sprof for example, can be required; on Arch the bundled ones are enough for slynk." },
+]
+verification = [
+  { id = "VT-1", expects = "the comparison: equal lists pass, a file in one alone is named, a stated difference passes; the session entry's Exec exists in each list.", test_file = "t/packaging/test_packages.py", keywords = ["test_a_file_in_one_package_is_named", "test_the_session_entry_runs_its_own_launcher"], waived = false },
+  { id = "VT-2", expects = "an install to a staging root leaves neither the staging nor the build directory in any installed text file or definition source.", test_file = "t/packaging/test_packages.py", keywords = ["test_no_staging_path_is_installed"], waived = false },
+  { id = "VA-1", expects = "The record in evidence.md: archive digest, package revisions, both file lists' comparison, namcap's output, the makepkg run with its network off, and PHASE-04's probes on both installed packages." },
+]
+
+[[phase]]
+id        = "PHASE-11"
+name      = "Headless evidence on the final packages"
+objective = "Two separate results per package: the source works with each River, and the installed executable works. Design sec-verification; DEC-515; POL-001, POL-002."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-10 complete, and nothing that goes into the packages is known to be unfinished." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The source suite, from the unpacked archive: on Arch's stock River in the container, on nixpkgs' stock River and on the pinned fork. Every case passes on the fork; on stock River only the five named cases are skipped, each with its missing capability." },
+  { id = "EX-2", text = "The installed run, on both packages: PHASE-08's external cases with the installed executable, identity checked against the image, at least one per package with a mapped terminal, and the image probes. Its totals are apart from the source run's, and no in-process case is counted in it." },
+  { id = "EX-3", text = "The supervisor's fault probes pass with the installed launcher, the installed executable and a headless river, with the shipped timings: a 45-second init after managing survives and finishes, three rapid SLY stops keep the windows, and repeated quits, an init that stops orrery and both failure limits behave as PHASE-05 says." },
+  { id = "EX-4", text = "The stock wheel warning is seen in a run of its own on each stock River, not inferred from a skip." },
+  { id = "EX-5", text = "A cold build has no warning from orrery's own code. just perturb is green against the shipped defaults, with an isolated home." },
+  { id = "EX-6", text = "evidence.md in the slice's folder has, for each result, the archive digest, the package revision, the River version, the counts and the skip names. A later change to anything in the packages rebuilds them and repeats the runs it touches, and evidence.md says which." },
+]
+verification = [
+  { id = "VT-1", expects = "the installed run of the fault probes selects the launcher and executable by path, and fails when either is missing.", test_file = "t/packaging/test_installed_session.py", keywords = ["test_a_long_init_finishes", "test_quick_stops_keep_the_windows", "test_a_missing_executable_fails"], waived = false },
+  { id = "VA-1", expects = "evidence.md is complete by EX-6 and agrees with the saved logs. The suites' commands are given, so another agent can repeat them." },
+]
+
+[[phase]]
+id        = "PHASE-12"
+name      = "A login on a clean Arch machine"
+objective = "The packaged session is chosen at a real greeter by an account that has nothing. Design sec-verification; DEC-515."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-11 complete, and the Arch package under test is the one evidence.md names." },
+  { id = "EN-2", text = "quickemu runs an Arch guest with a virtual GPU that River accepts, and the agent can take its screen and send it keys. This is tried first; if it cannot, stop and /consult." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "scripts/setup-arch-guest runs in the guest and takes the package's path. It documents the base image, display manager, account and graphics prerequisites, installs both portal packages, and can be run again: it checks what is there and keeps the user's files. It installs neither a starter config nor an optional desktop program." },
+  { id = "EX-2", text = "First login, empty account: Orrery is chosen at the greeter, two foot windows open with Super+Return, tile and take the focus, one is closed from the keyboard, and a missing-tool message shows with no notification service." },
+  { id = "EX-3", text = "Restart by Super+Ctrl+Shift+F12, and separately a killed manager: the same window ids and contents come back each time. With the example files copied and noctalia installed, two restarts leave one visible bar and one hook process." },
+  { id = "EX-4", text = "A client shares its screen through the portal. The portal backend has the live display, and after logout the user manager no longer has it." },
+  { id = "EX-5", text = "In Emacs, SLY attaches, and M-. on quit opens the installed release's file at the definition. Separately, the orrery.el adapter, its revision recorded, runs orrery-refresh, and orrery-command-windows lists the terminal." },
+  { id = "EX-6", text = "exit-session returns to the greeter. In a separate disposable login a timeout, an early crash and another timeout, over more than 30 seconds, leave a diagnostic in the log and return to the greeter; so does a dropped supervisor connection. These faults stay inside the guest." },
+  { id = "EX-7", text = "evidence.md records each observation with its screenshot or log, the guest's package versions and the package's digest. A green setup script counts for none of them." },
+  { id = "EX-8", text = "The slice's closing runs are green on the final revision: just gate, integration, just perturb (POL-002) and lint on a cold cache. notes.md lists for reconcile the governing texts the design names, and SPEC-010, SPEC-001 and DEC-453, which PHASE-06 touches." },
+]
+verification = [
+  { id = "VA-1", expects = "Each of EX-2 to EX-6 observed in the guest in the design's order, first login before any optional program, and recorded as EX-7 says." },
+  { id = "VA-2", expects = "The setup script run twice in the guest: the second run changes nothing and keeps an edited init.lisp." },
+  { id = "VA-3", expects = "The closing runs of EX-8 and the list for reconcile are in notes.md." },
+  { id = "VH-1", expects = "The user reviews the recorded observations, or repeats the login in the kept guest, and accepts them as DEC-515's clean login." },
+]

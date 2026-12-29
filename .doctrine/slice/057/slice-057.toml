@@ -138,6 +138,26 @@ intent = "design-target"
 selector = "src/river/river.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/claims.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/ticker.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-001"
