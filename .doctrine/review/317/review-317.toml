@@ -261,7 +261,7 @@ note = "Checked at 3a496f68: Python 3 standard library, child end detected by po
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A clean exit after readiness has no limit, so an init file that quits loops for ever"
 detail = """
@@ -301,6 +301,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Revision 48 removes the quit marker. Managing alone cancels timeout. A management-thread startup-complete marker after init and restore release requires a live manager without a pending stop. Zero after both markers covers stop and quit. Added slow init, init stop and three rapid SLY restart probes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 67789bca: the quit marker is gone; exit 0 after managing and startup-complete restarts at once, so quit and (orrery:stop) behave alike; the 30 s deadline ends at the managing line, as in DEC-512; an init file that stops orrery suppresses startup-complete and reaches the rolling limit. For the implementer: emit the marker with post-now, as release-restore-hold does, not call-in-wm. On MAIN's thread call-in-wm signals no-answer after 5 s, which would end a healthy session when the WM thread is slow (src/session/session.lisp, call-in-wm)."
 
 [[finding]]
 id = "F-10"
