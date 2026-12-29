@@ -61,7 +61,7 @@ The user tried the grid in the live session and keeps it: it is to be promoted i
 retired then. ISS-087, the focus defect found here, is already fixed. How minimised windows
 behave in the grid is still to be settled in the promotion's sketch.
 
-## Sketch for the promotion, 2026-12-29 (proposed, not yet agreed)
+## Sketch for the promotion, 2026-12-29 (agreed the same day, with option C)
 
 **Core.** `grid` joins `src/model/builtin-rules.lisp`, its step and beside handlers
 `src/model/direction.lisp`, its icon `*layout-icons*`, and its name the exports of
@@ -115,3 +115,17 @@ rows and off the edge; a window leaving a cell; a saved `ORRERY-USER` grid resol
 and its icon leave the config. The `Super+o g` binding stays.
 
 Size: about 60 lines of source. Still a small task; no slice.
+
+## Built, 2026-12-29
+
+`grid` is in core as sketched. Gate, integration and perturb are green. `just check-config`
+passes with the user's config as it is, with the one redefinition warning expected of
+`grid.lisp`. `:columns` that is not a positive integer now counts as unset.
+
+Left:
+
+1. The user approves the wording of REV-070; then the specs are edited to it.
+2. The user promotes, and restarts orrery.
+3. `grid.lisp`, its load line and its icon leave the config. Until then the prototype's rule
+   and traits replace core's, so a minimised window still keeps its cell.
+4. REQ-012 becomes active and this item is resolved.
