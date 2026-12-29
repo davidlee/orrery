@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-30 · reconciled (REV-071; RV-320, Reconciliation Outcome) · see jj log
+fresh-as-of: 2026-12-30 · done (45feb589; REV-071; RV-320, Reconciliation Outcome)
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -18,6 +18,7 @@ fresh-as-of: 2026-12-30 · reconciled (REV-071; RV-320, Reconciliation Outcome) 
 - RV-320 — the audit, with the reconciliation brief.
 - minted: IMP-271 — fork-only features other than the wheel say that they are missing.
 - REV-071 — the governing texts reconciled. REQ-002 and REQ-047 active.
+- minted: IMP-273 — a host-side script for the Arch guest.
 - minted: IMP-272 — a spec for the installed session, with the coverage census.
 
 ### Learned
