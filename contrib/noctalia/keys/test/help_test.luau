@@ -31,6 +31,28 @@ check.test("root-a-quiet-mode-and-no-keymap-call-for-no-help", function()
   check.eq(help.wanted({event = "stopping"}, quiet), nil, "orrery stops")
 end)
 
+check.test("passthrough-alone-is-announced", function()
+  check.eq(help.announced(keymapEvent("*passthrough-keymap*")), "*passthrough-keymap*", "entered")
+  check.eq(help.announced({event = "snapshot", keymap = {name = "*passthrough-keymap*"}}),
+    "*passthrough-keymap*", "already on when the stream starts")
+  check.eq(help.announced(keymapEvent("*root-keymap*")), nil, "root")
+  check.eq(help.announced(keymapEvent("resize-mode")), nil, "another mode")
+  check.eq(help.announced(keymapEvent(nil)), nil, "no seat yet")
+  check.eq(help.announced({event = "stopping"}), nil, "orrery stops")
+end)
+
+check.test("the-notice-names-the-keys-that-leave", function()
+  local other = {command = "promote", keys = {"Super+z"}}
+  local function leave(...)
+    return {command = "leave-keymap", keys = {...}}
+  end
+  check.eq(help.notice({other, leave("Super+F9")}),
+    {title = "PASSTHROUGH", body = "Every key goes to the window. Super+F9 leaves."})
+  check.eq(help.notice({leave("Super+F9", "Super+F10")}).body,
+    "Every key goes to the window. Super+F9 or Super+F10 leaves.", "two keys")
+  check.eq(help.notice({other}).body, "Every key goes to the window.", "none known")
+end)
+
 -- LATEST over a perform that ends only when told to: the function to call with a
 -- value, the values performed so far, and the function that ends the last one.
 local function held()

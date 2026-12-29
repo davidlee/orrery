@@ -129,10 +129,11 @@ window that had the focus before. It drops it even when there is nowhere to move
 | o | [layout-rule-mode](#layout-rule-mode) | one key |
 | a | [project-mode](#project-mode) | one key |
 | Shift+comma | [shell-mode](#shell-mode) | one key |
-| Escape | passthrough: every key reaches the window | Super+Escape |
+| Shift+Escape | passthrough: every key reaches the window | Super+Shift+Escape |
 | Shift+slash | root-keys-mode: shows every key bound at root, with noctalia's [key help](../contrib/noctalia/README.md#key-help) | any key, which does nothing else |
 
-With that plugin, a mode shows its own keys while it's up. Without it,
+With that plugin, a mode shows its own keys while it's up, and passthrough shows a
+[notice](../contrib/noctalia/README.md#key-help) for five seconds. Without it,
 `orrery keymap` and `orrery keymap resize-mode` [list the same](control-socket.md#listing-keys).
 
 Space, Escape and Ctrl+g leave any mode but passthrough (selection-mode's Escape and

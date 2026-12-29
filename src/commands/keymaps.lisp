@@ -20,7 +20,7 @@
 (defkeymap (*passthrough-keymap*
             :exit :sticky :cancel nil :eat nil
             :documentation "Every other key goes to the window.")
-  ("Super+Escape" leave-keymap))
+  ("Super+Shift+Escape" leave-keymap))
 
 (defkeymap (split-mode :documentation "Split towards a side.")
   ;; Super may still be held from the prefix
@@ -162,7 +162,7 @@
   ("Super+a" project-mode)
   ("Super+Shift+comma" shell-mode)
   ("Super+Shift+slash" root-keys-mode)
-  ("Super+Escape" *passthrough-keymap*)
+  ("Super+Shift+Escape" *passthrough-keymap*)
 
   "Layout"
   ("Super+z" promote)
