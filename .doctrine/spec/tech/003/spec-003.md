@@ -733,10 +733,12 @@ at most one per key.
   (`open-dialog`) in the cell that shows its parent open, the pinned one or the
   shown pad's as readily as the current context's, so that it is above it. With no
   such cell it floats in the context the adoption chose. It is centred on its
-  parent where that is in sight, else on the area, and is inside the padded area. It is as large as the window's last float,
-  else half the area each way, and no smaller than its client takes. When it
+  parent where that is in sight, else on the area, and is inside the padded area. It is as
+  large as the window's last float, else as its client chose to be, up to the padded area,
+  and no smaller than its client takes. With no remembered box it waits for that choice
+  (below). When it
   takes the focus it shows the context's floats if they are hidden. A function that
-  fails is reported and counts as false. The parent is asked for once: a later
+  fails is reported and counts as false; it is asked again after a wait. The parent is asked for once: a later
   `parent` event moves nothing.
 
   A claim settles when its window is in a context, no longer new and no longer
@@ -755,6 +757,14 @@ at most one per key.
   deadline that passes in the same sequence. Each wait has a one-shot timer that
   asks for a manage sequence at the deadline (SPEC-001 § Render sequence); if it
   cannot be made, the window is placed at once.
+- **Waiting for a size.** A window that is to open as a float with no remembered
+  box waits in `wm-holds` too, with `:size` for a deadline (IMP-261). River tells
+  a client's own size only after orrery proposes 0 by 0, which a waiting window
+  gets. Each adoption tries to place it (`place-adopted`), and it is placed once
+  the client has reported a size. River follows a size with no manage sequence,
+  so `window-sized` asks for one. There is no timeout: river shows nothing of a
+  window before its first size. A claim bound to the window settles when it is
+  placed.
 - **Matching.** A claim matches at adoption, by its predicate, or later, by
   its token, and in no other way. A window whose app-id is
   null never matches the empty string (ASM-006). Re-matching when an

@@ -26,7 +26,7 @@ A probe ran real clients under orrery on a headless river, and proposed 0 by 0 t
 
 Not tried: Qt, Firefox or Electron dialogs, or one with a parent.
 
-## Sketch (proposed 2026-12-29, not agreed yet)
+## Sketch (agreed 2026-12-29; built differently, see Outcome)
 
 1. A new dialog with no remembered box is marked as awaiting its size. While it is marked,
    orrery proposes 0 by 0 and plans the dialog as not visible, so no frame of the wrong size
@@ -39,3 +39,23 @@ Not tried: Qt, Firefox or Electron dialogs, or one with a parent.
    user's choice stands.
 
 A dialog with a remembered box opens at that box, as now.
+
+## Outcome (2026-12-29)
+
+Built on the wait a new window already has for an activation token (`wm-holds`, SPEC-003),
+in place of the sketch's marked and hidden float. A new window that is to float waits in no
+context until its client reports a size, and only then is placed (`place-adopted`,
+`window-sized`, `client-size-box`).
+
+- The user cannot move, resize or tile it before the answer, so the sketch's step 4 has
+  nothing to do.
+- It takes the focus when it appears, not before. Keys typed in the gap (up to 51 ms in the
+  probe) go to the window that had the focus.
+- It holds for every window `*new-window-floats-p*` accepts, not only one with a parent.
+- The function is asked twice for a window that waits: before the wait and after it.
+
+Checked on a headless river with the shipped code and a function that accepts every window:
+the seven dialogs above each opened centred, focused and at the size they chose. The river
+test is `a-new-window-that-floats-opens-at-the-size-its-client-chose`.
+
+Not checked: a real client's dialog with a parent, or Qt, Firefox and Electron ones.
