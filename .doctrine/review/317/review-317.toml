@@ -10,7 +10,7 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = true
+concluded = false
 
 [[review.turn]]
 act = "conclude"
@@ -22,7 +22,7 @@ ref   = "SL-057"
 
 [[finding]]
 id = "F-1"
-status = "verified"
+status = "contested"
 severity = "major"
 title = "Terminate-and-reap has no SIGKILL bound, so a hung child can hang the launcher"
 detail = """
@@ -51,9 +51,14 @@ act = "verify"
 role = "raiser"
 note = "Checked at 3a496f68: one bounded stop (TERM, 2 s, KILL, 2 s, give up) for River, orrery and the hook, with stubborn-child probes."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
+
 [[finding]]
 id = "F-2"
-status = "verified"
+status = "contested"
 severity = "major"
 title = "The outer process does not pass on SIGTERM, so a login manager's stop leaves River running"
 detail = """
@@ -80,9 +85,14 @@ act = "verify"
 role = "raiser"
 note = "Checked at 3a496f68: handlers installed before River is spawned; the outer process stops and reaps River; probe signals it during a retry delay."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
+
 [[finding]]
 id = "F-3"
-status = "verified"
+status = "contested"
 severity = "major"
 title = "The path from exhausted retries to River's end is named but not designed"
 detail = """
@@ -111,9 +121,14 @@ act = "verify"
 role = "raiser"
 note = "Checked at 3a496f68: one socket connection with a hello deadline; the outer process watches it and River together, and EOF alone ends the session. The end-of-file fault in the finding does not apply: only the supervisor owns the endpoint, and descriptors are closed on exec."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
+
 [[finding]]
 id = "F-4"
-status = "verified"
+status = "contested"
 severity = "major"
 title = "No delay between failed starts: three quick failures close every window in under a second"
 detail = """
@@ -140,9 +155,14 @@ act = "verify"
 role = "raiser"
 note = "Checked at 3a496f68: delays of 1 s and 5 s; the worked example (30, 32, 67) is consistent with them."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
+
 [[finding]]
 id = "F-5"
-status = "verified"
+status = "contested"
 severity = "major"
 title = "The lock timeout rule rests on a danger the protocol rules out, and ignores river's own lock event"
 detail = """
@@ -174,9 +194,14 @@ act = "verify"
 role = "raiser"
 note = "Accepted on DEC-514's authority: session_locked now confirms the lock, and the user's accepted rule of no second locker on a timeout stands. I have put the fallback question to the user separately; no answer yet."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
+
 [[finding]]
 id = "F-6"
-status = "verified"
+status = "contested"
 severity = "major"
 title = '"Run the integration suite against the installed executable" is not what the suite does'
 detail = """
@@ -204,6 +229,11 @@ response = "Separate source and installed counts with process identity and mappe
 act = "verify"
 role = "raiser"
 note = "Checked at 3a496f68: separate totals for source and installed runs. For the implementer: under the Nix wrapper /proc/PID/exe is the wrapped image, not the wrapper, so compare it with the image's path."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so that a route can be recorded: the design's lock gate refuses a severe finding with no route. The repair stands as verified; nothing in it is disputed."
 
 [[finding]]
 id = "F-7"
