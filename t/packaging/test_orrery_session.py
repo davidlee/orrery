@@ -30,6 +30,10 @@ LIMIT = 10
 # what a test shortens; the rest stays as shipped
 QUICK = {"poll": 0.02, "grace": 0.3, "reap": 0.3, "delays": (0.05, 0.1), "hello": 5.0}
 
+# The status of every failed session. Not 1: SDDM 0.21 takes that for a failed login, and
+# leaves a black screen in place of its greeter.
+FAILED = 2
+
 MANAGING = "say orrery: managing wayland-test"
 COMPLETE = "say orrery: startup-complete"
 RUNS = [MANAGING, COMPLETE, "wait"]
@@ -372,7 +376,7 @@ class Bounded(unittest.TestCase):
     session = Session(self, river="stubborn").start()
     session.await_event("manager", "wait")
     session.signal()
-    session.end(status=1)
+    session.end(status=FAILED)
     wait_for(session.log, "killing river")
 
 
@@ -400,19 +404,19 @@ class Ending(unittest.TestCase):
       session = Session(self, hook=["wait"]).start()
       session.await_event("hook", "wait")
       session.tell_river("crash")
-      session.end(status=1)
+      session.end(status=FAILED)
       self.assertEqual(len(session.pids("manager")), 1)
     with self.subTest("during a retry"):
       session = Session(self, ["exit 1"], delays=(20, 20)).start()
       wait_for(session.log, "next start in 20 s")
       session.tell_river("crash")
-      session.end(status=1)
+      session.end(status=FAILED)
       wait_for(session.log, "shutting down")
       self.assertEqual(len(session.pids("manager")), 1)
 
   def test_a_supervisor_that_cannot_connect_starts_nothing(self):
     session = Session(self)
-    session.start("--supervise", str(session.root / "nowhere")).end(status=1)
+    session.start("--supervise", str(session.root / "nowhere")).end(status=FAILED)
     self.assertEqual(session.pids(), [])
 
   def test_an_error_in_the_outer_mode_ends_river(self):
@@ -428,7 +432,7 @@ session.Outer.step = failing
     session = Session(self, before=failing).start()
     session.await_event("manager", "wait")
     (session.root / "fail").touch()
-    session.end(status=1, raised="RuntimeError: injected")
+    session.end(status=FAILED, raised="RuntimeError: injected")
     self.assertEqual(len(session.pids("river", "term")), 1)
 
 
@@ -436,7 +440,7 @@ class Restarting(unittest.TestCase):
   def test_a_manager_that_cannot_be_started_ends_the_session(self):
     session = Session(self)
     (session.bin / "orrery-wm").unlink()
-    session.start().end(status=1)
+    session.start().end(status=FAILED)
     self.assertEqual(len(lines_with(session.log, "cannot start manager")), 3)
     wait_for(session.log, "ending the session")
 
@@ -446,7 +450,7 @@ class Restarting(unittest.TestCase):
     for lines, stage in (([MANAGING], "after"), ([COMPLETE], "before"), ([], "before")):
       with self.subTest(lines=lines):
         session = Session(self, [*lines, "exit 0"]).start()
-        session.end(status=1)
+        session.end(status=FAILED)
         self.assertEqual(len(session.pids("manager")), 3)
         wait_for(session.log, f"status 0 {stage} managing", count=3)
         wait_for(session.log, "ending the session")
@@ -496,7 +500,7 @@ class Restarting(unittest.TestCase):
 
   def test_a_missing_hello_ends_river(self):
     session = Session(self, river="mute", hello=0.3).start()
-    session.end(status=1)
+    session.end(status=FAILED)
     wait_for(session.log, "no hello")
     self.assertEqual(len(session.pids("river", "term")), 1)
 
@@ -632,7 +636,7 @@ class Environment(unittest.TestCase):
       wait_for(session.log, "timed out")
     with self.subTest("after too many failures, while river ends its init's group"):
       session = Session(self, ["exit 1"], tools={DBUS: [[], ["sleep 0.5"]]})
-      session.start().end(status=1)
+      session.start().end(status=FAILED)
       self.assertEqual(session.calls()[-2:], self.cleared(*names))
       self.assertEqual(len(session.pids(DBUS, "sleep 0.5")), 1)
 
@@ -697,7 +701,7 @@ class Deadlines(unittest.TestCase):
     with self.subTest("river"):
       # the launcher still sends it KILL, so nothing survives
       session = Session(self, before=UNREAPABLE.format("river"))
-      session.start().stop(status=1)
+      session.start().stop(status=FAILED)
       (pid,) = session.pids("river")
       wait_for(session.log, f"river (pid {pid}) cannot be reaped")
 
@@ -711,14 +715,14 @@ class Deadlines(unittest.TestCase):
       session.tell_river("logout")
       session.end()
     with self.subTest("a river that fails"):
-      Session(self, river="fail").start().end(status=1)
+      Session(self, river="fail").start().end(status=FAILED)
     with self.subTest("no river"):
       session = Session(self)
       (session.bin / "river").unlink()
-      session.start().end(status=1)
+      session.start().end(status=FAILED)
       wait_for(session.log, "cannot start river")
     with self.subTest("no runtime directory"):
       session = Session(self)
       del session.environment["XDG_RUNTIME_DIR"]
-      session.start().end(status=1)
+      session.start().end(status=FAILED)
       wait_for(session.log, "XDG_RUNTIME_DIR")

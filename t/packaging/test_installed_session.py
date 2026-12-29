@@ -149,7 +149,7 @@ class InstalledSession(unittest.TestCase):
 
   def assert_given_up(self, login: Login) -> None:
     """The session ends itself at the third failure, after both delays."""
-    self.assertEqual(login.status(LIMIT), 1, login.log())
+    self.assertEqual(login.status(LIMIT), 2, login.log())
     self.assertTrue(login.said("orrery failed too often; ending the session"), login.log())
     self.assertEqual(delays(login), [1, 5], login.log())
     self.assertEqual(len(login.said(STARTED)), 3, login.log())

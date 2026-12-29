@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import IO
@@ -34,6 +35,10 @@ MANAGING = b"orrery: managing "
 COMPLETE = b"orrery: startup-complete"
 HELLO = b"hello"
 EXHAUST = b"exhaust"
+
+# The exit status of a session that failed, an unhandled error included. Not 1, which SDDM
+# takes for a failed login: it then leaves a black screen in place of its greeter.
+FAILED = 2
 
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
 DESKTOP = {"XDG_CURRENT_DESKTOP": "orrery:river", "XDG_SESSION_TYPE": "wayland"}
@@ -337,7 +342,7 @@ class Outer(Loop):
 
   def step(self, now: float) -> int | None:
     if not self.river:
-      return 1
+      return FAILED
     if EXHAUST in self.heard:
       self.failed = True
       self.stop_river(now, "orrery failed too often")
@@ -355,7 +360,7 @@ class Outer(Loop):
     status = self.river.process.returncode
     if status is not None:
       self.log.say(f"river ended with {described(status)}")
-    return 1 if self.failed or status != 0 else 0
+    return FAILED if self.failed or status != 0 else 0
 
   def abandon(self) -> None:
     self.failed = True
@@ -462,9 +467,9 @@ class Supervisor(Loop):
     return self.status is not None
 
   def abandon(self) -> None:
-    self.status = 1
+    self.status = FAILED
     self.channel.close()
-    self.end(1, "abandoned")
+    self.end(FAILED, "abandoned")
 
   def start_manager(self, now: float) -> None:
     child = self.start(
@@ -564,7 +569,7 @@ def launch(log: Log, timings: Timings, launcher: str, manager: str) -> int:
   runtime = os.environ.get("XDG_RUNTIME_DIR")
   if not runtime:
     log.say("XDG_RUNTIME_DIR is not set")
-    return 1
+    return FAILED
   with tempfile.TemporaryDirectory(prefix="orrery-session-", dir=runtime) as directory:
     path = os.path.join(directory, "supervisor")
     with socket.socket(socket.AF_UNIX) as listener:
@@ -586,7 +591,7 @@ def supervise(log: Log, timings: Timings, path: str, manager: str) -> int:
     connection.connect(path)
   except OSError as error:
     log.say(f"cannot connect to the launcher: {error}")
-    return 1
+    return FAILED
   return Supervisor(log, timings, connection, manager).run()
 
 
@@ -599,9 +604,13 @@ def main(timings: Timings = SHIPPED) -> int:
   parser.add_argument("--supervise", metavar="SOCKET", help="run as River's init")
   arguments = parser.parse_args()
   log = Log()
-  if arguments.supervise:
-    return supervise(log, timings, arguments.supervise, arguments.manager)
-  return launch(log, timings, launcher, arguments.manager)
+  try:
+    if arguments.supervise:
+      return supervise(log, timings, arguments.supervise, arguments.manager)
+    return launch(log, timings, launcher, arguments.manager)
+  except Exception:
+    traceback.print_exc()
+    return FAILED
 
 
 if __name__ == "__main__":

@@ -250,9 +250,10 @@ Files: the hook (optional, executable) and the log, which also has the output
 of River, `PROGRAM` and the hook. The supervisor does not touch control
 sockets.
 
-Exit status: 0 when River exited 0 and nothing went wrong; 1 after too many
+Exit status: 0 when River exited 0 and nothing went wrong; 2 after too many
 failures, when the supervisor never answered, when River failed or could not
-start, and without `XDG_RUNTIME_DIR`.
+start, after an unexpected error, and without `XDG_RUNTIME_DIR`. Never 1: SDDM takes that for
+a failed login, and leaves a black screen in place of its greeter.
 
 Limits:
 
