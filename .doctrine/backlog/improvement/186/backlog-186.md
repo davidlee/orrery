@@ -50,11 +50,12 @@ Findings:
   notification filter with `bypass_dnd = true` lets it through. The badge would
   not have this gap.
 
-Config prototype, live since 2026-12-29: the command `enter-passthrough` in
-`~/.config/orrery/commands.lisp` (enters the keymap and runs `notify-send`), and in
-`bindings.lisp` two unbinds of Super+Escape and the Super+Shift+Escape binds at
-root and in `*passthrough-keymap*`. Remove all of it once this part is promoted,
-not before: until then the running build has only the old key and no notice.
+Promoted 2026-12-29. The user confirmed the promotion, the restart and the live
+try of the key and notice. The config prototype (the command `enter-passthrough` in
+`~/.config/orrery/commands.lisp`, and in `bindings.lisp` two unbinds of
+Super+Escape and the Super+Shift+Escape binds) was removed the same day.
+
+Left: the permanent bar badge.
 
 ## Want
 
