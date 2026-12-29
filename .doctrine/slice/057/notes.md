@@ -134,9 +134,10 @@ Evidence:
 - An init file that fails has no test of its own: LOAD-INIT-FILE reports and returns.
 - **A consequence of EX-5:** orrery started by hand in the development shell (a REPL, not
   scripts/session) now gives its clients the shell's LD_LIBRARY_PATH and Lisp variables.
-- `doctrine slice verify-vt 57` calls the tests of both phases unattributable: the rebase
-  broke the recorded source range. `slice record-delta` can record it again, but it writes
-  to the primary checkout, so it is left to the seat.
+- `doctrine slice verify-vt 57` passes PHASE-02 and calls PHASE-01's tests
+  unattributable: the rebase broke that phase's recorded source range.
+  `doctrine slice record-delta 57 PHASE-01 --start <wvzuttnl>- --end <vwuxwvvr>`, with
+  commit ids, records it again; not done.
 
 ## Autonomy log
 
