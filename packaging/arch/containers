@@ -24,8 +24,6 @@ image() {
   cp "$here/Dockerfile" "$here/inside" "$here/../PKGBUILD" "$context"
   cp -rL "${ORRERY_TEST_SLY:?names the directory of SLY}" "$context/sly"
   chmod -R u+w "$context"
-  mkdir "$context/lisp"
-  "$here/../../scripts/test-libraries" "$context/lisp"
   docker build --target "$1" --tag "orrery-sl057-$1" "$context"
 }
 

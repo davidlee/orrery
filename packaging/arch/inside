@@ -64,7 +64,7 @@ suites() {
   status=0
   runtime=$(as_user mktemp -d)
   suite="as_user env HOME=/home/user XDG_RUNTIME_DIR=$runtime"
-  suite="$suite ORRERY_TEST_LISP=/opt/lisp ORRERY_RUN=/usr/local/bin/orrery-run"
+  suite="$suite ORRERY_RUN=/usr/local/bin/orrery-run"
   $suite scripts/release-suite orrery/integration >/out/integration.log 2>&1 || status=1
   install_package
   $suite ORRERY_EXECUTABLE=/usr/bin/orrery-wm \

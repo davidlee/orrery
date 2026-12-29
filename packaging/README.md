@@ -96,16 +96,16 @@ report names it.
 
 From an unpacked release, without `just`:
 
-    ORRERY_TEST_LISP=DIR ORRERY_RUN=PROGRAM scripts/release-suite orrery/integration
-    ORRERY_TEST_LISP=DIR ORRERY_EXECUTABLE=... scripts/release-suite orrery/external
+    ORRERY_RUN=PROGRAM scripts/release-suite orrery/integration
+    ORRERY_EXECUTABLE=... scripts/release-suite orrery/external
 
 Both need, on `PATH`, plain SBCL as `sbcl`, the river to be tested, foot, wtype,
-fd, jq, socat and coreutils; a font; `XDG_RUNTIME_DIR`, a directory of the user's
+fd, jq, socat and coreutils; FiveAM where ASDF finds it, which a release does
+not hold (Arch's `cl-fiveam`, or its sources in `~/common-lisp/`); a font; `XDG_RUNTIME_DIR`, a directory of the user's
 own; and:
 
 | Variable | What |
 |---|---|
-| `ORRERY_TEST_LISP` | a directory with FiveAM and its libraries, which a release does not hold; `scripts/test-libraries DIR` fills one in the development shell. Not needed where ASDF finds FiveAM itself |
 | `WAYLAND_PROTOCOL_DIRS` | the protocols that only the tests use, of wayland-protocols and wlr-protocols (default: theirs under `/usr/share`) |
 | `ORRERY_RUN` | for the source run, a program that runs its arguments with jq and socat on `PATH`, whatever `PATH` it is given: a script of `PATH=/usr/bin; export PATH; exec "$@"` |
 | `ORRERY_EXECUTABLE`, `ORRERY_EXECUTABLE_IMAGE` | for the external run, EXECUTABLE and IMAGE as above |

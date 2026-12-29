@@ -21,9 +21,9 @@ COPY sly /opt/sly
 COPY inside /usr/local/bin/inside
 
 # Runs the suites of an unpacked release: what only the tests need goes on top of
-# the build's SBCL. lisp/ is FiveAM and its libraries, which Arch does not have.
+# the build's SBCL.
 FROM build AS suites
-RUN pacman -S --noconfirm --needed wtype fd wayland-protocols wlr-protocols ttf-dejavu && \
+RUN pacman -S --noconfirm --needed cl-fiveam wtype fd wayland-protocols \
+    wlr-protocols ttf-dejavu && \
   printf '#!/bin/sh\nPATH=/usr/bin; export PATH; exec "$@"\n' >/usr/local/bin/orrery-run && \
   chmod 755 /usr/local/bin/orrery-run
-COPY lisp /opt/lisp

@@ -5,8 +5,8 @@
 set -eu
 system=${1:?usage: release-suite SYSTEM}
 cd "$(dirname "$0")/.."
-# The trailing colon keeps the system's libraries.
-export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:${ORRERY_TEST_LISP:+$ORRERY_TEST_LISP//:}"
+# The trailing colon keeps the places where ASDF looks anyway, for FiveAM.
+export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:"
 : "${WAYLAND_PROTOCOL_DIRS:=/usr/share/wayland-protocols:/usr/share/wlr-protocols}"
 SHELL=$(command -v sh)
 export WAYLAND_PROTOCOL_DIRS SHELL XDG_DATA_HOME=/var/empty
