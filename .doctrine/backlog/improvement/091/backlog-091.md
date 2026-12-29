@@ -12,6 +12,25 @@ What is left of criterion 3 is four small items, not a slice, in this order:
 This item closes when they do. Its other remainders are to be settled then: the acceptance
 test with a real client, `window-center`, and whether a drag stores the clamped box (DEC-185).
 
+**2026-12-29:** IMP-260, IMP-261 and IMP-263 are done; IMP-262 left v1. DEC-191's question is
+answered in IMP-261: a client told it is tiled still chooses its own size.
+
+## To close (user, 2026-12-29)
+
+The sections below are history where they differ from this list.
+
+1. **The acceptance test.** Write it with the project's own test client
+   (`t/fixtures/activating-client.lisp`), extended to set a minimum size. It sets none today.
+   Not with `foot`, as "The acceptance test this owes" suggests: its hint was 9 by 19 in
+   IMP-261's probe, below `+float-min-side+` (100), so the placeholder would hide it.
+2. **`window-center`.** File it as an item of its own, `scope:post-v1`.
+   `centred-float-box` (IMP-260) already computes such a box.
+3. **Whether a drag stores the clamped box (DEC-185).** Record what the code does, and change
+   nothing. `moved-box`'s docstring says that the clamped box is stored; confirm it in the
+   drag path, then amend DEC-185.
+
+Then close this item, and update RFC-009's theme E and its count.
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
