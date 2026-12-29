@@ -448,6 +448,12 @@ inner border is drawn inside it."
     (inset-rect rect (if top top-inset 0) (if right right-inset 0)
                 (if bottom bottom-inset 0) (if left left-inset 0))))
 
+(defun drawn-box (tile style)
+  "The box an item in TILE is drawn in, its bar and all: its INSET-TILE, or TILE itself
+when it has no area, of which STYLE's negative insets, a shared border's, would make a
+box."
+  (if (has-area-p tile) (inset-tile tile style) tile))
+
 (defun seam-box (tile style)
   "TILE and the seam it shares with the tiles before it under STYLE: the most
 room a box in it takes."
@@ -654,7 +660,7 @@ bars."
   (when request
     (ecase (bar-request-kind request)
       (:title
-       (let* ((box (inset-tile rounded style))
+       (let* ((box (drawn-box rounded style))
               (reserve (top-of-box box (bar-request-height request)))
               (height (rect-height reserve)))
          (when (has-area-p reserve)
@@ -664,9 +670,8 @@ bars."
                          (- (rect-height rounded)
                             (- (rect-y box) (rect-y rounded)) height))))))
       (:strip
-       ;; negative insets, a shared border's, would make a box of no tile
-       (values (let ((box (inset-tile rounded style)))
-                 (and (has-area-p rounded) (has-area-p box) box))
+       (values (let ((box (drawn-box rounded style)))
+                 (and (has-area-p box) box))
                (rect (rect-x rounded)
                      (+ (rect-y rounded) (rect-height rounded))
                      (rect-width rounded) 0))))))
@@ -767,14 +772,14 @@ NESTED-STYLE when the container around it is nested, and the FLOATING-STYLE in a
                 (item rect style
                  &key around around-lines visible-p active-p minimised-p request titled-p
                  &aux (tile (round-rect rect))
-                      (box (inset-tile tile style))
+                      (box (drawn-box tile style))
                       (nested-p (and around t))
                       (lines (if around
                                  (lines-within around-lines around box)
                                  '(0 0 0 0)))))
             (:copier nil) (:predicate nil))
-  "What a layout gives one ITEM: its RECT, and that rounded, its TILE; its BOX, the
-tile inset by STYLE; LINES, how far the borders around the box reach into it, a width an
+  "What a layout gives one ITEM: its RECT, and that rounded, its TILE; its BOX, what
+STYLE leaves of the tile (DRAWN-BOX); LINES, how far the borders around the box reach into it, a width an
 edge; NESTED-P, whether a container is around it; VISIBLE-P, ACTIVE-P, its layout's
 active child, and MINIMISED-P; REQUEST, the bar asked for it, or NIL; and TITLED-P,
 whether the tab row above already titles it."

@@ -428,8 +428,9 @@ column stores that width already."
 \(values reserve content). The bar is :bar-height in PARAMS high (BAR-PARAMS
 derives it from STYLE), at most as high as RECT's inset box, and lies at the top
 of that box. The content spans RECT's full width below the bar, so a child's own
-leaf step insets it once. NIL when the bar is 0 high or RECT's inset box has no area."
-  (let ((box (inset-tile rect style))
+leaf step insets it once. NIL when the bar is 0 high, or RECT or its inset box has no
+area."
+  (let ((box (drawn-box rect style))
         (height (getf params :bar-height)))
     (when (and (has-area-p box) (plusp height))
       (let ((bar (min height (rect-height box))))

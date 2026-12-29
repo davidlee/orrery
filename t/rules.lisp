@@ -185,6 +185,23 @@
     (is (equal 1 (length (title-forms plan)))
         "a's tile has no area, so nothing is published for it")))
 
+(test a-tile-with-no-extent-gets-no-bar-where-boxes-share-a-border
+  ;; with no gap the leaf insets are -3 and 0: a box reaches 3 back from its tile,
+  ;; and would be 3 long on a tile that rounds to nothing. The area gives up those 3
+  ;; first, so one of 3 or less leaves both tiles nothing, and one of 4 leaves a 1
+  (flet ((bar-kinds (form width height &rest style)
+           (mapcar #'bar-kind
+                   (plan-bars (evaluated-plan
+                               form :area (rect 0 0 width height)
+                               :style (apply #'test-style :title-bars t :bar-height 20
+                                             :inner-border '(:width 3) style))))))
+    (loop for (extent expected) in '((1 ()) (3 ()) (4 (:title)) (5 (:title :title)))
+          do (is (equal expected (bar-kinds '(share-v () a b) 200 extent)) "~A high" extent)
+             (is (equal expected (bar-kinds '(share-h () a b) extent 200)) "~A wide" extent))
+    (dolist (style '(() (:nested-gap 4)))
+      (is (equal '(:title) (apply #'bar-kinds '(share-v () a (tabbed () b c)) 200 4 style))
+          "no tab row either, under ~S" style))))
+
 (test a-float-gets-an-ordinary-title-after-the-tiles
   (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 200 200)
                               :style (barred-style :title-bars t)
