@@ -22,7 +22,7 @@ ref   = "SL-057"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Terminate-and-reap has no SIGKILL bound, so a hung child can hang the launcher"
 detail = """
@@ -46,9 +46,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Bound TERM grace and KILL escalation for all owned children with stubborn-child probes."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: one bounded stop (TERM, 2 s, KILL, 2 s, give up) for River, orrery and the hook, with stubborn-child probes."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The outer process does not pass on SIGTERM, so a login manager's stop leaves River running"
 detail = """
@@ -70,9 +75,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Outer handles HUP INT TERM and reaps River. Signal during delay covered."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: handlers installed before River is spawned; the outer process stops and reaps River; probe signals it during a retry delay."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The path from exhausted retries to River's end is named but not designed"
 detail = """
@@ -96,9 +106,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Single Unix connection with hello deadline, explicit exhaust line and disconnect shutdown. Avoids PID reuse."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: one socket connection with a hello deadline; the outer process watches it and River together, and EOF alone ends the session. The end-of-file fault in the finding does not apply: only the supervisor owns the endpoint, and descriptors are closed on exec."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "No delay between failed starts: three quick failures close every window in under a second"
 detail = """
@@ -120,9 +135,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Failed starts delay one then five seconds. Intentional quit stays immediate."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: delays of 1 s and 5 s; the worked example (30, 32, 67) is consistent with them."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The lock timeout rule rests on a danger the protocol rules out, and ignores river's own lock event"
 detail = """
@@ -149,9 +169,14 @@ role = "responder"
 disposition = "aligned"
 response = "Use session_locked for confirmation. Preserve user DEC-514 timeout warning and no second locker on uncertainty. River exclusion permits another policy but does not require one."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on DEC-514's authority: session_locked now confirms the lock, and the user's accepted rule of no second locker on a timeout stands. I have put the fallback question to the user separately; no answer yet."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = '"Run the integration suite against the installed executable" is not what the suite does'
 detail = """
@@ -175,9 +200,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Separate source and installed counts with process identity and mapped terminal required."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: separate totals for source and installed runs. For the implementer: under the Nix wrapper /proc/PID/exe is the wrapped image, not the wrapper, so compare it with the image's path."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The supervisor is not told how River's end reaches it"
 detail = """
@@ -197,9 +227,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Outer closes connection on River death. Supervisor cancels pending starts and stops hook. Guest fault probe covers SIGKILL."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: River's death closes the connection; the channel is checked before counting a failure and before each spawn; probe uses SIGKILL."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The launcher's language is undecided, and its duties exceed POSIX sh"
 detail = """
@@ -219,9 +254,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Python 3 standard library event loop with polling independent of stderr EOF."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: Python 3 standard library, child end detected by poll and not by EOF; slice scope names the dependency."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "contested"
 severity = "minor"
 title = "A clean exit after readiness has no limit, so an init file that quits loops for ever"
 detail = """
@@ -241,9 +281,24 @@ role = "responder"
 disposition = "fix-now"
 response = "Require completed init and explicit quit marker for free restart. Early zero exits count."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The endless loop is closed, but the repair at 3a496f68 adds two faults that are worse than the one it fixes.
+
+1. (orrery:stop) becomes a failure. A free restart now needs a quit marker recorded "on an explicit quit command"; "any other exit while River lives counts as a failure". (orrery:stop) from the REPL is the documented way to restart (docs/session.md, Starting it). It is a function, not the quit command: both call end-session separately (src/session/session.lisp:344, src/commands/commands.lisp:323). As written, three REPL restarts within 30 s close every window. That contradicts DEC-512, "Restart immediately on intentional quit".
+
+2. The 30 s limit now covers the init file: "Apply the startup deadline to both milestones", the second being the init file's return. DEC-512's deadline, confirmed by the user, is for readiness, which is the managing line. An init file that compiles a user's Lisp systems, for example after an SBCL upgrade, can take longer. It is then killed, and three such starts log the user out. Today a slow init file only delays window adoption, and the session works once it returns (docs/session.md, The init file).
+
+Repair, with less mechanism: drop the quit marker. Keep the startup-complete marker, with no deadline on it. Exit 0 after startup-complete restarts at once; exit 0 before it counts as a failure. The init file that quits still reaches the retry limit, (orrery:stop) and quit behave alike, and DEC-512's deadline stays on the managing line. An init file that never returns stays as documented today.
+
+If you want the deadline to cover the init file, that changes DEC-512 and needs the user.
+"""
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The desktop name and the portal packages are not stated, though a portal screen share is a closure check"
 detail = """
@@ -263,9 +318,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Desktop names include river. Publish display and control socket, clear on teardown, require portal packages for guest sharing."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: names, variables, portal packages and teardown are stated. Suggestion: the ORRERY_SOCKET path follows from the environment, so publish it with the other variables; the design names no signal by which the supervisor would learn that the listener is bound."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Two research results on the saved image are missing from the design"
 detail = """
@@ -285,6 +345,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Explicit heap stack and GC threshold plus exact client variable restoration and user path probe."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 3a496f68: runtime sizes stated, wrapper variables saved and restored exactly. The 64 MiB GC threshold is below the 157286400 bytes used today; the design marks it as a starting value to measure."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
