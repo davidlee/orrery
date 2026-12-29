@@ -1,0 +1,1 @@
+SL-057. The user accepted offline builds from the same release archive for Arch and Nix. Keep exact Lisp dependency versions, checksums and local patches in the repository. Archive preparation may fetch verified sources or use a cache. This avoids committing each library update in full. A fresh checkout may need network access to prepare the archive.
