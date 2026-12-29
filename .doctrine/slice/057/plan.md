@@ -116,6 +116,8 @@ its words are variances in the commitment ledger.
 
 ## Notes
 
+- **PHASE-06 is one of the larger phases.** The wake service comes first in it, since a
+  message's end needs it.
 - **Two Arch containers.** One has no SBCL: the installed image is probed there, a
   mapped window included. The other has SBCL, FiveAM, wtype, an `sbcl` wrapper that
   puts the libraries in ASDF's registry, and an `orrery-run` (research/raw/arch.md

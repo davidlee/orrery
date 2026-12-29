@@ -6,28 +6,26 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-29 · plan · 2f88bc78
+fresh-as-of: 2026-12-29 · plan complete, ready for PHASE-01 · see git log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
   All eleven verifications cover design text only.
 - DEC-508 through DEC-516. IMP-264 and IMP-268 captured separately.
+- The plan, and commitment-ledger.toml. RV-318 (commitments) and RV-319
+  (sequencing) concluded; their verifications cover plan text only.
+- DEC-514 amended 2026-12-29 (user): messages go through noctalia when available.
 
 ### Learned
 - DEC-512, DEC-513 — readiness, restart limits and hook ownership.
 - DEC-514 — compositor lock confirmation and delayed fallback.
 - DEC-515 — separate installed executable and source suite evidence.
+- RV-319 F-2 — a Nix store copy hard-links equal files, which changes a tar's bytes.
+- RV-319 F-7 — docker's default seccomp profile refuses namespaces.
 
 ### Open
-- RV-317 requires five explicit phase criteria before implementation. The ledger
-  marked these verified early. Carry the following obligations into the plan
-  and retain a reference to each finding alongside the criterion.
-  - F-1 probe — children ignoring TERM must be killed and reaped.
-  - F-2 probe — signal the outer launcher during retry and observe River end.
-  - F-3 probe — drop the supervisor connection with stderr held open and
-    require return to the greeter.
-  - F-5 probe — delay lock confirmation across fallback and check both
-    deadlines, launch count and warning cancellation against DEC-514.
-  - F-6 control — substitute a source process or wrapper for the installed
-    image and observe the executable identity check reject it.
-- PRD-003 OQ-5 and governing text reconciliation listed in Code impact. Guest checks remain implementation evidence.
+- RV-317's five obligations are criteria now: F-1 PHASE-05/EX-4, F-2 PHASE-05/EX-5,
+  F-3 PHASE-05/EX-6, F-5 PHASE-07/EX-3, F-6 PHASE-08/EX-6.
+- The user judges the look of orrery's own message at PHASE-06/VH-1.
+- For reconcile: PRD-003 OQ-5, ADR-001, DEC-001, SPEC-001, DEC-426, SPEC-010, DEC-453,
+  and the commitment ledger's variances.

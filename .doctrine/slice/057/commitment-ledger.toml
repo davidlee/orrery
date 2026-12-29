@@ -494,8 +494,8 @@ quote = '''
 Release preparation is the only step that fetches Lisp sources.'''
 satisfied_by = ["PHASE-03/EX-2"]
 how = "the archive command is the only step that fetches Lisp sources"
-verdict = "weak"
-note = "10/EX-4 has the Nix build fetch the pinned libraries, while 3/EX-2 calls the archive command the only step that fetches Lisp sources."
+verdict = "proportionate"
+note = "In the Nix build the fetch is a fixed-output derivation of the same pins, still part of preparing the archive."
 
 [[commitment]]
 id = "C-43"
@@ -1427,8 +1427,8 @@ quote = '''
 Check installed CLI and plugin locations against SPEC-009, DEC-119 and DEC-383.'''
 satisfied_by = ["PHASE-10/EX-8"]
 how = "installed CLI and plugin locations checked against SPEC-009, DEC-119 and DEC-383 before the final packages"
-verdict = "weak"
-note = "10/VA-1 records the four Nix programs of 10/EX-8, not the comparison with SPEC-009, DEC-119 and DEC-383."
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-127"

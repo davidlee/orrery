@@ -10,13 +10,19 @@ raiser    = "commitments"
 responder = "planner"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read the locked design, DEC-508 to DEC-516 and RV-317's five routed findings against plan.toml, plan.md and the commitment ledger, then the repairs of F-1 to F-10 in the plan's own words, with the message routing of DEC-514's amendment. Sequencing and phase sizing were left to RV-319."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-057"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Nothing says the ready hook gets the user's own environment back under the Nix wrapper"
 detail = """
@@ -43,9 +49,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-9 gives the hook the environment a client gets, tested in VT-6. Also PHASE-02/EX-4: when PATH is a saved variable, a program orrery found is launched by the path it found, so the wrapper's foot still starts."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-9 gives the hook the client's environment; VT-6 has a named test. The new PATH sentence in PHASE-02/EX-4 has a gap for shell lines, raised separately."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The check of installed CLI and plugin locations is deferred past the final packages"
 detail = """
@@ -72,9 +83,14 @@ role = "responder"
 disposition = "fix-now"
 response = "New PHASE-10/EX-8 checks the locations against SPEC-009, DEC-119 and DEC-383, and runs the four Nix programs from an environment with none of their tools. Only the revision of texts stays deferred."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-8 makes the check before the packages are final and runs the four Nix programs with none of their tools on PATH; VA-1 records it; C-126 points there."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The Nix package's session cannot be chosen through NixOS's sessionPackages"
 detail = """
@@ -101,9 +117,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-10/EX-4 requires passthru.providedSessions, shown by one nix eval; PHASE-09/EX-3 names services.displayManager.sessionPackages."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-4 requires passthru.providedSessions with a nix eval; PHASE-09/EX-3 names the option."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The version-error test passes without the immutable registration it is meant to prove"
 detail = """
@@ -139,9 +160,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-04/EX-7 and VT-4 put the newer library in the user's registry and require the bundled definitions to stay in force. VT-2 compares random numbers of two starts."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-7 and VT-4 have the newer library in the registry and the bundled definitions in force; VT-2 compares random numbers of two starts."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-11/EX-3 claims installed fault cases that its verification does not run"
 detail = """
@@ -166,9 +192,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-11/VT-1 covers every case of EX-3, with three more named tests; delays are read from the log."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-11/VT-1 covers every case of EX-3, with the three missing tests named and the delays read from the log."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The lock criterion does not decide the case of a failed Noctalia with swaylock missing"
 detail = """
@@ -193,9 +224,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-07/EX-4: with the fallback due and swaylock not installed, the 'Screen still unlocked' message shows at once and the attempt ends. Rows added to VT-1; recorded as a realisation variance."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EX-4 decides the case, VT-1 has rows for a failed and a silent Noctalia, and C-88 has the variance."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The Arch optional dependencies omit programs that shipped commands run"
 detail = """
@@ -227,9 +263,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-10/EX-3 states the rule (every program a shipped command states or a plugin runs) and names the four."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-3 states the rule and names the four programs."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Three approved points of DEC-508 are in no exit criterion"
 detail = """
@@ -256,9 +297,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-10/EX-1 names both share/orrery paths; PHASE-09/EX-3 recommends Noctalia and Ghostty."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-1 names both share/orrery paths; PHASE-09/EX-3 has both recommendations."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Ledger links and one variance are missing, and two criteria ask for more than the design"
 detail = """
@@ -290,6 +336,47 @@ role = "responder"
 note = "The user decided the message routing after the first answer"
 disposition = "fix-now"
 response = "Variance and links added to the ledger. PHASE-06/EX-5 was first cut to two docstrings, then set again by the user's decision of 2026-12-29 (DEC-514, amended): report-to-user tries noctalia and falls back to orrery's own message, so it is one function by requirement. Byte equality is kept: PHASE-10 needs it, since the Nix build makes the archive itself (RV-319 F-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Variance on C-34 and the links are in the ledger. PHASE-06/EX-5 now rests on the user's amendment of DEC-514; byte equality is needed since the Nix build makes the archive itself."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "major"
+title = "On Nix a shipped shell line passes the missing-tool check and then cannot find the tool"
+detail = """
+Introduced by the repair of F-1 and F-2.
+
+PHASE-02/EX-4 (new): "PATH may be such a variable: a program orrery found on its own PATH is launched by the path it found, so foot from the wrapper still starts." PHASE-10/EX-4: the wrapper adds jq and socat, "saving each variable it changes". PHASE-10/EX-8 (new): "an environment with none of their tools on PATH, which is what a client has."
+
+PHASE-06/EX-3: a shipped command's programs "are looked up on PATH at each call".
+
+Launching by the path found works for a command that is an argv. It does nothing for a shipped shell line: spawn runs `sh -c LINE` with the client's PATH, and the shell looks up the names again. pick-command (Super+x, src/commands/commands.lisp:1719) is `orrery --json commands | jq -r ... | noctalia dmenu | ...`. On Nix, orrery finds jq on its own PATH, from the wrapper, so the check passes. The shell has the user's PATH, and without the user's own jq the line fails with no message.
+
+Consequence: Super+x does nothing, silently, for a Nix user without jq, which is the fault PHASE-06 removes. A worker who follows the three criteria builds this. No check sees it: PHASE-06's tests have no wrapper, PHASE-10/EX-8 runs the four programs and not a shortcut, and the guest is Arch.
+
+Repair: one sentence in PHASE-06/EX-3: "They are looked up on the PATH that the command will run with, and a shipped shell line runs with orrery's own PATH, every other saved variable restored." Add a row to VT-2: a program that only the wrapper's PATH has is found and run by a shipped shell line. A user's shell line keeps the client's environment.
+"""
+disposition = "fix-now"
+response = "PHASE-06/EX-3: programs are looked up on the PATH the command will run with; a shipped shell line runs with orrery's own PATH and otherwise a client's environment, a user's line with the user's PATH. Row and test added to VT-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-3: programs are looked up on the PATH the command will run with; a shipped shell line runs with orrery's own PATH and otherwise a client's environment, a user's line with the user's PATH. Row and test added to VT-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EX-3 looks programs up on the PATH the command will run with, and a shipped shell line runs with orrery's own PATH; VT-2 has the row and a named test."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
