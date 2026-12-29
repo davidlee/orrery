@@ -29,3 +29,23 @@ fresh-as-of: 2026-12-29 · plan complete, ready for PHASE-01 · see git log
 - The user judges the look of orrery's own message at PHASE-06/VH-1.
 - For reconcile: PRD-003 OQ-5, ADR-001, DEC-001, SPEC-001, DEC-426, SPEC-010, DEC-453,
   and the commitment ledger's variances.
+
+## Implementation run
+
+Set down at planning, 2026-12-29. The seat's preflight adds to this section.
+
+- **Workers (user, 2026-12-29):** Anthropic models only for SL-057. No pi, no
+  quotient. Nothing was said of Codex.
+- **Workspace:** the jj workspace of PHASE-01/EN-1, not the default one: other
+  sessions work there. .doctrine/state is gitignored, so phase status and sheets
+  live in the copy in that workspace.
+- **The host shell belongs to the user's live desktop.** Its WAYLAND_DISPLAY,
+  XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS are the live session's. The
+  supervisor publishes to D-Bus and the systemd user manager, and clears values at
+  teardown. Any run of it on the host (PHASE-05, PHASE-11) therefore has a private
+  runtime directory and either stand-ins for dbus-update-activation-environment and
+  systemctl or a private bus and no user manager. Never the live ones.
+- **Not in the run:** scripts/promote, moving `stable`, loading anything into the
+  live session, publishing, pushing.
+- **Not established:** the gate and integration suite were not run at planning.
+  PHASE-01/EN-2 is the baseline.
