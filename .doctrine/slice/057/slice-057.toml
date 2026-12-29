@@ -1,9 +1,9 @@
 id = 57
 slug = "install-without-nix"
 title = "Install without Nix: a standalone orrery on stock river, packaged for Arch"
-status = "proposed"
+status = "plan"
 created = "2026-12-28"
-updated = "2026-12-28"
+updated = "2026-12-29"
 tags = []
 
 [relationships]
