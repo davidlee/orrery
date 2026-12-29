@@ -1,0 +1,1 @@
+SL-057. User approved build-only SBCL specifically for the non-Nix package. Bundle contribs needed for SLY, restore native interfaces and ASDF state on startup and load Slynk from user SLY on demand. Verify Arch without system SBCL. Nix runtime dependency policy remains open.
