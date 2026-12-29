@@ -49,3 +49,18 @@ Set down at planning, 2026-12-29. The seat's preflight adds to this section.
   live session, publishing, pushing.
 - **Not established:** the gate and integration suite were not run at planning.
   PHASE-01/EN-2 is the baseline.
+- **The workspace starts from a merge** of the plan's line and main 11f3607f, so the
+  grid layout (IMP-256) is already in it. The rebase the handover expected is not
+  needed unless main moves again. Landing is fast-forward only.
+
+### User rulings before the run, 2026-12-29
+
+- **PHASE-06/VH-1:** the look of orrery's own message is provisional. Finish
+  everything else in PHASE-06, leave VH-1 open, and take PHASE-06 as complete for
+  PHASE-07/EN-1 and what follows. The user judges it later; do not record it as
+  accepted.
+- **PHASE-12 runs unattended:** the Arch download and a VM window on the user's
+  desktop are allowed. PHASE-12/VH-1 stays open for the user, and the guest is kept.
+- **Network:** the planned downloads are allowed: pinned Lisp sources (PHASE-03),
+  Arch packages and images (PHASE-10 to PHASE-12), Nix build inputs. Any other
+  outward reach still halts the affected work. Nothing is published or pushed.
