@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-29 · PHASE-01, PHASE-02 and PHASE-06 complete (06 ran before 03 to 05) · see jj log
+fresh-as-of: 2026-12-29 · PHASE-01 to PHASE-08 complete · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -551,3 +551,98 @@ Evidence:
   only (tier: decide).
 - PHASE-04: a private fasl cache for each build, for the reason above (tier: decide).
 - PHASE-04: the size of the nixpkgs image is left as it is (tier: decide).
+
+### The merge of PHASE-04 with PHASE-05 to PHASE-07, 2026-12-29
+
+Change qompolyp, unchanged: `just gate`, `just integration` (243 tests, 2071 checks, 20.8 s of 25 s),
+`just package-test` (70 tests, the image probes among them) and `just perturb` are all green. The
+saved image needed no repair for the wake service, the lock or the message.
+
+### PHASE-08, 2026-12-29: complete
+
+Changes zrvryupq (the wheel warning, the restart key, stock River) and ozynquuq with its follow-up
+(the suites). All criteria met. packaging/README.md, "The suites", has the commands.
+
+Totals (VA-1), on the final code:
+
+| River | Run | Tests | Checks | Failed | Skipped | Time |
+|---|---|---|---|---|---|---|
+| fork, 0.6.0-dev | source | 247 | 2102 | 0 | 0 | 21.3 s of 25 s |
+| nixpkgs' 0.5.2, unpatched | source | 247 | 2055 | 0 | 5 | 19.7 s |
+| fork, 0.6.0-dev | external, the real image | 26 | 376 | 0 | 0 | 3.7 s |
+| nixpkgs' 0.5.2, unpatched | external, the real image | 26 | 376 | 0 | 0 | 3.5 s |
+
+The five skips on 0.5.2, each named in the report with the global it lacks:
+
+| Global | Tests |
+|---|---|
+| river_axis_bindings_v1 | a-wheel-step-runs-the-command-of-its-direction |
+| river_activation_manager_v1 | activation-places-a-held-window-in-the-spawns-context, a-held-window-is-not-released-when-its-wake-asks-for-nothing, spawned-foot-is-claimed-by-pid-and-a-stranger-is-released-by-its-wake |
+| river_workspace_manager_v1 | bar-shows-contexts-and-its-activate-switches |
+
+What later phases build on:
+
+- **Recipes:** `just integration [stock]`; `just external EXECUTABLE [IMAGE [stock]]`. IMAGE is what a
+  wrapper starts, as Nix's will be; without it a wrapper is refused. The external run has the 26 tests
+  that launch orrery, one of them with a real foot window (a-launched-session-maps-a-real-terminal).
+- **For PHASE-11, without just,** from the root of the unpacked archive, tried here on the stock River
+  with nixpkgs' plain SBCL and an empty cache and home (247 tests, 5 skipped; external 26):
+
+      export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:"
+      export WAYLAND_PROTOCOL_DIRS=/usr/share/wayland-protocols:/usr/share/wlr-protocols
+      export XDG_DATA_HOME=/var/empty SHELL="$(command -v sh)" ORRERY_RUN=/path/to/script
+      sbcl --noinform --non-interactive --eval '(require :asdf)' \
+        --eval '(asdf:test-system "orrery/integration")'
+
+      export ORRERY_EXECUTABLE=/usr/lib/orrery/orrery-wm    # the installed path
+      sbcl --noinform --non-interactive --eval '(require :asdf)' \
+        --eval '(asdf:test-system "orrery/external")'
+
+  - ORRERY_RUN is a script that sets PATH and then runs `exec "$@"`; only the source run needs it.
+  - Needed: `sbcl` on PATH, river, foot, wtype, jq, socat, coreutils, the wayland-protocols and
+    wlr-protocols XML, a font, and FiveAM with its own libraries (asdf-flv, trivial-backtrace and
+    alexandria, which is in lib/). FiveAM's place goes in CL_SOURCE_REGISTRY if ASDF's own
+    configuration does not name it. The Arch paths above are from memory, not checked.
+  - XDG_CACHE_HOME must be fresh for each archive, as for the image's build.
+  - The external run needs all of that too, since it loads the tests; the executable does not.
+- **For PHASE-09 to document:** on a river without river_axis_bindings_v1 every session with the
+  shipped keymap prints one warning on stderr that names 12 wheel bindings. EX-1 asks for it.
+- **For PHASE-10:** on Nix pass the wrapped image as IMAGE.
+
+EX-6, the control:
+
+- Every launch goes through SESSION-COMMAND, which refuses a test that is not in the :external suite. In
+  an external run the session's init file first writes the target of its own /proc/self/exe and then
+  loads the fixture's. A launch that never reports is a failure.
+- Against the real image: scripts/session in its place, and a wrapper that starts scripts/session, fail
+  all 26 tests, 29 launches in all, each with "a launched session runs .../bin/sbcl, not the image ...".
+  A wrapper that starts the image passes all 26.
+
+Evidence:
+
+- **Final runs:** gate green (36405 and 489 checks, 0 warnings); integration green on both rivers;
+  external green on both; perturb green; package-test 70 tests; lint on an empty XDG_CACHE_HOME 0
+  warnings. src/ did not change after the image was built.
+- **EX-2:** src/commands/keymaps.lisp binds Super+Ctrl+Shift+F12 to quit, which nothing else used, and
+  docs/keys.md says so. No test names it.
+- **Mutations, each failing a test:** a warning at every install, one for each seat, one although the
+  global is there, none at all; keys dropped with the wheels; a probe that always says no; skips not
+  recorded; failures counted as skips; lost tests hidden; an identity check that accepts all, that
+  compares an unresolved path, or that never hears from a launch; a relative executable accepted; a
+  launching test not declared external.
+- **Two faults found on the way.** MESSAGE-TEXT, of PHASE-06 and PHASE-07, was defined in both
+  t/lock.lisp and t/chrome-applier.lisp, so the tests of the drawn message read the requested text
+  instead. Renamed, and they pass on what is drawn. The cold-cache tests did not look in a release's
+  lib/, so they failed from an archive without system libraries.
+- Three older pairs remain, FOCUSED-AFTER (CHR-053), RECT-FORM and LINK-TO: IMP-043 would make lint
+  find them.
+- The unit suite takes 15 to 17 s and was as far over its 5 s budget at the baseline: CHR-027.
+
+### Autonomy log, PHASE-08
+
+- PHASE-08: a launched process reads its own /proc/self/exe, instead of the test reading /proc/PID/exe,
+  since some sessions end before a test could look (tier: decide).
+- PHASE-08: a wheel first bound later on a connection, by a mode or a changed keymap, is named then,
+  alone (tier: decide).
+- PHASE-08: a run of no tests, and a test without a single check, fail (tier: decide).
+- PHASE-08: a skip is decided by a connection of the test's own, not by what orrery bound (tier: decide).
