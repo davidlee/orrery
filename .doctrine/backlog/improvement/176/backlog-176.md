@@ -14,4 +14,4 @@ rounded to 52 and 88, and the bar is 20 thick.
 Rounding halves up would keep every whole extent whole. It would also move tiles that the tests state today (an accordion at
 y 50.5, for one), so SL-036 left it.
 
-**2026-12-29:** to be done with IMP-100, by one change to `round-rect`. The sketch is there.
+**2026-12-29:** to be done with IMP-100, by one change to `round-rect`. The sketch is there. Done the same day; the example above is now a test.

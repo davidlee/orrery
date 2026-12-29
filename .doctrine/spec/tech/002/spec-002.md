@@ -458,8 +458,9 @@ with a reserve places children in its content rect. Other rules receive
 the exact rational rect passed down from the parent.
 
 At a window leaf,
-the evaluator rounds all four tile edges once (Common Lisp `round`, ties
-to even). Share rules then have adjoining tile edges at the same pixel.
+the evaluator rounds all four tile edges once, a half always up. Share rules
+then have adjoining tile edges at the same pixel, a whole extent stays whole
+wherever it starts, and equal extents differ by at most one pixel.
 
 A tile's inset box is the rounded tile less its share of the inner gap and
 its reserved bands. "Boxes, borders and gaps" below says how items share and

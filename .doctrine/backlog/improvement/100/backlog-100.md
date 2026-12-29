@@ -20,7 +20,7 @@ the change is one function; tests pinning published pixels may move.
 
 SL-019 states the two-pixel bound and does not change the rounding.
 
-## Sketch (proposed 2026-12-29, not agreed yet)
+## Sketch (agreed, user, 2026-12-29)
 
 One change settles this item and IMP-176.
 
@@ -41,9 +41,19 @@ values pinned to the old rounding, none a broken rule. Three kinds:
 |---|---|
 | tests with stated pixels, most of them the float worked example (y 294.5: 294 becomes 295, height 522 becomes 521) | restate the numbers |
 | the properties' oracle, `rounded` in `t/properties.lisp`, which repeats CL `round` | round half up there too, written out and not by calling the code under test |
-| `t/zero-style-corpus.sexp`: 20 of 200 recorded plans move, by at most 1 pixel | record those 20 again, after checking that each differs by rounding alone |
+| `t/zero-style-corpus.sexp`: 20 of 200 recorded plans move, by at most 1 pixel | record those 20 again, after checking that each differs by rounding alone; from the evaluator they were first recorded with (`c3630331`), its rounding changed and nothing else, since the file's header forbids a later one |
 
 The integration suite was not run on the prototype.
 
 **What the user sees:** a tile edge that falls on a half pixel may sit 1 pixel further right or
 down than today. Nothing else moves.
+
+## Done (2026-12-29)
+
+As sketched, with IMP-176. The original evaluator, unchanged, reproduced all 200 recorded
+plans; with only its rounding changed, 20 of them moved, each number by exactly 1, and
+today's evaluator agrees. Gate, integration and the default-perturbation run are green.
+
+Whole insets now commute with the rounding, so the tests that a tile is rounded before it is
+inset, or before a title is cut from it, can no longer tell the two orders apart. Either
+order gives the same pixels.
