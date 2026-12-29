@@ -59,3 +59,5 @@ the seven dialogs above each opened centred, focused and at the size they chose.
 test is `a-new-window-that-floats-opens-at-the-size-its-client-chose`.
 
 Not checked: a real client's dialog with a parent, or Qt, Firefox and Electron ones.
+
+Checked live by the user, 2026-12-29: a dialog opened at its own size.

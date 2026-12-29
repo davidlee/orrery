@@ -53,3 +53,10 @@ Open, for use to answer:
   the grid by its open windows needs `minimised-p`, and bars placed by the rule also need
   `folded-along`, `bar-params` and `bar-extent`. None of these is exported.
 - Whether the layout is used at all.
+
+## Trial result, 2026-12-29
+
+The user tried the grid in the live session and keeps it: it is to be promoted into core
+(the first branch of § Path), with tests and a revision widening REQ-012. The config copy is
+retired then. ISS-087, the focus defect found here, is already fixed. How minimised windows
+behave in the grid is still to be settled in the promotion's sketch.
