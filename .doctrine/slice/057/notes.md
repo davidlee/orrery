@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-11 complete · see jj log
+fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-12 done, PHASE-12/VH-1 open · see jj log
 
 ### Produced
 - SL-057 design locked at revision 57. RV-317 concluded at 332a6620.
@@ -21,6 +21,8 @@ fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-11 complete · see jj log
 - DEC-514 — compositor lock confirmation and delayed fallback.
 - DEC-515 — separate installed executable and source suite evidence.
 - RV-319 F-2 — a Nix store copy hard-links equal files, which changes a tar's bytes.
+- PHASE-12 — SDDM takes a session's exit status 1 for a failed login, and leaves a black screen.
+- PHASE-12 — xdg-desktop-portal-wlr shares nothing without a menu program.
 - RV-319 F-7 — docker's default seccomp profile refuses namespaces.
 
 ### Open
@@ -28,8 +30,9 @@ fresh-as-of: 2026-12-30 · PHASE-01 to PHASE-11 complete · see jj log
   F-3 PHASE-05/EX-6, F-5 PHASE-07/EX-3, F-6 PHASE-08/EX-6.
 - PHASE-06/VH-1, the look of orrery's own message: accepted for now by the user, 2026-12-29
   ("its ok for now"); no change asked.
-- For reconcile: PRD-003 OQ-5, ADR-001, DEC-001, SPEC-001, DEC-426, SPEC-010, DEC-453,
-  and the commitment ledger's variances.
+- PHASE-12/VH-1, the user's review of the clean login: open. See "To repeat the login".
+- ISS-089, IMP-270, from the guest.
+- For reconcile: the list under PHASE-12.
 
 ## Implementation run
 
@@ -804,3 +807,68 @@ Worker: one Sonnet (tests transcribed from criteria), good at the first attempt.
 - PHASE-11: scripts/release-suite ships in the archive, in place of README's list of exports, since both the container and the host run them (tier: decide).
 - PHASE-11: the external cases also ran with the Nix package on stock River (tier: decide).
 - PHASE-11: the 48 redefinition notices stay: POL-001 excludes them and the baseline has the same (tier: decide).
+
+### PHASE-12, 2026-12-30: done but for VH-1, the user's review
+
+Changes nxzlymmx (scripts/setup-arch-guest, documents), vluqxprt (status 2) and wmnonyvz (a test). evidence.md, "A
+login on a clean Arch machine", has each observation; pictures are in evidence/. EX-2 to EX-6 were all observed.
+Two faults were met and repaired: a failed session left a black screen under SDDM, and the documents did not say that
+sharing the screen needs a menu program.
+
+- **EN-2:** quickemu ran the guest without a window; the screen and keys went through QEMU's QMP socket.
+- **Closing runs (EX-8), on wmnonyvz,** the last change to any file in the archive: gate 36414 and 489 checks and
+  91 packaging tests; integration 247 tests, 2102 checks, 22.0 s of 25 s; perturb pass; lint on an empty cache 0
+  warnings; package-test 91 tests, 14 skipped. All 15 steps of run-evidence passed.
+- **Red first:** the tests of status 2 failed 16 times before the change. The small-pipe failure was reproduced
+  before its repair.
+- **Known limit:** a supervisor that is killed outright clears no published variable; the user manager's own end,
+  10 s after the last logout, does. With lingering they stay until the next login overwrites them.
+
+#### To repeat the login (VH-1)
+
+The guest is in ~/.local/share/orrery-sl057-guest (4.9 GB). It is off, and shares nothing of this machine.
+
+1. Run `~/.local/share/orrery-sl057-guest/start`. A window opens with the login screen in about 20 seconds. The guest is as
+   scripts/setup-arch-guest left it: nobody has logged in.
+2. Your own orrery takes Super first. With the guest's window focused, press Super+Shift+Escape in it: your
+   passthrough mode then sends it every key. The same chord leaves the mode, and reaches your orrery, not the guest's.
+   (This is from docs/keys.md; it was not tried with this window.)
+3. Choose the account ORRERY with the right arrow, check that Session says Orrery, type the password `orrery`, Enter.
+   The screen is black and empty.
+4. Super+Return twice: two terminals, side by side, the new one with the bright border. Super+Left moves the focus.
+   Super+Alt+space: a line at the top says that noctalia is missing. Super+q closes a window.
+5. Type something, then Super+Ctrl+Shift+F12: the windows blink and come back, text and all.
+6. `sudo` is for the account `arch`, password `arch`: `su - arch`, then `sudo pacman -Syu noctalia`. Then README's "Copy the
+   examples", and Super+Ctrl+Shift+F12: the bar appears, once, however often you restart.
+7. `orrery exit-session` in a terminal: the login screen returns.
+
+`start again` keeps what you did; a plain `start` begins afresh. `start used` is the guest of the observations, with
+noctalia, Emacs with SLY, Firefox (/tmp is empty after a restart: copy files/share.html in again) and, in the
+Session list, "Orrery, faults" for the account DISPOSABLE, password `orrery`: it fails three times in 66 seconds and returns to
+the login screen. To shut down, use the button at the top right of the login screen. SSH from this machine only:
+`./on arch COMMAND` in that directory, with a key made for the guest. When it has served, delete the directory.
+
+To accept, say so: only then is VH-1 recorded as accepted. The phase is marked completed without it, as PHASE-06 was.
+
+#### For reconcile (EX-8)
+
+| Text | What the slice changed |
+|---|---|
+| PRD-003 OQ-5 | distribution: an Arch and a Nix package of one archive |
+| ADR-001, DEC-001 | the protocol XML is in the repository, and bindings are generated from it |
+| SPEC-001, DEC-426 | the start is shared by the checkout's script and the saved executable; orrery-session supervises an installed one |
+| SPEC-009, DEC-119, DEC-383 | no mismatch (PHASE-10). SPEC-009's Packaging can name share/orrery/noctalia |
+| SPEC-010, DEC-453 | orrery's own message, and its use of the wake service; since PHASE-07 also CALL-AT |
+| no spec | the lock's behaviour (PHASE-07); the session supervisor and the packages, unless SPEC-001 takes them |
+| commitment-ledger.toml | its variances |
+| DEC-512 | says nothing of the exit status: 2, never 1, is a fact of SDDM's worth adding |
+
+### Autonomy log, PHASE-12
+
+- PHASE-12: SDDM is the guest's display manager, for being common and graphical (tier: decide).
+- PHASE-12: a failed session ends with status 2, not 1. No design text or criterion states the status (tier: decide).
+- PHASE-12: docs/session.md documents the portal's menu, with noctalia's as the example (tier: decide).
+- PHASE-12: the disposable faults ran from a session entry and an account of their own, with orrery-wm itself started on dead displays; the installed files were not changed (tier: decide).
+- PHASE-12: SLY was copied from this host's Emacs, since MELPA is not among the ruled downloads (tier: decide).
+- PHASE-12: no worker was used: the phase's work was observation, and its code a few lines (tier: decide).
+- PHASE-12: ISS-089 and IMP-270 filed (tier: defer).

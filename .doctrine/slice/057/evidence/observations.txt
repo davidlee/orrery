@@ -1,0 +1,227 @@
+######## setup-again
+setup-arch-guest: ready: choose Orrery at the login screen, and log in as orrery
+status 0
+same packages, files, times and init.lisp
+/home/orrery/orrery.el/test.el 1798205557.0000000000 7005
+
+######## ex2
+== windows, focus
+
+unknown-command: no such command: status
+== notification service
+none
+no program
+orrery: There is no declaration file at /home/orrery/.config/projects/projects.lisp.
+orrery: toggle-launcher needs noctalia, which is not on PATH
+WARNING: orrery: toggle-launcher needs noctalia, which is not on PATH.
+== config
+d /home/orrery
+f /home/orrery/.bash_logout
+f /home/orrery/.bash_profile
+f /home/orrery/.bashrc
+d /home/orrery/.local
+d /home/orrery/.local/share
+d /home/orrery/.local/share/sddm
+f /home/orrery/.local/share/sddm/wayland-session.log
+d /home/orrery/.local/state
+d /home/orrery/.local/state/orrery
+f /home/orrery/.local/state/orrery/session.log
+d /home/orrery/.cache
+== after Super+q on the second
+14:44:10
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":true,"width":1262,"height":782}]
+564
+
+######## ex3
+== before
+14:44:14
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":false,"width":626,"height":782},{"id":"wifhsfa","identifier":"2a21bdd73cc01e31ecd45f340b033bd3","pid":820,"focused":true,"width":626,"height":782}]
+564
+== after the chord
+14:44:18
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":false,"width":626,"height":782},{"id":"wifhsfa","identifier":"2a21bdd73cc01e31ecd45f340b033bd3","pid":820,"focused":true,"width":626,"height":782}]
+873
+== after a kill
+14:44:23
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":false,"width":626,"height":782},{"id":"wifhsfa","identifier":"2a21bdd73cc01e31ecd45f340b033bd3","pid":820,"focused":true,"width":626,"height":782}]
+928
+2026-12-29 14:43:33 orrery-session: started river (pid 542)
+2026-12-29 14:43:33 orrery-session: started manager (pid 564)
+2026-12-29 14:43:34 orrery-session: no ready hook at /home/orrery/.config/orrery/ready
+2026-12-29 14:44:15 orrery-session: orrery ended cleanly; next start in 0 s
+2026-12-29 14:44:15 orrery-session: started manager (pid 873)
+2026-12-29 14:44:15 orrery-session: no ready hook at /home/orrery/.config/orrery/ready
+2026-12-29 14:44:18 orrery-session: orrery ended with signal SIGKILL after managing
+2026-12-29 14:44:18 orrery-session: next start in 1 s
+2026-12-29 14:44:19 orrery-session: started manager (pid 928)
+2026-12-29 14:44:19 orrery-session: no ready hook at /home/orrery/.config/orrery/ready
+
+######## lock
+WARNING:
+   orrery: river offers no river_axis_bindings_v1, so these wheel bindings are left out: Super+WheelUp, Super+WheelDown, Super+Ctrl+WheelUp, Super+Ctrl+WheelDown, Super+WheelLeft, Super+Shift+WheelUp, Super+WheelRight, Super+Shift+WheelDown, Super+Ctrl+WheelLeft, Super+Ctrl+Shift+WheelUp, Super+Ctrl+WheelRight, Super+Ctrl+Shift+WheelDown.
+orrery: There is no declaration file at /home/orrery/.config/projects/projects.lisp.
+orrery: Screen still unlocked. Start Noctalia or install swaylock.
+info(lock): session locked
+info(lock): session unlocked
+no swaylock
+
+######## ex3-bar
+== noctalia running
+14:45:23
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":false,"width":626,"height":748},{"id":"wifhsfa","identifier":"2a21bdd73cc01e31ecd45f340b033bd3","pid":820,"focused":true,"width":626,"height":748}]
+wm: 1322
+noctalia:
+    PID    PPID ELAPSED COMMAND
+   1328     559      17 noctalia
+supervisor: 559
+== after restart 1
+14:45:30
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":false,"width":626,"height":748},{"id":"wifhsfa","identifier":"2a21bdd73cc01e31ecd45f340b033bd3","pid":820,"focused":true,"width":626,"height":748}]
+wm: 1505
+noctalia:
+    PID    PPID ELAPSED COMMAND
+   1513     559       7 noctalia
+supervisor: 559
+== after restart 2
+14:45:38
+[{"id":"b37cjqx","identifier":"31b9254f9c4b055d5840255a6a5499d8","pid":586,"focused":false,"width":626,"height":748},{"id":"wifhsfa","identifier":"2a21bdd73cc01e31ecd45f340b033bd3","pid":820,"focused":true,"width":626,"height":748}]
+wm: 1640
+noctalia:
+    PID    PPID ELAPSED COMMAND
+   1648     559       7 noctalia
+supervisor: 559
+2026-12-29 14:44:15 orrery-session: no ready hook at /home/orrery/.config/orrery/ready
+2026-12-29 14:44:18 orrery-session: orrery ended with signal SIGKILL after managing
+2026-12-29 14:44:18 orrery-session: next start in 1 s
+2026-12-29 14:44:19 orrery-session: started manager (pid 928)
+2026-12-29 14:44:19 orrery-session: no ready hook at /home/orrery/.config/orrery/ready
+2026-12-29 14:45:05 orrery-session: orrery ended cleanly; next start in 0 s
+2026-12-29 14:45:05 orrery-session: started manager (pid 1322)
+2026-12-29 14:45:05 orrery-session: started hook (pid 1328)
+2026-12-29 14:45:23 orrery-session: orrery ended cleanly; next start in 0 s
+2026-12-29 14:45:23 orrery-session: started manager (pid 1505)
+2026-12-29 14:45:23 orrery-session: started hook (pid 1513)
+2026-12-29 14:45:31 orrery-session: orrery ended cleanly; next start in 0 s
+2026-12-29 14:45:31 orrery-session: started manager (pid 1640)
+2026-12-29 14:45:31 orrery-session: started hook (pid 1648)
+
+######## broker
+== does the broker pass activation variables to the user manager?
+/usr/bin/dbus-broker-launch --scope system --audit
+/usr/bin/dbus-broker-launch --scope user
+ORRERY_PROBE=relayed
+1
+unset
+
+######## ex4
+xdg-desktop-portal-wlr pid 2532
+DISPLAY=:1
+ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock
+WAYLAND_DISPLAY=wayland-1
+XDG_CURRENT_DESKTOP=orrery:river
+XDG_SESSION_TYPE=wayland
+xdg-desktop-portal pid 2494
+DISPLAY=:1
+ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock
+WAYLAND_DISPLAY=wayland-1
+XDG_CURRENT_DESKTOP=orrery:river
+XDG_SESSION_TYPE=wayland
+== river: wayland-1
+noctalia-dmenu-wayland-1.sock
+noctalia-wayland-1.lock
+noctalia-wayland-1.sock
+orrery-wayland-1.sock
+orrery-wayland-1.state
+wayland-1
+wayland-1.lock
+ 		node.name = "Dummy-Driver"
+ 		node.name = "Freewheel-Driver"
+ 		node.name = "xdg-desktop-portal-wlr"
+ 		node.name = "firefox"
+Starting Portal service (wlroots implementation)...
+Started Portal service (wlroots implementation).
+
+######## ex5-sly
+== M-. on quit
+("/usr/share/orrery/src/src/commands/commands.lisp" 361
+ "(defcommand quit ()\n")
+/usr/share/orrery/src/src/commands/commands.lisp is owned by orrery 0.1.0-1
+== M-. on orrery.foreign::cairo-create
+("/usr/share/orrery/src/src/foreign/cairo.lisp" 77
+ "(defcfun \"cairo_create\" :pointer\n")
+== every definition of the packages that are in the image: how many, how many without a .lisp file that is there
+(5480 1040)
+== those without, that are not the generated protocol code
+nil
+
+######## ex5-adapter
+adapter ff4013f
+"/run/user/1001/orrery-wayland-1.sock"
+"(((id . \"b37cjqx\") (app_id . \"foot\") (title . \"orrery@archlinux:~\")\n  (identifier . \"31b9254f9c4b055d5840255a6a5499d8\") (pid . 586)\n  (width . 626) (height . 748) (focused) (contexts \"cgrvjxf\")\n  (minimised) (fullscreen) (maximised) (attributes) (classifications)\n  (classification_sources))\n ((id . \"wifhsfa\") (app_id . \"foot\") (title . \"orrery@archlinux:~\")\n  (identifier . \"2a21bdd73cc01e31ecd
+181
+
+######## ex5-restart
+== a restart with SLY attached
+orrery@archlinux:~	foot	@b37cjqx
+orrery@archlinux:~	foot	@wifhsfa
+cairo.lisp - GNU Emacs at archlinux	emacs	@s5w3hy3
+2026-12-29 14:47:09 orrery-session: started manager (pid 3179)
+2026-12-29 14:47:09 orrery-session: started hook (pid 3186)
+2026-12-29 14:49:02 orrery-session: orrery ended cleanly; next start in 0 s
+2026-12-29 14:49:02 orrery-session: started manager (pid 4175)
+2026-12-29 14:49:02 orrery-session: started hook (pid 4183)
+
+######## ex6-logout
+14:49:20.684 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 bashx2 bwrapx2 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 emacsx1 footx2 glycin-image-rsx1 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 xdg-desktop-por
+14:49:22.148 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 bashx3 bwrapx3 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 emacsx1 footx3 glycin-image-rsx1 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 xdg-desktop-por
+14:49:22.272 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 bashx3 bwrapx4 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 emacsx1 footx3 glycin-image-rsx1 glycin-svgx1 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 xd
+14:49:25.464 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 python3x2 systemdx1 wireplumberx1 xdg-desktop-porx1 xdg-document-pox1 xdg-permission-x1 | greeter: 0
+14:49:25.604 manager env: none of them | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 xdg-desktop-porx1 xdg-document-pox1 xdg-permission-x1 | greeter: 0
+14:49:25.970 manager env: none of them | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 xdg-desktop-porx1 xdg-document-pox1 xdg-permission-x1 | greeter: 1
+
+######## ex6-logout-sly
+14:50:16.475 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 bashx1 bwrapx4 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 emacsx1 footx1 glycin-image-rsx1 glycin-svgx1 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 | 
+14:50:17.452 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 python3x1 systemdx1 wireplumberx1 | greeter: 0
+14:50:17.574 manager env: none of them | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 | greeter: 0
+14:50:17.938 manager env: none of them | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 | greeter: 1
+14:50:19.405 manager env: none of them | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 | greeter: 0
+14:50:19.528 manager env: none of them | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 python3x1 riverx1 riverx1 systemdx1 wireplumberx1 | greeter: 0
+14:50:19.651 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 orrery-wmx1 pipewirex1 python3x2 riverx1 riverx1 systemdx1 wireplumberx1 | greeter: 0
+14:50:19.777 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 gitx4 git-remote-httpx2 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 | greeter: 0
+14:50:20.266 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 | greeter: 0
+
+######## ex6-supervisor
+14:50:43.587 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 Xwaylandx1 at-spi-bus-launx1 at-spi2-registrx1 bashx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 footx1 noctaliax1 orrery-wmx1 pipewirex1 python3x2 riverx1 systemdx1 wireplumberx1 | greeter: 0
+14:50:44.562 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 | greeter: 0
+14:50:45.049 manager env: DISPLAY=:1 ORRERY_SOCKET=/run/user/1001/orrery-wayland-1.sock WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=orrery:river XDG_SESSION_TYPE=wayland  | (sd-pam)x1 at-spi-bus-launx1 at-spi2-registrx1 dbus-brokerx2 dbus-broker-laux2 dconf-servicex1 pipewirex1 systemdx1 wireplumberx1 | greeter: 1
+14:50:54.793 manager env: Failed to connect to user scope bus via local transport: No   | | greeter: 1
+
+######## ex6-faults
+2026-12-29 14:51:18 orrery-session: started river (pid 12966)
+info: running init executable 'exec /usr/bin/orrery-session --manager /usr/local/bin/faulty-manager --supervise /run/user/1002/orrery-session-y9i2ej3l/supervisor'
+2026-12-29 14:51:18 orrery-session: started manager (pid 13042)
+faulty-manager: start 1: a display that never answers
+2026-12-29 14:51:48 orrery-session: orrery is not managing after 30 s; stopping it
+2026-12-29 14:51:48 orrery-session: orrery ended with status 0 before managing
+2026-12-29 14:51:48 orrery-session: next start in 1 s
+2026-12-29 14:51:49 orrery-session: started manager (pid 17470)
+faulty-manager: start 2: a display that is not there
+Unhandled SIMPLE-ERROR in thread #<SB-THREAD:THREAD tid=17470 "main thread" RUNNING
+  Couldn't connect to wayland display absent
+0: (SB-DEBUG::DEBUGGER-DISABLED-HOOK #<SIMPLE-ERROR "Couldn't connect to ~:[default wayland display~;wayland display ~:*~A~]" {1201DB5CA3}> #<unused argument> :QUIT T)
+1: (SB-DEBUG::RUN-HOOK *INVOKE-DEBUGGER-HOOK* #<SIMPLE-ERROR "Couldn't connect to ~:[default wayland display~;wayland display ~:*~A~]" {1201DB5CA3}>)
+2: (INVOKE-DEBUGGER #<SIMPLE-ERROR "Couldn't connect to ~:[default wayland display~;wayland display ~:*~A~]" {1201DB5CA3}>)
+3: (ERROR "Couldn't connect to ~:[default wayland display~;wayland display ~:*~A~]" "absent")
+2026-12-29 14:51:49 orrery-session: orrery ended with status 1 before managing
+2026-12-29 14:51:49 orrery-session: next start in 5 s
+2026-12-29 14:51:54 orrery-session: started manager (pid 18189)
+faulty-manager: start 3: a display that never answers
+2026-12-29 14:52:24 orrery-session: orrery is not managing after 30 s; stopping it
+2026-12-29 14:52:24 orrery-session: orrery ended with status 0 before managing
+2026-12-29 14:52:24 orrery-session: orrery failed too often; ending the session
+2026-12-29 14:52:24 orrery-session: ending river: orrery failed too often
+2026-12-29 14:52:24 orrery-session: river ended with status 0
+Dec 29 14:51:18 archlinux sddm[12846]: Auth: sddm-helper exited successfully
+Dec 29 14:52:24 archlinux sddm[12846]: Auth: sddm-helper exited with 2
+Dec 29 14:52:25 archlinux sddm[12846]: Greeter starting...
+

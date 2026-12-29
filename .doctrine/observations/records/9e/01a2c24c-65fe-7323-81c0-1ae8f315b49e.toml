@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2c24c-65fe-7323-81c0-1ae8f315b49e"
+recorded_at = "2026-12-29T14:55:16.4785758Z"
+kind = "friction"
+summary = "A session's exit status 1 blanks SDDM"
+detail = "SL-057 PHASE-12: only a real greeter showed that SDDM 0.21 treats exit status 1 as a failed login; stand-in tests had asserted 1."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

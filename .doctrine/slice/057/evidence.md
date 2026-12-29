@@ -1,9 +1,9 @@
 # Evidence for SL-057: the two packages
 
-What was run on the packages, with the means to run it again. The first part, "Headless evidence", is on the
-final packages. What follows it, "How the packages came about", is PHASE-10's, on an earlier build.
+What was run on the packages, with the means to run it again. The first two parts, "Headless evidence" and
+"A login on a clean Arch machine", are on the final packages. What follows them, "How the packages came about", is PHASE-10's, on an earlier build.
 
-## Headless evidence (PHASE-11, 2026-12-30)
+## Headless evidence (PHASE-11, repeated by PHASE-12, 2026-12-30)
 
 All of it was made in one go by
 
@@ -15,10 +15,10 @@ The commands are the script's functions, one for each step; packaging/README.md 
 
 | | |
 |---|---|
-| code | change tsmxkpvm |
-| archive, SHA-256 | 9b6600984d2183df72ff04b6ababa58430659dc40f1f19b8832ba7777045195f, from `archive.py --revision` and from the flake, byte for byte the same |
-| Arch package | arch-build/orrery-0.1.0-1-x86_64.pkg.tar.zst, 19,570,685 bytes, SHA-256 c56e4cdf5bfe62c2ab6c3ecefa08fa2bed737d31be8d7b67aa4cc90cdcabf1d5 |
-| Nix package | /nix/store/fxz9q3aj8kg6s5n4vb0z8ny85z9r27qv-orrery-0.1.0 |
+| code | change wmnonyvz |
+| archive, SHA-256 | 89f8c75ae391755bffd385d0898bec096360db382d93c31ac4bafde92d4d90f2, from `archive.py --revision` and from the flake, byte for byte the same |
+| Arch package | arch-build/orrery-0.1.0-1-x86_64.pkg.tar.zst, 19,571,925 bytes, SHA-256 f5699cb5db13bba13f6a055d43dabe4f50d86476339d9a40e879673009e7838e |
+| Nix package | /nix/store/4fcrwjq470mfabils10y2lq9jswz0pwd-orrery-0.1.0 |
 | Arch's versions | sbcl 2.6.11-1, river 0.5.2-1, foot 1.29.0-2, python 3.14.10-1, wayland 1.26.0-1, cairo 1.18.6-1, libxkbcommon 1.13.3-1 |
 | Nix's versions | SBCL 2.6.9; river 0.6.0-dev, the pinned fork, and nixpkgs' 0.5.2, unpatched |
 
@@ -30,9 +30,9 @@ The integration suite from the unpacked archive, with plain SBCL; FiveAM is Arch
 
 | River | Tests | Checks | Failed | Skipped | Time | Log |
 |---|---|---|---|---|---|---|
-| the fork, 0.6.0-dev | 247 | 2102 | 0 | 0 | 21.5 s of 25 s | source_fork.log |
-| nixpkgs' stock, 0.5.2 | 247 | 2055 | 0 | 5 | 19.6 s | source_stock.log |
-| Arch's stock, 0.5.2-1, in the container | 247 | 2054 | 0 | 5 | 18.1 s | arch/integration.log |
+| the fork, 0.6.0-dev | 247 | 2102 | 0 | 0 | 21.6 s of 25 s | source_fork.log |
+| nixpkgs' stock, 0.5.2 | 247 | 2055 | 0 | 5 | 20.0 s | source_stock.log |
+| Arch's stock, 0.5.2-1, in the container | 247 | 2054 | 0 | 5 | 18.0 s | arch/integration.log |
 
 The skips are the same five on both stock Rivers, each with the global it lacks:
 
@@ -48,7 +48,7 @@ None of these is counted above, and no in-process test is among them.
 
 | Run | Arch package, river 0.5.2-1 | Nix package |
 |---|---|---|
-| external cases, identity checked against the image | 26 tests, 376 checks, 0 failed, 0 skipped (with SBCL, which drives them) | the same, on the fork, and again on 0.5.2 |
+| external cases, identity checked against the image | 26 tests, 375 checks, 0 failed, 0 skipped (with SBCL, which drives them) | 26 tests, 376 checks, on the fork, and again on 0.5.2 |
 | of which a mapped foot window | a-launched-session-maps-a-real-terminal | the same |
 | image probes (test_image.py) | 14: 13 passed, 1 skipped (no SBCL here, nor a checkout) | 14 passed |
 | the wrappers (test_packages.py, Wrapped) | none to test | 6 passed, on the fork |
@@ -63,7 +63,7 @@ None of these is counted above, and no in-process test is among them.
   windows: an init of 45 s after managing ends with one start; three `(orrery:stop)` through slynk, each as
   soon as startup is complete, keep both windows, with four starts and no delay; five quits keep the window and
   cost nothing, and exit-session returns 0; an init that stops orrery ends the session at the third start,
-  status 1; so do three crashes after managing, and three starts that hang, crash and hang, the hangs stopped at 30 s.
+  status 2; so do three crashes after managing, and three starts that hang, crash and hang, the hangs stopped at 30 s.
   The delays of 1 s and 5 s are read from the log and borne out by its times.
 - **How far these are a login's:** dbus-update-activation-environment and systemctl are stand-ins, and River has no
   screen. No bus or user manager took part. For the hanging starts `--manager` names a script that runs the
@@ -90,7 +90,79 @@ XDG_RUNTIME_DIR in the container and 2 for want of fd. Both were the container's
 passed (archive 193b8d39). tsmxkpvm has the container take FiveAM from Arch in place of copied sources. Each of
 the two changed the archive, so both packages were rebuilt and every run repeated; the tables have only the third.
 The two stock runs differ by a check or so from one run to the next, probably because some tests check once for each event seen.
+PHASE-12 made three more changes to the archive: nxzlymmx (scripts/setup-arch-guest and the documents), vluqxprt
+(status 2 for a failed session) and wmnonyvz (a test). On vluqxprt every step passed but package-test: a test of
+the supervisor wrote 20 KB to a pipe that nobody read, and Linux gives a user with many pipes open new ones of only
+8 KiB. That was reproduced by holding 1100 pipes, and wmnonyvz has the test write less. The tables have the
+run on wmnonyvz, in which all 15 steps passed.
 A later change to anything in the archive (CONTENTS in packaging/archive.py) needs the same.
+
+## A login on a clean Arch machine (PHASE-12, 2026-12-30)
+
+Tried by an agent, which sent keys and took the pictures through QEMU's own monitor socket. It awaits the user's
+review (VH-1). Pictures and observations.txt, the output of each query, are in evidence/ beside this file; the
+full-size pictures and whole logs are in `.doctrine/state/slice/057/evidence/guest/`, not committed.
+
+| | |
+|---|---|
+| package | orrery-0.1.0-1-x86_64.pkg.tar.zst, SHA-256 f5699cb5…7838e, the one above |
+| image | Arch-Linux-x86_64-basic-20261215.640028.qcow2, its SHA-256 checked against the file beside it, not its signature |
+| machine | quickemu 4.9.10, QEMU 11.1.2: 6 cores, 8 GB, virtio-gpu at 1280x800, no 3D: river draws with llvmpipe |
+| installed by scripts/setup-arch-guest | river 0.5.2-1, foot 1.29.0-2, sddm 0.21.0-7, xdg-desktop-portal 1.22.2-1, xdg-desktop-portal-wlr 0.8.4-1 (which brings grim and slurp), python 3.14.10-1, mesa 26.3.3-1, wayland 1.26.0-1, dbus-broker 37-3, systemd 263-1, linux 7.3.11 |
+| installed later, in this order | swaylock 1.8.6-1, noctalia 5.8.0-1 (from `extra`, not the AUR), firefox 162.0.2-1, emacs-wayland 31.1-2 |
+| copied in | SLY 20261028.112 (MELPA's, from this host's Emacs), orrery.el at ff4013f |
+
+Everything was done in one guest, from one empty account, in the order below. A first, throwaway guest had shown
+the two faults named under "What the guest found".
+
+| Criterion | Result | Seen | Where |
+|---|---|---|---|
+| EX-2, first login | observed | Orrery chosen in SDDM's list; two foot windows by Super+Return, side by side, the new one focused; Super+Left moves the focus and the typing; Super+q closes one and the other fills the screen; Super+Alt+space shows "toggle-launcher needs noctalia, which is not on PATH", with no notification service on the bus and nothing in ~/.config | 1-first-login, 2-restarts (first picture) |
+| EX-3, restarts | observed | the chord, then SIGKILL of orrery-wm: the same ids, identifiers, pids, sizes, focus and text each time; between the kill and the next start, 1 s, the windows stay on screen | 2-restarts |
+| EX-3, the bar | observed | example files copied with README's commands, noctalia installed; after each of two restarts one bar, and one noctalia process, the supervisor's child | 4-bar |
+| EX-4, sharing | observed, with a difference | Firefox shares the whole screen through the portal: live, 119 and then 216 frames. xdg-desktop-portal-wlr has WAYLAND_DISPLAY=wayland-1, river's. It needs a menu to choose with, which the documents did not say (below) | 5-portal |
+| EX-4, logout | observed | 0.14 s after river's end the user manager, kept alive by lingering, has none of the five variables; the greeter comes 0.4 s later | ex6-logout |
+| EX-5, SLY | observed | `M-x sly-connect`, 4008; M-. on orrery:quit opens /usr/share/orrery/src/src/commands/commands.lisp at line 361, `(defcommand quit ()`, a file that pacman says is orrery's | 6-sly |
+| EX-5, orrery.el | observed | orrery-refresh defines 181 commands; orrery-command-windows lists both terminals | 6b-adapter |
+| EX-6, logout | observed | `orrery exit-session` in a terminal returns to the greeter, and closes every program | ex6-logout |
+| EX-6, failures | observed, after a repair | a login of its own, account and session entry too: a start on a display that never answers, one on an absent display, and the first again. Stopped at 30 s, crashed, stopped at 30 s; delays of 1 s and 5 s; "orrery failed too often; ending the session"; greeter after 66 s | 9-faults |
+| EX-6, dropped supervisor | observed | SIGKILL of the supervisor: "ending river: lost the supervisor", and the greeter within 0.5 s. Nothing clears the variables then; they go with the user manager, 10 s later | 8-supervisor-gone |
+
+VA-2, the setup script: a second run at once, and a third after all of EX-5 with an edited init.lisp, changed no
+package, no file or time in the account's home, neither passwd nor shadow, and did not restart SDDM.
+
+### What the guest found
+
+- **A failed session left a black screen under SDDM.** SDDM 0.21 takes status 1 from a session for a failed login
+  and does not start its greeter again; a session of `exit 1` does the same, and one of `exit 2` does not. The
+  supervisor ended failures with 1. It ends them with 2 now, unhandled errors included (vluqxprt).
+- **The portal shared nothing.** xdg-desktop-portal-wlr asks with a menu program and refuses without one, though
+  slurp is installed. docs/session.md, "Sharing the screen", names them, and gives the two lines that
+  use noctalia's own menu, which is what was tried here (nxzlymmx).
+- **Super+Shift+slash without noctalia's plugin** shows nothing and takes the next key: IMP-270. The example
+  init.lisp says so.
+- **`orrery windows --json`,** with the option after the name, answers with an internal error: ISS-089.
+
+### What had been assumed
+
+- **dbus-broker passes activation variables to the user manager:** true, with dbus-broker 37. A variable set with
+  dbus-update-activation-environment alone, without `--systemd`, appears in the user manager.
+- **A login right after a logout:** 1.5 s after it, with SLY attached at logout, all variables were right. Once,
+  in the throwaway guest, orrery took longer than 2 s to end at logout and was killed; the variables
+  then wait for it. The known limit stands.
+- **M-. finds no file for some definitions (PHASE-11):** not so. Of the 5480 definitions of orrery's, the
+  Wayland client's, cffi's, bordeaux-threads' and closure-common's packages, all name an installed .lisp file but
+  the 1040 of the generated protocol code, which docs/session.md excepts. src/foreign/cairo's cairo-create was opened.
+- **Locking:** with neither program, the message; with swaylock alone, it locks, refuses a wrong password and
+  unlocks with the right one (3-lock-and-examples). noctalia's lock and unlock were seen in the throwaway guest.
+- **README's Arch commands,** as written, build and install the package from a clone in the throwaway guest.
+  So do the three commands of contrib/noctalia/README.md for the plugins: key help and the context picker open.
+- **Ctrl+Alt+F3** makes tty3 the active console, but this image draws no text console on the virtual screen, so
+  the login there was not seen.
+
+### Not tried
+
+A NixOS login, another display manager than SDDM, real graphics hardware, more than one monitor, sound, X11 programs.
 
 # How the packages came about
 
