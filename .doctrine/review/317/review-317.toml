@@ -261,7 +261,7 @@ note = "Checked at 3a496f68: Python 3 standard library, child end detected by po
 
 [[finding]]
 id = "F-9"
-status = "contested"
+status = "answered"
 severity = "minor"
 title = "A clean exit after readiness has no limit, so an init file that quits loops for ever"
 detail = """
@@ -269,7 +269,7 @@ The managing line is printed before the init file loads (src/session/main.lisp, 
 
 Repair, if judged worth it: a high separate cap on clean exits, for example ten in 30 seconds, treated as exhaustion. Otherwise record the case as accepted."""
 disposition = "fix-now"
-response = "Require completed init and explicit quit marker for free restart. Early zero exits count."
+response = "Revision 48 removes the quit marker. Managing alone cancels timeout. A management-thread startup-complete marker after init and restore release requires a live manager without a pending stop. Zero after both markers covers stop and quit. Added slow init, init stop and three rapid SLY restart probes."
 
 [[finding.turn]]
 act = "raise"
@@ -295,6 +295,12 @@ Repair, with less mechanism: drop the quit marker. Keep the startup-complete mar
 
 If you want the deadline to cover the init file, that changes DEC-512 and needs the user.
 """
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Revision 48 removes the quit marker. Managing alone cancels timeout. A management-thread startup-complete marker after init and restore release requires a live manager without a pending stop. Zero after both markers covers stop and quit. Added slow init, init stop and three rapid SLY restart probes."
 
 [[finding]]
 id = "F-10"
