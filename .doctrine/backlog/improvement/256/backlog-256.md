@@ -60,3 +60,58 @@ The user tried the grid in the live session and keeps it: it is to be promoted i
 (the first branch of § Path), with tests and a revision widening REQ-012. The config copy is
 retired then. ISS-087, the focus defect found here, is already fixed. How minimised windows
 behave in the grid is still to be settled in the promotion's sketch.
+
+## Sketch for the promotion, 2026-12-29 (proposed, not yet agreed)
+
+**Core.** `grid` joins `src/model/builtin-rules.lisp`, its step and beside handlers
+`src/model/direction.lisp`, its icon `*layout-icons*`, and its name the exports of
+`orrery.model` and `orrery`. The handlers and `:columns` work as in the prototype. Core
+ships no key for it, and it stays out of `*rules*` (the `Super+w` cycle).
+
+**Minimised windows**, three options, for five windows:
+
+    A  keep the cell     B  re-form the grid     C  fold inside the row (recommended)
+    1   [2]  3           1   3                   1  |2|  3      2 minimised
+    4     5              4   5                   4     5
+                         [2]
+
+- A: today's behaviour. No room is freed.
+- B: the open windows make a smaller grid, the bars go in a band below. Frees the most
+  room, but minimising one window moves others to different cells, and the handlers need
+  to know two orders.
+- C: a grid is rows of `share-h`. A minimised window becomes a narrow column in its row, and
+  the row's open windows take its room. A row with nothing open folds to the height of a bar,
+  its bars side by side, and the other rows take its height. No window changes row, so the
+  handlers do not change. The column count still counts every window. A move towards a bar
+  changes places with it, as elsewhere (DEC-402).
+
+C follows DEC-343 (minimising gives room to the open windows) and `share-h`. `grid` then
+declares `:collapses` and `:style-params 'bar-params`. `shared-extents` splits by weight and a
+grid ignores weights, so its split is factored to serve both, not copied. C was run in a
+throwaway image, for five windows with none, one and a whole row minimised, and for four
+all minimised: the placements fill the area as described.
+
+**Name clash and restart**, checked in a throwaway image with a stand-in core `grid`:
+
+- `ORRERY-USER` uses `ORRERY`, so a saved `("ORRERY-USER" "GRID")` resolves to core's
+  `grid`. Saved grids survive the restart. They are next saved as `("ORRERY.MODEL" "GRID")`.
+- The old `grid.lisp` loads over the new core with a redefinition warning and no error. It
+  replaces core's function and traits, so the grid behaves as the prototype until the load
+  line goes.
+- Going back to an older build after that first save: `ORRERY.MODEL::GRID` does not exist
+  there, so the grids fall back to the default rule (DEC-194).
+- Still to run on the real build: `just check-config`, with the config as it is.
+
+**Governance.** One revision: REQ-012 widened from 2x2 to any number of windows, PRD-001's
+OQ-5 (grid with more than four windows) answered, its "grid 2x2" scope line changed, and
+`grid` added to SPEC-002's two rule tables and its list of weightless rules.
+
+**Tests**, in `t/rules.lisp` and the direction tests: cells for 1 to 10 windows; `:columns`;
+weights ignored; a minimised window in a row, a whole row, and all; steps within and between
+rows and off the edge; a window leaving a cell; a saved `ORRERY-USER` grid resolving to core's.
+`grid` joins the built-in rules that the property tests cover.
+
+**Order.** Code, tests and revision land; the user promotes; then `grid.lisp`, its load line
+and its icon leave the config. The `Super+o g` binding stays.
+
+Size: about 60 lines of source. Still a small task; no slice.
