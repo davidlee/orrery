@@ -706,3 +706,56 @@ Evidence:
   is stuck without the first (tier: decide).
 - PHASE-09: the README links https://github.com/davidlee/orrery.el, from that repository's remote. Whether
   it is public was not checked: no network use is ruled for it (tier: decide, for the user to confirm).
+
+### PHASE-10, 2026-12-29: complete, with one change denied
+
+Changes llzyusxq (installer and comparison), zwkykxpm (Nix package), wysstrrw (Arch package and
+containers), kppuqmss (a fix in src/wm/paint.lisp). evidence.md has the digests, versions, probes, namcap
+and the check against SPEC-009, DEC-119 and DEC-383. All criteria met.
+
+**Denied by the permission check, not done another way:** in t/packaging/support.py, to have
+`installation()` run packaging/install in place of build-image and a copied CLI, keeping one build for the
+whole run; and in t/packaging/test_image.py, to have test_definitions_name_the_installed_source check that
+every file named is installed. The cost: the built-here probes test an image that the installer did not place, a
+run builds twice, and the second check was made once, by hand (evidence.md). VT-2 makes its own
+installation in test_packages.py. The user may allow the change.
+
+**A fault that only Arch showed:** SBCL runs with float traps on, and fontconfig 2.19 overflows as it matches
+a font, which ended the drawing of the on-screen message. CALL-WITH-CONTEXT now masks the traps.
+
+What later phases build on:
+
+- **Kept** in .doctrine/state/slice/057/packages/: the archive, the Arch package, their digests and all logs.
+  Docker images orrery-sl057-build and orrery-sl057-clean. The Nix package is a store path without a root:
+  `nix build .#orrery` makes it again.
+- **Use `.#orrery`, not `path:$PWD#orrery`,** after a `jj st`: the second takes ignored files too, and gives
+  another store path for the same archive.
+- **Containers:** packaging/arch/containers `build` and `probe`; `inside` is what they run. PHASE-11's suites
+  get a Dockerfile stage on `build` (FiveAM, wtype, wayland-protocols, wlr-protocols, a font). They need
+  /dev/shm exec. ORRERY_TEST_SLY must be set, as the development shell does.
+- **/proc:** docker masks part of it, so bwrap cannot mount a new one, whatever the user. With
+  ORRERY_SANDBOX_PROC=bind the tests' sandbox binds the container's. docker was not loosened beyond
+  seccomp=unconfined.
+- **On Arch orrery-wm is /usr/bin/orrery-wm,** not in /usr/lib as PHASE-08's example has it. On Nix
+  ORRERY_EXECUTABLE is bin/orrery-wm and the image bin/.orrery-wm-wrapped.
+- **The launcher under Nix:** argv[0] is bin/.orrery-session-wrapped, beside the wrapped orrery-wm, so no
+  --manager is needed. A headless login test shows it.
+- **Both builds print 48 "redefining ... in DEFMETHOD" notices** while they load the bindings' default
+  methods and then orrery's. scripts/lint.lisp leaves such notices out. For PHASE-11/EX-5.
+- README now says `makepkg -sic`: pkg/ and src/ left in packaging/ would go into an archive made with --tree.
+
+Not tried: README's three Arch commands as written, in a checkout (makepkg installs with sudo): the same
+PKGBUILD and archive were built in the container. The NixOS module. aarch64.
+
+### Autonomy log, PHASE-10
+
+- PHASE-10: EX-1's "no staging or build directory in an installed file" is taken as VT-2 has it, text files
+  and definition sources. orrery-wm still holds both names, which nothing reads (tier: decide).
+- PHASE-10: dependencies are installed as the docker images are built, and the build runs with
+  `--network none`, in place of a disconnect (tier: decide).
+- PHASE-10: the generated bindings stay out of the packages, as docs/session.md says; the design does
+  not name them (tier: decide).
+- PHASE-10: the test sandbox may bind /proc, by a stated variable only (tier: decide).
+- PHASE-10: float traps are masked in CALL-WITH-CONTEXT, in src/, since EX-7 failed without it (tier: decide).
+- PHASE-10: the size probe reads the stack size as 32 bits, its width in SBCL 2.6.11 (tier: decide).
+- PHASE-10: the PKGBUILD has no Maintainer line: a name and address are the user's to give (tier: defer).
