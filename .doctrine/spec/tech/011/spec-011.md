@@ -224,4 +224,4 @@ of its own, in another language, and outlives every orrery it starts.
   counts as a failure, and the retry a second later is expected to succeed.
 - **The log is never shortened** (IMP-269).
 - **A hung orrery that had said it was managing is not noticed.** Readiness is the only
-  deadline. River stays up, and the user must end the session from a console.
+  deadline. River stays up, and the user must end the session from a console (IMP-274).
