@@ -1,0 +1,48 @@
+#!/bin/sh
+# containers build ARCHIVE OUTPUT: build the Arch package of the release ARCHIVE,
+# with no network, into the directory OUTPUT, with makepkg's and namcap's logs.
+# containers probe PACKAGE ARCHIVE OUTPUT: install PACKAGE where there is no SBCL
+# and run the archive's probes of the installed image, logging into OUTPUT.
+# Needs docker; ORRERY_TEST_SLY names SLY's directory.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+
+usage() {
+  echo 'usage: containers build ARCHIVE OUTPUT | containers probe PACKAGE ARCHIVE OUTPUT' >&2
+  exit 2
+}
+
+# image STAGE: build the Dockerfile's STAGE, from a context of its own.
+image() {
+  context=$(mktemp -d)
+  trap 'rm -rf "$context"' EXIT
+  cp "$here/Dockerfile" "$here/inside" "$here/../PKGBUILD" "$context"
+  cp -rL "${ORRERY_TEST_SLY:?names the directory of SLY}" "$context/sly"
+  chmod -R u+w "$context"
+  docker build --target "$1" --tag "orrery-sl057-$1" "$context"
+}
+
+# run_in STAGE NAME OUTPUT VERB DOCKER-ARGUMENT...: VERB of `inside` in STAGE's
+# image, with no network and /out on OUTPUT.
+run_in() {
+  stage=$1 name=orrery-sl057-$2 output=$3 verb=$4
+  shift 4
+  image "$stage"
+  mkdir -p "$output"
+  docker run --rm --init --name "$name" --network none \
+    -v "$(realpath "$output"):/out" "$@" "orrery-sl057-$stage" inside "$verb"
+}
+
+case ${1-}:$# in
+  build:3)
+    run_in build makepkg "$3" build -v "$(realpath "$2"):/in/archive.tar:ro"
+    ;;
+  probe:4)
+    # The probes' own sandbox needs namespaces and an executable /dev/shm.
+    run_in clean probe "$4" probe --security-opt seccomp=unconfined \
+      --tmpfs /dev/shm:exec \
+      -v "$(realpath "$2"):/in/package.pkg.tar.zst:ro" \
+      -v "$(realpath "$3"):/in/archive.tar:ro"
+    ;;
+  *) usage ;;
+esac

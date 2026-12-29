@@ -163,7 +163,11 @@ class Sandbox:
   ) -> list[str]:
     """COMMAND in the sandbox, with VARIABLES, the files in VISIBLE readable and
     each file named in COVERED replaced by its stand-in."""
-    words: list[str | Path] = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"]
+    # docker masks part of /proc, so no new one can be mounted in a container,
+    # which itself holds nothing of the build: its /proc can be bound instead.
+    bound = os.environ.get("ORRERY_SANDBOX_PROC") == "bind"
+    proc = ["--ro-bind", "/proc", "/proc"] if bound else ["--proc", "/proc"]
+    words: list[str | Path] = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", *proc]
     for hidden in ("/home", "/tmp", "/run", *self.installed.hidden):
       words += ["--tmpfs", hidden]
     for path in (self.installed.image, self.installed.cli, *visible):

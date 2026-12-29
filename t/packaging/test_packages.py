@@ -3,6 +3,8 @@ two installed prefixes."""
 
 import json
 import os
+import re
+import runpy
 import shutil
 import stat
 import subprocess
@@ -78,6 +80,14 @@ class Comparison(unittest.TestCase):
           status, said = compare(first, second)
           self.assertEqual(status, 1)
           self.assertIn(f"{broken}: {ENTRY}", said)
+
+
+class Recipe(unittest.TestCase):
+  def test_the_arch_package_has_the_version_of_the_system(self) -> None:
+    program = runpy.run_path(str(REPOSITORY / "packaging" / "archive.py"))
+    pkgbuild = (REPOSITORY / "packaging" / "PKGBUILD").read_text()
+    stated = re.findall(r"^pkgver=(.*)$", pkgbuild, re.MULTILINE)
+    self.assertEqual(stated, [program["version"](REPOSITORY)])
 
 
 class Installer(unittest.TestCase):

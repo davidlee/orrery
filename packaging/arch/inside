@@ -1,0 +1,53 @@
+#!/bin/sh
+# inside build | inside probe: what `containers` runs in its images, as root. The
+# archive and the package are in /in; what comes out goes to /out.
+set -eu
+as_user() {
+  runuser -u user -- "$@"
+}
+
+build() {
+  # makepkg wants the archive under its release's name, beside the PKGBUILD.
+  release=$(tar -tf /in/archive.tar | head -n 1)
+  release=${release%%/*}
+  work=$(as_user mktemp -d)
+  cp /in/archive.tar "$work/$release.tar"
+  tar -xOf /in/archive.tar "$release/packaging/PKGBUILD" >"$work/PKGBUILD"
+  chmod 644 "$work/$release.tar"
+  cd "$work"
+  echo "network interfaces: $(ls /sys/class/net)"
+  as_user makepkg
+  namcap PKGBUILD ./*.pkg.tar.zst >/out/namcap.log 2>&1
+  cat /out/namcap.log
+  cp ./*.pkg.tar.zst /out
+  pacman -Q sbcl river foot python wayland cairo libxkbcommon >/out/versions.txt
+}
+
+probe() {
+  if command -v sbcl; then
+    echo "inside: SBCL is here, so this is no clean system" >&2
+    exit 1
+  fi
+  pacman -U --noconfirm /in/package.pkg.tar.zst
+  pacman -Q orrery
+  work=$(as_user mktemp -d)
+  as_user tar -xf /in/archive.tar -C "$work"
+  cd "$work"/*
+  # docker lets no new /proc be mounted (packaging/README.md).
+  as_user env ORRERY_IMAGE=/usr/bin/orrery-wm ORRERY_CLI=/usr/bin/orrery \
+    ORRERY_TEST_SLY=/opt/sly ORRERY_SANDBOX_PROC=bind \
+    python -B -m unittest discover -v -s t/packaging -p test_image.py
+}
+
+case ${1-} in
+  build) log=/out/makepkg.log ;;
+  probe) log=/out/probes.log ;;
+  *)
+    echo "usage: inside build | inside probe" >&2
+    exit 2
+    ;;
+esac
+# Keep what is said, and show it at the end, however it ends.
+exec 3>&1
+trap 'cat "$log" >&3' EXIT
+"$1" >"$log" 2>&1

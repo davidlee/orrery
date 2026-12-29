@@ -102,3 +102,9 @@
 /config
 
 /scratch
+
+# What makepkg and packaging/archive.py leave beside the PKGBUILD (README.md).
+/packaging/src/
+/packaging/pkg/
+/packaging/*.tar
+/packaging/*.pkg.tar.*

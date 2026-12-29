@@ -14,6 +14,8 @@
 | `install` | builds and installs a release; the one list of what a package holds |
 | `orrery.desktop` | the login session's entry, a template |
 | `compare_packages.py` | fails two installed packages that differ |
+| `PKGBUILD` | the Arch package |
+| `arch/` | builds and probes it in Arch containers |
 
 ## The release archive
 
@@ -70,6 +72,7 @@ point them at an installed one:
 | `ORRERY_TEST_SLY` | SLY's directory, which holds `slynk/slynk.asd`; required, and set by the development shell |
 | `ORRERY_IMAGE_WRAPPED` | the program that `ORRERY_IMAGE`, a wrapper, starts; it holds the saved heap |
 | `ORRERY_IMAGE_MODULES` | set when the package can load SBCL's other modules, as the Nix one can |
+| `ORRERY_SANDBOX_PROC` | `bind` gives the probes' sandbox the `/proc` they run under, where a new one cannot be mounted |
 
 `t/packaging/test_packages.py` also tests the wrappers of the package at
 `ORRERY_PACKAGE`, its prefix. It is skipped without one.
@@ -144,6 +147,26 @@ no file of its own. `compare-packages` takes two installed prefixes, names each
 file that only one holds, and fails too unless each session entry runs the
 launcher of its own package. The exceptions, the originals that Nix's wrappers
 keep, are listed by path in `compare_packages.py`.
+
+## The Arch package
+
+`PKGBUILD` builds beside `orrery-VERSION.tar`, the release archive (README,
+"Arch Linux"), and prints its digest. Its `pkgver` is `orrery.asd`'s version,
+which a test holds it to.
+
+With docker, in the development shell:
+
+    packaging/arch/containers build ARCHIVE OUTPUT
+    packaging/arch/containers probe PACKAGE ARCHIVE OUTPUT
+
+`build` runs the archive's `PKGBUILD` as an ordinary user with no network, then
+`namcap`. `probe` installs the package where there is no SBCL and runs the
+archive's `test_image.py`. Packages and logs go to `OUTPUT`. The images are
+`orrery-sl057-build` and `orrery-sl057-clean`.
+
+Docker masks parts of `/proc`, so the probes' `bwrap` cannot mount one of its
+own there. `probe` sets `ORRERY_SANDBOX_PROC=bind`; the clean container holds
+nothing of the build for it to show.
 
 ## The Nix package
 

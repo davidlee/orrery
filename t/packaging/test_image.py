@@ -143,7 +143,8 @@ SIZES_INIT = """
 (with-open-file (out "report.json" :direction :output)
   (com.inuoe.jzon:stringify
    (vector (sb-ext:dynamic-space-size)
-           (sb-alien:extern-alien "thread_control_stack_size" (sb-alien:unsigned 64))
+           ;; 32 bits wide in SBCL 2.6.11, 64 in 2.6.9: the low half holds it.
+           (sb-alien:extern-alien "thread_control_stack_size" (sb-alien:unsigned 32))
            (sb-ext:bytes-consed-between-gcs)
            (random (expt 2 62)))
    :stream out))

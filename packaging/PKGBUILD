@@ -1,0 +1,43 @@
+# The Arch package of orrery (SL-057). It is built beside orrery-$pkgver.tar,
+# the release archive that packaging/archive.py makes (README.md, Arch Linux).
+
+pkgname=orrery
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A tiling window manager for the river compositor, in Common Lisp'
+arch=('x86_64')
+url='https://github.com/davidlee/orrery'
+license=('GPL-3.0-or-later' 'MIT' 'MIT AND BSD-2-Clause' 'BSD-2-Clause' 'Zlib'
+  'LGPL-2.1-only WITH LLGPL' 'LicenseRef-Public-Domain'
+  'LicenseRef-Public-Domain OR MIT-0')
+# glibc and zstd are what SBCL's runtime links; the other libraries it loads.
+depends=('river>=0.5' 'foot' 'python' 'jq' 'socat' 'wayland' 'libxkbcommon' 'cairo'
+  'glibc' 'zstd')
+makedepends=('sbcl')
+optdepends=(
+  'noctalia: the launcher, bar, panels and pickers that the default keys open'
+  'swaylock: lock the screen without noctalia'
+  'ghostty: a terminal to use in place of foot'
+  'xdg-desktop-portal: screen sharing'
+  'xdg-desktop-portal-wlr: screen sharing'
+  'grim: screenshots, and the previews of the picker plugin'
+  'slurp: choose the region of a screenshot'
+  'imagemagick: the previews of the picker plugin'
+  'fd: find a file of a project'
+  'wlopm: turn the screens off and on'
+  'xdg-utils: open the file manager or a file of a project'
+  'wl-clipboard: copy the path of a project file'
+  'vi: the editor when EDITOR is unset or empty'
+  'otf-hasklig-nerd: the font of the default style'
+)
+# The saved Lisp heap is appended to the executable: stripping removes it.
+options=('!strip' '!debug')
+source=("orrery-$pkgver.tar")
+# The archive holds this file, so a digest written here could not be its own.
+sha256sums=('SKIP')
+
+package() {
+  sha256sum "$srcdir/orrery-$pkgver.tar"
+  cd "$srcdir/orrery-$pkgver"
+  packaging/install /usr "$pkgdir"
+}

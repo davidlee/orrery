@@ -96,7 +96,7 @@ In a checkout, with `base-devel`, `git` and `python` installed:
 ```sh
 python packaging/archive.py packaging/orrery-0.1.0.tar    # fetches the Lisp libraries
 cd packaging
-makepkg -si
+makepkg -sic
 ```
 
 ### NixOS
