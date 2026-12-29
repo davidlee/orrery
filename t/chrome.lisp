@@ -3681,7 +3681,7 @@ chrome paints."
   ;; container's windows fill its box, (5 5 490 590), whatever their own gap
   (loop for (gap a b) in '((nil (5 5 490 290) (5 305 490 290))
                            (4 (5 5 490 293) (5 302 490 293))
-                           (0 (5 5 490 295) (5 299 490 296)))
+                           (0 (5 5 490 296) (5 300 490 295)))
         do (let ((plan (barred-plan '(share-h () (share-v () a b) c)
                                     :style (bordered-style :inner-gap 10
                                                            :nested-gap gap))))

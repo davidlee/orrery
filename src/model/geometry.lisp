@@ -92,14 +92,20 @@ than RECT, else at RECT's origin."
   (values (+ (rect-x rect) (centred-offset (rect-width rect) width))
           (+ (rect-y rect) (centred-offset (rect-height rect) height))))
 
+(defun round-half-up (n)
+  "The integer nearest N, a half going up. Not CL ROUND, whose halves to even do
+not commute with a whole shift: rounding this way, a whole extent stays whole
+wherever it starts."
+  (floor (+ n 1/2)))
+
 (defun round-rect (rect)
-  "RECT with integer slots, rounded edge by edge (CL ROUND: halves to even) so
+  "RECT with integer slots, rounded edge by edge, halves up (ROUND-HALF-UP), so
 neighbouring rects stay an exact partition. The one rounding both the leaf step
 and sendable-rect-p use."
-  (let ((x0 (round (rect-x rect)))
-        (y0 (round (rect-y rect)))
-        (x1 (round (+ (rect-x rect) (rect-width rect))))
-        (y1 (round (+ (rect-y rect) (rect-height rect)))))
+  (let ((x0 (round-half-up (rect-x rect)))
+        (y0 (round-half-up (rect-y rect)))
+        (x1 (round-half-up (+ (rect-x rect) (rect-width rect))))
+        (y1 (round-half-up (+ (rect-y rect) (rect-height rect)))))
     (rect x0 y0 (- x1 x0) (- y1 y0))))
 
 (defun sendable-rect-p (rect)

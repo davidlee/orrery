@@ -767,11 +767,11 @@ PARAMS, when given, win over the style's by key."
 
 (test an-accordion-keeps-its-band-height-at-a-fractional-origin
   ;; The parent gives the accordion y 50.5 through 101. Its snapped tile
-  ;; starts at 50, and the 3px ring takes the stack in to 53 through 98. Three
-  ;; 9px bars leave 18 client rows with any child open.
-  (dolist (scenario '((a ((3 53 194 9) (3 80 194 9) (3 89 194 9)) (3 62 194 18))
-                      (b ((3 53 194 9) (3 62 194 9) (3 89 194 9)) (3 71 194 18))
-                      (c ((3 53 194 9) (3 62 194 9) (3 71 194 9)) (3 80 194 18))))
+  ;; starts at 51, and the 3px ring takes the stack in to 54 through 98. Three
+  ;; 9px bars leave 17 client rows with any child open.
+  (dolist (scenario '((a ((3 54 194 9) (3 80 194 9) (3 89 194 9)) (3 63 194 17))
+                      (b ((3 54 194 9) (3 63 194 9) (3 89 194 9)) (3 72 194 17))
+                      (c ((3 54 194 9) (3 63 194 9) (3 72 194 9)) (3 81 194 17))))
     (destructuring-bind (focus rows client) scenario
       (let* ((plan (evaluated-plan '(share-v () (other 1) ((accordion () a b c) 1))
                                    :area (rect 0 0 200 101)

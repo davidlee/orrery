@@ -140,14 +140,15 @@ for the duration as the rule function of RESULT-FN."
 ;;; Leaf step
 
 (test leaf-step-rounds-the-four-edges-not-the-size
-  ;; (1/2 3/2 1 1): x 0 and 2 (round 1/2 = 0, round 3/2 = 2), y 2 and 2
-  ;; (round 3/2 = 2, round 5/2 = 2): width 2, height 0, so hidden.
+  ;; (2/5 3/2 6/5 1/4): x 0 and 2 (2/5 goes down, 8/5 up), y 2 and 2 (3/2 and
+  ;; 7/4 both go to 2): width 2, though 6/5 alone would give 1, and height 0,
+  ;; so hidden.
   (is (equal '(0 2 2 0 :hidden)
              (placement-form
-              (leaf-placement (rect 1/2 3/2 1 1) t (test-style)))))
-  ;; (5/2 7/2 2 2): x 2 and 4 (round 9/2 = 4), y 4 and 6 (round 7/2 = 4,
-  ;; round 11/2 = 6): a 2 by 2 window, visible.
-  (is (equal '(2 4 2 2)
+              (leaf-placement (rect 2/5 3/2 6/5 1/4) t (test-style)))))
+  ;; (5/2 7/2 2 2): x 3 and 5, y 4 and 6, halves going up: a 2 by 2 window,
+  ;; visible.
+  (is (equal '(3 4 2 2)
              (placement-form
               (leaf-placement (rect 5/2 7/2 2 2) t (test-style))))))
 
@@ -194,9 +195,9 @@ for the duration as the rule function of RESULT-FN."
                                              (ringed-style :inner-gap 5))))))
 
 (test leaf-placement-rounds-the-tile-before-insetting
-  ;; (5/2 7/2 20 20) rounds edge by edge to (2 4 20 20); the insets 2 + 1 = 3
-  ;; then apply whole: (5 7 14 14). Insetting before rounding would put x at 6.
-  (is (equal '(5 7 14 14)
+  ;; (5/2 7/2 20 20) rounds edge by edge to (3 4 20 20); the insets 2 + 1 = 3
+  ;; then apply whole: (6 7 14 14).
+  (is (equal '(6 7 14 14)
              (placement-form (leaf-placement (rect 5/2 7/2 20 20) t
                                              (test-style :inner-gap 4
                                                          :rings '((1 0 0))))))))
@@ -868,13 +869,13 @@ as (x y width height) forms."
 
 (defun is-columns-tile (area-x area-width forms)
   "Check that FORMS, the rects of a left column, a master and a right column,
-tile the span from AREA-X of AREA-WIDTH, with side widths at most 2 apart."
+tile the span from AREA-X of AREA-WIDTH, with side widths at most 1 apart."
   (destructuring-bind (left master right) forms
     (is (= area-x (first left)))
     (is (= (+ (first left) (third left)) (first master)) "~S" forms)
     (is (= (+ (first master) (third master)) (first right)) "~S" forms)
     (is (= (+ area-x area-width) (+ (first right) (third right))) "~S" forms)
-    (is (<= (abs (- (third left) (third right))) 2) "~S" forms)))
+    (is (<= (abs (- (third left) (third right))) 1) "~S" forms)))
 
 (test centred-columns-publish-at-whole-pixels-at-an-integer-origin
   ;; 101 wide at ratio 50/101: exact 25 1/2, 50, 25 1/2 publish as 26, 50, 25
@@ -884,13 +885,13 @@ tile the span from AREA-X of AREA-WIDTH, with side widths at most 2 apart."
 
 (test centred-columns-publish-at-whole-pixels-at-a-half-pixel-origin
   ;; the master-stack spans 67 1/2 to 337 1/2 (270 wide) under weights 1 4 5 of
-  ;; 675; ratio 28/45 gives the master 168: exact 51, 168, 51 publish as 50, 168, 52
+  ;; 675; ratio 28/45 gives the master 168: exact 51, 168, 51 publish as they are
   (let ((plan (evaluated-plan
                `(share-h () x (,(columns '(a) 'm '(b) :params '(:ratio 28/45)) 4) (z 5))
                :area (rect 0 0 675 60))))
-    (is (equal '((68 0 50 60) (118 0 168 60) (286 0 52 60)) (column-forms plan)))))
+    (is (equal '((68 0 51 60) (119 0 168 60) (287 0 51 60)) (column-forms plan)))))
 
-(test centred-columns-tile-the-area-and-publish-sides-at-most-2-apart
+(test centred-columns-tile-the-area-and-publish-sides-at-most-1-apart
   (dolist (ratio '(1/3 2/5 1/2 3/5 7/10 50/101))
     (dolist (width '(100 101 102 103 105))
       (is-columns-tile 0 width
@@ -1013,27 +1014,24 @@ The caller declares RESERVE as the reserve trait of RULE."
     (is (equal '(5 25 990 570) (border-box-form plan 'b style)))))
 
 (test evaluation-reserves-exactly-the-bar-height-from-an-exact-rect-at-100-and-a-half
-  ;; y = 201/2 rounds to 100 and its far edge 301/2 to 150 (CL rounds halves to
-  ;; even): the rounded rect is y 100-150. Cut from the exact rect, a bar of 1
-  ;; would span rows 100.5-101.5, which round to 100-102: 2 rows. Cut from the
-  ;; rounded rect it is rows 100-101.
+  ;; y = 201/2 rounds to 101 and its far edge 301/2 to 151, halves going up: the
+  ;; rounded rect is y 101-151, and a bar of 1 is its row 101-102.
   (let ((area (rect 0 201/2 100 50)))
     (flet ((plan-with-bar (bar)
              (evaluated-plan '(tabbed () a b) :area area
                              :style (test-style :bar-height bar))))
-      (is-plan (list :windows '((a 0 101 100 49) (b 0 101 100 49 :hidden))
-                     :containers '((tabbed 0 100 100 50 :active a
-                                    :reserve (0 100 100 1))))
+      (is-plan (list :windows '((a 0 102 100 49) (b 0 102 100 49 :hidden))
+                     :containers '((tabbed 0 101 100 50 :active a
+                                    :reserve (0 101 100 1))))
                (plan-with-bar 1))
-      (is-plan (list :windows '((a 0 107 100 43) (b 0 107 100 43 :hidden))
-                     :containers '((tabbed 0 100 100 50 :active a
-                                    :reserve (0 100 100 7))))
+      (is-plan (list :windows '((a 0 108 100 43) (b 0 108 100 43 :hidden))
+                     :containers '((tabbed 0 101 100 50 :active a
+                                    :reserve (0 101 100 7))))
                (plan-with-bar 7)))))
 
 (test evaluation-reserves-exactly-the-bar-height-from-an-exact-rect-at-101-and-a-half
-  ;; y = 203/2 rounds to 102 and its far edge 303/2 to 152. Cut from the exact
-  ;; rect, a bar of 1 would span rows 101.5-102.5, which round to 102-102: no
-  ;; rows at all. Cut from the rounded rect it is rows 102-103.
+  ;; y = 203/2 rounds to 102 and its far edge 303/2 to 152: a bar of 1 is the
+  ;; row 102-103.
   (let ((area (rect 0 203/2 100 50)))
     (flet ((plan-with-bar (bar)
              (evaluated-plan '(tabbed () a b) :area area
@@ -1163,7 +1161,7 @@ signals invalid-placements naming the rule, and calls the rule never."
 ;;; What the reserve and the rule are given
 
 (test the-reserve-function-gets-the-params-the-rounded-rect-and-the-style-and-the-rule-the-content
-  ;; (1/2 1/2 99 51) rounds, edge by edge and halves to even, to x 0-100, y 0-52
+  ;; (-1/2 -1/2 100 52) rounds, edge by edge and halves up, to x 0-100, y 0-52
   (with-rules ((ruled :reserve reserve) (reserve))
     (let ((reserve-args :never-called)
           (rule-rect :never-called)
@@ -1177,7 +1175,7 @@ signals invalid-placements naming the rule, and calls the rule never."
                     (setf rule-rect (rect-form rect))
                     (whole-rect-placements children rect))))
         (let ((plan (evaluate (tree-of (list ruled '(:k 1) 'a 'b))
-                              (rect 1/2 1/2 99 51) '() style)))
+                              (rect -1/2 -1/2 100 52) '() style)))
           (is (equal '((:k 1) (0 0 100 52)) (subseq reserve-args 0 2)))
           (is (eq style (third reserve-args))
               "the reserve function got another style")
@@ -1261,16 +1259,14 @@ signals invalid-placements naming the rule, and calls the rule never."
                    (bar-forms plan)))))))
 
 (test a-title-carves-from-the-rounded-tile-and-rounds-the-shared-edge-once
-  ;; y 201/2 rounds to 100 and its far edge 301/2 to 150: cut from the exact
-  ;; rect a bar of 1 would span rows 100.5-101.5, which round to 100-102, and
-  ;; the leaf would start where the bar did not end. Cut from the rounded rect
-  ;; it is rows 100-101 and the leaf starts at 101.
+  ;; y 201/2 rounds to 101 and its far edge 301/2 to 151: a bar of 1 is rows
+  ;; 101-102, and the leaf starts where it ends, at 102.
   (with-rules ((titled))
     (with-rule-functions ((titled (titled-placements 1)))
       (let ((plan (evaluated-plan (list titled nil 'a) :area (rect 0 201/2 100 50)
                                  :style (test-style))))
-        (is-plan '((a 0 101 100 49)) plan)
-        (is (equal '((:title a (0 100 100 50) (0 100 100 1) t))
+        (is-plan '((a 0 102 100 49)) plan)
+        (is (equal '((:title a (0 101 100 50) (0 101 100 1) t))
                    (bar-forms plan)))))))
 
 (test a-fractional-title-height-rounds-its-shared-edge
@@ -1742,7 +1738,7 @@ WITH-MASTER-LEFT."
     ((a 18 28 24 44) (b 58 28 4 44) (c 78 28 4 44) (d 98 28 24 44))
     ((share-h 10 20 120 60 :active a) (share-h 50 20 40 60 :active b)))
    (:row-in-row :negative :wide :last
-    ((a 4 -1 324 599) (b 336 -1 158 599) (c 502 -1 159 599) (d 669 -1 324 599))
+    ((a 4 -1 324 599) (b 336 -1 159 599) (c 503 -1 158 599) (d 669 -1 324 599))
     ((share-h 0 -5 997 607 :active d) (share-h 332 -5 333 607 :active b)))
    (:tabs-in-row :padded :tile nil
     ((a 26 30 21 36) (b 61 30 22 36) (c 61 30 22 36 :hidden) (d 97 30 21 36))
@@ -1757,7 +1753,7 @@ WITH-MASTER-LEFT."
     ((a 6 6 488 588) (b 506 6 488 288) (c 506 306 238 288) (d 756 306 238 288))
     ((share-h 0 0 1000 600 :active (share-v nil b (share-h nil c d))) (share-v 500 0 500 600 :active (share-h nil c d)) (share-h 500 300 500 300 :active d)))
    (:master-stack :negative :tile nil
-    ((m 14 19 50 59) (s1 72 19 51 14) (s2 72 41 51 15) (s3 72 64 51 14))
+    ((m 14 19 51 59) (s1 73 19 50 14) (s2 73 41 50 15) (s3 73 64 50 14))
     ((master-stack 10 15 117 67 :active m)))
    (:master-stack :barred :wide :last
     ((m 8 8 484 584) (s1 508 8 484 184) (s2 508 208 484 184) (s3 508 408 484 184))
@@ -1777,7 +1773,8 @@ WITH-MASTER-LEFT."
   "Each row: (TREE STYLE AREA HISTORY WINDOWS CONTAINERS), the arguments of
 REGRESSION-PLAN, then the window entries and container entries it gave before
 SL-016 PHASE-01 factored item-entries out of evaluate, in the literal forms of
-WINDOWS-LITERAL and CONTAINER-ENTRY-FORM.")
+WINDOWS-LITERAL and CONTAINER-ENTRY-FORM. Where a tile edge falls on a half
+pixel, restated since for halves rounding up (IMP-100).")
 
 (test evaluate-gives-the-same-plan-on-every-named-tree
   (loop for (tree style area history windows containers) in *regression-plans*
@@ -2947,18 +2944,18 @@ zoom the plan shows it in, and the operations for A in order.")
 ;;; floating-tile and show-floating: the worked example. Usable area
 ;;; (0 30 1920 1050), padding 4, inner gap 8, one reserved ring of 3 (insets of
 ;;; 7), box (1/4 1/4 1/2 1/2): the padded area is (4 34 1912 1042), the scaled
-;;; box (482 589/2 956 521), which rounds, y edges 294.5 and 815.5 going to the
-;;; even 294 and 816, to the tile (482 294 956 522); less 7 on each side, the
-;;; placement (489 301 942 508).
+;;; box (482 589/2 956 521), which rounds, y edges 294.5 and 815.5 going up to
+;;; 295 and 816, to the tile (482 295 956 521); less 7 on each side, the
+;;; placement (489 302 942 507).
 
 (defparameter *worked-area* (rect 0 30 1920 1050)
   "The usable area of the floating worked example.")
 
 (test floating-tile-and-placement-of-the-worked-example
   (let ((style (worked-float-style)))
-    (is (equal '(482 294 956 522)
+    (is (equal '(482 295 956 521)
                (floated-tile-form '(1/4 1/4 1/2 1/2) *worked-area* style)))
-    (is (equal '(489 301 942 508)
+    (is (equal '(489 302 942 507)
                (window-form (evaluated-plan '(share-h ())
                                              :floating (floats-in-box 'f)
                                              :area *worked-area* :style style)
@@ -3078,12 +3075,12 @@ less than LEAST."
 ;;; switching titles on or off moves and resizes no client.
 
 (test a-floats-title-sits-above-the-client-it-has-without-one
-  ;; the worked placement is (489 301 942 508): the bar is the 20 rows above it,
+  ;; the worked placement is (489 302 942 507): the bar is the 20 rows above it,
   ;; as wide as its box. An inner border of 3 moves the client in by 3 on every
-  ;; side, and the bar takes the place of the top one: 304 - 20 = 284.
+  ;; side, and the bar takes the place of the top one: 305 - 20 = 285.
   (loop for (border reserve bounds)
-          in '((nil (489 281 942 20) (489 281 942 528))
-               ((:width 3) (489 284 942 20) (489 284 942 525)))
+          in '((nil (489 282 942 20) (489 282 942 527))
+               ((:width 3) (489 285 942 20) (489 285 942 524)))
         for (titled untitled)
           = (loop for title-bars in '(t nil)
                   collect (evaluated-plan '(share-h ()) :floating (floats-in-box 'f)
@@ -3188,13 +3185,13 @@ list of fractions, in AREA with STYLE."
   ;; the clamp, the placement before it (the tile less 7), then the answer.
   (let ((style (worked-float-style)))
     (loop for (name box tile placement) in
-          '(;; right: (1916 294 956 522), (1923 301 942 508); max placement x
+          '(;; right: (1916 295 956 521), (1923 302 942 507); max placement x
             ;; 1920 - 32 = 1888, so dx = -35. Measured on the padded area it
             ;; would be 1884.
-            ("right" (1 1/4 1/2 1/2) (1881 294 956 522) (1888 301 942 508))
-            ;; left: (-952 294 956 522), (-945 301 942 508); min placement x
+            ("right" (1 1/4 1/2 1/2) (1881 295 956 521) (1888 302 942 507))
+            ;; left: (-952 295 956 521), (-945 302 942 507); min placement x
             ;; 0 - 942 + 32 = -910, so dx = +35
-            ("left" (-1/2 1/4 1/2 1/2) (-917 294 956 522) (-910 301 942 508))
+            ("left" (-1/2 1/4 1/2 1/2) (-917 295 956 521) (-910 302 942 507))
             ;; top: (482 -487 956 521), (489 -480 942 507); min placement y
             ;; 30 - 507 + 32 = -445, so dy = +35
             ("top" (1/4 -1/2 1/2 1/2) (482 -452 956 521) (489 -445 942 507))
@@ -3209,27 +3206,25 @@ list of fractions, in AREA with STYLE."
 (test the-clamp-rounds-the-tile-first-and-measures-the-placement-not-the-tile
   ;; Area (0 0 1001 601), padded (4 4 993 593): fractional scaled rects.
   ;;
-  ;; left, box (-1/2 1/4 1/2 1/2): scaled (-985/2 609/4 993/2 593/2), x edges
-  ;; -492.5 and 4 round (half to even) to -492 and 4: tile (-492 152 496 297),
-  ;; placement x -485 w 482, min placement x 0 - 482 + 32 = -450, dx = +35.
-  ;;   answer                               (-457 152 496 297)
-  ;;   clamp before rounding (x -485.5, w 482.5 -> dx 35, scaled x -457.5
-  ;;   rounds to -458, w 497)               (-458 152 497 297)
-  ;;   clamp measured on the tile (min x -464) (-464 152 496 297)
+  ;; left, box (-3/5 1/4 1/2 1/2): scaled (-2959/5 609/4 993/2 593/2), x edges
+  ;; -591.8 and -95.3 round to -592 and -95: tile (-592 152 497 297), placement
+  ;; x -585 w 483, min placement x 0 - 483 + 32 = -451, dx = +134.
+  ;;   answer                               (-458 152 497 297)
+  ;;   clamp before rounding (x -584.8, w 482.5 -> dx 134.3, scaled x -457.5
+  ;;   rounds to -457, w 496)               (-457 152 496 297)
+  ;;   clamp measured on the tile (min x -465) (-465 152 497 297)
   ;;
   ;; bottom, box (1/4 1 1/2 1/2): scaled (1009/4 597 993/2 593/2), y edges 597
   ;; and 893.5 -> 597 and 894: tile (252 597 497 297), placement y 604 h 283,
   ;; max placement y 601 - 32 = 569, dy = -35.
   ;;   answer                               (252 562 497 297)
-  ;;   clamp before rounding (scaled y 562, h 296.5: edges 562, 858.5 -> 858,
-  ;;   h 296)                               (252 562 497 296)
   ;;   clamp measured on the tile (max y 569) (252 569 497 297)
   (let ((area (rect 0 0 1001 601))
         (style (worked-float-style)))
     (multiple-value-bind (tile placement)
-        (clamped-tile-and-placement '(-1/2 1/4 1/2 1/2) area style)
-      (is (equal '(-457 152 496 297) tile))
-      (is (equal '(-450 159 482 283) placement)))
+        (clamped-tile-and-placement '(-3/5 1/4 1/2 1/2) area style)
+      (is (equal '(-458 152 497 297) tile))
+      (is (equal '(-451 159 483 283) placement)))
     (multiple-value-bind (tile placement)
         (clamped-tile-and-placement '(1/4 1 1/2 1/2) area style)
       (is (equal '(252 562 497 297) tile))
@@ -3296,7 +3291,7 @@ list of fractions, in AREA with STYLE."
 
 ;;; resized-tile, resized-box and stretched-box (IMP-111): the float's box
 ;;; edited by a drag's pixels or a key's share. The worked example's tile in
-;;; *worked-area* is (482 294 956 522) and FLOAT-ROOM is (32 62 1856 986), so the
+;;; *worked-area* is (482 295 956 521) and FLOAT-ROOM is (32 62 1856 986), so the
 ;;; dragged edges stop at x 1888 and y 1048 and a squeezed side keeps the window
 ;;; its +FLOAT-MIN-SIDE+ pixels, the tile its FLOAT-MIN-TILE.
 
@@ -3312,27 +3307,27 @@ it."
   "The box of the floating worked example.")
 
 (test a-dragged-right-edge-grows-the-float-and-leaves-the-left-edge-alone
-  (is (equal '(482 294 956 522) (resized-tile-form *worked-box* '() 100 0))
+  (is (equal '(482 295 956 521) (resized-tile-form *worked-box* '() 100 0))
       "fixture: no edge and no motion, the tile")
-  (is (equal '(482 294 1056 522) (resized-tile-form *worked-box* '(:right) 100 0)))
-  (is (equal '(482 294 856 522) (resized-tile-form *worked-box* '(:right) -100 0))))
+  (is (equal '(482 295 1056 521) (resized-tile-form *worked-box* '(:right) 100 0)))
+  (is (equal '(482 295 856 521) (resized-tile-form *worked-box* '(:right) -100 0))))
 
 (test a-dragged-left-edge-grows-the-float-leftwards-with-a-negative-motion
-  (is (equal '(382 294 1056 522) (resized-tile-form *worked-box* '(:left) -100 0)))
-  (is (equal '(582 294 856 522) (resized-tile-form *worked-box* '(:left) 100 0))))
+  (is (equal '(382 295 1056 521) (resized-tile-form *worked-box* '(:left) -100 0)))
+  (is (equal '(582 295 856 521) (resized-tile-form *worked-box* '(:left) 100 0))))
 
 (test a-dragged-corner-moves-both-its-edges
-  (is (equal '(482 294 1006 552)
+  (is (equal '(482 295 1006 551)
              (resized-tile-form *worked-box* '(:right :bottom) 50 30)))
-  (is (equal '(432 244 1006 572)
+  (is (equal '(432 245 1006 571)
              (resized-tile-form *worked-box* '(:left :top) -50 -50))))
 
 (test a-dragged-edge-stops-at-the-float-margin
-  (is (equal '(482 294 1406 522) (resized-tile-form *worked-box* '(:right) 1000 0))
+  (is (equal '(482 295 1406 521) (resized-tile-form *worked-box* '(:right) 1000 0))
       "the right edge stopped at 1888")
-  (is (equal '(482 294 956 754) (resized-tile-form *worked-box* '(:bottom) 0 1000))
+  (is (equal '(482 295 956 753) (resized-tile-form *worked-box* '(:bottom) 0 1000))
       "the bottom edge stopped at 1048")
-  (is (equal '(32 294 1406 522) (resized-tile-form *worked-box* '(:left) -1000 0)))
+  (is (equal '(32 295 1406 521) (resized-tile-form *worked-box* '(:left) -1000 0)))
   (is (equal '(482 62 956 754) (resized-tile-form *worked-box* '(:top) 0 -1000))))
 
 (defun resized-worked-tile (edges dx dy)
@@ -3356,12 +3351,12 @@ it."
   ;; (RSK-001). The size a client happens to report is no floor of its own: a
   ;; window is not clipped to its placement, so a client that will not shrink
   ;; keeps drawing whatever it last took (IMP-111, IMP-091).
-  (is (equal '(114 522) (let ((tile (resized-worked-tile '(:right) -1000 0)))
+  (is (equal '(114 521) (let ((tile (resized-worked-tile '(:right) -1000 0)))
                           (list (rect-width tile) (rect-height tile))))
       "the right side is squeezed: the tile keeps 100 and 14")
-  (is (equal '(489 301 100 508) (placed-rect-form '(:right) -1000 0)))
-  (is (equal '(489 301 942 100) (placed-rect-form '(:bottom) 0 -1000)))
-  (is (equal '(1331 301 100 508) (placed-rect-form '(:left) 1000 0))
+  (is (equal '(489 302 100 507) (placed-rect-form '(:right) -1000 0)))
+  (is (equal '(489 302 942 100) (placed-rect-form '(:bottom) 0 -1000)))
+  (is (equal '(1331 302 100 507) (placed-rect-form '(:left) 1000 0))
       "the left side stops 114 short of the tile's right edge, 1438")
   (is (equal '(489 709 942 100) (placed-rect-form '(:top) 0 1000))))
 
@@ -3391,13 +3386,13 @@ it."
   ;; the same extents, so a transposed width and height cannot pass.
   (let* ((style (worked-float-style))
          (tile (floating-tile (apply #'rect *worked-box*) *worked-area* style)))
-    (is (equal '(482 294 314 522)
+    (is (equal '(482 295 314 521)
                (rect-form (resized-tile tile *worked-area* style '(:right) -1000 0
                                         (client-least 300 200)))))
-    (is (equal '(482 294 956 214)
+    (is (equal '(482 295 956 214)
                (rect-form (resized-tile tile *worked-area* style '(:bottom) 0 -1000
                                         (client-least 300 200)))))
-    (is (equal '(1124 294 314 522)
+    (is (equal '(1124 295 314 521)
                (rect-form (resized-tile tile *worked-area* style '(:left) 1000 0
                                         (client-least 300 200)))))
     (is (equal '(482 602 956 214)
@@ -3416,25 +3411,25 @@ it."
   ;; A drag's first step is often a motion of nothing, and a tile larger than
   ;; FLOAT-ROOM must not be pulled into it until the pointer moves.
   (let ((style (worked-float-style)))
-    (is (equal '(482 294 956 522) (resized-tile-form *worked-box* '(:left :right) 0 0)))
+    (is (equal '(482 295 956 521) (resized-tile-form *worked-box* '(:left :right) 0 0)))
     (is (equal '(4 34 1912 1042)
                (rect-form (resized-tile (padded-area *worked-area* style) *worked-area*
                                         style '(:left :top) 0 0))))))
 
 (test a-key-moves-one-edge-by-a-share-of-the-floats-own-extent
-  ;; The box read back as a tile: 1/20 of 956 is 48, and 1/3 of 522 is 174.
+  ;; The box read back as a tile: 1/20 of 956 is 48, and 1/3 of 521 is 174.
   (let ((style (worked-float-style)))
     (flet ((stretch (edge share)
              (rect-form (floating-tile
                          (stretched-box (rect 1/4 1/4 1/2 1/2) *worked-area* style
                                         edge share)
                          *worked-area* style))))
-      (is (equal '(482 294 1004 522) (stretch :right 1/20)))
-      (is (equal '(482 294 908 522) (stretch :right -1/20)))
-      (is (equal '(434 294 1004 522) (stretch :left 1/20)))
-      (is (equal '(482 120 956 696) (stretch :top 1/3)))
-      (is (equal '(482 294 956 696) (stretch :bottom 1/3)))
-      (is (equal '(482 294 414 522)
+      (is (equal '(482 295 1004 521) (stretch :right 1/20)))
+      (is (equal '(482 295 908 521) (stretch :right -1/20)))
+      (is (equal '(434 295 1004 521) (stretch :left 1/20)))
+      (is (equal '(482 121 956 695) (stretch :top 1/3)))
+      (is (equal '(482 295 956 695) (stretch :bottom 1/3)))
+      (is (equal '(482 295 414 521)
                  (rect-form (floating-tile
                              (stretched-box (rect 1/4 1/4 1/2 1/2) *worked-area* style
                                             :right -1 (client-least 400 0))
@@ -3456,11 +3451,11 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
                             area style)))
 
 (test a-nudge-moves-the-float-a-share-of-its-own-extent-and-keeps-its-size
-  ;; The tile is (482 294 956 522): a twentieth of 956 is 48, of 522 is 26.
-  (is (equal '(530 294 956 522) (nudged-tile-form *worked-box* :right 1/20)))
-  (is (equal '(434 294 956 522) (nudged-tile-form *worked-box* :left 1/20)))
-  (is (equal '(482 268 956 522) (nudged-tile-form *worked-box* :top 1/20)))
-  (is (equal '(482 320 956 522) (nudged-tile-form *worked-box* :bottom 1/20))))
+  ;; The tile is (482 295 956 521): a twentieth of 956 is 48, of 521 is 26.
+  (is (equal '(530 295 956 521) (nudged-tile-form *worked-box* :right 1/20)))
+  (is (equal '(434 295 956 521) (nudged-tile-form *worked-box* :left 1/20)))
+  (is (equal '(482 269 956 521) (nudged-tile-form *worked-box* :top 1/20)))
+  (is (equal '(482 321 956 521) (nudged-tile-form *worked-box* :bottom 1/20))))
 
 
 ;;; show-floating
@@ -4299,6 +4294,13 @@ rule without the collapses trait gives its children."
         (is-false (some (lambda (window)
                           (placement-visible-p (plan-placement plan window)))
                         '(a b)))))))
+
+(test a-bar-of-odd-thickness-at-a-half-pixel-offset-keeps-its-thickness
+  ;; IMP-176: a's tile is 21 + 16 = 37 wide, from 51 1/2 to 88 1/2
+  (let ((bar (first (bar-forms (evaluated-plan
+                                '(share-h () b (:minimised a) c)
+                                :style (barred-style :bar-height 21))))))
+    (is (= 21 (third (third bar))) "~S" bar)))
 
 (test a-rule-that-hides-a-minimised-child-still-gets-its-bar
   ;; the rule shows its active child alone; b's slot is hidden, yet the

@@ -142,7 +142,7 @@ length asked for, and spans the rect across it, exactly."
   (dolist (axis '(:x :y))
     ;; max + 1/3 rounds down to max: in range
     (is-true (sendable-rect-p (rect-along axis (+ *int32-max* 1/3) 0)))
-    ;; max + 1/2 = 2^31 - 1/2 rounds to the even 2^31: out of range
+    ;; max + 1/2 = 2^31 - 1/2 rounds up to 2^31: out of range
     (is-false (sendable-rect-p (rect-along axis (+ *int32-max* 1/2) 0)))
     ;; min - 1/3 rounds up to min: in range; min - 2/3 rounds to min - 1
     (is-true (sendable-rect-p (rect-along axis (- *int32-min* 1/3) 0)))

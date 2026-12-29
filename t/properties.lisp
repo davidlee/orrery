@@ -854,13 +854,26 @@ description of the first child that does not fit."
   (* (rect-width rect) (rect-height rect)))
 
 (defun rounded (area)
-  "AREA with each of its four edges rounded to an integer: the oracle for what
-the evaluator's leaf step does to a tile."
-  (let ((x0 (round (rect-x area)))
-        (y0 (round (rect-y area)))
-        (x1 (round (+ (rect-x area) (rect-width area))))
-        (y1 (round (+ (rect-y area) (rect-height area)))))
-    (rect x0 y0 (- x1 x0) (- y1 y0))))
+  "AREA with each of its four edges rounded to an integer, halves up: the oracle
+for what the evaluator's leaf step does to a tile."
+  (flet ((edge (n)
+           (floor (+ n 1/2))))
+    (let ((x0 (edge (rect-x area)))
+          (y0 (edge (rect-y area)))
+          (x1 (edge (+ (rect-x area) (rect-width area))))
+          (y1 (edge (+ (rect-y area) (rect-height area)))))
+      (rect x0 y0 (- x1 x0) (- y1 y0)))))
+
+(test round-rect-moves-no-extent-past-its-floor-or-ceiling
+  ;; so a whole extent is kept, wherever the rect starts
+  (with-fixed-random-state
+    (for-all ((area (gen-area)))
+      (let ((out (round-rect area)))
+        (dolist (axis '(:horizontal :vertical))
+          (let ((extent (rect-extent area axis)))
+            (is (member (rect-extent out axis)
+                        (list (floor extent) (ceiling extent)))
+                "~S rounds to ~S" area out)))))))
 
 (test share-rules-partition-the-area-exactly
   (with-fixed-random-state
