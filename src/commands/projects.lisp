@@ -155,22 +155,23 @@ is looked up on PATH; with a slash it is a path, which must be absolute."
 
 (defun resolved-argvs (argvs)
   "Each of ARGVS with its program, the first word, made the path RESOLVED-PROGRAM
-gives it, so that the picker, whose PATH may be another, runs the same; NIL, after
-a refusal, when one of them has none."
+gives it, so that the picker, whose PATH may be another, runs the same. Signals
+PROGRAM-UNUSABLE when one of them has none."
   (loop for (program . arguments) in argvs
         collect (multiple-value-bind (path why) (resolved-program program)
-                  (unless path
-                    (return (refuse "orrery: the picker needs ~A, which ~A." program why)))
+                  (unless path (program-unusable program why))
                   (cons path arguments))))
 
-(defun open-picker (kind prompt source action &key actions flags paged)
+(defun open-picker (kind prompt source action
+                    &key actions flags paged (asked prompt))
   "Open orrery/picker on a request of KIND, \"rows\" or \"context\", under PROMPT:
 SOURCE, ACTION and ACTIONS are argvs, FLAGS a list of JSON-OBJECTs and PAGED a
-boolean. Refused, with nothing done, when a program cannot be found; else any mode
-is left first, so that the picker gets the keys."
-  (when-let ((argvs (resolved-argvs
-                     (list* '("noctalia") source action (and actions (list actions))))))
-    (destructuring-bind ((noctalia) source action &optional actions) argvs
+boolean. Refused, with nothing done, when a program cannot be found, naming ASKED,
+what the picker was opened for; else any mode is left first, so that the picker
+gets the keys."
+  (with-programs (asked)
+    (destructuring-bind ((noctalia) source action &optional actions)
+        (resolved-argvs (list* '("noctalia") source action (and actions (list actions))))
       ;; a context row has a preview, which needs the wide panel: as
       ;; PICKER-PANEL-LINE (commands.lisp) says in shell text
       (let* ((previewed (equal kind "context"))

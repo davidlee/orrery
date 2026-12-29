@@ -243,3 +243,22 @@ and THUNK launches by it."
       (is (equal '(("foot")) (held :lifetime 5)))
       (is (equal '(("foot")) (held :match (constantly nil))))
       (is (equal '(("mine")) (held :app-id "mine"))))))
+
+(test a-command-names-the-program-its-setting-cannot-run
+  "On screen and as a refusal; the functions it launches by signal."
+  (with-project-site
+    (with-stand-ins (root wm)
+      (setf *project-registry-file* (uiop:strcat (unslashed root) "/projects.lisp")
+            orrery.commands::*terminal* (terminal-named "orrery-none")
+            orrery.commands::*editor* "orrery-none"
+            orrery.commands::*file-manager* "orrery-none")
+      (dolist (command '(spawn-terminal open-project-editor open-project-files
+                         edit-projects))
+        (let ((said (format nil "~(~A~) needs orrery-none, which was not found" command))
+              (refusals '()))
+          (is (null (launches (lambda ()
+                                (setf refusals (command-warnings wm command))))))
+          (is (equal (list (format nil "orrery: ~A." said)) refusals))
+          (is (equal said (posted-message wm)))))
+      (signals orrery.session::program-unusable
+        (orrery.commands::open-terminal)))))

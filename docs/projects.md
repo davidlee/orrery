@@ -357,8 +357,8 @@ and the checkout in `CL_SOURCE_REGISTRY`, the libraries as [below](#getting-the-
 
 ## What each part needs
 
-Everything here is optional. A missing program is reported when you use the feature, and
-affects nothing else. The programs run in two places, which may have different
+Everything here is optional. A missing program is reported on screen when you use the
+feature, and affects nothing else. The programs run in two places, which may have different
 environments:
 
 | found on | program | for |

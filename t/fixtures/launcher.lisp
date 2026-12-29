@@ -67,6 +67,12 @@ withholds, the variables it sets, and the program and arguments it runs."
   "The variable of ENTRY, a \"NAME=value\" of an environment."
   (subseq entry 0 (position #\= entry)))
 
+(defun saved-pair (name value)
+  "The variables, as CALL-WITH-ENVIRONMENT-VARIABLES takes them, with which a
+launcher says that NAME was VALUE before it changed it, or absent for NIL."
+  (list (cons (uiop:strcat "ORRERY_HAD_" name) (if value "1" ""))
+        (cons (uiop:strcat "ORRERY_OLD_" name) value)))
+
 (defun call-with-no-saved-variables (function)
   "Call FUNCTION with no saved pair in the environment, whatever launched this
 image."

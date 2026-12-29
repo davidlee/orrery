@@ -136,11 +136,13 @@
     (delete-file (merge-pathnames "bin/wl-copy" stand-ins))
     (let ((root (unslashed stand-ins)))
       (dolist (action *default-action-ids*)
-        (let ((launched (acted wm root (uiop:strcat root "/f") action)))
+        (multiple-value-bind (launched refusals)
+            (acted wm root (uiop:strcat root "/f") action)
           (if (uiop:string-prefix-p "copy-" action)
-              (is (and (eq :error (first (first launched)))
-                       (search "wl-copy" (second (first launched))))
-                  "~A: ~S" action launched)
+              (let ((said "act-on-file needs wl-copy, which was not found"))
+                (is (null launched) "~A: ~S" action launched)
+                (is (equal (list (format nil "orrery: ~A." said)) refusals))
+                (is (equal said (posted-message wm))))
               (is (stringp (first (first launched))) "~A: ~S" action launched)))))))
 
 (test a-configured-action-is-given-the-file-and-the-captured-root
@@ -222,8 +224,9 @@ PATH and the hidden toggle's state below the site."
   "Check that find-project-file launches nothing, leaves WM's mode, and refuses
 once, saying each of FRAGMENTS."
   (let ((seat (in-a-mode wm)))
-    (multiple-value-bind (launched refusals)
-        (launched-by wm #'orrery.commands::find-project-file)
+    (multiple-value-bind (launched told refusals)
+        (launched-and-told wm #'orrery.commands::find-project-file)
+      (declare (ignore told))
       (is (null launched) "~S: launched ~S" fragments launched)
       (is (and (= 1 (length refusals))
                (uiop:string-prefix-p "orrery: " (first refusals))

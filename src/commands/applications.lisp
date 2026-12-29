@@ -161,17 +161,20 @@ under \"/\"."
 
 (defcommand spawn-terminal ()
   "Start a terminal, in the current project's directory when it has a usable one."
-  (open-terminal :directory (current-working-directory)))
+  (with-programs ('spawn-terminal)
+    (open-terminal :directory (current-working-directory))))
 
 (defcommand open-project-editor ()
   "Open the editor, in the current project's directory when it has a usable one."
-  (launch-editor :directory (current-working-directory)))
+  (with-programs ('open-project-editor)
+    (launch-editor :directory (current-working-directory))))
 
 (defcommand open-project-files ()
   "Open the file manager on the current project's directory, or else on the home
 directory."
-  (launch-file-manager (or (current-working-directory)
-                           (orrery.projects:usable-path "~"))))
+  (with-programs ('open-project-files)
+    (launch-file-manager (or (current-working-directory)
+                             (orrery.projects:usable-path "~")))))
 
 (defcommand edit-projects ()
   "Open the file of project declarations in the editor, having made its directory."
@@ -179,4 +182,5 @@ directory."
          (directory (containing-directory file)))
     (ensure-directories-exist
      (orrery.projects:native-pathname directory :directory t))
-    (launch-editor :directory directory :file file)))
+    (with-programs ('edit-projects)
+      (launch-editor :directory directory :file file))))

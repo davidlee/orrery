@@ -161,12 +161,6 @@ stand-in left in RECORD."
 
 ;;; What a launched program is not given (ISS-013), and what it is given back
 
-(defun saved-pair (name value)
-  "The variables, as CALL-WITH-ENVIRONMENT-VARIABLES takes them, with which a
-launcher says that NAME was VALUE before it changed it, or absent for NIL."
-  (list (cons (uiop:strcat "ORRERY_HAD_" name) (if value "1" ""))
-        (cons (uiop:strcat "ORRERY_OLD_" name) value)))
-
 (test a-saved-pair-becomes-what-env-is-told
   (loop for (environment withheld settings)
           in `((() () ())

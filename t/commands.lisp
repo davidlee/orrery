@@ -1745,12 +1745,95 @@ x, and a trailing blank one."
   (is (equal "A shell command for tests."
              (documentation 'test-shell-command 'function))))
 
+;;; Shipped commands state their programs
+
+(orrery.commands::define-tool-commands ("orrery-test-tool")
+  (test-tool-command "orrery-test-tool" "A tool command for tests."))
+
+(define-shell-commands
+  (test-path-command "printf %s \"$PATH\" >\"$ORRERY_TEST_RECORD\""
+                     "A shell command that records its PATH."))
+
+(defparameter *tool-command-rows*
+  '((("noctalia")
+     toggle-bar raise-volume lower-volume toggle-mute toggle-mic-mute toggle-playback
+     previous-track next-track raise-brightness lower-brightness lock-session
+     toggle-control-center toggle-notifications toggle-dnd toggle-clipboard
+     toggle-settings toggle-wallpaper reset-mic-volume toggle-launcher
+     open-session-panel pick-window-panel pick-context-panel pick-send-panel
+     pick-embed-panel pick-tree-panel)
+    (("grim" "slurp") screenshot-area)
+    (("grim") screenshot)
+    (("wlopm") toggle-display-power)
+    (("orrery" "noctalia") pick-orphan prompt-rename-context)
+    (("orrery" "jq" "noctalia") pick-command))
+  "(PROGRAMS . COMMANDS): the shipped commands that need each of PROGRAMS.")
+
+(test a-shipped-command-names-the-program-it-misses
+  (with-picker-world (wm)
+    (loop for (programs . commands) in *tool-command-rows*
+          do (dolist (missing programs)
+               (with-environment-variable
+                   ("PATH" (apply #'path-holding (remove missing programs :test #'equal)))
+                 (dolist (command commands)
+                   (let ((seat (in-a-mode wm))
+                         (said (format nil "~(~A~) needs ~A, which is not on PATH"
+                                       command missing)))
+                     (multiple-value-bind (launches told refusals)
+                         (launched-and-told wm command)
+                       (is (null launches) "~S launched ~S" command launches)
+                       (is (equal said told))
+                       (is (equal (list (format nil "orrery: ~A." said)) refusals))
+                       (is (eq '*test-sticky-keymap* (seat-keymap seat)))))))))))
+
+(test a-program-installed-meanwhile-is-found
+  (with-picker-world (wm)
+    (let ((directory (path-holding)))
+      (with-environment-variable ("PATH" directory)
+        (is (null (launched-and-told wm #'test-tool-command)))
+        (write-script (format nil "~A/orrery-test-tool" directory) "exit 0")
+        (multiple-value-bind (launches told refusals)
+            (launched-and-told wm #'test-tool-command)
+          (is (= 1 (length launches)))
+          (is (null told))
+          (is (null refusals)))))))
+
+(test a-users-shell-command-is-not-checked
+  (with-picker-world (wm)
+    (with-environment-variable ("PATH" (path-holding))
+      (multiple-value-bind (launches told refusals)
+          (launched-and-told wm #'test-shell-command)
+        (is (equal '(("sh" "-c" "echo orrery")) launches))
+        (is (null told))
+        (is (null refusals))))))
+
+(test a-shipped-line-runs-with-the-path-it-was-checked-on
+  (with-picker-world (wm)
+    (let* ((users-path (path-holding))
+           (own-path (format nil "~A:~A" (path-holding) (uiop:getenv "PATH")))
+           (tools (subseq own-path 0 (position #\: own-path)))
+           (record (site-program "record")))
+      (write-script (format nil "~A/orrery-test-tool" tools)
+                    "printf %s \"$PATH\" >\"$ORRERY_TEST_RECORD\"")
+      (call-with-environment-variables
+       (append (saved-pair "PATH" users-path)
+               (list (cons "PATH" own-path) (cons "ORRERY_TEST_RECORD" record)))
+       (lambda ()
+         (let ((*cursor-theme* nil))
+           (flet ((path-seen-by (command)
+                    (uiop:delete-file-if-exists record)
+                    (uiop:wait-process (run-command wm command))
+                    (and (probe-file record) (uiop:read-file-string record))))
+             (is (equal own-path (path-seen-by #'test-tool-command)))
+             (is (equal users-path (path-seen-by #'test-path-command))))))))))
+
 ;;; The window clipboard (IDE-036)
 
 (defun pasted (wm)
   "Run paste-windows on WM and return the shell lines it spawned and the warnings it
 gave, as REQUESTS-SENT records them."
-  (requests-sent '((:spawn . spawn)) (lambda () (run-command wm #'paste-windows))))
+  (requests-sent '((:spawn . spawn-on-own-path))
+                 (lambda () (run-command wm #'paste-windows))))
 
 (defun copied-into-dest (wm)
   "Run copy-windows on WM, a CONTAINER-MOVE-WM, then make \"dest\" current; return WM."
@@ -1808,21 +1891,21 @@ gave, as REQUESTS-SENT records them."
     (is (equal '(:b) (keyboards wm)))))
 
 (test paste-windows-with-nothing-left-to-paste-opens-the-window-picker
-  (let ((picker (requests-sent '((:spawn . spawn)) #'pick-window-panel)))
-    (is (= 1 (length picker)))
-    (flet ((is-picker (wm why)
-             (let ((before (proxy-form wm)))
-               (is (equal picker (pasted wm)) "~A: the picker did not open" why)
-               (is (equal before (proxy-form wm)) "~A: the tiles changed" why))))
-      (is-picker (container-move-wm :source-focus '(:a)) "nothing copied")
-      (let ((wm (container-move-wm :source-focus '(:a))))
-        (run-command wm #'copy-windows)
-        (setf (orrery.wm::window-closed-p (called wm :a)) t)
-        (is-picker wm "the only copied window closed"))
-      (let ((wm (container-move-wm :source-focus '(:a))))
-        (run-command wm #'copy-windows)
-        (pasted wm)
-        (is-picker wm "already pasted")))))
+  (let ((picker (list (list :spawn (shipped-line #'pick-window-panel)))))
+    (with-shipped-programs
+      (flet ((is-picker (wm why)
+               (let ((before (proxy-form wm)))
+                 (is (equal picker (pasted wm)) "~A: the picker did not open" why)
+                 (is (equal before (proxy-form wm)) "~A: the tiles changed" why))))
+        (is-picker (container-move-wm :source-focus '(:a)) "nothing copied")
+        (let ((wm (container-move-wm :source-focus '(:a))))
+          (run-command wm #'copy-windows)
+          (setf (orrery.wm::window-closed-p (called wm :a)) t)
+          (is-picker wm "the only copied window closed"))
+        (let ((wm (container-move-wm :source-focus '(:a))))
+          (run-command wm #'copy-windows)
+          (pasted wm)
+          (is-picker wm "already pasted"))))))
 
 ;;; Focus commands take focus (SL-012 PHASE-03, ISS-007): TAKE-FOCUS makes
 ;;; SEND-FOCUS send the focus even when it is unchanged, so a focus key takes

@@ -234,15 +234,50 @@ shows."
        ,docstring
      ,@body))
 
+;;; Programs a command runs
+
+(defun call-with-programs (action programs function)
+  "Call FUNCTION once each of PROGRAMS is found on PATH. When one is not, or
+FUNCTION signals PROGRAM-UNUSABLE, tell the user on screen that ACTION, a command
+or what it was asked to do, needs it, and refuse, for a caller that reads only
+the reply; NIL."
+  (handler-case (progn (require-programs programs)
+                       (funcall function))
+    (program-unusable (condition)
+      (let ((said (format nil "~(~A~) needs ~A, which ~A" action
+                          (unusable-program condition) (unusable-why condition))))
+        (report-to-user said)
+        (refuse "orrery: ~A." said)))))
+
+(defmacro with-programs ((action &rest programs) &body body)
+  "Run BODY as CALL-WITH-PROGRAMS describes."
+  `(call-with-programs ,action (list ,@programs) (lambda () ,@body)))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun line-commands (commands run)
+    "The form that defines each of COMMANDS, (NAME COMMAND-LINE DOCSTRING), as a
+command of no arguments, RUN giving its body for NAME and COMMAND-LINE."
+    `(progn
+       ,@(loop for (name command-line docstring) in commands
+               collect `(defcommand ,name ()
+                          ,docstring
+                          ,(funcall run name command-line))))))
+
 (defmacro define-shell-commands (&body commands)
   "Define each of COMMANDS, (NAME COMMAND-LINE DOCSTRING), as a command of no
 arguments that runs the shell COMMAND-LINE through SPAWN. Each is safe to call
 from any thread."
-  `(progn
-     ,@(loop for (name command-line docstring) in commands
-             collect `(defcommand ,name ()
-                        ,docstring
-                        (spawn ,command-line)))))
+  (line-commands commands (lambda (name command-line)
+                            (declare (ignore name))
+                            `(spawn ,command-line))))
+
+(defmacro define-tool-commands (programs &body commands)
+  "As DEFINE-SHELL-COMMANDS, for commands orrery ships, whose lines need each of
+PROGRAMS, names: a command says which one is missing (WITH-PROGRAMS) and runs
+nothing, and else runs its line on the PATH they were found on."
+  (line-commands commands (lambda (name command-line)
+                            `(with-programs (',name ,@programs)
+                               (spawn-on-own-path ,command-line)))))
 
 (defun picker-panel-line (kind)
   "The shell line that opens orrery's noctalia picker, with its preview, on KIND:
@@ -251,9 +286,9 @@ from any thread."
   (format nil "noctalia msg panel-open orrery/picker:pick-preview '{\"kind\":\"~a\",\"preview\":true}'"
           kind))
 
-;;; The default shell commands drive noctalia, the shell the default keymap is
+;;; The shipped shell commands drive noctalia, the shell the default keymap is
 ;;; written for, and a few Wayland tools (IMP-070).
-(define-shell-commands
+(define-tool-commands ("noctalia")
   (toggle-bar "noctalia msg bar-toggle"
               "Hide noctalia's bar, or show it again. Hidden, it gives up its
 reserved space, and windows take it.")
@@ -267,12 +302,6 @@ reserved space, and windows take it.")
   (raise-brightness "noctalia msg brightness-up 5" "Raise the display brightness.")
   (lower-brightness "noctalia msg brightness-down 5" "Lower the display brightness.")
   (lock-session "noctalia msg session lock" "Lock the session.")
-  (toggle-display-power "wlopm --toggle '*'"
-                        "Turn every output off, or on again. No other input
-wakes them (IDE-018).")
-  (screenshot-area "grim -g \"$(slurp)\""
-                   "Capture a region chosen with the pointer, with grim.")
-  (screenshot "grim" "Capture every output, with grim.")
   (toggle-control-center "noctalia msg panel-toggle control-center"
                          "Show noctalia's control centre, or hide it.")
   (toggle-notifications "noctalia msg panel-toggle control-center notifications"
@@ -311,6 +340,18 @@ See EMBED-CONTEXT. Needs the orrery/picker plugin (contrib/noctalia).")
                    "Show the current context's tree in orrery's noctalia picker.
 Choose a window to focus it, or press Delete to detach it from the context.
 Needs the orrery/picker plugin (contrib/noctalia)."))
+
+(define-tool-commands ("wlopm")
+  (toggle-display-power "wlopm --toggle '*'"
+                        "Turn every output off, or on again. No other input
+wakes them (IDE-018)."))
+
+(define-tool-commands ("grim" "slurp")
+  (screenshot-area "grim -g \"$(slurp)\""
+                   "Capture a region chosen with the pointer, with grim."))
+
+(define-tool-commands ("grim")
+  (screenshot "grim" "Capture every output, with grim."))
 
 (defcommand quit ()
   "End window management: orrery leaves every mode, sends river stop and exits.
@@ -1711,9 +1752,10 @@ shows what it prints to stderr, a refusal or a warning, as a noctalia notificati
   "Choose an orphan, a window in no context, in noctalia's picker, and attach it
 to the current context (IMP-057). Leaves any mode first, so the picker gets the
 keys a mode would eat. Needs the orrery CLI on PATH."
-  (leave-keymap)
-  (spawn (format nil "orrery orphans | noctalia dmenu | ~A"
-                 (showing-errors "orrery attach-window -"))))
+  (with-programs ('pick-orphan "orrery" "noctalia")
+    (leave-keymap)
+    (spawn-on-own-path (format nil "orrery orphans | noctalia dmenu | ~A"
+                               (showing-errors "orrery attach-window -")))))
 
 (defcommand pick-command ()
   "Choose a command in noctalia's picker by name and run it, as Emacs's M-x does.
@@ -1723,20 +1765,23 @@ the orrery CLI, so a command that needs arguments is offered but answers with
 the argument error (IDE-022 defers prompting for them), shown as a refusal is
 \(SHOWING-ERRORS). Leaves any mode first,
 as PICK-ORPHAN does. Needs the orrery CLI and jq on PATH."
-  (leave-keymap)
-  (spawn (concatenate
-          'string
-          "orrery --json commands | jq -r '.[] | select(.kind == \"command\" and .name != \"exit-session\") | \"\\(.name)\\t\\(.summary)\"' | noctalia dmenu | cut -f1 | "
-          (showing-errors "xargs -r orrery"))))
+  (with-programs ('pick-command "orrery" "jq" "noctalia")
+    (leave-keymap)
+    (spawn-on-own-path
+     (concatenate
+      'string
+      "orrery --json commands | jq -r '.[] | select(.kind == \"command\" and .name != \"exit-session\") | \"\\(.name)\\t\\(.summary)\"' | noctalia dmenu | cut -f1 | "
+      (showing-errors "xargs -r orrery")))))
 
 (defcommand prompt-rename-context ()
   "Ask for a new name for the current context in noctalia's launcher, then
 rename it. Typed text is the answer: the launcher lists nothing. Escape changes
 nothing. Leaves any mode first, as PICK-ORPHAN does. Needs the orrery CLI on
 PATH."
-  (leave-keymap)
-  (spawn (format nil "noctalia dmenu -p 'Rename context' </dev/null | ~A"
-                 (showing-errors "orrery rename-context -"))))
+  (with-programs ('prompt-rename-context "orrery" "noctalia")
+    (leave-keymap)
+    (spawn-on-own-path (format nil "noctalia dmenu -p 'Rename context' </dev/null | ~A"
+                               (showing-errors "orrery rename-context -")))))
 
 (defcommand set-window-attributes ((window window) (attributes attributes))
   "Merge ATTRIBUTES into WINDOW's record.

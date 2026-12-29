@@ -442,17 +442,19 @@ file cannot be read or parsed."
     (stat-parent-pid (uiop:read-file-string
                       (format nil "/proc/~D/stat" pid)))))
 
-(defun launch-client (wm argv &key token directory)
+(defun launch-client (wm argv &key token directory path)
   "Launch ARGV, a program and its arguments, literally, as a client of WM's river
 session, in the environment CLIENT-ENVIRONMENT-WORDS says; with TOKEN, when
-given, in XDG_ACTIVATION_TOKEN and DIRECTORY, a native namestring, as its
-working directory. ARGV's program is a path, or env looks for it on the client's
-PATH. Return the process."
+given, in XDG_ACTIVATION_TOKEN, PATH, when given, in place of the client's, and
+DIRECTORY, a native namestring, as its working directory. ARGV's program is a
+path, or env looks for it on the client's PATH. Return the process."
   (apply #'uiop:launch-program
          (list* "env" (append (client-environment-words (sb-ext:posix-environ))
                               (spawn-environment (wm-display-name wm))
                               (when token
                                 (list (format nil "XDG_ACTIVATION_TOKEN=~A" token)))
+                              ;; after what restores the client's, and so over it
+                              (when path (list (format nil "PATH=~A" path)))
                               ;; env reads a first word holding = as one more
                               ;; assignment; nice, changing nothing, execs it
                               (when (find #\= (first argv))
@@ -461,6 +463,12 @@ PATH. Return the process."
          (when directory
            (list :directory
                  (orrery.projects:native-pathname directory :directory t)))))
+
+(defun spawn-on-own-path (command-line)
+  "Run the shell COMMAND-LINE as SPAWN does, but with orrery's PATH, not the
+client's: a shipped line's programs are checked on that one. Return the process."
+  (launch-client (running-wm) (checked-argv command-line nil)
+                 :path (uiop:getenv "PATH")))
 
 (defun app-id-list (app-id)
   "APP-ID with a string as a list of one, so one shape is checked and stored."

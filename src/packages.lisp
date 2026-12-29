@@ -598,6 +598,8 @@ mailbox and gate locks."))
    #:spawn-environment #:proc-parent #:main #:run-session
    ;; for the commands layer only, off the facade
    #:program-on-path #:program-problem #:directory-text-p #:checked-argv
+   #:program-unusable #:unusable-program #:unusable-why #:require-programs
+   #:spawn-on-own-path
    #:not-running #:no-answer #:still-running #:*stranded-stop-hook*
    #:bind #:bind-keys #:unbind #:defkeymap #:*keymap-names*
    ;; the command table

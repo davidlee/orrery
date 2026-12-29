@@ -63,6 +63,23 @@ value, the word to run it by: NAME with a slash, or else the path found."
           ((some #'file-mode paths) "is not executable")
           (t "was not found"))))
 
+(define-condition program-unusable (simple-error)
+  ((program :initarg :program :reader unusable-program)
+   (why :initarg :why :reader unusable-why))
+  (:documentation "A program that cannot be run: PROGRAM, as it was asked for, and WHY."))
+
+(defun program-unusable (program why &optional (control "orrery: the program ~S ~A."))
+  "Signal PROGRAM-UNUSABLE for PROGRAM and WHY, which CONTROL formats."
+  (error 'program-unusable :program program :why why
+                           :format-control control
+                           :format-arguments (list program why)))
+
+(defun require-programs (programs)
+  "Signal PROGRAM-UNUSABLE for the first of PROGRAMS, names, that PATH does not hold."
+  (dolist (program programs)
+    (unless (program-on-path program)
+      (program-unusable program "is not on PATH"))))
+
 (defun check-spawn-input (ok input requirement)
   "Signal that SPAWN's INPUT fails REQUIREMENT, unless OK."
   (unless ok
@@ -84,7 +101,8 @@ process may enter."
 A string is a shell command, and is not looked into. A list or vector of words is
 answered as a list, word for word, once its first names a program that can be run
 from there. The program, or a shell command's sh, is given as PROGRAM-PROBLEM gives
-it, since what runs the argv may have another PATH. Signals otherwise, and for a
+it, since what runs the argv may have another PATH. Signals PROGRAM-UNUSABLE for a
+program that cannot be run, and another error for a malformed command or a
 DIRECTORY that cannot be used."
   (check-spawn-input (or (null directory) (directory-text-p directory)) "directory"
                      "must be NIL or the absolute path of a directory that can be entered")
@@ -97,8 +115,8 @@ DIRECTORY that cannot be used."
                              "command"
                              "must be a string, or a nonempty list or vector of strings without NUL")
           (multiple-value-bind (problem program) (program-problem (first argv) from)
-            (check-spawn-input (not problem) (format nil "program ~S" (first argv))
-                               problem)
+            (when problem
+              (program-unusable (first argv) problem "orrery: spawn's program ~S ~A."))
             (cons program (rest argv)))))))
 
 (defun exit-code-within (seconds process)

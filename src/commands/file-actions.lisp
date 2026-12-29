@@ -94,7 +94,8 @@ root the picker was opened on."
            (refuse "orrery: ~A is not a file below ~A." file root))
           ((not entry)
            (refuse "orrery: there is no file action ~S." action))
-          (t (funcall (third entry) file root)
+          (t (with-programs ('act-on-file)
+               (funcall (third entry) file root))
              nil))))
 
 ;;; Opening the picker
@@ -126,6 +127,7 @@ The project's root is taken now, for the listing and for the action."
                      (append (project-file-source) (list root))
                      (list "orrery" "act-on-file" root)
                      :actions '("orrery" "--json" "file-actions")
+                     :asked 'find-project-file
                      :paged t
                      :flags (list (json-object "key" "ctrl+h" "arg" "hidden"
                                                "label" "hidden"

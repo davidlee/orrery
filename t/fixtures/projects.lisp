@@ -170,15 +170,32 @@ PATH, and no cursor theme (STD-001)."
   "The site's stand-in NAME, as a request and a launch name it."
   (uiop:native-namestring (site-path (format nil "bin/~A" name))))
 
-(defun path-with-only (program)
-  "A directory holding a stand-in PROGRAM, \"orrery\" or \"noctalia\", and nothing
-else, for the whole of a PATH."
-  (let ((directory (site-path (format nil "only-~A/" program))))
-    (if (equal program "noctalia")
-        (install-recording-noctalia directory)
-        (let ((script (uiop:merge-pathnames* program directory)))
-          (write-script script "exit 0")
-          (directory-of script)))))
+(defun path-holding (&rest programs)
+  "A new PATH, as text, that holds a stand-in for each of PROGRAMS and nothing
+else: a noctalia records its calls, the others do nothing."
+  (let* ((directory (ensure-directories-exist
+                     (fresh-temporary-directory "path" :root *project-site*)))
+         (path (unslashed directory)))
+    (dolist (program programs path)
+      (if (equal program "noctalia")
+          (setf path (format nil "~A:~A" (install-recording-noctalia directory) path))
+          (write-script (uiop:merge-pathnames* program directory) "exit 0")))))
+
+(defmacro with-shipped-programs (&body body)
+  "Run BODY in a project site, where the programs the shipped pickers need are
+stand-ins, the whole of PATH."
+  `(with-project-site
+     (with-environment-variable ("PATH" (path-holding "orrery" "noctalia" "jq"))
+       ,@body)))
+
+(defun shipped-line (command)
+  "The shell line the shipped COMMAND runs, on a new test WM at root."
+  (with-shipped-programs
+    (second (first (requests-sent
+                    '((:spawn . spawn-on-own-path))
+                    (lambda ()
+                      (run-command-as (make-test-wm) (seat-in-mode '*root-keymap*)
+                                      command)))))))
 
 (defun launched-by (wm command &rest arguments)
   "What COMMAND, run on WM, launches: the argv of each, less the env it runs under;
@@ -197,6 +214,21 @@ NIL when there is none."
   (await-notifications)
   (drain (wm-mailbox wm))
   (car (shiftf (orrery.wm::wm-message wm) nil)))
+
+(defun notification-text (argv)
+  "What ARGV, a launch's, has noctalia show, or NIL when it shows nothing."
+  (and (equal '("msg" "notification-show" "orrery") (butlast (rest argv)))
+       (car (last argv))))
+
+(defun launched-and-told (wm command &rest arguments)
+  "(values LAUNCHES TOLD REFUSALS) of COMMAND run on WM: what it launches but for
+notifications, as LAUNCHED-BY gives it, what the user was shown on screen, by
+noctalia or else by orrery itself, and the refusals."
+  (multiple-value-bind (launches refusals)
+      (apply #'launched-by wm command arguments)
+    (values (remove-if #'notification-text launches)
+            (or (some #'notification-text launches) (posted-message wm))
+            refusals)))
 
 (defun json-data (value)
   "VALUE, decoded JSON, as data EQUAL compares: an object as the (KEY VALUE) of its

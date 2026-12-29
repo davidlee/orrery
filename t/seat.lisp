@@ -660,22 +660,20 @@ as on the WM thread; return the work, NIL when the key had none."
     (let* ((seat (seat-in-mode '*test-sticky-keymap*))
            (wm (make-test-wm :seats (list seat)))
            (modes-at-spawn '()))
-      (call-with-definitions
-       (list (cons 'spawn (lambda (command)
-                            (declare (ignore command))
-                            (push (seat-keymap seat) modes-at-spawn))))
-       (lambda () (run-command-as wm seat picker)))
-      (is (equal '(*root-keymap*) modes-at-spawn)))))
+      (with-shipped-programs
+        (call-with-definitions
+         (list (cons 'spawn-on-own-path
+                     (lambda (command)
+                       (declare (ignore command))
+                       (push (seat-keymap seat) modes-at-spawn))))
+         (lambda () (run-command-as wm seat picker))))
+      (is (equal '(*root-keymap*) modes-at-spawn) "~S" picker))))
 
 (defun picker-notifications (picker &key (choice "choice") (says ""))
   "What the shell line PICKER spawns shows the user, as text, when they choose CHOICE
 (NIL: they press Escape) and the command that follows prints SAYS to stderr. The
 orrery and noctalia it runs are scripts that stand in for both."
-  (let ((line (second (first (requests-sent
-                              '((:spawn . spawn))
-                              (lambda ()
-                                (run-command-as (make-test-wm) (seat-in-mode '*root-keymap*)
-                                                picker)))))))
+  (let ((line (shipped-line picker)))
     (with-runtime-directory (directory)
       (flet ((file (name) (uiop:merge-pathnames* name directory)))
         (write-script (file "noctalia")
