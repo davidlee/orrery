@@ -1,0 +1,1 @@
+SL-057 user agreement. Include the ten pinned protocol XML files in the release archive. Generate Lisp bindings offline from the same XML in checkout and package builds. Compare with development shell protocols in CI to flag drift. This keeps one generation path and retains the XML build dependencies. Reconcile ADR-001 and DEC-001 for the changed input source.
