@@ -7,20 +7,35 @@
 Split from IMP-091 (user, 2026-12-28). Until this is done a new dialog opens at a size
 orrery picks (IMP-260).
 
-## What is known
+## Evidence (2026-12-29)
 
-- River says a client's own size only after orrery proposes 0 by 0, which lets the client
-  decide; the answer comes in a later `dimensions` event. So the size is not known when the
-  window is placed.
-- `dimensions_hint` gives a minimum and a maximum. Where the two are equal, that is the size,
-  known at once.
-- Every window is told that it is tiled on all four edges (`greet-window`). DEC-191 left to
-  IMP-091 whether a float still is. Not known: whether clients that are told so still choose
-  their own size when 0 by 0 is proposed. Try it with real clients before the design.
+A probe ran real clients under orrery on a headless river, and proposed 0 by 0 to each: four
+`zenity` 4.2 dialogs, three `yad` 15 dialogs and `foot`. None had a parent.
 
-## Sketch (proposed 2026-12-28, not agreed yet)
+- **Being told it is tiled does not stop a client choosing.** All seven dialogs chose the same
+  size with the four tiled edges set and with none (message 300x223, file chooser 857x326).
+  Only `foot` differed: 700x500 tiled, 693x494 not, rounded to its cell grid. So
+  `greet-window` stays as it is, and DEC-191's question has its answer for these clients.
+- **The size holds.** Each client kept its size when that size was proposed back to it.
+- **The answer is quick**: 1 to 51 ms after the proposal.
+- `dimensions_hint` is 0 on every axis when the window is announced. The real one comes with
+  the first `dimensions`, so it cannot give the size any earlier.
+- River shows nothing of a window before its first `dimensions` (protocol, and
+  `Window.renderFinish`). orrery draws some chrome on shell surfaces of its own, which river
+  does not hide with the window.
 
-Propose 0 by 0 to a new dialog, once. When the client answers, store a box of that size with
-the same centre. From then on it is an ordinary float, which fills its box. A dialog that
-has been moved or resized before the answer keeps the user's box. Open: whether the window is
-shown before the answer arrives.
+Not tried: Qt, Firefox or Electron dialogs, or one with a parent.
+
+## Sketch (proposed 2026-12-29, not agreed yet)
+
+1. A new dialog with no remembered box is marked as awaiting its size. While it is marked,
+   orrery proposes 0 by 0 and plans the dialog as not visible, so no frame of the wrong size
+   is drawn. It still takes the focus.
+2. The first `dimensions` ends the wait. The dialog's box becomes that size plus its frame,
+   centred on the parent and moved inside the area as IMP-260 does (`centred-float-box`). A
+   client larger than the area is held to the area.
+3. From then on it is an ordinary float that fills its box.
+4. If the user moves, resizes or tiles the dialog before the answer, the wait ends and the
+   user's choice stands.
+
+A dialog with a remembered box opens at that box, as now.

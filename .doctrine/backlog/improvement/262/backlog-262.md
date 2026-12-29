@@ -18,3 +18,12 @@ maximum today (`src/river/river.lisp`).
 The cost: some fixed-size main windows, small utilities and some games, will float too. The
 config can narrow the predicate. If that proves a nuisance in use, keep the predicate and
 return its default to parents only.
+
+## Evidence against the sketch (2026-12-29)
+
+In IMP-261's probe the hint was 0 on every axis when each window was announced. That includes
+`yad --fixed` and the `zenity` message dialogs, whose minimum and maximum are equal: the real
+hint came with the first `dimensions`, up to 51 ms after the first proposal. A predicate read
+at adoption would therefore never see a fixed size from these clients. The choice is to float
+such a window when the hint arrives, after it was tiled, or to place every new window only
+after it has answered. Decide after IMP-261.
