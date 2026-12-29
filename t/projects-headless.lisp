@@ -47,7 +47,7 @@ hold, before which it publishes no snapshot, and carries out a command."
   (is (succeeded-p (session-call socket "rename-context" "usable")))
   (is-true (session-context socket "usable")))
 
-(test malformed-declarations-spoil-nothing-else
+(test (malformed-declarations-spoil-nothing-else :suite :external)
   "At startup, and again once projects are published: a malformed file and a missing
 one then leave the exports byte for byte, and an empty one empties them."
   (with-fixture-session ("records-pid" marker socket pid display-name status-file
@@ -68,7 +68,7 @@ one then leave the exports byte for byte, and an empty one empties them."
     ;; startup, then the five reloads
     (is-eventually (= 5 (length (session-noctalia-calls))))))
 
-(test a-session-without-declarations-keeps-the-last-exports
+(test (a-session-without-declarations-keeps-the-last-exports :suite :external)
   (let ((exports '("a populated projects.json" "a populated projects.toml")))
     (with-fixture-session ("records-pid" marker socket pid display-name status-file
                            :prepare (lambda ()
@@ -82,7 +82,7 @@ one then leave the exports byte for byte, and an empty one empties them."
       (is-usable-session socket)
       (is (equal exports (session-exports))))))
 
-(test an-export-that-cannot-be-written-leaves-a-usable-session
+(test (an-export-that-cannot-be-written-leaves-a-usable-session :suite :external)
   (with-fixture-session ("records-pid" marker socket pid display-name status-file
                          :prepare (lambda ()
                                     (declare-in-session (declaring "unexported"))
@@ -98,7 +98,7 @@ one then leave the exports byte for byte, and an empty one empties them."
     (reload-session socket "ready" (declaring "exported"))
     (is (search "\"exported\"" (first (session-exports))))))
 
-(test declarations-that-never-return-hold-nothing-up
+(test (declarations-that-never-return-hold-nothing-up :suite :external)
   "Neither the start, a corrected file, nor the end of the process, which exits as it
 does without them."
   (with-fixture-session ("records-pid" marker socket pid display-name status-file
@@ -111,7 +111,7 @@ does without them."
     (ignore-errors (session-call socket "quit"))
     (is (eql 0 (session-exit-code status-file)))))
 
-(test a-quit-waits-for-the-projects-to-be-published
+(test (a-quit-waits-for-the-projects-to-be-published :suite :external)
   "The first load reads the file that the init file set, and is held as it commits.
 MAIN's cleanup removes the socket, then waits for the commit: let go only after
 that, it still publishes."
@@ -153,7 +153,7 @@ current; NIL when there is none."
   (mapcar (lambda (item) (gethash "name" item))
           (session-items socket "contexts")))
 
-(test a-projects-contexts-outlast-a-rename-and-a-restart
+(test (a-projects-contexts-outlast-a-rename-and-a-restart :suite :external)
   "Only a session shows the commands reached by a key and by the CLI, and their
 associations restored by a fresh process: setup-project-context makes one
 context and then reuses it, visit-project-context makes a second and returns to
@@ -242,7 +242,7 @@ display and activation token; NIL when it has left none."
   (alexandria:when-let ((words (and (probe-file file) (recorded-words file))))
     (cons (first words) (nthcdr 3 words))))
 
-(test the-file-picker-acts-on-the-root-it-was-opened-on
+(test (the-file-picker-acts-on-the-root-it-was-opened-on :suite :external)
   "Only a session shows the request's programs, found on its PATH, run by another
 process: the source lists the root, and the action, act-on-file run after a switch
 to another project's context, reaches the file there. The clipboard is a
@@ -291,7 +291,7 @@ stand-in's."
 
 ;;; A stock session (SL-053 PHASE-09, VT-3)
 
-(test a-stock-session-starts-serves-contexts-and-launches-the-terminal
+(test (a-stock-session-starts-serves-contexts-and-launches-the-terminal :suite :external)
   "No declaration file, and a PATH with no noctalia and no application: the
 fixture's init file leaves only env and its terminal on it."
   (with-fixture-session
@@ -314,7 +314,7 @@ fixture's init file leaves only env and its terminal on it."
 
 ;;; A config of the facade's names (SL-053 PHASE-10, VT-2)
 
-(test a-config-of-the-facades-names-writes-the-project-workflow
+(test (a-config-of-the-facades-names-writes-the-project-workflow :suite :external)
   "The fixture is in a package of its own and names no layer package. Only a
 session shows its readers, roles, file action and project-mode key at work
 through the CLI and the socket."

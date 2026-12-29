@@ -38,3 +38,60 @@ order of the items."
            (is (= 2 (length drawn)))
            (is (= 4 (length (remove-duplicates (mapcan #'rest drawn))))))
       (uiop:delete-directory-tree meeting :validate t))))
+
+;;; The report on real tests run so. The samples are in a suite of their own,
+;;; which no run takes up.
+
+(def-suite samples :description "Small tests that the report's tests run.")
+
+(test (sample-passes :suite samples)
+  (is (= 1 1)))
+
+(test (sample-fails :suite samples)
+  (is (= 1 2)))
+
+(test (sample-is-skipped :suite samples)
+  (lacking "river_made_up_v1"))
+
+(test (sample-lacks-its-executable :suite samples)
+  (uiop:wait-process (uiop:launch-program '("/nonexistent/orrery-wm")))
+  (is-true t))
+
+(test (sample-has-a-broken-fixture :suite samples)
+  (funcall (lambda () (error "The fixture broke.")))
+  (is-true t))
+
+(test (sample-waits-too-long :suite samples)
+  (is-true (wait-for (constantly nil) :timeout 0.05)))
+
+(defun sample-report (tests expected)
+  "Run TESTS split over workers and report on them as a run of EXPECTED: the
+report, its verdict and the run's entries."
+  (let ((counts (let ((*standard-output* (make-broadcast-stream)))
+                  (run-in-workers tests #'check-counts 2))))
+    (multiple-value-bind (text passed) (split-run-report :sample expected counts)
+      (values text passed counts))))
+
+(test a-skipped-test-is-named-with-what-it-lacks
+  (multiple-value-bind (text passed)
+      (sample-report '(sample-passes sample-fails sample-is-skipped)
+                     '(sample-passes sample-fails sample-is-skipped sample-lost))
+    (is-false passed)
+    (dolist (part '("1 checks passed, 1 failed, 1 tests skipped"
+                    "skipped: SAMPLE-IS-SKIPPED (river_made_up_v1)"
+                    "failed: SAMPLE-FAILS"
+                    "no result: SAMPLE-LOST"))
+      (is (search part text) "~S is not in ~S" part text)))
+  (multiple-value-bind (text passed)
+      (sample-report '(sample-passes sample-is-skipped) '(sample-passes sample-is-skipped))
+    (is-true passed "a skip alone failed the run: ~S" text)))
+
+(test a-missing-executable-is-a-failure-not-a-skip
+  (let ((tests '(sample-lacks-its-executable sample-has-a-broken-fixture
+                 sample-waits-too-long)))
+    (multiple-value-bind (text passed counts) (sample-report tests tests)
+      (is-false passed "the run passed: ~S" text)
+      (is (= 3 (length counts)))
+      (loop for (test nil failures skips) in counts
+            do (is (plusp failures) "~A did not fail" test)
+               (is (null skips) "~A was skipped" test)))))

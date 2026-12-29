@@ -70,6 +70,36 @@ Besides the packages' own dependencies (river, foot, jq, socat, coreutils,
 Python 3) the probes need `bwrap` (bubblewrap), a SLY source tree, and for the
 stripped-image probe `strip` (binutils).
 
+## The suites
+
+    just integration [stock]
+    just external EXECUTABLE [IMAGE [stock]]
+
+`integration` is the source run; `stock` puts nixpkgs' unpatched river first on
+`PATH`. `external` runs only the tests that launch orrery, with EXECUTABLE, an
+absolute path, in place of `scripts/session`, and fails a session that does not
+run IMAGE: the program a wrapper starts, the executable itself by default (`""`
+keeps that default). A test that river lacks a protocol for is skipped, and the
+report names it.
+
+Without `just`, from the root of the tree (an unpacked release too), with the
+river to be tested first on `PATH`:
+
+    export CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//:$PWD/lib//:"
+    export XDG_DATA_HOME=/var/empty SHELL="$(command -v sh)" ORRERY_RUN=...
+    sbcl --noinform --non-interactive --eval '(require :asdf)' \
+      --eval '(asdf:test-system "orrery/integration")'
+
+For the external run, export `ORRERY_EXECUTABLE` (and `ORRERY_EXECUTABLE_IMAGE`
+for a wrapper) and test `orrery/external`; it needs no `ORRERY_RUN`. The trailing
+colon keeps the system's libraries: FiveAM is not among the release's `lib/`,
+and `release.lisp` would hide it.
+
+Both need SBCL, river, foot, wtype, jq, socat, coreutils and the Lisp libraries,
+FiveAM among them. `ORRERY_RUN`, for the source run, is a program that runs its
+arguments with jq and socat on `PATH`, whatever `PATH` it is given itself: a
+script of `PATH=/usr/bin; export PATH; exec "$@"` serves.
+
 ## Changing a pin
 
 Edit the library's `version`, `url` and `sha256` in `libraries.toml`; take the

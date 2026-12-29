@@ -67,17 +67,18 @@ it returns, not after a fixed time."
     (setf *root-keymap* (empty-keymap)
           *scroll-cooldown* 0)
     (with-session (display)
-      (wait-for-seat)
-      (with-held-modifiers (display "Super")
-        (bind-and-wait "Super+WheelUp" 'record-other)
-        (bind-and-wait "Super+WheelDown" 'record-mode)
-        (with-virtual-pointer (display)
-          (with-recordings
-            (scroll-notches :vertical-scroll 1)
-            (is-true (await-marks 1) "scrolling down ran nothing")
-            (scroll-notches :vertical-scroll -1)
-            (is-true (await-marks 2) "scrolling up ran nothing; marks ~S" (marks))
-            (is (equal '((:mode *root-keymap*) :other) (marks)))))))))
+      (needing-global (display "river_axis_bindings_v1")
+        (wait-for-seat)
+        (with-held-modifiers (display "Super")
+          (bind-and-wait "Super+WheelUp" 'record-other)
+          (bind-and-wait "Super+WheelDown" 'record-mode)
+          (with-virtual-pointer (display)
+            (with-recordings
+              (scroll-notches :vertical-scroll 1)
+              (is-true (await-marks 1) "scrolling down ran nothing")
+              (scroll-notches :vertical-scroll -1)
+              (is-true (await-marks 2) "scrolling up ran nothing; marks ~S" (marks))
+              (is (equal '((:mode *root-keymap*) :other) (marks))))))))))
 
 ;;; A click on a float lying over a tile (SL-016 PHASE-07, design § Stacking and
 ;;; render): river's stack, after the place_tops of a render, puts the float

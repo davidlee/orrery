@@ -114,17 +114,33 @@ itself, not of what orrery bound."
                 :key #'first :test #'string=)
           t))))
 
+(defmacro needing-global ((display interface) &body body)
+  "Run BODY when river offers DISPLAY's clients the global INTERFACE, else skip the
+test for want of it."
+  (let ((name (gensym "INTERFACE")))
+    `(let ((,name ,interface))
+       (if (global-offered-p ,display ,name)
+           (progn ,@body)
+           (lacking ,name)))))
+
 ;;; A session: the two fixtures above, plus a temporary directory of our own
 ;;; for the files the test windows record what is typed into them.
 
 (defvar *session-directory* nil
   "The temporary directory of the innermost WITH-SESSION body.")
 
+(defvar *launches* '()
+  "In an external run, the file each session launched in *SESSION-DIRECTORY*
+reports its executable to, newest first.")
+
 (defun call-with-session-directory (function)
   "Call FUNCTION, of no arguments, with *SESSION-DIRECTORY* bound to a fresh
-temporary directory, deleted afterwards."
-  (let ((*session-directory* (fresh-temporary-directory "orrery-session")))
-    (unwind-protect (funcall function)
+temporary directory, deleted afterwards. In an external run, check then that
+every session launched in it was of the image."
+  (let ((*session-directory* (fresh-temporary-directory "orrery-session"))
+        (*launches* '()))
+    (unwind-protect (multiple-value-prog1 (funcall function)
+                      (check-launch-identities))
       (uiop:delete-directory-tree *session-directory*
                                   :validate t :if-does-not-exist :ignore))))
 
@@ -165,9 +181,7 @@ already is left alone: a running session may be reading through it."
   "Make the places of a launched session that runs the fixture
 t/fixtures/config-homes/CONFIG-HOME, and answer the shell assignments that give
 it them. Another session in the same directory finds what the last one left."
-  (link-to (asdf:system-relative-pathname
-            "orrery" (format nil "t/fixtures/config-homes/~A/orrery/" config-home))
-           (session-path "config/orrery"))
+  (install-config-home config-home)
   ;; the user's fasls, so that a session does not compile orrery anew
   (link-to (ensure-directories-exist
             (uiop:merge-pathnames* "common-lisp/" (uiop:xdg-cache-home)))
@@ -178,23 +192,60 @@ it them. Another session in the same directory finds what the last one left."
           (unslashed (session-path "state/"))
           (install-recording-noctalia *session-directory*)))
 
+(defun config-home-directory (config-home)
+  "The orrery/ directory of the fixture t/fixtures/config-homes/CONFIG-HOME."
+  (asdf:system-relative-pathname
+   "orrery" (format nil "t/fixtures/config-homes/~A/orrery/" config-home)))
+
+(defun install-config-home (config-home)
+  "Give the launched session the fixture CONFIG-HOME. In an external run its init
+file first reports what the process runs, and then loads the fixture's."
+  (let ((fixture (config-home-directory config-home)))
+    (if *external-run*
+        (write-once (session-path "config/orrery/init.lisp")
+                    (identity-init-file (merge-pathnames "init.lisp" fixture)))
+        (link-to fixture (session-path "config/orrery")))))
+
+(defun register-launch ()
+  "In an external run, the file the session about to be launched reports its
+executable to, which CALL-WITH-SESSION-DIRECTORY then checks; else NIL."
+  (when *external-run*
+    (first (push (uiop:native-namestring
+                  (session-path (format nil "identity-~D" (length *launches*))))
+                 *launches*))))
+
+(defun await-launch-identities ()
+  "Wait until every launched session has reported what it runs: one ended before
+its init file began could not."
+  (dolist (report *launches*)
+    (wait-for (lambda () (reported-executable report)) :timeout 60)))
+
+(defun check-launch-identities ()
+  (dolist (report (reverse *launches*))
+    (let ((problem (identity-problem (reported-executable report)
+                                     (external-run-image *external-run*))))
+      (is (null problem) "~A" problem))))
+
 (defun session-command (config-home marker socket &key status-file)
-  "The shell command that runs scripts/session in the places of
-SESSION-ENVIRONMENT, with CONFIG-HOME's init file, which writes to the file
-MARKER. orrery's control socket goes at SOCKET, never in the user's runtime
-directory (ISS-015). Given STATUS-FILE, the command does not become the session,
-and writes its exit code there once it has ended."
-  (format nil "~A ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' ~:[exec ~;~]'~A'~@[; echo $? > '~A'~]"
+  "The shell command that runs SESSION-PROGRAM, scripts/session or the executable
+of an external run, in the places of SESSION-ENVIRONMENT, with CONFIG-HOME's init
+file, which writes to the file MARKER. orrery's control socket goes at SOCKET,
+never in the user's runtime directory (ISS-015). Given STATUS-FILE, the command
+does not become the session, and writes its exit code there once it has ended.
+Every launch comes through here, so every test that launches is an external case."
+  (assert-external-case)
+  (format nil "~A ORRERY_TEST_MARKER='~A' ORRERY_SOCKET='~A' ~
+               ~@[ORRERY_TEST_IDENTITY='~A' ~]~:[exec ~;~]'~A'~@[; echo $? > '~A'~]"
           (session-environment config-home)
           (uiop:native-namestring marker)
           socket
+          (register-launch)
           status-file
-          (uiop:native-namestring
-           (asdf:system-relative-pathname "orrery" "scripts/session"))
+          (session-program)
           (and status-file (uiop:native-namestring status-file))))
 
 (defun launch-session (config-home marker socket &key status-file)
-  "Launch a headless river whose init command runs scripts/session
+  "Launch a headless river whose init command runs a session
 (SESSION-COMMAND), logging to river.log in *SESSION-DIRECTORY*. River's socket
 and orrery's state file go in *SESSION-DIRECTORY*'s runtime directory (ISS-022)."
   (launch-headless-river (session-command config-home marker socket :status-file status-file)
@@ -202,7 +253,7 @@ and orrery's state file go in *SESSION-DIRECTORY*'s runtime directory (ISS-022).
                          :xdg-runtime-dir (runtime-directory-in *session-directory*)))
 
 (defun launch-session-process (config-home marker socket display)
-  "Launch a fresh scripts/session process, as river's init command would
+  "Launch a fresh session process, as river's init command would
 (SESSION-COMMAND), against the river LAUNCH-SESSION launched, whose display name
 is DISPLAY: same runtime directory, so the same session identity and state file.
 It logs to session-process.log in *SESSION-DIRECTORY*, overwriting the last."
@@ -251,6 +302,7 @@ that what the init file writes there is the answer's."
   "End RIVER, which LAUNCH-SESSION launched with SOCKET, then wait for its orrery,
 which outlives it for a moment: orrery's last file goes with the socket, so the
 test's directories can be deleted after that."
+  (await-launch-identities)
   (uiop:terminate-process river)
   (uiop:wait-process river)
   (wait-for (lambda () (not (path-identity socket)))))
@@ -360,9 +412,19 @@ ended: waited for."
                    (parse-integer (uiop:read-file-string status-file) :junk-allowed t)))
             :timeout 60))
 
+(def-suite :external :in :integration
+  :description "The tests that launch orrery, which an external run selects.")
+
+(defun assert-external-case ()
+  "Signal an error when a suite runs a test that is not in the :external suite."
+  (unless (or (null *running-test*)
+              (member *running-test* (suite-tests :external) :key #'cdr))
+    (error "~A launches orrery: declare it (test (~:*~A :suite :external) ...)."
+           *running-test*)))
+
 (def-suite* headless :in :integration)
 
-(test a-launched-session-is-isolated
+(test (a-launched-session-is-isolated :suite :external)
   ;; Only a launched process shows the environment it got, and which noctalia
   ;; the shell lines orrery spawns reach.
   (with-fixture-session ("records-pid" marker socket pid display-name status-file)

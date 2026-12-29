@@ -28,8 +28,16 @@ stock-river := 'PATH="${ORRERY_STOCK_RIVER:?is set in the dev shell}/bin:$PATH"'
 # Drive orrery against a headless river with real foot windows, the tests split
 # over processes (*suite-workers*, t/run-suite.lisp). The river is the pinned
 # fork, or `stock`.
-integration river="":
-    {{ if river == "stock" { stock-river } else if river == "" { "" } else { error("the river is stock, or not named") } }} {{suite-env}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
+integration river="": (_river-suite "orrery/integration" river)
+
+# Run the tests that launch orrery, against EXECUTABLE, an absolute path, in
+# place of scripts/session. IMAGE is what a wrapper starts, the executable
+# itself by default; "" keeps that default when the river follows it.
+external $ORRERY_EXECUTABLE $ORRERY_EXECUTABLE_IMAGE="" river="":
+    @just _river-suite orrery/external '{{river}}'
+
+_river-suite system river:
+    {{ if river == "stock" { stock-river } else if river == "" { "" } else { error("the river is stock, or not named") } }} {{suite-env}} {{sbcl}} --eval '(asdf:test-system "{{system}}")'
 
 # Evidence that no test depends on shipped config (STD-001, POL-002): run
 # scripts/perturb-defaults.lisp, every shipped default perturbed at once in one

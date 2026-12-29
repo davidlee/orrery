@@ -208,7 +208,7 @@ lines alone."
 
 ;;; The first line at startup
 
-(test the-first-snapshot-has-the-init-files-load
+(test (the-first-snapshot-has-the-init-files-load :suite :external)
   "orrery loads the init file before it lets the first state out: a client that
 subscribes during the load gets a snapshot with the time of the load, and no
 config_loaded event."

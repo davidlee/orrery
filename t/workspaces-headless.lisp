@@ -61,15 +61,16 @@ ACTIVE-P) per workspace, by coordinate."
 
 (test bar-shows-contexts-and-its-activate-switches
   (with-session (display)
-    (spawn-windows 1)                   ; the first context is no longer blank
-    (call-with-bar
-     display
-     (lambda (connection manager)
-       (is (equal '(("1" 1 t) ("2" 2 nil)) (await-bar connection '(("1" 1 t) ("2" 2 nil)))))
-       (let ((second (find "2" (alexandria:hash-table-keys *bar*)
-                           :key (lambda (handle) (first (gethash handle *bar*)))
-                           :test #'equal)))
-         (ext:ext-workspace-handle-v1-activate second)
-         (ext:ext-workspace-manager-v1-commit manager))
-       (is (equal '(("1" 1 nil) ("2" 2 t)) (await-bar connection '(("1" 1 nil) ("2" 2 t)))))
-       (is (= 1 (in-wm (position (current-context) (context-sequence *wm*)))))))))
+    (needing-global (display "river_workspace_manager_v1")
+      (spawn-windows 1)                   ; the first context is no longer blank
+      (call-with-bar
+       display
+       (lambda (connection manager)
+         (is (equal '(("1" 1 t) ("2" 2 nil)) (await-bar connection '(("1" 1 t) ("2" 2 nil)))))
+         (let ((second (find "2" (alexandria:hash-table-keys *bar*)
+                             :key (lambda (handle) (first (gethash handle *bar*)))
+                             :test #'equal)))
+           (ext:ext-workspace-handle-v1-activate second)
+           (ext:ext-workspace-manager-v1-commit manager))
+         (is (equal '(("1" 1 nil) ("2" 2 t)) (await-bar connection '(("1" 1 nil) ("2" 2 t)))))
+         (is (= 1 (in-wm (position (current-context) (context-sequence *wm*))))))))))

@@ -212,7 +212,8 @@ If you want to work with the code, Doctrine is highly recommended.
 
 ```sh
 just test         # unit tests, no compositor
-just integration  # headless river with real foot windows
+just integration  # headless river with real foot windows; `stock` for unpatched river
+just external EXE # the tests that launch orrery, against an installed executable
 just lint         # full recompile; any warning in orrery's own code fails
 just gate         # test, luau-test (the noctalia plugins' modules), lint
 ```

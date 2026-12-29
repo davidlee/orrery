@@ -323,7 +323,8 @@
   :description "Drives orrery against a headless river and real foot windows."
   :depends-on ("orrery/tests")
   :pathname "t/"
-  :components ((:file "headless")
+  :components ((:file "fixtures/launch")
+               (:file "headless" :depends-on ("fixtures/launch"))
                (:file "arrangement" :depends-on ("headless"))
                (:file "shutdown" :depends-on ("headless"))
                (:file "cold-cache" :depends-on ("headless"))
@@ -350,3 +351,9 @@
                (:file "spawn-headless"
                 :depends-on ("headless" "fixtures/pointer" "fixtures/activating-client")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))
+
+(defsystem "orrery/external"
+  :description "The integration tests that launch orrery, run against the executable
+that ORRERY_EXECUTABLE names."
+  :depends-on ("orrery/integration")
+  :perform (test-op (o c) (symbol-call :orrery/tests :run-external)))

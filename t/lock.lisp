@@ -157,8 +157,8 @@ name that notes its line and then does what the text says. No timed call comes d
 watcher then posted to the WM thread is in its mailbox."
   (mapc #'result-of (threads-named "orrery lock")))
 
-(defun message-text (wm)
-  "The text of orrery's own message on WM, or NIL."
+(defun message-asked-for (wm)
+  "The text WM has been asked to show as orrery's own message, or NIL."
   (car (orrery.wm::wm-message wm)))
 
 (defun locker-of (wm)
@@ -188,7 +188,7 @@ watcher then posted to the WM thread is in its mailbox."
              (request-lock)
              (is (equal lockers (heard wm #'ran)) "noctalia: ~A" script)
              (is (equal locker (locker-of wm)) "noctalia: ~A" script)
-             (is (null (message-text wm))))))
+             (is (null (message-asked-for wm))))))
 
 (test a-noctalia-that-cannot-be-launched-has-failed
   (with-lockers (wm ran)
@@ -213,7 +213,7 @@ the wakes are closed, so that each time is up at once."
                                          (request-lock)
                                          (loop repeat 2 do (manage-sent wm)))))))
                (is (search (format nil "orrery: ~A" message) said) "said ~S" said))
-             (is (equal message (message-text wm)))
+             (is (equal message (message-asked-for wm)))
              (is (null (locker-of wm)))
              (is (equal lockers (heard wm #'ran))))))
 
@@ -235,7 +235,7 @@ before its time is up."
     (manage-sent wm)
     (is (equal (list *asked-noctalia*) (heard wm #'ran)))
     (is (null (locker-of wm)))
-    (is (null (message-text wm)))))
+    (is (null (message-asked-for wm)))))
 
 (test a-lock-attempt-survives-a-unit-that-fails-after-it
   "And so does the end of its time: without it the attempt would stay pending."

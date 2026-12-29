@@ -6,7 +6,7 @@
 
 (def-suite* session-script :in :integration)
 
-(test session-script-starts-orrery-then-loads-the-init-file
+(test (session-script-starts-orrery-then-loads-the-init-file :suite :external)
   ;; The init file reports whether orrery was running, then whether the WM
   ;; thread survived a stack overflow under a global hook set as slynk sets it.
   (with-session-directory
@@ -37,7 +37,7 @@
                 (uiop:read-file-string (format nil "/proc/~D/stat" pid)))))
     (and text (stat-text-alive-p text))))
 
-(test session-script-exits-when-river-dies
+(test (session-script-exits-when-river-dies :suite :external)
   ;; Found when a nested river crashed: dispatch failed outside any event,
   ;; and orrery waited for good in the debugger slynk had made global.
   (with-session-directory
@@ -75,7 +75,7 @@ so its saver writes nothing."
             (progn (stop) (stop-saver saver))
             (return (values wm saver)))))))
 
-(test a-kill-recovers-recent-state
+(test (a-kill-recovers-recent-state :suite :external)
   "A session runs with XDG_RUNTIME_DIR set to the test's directory, orrery as
 shipped (production delay). (1) The init file reports orrery's pid. (2) An
 edit, a rename of the current context, goes through the control socket. (3) The
@@ -177,7 +177,7 @@ between two reads, a name, an id, an attribute, shows."
        (or (null mention) (search mention (gethash "message" reply)))
        t))
 
-(test fixture-project-setup-preflights-all-contexts
+(test (fixture-project-setup-preflights-all-contexts :suite :external)
   ;; rejects: a setup that creates, names or writes before it has checked every
   ;; declaration, or checks a new context against anything but an empty record
   (with-project-session (socket)
@@ -207,7 +207,7 @@ between two reads, a name, an id, an attribute, shows."
         (is (equal room (session-contexts socket))
             "a refused setup changed a context, or made one")))))
 
-(test fixture-project-setup-accepts-empty-result-and-reruns
+(test (fixture-project-setup-accepts-empty-result-and-reruns :suite :external)
   ;; rejects: a rerun that makes a second context or loses an unrelated key, an
   ;; association or clear that replaces the whole record, and a refusal of the
   ;; empty record that clearing a sole key leaves
@@ -257,7 +257,7 @@ between two reads, a name, an id, an attribute, shows."
    (truename (asdf:system-relative-pathname
               "orrery" "t/fixtures/config-homes/project-attributes/orrery/"))))
 
-(test fixture-project-directory-resolution-fallbacks
+(test (fixture-project-directory-resolution-fallbacks :suite :external)
   ;; rejects: a resolver that finds a directory the registry has not, one that
   ;; takes a non-string value or a nonexistent root for a project, and a fallback
   ;; reported as a project
@@ -312,7 +312,7 @@ be gone and the socket file with it; true when both are."
   (and (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
        (wait-for (lambda () (not (path-identity socket))) :timeout 20)))
 
-(test project-association-survives-a-fresh-orrery-process
+(test (project-association-survives-a-fresh-orrery-process :suite :external)
   "VT-2 of PHASE-04 (SL-048): a project association made by one orrery process
 reaches the state file as metadata alone, and a fresh process in the same river
 restores it, by the context's stable id, and resolves its directory. (1) The
@@ -413,7 +413,7 @@ declared contexts were never set up."
                         (uiop:read-file-lines (format nil "/proc/~D/status" pid))))))
     (and line (logbitp (1- sb-unix:sigterm) (parse-integer line :start 7 :radix 16)))))
 
-(test a-stranded-stop-exits-through-mains-cleanup
+(test (a-stranded-stop-exits-through-mains-cleanup :suite :external)
   "R1. A stop that outlives its deadline ends the process by way of main's
 cleanup: the saver's writes are held, and released only by stop-saver, which
 only main's cleanup calls here. Once the test cues it, a thread renames a
@@ -429,7 +429,7 @@ the name, and the socket file is gone."
           "the state file lacks the name: main's cleanup did not run")
       (is (null (path-identity socket)) "the socket file is still there"))))
 
-(test a-second-sigterm-leaves-the-cleanup-to-finish
+(test (a-second-sigterm-leaves-the-cleanup-to-finish :suite :external)
   "R4. A SIGTERM makes main's cleanup begin, stalled in finish-subscribers by
 the fixture. The process then ignores SIGTERM: a second one does not cut the
 cleanup short. A client's stream gets its stopping line last, and the process
@@ -447,7 +447,7 @@ exits 1, river's window manager not having finished."
           "the stream did not end with stopping"))
     (is (eql 1 (session-exit-code status-file)))))
 
-(test an-exit-request-leaves-a-natural-cleanup-to-finish
+(test (an-exit-request-leaves-a-natural-cleanup-to-finish :suite :external)
   "R7. A quit ends the WM thread, and main's cleanup begins on its own, stalled
 by the fixture. A request for the process to end, from another thread, is then
 handled and does nothing; so is a SIGTERM, which the cleanup's start already
@@ -472,7 +472,7 @@ ignores. A client's stream gets its stopping line last, and the process exits
   "True when LOG holds the line a session prints once it is ready."
   (search "orrery: managing" (uiop:read-file-string log)))
 
-(test a-refused-bind-is-never-ready
+(test (a-refused-bind-is-never-ready :suite :external)
   "SL-049 PHASE-05: the ready line means river has processed this instance's
 binds and the WM is managing. A second session process against the same river
 is refused window management, exits, and prints no such line; the first one,
@@ -497,7 +497,7 @@ which manages, printed it to river.log."
 
 ;;; The start every session shares, RUN-SESSION, and the lines it prints
 
-(test a-session-starts-over-a-stale-socket
+(test (a-session-starts-over-a-stale-socket :suite :external)
   ;; A crash left a socket file; the session's start removes it, so orrery's own
   ;; start, which never removes a file, can bind (IMP-082).
   (with-session-directory
@@ -543,7 +543,7 @@ nothing; the identity of the file MAIN found there, or NIL for none."
   "What the session LAUNCH-SESSION launched, and its river, have printed."
   (uiop:read-file-string (merge-pathnames "river.log" *session-directory*)))
 
-(test startup-is-complete-once-the-init-file-has-returned
+(test (startup-is-complete-once-the-init-file-has-returned :suite :external)
   (with-fixture-session ("reports-done" marker socket pid display-name status-file)
     (is-true (wait-for (lambda () (search "orrery: startup-complete" (river-log)))
                        :timeout 60)
@@ -555,8 +555,67 @@ nothing; the identity of the file MAIN found there, or NIL for none."
       (is-true (and (every #'identity places) (apply #'< places))
                "the lines are missing or out of order: ~S" places))))
 
-(test a-stop-from-the-init-file-leaves-startup-incomplete
+(test (a-stop-from-the-init-file-leaves-startup-incomplete :suite :external)
   (with-fixture-session ("stops-orrery" marker socket pid display-name status-file)
     (is (eql 0 (session-exit-code status-file)))
     (is (search "orrery: managing" (river-log)))
     (is (not (search "orrery: startup-complete" (river-log))))))
+
+;;; A client of an installed orrery (SL-057, EX-7)
+
+(test (a-launched-session-maps-a-real-terminal :suite :external)
+  "Only a launched session shows that the program under test starts a real
+terminal and takes its window."
+  (with-fixture-session ("real-terminal" marker socket pid display-name status-file)
+    (is (succeeded-p (session-call socket "spawn-terminal")))
+    (is-eventually (find "orrery-test-terminal" (session-items socket "windows")
+                         :key (lambda (window) (gethash "app_id" window)) :test #'equal)
+                   "no terminal window came; see river.log")))
+
+;;; What an external run runs (SL-057, EX-5, RV-317 F-6)
+
+(test an-external-run-needs-an-absolute-executable
+  (let ((shell (program-on-path "sh")))
+    (dolist (refused `((nil nil) ("" nil) ("bin/orrery" nil) ("/nonexistent/orrery-wm" nil)
+                       (,(uiop:native-namestring
+                          (asdf:system-relative-pathname "orrery" "orrery.asd"))
+                        nil)
+                       (,shell "relative/image") (,shell "/nonexistent/image")))
+      (signals error (apply #'external-selection refused)))
+    (is (equal (resolved-path shell)
+               (external-run-image (external-selection shell ""))))))
+
+(defun reports-as (program report)
+  "Have PROGRAM, a shell or a wrapper that becomes one, write the executable its
+process runs to the file REPORT, and answer what an external run reads there."
+  (multiple-value-bind (code output errors)
+      (run-bounded program (list "-c" "readlink /proc/$$/exe > \"$1\"" "sh"
+                                 (uiop:native-namestring report)))
+    (declare (ignore output))
+    (is (eql 0 code) "~A exited ~A: ~A" program code errors))
+  (reported-executable report))
+
+(test an-external-run-refuses-a-process-that-is-not-the-image
+  "The image here is a stand-in, a copy of the shell: the default suite has no
+saved image."
+  (with-session-directory
+    (let* ((shell (resolved-path (program-on-path "sh")))
+           (stand-in (uiop:native-namestring (session-path "image/sh")))
+           (image (uiop:native-namestring (session-path "image-link")))
+           (wrapper (uiop:native-namestring (session-path "wraps-image")))
+           (source-wrapper (uiop:native-namestring (session-path "wraps-source")))
+           (report (session-path "report")))
+      (uiop:copy-file shell (ensure-directories-exist stand-in))
+      (sb-posix:chmod stand-in #o755)
+      (sb-posix:symlink stand-in image)         ; the image is compared resolved
+      (loop for (path target) in `((,wrapper ,stand-in) (,source-wrapper ,shell))
+            do (write-text path (format nil "#!~A~%exec '~A' \"$@\"~%" shell target))
+               (sb-posix:chmod path #o755))
+      (dolist (program (list stand-in wrapper))
+        (is (null (identity-problem (reports-as program report) image))
+            "~A was refused" program))
+      (dolist (program (list shell source-wrapper))
+        (let ((problem (identity-problem (reports-as program report) image)))
+          (is-true (and problem (search shell problem) (search stand-in problem))
+                   "~A was not refused with what it runs: ~S" program problem)))
+      (is (search "never reported" (identity-problem nil image))))))
