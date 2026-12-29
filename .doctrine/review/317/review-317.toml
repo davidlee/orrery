@@ -22,6 +22,16 @@ act = "conclude"
 role = "raiser"
 note = "All eleven findings verified against design.md at commit 5e4a0049 (sha256 3b864034...), including the startup-complete and control socket changes and the lock fallback. That commit is not an ancestor of the shared working copy at the time of writing. Not examined: archive assembly beyond the text, a real Arch login."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All eleven findings verified against design.md sha256 3b864034bc85..., design run revision 56, now in the shared working copy at d098f9fb. Same text as the previous conclusion; repeated after the commits were rebased. Not examined: archive assembly beyond the text, a real Arch login."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Limit on the verifications of F-1, F-2, F-3, F-5 (route probe) and F-6 (route control): they accept the design text at sha256 3b864034bc85... only. They do not assert that a phase criterion carries the obligation, because no plan exists yet; by the reviewing guidance these findings should have stayed answered until then. Planning must still give each of the five its criterion, taken from the finding's response and the design's Supervisor fault probes, Missing programs and Offline builds sections."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-057"
 
