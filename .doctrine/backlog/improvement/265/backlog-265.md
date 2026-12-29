@@ -56,3 +56,15 @@ of IMP-093.
 
 - **Paste.** R2 says a paste goes where a new window would, but `attach-to-context` refuses an
   overlay. Proposed: `paste-windows` follows the same rule.
+
+## Built (2026-12-29)
+
+As sketched, paste included; on `main`. `arrival-context` (`src/wm/membership.lisp`) picks
+the context. Found on the way:
+
+- The pending split's strip was drawn only for the current context's cell; it now follows the
+  keyboard's cell.
+- A window that floats by itself with no parent on show stays in the current context: it joins
+  no float.
+- A quiet adoption, the first after a restart, follows the same placement rule, but takes no
+  focus. The sketch had said "unaffected".
