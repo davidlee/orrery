@@ -125,7 +125,8 @@ passes with the user's config as it is, with the one redefinition warning expect
 Left:
 
 1. Done 2026-12-29: the user approved REV-070, and the specs follow it.
-2. The user promotes, and restarts orrery.
-3. `grid.lisp`, its load line and its icon leave the config. Until then the prototype's rule
-   and traits replace core's, so a minimised window still keeps its cell.
+2. Promoted by the user 2026-12-29. A restart is still needed for item 3.
+3. Done 2026-12-29: `grid.lisp`, its load line and its icon left the config, and
+   `just check-config` passes. The user had seen the prototype's minimise (a window keeping
+   its cell) after the promotion; they have still to confirm core's after a restart.
 4. REQ-012 becomes active and this item is resolved.
