@@ -26,4 +26,8 @@ In IMP-261's probe the hint was 0 on every axis when each window was announced. 
 hint came with the first `dimensions`, up to 51 ms after the first proposal. A predicate read
 at adoption would therefore never see a fixed size from these clients. The choice is to float
 such a window when the hint arrives, after it was tiled, or to place every new window only
-after it has answered. Decide after IMP-261.
+after it has answered.
+
+Moved out of v1 (user, 2026-12-29). Take it up again if dialogs with no parent prove a
+nuisance; until then `*new-window-floats-p*` can float an app by its id. The second choice
+would put every new window through IMP-261's wait for a size (`wm-holds`).

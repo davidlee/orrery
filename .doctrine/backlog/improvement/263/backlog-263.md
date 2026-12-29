@@ -7,15 +7,26 @@
 Split from IMP-091 (user, 2026-12-28). The user is inclined not to show title bars on
 dialogs. To be decided last, once dialogs float and can be seen.
 
-## Sketch (proposed 2026-12-28, not agreed yet)
+## Sketch (proposed 2026-12-29, not agreed yet)
 
-A window that floated as a dialog (IMP-260's predicate) wears no ordinary title while it
-floats, whatever `:title-bars` says. Tiled, it has one like any other window. A minimised one
-still shows its folded strip, or it could not be restored with the pointer.
+A window with a parent wears no ordinary title while it floats alone, whatever `:title-bars`
+says. Tiled, or inside a floating container, it has one like any other window. A minimised
+one still shows its folded strip, or it could not be restored with the pointer.
+
+- **The test is the parent, not `*new-window-floats-p*`.** That function is asked as a
+  window is placed, not for every plan. An app the config floats by name is an ordinary
+  window, and keeps its title.
+- **Nothing is stored.** `plan-inputs` gathers the untitled windows from `window-parent`, as
+  it gathers what `dialogs-above` keeps above a parent, and `shown-float` leaves out their
+  title. A dialog whose parent closes gets a title.
+- **No setting**, until someone wants the titles back.
 
 What a dialog loses: dragging by the bar (the modifier drag still works), double-click to
-minimise, and its name on screen. The ring still shows the focus.
+minimise, and its name on screen unless its client draws one. The ring still shows the focus.
 
-It also removes the double title on dialogs whose client draws its own header. That can still
-happen on other windows: river's `decoration_hint` event says when a client supports only its
-own decorations, and orrery does not read it (DEC-046). No item is filed for that.
+What it gains: no double title where the client draws its own header, and a dialog as tall as
+the area no longer has its title off the screen (a gap recorded in IMP-260).
+
+A double title can still happen on other windows: river's `decoration_hint` event says when a
+client supports only its own decorations, and orrery does not read it (DEC-046). No item is
+filed for that.
