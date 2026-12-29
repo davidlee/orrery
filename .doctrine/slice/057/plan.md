@@ -67,21 +67,31 @@ finding:
 
 ## On-screen messages
 
-DEC-514 wants a missing tool named on screen without a notification daemon, and
-the design says "through Orrery's own display". Orrery has no such display: its
-only popup, `report-to-user`, runs noctalia. The design's code list does not name
-the chrome files either.
+The design reports a missing tool "through Orrery's own display". Orrery has no
+such display: its only popup, `report-to-user`, runs noctalia and does not look at
+what came of it. The user decided on 2026-12-29 (DEC-514, amended): noctalia when it
+is available, so that messages look alike, and orrery's own message otherwise.
 
-What orrery does have is chrome that it draws itself, text included, on surfaces
-placed anywhere on the screen. So a message is one more chrome item:
+```text
+report-to-user ──► stderr
+       │
+       └─► noctalia ── succeeded ──► done
+              │
+              └─ missing, failed, or silent for 1 s ──► orrery's own message
+lock messages ─────────────────────────────────────────► orrery's own message
+```
 
-- one line of text in a box, in the style's font and colours;
-- centred near the top of the output that has the focus, above windows;
-- shown for four seconds, or until a newer message replaces it;
-- no input, no focus, no list of past messages.
+- **Available means that it answered.** An installed noctalia that is not running
+  would otherwise swallow the message.
+- **Lock messages do not try noctalia.** They appear when noctalia has just failed to
+  lock, or is missing. The design wants them without a notification daemon.
+- **Orrery's own message is one more chrome item**, since orrery already draws text on
+  surfaces placed anywhere on the screen: one line in a box, in the style's font and
+  colours, centred near the top of the output that has the focus, above windows, for
+  four seconds or until a newer one. It takes no input and no focus. The user judges
+  its look before the phase ends.
 
-The user confirms this before PHASE-06 starts, and looks at it before the phase
-ends.
+This adds the chrome files to those the design lists.
 
 ## Choices the design leaves open
 
@@ -97,7 +107,8 @@ its words are variances in the commitment ledger.
 | swaylock starts, then fails | reported at the second deadline, as the design's general rule says |
 | an init.lisp that fails | counts as returned: orrery reports it and goes on today, so startup is complete and a later quit costs nothing |
 | the marker lines | on stderr, beside `orrery: managing` |
-| one archive for both packages | the archive is reproducible to the byte, so that each side can prepare it and compare digests before anything is published |
+| one archive for both packages | the archive is reproducible to the byte, from a Nix store copy too. The Nix build makes it itself and its digest is compared with the one Arch used, with nothing published |
+| Noctalia fails and swaylock is not installed | "Screen still unlocked…" at once: no locker is left to try |
 | River under Nix | the flake's pinned fork, on the wrapper's PATH. Outside Nix the fork stays unpackaged |
 | packaging tests | Python `unittest` files. They start processes, sandboxes and containers, and Python is already a dependency |
 | test-only protocols and FiveAM | from the test environment, not the archive. Arch and nixpkgs both have them |
@@ -105,8 +116,14 @@ its words are variances in the commitment ledger.
 
 ## Notes
 
-- **Two Arch environments.** The source suite needs SBCL, FiveAM and wtype. The
-  installed run must have no SBCL. They are separate containers.
+- **Two Arch containers.** One has no SBCL: the installed image is probed there, a
+  mapped window included. The other has SBCL, FiveAM, wtype, an `sbcl` wrapper that
+  puts the libraries in ASDF's registry, and an `orrery-run` (research/raw/arch.md
+  § 5). It runs the source suite, and, with the package installed, the external
+  cases, which are Lisp tests.
+- **Shipped keys have no test.** STD-001 forbids one, and `just perturb` empties
+  the keymaps. They are read in the source and pressed in the guest. 06, 07 and 08
+  add defaults, so each runs `just perturb` at its end.
 - **The stand-in executable in 08 is a local build** of the image. The same cases
   run again on the installed packages in 11.
 - **ISS-047** (generated destroy functions that name an undefined function) is in

@@ -1,0 +1,295 @@
+id    = 318
+slug  = "plan-review-of-sl-057-commitments"
+title = "plan review of SL-057: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-057"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Nothing says the ready hook gets the user's own environment back under the Nix wrapper"
+detail = """
+Design, sec-image, On every launch, 3: "Preserve the user's library and Lisp environment when spawning applications. Before changing LD_LIBRARY_PATH or any other wrapper variable, save its presence and exact value in a private variable pair. Construct the client environment by restoring each saved value, unsetting originally absent keys and stripping the private pairs."
+
+Criteria: PHASE-02/EX-4 "A client is given each saved variable's exact value". PHASE-10/EX-4 "Its wrapper adds the C libraries, Python 3, foot, jq, socat, the flake's river and SBCL's modules to the environment". PHASE-05/EX-9 says what starts the ready hook and says nothing of its environment.
+
+Gap (implicit commitment). Only orrery's own launch path restores the environment. The ready hook is started by the Python supervisor, not by orrery. Python 3 and river are needed by orrery-session, so the wrapper of EX-4 must be around orrery-session, and the supervisor's children inherit what it changed.
+
+Consequence (inference from the criteria; Nix only, since Arch has no such wrapper): the hook's `exec noctalia` runs with the package's LD_LIBRARY_PATH, SBCL variables and the private pairs, and so does every application started from noctalia's launcher. That is ISS-013's fault by a second route. PHASE-04/VT-3 and PHASE-02/VT-3 look only at orrery's own clients, and the guest is Arch, so every check passes.
+
+Repair: add to PHASE-05/EX-9: "the hook gets the environment a client gets: saved values restored, absent ones unset, no private pair" and a test row in PHASE-05 (the format is known after PHASE-02/EX-4). Alternatively PHASE-10/EX-4 wraps only orrery-wm with the library variables, and says that orrery-session's own wrapper changes none that the hook would inherit. Name the hook in C-68.
+"""
+disposition = "fix-now"
+response = "PHASE-05/EX-9 gives the hook the environment a client gets, tested in VT-6. Also PHASE-02/EX-4: when PATH is a saved variable, a program orrery found is launched by the path it found, so the wrapper's foot still starts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-9 gives the hook the environment a client gets, tested in VT-6. Also PHASE-02/EX-4: when PATH is a saved variable, a program orrery found is launched by the path it found, so the wrapper's foot still starts."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "The check of installed CLI and plugin locations is deferred past the final packages"
+detail = """
+Design, sec-impact: "Check installed CLI and plugin locations against SPEC-009, DEC-119 and DEC-383."
+
+Ledger C-126: satisfied by PHASE-12/EX-8 ("notes.md lists for reconcile the governing texts the design names"), verdict deferred to /reconcile.
+
+This is a check of the packages, not a text to revise. Reconcile comes after the final packages, the headless evidence and the guest login, so a mismatch found there rebuilds the packages and repeats PHASE-11 and PHASE-12. EX-8 also only lists texts; it claims no check.
+
+There is something to find. DEC-119 (amended 2026-12-06): the installed CLI is "bin/orrery with jq and socat as runtime inputs". DEC-383: the flake's plugins have "preview wrapped so grim, ImageMagick and jq are first on its PATH"; flake.nix also wraps keys/follow with socat. PHASE-10/EX-4 describes one wrapper that puts jq and socat in the session's environment and saves what it changes, so that clients get the user's own values back. If PATH is among those, a terminal, Emacs or noctalia then runs an `orrery` that finds no jq or socat unless the user happens to have them. PHASE-10/EX-1 installs the plugins from the common list and no criterion says their two programs are wrapped on Nix. PHASE-10/EX-7 repeats PHASE-04's CLI probe, but does not say from which environment, so it can pass with jq and socat on the tester's PATH.
+
+Repair: move C-126 to PHASE-10 with an exit criterion: "the installed CLI and plugin locations agree with SPEC-009, DEC-119 and DEC-383. On Nix, orrery, orrery-project-files, picker/preview and keys/follow each work when run with an environment that has none of their tools on PATH." Leave only the revision of the texts deferred.
+"""
+disposition = "fix-now"
+response = "New PHASE-10/EX-8 checks the locations against SPEC-009, DEC-119 and DEC-383, and runs the four Nix programs from an environment with none of their tools. Only the revision of texts stays deferred."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-10/EX-8 checks the locations against SPEC-009, DEC-119 and DEC-383, and runs the four Nix programs from an environment with none of their tools. Only the revision of texts stays deferred."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The Nix package's session cannot be chosen through NixOS's sessionPackages"
+detail = """
+Design, sec-overview: "The Nix package offers the same session alongside the existing checkout workflow."
+
+Criteria: PHASE-10/EX-2 "Each package installs its session entry with DesktopNames=orrery;river; and an Exec that is the absolute path of its own orrery-session." PHASE-09/EX-3 documents "the Arch package and the Nix package, choosing Orrery at login".
+
+An installed entry file is not enough on NixOS. services.displayManager.sessionPackages in the pinned nixpkgs (nixos/modules/services/display-managers/default.nix:126-131) accepts only a package with a non-empty `providedSessions` list. The author's own flakes use this option for river (features/compositor.nix:144). No criterion mentions the attribute, and no Nix login is tested, so all checks pass on a package that the option refuses.
+
+Consequence: the documented Nix install cannot be chosen at the greeter by the standard option.
+
+Repair: add to PHASE-10/EX-4 "it has passthru.providedSessions naming its entry, so that services.displayManager.sessionPackages accepts it", with one nix eval as evidence, and let the README's Nix paragraph (PHASE-09/EX-3) name that option. No NixOS VM is needed.
+"""
+disposition = "fix-now"
+response = "PHASE-10/EX-4 requires passthru.providedSessions, shown by one nix eval; PHASE-09/EX-3 names services.displayManager.sessionPackages."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EX-4 requires passthru.providedSessions, shown by one nix eval; PHASE-09/EX-3 names services.displayManager.sessionPackages."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "The version-error test passes without the immutable registration it is meant to prove"
+detail = """
+Design, sec-image: "Register the loaded systems as immutable so loading a user project cannot silently rebuild the running window manager." and "A user system requiring a newer version gets a dependency error."
+
+Criteria: PHASE-04/EX-2 "registers every loaded system as immutable"; EX-7 "A user system that needs a newer version of a bundled one gets ASDF's version error". Proof: VT-4, test_a_newer_dependency_is_a_version_error. The ledger has C-60 proportionate.
+
+The test as described passes without the registration. Tried with the project's SBCL (ASDF 3.3.1): lib-x 1.0 loaded, then user-y, which depends on lib-x 2.0.
+
+| registration | a newer lib-x in the user's registry | result |
+|---|---|---|
+| none | no | MISSING-DEPENDENCY-OF-VERSION |
+| none | yes | loads, and lib-x is replaced by the new one |
+| immutable | no | MISSING-DEPENDENCY-OF-VERSION |
+| immutable | yes | MISSING-DEPENDENCY-OF-VERSION, old one kept |
+
+Only the second row shows the danger the design names: a user with quicklisp or a newer alexandria in the registry rebuilds the running window manager's library.
+
+Repair: EX-7 and VT-4 say that the newer version is present in the user's source registry, and that the bundled definition is still the one in force after the error.
+
+Smaller, same phase: EX-3's "seed a fresh random state" has no row that observes it (its proofs are VT-1, VT-2 and VA-1). One comparison of a random number from two starts in VT-2 is enough.
+"""
+disposition = "fix-now"
+response = "PHASE-04/EX-7 and VT-4 put the newer library in the user's registry and require the bundled definitions to stay in force. VT-2 compares random numbers of two starts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-7 and VT-4 put the newer library in the user's registry and require the bundled definitions to stay in force. VT-2 compares random numbers of two starts."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-11/EX-3 claims installed fault cases that its verification does not run"
+detail = """
+Design, sec-verification: "Check one and five second delays, an init file calling (orrery:stop) on each launch, a 45-second init after managing that survives and finishes, three rapid SLY stops after startup with windows intact, repeated normal quits and both failure limits." and "The following checks apply to the final installed packages (DEC-515)."
+
+Criterion PHASE-11/EX-3 claims all of these with the installed launcher, executable and shipped timings. Its only proof, PHASE-11/VT-1, expects "the installed run of the fault probes selects the launcher and executable by path, and fails when either is missing", with tests for the 45-second init, the quick stops and a missing executable. Repeated quits, an init that stops orrery, the delays and the two failure limits have no installed test, and VA-1 does not list EX-3. PHASE-05's versions use shortened timings and stand-in children.
+
+Consequence: EX-3 can be marked met with four of its cases never run on the installed files. C-105's verdict, proportionate, is too kind.
+
+Repair: extend VT-1's expects and keywords to test_repeated_quits_cost_nothing, test_an_init_that_stops_reaches_the_limit and test_both_failure_limits_end_the_session. The delays can be read from the log of the last two. No need to repeat the stubborn-child probes here.
+"""
+disposition = "fix-now"
+response = "PHASE-11/VT-1 covers every case of EX-3, with three more named tests; delays are read from the log."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-11/VT-1 covers every case of EX-3, with three more named tests; delays are read from the log."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "The lock criterion does not decide the case of a failed Noctalia with swaylock missing"
+detail = """
+DEC-514: "For DEC-508 lock failures explicitly warn that the screen remains unlocked." DEC-508: "Show a visible error if neither can lock." Design, sec-first-login: "If both programs are missing, immediately display 'Screen still unlocked. Start Noctalia or install swaylock.'"
+
+Criterion PHASE-07/EX-4: "With both programs missing, the message ... shows at once."
+
+A likely Arch case is not decided: Noctalia is installed but not running, so its client fails at once or stays silent, and swaylock is not installed. The message's own words, "Start Noctalia", describe this case, but the criterion limits it to both programs missing. After Noctalia's failure there is no locker left to start; read literally, the attempt "starts" a swaylock that does not exist, waits two seconds and says 'Lock unconfirmed', without naming the missing tool. VT-1's row "one and both programs missing" does not say what is expected, so either behaviour passes.
+
+Repair: in EX-4, "when the fallback is due and swaylock is missing, the same message shows at once and the attempt ends", with that row in VT-1's table. This stays within the design's step 2 and adds no mechanism. If it is thought to change the design's condition, record it as a realisation variance on C-88.
+"""
+disposition = "fix-now"
+response = "PHASE-07/EX-4: with the fallback due and swaylock not installed, the 'Screen still unlocked' message shows at once and the attempt ends. Rows added to VT-1; recorded as a realisation variance."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-4: with the fallback due and swaylock not installed, the 'Screen still unlocked' message shows at once and the attempt ends. Rows added to VT-1; recorded as a realisation variance."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "The Arch optional dependencies omit programs that shipped commands run"
+detail = """
+Design, sec-archive: "Each recipe supplies runtime dependencies". Sec-first-login: "Report a missing executable through Orrery's own display with the action and tool name (DEC-514)."
+
+Criterion PHASE-10/EX-3 fixes the optional list: "noctalia, swaylock, ghostty, grim, slurp, fd, xdg-desktop-portal and xdg-desktop-portal-wlr are optional, each with what it is for."
+
+Shipped commands also run programs that are in neither list:
+
+- wlopm: toggle-display-power, bound to Super+Ctrl+p and in shell-mode (src/commands/commands.lisp:270);
+- xdg-open (xdg-utils): the default *file-manager* (src/commands/applications.lisp:10) and the file action at src/commands/file-actions.lisp:38;
+- wl-copy (wl-clipboard): src/commands/file-actions.lisp:49;
+- ImageMagick: the installed picker's preview (DEC-383 declares it optional, with the feature it serves).
+
+Consequence: PHASE-06/EX-3 tells the user on screen to install a tool that the package does not mention. The closed list in the criterion makes the omission look checked.
+
+Repair: replace the list by the rule: "every program that a shipped command states under PHASE-06/EX-3, or that an installed plugin runs, is a dependency or an optional dependency", and add these four.
+"""
+disposition = "fix-now"
+response = "PHASE-10/EX-3 states the rule (every program a shipped command states or a plugin runs) and names the four."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EX-3 states the rule (every program a shipped command states or a plugin runs) and names the four."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Three approved points of DEC-508 are in no exit criterion"
+detail = """
+The commitment ledger extracts only design.md and RV-317. Three points that the user approved in DEC-508 are in no exit criterion:
+
+1. "Ship a single commented /usr/share/orrery/examples/init.lisp". PHASE-10/EX-1 says "the examples", with no path.
+2. "shipping matching Lisp sources in both packages under the package share directory (Arch /usr/share/orrery/src/, Nix relative to its output)". PHASE-10/EX-1 says "the Lisp sources". C-50's note says "the design gives it as an example"; the decision gives it as the place.
+3. "Strongly recommend Noctalia" and "strongly recommend Ghostty". PHASE-09/EX-3 and EX-4 list what the README's install section says, and neither recommendation is there. PHASE-10/EX-3 only makes both optional.
+
+Consequence: small. A package with other directories, or a README that never says that lock, volume and launcher keys expect Noctalia, meets every criterion.
+
+Repair: name share/orrery/src/ and share/orrery/examples/init.lisp, relative to the prefix, in PHASE-10/EX-1. Add to PHASE-09/EX-3 "recommends Noctalia, with what does not work without it, and Ghostty".
+"""
+disposition = "fix-now"
+response = "PHASE-10/EX-1 names both share/orrery paths; PHASE-09/EX-3 recommends Noctalia and Ghostty."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-10/EX-1 names both share/orrery paths; PHASE-09/EX-3 recommends Noctalia and Ghostty."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "Ledger links and one variance are missing, and two criteria ask for more than the design"
+detail = """
+Bookkeeping, and two places where the plan asks for more than the design.
+
+- plan.md says of its choices: "Those that differ from its words are variances in the commitment ledger." The failing init.lisp is not there. Design: "After init returns and the restore hold is released"; PHASE-02/EX-3: "After init.lisp has returned, or failed". The choice is sound (load-init-file contains the failure and MAIN goes on), but C-34 has it as a note, not a variance.
+- PHASE-06/EX-2 and EX-5, and PHASE-07/EX-6, are named by no commitment. EX-2 has a basis outside the design: DEC-453 and the comment above arm-timer in src/wm/claims.lisp say to unify at the third case. Say so in the ledger. "Both lock keys and the lock-session command take this path" (PHASE-07/EX-6) belongs to C-86 or C-88: it is what makes the feature reachable.
+- PHASE-06/EX-5 (one function decides how anything is said to the user) is a refactoring that no design point asks for. A docstring at each of the two sites, naming the other, would do; report-to-user has three callers, all about projects.
+- PHASE-03/EX-4 requires two preparations at different times to give the same bytes. The design says "Build the archive once" and pass "the identical archive". One file with one digest meets that. Sorted names and fixed times in the tar are cheap, so keep them if wanted, but a difference should not block the phase.
+
+Repair: one variance row, two satisfied_by links, and a decision to keep or drop the last two.
+"""
+disposition = "fix-now"
+response = "Variance and links added to the ledger. PHASE-06/EX-5 was first cut to two docstrings, then set again by the user's decision of 2026-12-29 (DEC-514, amended): report-to-user tries noctalia and falls back to orrery's own message, so it is one function by requirement. Byte equality is kept: PHASE-10 needs it, since the Nix build makes the archive itself (RV-319 F-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Variance and links added to the ledger. PHASE-06/EX-5 is cut to two docstrings that name each other. Byte equality is kept: PHASE-10 needs it, since the Nix build makes the archive itself (RV-319 F-2)."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The user decided the message routing after the first answer"
+disposition = "fix-now"
+response = "Variance and links added to the ledger. PHASE-06/EX-5 was first cut to two docstrings, then set again by the user's decision of 2026-12-29 (DEC-514, amended): report-to-user tries noctalia and falls back to orrery's own message, so it is one function by requirement. Byte equality is kept: PHASE-10 needs it, since the Nix build makes the archive itself (RV-319 F-2)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

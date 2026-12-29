@@ -1,0 +1,221 @@
+id    = 319
+slug  = "plan-review-of-sl-057-sequencing"
+title = "plan review of SL-057: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-057"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Two planned tests pin shipped keys: STD-001 forbids it and just perturb fails them"
+detail = """
+**Evidence.** PHASE-07/VT-1 names the test `every-shipped-lock-key-makes-a-lock-attempt` ("Both lock keys and the command reach this path") and PHASE-08/VT-4 names `the-inherited-map-has-a-restart-key` in t/commands.lisp ("the inherited map binds the chord to quit"). Both must read the shipped root keymap.
+
+- STD-001 (required): no test depends on `*root-keymap*` "or a binding in a keymap the commands file defines ... A test that exists only to pin a default is deleted".
+- scripts/perturb-defaults.lisp replaces `orrery.wm::*root-keymap*` and every mode keymap with an emptied one (`*emptied-keymap-form*`, `*keymaps*`), then runs both suites. Both tests fail there by construction.
+- The tree's practice is the reverse: t/bindings.lisp:268-272, "no test reads the shipped root keymap".
+
+**Consequence.** PHASE-07 and PHASE-08 end green, because the gate and integration omit `perturb`. The failure appears first at PHASE-11/EX-5, and POL-002 cannot be met until the tests are deleted. The plan then has no evidence for those criteria.
+
+**Repair.** Drop both keywords. Test only that the `lock-session` command makes an attempt; keys run commands by name, which is tested already. Show PHASE-08/EX-2 and the key half of PHASE-07/EX-6 by VA (reading src/commands/keymaps.lisp and docs/keys.md). PHASE-12/EX-3 already presses the restart chord on the real package. Optionally run `just perturb` at the end of 06, 07 and 08, the phases that add defaults.
+"""
+disposition = "fix-now"
+response = "Both keywords dropped. The keys are shown by reading (PHASE-07/VA-1, PHASE-08/VA-1) and pressed in PHASE-12/EX-3. Phases 06, 07 and 08 end with just perturb."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both keywords dropped. The keys are shown by reading (PHASE-07/VA-1, PHASE-08/VA-1) and pressed in PHASE-12/EX-3. Phases 06, 07 and 08 end with just perturb."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-03 does not require the archive to have the same bytes from a Nix store copy, and they differ"
+detail = """
+**Evidence.** PHASE-10/EX-4 and EX-5 need the Nix package to build "from the archive in the sandbox", with the digest the Arch build has. plan.md says each side prepares the archive itself. A flake sees its source as a store copy with no .git or .jj, and a sandboxed build has no network. PHASE-03 requires neither that the archive command works there nor that a store copy gives the same bytes: EX-4 and VT-2 say only "different directories and different times".
+
+The bytes do differ with an ordinary implementation. I built a Python `tarfile` archive (sorted names, normalised mtime, owner and mode) of src, t, vendor, scripts, projects, contrib, docs, bin, orrery.asd and README.md from .worktrees/sl-053 and from the flake's store copy of the same commit:
+
+    worktree  b922f6788ef48e9a
+    store     c640b7f374bfb3c8
+
+The cause: this host's store is optimised, so equal files are hard links. `tarfile` wrote vendor/cl-wayland-client/LICENSE as a link to vendor/asdf-generated-system/LICENSE. With link detection off, both gave b922f6788ef48e9a, gzip included. So equal digests are attainable, but not by the test PHASE-03 has.
+
+**Consequence.** The mismatch, and a command that asks git or jj for its file list or fetches as it runs, are found in PHASE-10, after the format and command are settled and everything downstream used them.
+
+**Repair.** Add to PHASE-03/EX-4: the command also accepts a plain source tree with no VCS, plus a directory of already fetched library files, and then uses no network; hard links and store permissions do not change the bytes. Add to VT-2 a case whose second tree has two equal files hard linked and files read-only. No Nix build is needed in PHASE-03. State in PHASE-10/EX-4 that the derivation runs that command over the flake's source with the pinned libraries from fetchurl. If the archive or its name carries a revision, say where the flake gets it; a commit id would also change the digest at every documentation commit.
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-4 and VT-2 cover a tree with no version control, read-only, with hard-linked equal files and pre-fetched libraries; no commit id in the archive. PHASE-10/EX-4 runs that command in the derivation."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-4 and VT-2 cover a tree with no version control, read-only, with hard-linked equal files and pre-fetched libraries; no commit id in the archive. PHASE-10/EX-4 runs that command in the derivation."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The installed run on Arch needs SBCL to drive it, in a container that must have none"
+detail = """
+**Evidence.** plan.md, Notes: "The source suite needs SBCL, FiveAM and wtype. The installed run must have no SBCL. They are separate containers." PHASE-11/EX-2 defines the installed run as "PHASE-08's external cases with the installed executable ... and the image probes", on both packages.
+
+PHASE-08's external cases are FiveAM tests, selected through `session-command` in t/headless.lisp and living in t/session-script.lisp (and t/events-headless.lisp:218). The driver is an SBCL process with orrery/integration loaded, so they cannot run in a container with no SBCL. Only the Python probes (t/packaging/test_image.py, test_installed_session.py) can.
+
+A related gap: research/raw/arch.md section 5 found that the source suite on Arch also needs an `sbcl` wrapper that adds the library registry (else two cold-cache tests fail, "alexandria not found") and an `orrery-run` for ORRERY_RUN. No criterion or note carries these; PHASE-11/EX-1 allows no failure but the five skips.
+
+**Consequence.** PHASE-11/EX-2 is infeasible on Arch as the plan describes the containers. A worker must either add SBCL to the clean container, which voids PHASE-10/EX-7, or leave the external cases out.
+
+**Repair.** State two installed results on Arch: (a) the Python probes, a mapped window included, in the container without SBCL; (b) the external Lisp cases in the source-suite container with the package installed, where /proc/PID/exe shows that the managing process is the installed image and not that container's SBCL. Correct the note in plan.md, and list the wrapper and orrery-run among the source container's needs.
+"""
+disposition = "fix-now"
+response = "PHASE-11/EX-2 splits the Arch installed run: Python probes without SBCL, external Lisp cases in the source suite's container with the package installed. plan.md's note is corrected and names the sbcl wrapper and orrery-run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-11/EX-2 splits the Arch installed run: Python probes without SBCL, external Lisp cases in the source suite's container with the package installed. plan.md's note is corrected and names the sbcl wrapper and orrery-run."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-08/VT-3 needs the saved image inside the default integration suite"
+detail = """
+**Evidence.** PHASE-08/VT-3 expects "the image passes, directly and through a wrapper" from a test in t/session-script.lisp. That file is in orrery/integration, which `just integration` runs. The default integration run has no image: it is made from the PHASE-03 archive by a separate SBCL build (13 s cold in research/raw/arch.md, after the libraries are fetched). `just integration` also runs in offline jails and in scripts/promote's disposable worktree, neither of which holds an image. PHASE-08/EX-4 forbids turning a missing executable into a skip.
+
+**Consequence.** As written, the default integration run fails wherever no image has been built, promotion included, or it builds one inside a suite with a 25 s budget.
+
+**Repair.** In the default suite, test the check with stand-ins: it compares /proc/PID/exe with a resolved path, so any small executable can play "the image", directly and through a wrapper, and a source process gives SBCL's path. Leave the real image to the external run (EX-6, EX-7), which is given one by path. Reword VT-3 to say so.
+"""
+disposition = "fix-now"
+response = "PHASE-08/VT-3 uses a stand-in executable in the default suite; the real image is given by path to the external run (EX-7)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/VT-3 uses a stand-in executable in the default suite; the real image is given by path to the external run (EX-7)."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-05/VA-1 needs the PHASE-04 image, which its entry criterion does not gate"
+detail = """
+**Evidence.** PHASE-05/VA-1 requires "a session of the packaged supervisor, the PHASE-04 image and a headless river". PHASE-05's only entry criterion is PHASE-02/EX-3, and plan.md's diagram hangs 05 from 02 alone; "The supervisor needs only two printed lines from orrery" says the same.
+
+**Consequence.** Small while phases run in number order. If 05 is started early, as the plan's remark on parallel phases invites, it cannot be completed until 04 is.
+
+**Repair.** Either add "PHASE-04 complete" to the entry criteria and the diagram, or run VA-1's session with scripts/session as the manager and leave the image to PHASE-11/EX-3, which already repeats these probes with the installed executable. The second keeps the phase independent.
+"""
+disposition = "fix-now"
+response = "PHASE-05/VA-1 uses scripts/session as the manager; the image is left to PHASE-11/EX-3. The phase stays independent of 04."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/VA-1 uses scripts/session as the manager; the image is left to PHASE-11/EX-3. The phase stays independent of 04."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "ruff and pyright skip packaging/orrery-session, which has no .py suffix"
+detail = """
+**Evidence.** PHASE-03/EX-6 puts "ruff over packaging/ and t/packaging/" in the gate, and PHASE-05/VA-1 wants ruff and pyright clean. The supervisor is `packaging/orrery-session`, with no .py suffix. Run in the scratchpad on such a file holding an unused import:
+
+    $ ruff check packaging
+    warning: No Python files found under the given path(s)
+    All checks passed!
+    $ ruff check packaging/orrery-session
+    F401 `os` imported but unused   (and EXE001)
+    $ pyright packaging
+    0 errors, 0 warnings, 0 informations
+
+**Consequence.** The largest Python program in the slice is never linted, and the gate reports success.
+
+**Repair.** Name the file explicitly to both tools in the recipe, or keep the program as `packaging/orrery_session.py` and install it as `orrery-session`. The second also lets the unittest file import the pure retry decision (PHASE-05/VT-1) without a special loader.
+"""
+disposition = "fix-now"
+response = "The program is packaging/orrery_session.py, installed as orrery-session; PHASE-03/EX-6 requires the .py name and runs ruff and pyright."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The program is packaging/orrery_session.py, installed as orrery-session; PHASE-03/EX-6 requires the .py name and runs ruff and pyright."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-04's probes must take an installed executable and run in the Arch container"
+detail = """
+**Evidence.** PHASE-10/EX-7 and PHASE-11/EX-2 run "PHASE-04's probes" on the installed executables, on Arch inside docker. PHASE-04 does not say that t/packaging/test_image.py can be pointed at an executable it did not build; only the Lisp external cases (PHASE-08/EX-5) and PHASE-11/VT-1 have that requirement. PHASE-04/VT-1 and VT-2 also hide libraries and directories "in a sandbox". In a default container on this host that fails:
+
+    $ docker run --rm --network none archlinux:latest unshare -rn true
+    unshare: unshare failed: Operation not permitted
+
+With `--security-opt seccomp=unconfined`, `unshare -rm true` succeeds. PHASE-10/EN-2 records the /dev/shm trap but not this one.
+
+**Consequence.** The probes are reworked in PHASE-10, or the missing-library probe is quietly left out on Arch.
+
+**Repair.** Add to PHASE-04 that the probes take the executable's path, building one only when none is given. Add the seccomp option to PHASE-10/EN-2. No further mechanism is needed.
+"""
+disposition = "fix-now"
+response = "New PHASE-04/EX-9: the probes take an executable's path. PHASE-10/EN-2 states the seccomp option."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-04/EX-9: the probes take an executable's path. PHASE-10/EN-2 states the seccomp option."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

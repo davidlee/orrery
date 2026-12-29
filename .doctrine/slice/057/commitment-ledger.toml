@@ -403,7 +403,7 @@ The managing line cancels the 30-second deadline and clears consecutive readines
 satisfied_by = ["PHASE-02/EX-3", "PHASE-05/EX-7"]
 how = "post-now marker after init and hold release, suppressed by a stop; deadline and count handled by the supervisor"
 verdict = "proportionate"
-note = "2/EX-3 also covers an init.lisp that failed; the design says \"After init returns\"."
+note = "Variance: a failing init.lisp counts as returned."
 
 [[commitment]]
 id = "C-35"
@@ -494,8 +494,8 @@ quote = '''
 Release preparation is the only step that fetches Lisp sources.'''
 satisfied_by = ["PHASE-03/EX-2"]
 how = "the archive command is the only step that fetches Lisp sources"
-verdict = "proportionate"
-note = ""
+verdict = "weak"
+note = "10/EX-4 has the Nix build fetch the pinned libraries, while 3/EX-2 calls the archive command the only step that fetches Lisp sources."
 
 [[commitment]]
 id = "C-43"
@@ -583,7 +583,7 @@ For example, Arch writes the source under the staging root but records /usr/shar
 satisfied_by = ["PHASE-04/EX-1", "PHASE-10/EX-1"]
 how = "no build or staging directory in a definition's source"
 verdict = "proportionate"
-note = "No exit criterion names /usr/share/orrery/src/; the design gives it as an example."
+note = ""
 
 [[commitment]]
 id = "C-51"
@@ -780,8 +780,8 @@ kind = "explicit"
 source = { section = "sec-image", heading = "On every launch" }
 quote = '''
 Enter shared startup. Preserve the user’s library and Lisp environment when spawning applications. Before changing LD_LIBRARY_PATH or any other wrapper variable, save its presence and exact value in a private variable pair. Construct the client environment by restoring each saved value, unsetting originally absent keys and stripping the private pairs.'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-04/EX-3", "PHASE-10/EX-4"]
-how = "private pair format; clients get the saved values; the wrapper uses it"
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-04/EX-3", "PHASE-10/EX-4", "PHASE-05/EX-9"]
+how = "private pair format; clients and the ready hook get the saved values; the wrapper uses it"
 verdict = "proportionate"
 note = "No exit criterion says that an Arch wrapper, if it changes a variable, saves it."
 
@@ -857,8 +857,8 @@ kind = "explicit"
 source = { section = "sec-image", heading = "Evidence required" }
 quote = '''
 Check the final packaged executable after packaging hooks by opening an actual window and querying it through the CLI.'''
-satisfied_by = ["PHASE-10/EX-7", "PHASE-04/EX-5"]
-how = "PHASE-04's probes, window and CLI included, repeated after packaging hooks"
+satisfied_by = ["PHASE-10/EX-7", "PHASE-04/EX-5", "PHASE-04/EX-9"]
+how = "PHASE-04's probes take the installed executable's path and run again after packaging hooks"
 verdict = "proportionate"
 note = ""
 
@@ -967,10 +967,10 @@ kind = "explicit"
 source = { section = "sec-first-login", heading = "Missing programs" }
 quote = '''
 Report a missing executable through Orrery’s own display with the action and tool name (DEC-514). Keep arbitrary user shell commands outside this check.'''
-satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-1"]
-how = "message names action and tool on orrery's own chrome; user shell lines unchecked"
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-5", "PHASE-06/EX-1"]
+how = "message names action and tool; noctalia first, orrery's own message when it does not succeed; user shell lines unchecked"
 verdict = "proportionate"
-note = "Variance: the message is a new chrome item."
+note = "Intent variance (DEC-514 amendment): noctalia when available, orrery's own display as the fallback."
 
 [[commitment]]
 id = "C-86"
@@ -978,8 +978,8 @@ kind = "explicit"
 source = { section = "sec-first-login", heading = "Missing programs" }
 quote = '''
 River confirms a lock through session_locked (src/river/river.lisp). Keep one pending attempt on the management thread. Ignore repeat presses while pending or locked. Dispatch commands off-thread and post results through the mailbox (ADR-002). Tag timers and replies with the attempt and phase so stale events cannot trigger another locker.'''
-satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
-how = "one attempt on the WM thread; repeats ignored; tagged timers and replies"
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-6"]
+how = "one attempt on the WM thread, entered by lock-session and both lock keys; repeats ignored; tagged timers and replies"
 verdict = "proportionate"
 note = ""
 
@@ -993,7 +993,7 @@ satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-5"]
 how = "two seconds from the press; a client success counts as nothing"
 needs = ["C-86"]
 verdict = "proportionate"
-note = "7/EX-3 does not say the timer is monotonic."
+note = "7/EX-3 does not say the timer is monotonic. The timers use the one wake service of 6/EX-2 (basis DEC-453)."
 
 [[commitment]]
 id = "C-88"
@@ -1002,10 +1002,10 @@ source = { section = "sec-first-login", heading = "Missing programs" }
 quote = '''
 On definite failure or expiry, recheck River’s lock state. If still unconfirmed, try swaylock exactly once and start a fresh two-second timer. River refuses a second active locker. If both programs are missing, immediately display “Screen still unlocked. Start Noctalia or install swaylock.”'''
 satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
-how = "reread, one swaylock, fresh two seconds; the exact both-missing message"
+how = "reread, one swaylock, fresh two seconds; the exact both-missing message, also when the fallback finds no swaylock"
 needs = ["C-87"]
 verdict = "proportionate"
-note = ""
+note = "Variance: swaylock missing when the fallback is due shows the both-missing message."
 
 [[commitment]]
 id = "C-89"
@@ -1014,7 +1014,7 @@ source = { section = "sec-first-login", heading = "Missing programs" }
 quote = '''
 Confirmation from either locker ends the attempt and cancels both timers. At the second deadline recheck the compositor state. If still unconfirmed, show “Lock unconfirmed” without a notification daemon and end the attempt. A later lock event still updates the normal session state.'''
 satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-06/EX-1"]
-how = "confirmation cancels both; 'Lock unconfirmed' at the second deadline; later lock event updates"
+how = "confirmation cancels both; 'Lock unconfirmed' as orrery's own message at the second deadline; later lock event updates"
 needs = ["C-87"]
 verdict = "proportionate"
 note = ""
@@ -1104,12 +1104,12 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Offline builds and headless sessions" }
 quote = '''
 On Nix pass the identical archive to the sandboxed derivation. Compare installed files relative to each prefix and check the entry paths resolve. Require an additional matching SBCL module on Nix and run the saved-image probes on both.'''
-satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7"]
-how = "same digest in the sandbox, lists compared, Exec path, extra module, probes on both"
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-04/EX-9"]
+how = "the Nix build makes the archive itself, digests compared; lists, Exec path, extra module; probes by path on both"
 needs = ["C-45"]
 gated_by = ["PHASE-10/EN-1"]
 verdict = "proportionate"
-note = ""
+note = "Variance: the Nix build makes the archive rather than being passed it."
 
 [[commitment]]
 id = "C-98"
@@ -1425,10 +1425,10 @@ kind = "explicit"
 source = { section = "sec-impact", heading = "Governing text to reconcile" }
 quote = '''
 Check installed CLI and plugin locations against SPEC-009, DEC-119 and DEC-383.'''
-satisfied_by = ["PHASE-12/EX-8"]
-how = "listed for reconcile in notes.md; checked at /reconcile"
-verdict = "deferred"
-note = "Deferred to /reconcile."
+satisfied_by = ["PHASE-10/EX-8"]
+how = "installed CLI and plugin locations checked against SPEC-009, DEC-119 and DEC-383 before the final packages"
+verdict = "weak"
+note = "10/VA-1 records the four Nix programs of 10/EX-8, not the comparison with SPEC-009, DEC-119 and DEC-383."
 
 [[commitment]]
 id = "C-127"
@@ -1616,6 +1616,14 @@ criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-1"]
 
 [[proof]]
+criterion = "PHASE-05/VT-8"
+proves = ["PHASE-05/EX-7", "PHASE-05/EX-4", "PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-9"
+proves = ["PHASE-05/EX-12"]
+
+[[proof]]
 criterion = "PHASE-06/VT-1"
 proves = ["PHASE-06/EX-1"]
 
@@ -1629,11 +1637,19 @@ proves = ["PHASE-06/EX-2"]
 
 [[proof]]
 criterion = "PHASE-06/VT-4"
-proves = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-5"
+proves = ["PHASE-06/EX-5"]
 
 [[proof]]
 criterion = "PHASE-06/VH-1"
 proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-5", "PHASE-06/EX-6"]
 
 [[proof]]
 criterion = "PHASE-07/VT-1"
@@ -1661,15 +1677,11 @@ proves = ["PHASE-08/EX-6"]
 
 [[proof]]
 criterion = "PHASE-08/VT-4"
-proves = ["PHASE-08/EX-2"]
-
-[[proof]]
-criterion = "PHASE-08/VT-5"
 proves = ["PHASE-08/EX-1"]
 
 [[proof]]
 criterion = "PHASE-08/VA-1"
-proves = ["PHASE-08/EX-5", "PHASE-08/EX-7"]
+proves = ["PHASE-08/EX-5", "PHASE-08/EX-7", "PHASE-08/EX-2"]
 
 [[proof]]
 criterion = "PHASE-09/VT-1"
@@ -1689,7 +1701,7 @@ proves = ["PHASE-10/EX-1"]
 
 [[proof]]
 criterion = "PHASE-10/VA-1"
-proves = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7"]
+proves = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-10/EX-8", "PHASE-04/EX-9"]
 
 [[proof]]
 criterion = "PHASE-11/VT-1"
@@ -1716,16 +1728,8 @@ criterion = "PHASE-12/VH-1"
 proves = ["PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-4", "PHASE-12/EX-5", "PHASE-12/EX-6"]
 
 [[proof]]
-criterion = "PHASE-05/VT-8"
-proves = ["PHASE-05/EX-7", "PHASE-05/EX-4", "PHASE-05/EX-1", "PHASE-05/EX-2"]
-
-[[proof]]
-criterion = "PHASE-05/VT-9"
-proves = ["PHASE-05/EX-12"]
-
-[[proof]]
-criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-5", "PHASE-06/EX-6"]
+criterion = "PHASE-06/VT-5"
+proves = ["PHASE-06/EX-5"]
 
 [[variance]]
 commitment = "C-47"
@@ -1747,9 +1751,36 @@ successor = ""
 
 [[variance]]
 commitment = "C-85"
+class = "intent"
+change = "A missing-tool message is a noctalia notification when noctalia succeeds, and orrery's own on-screen message otherwise, not always orrery's own display. The own message is a new chrome item touching src/model/chrome.lisp and src/wm/chrome.lisp, which Code impact does not list."
+basis = "DEC-514, amendment 2026-12-29 (user); plan.md, On-screen messages"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-34"
 class = "realisation"
-change = "\"Orrery’s own display\" is a new chrome item, touching src/model/chrome.lisp and src/wm/chrome.lisp, which Code impact does not list."
-basis = "plan.md, On-screen messages; user agreement pending at PHASE-06/EN-2"
+change = "A failing init.lisp counts as returned: orrery reports it and goes on, so startup-complete is printed."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-88"
+class = "realisation"
+change = "When the fallback is due and swaylock is not installed, the both-missing message shows at once, not only when both programs are missing."
+basis = "plan.md, Choices the design leaves open"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-97"
+class = "realisation"
+change = "The Nix build makes the archive from the flake source and pinned fetches and its digest is compared with the one Arch used; it is not passed the archive, so the archive is also not built only once (C-96)."
+basis = "plan.md, Choices the design leaves open"
 phase = "plan"
 retires = false
 successor = ""
