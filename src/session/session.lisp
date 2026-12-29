@@ -464,6 +464,43 @@ path, or env looks for it on the client's PATH. Return the process."
            (list :directory
                  (orrery.projects:native-pathname directory :directory t)))))
 
+(defun launch-found (wm failure name &rest arguments)
+  "Run the program NAME, found on PATH, with ARGUMENTS, as a client of WM's river
+session: its process, or NIL when it is not on PATH or, after a line on stderr that
+FAILURE heads, when it cannot be launched."
+  (handler-case
+      ;; launched by the path found: a second search could find another
+      (let ((path (program-on-path name)))
+        (when path
+          (launch-client wm (cons path arguments))))
+    (serious-condition (condition)
+      (say-guarded "~A: ~A" failure (condition-report condition))
+      nil)))
+
+(defun post-if-failed (wm exit-code item)
+  "Post ITEM to WM, as POST-NOW does, unless a program ended with EXIT-CODE 0: NIL
+is one not run, or not watched. Contained: when river has just gone, asking it for
+the sequence signals."
+  (unless (eql 0 exit-code)
+    (call-contained "posting what a failed program calls for"
+                    (lambda () (post-now wm item)))))
+
+(defun watch-program (wm process seconds thread-name item)
+  "Give PROCESS SECONDS to end, after which it is killed, on a thread of its own
+called THREAD-NAME, and then post ITEM to WM if it failed (POST-IF-FAILED). True
+when the thread has started."
+  (call-contained
+   "watching a program"
+   (lambda ()
+     (make-reporting-thread
+      thread-name
+      (lambda ()
+        (post-if-failed
+         wm
+         (call-contained "waiting for a program"
+                         (lambda () (exit-code-within seconds process)))
+         item))))))
+
 (defun spawn-on-own-path (command-line)
   "Run the shell COMMAND-LINE as SPAWN does, but with orrery's PATH, not the
 client's: a shipped line's programs are checked on that one. Return the process."

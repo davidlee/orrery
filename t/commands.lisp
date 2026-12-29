@@ -1757,7 +1757,7 @@ x, and a trailing blank one."
 (defparameter *tool-command-rows*
   '((("noctalia")
      toggle-bar raise-volume lower-volume toggle-mute toggle-mic-mute toggle-playback
-     previous-track next-track raise-brightness lower-brightness lock-session
+     previous-track next-track raise-brightness lower-brightness
      toggle-control-center toggle-notifications toggle-dnd toggle-clipboard
      toggle-settings toggle-wallpaper reset-mic-volume toggle-launcher
      open-session-panel pick-window-panel pick-context-panel pick-send-panel

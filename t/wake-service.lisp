@@ -175,6 +175,45 @@ the next tick, it leaves the rest of the hour."
     (is-false (wake-at wm (deadline-after 1)))
     (is (null (wakes-instants (wm-wakes wm))))))
 
+;;; Timed calls
+
+(defmacro with-calls-noted ((wm call calls) &body body)
+  "Run BODY with WM a test WM whose WM thread this is, CALL a function of a name
+that answers a function that notes it, and CALLS one that answers the names noted
+since it was last asked, oldest first."
+  (let ((noted (gensym "NOTED")))
+    `(let ((,wm (make-test-wm))
+           (,noted '()))
+       (setf (wm-thread ,wm) sb-thread:*current-thread*)
+       (flet ((,call (name) (lambda () (push name ,noted)))
+              (,calls () (nreverse (shiftf ,noted '()))))
+         ,@body))))
+
+(test a-timed-call-is-made-at-its-time-and-not-before-in-order
+  "Those due are called in the order of their deadlines, and once the wakes are
+closed the rest are too, at the next sequence."
+  (with-calls-noted (wm call calls)
+    (call-with-river-stubbed
+     wm
+     (lambda ()
+       (loop for (name seconds) in '((later 3600) (second -1) (last 7200) (first -2))
+             do (call-at wm (deadline-after seconds) (call name)))
+       (is (null (calls)) "called before a manage sequence")
+       (manage-sent wm)
+       (is (equal '(first second) (calls)))
+       (close-wakes (wm-wakes wm))
+       (manage-sent wm)
+       (is (equal '(later last) (calls)))))))
+
+(test a-timed-call-with-the-wakes-closed-is-made-at-the-next-sequence
+  (with-calls-noted (wm call calls)
+    (close-wakes (wm-wakes wm))
+    (is (member :manage-dirty
+                (recorded-send wm (lambda ()
+                                    (call-at wm (deadline-after 3600) (call 'now))))))
+    (manage-sent wm)
+    (is (equal '(now) (calls)))))
+
 ;;; Ticks
 
 (test requests-stop-when-the-ticking-does

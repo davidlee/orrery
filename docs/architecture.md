@@ -66,9 +66,11 @@ One thread, the wake service, wakes orrery when no event will. It sends river
 `manage_dirty` at each instant `wake-at` was given, such as the end of a new
 window's wait for its claim, and sixty times a second while render says that a
 strip slides or a fold moves. It posts no closure: the WM thread reads the clock
-and works out what is due and where the strip is. If the service fails, strips
-jump to their place, windows are placed without waiting, a message stays until the
-first render after its time, and nothing else changes.
+and works out what is due and where the strip is. What `call-at` was given, such
+as the end of the time a screen locker has, is called in that sequence. If the
+service fails, strips jump to their place, windows are placed without waiting, a
+message stays until the first render after its time, such a call is made at once,
+and nothing else changes.
 
 orrery tells the user something outside a reply through `report-to-user`: a line
 on stderr, and on screen a noctalia notification. When noctalia is missing, fails
@@ -82,6 +84,10 @@ a newer one.
                        └──► post to WM thread ──► show-message ──► chrome item
                                                    (wake-at its end)
 ```
+
+`lock-session` asks noctalia to lock, and starts swaylock once when noctalia
+fails or river has not said within two seconds that the session is locked. After
+two more, a message says that it is not confirmed.
 
 Keys work the same way. Each seat's keymap is reconciled with river's binding
 objects on every manage step, and a press runs its command on the WM thread,
@@ -160,6 +166,7 @@ new tree.
 | `model/mailbox.lisp` | the mailbox other threads post to |
 | `model/handoff.lisp` | what one thread waits for from another: the newest snapshot, for the saver, and a subscriber's queue of changes |
 | `model/wakes.lisp` | when orrery is to wake itself: the instants set, and whether something ticks |
+| `model/lock.lisp` | the attempt to lock the session: what follows a press, a lock and a time that is up |
 | `model/gate.lisp` | guards a resource one thread tears down while others use it |
 | **wm** (L2) | |
 | `wm/proxies.lisp` | making a protocol object at most once, and releasing one by its version |
@@ -184,6 +191,7 @@ new tree.
 | `session/session.lisp` | connecting, the WM thread, `start`, `stop`, `refresh`, `call-in-wm`, `spawn` |
 | `session/main.lisp` | the entry point as session WM: slynk, the init file |
 | `session/reports.lisp` | what the user is told outside a reply, by noctalia or by orrery's own message |
+| `session/lock.lisp` | locking: runs the lockers of an attempt, and says what failed |
 | `session/wake-service.lisp` | the wake service: the thread that asks river for a manage sequence when a wake is due |
 | `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
 | `session/keymaps.lisp` | `bind`, `bind-keys`, `unbind`, `defkeymap` |

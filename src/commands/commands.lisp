@@ -302,7 +302,6 @@ reserved space, and windows take it.")
   (next-track "noctalia msg media next" "Skip to the next track.")
   (raise-brightness "noctalia msg brightness-up 5" "Raise the display brightness.")
   (lower-brightness "noctalia msg brightness-down 5" "Lower the display brightness.")
-  (lock-session "noctalia msg session lock" "Lock the session.")
   (toggle-control-center "noctalia msg panel-toggle control-center"
                          "Show noctalia's control centre, or hide it.")
   (toggle-notifications "noctalia msg panel-toggle control-center notifications"
@@ -341,6 +340,11 @@ See EMBED-CONTEXT. Needs the orrery/picker plugin (contrib/noctalia).")
                    "Show the current context's tree in orrery's noctalia picker.
 Choose a window to focus it, or press Delete to detach it from the context.
 Needs the orrery/picker plugin (contrib/noctalia)."))
+
+(defcommand lock-session ()
+  "Lock the session: ask noctalia to, and start swaylock when river has not said
+that it is locked in time, or noctalia has failed."
+  (request-lock))
 
 (define-tool-commands ("wlopm")
   (toggle-display-power "wlopm --toggle '*'"

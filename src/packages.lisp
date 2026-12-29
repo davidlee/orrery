@@ -233,6 +233,8 @@ caller-owned memory, shared memory, and statx."))
    #:handoff-wait-closed #:handoff-close
    #:make-wakes #:wakes-instants #:wakes-ticking-p #:wakes-closed-p
    #:set-wake #:set-ticking #:close-wakes #:await-wake
+   ;; the attempt to lock the session
+   #:lock-attempt-after #:lock-attempt-locker #:lock-attempt-deadline
    ;; the stop's one re-request
    #:re-request-stop-p
    #:make-change-queue #:change-queue-put #:change-queue-take
@@ -404,7 +406,7 @@ mailbox and gate locks."))
    #:call-atomically #:call-unit #:at-commit #:*scope* #:own-global
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-project-host #:wm-gate #:wm-seats #:wm-outputs
-   #:wm-seat-binder #:wm-wakes #:wake-at
+   #:wm-seat-binder #:wm-wakes #:wake-at #:call-at #:wm-lock-attempt
    ;; orrery's own message on screen
    #:show-message #:*message-seconds*
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
@@ -636,6 +638,8 @@ mailbox and gate locks."))
    #:request-project-load #:project-status
    ;; what the user is told
    #:report-to-user #:*notification-wait*
+   ;; locking the session
+   #:request-lock #:*lock-wait*
    #:make-project-host
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log

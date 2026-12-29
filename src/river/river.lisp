@@ -77,8 +77,11 @@ each seat's keyboard."
   ;; keyboard does not wait for the mailbox.
   (let ((wm *wm*))
     (setf (wm-river-locked-p wm) locked-p)
-    (unless locked-p
-      (mapc #'forget-sent-focus (wm-seats wm)))
+    (if locked-p
+        ;; as the event arrives: unlocked again before its time is up, the
+        ;; attempt must not be found pending
+        (setf (wm-lock-attempt wm) (lock-attempt-after (wm-lock-attempt wm) :locked))
+        (mapc #'forget-sent-focus (wm-seats wm)))
     (post (wm-mailbox wm) (lambda ()
                             (setf (wm-locked-p wm) locked-p)
                             (when locked-p (leave-every-mode wm))))))

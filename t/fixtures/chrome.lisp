@@ -1,5 +1,6 @@
 ;;;; Chrome items shared by the tests that read desired chrome: what a key of a
-;;;; kind names, the colours its picture holds, and the strips a window draws.
+;;;; kind names, the colours its picture holds, and the strips a window draws; and
+;;;; watching a running WM draw orrery's message.
 
 (in-package #:orrery/tests)
 
@@ -79,3 +80,29 @@ are some."
   (setf (gethash key (wm-chrome wm))
         (make-chrome-surface :role role :item item :surface :surface)))
 
+;;; Orrery's own message, as the renders of a running WM draw it
+
+(defun call-watching-message (function)
+  "Call FUNCTION while each render of the WM tells whether orrery's message has a
+surface. FUNCTION gets SHOWN and GONE, semaphores signalled by the first render that
+leaves one with a buffer and the first after it that leaves none, and a function of
+no arguments that answers, as two values, the message first shown, (TEXT . END), and
+when it was gone. Nothing is asked of the WM for any of it."
+  (let ((shown (sb-thread:make-semaphore :name "test message shown"))
+        (gone (sb-thread:make-semaphore :name "test message gone"))
+        (message nil)
+        (gone-at nil)
+        (render #'orrery.wm::render))
+    (call-with-definitions
+     (list (cons 'orrery.wm::render
+                 (lambda (wm)
+                   (funcall render wm)
+                   (let ((surface (gethash (orrery.model::message-key) (wm-chrome wm))))
+                     (cond ((and (not message) surface (chrome-surface-buffer surface))
+                            (setf message (orrery.wm::wm-message wm))
+                            (sb-thread:signal-semaphore shown))
+                           ((and message (not gone-at) (not surface))
+                            (setf gone-at (get-internal-real-time))
+                            (sb-thread:signal-semaphore gone)))))))
+     (lambda ()
+       (funcall function shown gone (lambda () (values message gone-at)))))))

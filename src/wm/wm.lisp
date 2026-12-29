@@ -159,6 +159,12 @@ instants WAKE-AT sets, and at every tick while a strip slides or a fold moves
    (message :initform nil :accessor wm-message
             :documentation "Orrery's own message, (TEXT . END), END the internal
 real time at which it ends, or NIL before the first. Only SHOW-MESSAGE writes it.")
+   (timed-calls :initform '() :accessor wm-timed-calls
+                :documentation "The functions CALL-AT has yet to have called, each
+(DEADLINE . FUNCTION), earliest first.")
+   (lock-attempt :initform nil :accessor wm-lock-attempt
+                 :documentation "The pending LOCK-ATTEMPT, or NIL when none is. Written
+on the WM thread only.")
    (project-host :initarg :project-host :initform nil :reader wm-project-host
                  :documentation "The session's record of the loads of the project
 registry: CONNECT makes it, and it retires as the WM is torn down.")
@@ -371,7 +377,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
              (layer-shell :e1)
              (workspace-manager :e1) (idle-notifier :e1) (viewporter :e1) (single-pixel-buffers :e1)
-             (compositor :e1) (shm :e1) (message :e7)
+             (compositor :e1) (shm :e1) (message :e7) (timed-calls :e7) (lock-attempt :e7)
              (finished-p :e2) (outputs :e2) (locked-p :e2) (river-locked-p :e2)
              (workspace-group :e3) (default-layer-output :e3) (chrome :e3)
              (unmapped :e3) (rendered-layers :e3) (drawn-strips :e3)
@@ -518,6 +524,27 @@ so that no wake will come. It is never cancelled: a sequence with nothing to do 
 harmless."
   (set-wake (wm-wakes wm) deadline))
 
+(defun call-at (wm deadline function)
+  "Have FUNCTION called on the WM thread in the first manage sequence of WM at or
+after DEADLINE, an internal real time: at the next one when no wake service runs.
+It is never cancelled: what is called decides for itself. On the WM thread."
+  (check-wm-thread wm)
+  (if (wake-at wm deadline)
+      (setf (wm-timed-calls wm)
+            (merge 'list (wm-timed-calls wm) (list (cons deadline function)) #'< :key #'car))
+      (progn (post (wm-mailbox wm) function)
+             (send-manage-request wm))))
+
+(defun post-timed-calls (wm)
+  "Post each timed call of WM that is due, or every one when the wakes are closed,
+earliest first."
+  (let ((all-p (wakes-closed-p (wm-wakes wm)))
+        (now (get-internal-real-time)))
+    (loop for (deadline . function) = (first (wm-timed-calls wm))
+          while (and function (or all-p (<= deadline now)))
+          do (pop (wm-timed-calls wm))
+             (post (wm-mailbox wm) function))))
+
 (defvar *message-seconds* 4
   "How many seconds orrery's own message stays on screen. Read when it is shown.")
 
@@ -551,17 +578,17 @@ result, only once it is whole."
   "One manage sequence, shaped by the stop phase it starts in (design § Stop
 sequences that cannot strand the stop). :LEAVING sends stop, marks :STOPPED
 and does nothing else, so no failing step can hold it up; :STOPPED does
-nothing. Otherwise the ended drag slots are cleared, the restore owed applied
-and the mailbox drained one message at a time. LEAVE-FOR-STOP comes first when
-the sequence started :REQUESTED, and after the drain when a message marked
-WM :REQUESTED, so no failing step can hold up the cancel. No window is adopted
-while the WM is held (see RELEASE-RESTORE). A message that unwinds the drain
-asks for one more sequence for those it left queued. However the sequence
-ends, a stop it left :REQUESTED is asked for once more (RE-REQUEST-STOP-P),
-then it settles who has each seat's keyboard (SETTLE-KEYBOARDS) and publishes
-the state it leaves to WM's state subscribers (see PUBLISH-STATE), unless a
-rollback failed in it (*RESTORE-FAILED*): the thread is ending, and nothing
-sees the state it left.
+nothing. Otherwise the ended drag slots are cleared, the restore owed applied,
+the timed calls due posted (CALL-AT) and the mailbox drained one message at a
+time. LEAVE-FOR-STOP comes first when the sequence started :REQUESTED, and after
+the drain when a message marked WM :REQUESTED, so no failing step can hold up
+the cancel. No window is adopted while the WM is held (see RELEASE-RESTORE). A
+message that unwinds the drain asks for one more sequence for those it left
+queued. However the sequence ends, a stop it left :REQUESTED is asked for once
+more (RE-REQUEST-STOP-P), then it settles who has each seat's keyboard
+(SETTLE-KEYBOARDS) and publishes the state it leaves to WM's state subscribers
+(see PUBLISH-STATE), unless a rollback failed in it (*RESTORE-FAILED*): the
+thread is ending, and nothing sees the state it left.
 Of the ordinary steps, SETTLE-RESTORE runs before the drain, so every message
 and every step after it sees the restored state. ACT-ON-PRESSES runs right
 before ARRANGE, so a press on a bar focuses what it stands for in this
@@ -591,6 +618,7 @@ REQUEST-EXIT)."
              (leave-if-requested)
              (clear-ended-drags wm)
              (settle-restore wm)
+             (post-timed-calls wm)
              (drain (wm-mailbox wm)
                     :on-stranded (lambda ()
                                    (call-contained "the drain's request"

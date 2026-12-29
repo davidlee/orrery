@@ -8,6 +8,12 @@
   (write-text path (format nil "#!/bin/sh~%~A~%" text))
   (sb-posix:chmod (uiop:native-namestring path) #o700))
 
+(defun write-line-script (path record line &optional (body ""))
+  "Write at PATH a script that adds to the file RECORD a line of what LINE, words of
+sh, expand to, and then does BODY."
+  (write-script path (format nil "echo ~A >>'~A'~%~A"
+                             line (uiop:native-namestring record) body)))
+
 (defun recorded-words (file)
   "The words a stand-in wrote to FILE, each ended by NUL."
   (butlast (uiop:split-string (uiop:read-file-string file :external-format :utf-8)
