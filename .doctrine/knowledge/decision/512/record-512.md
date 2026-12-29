@@ -2,4 +2,4 @@ SL-057 user accepted the three-attempt limit. Restart immediately on intentional
 
 User explicitly approved returning to the greeter after the third failed start within 30 seconds, even when this closes surviving windows. The packaged session must terminate its own River on exhaustion. Merely exiting the init loop leaves an unmanaged desktop. Use XDG_STATE_HOME for the log.
 
-User confirmed a 30-second readiness deadline per start. Terminate and reap a timed-out child. Three consecutive timeouts trigger logout even across rolling windows. Readiness resets the timeout count.
+User confirmed a 30-second readiness deadline per start. Terminate and reap a timed-out child. Three consecutive failures to reach readiness in any combination of crashes, early exits and timeouts trigger logout regardless of elapsed time. Readiness resets only this consecutive count. Retain the rolling limit for all failures.

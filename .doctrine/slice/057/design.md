@@ -13,7 +13,7 @@ flowchart TD
   WM -->|managing| Hook[Launcher replaces ready script]
   WM -->|quit while River lives| Launcher
   WM -->|exit-session| End[River closes clients and returns to login]
-  Launcher -->|three failed starts within 30 seconds| End
+  Launcher -->|either retry limit reached| End
 ```
 
 Super+Ctrl+Shift+F12 restarts Orrery. River keeps the windows alive while the replacement restores state. The separate exit-session command ends the desktop. A confirmed logout shortcut belongs to IMP-264.
@@ -34,9 +34,9 @@ The launcher distinguishes these outcomes (DEC-512, DEC-513).
 
 - On River shutdown, cancel pending retries and stop the hook. The outer process reaps River and returns to the display manager.
 - After readiness, exit status zero while River lives requests immediate replacement. A normal quit consumes no retry budget. A nonzero exit or signal counts as a failure. A child exiting before readiness counts even on status zero.
-- Allow 30 seconds per start to reach readiness. On timeout terminate and reap the stuck child before retrying. Record failures by monotonic time. On the third failure in a rolling 30 seconds, log the last failure and end River. Three consecutive readiness timeouts also exhaust the budget even if they span more than 30 seconds. A successful start clears the consecutive timeout count.
+- Allow 30 seconds per start to reach readiness. On timeout terminate and reap the stuck child before retrying. Record failures by monotonic time. On the third failure in a rolling 30 seconds, log the last failure and end River. Also end River on the third consecutive failure to reach readiness, regardless of elapsed time. Count each child once even when termination follows a timeout. Readiness resets only the consecutive count. Keep recent failures in the rolling window.
 
-The separate timeout count catches repeated hangs that each consume the entire rolling window.
+For example, a timeout at 30 seconds, a crash before readiness at 32 seconds and another timeout at 62 seconds end the session. If the third child reaches readiness instead, it clears the consecutive count. Three rapid crashes after readiness still trigger the rolling limit.
 
 Exercise rapid intentional restarts, early exits, a hung child, a live socket owner, repeated readiness and River disappearing during retry. Observe that exhausted retries actually return to the greeter in the Arch guest.
 <!-- doctrine:section sec-archive -->
@@ -113,7 +113,7 @@ Keep scripts/setup-arch-guest as a reusable guest-side script taking the local p
 1. Choose Orrery at the greeter. Open two foot windows. Confirm tiling, focus and a visible missing-tool message without a notification service.
 2. Restart with the shipped chord and separately kill the manager. Compare window IDs and contents after each recovery. Copy the example and start the ready hook with Noctalia installed. Restart twice and count one visible bar and one hook process. Check a portal screen share from a client.
 3. Attach SLY and verify source navigation. Load the separately obtained Emacs adapter, record its revision, run orrery-refresh and check that orrery-command-windows lists the terminal.
-4. Invoke exit-session and observe the greeter. In a separate disposable login force three startup failures. Require a diagnostic and return to the greeter. Keep this destructive case inside the guest.
+4. Invoke exit-session and observe the greeter. In a separate disposable login force a timeout, an early crash and another timeout across more than 30 seconds. Require a diagnostic and return to the greeter. Keep this destructive case inside the guest.
 
 The guest setup script prepares the environment. A passing script alone cannot discharge the desktop checks.
 <!-- doctrine:section sec-impact -->
