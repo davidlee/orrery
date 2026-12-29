@@ -199,3 +199,53 @@ sheet, `.doctrine/state/slice/057/phases/phase-03.md`.
   `just package-test` and `just lint`.
 - PHASE-03 runs in the jj workspace .worktrees/sl-057-archive, beside PHASE-06 in
   .worktrees/sl-057. The seat merges the two.
+
+### PHASE-03, 2026-12-29: complete
+
+Changes xmnolszz (the pins and located licence texts) and lqotttwr (the command, tests and
+recipes). This replaces the "blocked" section above. All criteria met.
+
+What later phases build on:
+
+- **The command:** `packaging/archive.py OUTPUT [--revision REV | --tree DIR] [--libraries DIR]`,
+  or `just release-archive OUTPUT …`. The default is the committed tree of HEAD, which in a
+  jj workspace is `@-`. It prints `<sha256>  <OUTPUT>`; an error is one line and exit 1.
+  `--tree DIR --libraries DIR` uses no network, no cache and no version control: that is
+  the Nix form. Each library file is there under the last segment of its URL. It needs
+  Python 3 (3.12 or later), `git` for a revision and `patch` only when a pin has a patch.
+- **The layout,** under `orrery-0.1.0/`: orrery.asd, src, projects, vendor, protocols, bin,
+  contrib, docs, README.md, both images, LICENCE-GPLv3.txt, packaging, scripts and t from
+  the tree; `lib/<library>/`; `licences/<component>/`, with `licences/protocols/<name>.txt`.
+  The list is `CONTENTS` in archive.py. A new top-level file that a later phase installs
+  must be added there; the justfile and flake.nix are not in it.
+- **packaging/release.lisp** is the release's ASDF registry. PHASE-04's build loads it.
+- **An uncompressed tar.** The design asks for one archive digest and names no format, so
+  this meets it. One compressed for distribution would need its own digest.
+- **fiveam is not in the archive:** system orrery does not need it, but the source suite
+  does. PHASE-11 must get it for the Arch container.
+
+Evidence (VA-1):
+
+- **The archive** of lqotttwr: sha256
+  62e2c0633393c3fa1b64de05107747ff033191f9c4c18b5ea0b06814acce44ca, 20,510,720 bytes, the
+  same by `--revision` and by `--tree`. It changes with any edit to its contents.
+- **The offline build** used SBCL 2.6.9 without libraries, in bwrap with only `lo`, an empty
+  home and cache, and an environment of HOME, XDG_CACHE_HOME and LD_LIBRARY_PATH. Every
+  system it loaded, SBCL's own modules aside, came from the release.
+- **Licences:** each pin's licence was compared with the text in the archive. The LLGPL
+  exception of cxml and closure-common is the preamble of their COPYING.
+- **Runs:** package-test 23 tests; gate green (35994 and 489 checks, 21 packaging tests run
+  and 2 skipped, lint 0 warnings, ruff and pyright clean); integration green (20.5 s of 25 s);
+  lint on an empty XDG_CACHE_HOME 0 warnings. From the unpacked archive, in the
+  development shell: both unit suites, the quick packaging tests and integration are green.
+- **Mutations, each failing a test:** no checksum on a stored file; patching before the
+  check; the file's own mtime; its own mode; hard links kept; `--libraries` falling back to
+  a fetch. An inherited ASDF registry is not detectable: the sandbox has nothing to inherit.
+
+### Autonomy log, PHASE-03 continued
+
+- PHASE-03: a missing library is shown by an empty directory mounted over it, not a
+  deletion (tier: decide).
+- PHASE-03: `just release-archive` is the command's recipe (tier: decide).
+- PHASE-03: archive.py is 283 lines, over the sheet's own aim of 250; functions were kept
+  small instead of joined (tier: decide).
