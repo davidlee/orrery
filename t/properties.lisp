@@ -3918,12 +3918,13 @@ left edge, then each column's width, 2 at most, times the viewport's width."
 
 (test the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view
   ;; MOVED counts the trials whose camera changed, STILL those whose recent tile
-  ;; was in view already, CAPPED those with a column stating more than 2, MIXED
-  ;; those with columns both with and without a width of their own, and AT-HIGH
-  ;; those that stop at the far end of a strip that does not fit; each is
-  ;; asserted positive, or its clause is vacuous
+  ;; was in view already, WIDE those whose recent window has a width, CAPPED
+  ;; those with a column stating more than 2, MIXED those with columns both with
+  ;; and without a width of their own, and AT-HIGH those that stop at the far end
+  ;; of a strip that does not fit; each is asserted positive, or its clause is
+  ;; vacuous
   (with-defaults-of ('run-h *followed-run-h*)
-    (let ((moved 0) (still 0) (capped 0) (mixed 0) (at-high 0))
+    (let ((moved 0) (still 0) (wide 0) (capped 0) (mixed 0) (at-high 0))
       (with-fixed-random-state
         (for-all ((form (gen-tree-literal :root-rule 'run-h :allow-empty nil))
                   (area (gen-strip-area))
@@ -3956,8 +3957,13 @@ left edge, then each column's width, 2 at most, times the viewport's width."
             ;; the tile is moved by the camera the plan records
             (is (equal (rect-form (camera-rect camera tile)) (rect-form seen))
                 "~S in ~S: the tile is not moved by the recorded camera" form area)
-            ;; 1. in view, or at the left edge when wider than the viewport
-            (is (or (within-p seen start end)
+            ;; 1. in view, or at the left edge when wider than the viewport. A window
+            ;; with no width, its tile no wider than its insets, may lie past the
+            ;; strip's end, where the camera stops
+            (when (plusp (rect-width seen))
+              (incf wide))
+            (is (or (zerop (rect-width seen))
+                    (within-p seen start end)
                     (and (> (rect-width seen) (- end start))
                          (= start (rect-x seen))))
                 "~S in ~S, history ~S: the tile ~S is out of view ~D..~D"
@@ -3979,6 +3985,7 @@ left edge, then each column's width, 2 at most, times the viewport's width."
                 form area history))))
       (is (plusp moved) "~D trials moved the camera" moved)
       (is (plusp still) "~D trials began with the tile in view" still)
+      (is (plusp wide) "~D trials had a recent window with a width" wide)
       (is (plusp capped) "~D trials had a column stating more than 2" capped)
       (is (plusp mixed) "~D trials mixed columns with and without a width" mixed)
       (is (plusp at-high) "~D trials stopped at the far end" at-high))))
