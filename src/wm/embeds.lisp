@@ -13,6 +13,18 @@ its context is gone or is CELL's own."
          (home (and context (context-cell context))))
     (and (not (eq home cell)) home)))
 
+(defun embed-target (wm cell embed)
+  "The tree EMBED, a leaf of CELL's tree, shows: its home's (EMBED-HOME), or NIL without
+one."
+  (let ((home (embed-home wm cell embed)))
+    (and home (cell-tree home))))
+
+(defun cell-shown-embeds (wm cell)
+  "What each embed of CELL's tree shows there, an alist from embed to tree or NIL
+(SHOWN-EMBEDS)."
+  (shown-embeds (cell-tree cell) (cell-windows cell)
+                (lambda (embed) (embed-target wm cell embed))))
+
 (defun item-caption (wm item)
   "What WM calls ITEM on a bar: a window's label, or for an embed the name of its home."
   (if (embedded-p item)
@@ -38,17 +50,16 @@ The same tree, EQ, until CELL's tree, its windows or a home's tree changes
   (let* ((tree (cell-tree cell))
          (floating (cell-floating cell))
          (embeds (tree-embeds tree)))
-    (flet ((target (embed)
-             (let ((home (embed-home wm cell embed)))
-               (and home (cell-tree home)))))
-      (cons (if embeds
-                (remembered-tree cell
-                                 (list* tree
-                                        (append (mapcar #'target embeds)
-                                                (floating-windows floating)))
-                                 (lambda () (composed-tree wm cell #'cell-forest)))
-                tree)
-            floating))))
+    (cons (if embeds
+              (remembered-tree cell
+                               (list* tree
+                                      (append (mapcar (lambda (embed)
+                                                        (embed-target wm cell embed))
+                                                      embeds)
+                                              (floating-windows floating)))
+                               (lambda () (composed-tree wm cell #'cell-forest)))
+              tree)
+          floating)))
 
 (defun shown-forest-after (wm cell edits)
   "CELL's SHOWN-FOREST as it would be with each of EDITS, (cell . forest), stored."

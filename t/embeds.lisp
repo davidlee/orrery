@@ -1684,3 +1684,62 @@ rings beyond that border may reach over the frame."
         (run-command wm #'orrery.wm::name-context wm home "agents")
         (is (named-p "agents"))
         (is (not (named-p "home")))))))
+
+;;; The tree query (ISS-073)
+
+(defun tree-query-wm (tree contexts &rest embedded)
+  "NAMED-TREE-WM of TREE and CONTEXTS, focused on its window a, with an embed of each
+context named in EMBEDDED."
+  (let ((wm (named-tree-wm tree 'a :contexts contexts)))
+    (dolist (name embedded wm)
+      (place-embed wm (find-context wm name)))))
+
+(defun tree-outline (wm)
+  "What the tree query serves of WM's current context, below the context's own item: a
+\(depth kind label) an item, the label an embed's name, a container's rule or a window's id."
+  (loop for item in (rest (served-items wm "tree"))
+        for kind = (item-field item "kind")
+        collect (list (item-field item "depth") kind
+                      (item-field item (cond ((equal kind "embed") "name")
+                                             ((equal kind "container") "rule")
+                                             (t "id"))))))
+
+(test the-tree-query-lists-what-an-embed-shows-under-it
+  "The embed's item stands for its home's root."
+  (is (equal '((0 "container" "share-h") (1 "window" "a")
+               (1 "embed" "home") (2 "window" "b") (2 "window" "c"))
+             (tree-outline (tree-query-wm '(share-h () a)
+                                          '((:name "home" :tree (tabbed () b c)))
+                                          "home")))))
+
+(test the-tree-query-lists-a-window-once-as-the-host-shows-it
+  (is (equal '((0 "container" "share-h") (1 "window" "a")
+               (1 "embed" "home") (2 "window" "b"))
+             (tree-outline (tree-query-wm '(share-h () a)
+                                          '((:name "home" :tree (tabbed () a b)))
+                                          "home")))
+      "the host's own is not listed in the embed")
+  (is (equal '((0 "container" "share-h") (1 "window" "a")
+               (1 "embed" "one") (2 "window" "b")
+               (1 "embed" "two") (2 "window" "c"))
+             (tree-outline (tree-query-wm '(share-h () a)
+                                          '((:name "one" :tree (share-v () b))
+                                            (:name "two" :tree (share-v () b c)))
+                                          "one" "two")))
+      "one that two embeds hold is the first's"))
+
+(test the-tree-query-keeps-the-item-of-an-embed-that-shows-nothing
+  (let ((wm (tree-query-wm '(share-h () a) '((:name "home" :tree (share-v () a))) "home")))
+    (is (equal '((0 "container" "share-h") (1 "window" "a") (1 "embed" "home"))
+               (tree-outline wm))))
+  (let ((wm (named-tree-wm '(share-h () a) 'a)))
+    (edit-tree (presented-cell wm) (lambda (tree) (tree-insert tree (embed "gone") :last)))
+    (is (equal '(1 "embed" null) (first (last (tree-outline wm))))
+        "its context is gone")))
+
+(test the-tree-query-names-contexts-and-embeds-alone
+  (let ((wm (tree-query-wm '(share-h () a) '((:name "home" :tree (share-v () b))) "home")))
+    (setf (context-name (current-context wm)) "host")
+    (is (equal '("host" null null "home" null)
+               (mapcar (lambda (item) (item-field item "name"))
+                       (served-items wm "tree"))))))

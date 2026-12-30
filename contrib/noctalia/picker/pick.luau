@@ -156,14 +156,14 @@ local function boxTarget(id)
   return "box " .. id
 end
 
--- Whether ITEM can collapse: any container but the root, which would only
--- hide everything.
+-- Whether ITEM can collapse: any container or embed but the root, which would
+-- only hide everything.
 local function collapsible(item)
-  return item.kind == "container" and item.parent ~= nil
+  return Tree.holdsRows(item) and item.parent ~= nil
 end
 
--- Collapses every container but the root (STATE true), or expands every one (STATE nil). The selection stays on ITEM, or
--- moves to the container that now hides it.
+-- Collapses every container and embed but the root (STATE true), or expands every
+-- one (STATE nil). The selection stays on ITEM, or moves to the one that now hides it.
 local function foldAll(state)
   return function(item)
     if state then
@@ -183,13 +183,13 @@ local function foldAll(state)
   end
 end
 
--- Steps from row INDEX to the next container among the shown ROWS, down for
+-- Steps from row INDEX to the next container or embed among the shown ROWS, down for
 -- STEP 1 and up for -1, wrapping. Stays put when there is no other.
 local function containerStep(step)
   return function(_, rows, index)
     for offset = 1, #rows - 1 do
       local row = rows[(index - 1 + step * offset) % #rows + 1]
-      if row.kind == "container" then
+      if Tree.holdsRows(row) then
         return row
       end
     end
@@ -284,8 +284,12 @@ local kinds = {
     rows = function(all)
       return Tree.visibleRows(all, query, collapsed, noctalia.fuzzyScore)
     end,
-    -- A window row's capture, from the lookup; a container's windows, composed.
+    -- A window row's capture, from the lookup; a container's windows, or those of
+    -- the context an embed shows, composed.
     preview = function(item)
+      if item.kind == "embed" then
+        return boxTarget(item.id)
+      end
       if item.kind == "container" then
         return treeContext and ("box " .. treeContext .. " " .. item.id) or nil
       end
@@ -300,16 +304,16 @@ local kinds = {
       return row
     end,
     keys = {
-      -- Toggle a container (the root stays open); a window falls through to a pick.
+      -- Toggle a container or an embed (the root stays open); a window falls through to a pick.
       enter = function(item)
         if collapsible(item) then
           collapsed[item.id] = not collapsed[item.id] or nil
         end
-        return item.kind == "container" and item or nil
+        return Tree.holdsRows(item) and item or nil
       end,
       -- Expand a collapsed container, else step to its first child.
       right = function(item, rows, index)
-        if item.kind ~= "container" then
+        if not Tree.holdsRows(item) then
           return nil
         end
         if query == "" and collapsed[item.id] then
@@ -319,7 +323,7 @@ local kinds = {
         local child = rows[index + 1]
         return (child and child.parent == item) and child or nil
       end,
-      -- Delete runs on a window only: a container stays.
+      -- Delete runs on a window only: a container or an embed stays.
       delete = function(item)
         return item.kind ~= "window" and item or nil
       end,

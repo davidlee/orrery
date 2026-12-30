@@ -25,7 +25,9 @@ It has five kinds:
   make a context or a pad of it.
 - **embed**: show a named context in the current one, as one tile. One embedded there
   already is greyed and can't be chosen.
-- **tree**: focus a window in the current context's tree; Delete detaches it.
+- **tree**: focus a window in the current context's tree; Delete detaches it. An embed's
+  windows are listed under its name: Enter focuses one where it shows, and Delete detaches
+  it from the context the embed shows.
 
 In the kinds that list contexts (context, send, embed), Ctrl+R renames the
 selected context: type the name in place of the query and press Enter. Escape

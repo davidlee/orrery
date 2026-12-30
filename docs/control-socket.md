@@ -352,6 +352,7 @@ provisional fields, which may change without notice:
 
 | field | container | window | context line |
 |---|---|---|---|
+| `name` | null | null | the context's name, null if it has none |
 | `rule` | the rule's name | null | null |
 | `params` | the params the container stores for its rule, without the rule's defaults, as an object, keys snake_case, a nil param as `[]`; null when it stores none | null | null |
 | `app_id`, `title` | null | the window's | null |
@@ -362,6 +363,12 @@ provisional fields, which may change without notice:
 
 `minimised` is the item's own state: a window in a minimised container is not
 itself minimised.
+
+An item of kind `embed` is a context shown here as one tile. Its `id` and `name` are that
+context's (`name` is null when the context is gone), `weight`, `width` and `minimised` are
+its own here, and the other fields are null or false. The items it shows follow it, one level
+deeper: a window this context also holds is listed only as its own, one that two embeds show
+only under the first, and an embed inside an embed not at all.
 
 ### Plan
 

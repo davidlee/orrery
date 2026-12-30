@@ -90,7 +90,8 @@ caller-owned memory, shared memory, and statx."))
    #:child #:child-item #:child-weight #:child-width #:child-marks #:child-box #:tree-child
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
-   #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds #:shown-tree
+   #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds
+   #:shown-tree #:shown-embeds
    #:embedded-p #:embedded-context-id
    #:tree-windows #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
@@ -420,7 +421,8 @@ mailbox and gate locks."))
    #:store-edited-trees #:*rules* #:*default-rule*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
-   #:showing-embed #:holding-cell #:cell-holding-tree #:edit-holding-tree #:fellow-windows
+   #:cell-shown-embeds #:showing-embed #:holding-cell #:cell-holding-tree
+   #:edit-holding-tree #:fellow-windows
    #:shown-suppressed-windows
    #:float-item #:unfloat-item #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,

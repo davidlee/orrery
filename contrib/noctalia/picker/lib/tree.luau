@@ -23,6 +23,12 @@ function M.link(items)
   return out
 end
 
+-- Whether the item can have rows under it: a container, or an embed, which
+-- stands for the root of the context it shows.
+function M.holdsRows(item)
+  return item.kind == "container" or item.kind == "embed"
+end
+
 -- Whether the item or any ancestor is minimised.
 function M.hiddenByMinimised(item)
   local cur = item
@@ -47,10 +53,13 @@ function M.folded(item, collapsed)
   return false
 end
 
--- The searchable text of a window (title and app id) or container (rule).
+-- The searchable text of a window (title and app id), an embed (its context's
+-- name) or a container (rule).
 function M.text(item)
   if item.kind == "window" then
     return textOf(item.title) .. " " .. textOf(item.app_id)
+  elseif item.kind == "embed" then
+    return textOf(item.name)
   end
   return textOf(item.rule)
 end

@@ -1515,22 +1515,27 @@ container, at the embed's weight, width and minimised mark."
                    (t child)))))
     (replace-children tree (mapcar #'filled (container-children tree)))))
 
+(defun shown-embeds (tree owned target-of)
+  "What each embed of TREE, a host's, shows there: an alist from embed to the
+EMBEDDED-TREE of its home's tree, which TARGET-OF answers for the embed, or NIL for none.
+OWNED are the windows the host holds itself, tiled or floating, which no embed shows
+there; one that two embeds would show is the first's."
+  (loop with taken = owned
+        for embed in (tree-embeds tree)
+        for target = (funcall target-of embed)
+        for shown = (and target (embedded-tree embed target taken))
+        collect (cons embed shown)
+        when shown
+          do (setf taken (append (tree-windows shown) taken))))
+
 (defun shown-tree (tree owned target-of)
-  "TREE, a host's, as it is laid out: each embed replaced by the EMBEDDED-TREE of its
-home's tree, which TARGET-OF answers for the embed, or NIL for none. OWNED
-are the windows the host holds itself, tiled or floating, which no embed shows there; one
-that two embeds would show is the first's. An embed with nothing to show takes no space. TREE itself when it has no embeds. Never
-stored."
+  "TREE, a host's, as it is laid out: each embed replaced by what it shows (SHOWN-EMBEDS,
+which takes OWNED and TARGET-OF). An embed with nothing to show takes no space. TREE
+itself when it has no embeds. Never stored."
   (let ((embeds (tree-embeds tree)))
     (if (null embeds)
         tree
-        (let* ((shown (loop with taken = owned
-                            for embed in embeds
-                            for target = (funcall target-of embed)
-                            for tree = (and target (embedded-tree embed target taken))
-                            collect (cons embed tree)
-                            when tree
-                              do (setf taken (append (tree-windows tree) taken))))
+        (let* ((shown (shown-embeds tree owned target-of))
                (bare (mapcar #'car (remove-if #'cdr shown))))
           (with-embedded (if bare (tree-remove-windows tree bare) tree)
                          shown)))))

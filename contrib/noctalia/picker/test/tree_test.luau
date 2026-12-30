@@ -121,4 +121,29 @@ check.test("first-with-a-query-is-the-first-matching-window", function()
   check.eq(firstFor("tab"), nil, "only a container matches")
 end)
 
+-- A host whose tree shows the context "flakes" beside a window.
+local function embedding()
+  return tree.link({
+    {depth = 0, kind = "context", id = "c1", text = ""},
+    {depth = 0, kind = "container", id = "k1", text = "share-h", rule = "share-h"},
+    {depth = 1, kind = "window", id = "w3", text = "foot ~", app_id = "foot", title = "~"},
+    {depth = 1, kind = "embed", id = "c2", text = "embed", name = "flakes"},
+    {depth = 2, kind = "window", id = "w4", text = "emacs notes", app_id = "emacs", title = "notes"},
+  })
+end
+
+check.test("a-container-and-an-embed-hold-rows-and-a-window-does-not", function()
+  local linked = embedding()
+  check.eq(tree.holdsRows(linked[1]), true, "container")
+  check.eq(tree.holdsRows(linked[2]), false, "window")
+  check.eq(tree.holdsRows(linked[3]), true, "embed")
+end)
+
+check.test("an-embed-folds-and-a-query-matches-its-name", function()
+  local linked = embedding()
+  check.eq(ids(tree.visibleRows(linked, "", {c2 = true}, score)), {"k1", "w3", "c2"}, "folded")
+  check.eq(ids(tree.visibleRows(linked, "flakes", {}, score)), {"k1", "c2"}, "by its name")
+  check.eq(ids(tree.visibleRows(linked, "notes", {c2 = true}, score)), {"k1", "c2", "w4"}, "a window in it")
+end)
+
 check.done("tree_test")

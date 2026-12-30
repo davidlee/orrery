@@ -210,7 +210,7 @@ function M.destinationRow(item)
   return choiceRow(item, "here")
 end
 
--- A row for a tree item (container or window).
+-- A row for a tree item (container, embed or window).
 function M.treeRow(item, ctx)
   local row
   if item.kind == "container" then
@@ -218,6 +218,12 @@ function M.treeRow(item, ctx)
       glyph = "layout-columns",
       title = str(item.rule) or "",
       subtitle = M.params(item.params),
+    }
+  elseif item.kind == "embed" then
+    row = {
+      glyph = "picture-in-picture",
+      title = str(item.name) or str(item.id),
+      subtitle = "embed",
     }
   else
     row = windowFields(item, ctx)

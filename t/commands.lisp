@@ -3188,10 +3188,10 @@ lines of the windows in a minimised container."
                  "   editor  \"b\"  @b")
                (rest (tree-query-lines wm "web"))))))
 
-(test the-tree-query-names-the-context-an-embed-shows-and-not-its-windows
+(test the-tree-query-prints-an-embeds-windows-indented-under-its-name
   (let* ((wm (named-tree-wm '(share-v () c) 'c
                             :contexts (list (list :name "web"
-                                                  :tree '(share-h () a b)))))
+                                                  :tree '(share-h () a (:minimised b))))))
          (web (context-id (find-context wm "web"))))
     (dolist (id (list web "gone"))
       (edit-tree (presented-cell wm)
@@ -3199,6 +3199,8 @@ lines of the windows in a minimised container."
     (is (equal (list "share-v"
                      "  *editor  \"c\"  @c"
                      (format nil "  embed \"web\"  @~a" web)
+                     "     editor  \"a\"  @a"
+                     "     editor  \"b\"  @b  minimised"
                      "  embed of no context  @gone")
                (rest (tree-query-lines wm))))))
 

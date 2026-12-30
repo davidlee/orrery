@@ -249,59 +249,66 @@ whether it is minimised. A nil WEIGHT, the root's, gives \"\"."
           (and width (tree-size-text width))
           minimised))
 
-(defun tree-items (item depth child)
+(defun tree-items (item depth child shown)
   "The TREE query's items for ITEM at DEPTH: ITEM's, then its children's, depth
-first. CHILD is ITEM's child record in its parent, nil for the root."
+first. CHILD is ITEM's child record in its parent, nil for the root. SHOWN is
+what each embed shows (CELL-SHOWN-EMBEDS): an embed's item stands for the root of
+that, whose children are its own."
   (let ((weight (and child (child-weight child)))
         (width (and child (child-width child)))
         (minimised (and child (minimised-p child))))
-    (flet ((entry (kind id text rule params app-id title focused)
-             (list :depth depth :kind kind :id id :text text
+    (flet ((entry (kind id text &key rule params app-id title name focused)
+             (list :depth depth :kind kind :id id :text text :name name
                    :rule rule :params params :app-id app-id :title title
                    :weight weight :width width :focused focused
-                   :minimised minimised)))
+                   :minimised minimised))
+           (items-in (container)
+             (loop for next in (container-children container)
+                   append (tree-items (child-item next) (1+ depth) next shown)))
+           (marks-text () (tree-marks-text weight width minimised)))
       (cond
         ((container-p item)
          (let ((rule (container-rule item))
                (params (stored-rule-params item)))
            (cons (entry "container" (container-id item)
-                        (tree-line depth "~(~a~)~@[ ~s~]~a"
-                                   rule params
-                                   (tree-marks-text weight width minimised))
-                        rule params nil nil nil)
-                 (loop for next in (container-children item)
-                       append (tree-items (child-item next) (1+ depth) next)))))
+                        (tree-line depth "~(~a~)~@[ ~s~]~a" rule params (marks-text))
+                        :rule rule :params params)
+                 (items-in item))))
         ((embed-p item)
          (let* ((id (embed-context-id item))
-                (home (context-by-id *wm* id)))
-           (list (entry "embed" id
+                (home (context-by-id *wm* id))
+                (name (and home (context-name home)))
+                (root (cdr (assoc item shown :test #'eq))))
+           (cons (entry "embed" id
                         (tree-line depth "embed ~:[of no context~;~:*~s~]  @~a~a"
-                                   (and home (or (context-name home) ""))
-                                   id (tree-marks-text weight width minimised))
-                        nil nil nil nil nil))))
+                                   (and home (or name "")) id (marks-text))
+                        :name name)
+                 (and root (items-in root)))))
         (t
          (let ((app-id (window-app-id item))
                (title (window-title item))
                (focused (eq item (focused-window))))
            (list (entry "window" (window-id item)
                         (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
-                                   focused app-id title (window-id item)
-                                   (tree-marks-text weight width minimised))
-                        nil nil app-id title focused))))))))
+                                   focused app-id title (window-id item) (marks-text))
+                        :app-id app-id :title title :focused focused))))))))
 
 (defquery tree (&optional (designator context nil))
   "The tree of one context: the current context, or the one DESIGNATOR names (a
 context, its name, its 1-based position, or @id), with the camera's x and the
 number of its floating windows. One item a line: the context's own first, then
 each container, window and embed of its tree, depth first, indented two spaces a
-level, ids as `@id`. An embed's id is that of the context it shows, whose windows are
-listed there and not here. A line ends with the item's weight when that is not 1, as
-`×2`, then its width when it has one of its own, as `width 0.33`: both to two
-decimal places; then `minimised` when the item itself is. The tree's root has
-none of these. Each item also serves the structured fields rule, params, app
-id, title, weight, width, focused and minimised: null or false where they do
+level, ids as `@id`. An embed's id is that of the context it shows, its home, and
+below it come the items it shows, one level deeper: a window this context also
+holds is listed only as its own, one that two embeds show only under the first,
+and an embed inside an embed not at all. A line ends with the item's weight when
+that is not 1, as `×2`, then its width when it has one of its own, as
+`width 0.33`: both to two decimal places; then `minimised` when the item itself is. The tree's root has
+none of these. Each item also serves the structured fields name (a context's, or
+that of an embed's home), rule, params, app id, title, weight, width, focused and
+minimised: null or false where they do
 not apply, and minimised is the item's own state."
-  (:fields (depth :integer) (kind :string) (id :id) (text :string)
+  (:fields (depth :integer) (kind :string) (id :id) (text :string) (name :string)
            (rule :symbol) (params :params) (app-id :string) (title :string)
            (weight :number) (width :number) (focused :boolean)
            (minimised :boolean))
@@ -313,9 +320,9 @@ not apply, and minimised is the item's own state."
                                  (context-id context)
                                  (camera-x (cell-camera cell))
                                  (length (cell-floating cell)))
-                   :rule nil :params nil :app-id nil :title nil :weight nil
-                   :width nil :focused nil :minimised nil)
-             (tree-items (cell-tree cell) 0 nil)))))
+                   :name (context-name context) :rule nil :params nil :app-id nil
+                   :title nil :weight nil :width nil :focused nil :minimised nil)
+             (tree-items (cell-tree cell) 0 nil (cell-shown-embeds *wm* cell))))))
 
 ;;; The plan (DEC-365): one context's display plan, the geometry a preview
 ;;; draws. Rects are rounded to integers, as the plan rounds a tile.
