@@ -4,6 +4,19 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Closed as obsolete (user, 2026-12-30)
+
+Nothing left in it would improve what the user sees:
+
+- **The plan records its area:** done.
+- **Direction queries skip off-screen windows:** would now be wrong. REQ-013 requires
+  off-screen columns to be reachable by focus, and the camera scrolls the focused one into
+  view (SL-020). The harm feared, a focus the user cannot see, does not arise there.
+- **Clipping:** SL-022 sends a content clip with each visible placement.
+- **On-screen, clipped or off-screen as a state of a placement:** not built, and nothing known
+  needs it. A feature that does, such as an indicator of off-screen columns, can add it.
+  DEC-018's "offscreen" wording was not amended.
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item
