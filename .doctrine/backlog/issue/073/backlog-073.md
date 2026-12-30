@@ -102,3 +102,14 @@ and `show-tree` only prints it.
 **Tests:** the query's items and lines for a host with an embed: nesting, a window held twice,
 two embeds, an empty one, one whose home is gone. In the picker's: the row, the fold and the
 name match.
+
+## Done (2026-12-30, 6f39d3d5a)
+
+Built as sketched, with one difference: `name` is null both for a home without a name and for
+one that is gone, so the picker titles either row with the id. An embed whose home is gone is
+removed from its host anyway (`drop-homeless-embeds`).
+
+The gate and the integration suite pass. The picker's rows, folding and matching are tested as
+pure Luau; the panel itself (`pick.luau`: glyph, keys, preview) has not been seen live yet.
+
+For `IMP-222` (descend into an embed): Enter on an embed's row folds it, as on a container's.
