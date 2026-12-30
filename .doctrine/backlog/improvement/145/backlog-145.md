@@ -4,6 +4,11 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Prototyped with IMP-076 (2026-12-30)
+
+One lookup serves both, so `IMP-076`'s config prototype has this command too, on
+`Super+Ctrl+Shift+arrows`. See there. Resolve the two together.
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item

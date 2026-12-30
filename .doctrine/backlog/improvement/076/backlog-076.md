@@ -4,6 +4,50 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
+## Prototype, in the config (2026-12-30)
+
+Built and awaiting the user's trial; promotion follows that. It is the directional swap, the
+last part of this item, and it covers `IMP-145` (the same for one window) with one command per
+side. The code is in `~/.config/orrery/commands.lisp` ("Swap in a direction"): `swap-left`,
+`swap-right`, `swap-up`, `swap-down`, over `swap` and `swap-partner`. The keys are in
+`bindings.lisp` under "Move": `Super+Ctrl+Shift+arrows`.
+
+**No new neighbour lookup was needed.** The text below says `plan-neighbour` takes one window.
+It now takes a run of them, and `group` already uses it for a selection (`neighbour-on`).
+
+Behaviour, agreed with the user 2026-12-30:
+
+- A window swaps with the window `focus-<side>` would go to; a container with the largest
+  container on that side that does not hold it, else the window there.
+- The places keep their weights and widths. Focus and outline stay on what moved.
+- With no neighbour, nothing, and nothing is said.
+- A swap crosses no edge of a float or an embed.
+
+Chosen while building, not yet put to the user in use:
+
+- A folded container (in an accordion) is swapped with whole, so that the focused window does
+  not go into the fold.
+- A run of several siblings swaps with the one neighbouring window. Its windows share that
+  place's weight, loose in the container there.
+- A whole embed moves as a container does. A window beside an embed passes over it, to a
+  tile of its own tree beyond it, if any.
+
+**Checked** in a scratch image on the test fixtures, with `just check-config` clean: across
+columns and back, nested containers, a container with a window, tabs, accordion, strip,
+master-stack, weights, a run, the root selected, no neighbour, a float, and in, out of and with
+a whole embed. Nothing was loaded into the live session, and no key was pressed.
+
+**Gaps it marks** (DEC-223). Exported by no package: `define-side-commands`,
+`edit-selected-item`, `neighbour-on`, `focused-cell`, `selected-run`, `selected-run-windows`
+and `selected-embed`, all of `orrery.commands`. Exported by its layer, but not by the `orrery`
+facade: `fellow-windows` (`orrery.wm`); `tree-swap-items`, `lineage`, `item-in-tree` and
+`container-p` (`orrery.model`).
+
+**For the promotion:** `swap` and `group` start with the same lookup (cell, windows, fellows,
+neighbour), so share it. REQ-014's criteria say only that a window can be swapped "with its
+neighbour": append one for the direction. Retire the config's copy and its rows, and resolve
+`IMP-145` with this item.
+
 ## Where it stands (2026-12-23)
 
 From the scope:v1 status sweep: read-only pi workers checked the item

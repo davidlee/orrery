@@ -5,10 +5,10 @@ id = 145
 slug = "directional-window-swap-swap-the-focused-window-with-its-neighbour-in-a-direction"
 title = "Directional window swap: swap the focused window with its neighbour in a direction"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-11"
-updated = "2026-12-22"
+updated = "2026-12-30"
 tags = ["area:focus", "area:tree", "next", "quick", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
