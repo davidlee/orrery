@@ -114,5 +114,6 @@ Exported by its layer, but not by the `orrery` facade: `context-id`, `context-ce
 - The `showing-cell` guard matters: `focus-window` with no context on a float of the home
   would switch straight back to the home.
 - Reading `cell-tree` alone finds every embed: no float holds one.
-- Whether a return should reopen a minimised embed is the user's to rule on after the trial.
+- A return reopens an embed minimised in the host (user, 2026-12-30: "yeah i think so",
+  before the trial).
 - Retire the config's copy and its two rows.

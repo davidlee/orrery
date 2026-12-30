@@ -113,3 +113,5 @@ The gate and the integration suite pass. The picker's rows, folding and matching
 pure Luau; the panel itself (`pick.luau`: glyph, keys, preview) has not been seen live yet.
 
 For `IMP-222` (descend into an embed): Enter on an embed's row folds it, as on a container's.
+
+**Live check passed** (user, 2026-12-30): the picker looks right in the live session.
