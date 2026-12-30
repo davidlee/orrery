@@ -32,8 +32,8 @@ host H:  [ win-a | ->K ]          descend          K:  [ win-b | win-c ]
 4. **Return.**
    - *MRU:* `last-context` already exists (`DEC-105`: goes only to a visited
      context), so descend-then-`last-context` returns with no new state.
-     Cheap; but any context switch in between breaks the way back. Not bound
-     today; `Super+grave` is free in `config/bindings.lisp`.
+     Cheap; but any context switch in between breaks the way back. Bound to
+     `Super+grave`.
    - *Stack (popd):* descend pushes the host; `ascend` pops. Survives
      intervening switches; costs a per-seat (or per-cell) stack, and a rule
      for entries whose context is deleted or no longer embeds the target.
@@ -60,57 +60,59 @@ host H:  [ win-a | ->K ]          descend          K:  [ win-b | win-c ]
 - Could be tried first in `~/.config/orrery/init.lisp` over
   `switch-to-context` and `last-context`.
 
-## Prototype, sketched and not built (2026-12-30)
+## Prototype, in the config (2026-12-30)
 
-To be tried in `~/.config/orrery` first: two commands in `commands.lisp`, bound in
+Built and awaiting the user's trial; promotion follows that. The code is in
+`~/.config/orrery/commands.lisp` ("Into an embed and back"): the commands `descend` and
+`ascend`, and the helpers `embeds-current-p` and `current-host`. The keys are in
 `bindings.lisp` under "Context".
 
-- **Keys** (user, 2026-12-30): `Super+Ctrl+Home` and `Super+Ctrl+End`, both free. The user
-  named the pair, not which is which. Taken as Home for descend (to the embed's *home*) and
-  End for return; to be confirmed in use.
+- **Keys:** `Super+Ctrl+Home` descends (to the embed's *home*) and `Super+Ctrl+End`
+  returns. The user named the pair, not which is which: *to be confirmed in the trial*.
 - **Which embed:** the one that shows the focused window. That covers a whole embed selected
-  too, since the focus stays on a window in it. On the host's own window, a pin or a pad:
-  nothing.
+  too, since the focus stays on a window in it. On the host's own window, a pin or a pad,
+  `descend` does nothing.
 
-Not run or tested:
+### Checked
 
-```lisp
-(defcommand descend ()
-  "Switch to the context of the embed that has the focus, keeping the focused window."
-  (let ((home (orrery.commands::focused-context)))
-    (when (and (sequence-context-p *wm* home) (not (eq home (current-context))))
-      (focus-window (orrery.wm:focused-window) home))))
+In a scratch image, on the test fixtures (`host-wm`, `run-command`), with
+`just check-config` clean. Nothing was loaded into the live session, and no key was pressed.
 
-(defun embeds-current-p (context)
-  "True when CONTEXT's tree embeds the current context."
-  (find (orrery.wm:context-id (current-context))
-        (orrery.model:tree-embeds (cell-tree (orrery.wm:context-cell context)))
-        :key #'orrery.model:embed-context-id :test #'equal))
+| case | result |
+|---|---|
+| down and up with a tile | the focused window is kept both ways, over what each side last focused |
+| up from a float of the home | the host, on its own last focus: an embed shows no float |
+| up to an embed minimised in the host | the embed is **reopened**, with the window focused |
+| several hosts | the most recently used; of those never visited, the first in the sequence |
+| nesting | one level a press; a window two levels down is not shown in the outer host, which takes its own last focus |
+| no host | `last-context`; with no visited one, nothing |
+| a pin with the focus | `descend` does nothing; `ascend` returns and the pin keeps the focus |
+| no window | neither does anything |
 
-(defcommand ascend ()
-  "Return to the context that embeds the current one, the most recently used, keeping the
-focused window; with none, to the last context."
-  (let ((window (orrery.wm:focused-window))
-        (host (find-if #'embeds-current-p
-                       (append (remove-if-not #'orrery.wm::context-visited-p
-                                              (orrery.wm:recent-contexts))
-                               (orrery.wm:context-sequence *wm*)))))
-    (cond ((null host) (last-context))
-          (t (switch-context host)
-             (when (showing-cell window)
-               (focus-window window))))))
-```
+Not checked: `descend` from a pad, and either command while a switch previews.
 
-Read in the code, and worth keeping:
+### Gaps it marks (DEC-223)
 
-- The host list is the visited contexts by recency, then the sequence, as ruled above.
-  `recent-contexts` alone is not enough: it puts unvisited contexts in creation order.
+Exported by no package, so reached with `::`:
+
+- `orrery.commands::focused-context`: the context that holds the focused window, through an
+  embed.
+- `orrery.commands::focused-window`: the config's `integrations.lisp` reaches it too.
+- `orrery.wm::context-visited-p`: `recent-contexts` puts unvisited contexts in the order they
+  were made, and nothing exported tells them apart.
+
+Exported by its layer, but not by the `orrery` facade: `context-id`, `context-cell`,
+`recent-contexts` and `context-sequence` (`orrery.wm`); `tree-embeds` and
+`embed-context-id` (`orrery.model`).
+
+### For the promotion
+
+- Bare `recent-contexts` is not enough for the ruled order of hosts: see
+  `context-visited-p` above.
 - `focus-window` with a context refuses a window the context only shows through an embed, so
-  the return switches first and then focuses with no context.
-- The `showing-cell` guard matters: a float of the home is not shown by its embed, and
-  `focus-window` with no context would then switch straight back to the home.
-- Check which names each package exports. Each `::` reach marks a gap (DEC-223); the known
-  ones are `focused-context` and `context-visited-p`.
-
-To check: down and up with a tile; from a float of the home; an embed minimised in the host;
-two hosts; nesting, one level a press; no host; a pin with the focus.
+  `ascend` switches first and then focuses with no context.
+- The `showing-cell` guard matters: `focus-window` with no context on a float of the home
+  would switch straight back to the home.
+- Reading `cell-tree` alone finds every embed: no float holds one.
+- Whether a return should reopen a minimised embed is the user's to rule on after the trial.
+- Retire the config's copy and its two rows.
