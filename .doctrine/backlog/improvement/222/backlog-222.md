@@ -59,3 +59,58 @@ host H:  [ win-a | ->K ]          descend          K:  [ win-b | win-c ]
   view), `IMP-049` (MRU history traversal).
 - Could be tried first in `~/.config/orrery/init.lisp` over
   `switch-to-context` and `last-context`.
+
+## Prototype, sketched and not built (2026-12-30)
+
+To be tried in `~/.config/orrery` first: two commands in `commands.lisp`, bound in
+`bindings.lisp` under "Context".
+
+- **Keys** (user, 2026-12-30): `Super+Ctrl+Home` and `Super+Ctrl+End`, both free. The user
+  named the pair, not which is which. Taken as Home for descend (to the embed's *home*) and
+  End for return; to be confirmed in use.
+- **Which embed:** the one that shows the focused window. That covers a whole embed selected
+  too, since the focus stays on a window in it. On the host's own window, a pin or a pad:
+  nothing.
+
+Not run or tested:
+
+```lisp
+(defcommand descend ()
+  "Switch to the context of the embed that has the focus, keeping the focused window."
+  (let ((home (orrery.commands::focused-context)))
+    (when (and (sequence-context-p *wm* home) (not (eq home (current-context))))
+      (focus-window (orrery.wm:focused-window) home))))
+
+(defun embeds-current-p (context)
+  "True when CONTEXT's tree embeds the current context."
+  (find (orrery.wm:context-id (current-context))
+        (orrery.model:tree-embeds (cell-tree (orrery.wm:context-cell context)))
+        :key #'orrery.model:embed-context-id :test #'equal))
+
+(defcommand ascend ()
+  "Return to the context that embeds the current one, the most recently used, keeping the
+focused window; with none, to the last context."
+  (let ((window (orrery.wm:focused-window))
+        (host (find-if #'embeds-current-p
+                       (append (remove-if-not #'orrery.wm::context-visited-p
+                                              (orrery.wm:recent-contexts))
+                               (orrery.wm:context-sequence *wm*)))))
+    (cond ((null host) (last-context))
+          (t (switch-context host)
+             (when (showing-cell window)
+               (focus-window window))))))
+```
+
+Read in the code, and worth keeping:
+
+- The host list is the visited contexts by recency, then the sequence, as ruled above.
+  `recent-contexts` alone is not enough: it puts unvisited contexts in creation order.
+- `focus-window` with a context refuses a window the context only shows through an embed, so
+  the return switches first and then focuses with no context.
+- The `showing-cell` guard matters: a float of the home is not shown by its embed, and
+  `focus-window` with no context would then switch straight back to the home.
+- Check which names each package exports. Each `::` reach marks a gap (DEC-223); the known
+  ones are `focused-context` and `context-visited-p`.
+
+To check: down and up with a tile; from a float of the home; an embed minimised in the host;
+two hosts; nesting, one level a press; no host; a pin with the focus.
