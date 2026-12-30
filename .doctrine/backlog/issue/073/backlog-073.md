@@ -51,3 +51,54 @@ CLI line names the home; the picker row does not.
 
 `IDE-024`, `SL-043` (embeds prototype), `IMP-222` (descend into an embed:
 choosing the embed row could descend).
+
+## Sketch (2026-12-30)
+
+The user settled the open question the same day: the picker lists an embed's windows under
+it, and the `tree` query supplies them.
+
+```
+orrery tree                                   picker
+context @xz6zfbs  camera 0  floats 0
+share-h                                       ▾ share-h
+   foot  "~"  @a                                  ~            foot
+  embed "flakes"  @z74bfj6  ×1.24               ▾ flakes       embed     ×1.24
+     emacs  "init.lisp"  @x                         init.lisp  emacs
+    share-v                                       ▾ share-v
+```
+
+**Query** (`src/commands/queries.lisp`, `src/model/tree.lisp`)
+
+- After an embed's item come the items the host shows through it, one level deeper. The
+  embed's own item stands for its home's root container, so that root gets no row.
+- What is listed is what `shown-tree` shows. A window the host also holds is listed once, as
+  the host's own; one that two embeds hold is listed under the first; an embed inside an
+  embed is not shown, so no cycle can arise. `shown-tree` builds a list of each embed and its
+  tree on the way: that step becomes a function, which the query calls too. No second walk.
+- An embed that shows nothing keeps its row.
+- A new field, `name`: the context's name, on `context` and `embed` items; null on the rest.
+- `minimised` stays the item's own state, as stored at home.
+
+**Picker** (`contrib/noctalia/picker`)
+
+- `treeRow` gets an `embed` branch: its own glyph, the name as title ("no context" when the
+  home is gone, the id when it has no name), "embed" as subtitle.
+- An embed folds, opens and takes Tab, left and right as a container does; one predicate,
+  "can hold rows", replaces the `kind == "container"` tests that mean that. A query matches
+  its name.
+- Its preview is its home's box, as a context row's is.
+
+**What the commands do** (unchanged)
+
+- Enter on a window in an embed focuses it here, without leaving the host.
+- Delete on one detaches it from the embed's home, where it is stored (`detach-window`).
+- Delete on the embed's own row does nothing.
+
+**Contract change:** the `tree` query's documentation now says an embed's windows are "listed
+there and not here". `docs/control-socket.md` and the noctalia README change with it. In this
+repository and the user's config, only the picker and the config's `show-tree` read the query,
+and `show-tree` only prints it.
+
+**Tests:** the query's items and lines for a host with an embed: nesting, a window held twice,
+two embeds, an empty one, one whose home is gone. In the picker's: the row, the fold and the
+name match.
