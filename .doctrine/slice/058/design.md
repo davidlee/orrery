@@ -267,3 +267,226 @@ up when B returns, since neither is then under an item from B.
 - **Fullscreen.** River ends it when an output goes. `record-lost-fullscreen` compares with the
   output each window was told of, which `window-informed-zoom` now names.
 
+<!-- doctrine:section sec-4-draw -->
+## Arranging and drawing
+
+### One display becomes a stack for each monitor
+
+Today the display is one stack of tiers: the current context's cell, the pins, then a shown pad.
+Now each connected monitor has such a stack, of its own cells. `display-cells` takes a monitor, and
+`shown-cells` joins the stacks of all of them, the monitor used last on top:
+
+```mermaid
+flowchart BT
+  subgraph B["monitor B, used before"]
+    b1["B's context"] --> b2["B's pins"] --> b3["B's pad"]
+  end
+  subgraph A["monitor A, used last"]
+    a1["A's context"] --> a2["A's pins"] --> a3["A's pad"]
+  end
+  b3 --> a1
+```
+
+The order between monitors is not one of drawing, since their outputs do not overlap. It decides who
+owns a window that two shown cells hold. `compose-display` already gives such a window to the higher
+tier, so the output used last shows it (DEC-522) and no new rule is written.
+
+A `tier` gains one slot, `monitor`, compared with `eq` only. Whatever asks about one output's stack
+groups by it:
+
+| function | today | now |
+|---|---|---|
+| `drawn-tiers` | stops at the first fullscreen tier | stops there within that monitor's stack |
+| `zoomed-float-drawn-p`, `easing-possible-p` | ask of the whole display | ask of one monitor's stack |
+| `owned-windows` | places a cell that is not shown in the one stack | in its own monitor's stack |
+| `pointer-tiers` | every tier | the tiers of the monitor whose output holds the pointer |
+| `drag-start-guards-p` | no shown cell is fullscreen | none is on the pointer's monitor |
+| `display-as-rendered-p` | the layers are those last drawn | those of the pointer's monitor are |
+
+The last matters because a press on another display changes which monitor was used last, and so the
+order of the layers. Compared whole, they would differ, and the press could not start a drag.
+
+### The area of a cell
+
+`wm-area` and `laid-out-output` go. `(monitor-area monitor)` answers the free area of the monitor's
+output, or nil when it is not connected, and `plan-inputs` asks it for the monitor of its cell. Every
+other caller of the old two has a cell or a monitor in hand. Plans stay in river's coordinates, which
+span all outputs, so nothing is translated.
+
+Zoom is resolved for each cell from its own output's rect. A cell above the keyboard's shows no zoom,
+as it would cover the focused window. On a monitor without the keyboard, the test is made against the
+cell the keyboard would return to (`monitor-focus`, in the next section). So a fullscreen film stays
+fullscreen on one display while the user works on the other.
+
+`window-informed-zoom` records the output with a fullscreen, as `(:fullscreen . output)`. A window
+whose monitor changes while fullscreen is so told again.
+
+### Cutting at the edge
+
+What a monitor shows is cut at its output's edge (DEC-527). Whether to cut is decided in one function:
+
+`(cut-rect monitor)` answers the output's rect, or nil when no other output is connected. With nil
+nothing is cut, and one display draws and sends exactly what it does today. IMP-276 (floats that hang
+over the edge) changes this function.
+
+With a cut rect, three things are cut, each by what can cut it:
+
+| drawn | cut by |
+|---|---|
+| a window's content and its shadow | river, by `set_clip_box`: the cut rect in the window's own frame |
+| rings, bars, borders and outlines | orrery, by showing part of the surface |
+| a window wholly outside the cut rect | orrery, by hiding it |
+
+River's window clip and the content clip in use today are both applied, and river intersects them.
+The window clip is sent with each position. When a cut stops, because the other display went, it is
+sent once more with no size, which turns it off. The window records that it has one.
+
+A window hidden this way is still visible in its plan. Direction reaches it, and the camera brings it
+back, as today.
+
+Popups are not cut. River places each within the output that holds most of its anchor, when the
+client allows it.
+
+### Showing part of a chrome item
+
+A `chrome-item` gains a slot `shown`: nil for the whole of it, or the box of it to show, in its own
+coordinates. One pure function sets it, `(cut-chrome items rect)`: an item inside the rect is
+returned as it is, one outside is left out, and one across the edge gets its `shown` box. Shadows are
+passed over, since river cuts them.
+
+Only the applier reads `shown`. It makes the buffer that size, moves the painter's origin, moves the
+surface by the same amount, and moves the input region. The item keeps its full size, picture and
+origin, so a tab's label is still laid out for the whole tab, and `pressed-region` works as it does.
+`same-chrome-content-p` compares `shown`, so an item that slides across the edge is drawn again, and
+one that does not cross it is not.
+
+### Keys of chrome
+
+A window is drawn once, so the keys of its rings, shadow and title still name one item. Some chrome
+is not of one window, and could now be asked for twice:
+
+- the pad dim, since two monitors can each show a pad;
+- a container's bar, border and frame, when one monitor shows a context and another shows an embed
+  of it. Each can draw the container, for the windows it owns.
+
+These keys gain the monitor's id. The selection outline, a pending split, the drop outlines and the
+message follow the keyboard, or the one drag, and stay one for all displays.
+
+### Orrery's message and panels
+
+The message is drawn over the area of the focused monitor. `reconcile-layer-outputs` makes the
+focused monitor's output river's default for panels and launchers that name none (DEC-531). It
+already sends that request only on a change.
+
+<!-- doctrine:section sec-5-focus-and-moves -->
+## Focus and moves across monitors
+
+### The focused monitor
+
+The focused monitor is the one used last. One rule ties it to the keyboard: *the cell a seat last took
+the focus in is a cell of the focused monitor*. This is for the primary seat; `use-monitor` is called
+where that seat's cell is stored, and nowhere else writes the order.
+
+`presented-cell` in the seat functions becomes the presented cell of the monitor of the seat's own
+cell. So when a pin or a pad gives up the keyboard, it returns to the same display's base.
+
+A monitor with no windows can be focused (DEC-531). The seat's cell becomes that monitor's presented
+cell, which has no window to focus, so river is told to clear the focus. New windows open there.
+When the last window on a display closes, the keyboard stays there. A click on an empty display does
+nothing, since river reports only presses on a window or a surface.
+
+`(monitor-focus seat monitor)` answers the window and cell the seat used last among those the monitor
+shows, from the stored history. It is where the keyboard goes when the monitor is focused.
+
+### Switching context
+
+`switch-to-context` changes the shared context. In order:
+
+1. When the monitor that would act, and every connected one, is held, refuse: "All outputs held".
+2. Make the context the shared one. Every following monitor now shows it.
+3. Focus the first of these that is connected and follows: the context's `last-monitor`; the focused
+   monitor; the one used last.
+
+Step 3 gives ADR-005's "returning to a task returns to the right screen", and moves the keyboard off a
+held display (DEC-517). When the focused monitor follows and the keyboard is on a pin there, it stays
+on the pin, as today.
+
+Asking for a context that is already shared, from a held monitor, does step 3 alone.
+
+`toggle-hold` sets the focused monitor's held context to the one it shows, or clears it. Cleared, it
+shows the shared context at once.
+
+### Reaching a window that is not shown
+
+`show-cell` makes a given cell shown. Every jump goes through it: `focus-window`, the pickers and
+`raise-or-run`. It is the one place that reads `*jump-behind-hold*` (DEC-532):
+
+```mermaid
+flowchart TD
+  a{is the cell shown?} -->|yes| z[focus the window]
+  a -->|no| b{is its monitor held<br/>on another context?}
+  b -->|no| s[switch to its context] --> z
+  b -->|yes| o{"*jump-behind-hold*"}
+  o -->|:release| r[clear the hold] --> s
+  o -->|:bring| m["move the window to the context's<br/>cell on the landing monitor"] --> s
+  o -->|:refuse| n[message: NAME is held on CONTEXT]
+```
+
+`window-place` today answers a context, which no longer names one place. It answers a cell. Among a
+context's cells that hold the window it prefers one whose monitor is not held elsewhere, so a hold is
+released only when nothing else will do. With `:bring` and every monitor held, there is no landing
+monitor that would show the context, and the jump is refused as a switch is.
+
+### Moves name cells
+
+`move-window-to-context`, `move-float-to-context`, `move-items-to-context` and `detach-held` take a
+source and a destination context and use each one's cell. They take the two cells instead, and lose
+"context" from their names. Their checks, marks and history stay as they are. "The same context,
+nothing to do" becomes "the same cell".
+
+One set of functions then serves every move:
+
+| command | destination cell |
+|---|---|
+| `move-to-context`, `carry-to-context` | the context's, on its landing monitor |
+| `move-to-output`, `carry-to-output` | the presented cell of that monitor, held or not |
+| a move by direction off the edge | the same |
+
+A window leaves the cell it was sent from and no other. `detach-window` is about the context, so it
+removes the window from all of the context's cells. A pin sent to another output becomes a pin there:
+its destination is the pinned context's cell on that monitor.
+
+`carry-to-context` is refused before anything moves when the switch it needs would be.
+
+### Direction
+
+`monitor-towards` answers the connected monitor next to one on a given side. It gives the rects of the
+outputs to `step-towards`, which already chooses between windows.
+
+**Focus.** `focus` looks in the focused cell first, as today. Only when nothing lies on that side, or
+the monitor has no window, does it cross. On the next monitor it takes the window nearest the edge it came over, level with the one
+it left, by the same `step-towards`, among the windows in sight there. With none, it focuses the
+monitor. A strip's columns that are off screen are reached before the next display is, since they lie
+in the plan.
+
+**Move.** `travel` answers a *stop* when an item has no place to go on that side: at the end of a root
+that runs that way, for the only window, and in a strip, whose root cannot be wrapped. Today the stop
+is silent, or a refusal in a strip. Now, if a monitor lies on that side, the selection goes there: into
+the root of its presented cell, first when it came from the left or above, last otherwise. The
+keyboard follows. With no monitor there the stop is what it was. The stop at the edge of an embed is not one of these:
+it takes the selection out of the embed, as today.
+
+So a move first does everything it does today within the layout, wrapping the root included, and
+crosses only at the point where today it would do nothing. A float moved by direction shifts its box
+and does not cross; `carry-to-output` sends it.
+
+`reach`, `join`, `split` and `group` stay within their cell.
+
+### Commands
+
+`focus-output`, `move-to-output` and `carry-to-output` take an *output designator*: `next`,
+`previous`, a side, or a connector name (DEC-529). `next` and `previous` go round the connected
+monitors by position, left to right and then top to bottom. A new parameter type resolves all of
+these, so the control socket takes them as the keys do. A designator that names no connected output is
+refused with a message; with one display, `next` does nothing.
+
