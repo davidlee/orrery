@@ -46,12 +46,12 @@ note = "Preview on held B leaves arrivals and current context on A. Commit alone
 
 [[finding]]
 id = "F-2"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "Clearing a stored cell loses the display the keyboard must return to"
 detail = "§5 lines 386–396 derives the base from the stored cell. On B focus a pad then close its last window. forget-occurrences clears the pointer, as does settle-departures on hiding a pad (src/wm/seat.lisp:568,600 and src/wm/departures.lisp:54). There is now no cell to ask. Unplugging focused B also leaves a choice between MRU survivor and the host of its graft if they show different contexts. Specify the fallback before clearing or collecting the cell. Exercise a held B returning to its own base and loss of B with A surviving. Reuse focused-monitor for the primary seat where possible."
 disposition = "design-wrong"
-response = "Correct. The base for the primary seat is the presented cell of the focused monitor, which the monitor order holds, so clearing the stored cell loses nothing. Another seat uses its own cell's monitor, else the focused one. Section 3 says where the keyboard goes when a held display is unplugged, and that an unplug does not write the order, so a display that returns before any other focus is the focused one again."
+response = "Correct: the exception tested the display that went, not the survivor. Section 3 now has one rule with no exception. The stored cell is cleared and the keyboard goes to the focused monitor's own context: the window used last in the cell shown there, else its layout's. That is W only when the survivor shows the cell W went to, whichever display was held. A window from a pad or a pin gives way to the base in the same way."
 
 [[finding.turn]]
 act = "raise"
@@ -67,6 +67,12 @@ response = "Correct. The base for the primary seat is the presented cell of the 
 act = "contest"
 role = "raiser"
 note = "B follows shared X with keyboard on W. A is held on Y and is the only survivor. Unplug B. Section 3 moves W to X on A, which shows Y. Its exception only tests whether B was held, so it promises W keeps the keyboard even though A hides W. Reverse the holds as a second check. The pad close case passes. Base the exception on whether the surviving focused display actually shows the returning occurrence and use its own fallback otherwise."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Correct: the exception tested the display that went, not the survivor. Section 3 now has one rule with no exception. The stored cell is cleared and the keyboard goes to the focused monitor's own context: the window used last in the cell shown there, else its layout's. That is W only when the survivor shows the cell W went to, whichever display was held. A window from a pad or a pin gives way to the base in the same way."
 
 [[finding]]
 id = "F-3"

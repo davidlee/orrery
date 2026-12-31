@@ -215,9 +215,13 @@ return by the same rules. A cell with only an embed in it is displaced too.
 
 For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
 in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which are
-fractions of the area and so need no conversion. The seats' focus history follows. So the window that
-had the keyboard still has it, unless its display was held on a context the focused monitor does not
-show. The keyboard then goes to what the focused monitor shows.
+fractions of the area and so need no conversion. The seats' focus history follows.
+
+The keyboard goes to the focused monitor's own context, as when a pad closes (section 5): to the window
+the seat used last in the cell shown there, else the one its layout shows. That is the window that had it
+when the focused monitor shows the cell the window went to. When it shows another, because either display
+was held, or when the window was in a pad or was a pin, the keyboard goes to another window. It never
+stays on one that is out of sight.
 
 An unplug does not write the order of `wm-monitors`. A display that returns before the user has focused
 anything elsewhere is the focused one again.
