@@ -100,6 +100,76 @@ holding the default window. The root is depth 1."
                                   (build (1- remaining)))))))))
       (build depth))))
 
+;;; A body whose file names its monitors
+
+(defun monitor-literal (&rest overrides)
+  "A valid monitor of the file's body: by default k7m2xpa, on DP-1, with nothing else."
+  (literal-with '(:id "k7m2xpa" :description "Dell U2723" :connector "DP-1" :held nil
+                  :host nil :pad nil)
+                overrides))
+
+(defun hosted-monitor-literal (&rest overrides)
+  "A second monitor, q4hd9tz on DP-3, which holds the default context and whose windows
+the default monitor has."
+  (apply #'monitor-literal
+         (append overrides (list :id "q4hd9tz" :description nil :connector "DP-3"
+                                 :held "k3m9q2x" :host "k7m2xpa"))))
+
+(defun split-tree-literal (id &rest children)
+  "A saved share-h container of ID holding the saved CHILDREN."
+  (saved-tree-literal :id id :rule '("ORRERY.MODEL" "SHARE-H") :children children))
+
+(defun group-literal ()
+  "The two windows of the default hosted cell, as saved children."
+  (list (saved-child-literal "a1") (saved-child-literal "a2")))
+
+(defun cell-literal (&rest overrides)
+  "A valid cell of the body, of the default monitor: the window a3 and, grouped, the two
+it has for the second monitor."
+  (literal-with
+   (list :monitor "k7m2xpa"
+         :tree (split-tree-literal "p7w4n8d"
+                                   (saved-child-literal "a3")
+                                   (saved-child-literal
+                                    (apply #'split-tree-literal "h5t2v6c" (group-literal))))
+         :floating ()
+         :guests (list (list "a1" "q4hd9tz") (list "a2" "q4hd9tz"))
+         :displaced nil)
+   overrides))
+
+(defun displaced-literal (&rest overrides)
+  "A valid displacement: the two windows the second monitor's cell had."
+  (literal-with (list :tree (apply #'split-tree-literal "m2k7j4g" (group-literal))
+                      :floating ())
+                overrides))
+
+(defun hosted-cell-literal (&rest overrides)
+  "The second monitor's cell: emptied, with what it had as its displacement."
+  (literal-with (list :monitor "q4hd9tz" :tree (split-tree-literal "m2k7j4g") :floating ()
+                      :guests () :displaced (displaced-literal))
+                overrides))
+
+(defun monitors-context-literal (&rest overrides)
+  "A valid context of a body that names its monitors: the default context's fields, last
+on the second monitor, with a cell for each."
+  (literal-with (append (alexandria:remove-from-plist (context-literal) :tree :floating)
+                        (list :last-monitor "q4hd9tz"
+                              :cells (list (cell-literal) (hosted-cell-literal))))
+                overrides))
+
+(defun three-windows ()
+  (list (window-literal :identifier "a1")
+        (window-literal :identifier "a2" :id "t4v8c2m")
+        (window-literal :identifier "a3" :id "r7d4f2s")))
+
+(defun monitors-body-literal (&key (monitors (list (monitor-literal) (hosted-monitor-literal)))
+                                (contexts (list (monitors-context-literal)))
+                                (windows (three-windows))
+                                (focus (list (list "k3m9q2x" "k7m2xpa" "a1"))))
+  "A valid body that names its monitors: two of them, the second hosted by the first and
+holding the one context, whose two windows it has as guests and a displacement."
+  (list :monitors monitors :contexts contexts :windows windows :focus focus))
+
 ;;; The body as text
 
 (defun printed (form)
@@ -146,6 +216,13 @@ holding the default window. The root is depth 1."
                        :attributes attributes
                        :fullscreen-requested-p fullscreen-requested
                        :maximize-requested-p maximize-requested)))
+
+(defun read-fixture-body (name)
+  "The header's format and the body read from the checked-in file NAME: (values body
+format)."
+  (with-input-from-string (stream (restart-file-fixture name))
+    (let ((format (read-restart-header stream)))
+      (values (orrery.model::read-restart-form stream "body") format))))
 
 (defun saved-context-from-literal (literal)
   "The saved-context of the context literal LITERAL."
@@ -287,7 +364,8 @@ as LIVE-CONTEXT-OF says, containers getting ids from MINT."
 
 (defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :cells :name
-:policy :visited-p :floats-shown-p :style-changes :attributes :id :role :ordinal), at POSITION.
+:policy :visited-p :floats-shown-p :style-changes :attributes :id :role :ordinal
+:last-monitor), at POSITION.
 :cells is a list of cell literals (CELL-FACTS-OF); without it the context has one, of :tree and
 :floating. :tree is a
 tree-of form, or a container; its containers get ids from MINT. :floating is a
@@ -298,13 +376,13 @@ The id defaults to ctxa for the first context, ctxb for the second and so on: a
 valid minted id, which c1 would not be. :floats-shown-p defaults to T."
   (destructuring-bind (&key (tree '(master-stack ())) floating cells name policy
                          (visited-p t) (floats-shown-p t) style-changes attributes (role :sequence)
-                         (ordinal position)
+                         (ordinal position) last-monitor
                          (id (format nil "ctx~A" (char "abcdefghijk" (1- position)))))
       literal
     (make-live-context
      :id id :role role :ordinal ordinal :name name :policy policy
      :visited-p visited-p :floats-shown-p floats-shown-p
-     :style-changes style-changes :attributes attributes
+     :style-changes style-changes :attributes attributes :last-monitor last-monitor
      :cells (mapcar (lambda (cell) (cell-facts-of cell mint))
                     (or cells (list (list :tree tree :floating floating)))))))
 
@@ -319,7 +397,8 @@ WINDOW-FACTS-OF). Every other window a tree, a floating list or the focus
 names has default facts, and so does a window listed here that no cell holds.
 WITHOUT-FACTS: windows that have none, as when river gave them no identifier,
 or they closed and were not yet reaped.
-FOCUS: (context-index . window), most recent first, the index 0-based.
+FOCUS: (context-index . window), most recent first, the index 0-based, for the first
+monitor, or (context-index window monitor-id).
 PAD: the current pad as a file holds it (PAD-LITERAL), or NIL, of the one monitor.
 MONITORS: monitor literals (MONITOR-OF), used last first, in place of the one monitor.
 KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
@@ -336,7 +415,8 @@ KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
                                                             (copy-list
                                                              (item-windows (child-item child))))
                                                           (cell-facts-floating cell))))
-                        (mapcar #'cdr focus)))
+                        (mapcar (lambda (entry) (first (alexandria:ensure-list (rest entry))))
+                                focus)))
          (with-facts (remove-if (lambda (window) (member window without-facts))
                                 (remove-duplicates named :from-end t))))
     (make-snapshot
@@ -345,8 +425,11 @@ KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
                     collect (cons window
                                   (window-facts-of
                                    window (rest (assoc window windows)))))
-     :focus (loop for (index . window) in focus
-                  collect (cons (live-context-id (nth index live)) window))
+     :focus (loop for (index . rest) in focus
+                  collect (destructuring-bind
+                              (window &optional (monitor (getf (first monitors) :id "mona")))
+                              (alexandria:ensure-list rest)
+                            (list (live-context-id (nth index live)) monitor window)))
      :monitors (mapcar #'monitor-of monitors)
      :keyboard keyboard :keymap keymap :run run)))
 
@@ -419,12 +502,14 @@ whose width is NIL."
 
 (defun detailed-tree-form (item)
   "ITEM as data that keeps the ids and marks TREE-EQUAL-P ignores beside what it
-compares: a container is (id rule params child-forms), a window is itself, and a
-child form is what DETAILED-CHILD-FORM gives."
+compares: a container is (id rule params child-forms), an embed (:embed context-id
+monitor-id), a window is itself, and a child form is what DETAILED-CHILD-FORM gives."
   (if (container-p item)
       (list (container-id item) (container-rule item) (container-params item)
             (mapcar #'detailed-child-form (container-children item)))
-      item))
+      (if (embed-p item)
+          (list :embed (embed-context-id item) (embed-monitor-id item))
+          item)))
 
 (defun context-scalars (context)
   "The facts of CONTEXT, live or saved, that a snapshot and its saved state
@@ -467,6 +552,30 @@ of each kind, and focus in more than one context."
               (f :box (1/4 1/4 1/2 1/2) :attributes (("tags" "x" "y"))))
    :focus '((0 . d) (0 . f) (2 . a))))
 
+;;; Files of the formats orrery has written
+
+(defun golden-snapshot ()
+  "The snapshot whose format 14 file is checked in: tiles, an embed, a float, params,
+window facts and a shown pad with the keyboard."
+  (snapshot-of
+   :contexts (list (list :name "mail" :policy :last
+                         :tree (container 'share-h
+                                          :children (list (child 'a)
+                                                          (child (embed "ctxb" "mona"))))
+                         :floating '(f))
+                   '(:name "home" :tree (master-stack (:ratio 3/5) b))
+                   '(:id "k3m9q2x" :role :pad :name "term" :ordinal 0 :tree (share-h () p)))
+   :windows '((a :width 800 :height 600 :attributes (("role" . "scratch")))
+              (f :box (1/4 1/4 1/2 1/2)))
+   :focus '((2 . p) (0 . a))
+   :pad (pad-literal)))
+
+(defun restart-file-fixture (name)
+  "The text of the checked-in restart file t/fixtures/NAME.restart, header included."
+  (uiop:read-file-string
+   (asdf:system-relative-pathname "orrery" (format nil "t/fixtures/~A.restart" name))
+   :external-format :utf-8))
+
 ;;; Changing a snapshot
 
 (defun cell-with (cell &rest overrides)
@@ -483,7 +592,7 @@ of each kind, and focus in more than one context."
 
 (defun context-with (context &rest overrides)
   "A new live-context like CONTEXT with OVERRIDES (:id :role :ordinal :name
-:policy :visited-p :floats-shown-p :style-changes :attributes :cells, and :tree and
+:policy :visited-p :floats-shown-p :style-changes :attributes :last-monitor :cells, and :tree and
 :floating, which change its first cell)."
   (destructuring-bind (&key (id (live-context-id context))
                          (role (live-context-role context))
@@ -494,6 +603,7 @@ of each kind, and focus in more than one context."
                          (floats-shown-p (live-context-floats-shown-p context))
                          (style-changes (live-context-style-changes context))
                          (attributes (live-context-attributes context))
+                         (last-monitor (context-facts-last-monitor context))
                          (cells (live-context-cells context))
                          (tree (cell-facts-tree (first cells)))
                          (floating (cell-facts-floating (first cells))))
@@ -502,6 +612,7 @@ of each kind, and focus in more than one context."
                        :policy policy :visited-p visited-p
                        :floats-shown-p floats-shown-p
                        :style-changes style-changes :attributes attributes
+                       :last-monitor last-monitor
                        :cells (cons (cell-with (first cells) :tree tree :floating floating)
                                     (rest cells)))))
 
@@ -631,8 +742,8 @@ keyboard."
                                  :box (let ((box (window-facts-box facts)))
                                         (and box (apply #'rect (rect-form box))))
                                  :attributes (copy-tree (window-facts-attributes facts)))))
-   :focus (loop for (context-id . window) in (snapshot-focus snapshot)
-                collect (cons (copy-seq context-id) window))
+   :focus (loop for (context-id monitor-id window) in (snapshot-focus snapshot)
+                collect (list (copy-seq context-id) (copy-seq monitor-id) window))
    :monitors (loop for monitor in (snapshot-monitors snapshot)
                    collect (monitor-with monitor
                                          :id (copy-seq (monitor-facts-id monitor))
@@ -751,12 +862,12 @@ focus, as (description snapshot)."
      (list "the focus in another order"
            (snapshot-with base :focus (reverse focus)))
      (list "a different window in focus"
-           (snapshot-with base :focus (cons (cons (car (first focus)) 'c)
+           (snapshot-with base :focus (cons (list (first (first focus)) (second (first focus)) 'c)
                                             (rest focus))))
      (list "a focus entry fewer"
            (snapshot-with base :focus (butlast focus)))
      (list "a different context in focus"
-           (snapshot-with base :focus (cons (cons "ctxa" (cdr (first focus)))
+           (snapshot-with base :focus (cons (cons "ctxa" (rest (first focus)))
                                             (rest focus)))))))
 
 (defun pad-changes (base)

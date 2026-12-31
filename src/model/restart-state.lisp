@@ -22,6 +22,26 @@ whose contexts leave out their style; or 8, whose every body is one of format 9 
 floats no container."
   (<= 8 format +restart-state-format+))
 
+(defconstant +monitors-format+ 15
+  "The first format whose body names its monitors.")
+
+(alexandria:define-constant +upgraded-monitor-id+ "m" :test #'equal
+  :documentation "The id of the one monitor UPGRADED-BODY gives a body that names none,
+and the monitor of an embed saved without one. Orrery has only ever minted ids of seven.")
+
+(alexandria:define-constant +single-monitor-body-keys+ '(:contexts :windows :focus :pad)
+  :test #'equal
+  :documentation "The keys of a body that names no monitor.")
+
+(alexandria:define-constant +context-keys+
+  '(:id :role :ordinal :name :policy :visited :floats-shown :style :attributes)
+  :test #'equal
+  :documentation "The keys of a saved context's own fields, which every format has.")
+
+(alexandria:define-constant +optional-context-keys+ '(:role :style :attributes)
+  :test #'equal
+  :documentation "Those of +CONTEXT-KEYS+ a saved context may leave out.")
+
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
 
@@ -72,7 +92,8 @@ ID, its ROLE (:SEQUENCE, or :PINNED or :PAD outside the sequence), its ORDINAL,
 NAME (a string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY),
 VISITED-P, FLOATS-SHOWN-P (whether its floats are shown), STYLE-CHANGES (a plist
 of its own values for +CONTEXT-STYLE-KEYS+), ATTRIBUTES (its extension record,
-an alist sorted by key, never modified) and CELLS, a cell-facts for each monitor."
+an alist sorted by key, never modified), LAST-MONITOR (the id of the monitor it was
+last on, or NIL) and CELLS, a cell-facts for each monitor."
   (id nil :read-only t)
   (role :sequence :read-only t)
   (ordinal 1 :read-only t)
@@ -82,6 +103,7 @@ an alist sorted by key, never modified) and CELLS, a cell-facts for each monitor
   (floats-shown-p t :read-only t)
   (style-changes nil :read-only t)
   (attributes nil :read-only t)
+  (last-monitor nil :read-only t)
   (cells nil :read-only t))
 
 (defstruct (window-facts (:copier nil))
@@ -102,7 +124,7 @@ client's FULLSCREEN-REQUESTED-P and MAXIMIZE-REQUESTED-P."
   "The state of a running WM, as its thread holds it: what a state file keeps,
 and facts only a running WM has. CONTEXTS, live-contexts most recently used
 first; WINDOWS, ((window . live-window-facts) ...) keyed by EQ;
-FOCUS, ((context-id . window) ...) most recent first; MONITORS, live-monitors
+FOCUS, ((context-id monitor-id window) ...) most recent first; MONITORS, live-monitors
 used last first;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
 :context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
@@ -170,9 +192,10 @@ non-NIL; WINDOW is a key of WINDOWS; otherwise. LAYER-FOCUS is :EXCLUSIVE,
 
 (defstruct (saved-state (:copier nil))
   "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
-recently used first; WINDOWS, window-facts; FOCUS,
-\((context-id . identifier) ...) most recent first; and MONITORS, monitor-facts used
-last first."
+recently used first; WINDOWS, window-facts; FOCUS, most recent first,
+\((context-id . identifier) ...) of a file that names no monitor and
+\((context-id monitor-id identifier) ...) of one that does; and MONITORS, monitor-facts
+used last first."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
@@ -283,7 +306,8 @@ twice. WHAT names FORM in the problem."
         ((oddp (length form))
          (format nil "the ~A has a key with no value" what))
         (t (let* ((given (loop for (key) on form by #'cddr collect key))
-                  (unknown (find-if-not
+                  ;; a tail, since the unknown key may be NIL
+                  (unknown (member-if-not
                             (lambda (key) (member key keys :test #'eq))
                             given))
                   (missing (find-if-not
@@ -292,7 +316,7 @@ twice. WHAT names FORM in the problem."
                                   (member key optional :test #'eq)))
                             keys)))
              (cond (unknown
-                    (format nil "the ~A has an unknown key ~S" what unknown))
+                    (format nil "the ~A has an unknown key ~S" what (first unknown)))
                    (missing
                     (format nil "the ~A has no ~S" what missing))
                    ((/= (length given)
@@ -354,16 +378,25 @@ nor a saved rule; nil when it is. Plain data is not enough: (:master-stack
   (and (consp item) (eq (first item) :container)))
 
 (defun saved-embed-p (item)
-  "True when ITEM, a saved item, is an embed: (:embed context-id)."
+  "True when ITEM, a saved item, is an embed: (:embed context-id) or (:embed context-id
+monitor-id)."
   (and (consp item) (eq (first item) :embed)))
 
+(defun saved-embed-monitor (embed)
+  "The monitor id of EMBED, a well-formed saved embed: its own, or +UPGRADED-MONITOR-ID+
+when it names none."
+  (or (third embed) +upgraded-monitor-id+))
+
 (defun embed-problem (embed)
-  "A problem string when EMBED is not (:embed context-id); nil when it is. The id is a
-reference, so it is not checked against the file's: a restore drops an embed whose home
-is gone."
-  (or (parts-problem embed 2 "embed")
-      (unless (valid-id-p (second embed))
-        (format nil "the embedded context id ~S is not a minted id" (second embed)))))
+  "A problem string when EMBED is neither (:embed context-id) nor (:embed context-id
+monitor-id); nil when it is. The ids are references, so they are not checked against the
+file's: what leads nowhere is dropped."
+  (let ((names-monitor-p (and (alexandria:proper-list-p embed) (= 3 (length embed)))))
+    (or (parts-problem embed (if names-monitor-p 3 2) "embed")
+        (unless (valid-id-p (second embed))
+          (format nil "the embedded context id ~S is not a minted id" (second embed)))
+        (when (and names-monitor-p (not (valid-id-p (third embed))))
+          (format nil "the embedded monitor id ~S is not a minted id" (third embed))))))
 
 (defun item-problem (item ids depth)
   "A problem string when ITEM is neither a window identifier, :GONE, a saved embed, nor
@@ -447,7 +480,8 @@ Container ids go into IDS."
               ((box-problem box))
               ((eq item :gone) "a floating entry holds nothing")
               ((item-problem item ids 1))
-              ((holds-saved-embed-p item) "a floating entry holds an embed")))))
+              ((some #'saved-embed-p (saved-item-leaves item))
+               "a floating entry holds an embed")))))
 
 (defun floating-problem (floating ids)
   "A problem string when FLOATING is not a list of well-formed floating entries; nil
@@ -462,41 +496,52 @@ when it is. Container ids go into IDS."
   "The saved children of ITEM, a saved item; nil when it is no container."
   (and (saved-container-p item) (fifth item)))
 
-(defun holds-saved-embed-p (item)
-  "True when ITEM, a well-formed saved item, is an embed or a container with one in it."
-  (or (saved-embed-p item)
-      (some (lambda (child) (holds-saved-embed-p (saved-child-item child)))
-            (saved-container-children item))))
+(defun saved-item-leaves (item)
+  "The leaves of ITEM, a well-formed saved item: the identifiers and embeds it holds, in
+depth-first order. :GONE is no leaf."
+  (cond ((or (stringp item) (saved-embed-p item)) (list item))
+        (t (loop for child in (saved-container-children item)
+                 append (saved-item-leaves (saved-child-item child))))))
+
+(defun layout-leaves (tree floating)
+  "The leaves of TREE and then of FLOATING, both well formed and as a file holds them."
+  (append (saved-item-leaves tree)
+          (loop for entry in floating
+                append (saved-item-leaves (saved-child-item entry)))))
 
 (defun item-identifiers (item)
   "The identifier strings ITEM, a saved item, holds, in depth-first order."
-  (if (stringp item)
-      (list item)
-      (loop for child in (saved-container-children item)
-            append (item-identifiers (saved-child-item child)))))
+  (remove-if-not #'stringp (saved-item-leaves item)))
 
-(defun membership-problem (tree floating facts)
+(defun membership-problem (tree floating facts held)
   "A problem string when TREE or FLOATING, both well formed, breaks membership:
-an identifier appears twice in this context, or has no facts. FACTS maps an
-identifier to its window-facts."
-  (let ((held (make-hash-table :test 'equal)))
-    (labels ((hold (identifier what)
-               (let ((facts-of (gethash identifier facts)))
-                 (cond ((null facts-of)
-                        (format nil "the ~A names ~S, which has no facts"
-                                what identifier))
-                       ((gethash identifier held)
-                        (format nil "the ~A names ~S a second time"
-                                what identifier))
-                       (t (setf (gethash identifier held) t) nil))))
-             (hold-all (identifiers what)
-               (loop for identifier in identifiers
-                     for problem = (hold identifier what)
-                     when problem return problem)))
-      (or (hold-all (item-identifiers tree) "tree")
-          (hold-all (loop for entry in floating
-                          append (item-identifiers (saved-child-item entry)))
-                    "floating list")))))
+an identifier appears twice, or is already in HELD, or has no facts. FACTS maps an
+identifier to its window-facts; HELD takes each identifier."
+  (labels ((hold (identifier what)
+             (let ((facts-of (gethash identifier facts)))
+               (cond ((null facts-of)
+                      (format nil "the ~A names ~S, which has no facts"
+                              what identifier))
+                     ((gethash identifier held)
+                      (format nil "the ~A names ~S a second time"
+                              what identifier))
+                     (t (setf (gethash identifier held) t) nil))))
+           (hold-all (identifiers what)
+             (loop for identifier in identifiers
+                   for problem = (hold identifier what)
+                   when problem return problem)))
+    (or (hold-all (item-identifiers tree) "tree")
+        (hold-all (loop for entry in floating
+                        append (item-identifiers (saved-child-item entry)))
+                  "floating list"))))
+
+(defun layout-problem (tree floating ids facts held)
+  "A problem string when TREE and FLOATING, a cell's or a displacement's, are not a saved
+tree and floating list whose container ids are new to IDS and whose windows are in FACTS and
+new to HELD (MEMBERSHIP-PROBLEM); nil when they are."
+  (or (saved-tree-problem tree ids 1)
+      (floating-problem floating ids)
+      (membership-problem tree floating facts held)))
 
 (defun register-id (id ids what)
   "ID registered in IDS, the ids the file has used; a problem string when ID is
@@ -554,31 +599,35 @@ reported none."
                       :maximize-requested-p maximize)
                       nil))))))
 
+(defun decode-each (forms what decode)
+  "DECODE, a function answering (values result problem), of each of FORMS, named WHAT in
+the plural: (values results problem), stopping at the first problem."
+  (if (not (alexandria:proper-list-p forms))
+      (values nil (format nil "the ~A are not a list" what))
+      (let ((results '()))
+        (dolist (form forms (values (nreverse results) nil))
+          (multiple-value-bind (result problem) (funcall decode form)
+            (when problem (return (values nil problem)))
+            (push result results))))))
+
 (defun decode-windows (forms ids)
   "The window-facts of FORMS, and a table from identifier to facts:
 \(values facts by-identifier problem). Every window id is registered in IDS."
-  (if (not (alexandria:proper-list-p forms))
-      (values nil nil "the windows are not a list")
-      (let ((facts '())
-            (by-identifier (make-hash-table :test 'equal))
-            (problem nil))
-        (loop for form in forms
-              until problem
-              do (multiple-value-bind (one one-problem) (saved-window form ids)
-                   (if one-problem
-                       (setf problem one-problem)
-                       (let ((identifier (window-facts-identifier one)))
-                         (if (gethash identifier by-identifier)
-                             (setf problem
-                                   (format nil
-                                           "the window identifier ~S appears twice"
-                                           identifier))
-                             (progn
-                               (setf (gethash identifier by-identifier) one)
-                               (push one facts)))))))
-        (if problem
-            (values nil nil problem)
-            (values (nreverse facts) by-identifier nil)))))
+  (let ((by-identifier (make-hash-table :test 'equal)))
+    (multiple-value-bind (facts problem)
+        (decode-each
+         forms "windows"
+         (lambda (form)
+           (multiple-value-bind (one problem) (saved-window form ids)
+             (cond (problem (values nil problem))
+                   ((gethash (window-facts-identifier one) by-identifier)
+                    (values nil (format nil "the window identifier ~S appears twice"
+                                        (window-facts-identifier one))))
+                   (t (setf (gethash (window-facts-identifier one) by-identifier) one)
+                      (values one nil))))))
+      (if problem
+          (values nil nil problem)
+          (values facts by-identifier nil)))))
 
 (defun role-ordinal-problem (role ordinal)
   "A problem string when ORDINAL, a saved context's ordinal, is not the kind of
@@ -598,18 +647,14 @@ values for some of +CONTEXT-STYLE-KEYS+; nil when it is."
       (handler-case (progn (apply #'make-style changes) nil)
         (error (condition) (format nil "a context style is invalid: ~A" condition)))))
 
-(defun saved-context (form facts ids)
-  "The saved-context FORM describes, its id registered in IDS:
-\(values context problem). FACTS maps window identifiers to their window-facts.
-A context without a :ROLE is a :SEQUENCE one, one without a :STYLE has no
-style of its own, and one without :ATTRIBUTES has an empty extension record; a
-present record is sorted by key. No other field may be left out."
-  (let ((problem
-          (fields-problem form
-                          '(:id :role :ordinal :name :policy :visited
-                            :floats-shown :style :attributes :tree :floating)
-                          "context"
-                          :optional '(:role :style :attributes))))
+(defun saved-context (form keys ids decode-rest)
+  "The saved-context FORM describes, its id registered in IDS: (values context problem).
+Its own fields are read here, and the others, under KEYS, by DECODE-REST, a function of FORM
+and the role answering (values initargs problem). A context without a :ROLE is a :SEQUENCE
+one, one without a :STYLE has no style of its own, and one without :ATTRIBUTES has an empty
+extension record; a present record is sorted by key. No other field may be left out."
+  (let ((problem (fields-problem form (append +context-keys+ keys) "context"
+                                 :optional +optional-context-keys+)))
     (if problem
         (values nil problem)
         (let* ((id (getf form :id))
@@ -620,9 +665,7 @@ present record is sorted by key. No other field may be left out."
                (visited (getf form :visited))
                (floats-shown (getf form :floats-shown))
                (style-changes (getf form :style))
-               (attributes (getf form :attributes))
-               (tree (getf form :tree))
-               (floating (getf form :floating)))
+               (attributes (getf form :attributes)))
           (setf problem
                 (cond ((not (keywordp role))
                        "a context role is not a keyword")
@@ -642,68 +685,86 @@ present record is sorted by key. No other field may be left out."
                       ((not (attribute-record-p attributes))
                        "a context's attributes are outside the grammar")
                       (t (or (context-style-problem style-changes)
-                             (register-id id ids "context")
-                             (saved-tree-problem tree ids 1)
-                             (floating-problem floating ids)
-                             (membership-problem tree floating facts)))))
+                             (register-id id ids "context")))))
           (if problem
               (values nil problem)
-              (values (make-saved-context
-                      :id id
-                      :role role
-                      :ordinal ordinal
-                      :name name
-                      :policy policy
-                      :visited-p visited
-                      :floats-shown-p floats-shown
-                      :style-changes style-changes
-                      :attributes (merge-attributes nil attributes)
-                      :cells (list (make-cell-facts :tree tree
-                                                    :floating floating)))
-                      nil))))))
+              (multiple-value-bind (rest problem) (funcall decode-rest form role)
+                (if problem
+                    (values nil problem)
+                    (values (apply #'make-saved-context
+                                   :id id
+                                   :role role
+                                   :ordinal ordinal
+                                   :name name
+                                   :policy policy
+                                   :visited-p visited
+                                   :floats-shown-p floats-shown
+                                   :style-changes style-changes
+                                   :attributes (merge-attributes nil attributes)
+                                   rest)
+                            nil))))))))
 
-(defun saved-contexts (forms facts ids)
-  "The saved-contexts FORMS describes: (values contexts problem). FACTS maps
-window identifiers to window-facts; IDS holds the file's ids. Ordinals are
-checked among :SEQUENCE contexts only, since an overlay has no place in the
-sequence; ids and names stay unique across the whole file."
-  (cond ((not (alexandria:proper-list-p forms))
-         (values nil "the contexts are not a list"))
-        ((null forms)
-         (values nil "the file holds no context"))
-        (t (let ((contexts '())
-                 (ordinals (make-hash-table :test 'eql))
-                 (names (make-hash-table :test 'equal))
-                 (problem nil))
-             (loop for form in forms
-                   until problem
-                   do (multiple-value-bind (context one-problem)
-                          (saved-context form facts ids)
-                        (if one-problem
-                            (setf problem one-problem)
-                            (let ((ordinal (saved-context-ordinal context))
-                                  (sequence-p (eq :sequence
-                                                  (saved-context-role context)))
-                                  (name (saved-context-name context)))
-                              (cond ((and sequence-p (gethash ordinal ordinals))
-                                     (setf problem
-                                           (format nil
-                                                   "the context ordinal ~S appears twice"
-                                                   ordinal)))
-                                    ((and name (gethash name names))
-                                     (setf problem
-                                           (format nil
-                                                   "the context name ~S appears twice"
-                                                   name)))
-                                    (t
-                                     (when sequence-p
-                                       (setf (gethash ordinal ordinals) t))
-                                     (when name
-                                       (setf (gethash name names) t))
-                                     (push context contexts)))))))
+(defun saved-contexts (forms keys ids decode-rest)
+  "The saved-contexts FORMS describes: (values contexts problem). KEYS, IDS and
+DECODE-REST are as for SAVED-CONTEXT. Ordinals are checked among :SEQUENCE contexts only,
+since an overlay has no place in the sequence; ids and names stay unique across the whole
+file."
+  (let ((ordinals (make-hash-table :test 'eql))
+        (names (make-hash-table :test 'equal)))
+    (if (null forms)
+        (values nil "the file holds no context")
+        (decode-each
+         forms "contexts"
+         (lambda (form)
+           (multiple-value-bind (context problem) (saved-context form keys ids decode-rest)
              (if problem
                  (values nil problem)
-                 (values (nreverse contexts) nil))))))
+                 (let ((ordinal (saved-context-ordinal context))
+                       (sequence-p (eq :sequence (saved-context-role context)))
+                       (name (saved-context-name context)))
+                   (cond ((and sequence-p (gethash ordinal ordinals))
+                          (values nil (format nil "the context ordinal ~S appears twice"
+                                              ordinal)))
+                         ((and name (gethash name names))
+                          (values nil (format nil "the context name ~S appears twice"
+                                              name)))
+                         (t (when sequence-p
+                              (setf (gethash ordinal ordinals) t))
+                            (when name
+                              (setf (gethash name names) t))
+                            (values context nil)))))))))))
+
+(defun decode-windows-and-contexts (body keys ids decode-rest)
+  "What both shapes of body decode alike, the windows and the contexts of BODY:
+\(values windows contexts problem). KEYS and IDS are as for SAVED-CONTEXTS; DECODE-REST is
+as for SAVED-CONTEXT, and is given the table from identifier to window-facts as well."
+  (multiple-value-bind (windows facts problem) (decode-windows (getf body :windows) ids)
+    (if problem
+        (values nil nil problem)
+        (multiple-value-bind (contexts problem)
+            (saved-contexts (getf body :contexts) keys ids
+                            (lambda (form role) (funcall decode-rest form role facts)))
+          (if problem
+              (values nil nil problem)
+              (values windows contexts nil))))))
+
+(defun saved-context-with (context &key (role (saved-context-role context))
+                                     (ordinal (saved-context-ordinal context))
+                                     (floats-shown-p (saved-context-floats-shown-p context))
+                                     (last-monitor (context-facts-last-monitor context))
+                                     (cells (saved-context-cells context)))
+  "A new saved-context like CONTEXT with the given parts replaced."
+  (make-saved-context :id (saved-context-id context)
+                      :role role
+                      :ordinal ordinal
+                      :name (saved-context-name context)
+                      :policy (saved-context-policy context)
+                      :visited-p (saved-context-visited-p context)
+                      :floats-shown-p floats-shown-p
+                      :style-changes (saved-context-style-changes context)
+                      :attributes (saved-context-attributes context)
+                      :last-monitor last-monitor
+                      :cells cells))
 
 (defun partitioned-contexts (contexts)
   "CONTEXTS, saved-contexts in file order, split by role: (values sequence pin
@@ -746,17 +807,10 @@ CONTEXTS."
                             :initial-value 0)))
       (values (append sequence
                       (loop for context in (nreverse demoted)
-                            collect (make-saved-context
-                                     :id (saved-context-id context)
-                                     :role :sequence
-                                     :ordinal (incf ordinal)
-                                     :name (saved-context-name context)
-                                     :policy (saved-context-policy context)
-                                     :visited-p (saved-context-visited-p context)
-                                     :floats-shown-p t
-                                     :style-changes (saved-context-style-changes context)
-                                     :attributes (saved-context-attributes context)
-                                     :cells (saved-context-cells context))))
+                            collect (saved-context-with context
+                                                        :role :sequence
+                                                        :ordinal (incf ordinal)
+                                                        :floats-shown-p t)))
               pin
               (nreverse pads)
               (nreverse notes)))))
@@ -798,30 +852,296 @@ checked against the file's other ids: RESTORED-PAD settles what it names."
         ((not (boolean-p (getf pad :keyboard)))
          "the current pad's keyboard flag is not a boolean")))
 
+;; The live readers read format 14, by DECODE-BODY-FORM; it goes when they and the writer
+;; move to the format that names monitors (DECODE-MONITORS-BODY).
 (defun decode-body-form (form)
   "The saved state FORM, a body as read, describes: (values saved-state
 problem)."
-  (let ((problem (or (fields-problem form '(:contexts :windows :focus :pad) "body")
+  (let ((problem (or (fields-problem form +single-monitor-body-keys+ "body")
                      (focus-problem (getf form :focus))
                      (pad-problem (getf form :pad)))))
     (if problem
         (values nil problem)
         (let ((ids (make-hash-table :test 'equal)))
-          (multiple-value-bind (windows facts problem)
-              (decode-windows (getf form :windows) ids)
+          (multiple-value-bind (windows contexts problem)
+              (decode-windows-and-contexts
+               form '(:tree :floating) ids
+               (lambda (context role facts)
+                 (declare (ignore role))
+                 (let ((tree (getf context :tree))
+                       (floating (getf context :floating)))
+                   (values (list :cells (list (make-cell-facts :tree tree
+                                                               :floating floating)))
+                           (layout-problem tree floating ids facts
+                                           (make-hash-table :test 'equal))))))
             (if problem
                 (values nil problem)
-                (multiple-value-bind (contexts problem)
-                    (saved-contexts (getf form :contexts) facts ids)
-                  (if problem
-                      (values nil problem)
-                      (make-saved-state :contexts contexts
-                                        :windows windows
-                                        :focus (getf form :focus)
-                                        ;; the file names no monitor, and
-                                        ;; holds one's pad
-                                        :monitors (list (make-monitor-facts
-                                                         :pad (getf form :pad))))))))))))
+                (make-saved-state :contexts contexts
+                                  :windows windows
+                                  :focus (getf form :focus)
+                                  ;; the file names no monitor, and holds one's pad
+                                  :monitors (list (make-monitor-facts
+                                                   :pad (getf form :pad))))))))))
+
+;;; The body that names its monitors, format +MONITORS-FORMAT+
+
+(defun saved-monitor (form ids)
+  "The monitor-facts FORM describes, its id registered in IDS: (values facts problem)."
+  (let ((problem (fields-problem form '(:id :description :connector :held :host :pad)
+                                 "monitor")))
+    (if problem
+        (values nil problem)
+        (destructuring-bind (&key id description connector held host pad) form
+          (setf problem
+                (cond ((not (typep description '(or null string)))
+                       "a monitor's description is neither a string nor nil")
+                      ((not (typep connector '(or null string)))
+                       "a monitor's connector is neither a string nor nil")
+                      ((not (or (null held) (valid-id-p held)))
+                       "a monitor's held context is neither nil nor a minted id")
+                      ((not (or (null host) (valid-id-p host)))
+                       "a monitor's host is neither nil nor a minted id")
+                      (t (or (pad-problem pad)
+                             (register-id id ids "monitor")))))
+          (if problem
+              (values nil problem)
+              (values (make-monitor-facts :id id :description description
+                                          :connector connector :held held :host host :pad pad)
+                      nil))))))
+
+(defun hosts-problem (monitors)
+  "A problem string when a host among MONITORS, monitor-facts, is no monitor of them, or
+their hosts go round; nil when every chain of hosts ends at a monitor with none."
+  (let ((hosts (make-hash-table :test 'equal)))
+    (dolist (monitor monitors)
+      (setf (gethash (monitor-facts-id monitor) hosts) (monitor-facts-host monitor)))
+    (or (loop for host being the hash-values of hosts
+              when (and host (not (nth-value 1 (gethash host hosts))))
+                return (format nil "the host ~S is no monitor of the file" host))
+        ;; a chain that does not go round passes each monitor once at most
+        (loop for monitor in monitors
+              when (loop repeat (1+ (length monitors))
+                         for id = (monitor-facts-id monitor) then (gethash id hosts)
+                         always id)
+                return "the monitors' hosts go round"))))
+
+(defun saved-monitors (forms ids)
+  "The monitor-facts of FORMS, their ids registered in IDS: (values monitors problem)."
+  (multiple-value-bind (monitors problem)
+      (decode-each forms "monitors" (lambda (form) (saved-monitor form ids)))
+    (let ((problem (or problem
+                       (if monitors
+                           (hosts-problem monitors)
+                           "the file holds no monitor"))))
+      (if problem
+          (values nil problem)
+          (values monitors nil)))))
+
+(defun guest-problem (guest)
+  "A problem string when GUEST is not (item monitor-id ...), its item an identifier or a
+saved embed and at least one monitor id after it; nil when it is."
+  (cond ((not (alexandria:proper-list-p guest)) "a guest is not a list")
+        ((not (and (rest guest) (every #'valid-id-p (rest guest))))
+         "a guest is owed to no monitor, or to what is no minted id")
+        ((stringp (first guest)) nil)
+        ((saved-embed-p (first guest)) (embed-problem (first guest)))
+        (t "a guest's item is neither a window identifier nor an embed")))
+
+(defun guests-problem (guests)
+  "A problem string when GUESTS is not a list of saved guests; nil when it is."
+  (if (alexandria:proper-list-p guests)
+      (some #'guest-problem guests)
+      "the guests are not a list"))
+
+(defun displacement-problem (displaced displaced-ids facts)
+  "A problem string when DISPLACED is neither nil nor (:tree TREE :floating FLOATING), sound
+by LAYOUT-PROBLEM with held windows of its own and container ids new to DISPLACED-IDS, which
+every displacement of the body shares; nil when it is."
+  (and displaced
+       (or (fields-problem displaced '(:tree :floating) "displacement")
+           (layout-problem (getf displaced :tree) (getf displaced :floating)
+                           displaced-ids facts (make-hash-table :test 'equal)))))
+
+(defun saved-cell (form monitors ids displaced-ids facts held)
+  "The cell-facts FORM describes, for one of MONITORS: (values cell problem). Its containers
+are registered in IDS, its displacement's in DISPLACED-IDS; its windows are in FACTS and new to
+HELD."
+  (let ((problem (fields-problem form '(:monitor :tree :floating :guests :displaced) "cell")))
+    (if problem
+        (values nil problem)
+        (destructuring-bind (&key monitor tree floating guests displaced) form
+          (let ((facts-of (find monitor monitors :key #'monitor-facts-id :test #'equal)))
+            (setf problem
+                  (cond ((null facts-of)
+                         (format nil "a cell is for ~S, no monitor of the file" monitor))
+                        ((layout-problem tree floating ids facts held))
+                        ((and (monitor-facts-host facts-of) (layout-leaves tree floating))
+                         "a cell of a monitor that has a host holds a window or an embed")
+                        (t (or (guests-problem guests)
+                               (displacement-problem displaced displaced-ids facts)))))
+            (if problem
+                (values nil problem)
+                (values (make-cell-facts :monitor monitor :tree tree :floating floating
+                                         :guests guests :displacement displaced)
+                        nil)))))))
+
+(defun saved-cells (forms role monitors ids displaced-ids facts)
+  "The cell-facts of FORMS, exactly one for each of MONITORS, in a context of ROLE:
+\(values cells problem). A window of the pins or of a pad is in one of its cells only."
+  (let ((shared (and (member role '(:pinned :pad)) (make-hash-table :test 'equal)))
+        (seen (make-hash-table :test 'equal)))
+    (multiple-value-bind (cells problem)
+        (decode-each
+         forms "cells"
+         (lambda (form)
+           (multiple-value-bind (cell problem)
+               (saved-cell form monitors ids displaced-ids facts
+                           (or shared (make-hash-table :test 'equal)))
+             (cond (problem (values nil problem))
+                   ((gethash (cell-facts-monitor cell) seen)
+                    (values nil (format nil "a context has two cells for the monitor ~S"
+                                        (cell-facts-monitor cell))))
+                   (t (setf (gethash (cell-facts-monitor cell) seen) t)
+                      (values cell nil))))))
+      (let ((problem (or problem
+                         (loop for monitor in monitors
+                               unless (gethash (monitor-facts-id monitor) seen)
+                                 return (format nil "a context has no cell for the monitor ~S"
+                                                (monitor-facts-id monitor))))))
+        (if problem
+            (values nil problem)
+            (values cells nil))))))
+
+(defun layout-container-ids (tree floating)
+  "The ids of the containers of TREE and FLOATING, as a file holds them."
+  (append (item-container-ids tree)
+          (loop for entry in floating
+                append (item-container-ids (saved-child-item entry)))))
+
+(defun displacement-container-ids (cell)
+  "The ids of the containers of the displacement of CELL, a saved state's; none without
+one."
+  (let ((displaced (cell-facts-displacement cell)))
+    (and displaced
+         (layout-container-ids (getf displaced :tree) (getf displaced :floating)))))
+
+(defun displaced-ids-problem (contexts windows monitors)
+  "A problem string when a container of a displacement in CONTEXTS has the id of a context,
+of one of WINDOWS or of one of MONITORS; nil when none has. It may have a live container's."
+  (let ((taken (make-hash-table :test 'equal)))
+    (dolist (id (append (mapcar #'saved-context-id contexts)
+                        (mapcar #'window-facts-id windows)
+                        (mapcar #'monitor-facts-id monitors)))
+      (setf (gethash id taken) t))
+    (loop for context in contexts
+          thereis (loop for cell in (saved-context-cells context)
+                        thereis (loop for id in (displacement-container-ids cell)
+                                      when (gethash id taken)
+                                        return (format nil "the id ~S appears twice, here ~
+on a displaced container" id))))))
+
+(defun focus-triples-problem (focus)
+  "A problem string when FOCUS is not a list of (context-id monitor-id identifier) lists of
+strings; nil when it is."
+  (cond ((not (alexandria:proper-list-p focus))
+         "the focus is not a list")
+        ((notevery (lambda (entry)
+                     (and (alexandria:proper-list-p entry)
+                          (= 3 (length entry))
+                          (every #'stringp entry)))
+                   focus)
+         "a focus entry is not (context-id monitor-id identifier)")))
+
+(defun monitor-form (monitor)
+  "The saved form of MONITOR, monitor-facts."
+  (list :id (monitor-facts-id monitor)
+        :description (monitor-facts-description monitor)
+        :connector (monitor-facts-connector monitor)
+        :held (monitor-facts-held monitor)
+        :host (monitor-facts-host monitor)
+        :pad (monitor-facts-pad monitor)))
+
+(defun cell-form (monitor-id layout guests displaced)
+  "The saved form of a cell of the monitor of MONITOR-ID, LAYOUT its (:tree TREE :floating
+FLOATING)."
+  (append (list :monitor monitor-id) layout (list :guests guests :displaced displaced)))
+
+(defun upgraded-context (context)
+  "CONTEXT, a sound context of a body that names no monitor, as one of the upgraded body."
+  (append (alexandria:remove-from-plist context :tree :floating)
+          (list :last-monitor +upgraded-monitor-id+
+                :cells (list (cell-form +upgraded-monitor-id+
+                                        (list :tree (getf context :tree)
+                                              :floating (getf context :floating))
+                                        nil nil)))))
+
+(defun upgraded-body (body)
+  "BODY, one of a format under +MONITORS-FORMAT+ that names no monitor, in that format's
+shape: (values new-body problem). What is rewritten is checked first, by the old rules: the
+keys of the body and of each context, and that each focus entry is a pair. The one monitor,
++UPGRADED-MONITOR-ID+, has the pad and the focus entries; trees, floating lists, windows and
+the pad go over unread, for the decoder to check. BODY is not changed."
+  (let ((problem
+          (or (fields-problem body +single-monitor-body-keys+ "body")
+              (let ((contexts (getf body :contexts)))
+                (if (alexandria:proper-list-p contexts)
+                    (some (lambda (context)
+                            (fields-problem context (append +context-keys+ '(:tree :floating))
+                                            "context" :optional +optional-context-keys+))
+                          contexts)
+                    "the contexts are not a list"))
+              (focus-problem (getf body :focus)))))
+    (if problem
+        (values nil problem)
+        (values (list :monitors (list (monitor-form (make-monitor-facts
+                                                     :id +upgraded-monitor-id+
+                                                     :pad (getf body :pad))))
+                      :contexts (mapcar #'upgraded-context (getf body :contexts))
+                      :windows (getf body :windows)
+                      :focus (loop for (context-id . identifier) in (getf body :focus)
+                                   collect (list context-id +upgraded-monitor-id+
+                                                 identifier)))
+                nil))))
+
+(defun decode-monitors-body (body format)
+  "The saved state BODY, a body of FORMAT as read, describes, its monitors named:
+\(values saved-state problem). A FORMAT under +MONITORS-FORMAT+ goes through UPGRADED-BODY
+first. Every shape is checked once; one problem makes the whole body a problem."
+  (multiple-value-bind (body problem)
+      (if (< format +monitors-format+)
+          (upgraded-body body)
+          (values body nil))
+    (let ((problem (or problem
+                       (fields-problem body '(:monitors :contexts :windows :focus) "body")
+                       (focus-triples-problem (getf body :focus))))
+          (ids (make-hash-table :test 'equal))
+          (displaced-ids (make-hash-table :test 'equal)))
+      (if problem
+          (values nil problem)
+          (multiple-value-bind (monitors problem) (saved-monitors (getf body :monitors) ids)
+            (if problem
+                (values nil problem)
+                (multiple-value-bind (windows contexts problem)
+                    (decode-windows-and-contexts
+                     body '(:last-monitor :cells) ids
+                     (lambda (context role facts)
+                       (let ((last-monitor (getf context :last-monitor)))
+                         (if (or (null last-monitor) (valid-id-p last-monitor))
+                             (multiple-value-bind (cells problem)
+                                 (saved-cells (getf context :cells) role monitors
+                                              ids displaced-ids facts)
+                               (values (list :last-monitor last-monitor :cells cells) problem))
+                             (values nil
+                                     "a context's last monitor is neither nil nor a minted id")))))
+                  (let ((problem (or problem
+                                     (displaced-ids-problem contexts windows monitors))))
+                    (if problem
+                        (values nil problem)
+                        (values (make-saved-state :contexts contexts
+                                                  :windows windows
+                                                  :focus (getf body :focus)
+                                                  :monitors monitors)
+                                nil))))))))))
 
 (defun decode-restart-state (stream)
   "Read the body that follows the header from STREAM, under the same reading
@@ -841,15 +1161,16 @@ nothing is repaired."
                    append (item-container-ids (saved-child-item child))))))
 
 (defun saved-state-ids (saved-state)
-  "Every orrery id SAVED-STATE holds: its contexts', containers' and windows',
-in no particular order. Seeds the minter."
+  "Every orrery id SAVED-STATE holds: its monitors', contexts', containers', displaced ones
+included, and windows', in no particular order. Seeds the minter."
   (append
+   (remove nil (mapcar #'monitor-facts-id (saved-state-monitors saved-state)))
    (mapcar #'saved-context-id (saved-state-contexts saved-state))
    (loop for context in (saved-state-contexts saved-state)
          append (loop for cell in (saved-context-cells context)
-                      append (item-container-ids (cell-facts-tree cell))
-                      append (loop for entry in (cell-facts-floating cell)
-                                   append (item-container-ids (saved-child-item entry)))))
+                      append (layout-container-ids (cell-facts-tree cell)
+                                                   (cell-facts-floating cell))
+                      append (displacement-container-ids cell)))
    (mapcar #'window-facts-id (saved-state-windows saved-state))))
 
 (defun restored-minter (saved-state &key (generate (random-id-generator)))
@@ -973,33 +1294,50 @@ out whole; an entry is kept but for what ENCODE-PARAM-ENTRY leaves out."
                        notes)))
     (values kept (nreverse notes))))
 
-(defun encode-saved-item (item facts)
-  "ITEM, a window, an embed or a container, as a saved item: (values form notes). A
-window without facts is written as :gone."
-  (cond ((container-p item) (encode-tree item facts))
-        ((embed-p item) (values (list :embed (embed-context-id item)) '()))
-        (t (values (or (window-identifier item facts) :gone) '()))))
+(defun leaf-namer (facts embed-form)
+  "A function that names a leaf as a file holds it: EMBED-FORM of an embed, else the
+identifier of the window in FACTS, a table from window to window-facts, or :GONE when it
+has none."
+  (lambda (leaf)
+    (if (embed-p leaf)
+        (funcall embed-form leaf)
+        (or (window-identifier leaf facts) :gone))))
 
-(defun encode-children (children facts place)
-  "CHILDREN, a list of child, as saved children: (values forms notes). PLACE is a
-function of a child answering its saved place (see SAVED-CHILD)."
+(defun encode-each (encode items)
+  "ENCODE, a function answering (values form notes), of each of ITEMS: (values forms
+notes), the notes joined."
   (let ((forms '())
         (notes '()))
-    (dolist (child children)
-      (multiple-value-bind (item item-notes) (encode-saved-item (child-item child) facts)
-        (push (saved-child (child-weight child) (child-marks child)
-                           (funcall place child) item)
-              forms)
+    (dolist (item items)
+      (multiple-value-bind (form item-notes) (funcall encode item)
+        (push form forms)
         (setf notes (nconc notes item-notes))))
     (values (nreverse forms) notes)))
 
-(defun encode-tree (tree facts)
+(defun encode-saved-item (item name)
+  "ITEM, a window, an embed or a container, as a saved item: (values form notes). NAME
+names a leaf (LEAF-NAMER)."
+  (if (container-p item)
+      (encode-tree item name)
+      (values (funcall name item) '())))
+
+(defun encode-children (children name place)
+  "CHILDREN, a list of child, as saved children: (values forms notes). PLACE is a
+function of a child answering its saved place (see SAVED-CHILD)."
+  (encode-each (lambda (child)
+                 (multiple-value-bind (item notes) (encode-saved-item (child-item child) name)
+                   (values (saved-child (child-weight child) (child-marks child)
+                                        (funcall place child) item)
+                           notes)))
+               children))
+
+(defun encode-tree (tree name)
   "TREE, a container, as the saved form: (values form notes)."
   (multiple-value-bind (rule rule-note) (encode-rule (container-rule tree))
     (multiple-value-bind (params param-notes)
         (encode-params (container-params tree))
       (multiple-value-bind (children child-notes)
-          (encode-children (container-children tree) facts #'child-width)
+          (encode-children (container-children tree) name #'child-width)
         (values (list :container (container-id tree) rule params children)
                 (if rule-note
                     (cons rule-note (nconc param-notes child-notes))
@@ -1009,20 +1347,27 @@ function of a child answering its saved place (see SAVED-CHILD)."
   "BOX, a rect or nil, as the saved (x y width height) or nil."
   (and box (list (rect-x box) (rect-y box) (rect-width box) (rect-height box))))
 
-(defun encode-floating (floating facts)
+(defun encode-floating (floating name)
   "FLOATING, a list of child, as saved entries: (values forms notes), leaving out a
-window that has no facts and floats alone."
+window that has no identifier and floats alone."
   (multiple-value-bind (forms notes)
-      (encode-children floating facts (lambda (child) (encode-box (child-box child))))
+      (encode-children floating name (lambda (child) (encode-box (child-box child))))
     (values (remove :gone forms :key #'saved-child-item) notes)))
 
-(defun encode-focus (focus facts)
-  "FOCUS, ((context-id . window) ...), as ((context-id . identifier) ...),
-leaving out entries whose window has no facts."
-  (loop for (context-id . window) in focus
+(defun encode-layout (tree floating name)
+  "TREE and FLOATING as a file holds them: (values (:tree TREE :floating FLOATING) notes)."
+  (multiple-value-bind (tree-form notes) (encode-tree tree name)
+    (multiple-value-bind (floating-forms floating-notes) (encode-floating floating name)
+      (values (list :tree tree-form :floating floating-forms)
+              (nconc notes floating-notes)))))
+
+(defun encode-focus (focus facts entry)
+  "FOCUS, ((context-id monitor-id window) ...), with each entry what ENTRY answers for
+\(context-id monitor-id identifier), leaving out entries whose window has no facts."
+  (loop for (context-id monitor-id window) in focus
         for identifier = (window-identifier window facts)
         when identifier
-          collect (cons context-id identifier)))
+          collect (funcall entry context-id monitor-id identifier)))
 
 (defun encode-window-facts (facts)
   "FACTS, a window-facts, as the saved window form."
@@ -1034,63 +1379,222 @@ leaving out entries whose window has no facts."
         :fullscreen-requested (window-facts-fullscreen-requested-p facts)
         :maximize-requested (window-facts-maximize-requested-p facts)))
 
+(defun encode-windows (snapshot)
+  "The saved window forms of SNAPSHOT's windows that a state file keeps (SAVED-WINDOWS)."
+  (loop for entry in (saved-windows snapshot)
+        collect (encode-window-facts (cdr entry))))
+
+(defun encode-context-fields (context)
+  "The saved form of CONTEXT's own fields, a live-context's, which every format writes."
+  (list :id (live-context-id context)
+        :role (live-context-role context)
+        :ordinal (live-context-ordinal context)
+        :name (live-context-name context)
+        :policy (live-context-policy context)
+        :visited (live-context-visited-p context)
+        :floats-shown (live-context-floats-shown-p context)
+        :style (live-context-style-changes context)
+        :attributes (live-context-attributes context)))
+
 ;; Format 14 has a place for one cell of each context and for one pad, and names no
 ;; monitor. The guard below and the choice of one monitor's pad go with its writer.
-(defun encode-context (context facts)
-  "CONTEXT, a live-context, as the saved context form: (values form notes). Signals an
-error when it has a second cell, which this format would lose."
+(defun encode-context (context name)
+  "CONTEXT, a live-context, as the saved context form of format 14: (values form notes).
+Signals an error when it has a second cell, which this format would lose."
   (destructuring-bind (cell &rest others) (live-context-cells context)
     (when others
       (error "orrery: context ~A has a second cell, on another monitor, which restart format ~D cannot save."
              (live-context-id context) +restart-state-format+))
-    (multiple-value-bind (tree notes)
-        (encode-tree (cell-facts-tree cell) facts)
-      (multiple-value-bind (floating floating-notes)
-          (encode-floating (cell-facts-floating cell) facts)
-        (values (list :id (live-context-id context)
-                      :role (live-context-role context)
-                      :ordinal (live-context-ordinal context)
-                      :name (live-context-name context)
-                      :policy (live-context-policy context)
-                      :visited (live-context-visited-p context)
-                      :floats-shown (live-context-floats-shown-p context)
-                      :style (live-context-style-changes context)
-                      :attributes (live-context-attributes context)
-                      :tree tree
-                      :floating floating)
-                (nconc notes floating-notes))))))
+    (multiple-value-bind (layout notes)
+        (encode-layout (cell-facts-tree cell) (cell-facts-floating cell) name)
+      (values (append (encode-context-fields context) layout) notes))))
+
+(defun single-monitor-body (snapshot)
+  "The body of SNAPSHOT in format 14, which names no monitor: (values body notes)."
+  (let* ((facts (window-facts-table snapshot))
+         (name (leaf-namer facts (lambda (embed) (list :embed (embed-context-id embed))))))
+    (multiple-value-bind (contexts notes)
+        (encode-each (lambda (context) (encode-context context name))
+                     (snapshot-contexts snapshot))
+      (values (list :contexts contexts
+                    :windows (encode-windows snapshot)
+                    :focus (encode-focus (snapshot-focus snapshot) facts
+                                         (lambda (context-id monitor-id identifier)
+                                           (declare (ignore monitor-id))
+                                           (cons context-id identifier)))
+                    :pad (monitor-facts-pad (snapshot-focused-monitor snapshot)))
+              notes))))
+
+(defun print-restart-form (form stream)
+  "Write FORM, a part of a restart state, to STREAM on its own line, under standard IO
+syntax with *PACKAGE* the KEYWORD package and readable printing off, so that every string
+writes as a plain string."
+  (with-standard-io-syntax
+    (let ((*package* (find-package :keyword))
+          ;; A base string prints readably as #A(...), which the reader
+          ;; refuses; the codec writes it as a plain string instead.
+          (*print-readably* nil))
+      (prin1 form stream)
+      (terpri stream))))
 
 (defun encode-restart-state (snapshot session stream)
-  "Write the restart state of SNAPSHOT for SESSION to STREAM, under standard IO
-syntax with *PACKAGE* the KEYWORD package and readable printing off, so that
-every string writes as a plain string. Return the notes: one string per value
-left out. Total: it does not prune or normalise the trees, and it reads no rule
-trait."
-  (let ((facts (window-facts-table snapshot))
-        (contexts '())
-        (notes '()))
-    (dolist (context (snapshot-contexts snapshot))
-      (multiple-value-bind (form context-notes) (encode-context context facts)
-        (push form contexts)
-        (setf notes (nconc notes context-notes))))
-    (with-standard-io-syntax
-      (let ((*package* (find-package :keyword))
-            ;; A base string prints readably as #A(...), which the reader
-            ;; refuses; the codec writes it as a plain string instead.
-            (*print-readably* nil))
-        (prin1 (list :orrery-restart-state
-                     :format +restart-state-format+
-                     :session session)
-               stream)
-        (terpri stream)
-        (prin1 (list :contexts (nreverse contexts)
-                     :windows (loop for entry in (saved-windows snapshot)
-                                    collect (encode-window-facts (cdr entry)))
-                     :focus (encode-focus (snapshot-focus snapshot) facts)
-                     :pad (monitor-facts-pad (snapshot-focused-monitor snapshot)))
-               stream)
-        (terpri stream)))
+  "Write the restart state of SNAPSHOT for SESSION to STREAM, the header and then the
+body, each by PRINT-RESTART-FORM. Return the notes: one string per value left out.
+Total: it does not prune or normalise the trees, and it reads no rule trait."
+  (multiple-value-bind (body notes) (single-monitor-body snapshot)
+    (print-restart-form (list :orrery-restart-state
+                              :format +restart-state-format+
+                              :session session)
+                        stream)
+    (print-restart-form body stream)
     notes))
+
+(defun encode-guests (guests name)
+  "GUESTS, a live cell's, as (item monitor-id ...) each, leaving out a window that has no
+identifier."
+  (loop for guest in guests
+        for item = (funcall name (guest-leaf guest))
+        unless (eq item :gone)
+          collect (cons item (guest-owed-to guest))))
+
+(defun encode-cell (cell name)
+  "CELL, the cell-facts of a live cell, as a saved cell: (values form notes)."
+  (let ((displacement (cell-facts-displacement cell)))
+    (multiple-value-bind (layout notes)
+        (encode-layout (cell-facts-tree cell) (cell-facts-floating cell) name)
+      (multiple-value-bind (displaced displaced-notes)
+          (if displacement
+              (encode-layout (displacement-tree displacement)
+                             (displacement-floating displacement)
+                             name)
+              (values nil nil))
+        (values (cell-form (cell-facts-monitor cell) layout
+                           (encode-guests (cell-facts-guests cell) name)
+                           displaced)
+                (nconc notes displaced-notes))))))
+
+(defun monitors-body (snapshot)
+  "The body of SNAPSHOT that names its monitors, format +MONITORS-FORMAT+: (values body
+notes), a note for each value left out. It prints nothing."
+  (let* ((facts (window-facts-table snapshot))
+         (name (leaf-namer facts (lambda (embed)
+                                   (list :embed (embed-context-id embed)
+                                         (embed-monitor-id embed))))))
+    (multiple-value-bind (contexts notes)
+        (encode-each
+         (lambda (context)
+           (multiple-value-bind (cells notes)
+               (encode-each (lambda (cell) (encode-cell cell name))
+                            (live-context-cells context))
+             (values (append (encode-context-fields context)
+                             (list :last-monitor (context-facts-last-monitor context)
+                                   :cells cells))
+                     notes)))
+         (snapshot-contexts snapshot))
+      (values (list :monitors (mapcar #'monitor-form (snapshot-monitors snapshot))
+                    :contexts contexts
+                    :windows (encode-windows snapshot)
+                    :focus (encode-focus (snapshot-focus snapshot) facts #'list))
+              notes))))
+
+;;; References that lead nowhere, dropped for a restore of a body that names monitors
+
+(defun saved-leaf-equal-p (one other)
+  "True when saved leaves ONE and OTHER are the same: one identifier, or two embeds of one
+context and monitor."
+  (if (saved-embed-p one)
+      (and (saved-embed-p other)
+           (equal (second one) (second other))
+           (equal (saved-embed-monitor one) (saved-embed-monitor other)))
+      (equal one other)))
+
+(defun saved-item-with (item function)
+  "ITEM, a saved item, with each embed in it what FUNCTION answers for it; its containers
+are new."
+  (cond ((saved-embed-p item) (funcall function item))
+        ((saved-container-p item)
+         (destructuring-bind (kind id rule params children) item
+           (list kind id rule params
+                 (mapcar (lambda (child)
+                           (multiple-value-bind (weight marks place item)
+                               (saved-child-fields child)
+                             (saved-child weight marks place
+                                          (saved-item-with item function))))
+                         children))))
+        (t item)))
+
+(defun settled-cell (cell context-id context-ids monitor-ids)
+  "CELL, a saved state's, of the context of CONTEXT-ID, without what leads nowhere among
+CONTEXT-IDS and MONITOR-IDS: an embed becomes :GONE, which a rebuild drops; a guest loses the
+monitors that are not there, and goes when none but the cell's own is left or the cell does
+not hold its item."
+  (flet ((known-p (id ids) (member id ids :test #'equal))
+         (mine-p (id) (equal id (cell-facts-monitor cell))))
+    (let* ((embedded (lambda (embed)
+                       (if (and (known-p (second embed) context-ids)
+                                (not (equal (second embed) context-id))
+                                (known-p (saved-embed-monitor embed) monitor-ids))
+                           embed
+                           :gone)))
+           (tree (saved-item-with (cell-facts-tree cell) embedded))
+           (leaves (layout-leaves tree (cell-facts-floating cell)))
+           (displaced (cell-facts-displacement cell)))
+      (make-cell-facts
+       :monitor (cell-facts-monitor cell)
+       :tree tree
+       :floating (cell-facts-floating cell)
+       :guests (loop for (item . ids) in (cell-facts-guests cell)
+                     for known = (remove-if-not (lambda (id) (known-p id monitor-ids)) ids)
+                     when (and (notevery #'mine-p known)
+                               (member item leaves :test #'saved-leaf-equal-p))
+                       collect (cons item known))
+       :displacement (and displaced
+                          (list :tree (saved-item-with (getf displaced :tree) embedded)
+                                :floating (getf displaced :floating)))))))
+
+(defun settled-references (saved)
+  "SAVED, a saved state that names its monitors, without the references that lead nowhere,
+each costing only itself: (values saved-state notes). A hold of no context of the sequence,
+as PARTITIONED-CONTEXTS leaves it, a last monitor or focus entry whose context or monitor is
+not there, what SETTLED-CELL drops, and a pad that RESTORED-PAD does not honour, whose note is
+the only one. SAVED is not changed."
+  (multiple-value-bind (sequence pin pads) (partitioned-contexts (saved-state-contexts saved))
+    (declare (ignore pin))
+    (let ((context-ids (mapcar #'saved-context-id (saved-state-contexts saved)))
+          (sequence-ids (mapcar #'saved-context-id sequence))
+          (monitor-ids (mapcar #'monitor-facts-id (saved-state-monitors saved)))
+          (notes '()))
+      (flet ((known (id ids) (and (member id ids :test #'equal) id)))
+        (values
+         (make-saved-state
+          :contexts (mapcar (lambda (context)
+                              (saved-context-with
+                               context
+                               :last-monitor (known (context-facts-last-monitor context)
+                                                    monitor-ids)
+                               :cells (mapcar (lambda (cell)
+                                                (settled-cell cell (saved-context-id context)
+                                                              context-ids monitor-ids))
+                                              (saved-context-cells context))))
+                            (saved-state-contexts saved))
+          :windows (saved-state-windows saved)
+          :focus (remove-if-not (lambda (entry)
+                                  (and (known (first entry) context-ids)
+                                       (known (second entry) monitor-ids)))
+                                (saved-state-focus saved))
+          :monitors (mapcar (lambda (monitor)
+                              (multiple-value-bind (pad note)
+                                  (restored-pad (monitor-facts-pad monitor) pads)
+                                (when note (push note notes))
+                                (make-monitor-facts
+                                 :id (monitor-facts-id monitor)
+                                 :description (monitor-facts-description monitor)
+                                 :connector (monitor-facts-connector monitor)
+                                 :held (known (monitor-facts-held monitor) sequence-ids)
+                                 :host (monitor-facts-host monitor)
+                                 :pad pad)))
+                            (saved-state-monitors saved)))
+         (nreverse notes))))))
 
 ;;; Rebuilding a saved state's trees, at restore, through the caller's
 ;;; resolvers: a saved rule and a saved identifier mean something only once the
@@ -1223,8 +1727,8 @@ compares by slot, EQUAL on a structure being EQ."
 
 (defun context-facts-equal-p (left right)
   "True when contexts LEFT and RIGHT, live or saved, share every fact by value:
-id, role, ordinal, name, policy, visited-p, floats-shown-p, style-changes and
-attributes, strings compared case-sensitively."
+id, role, ordinal, name, policy, visited-p, floats-shown-p, style-changes,
+attributes and last monitor, strings compared case-sensitively."
   (and (equal (context-facts-id left) (context-facts-id right))
        (eq (context-facts-role left) (context-facts-role right))
        (eql (context-facts-ordinal left) (context-facts-ordinal right))
@@ -1236,7 +1740,9 @@ attributes, strings compared case-sensitively."
        (equal (context-facts-style-changes left)
               (context-facts-style-changes right))
        (equal (context-facts-attributes left)
-              (context-facts-attributes right))))
+              (context-facts-attributes right))
+       (equal (context-facts-last-monitor left)
+              (context-facts-last-monitor right))))
 
 (defun cell-facts-equal-p (left right)
   "True when cell-facts LEFT and RIGHT of live cells are for the same monitor, by its id,
@@ -1292,11 +1798,14 @@ same window by EQ with equal facts."
        (window-facts-equal-p (cdr one) (cdr other))))
 
 (defun focus-entry-equal-p (one other)
-  "True when focus entries ONE and OTHER, (context-id . window), name the same
-context by value and the same window by EQ. The focus list itself is new in
+  "True when focus entries ONE and OTHER, (context-id monitor-id window), name the same
+context and monitor by value and the same window by EQ. The focus list itself is new in
 every snapshot, so it is compared entry by entry, never with EQ."
-  (and (equal (car one) (car other))
-       (eq (cdr one) (cdr other))))
+  (destructuring-bind ((context monitor window) (other-context other-monitor other-window))
+      (list one other)
+    (and (equal context other-context)
+         (equal monitor other-monitor)
+         (eq window other-window))))
 
 (defun same-saved-state-p (left right)
   "True when snapshots LEFT and RIGHT agree on everything a state file is to hold: the same

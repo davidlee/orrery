@@ -1348,13 +1348,13 @@ QUERY-WINDOWS, the windows query's."
 (test focus-is-the-keyboard-not-the-history
   "The snapshot's focus is the keyboard, not the saved history's head."
   (let* ((snapshot (snapshot-with (event-snapshot)
-                                  :focus '(("ctxb" . e))
+                                  :focus '(("ctxb" "mona" e))
                                   :keyboard (keyboard-literal :window 'a
                                                               :context "ctxa")))
          (keyboard (snapshot-keyboard snapshot))
          (history-head (first (snapshot-focus snapshot))))
     (is (eq 'a (getf keyboard :window)))
-    (is (not (eq (getf keyboard :window) (cdr history-head)))
+    (is (not (eq (getf keyboard :window) (third history-head)))
         "the history head ~S is the keyboard window" history-head)
     (is (not (equal (getf keyboard :context) (car history-head)))
         "the history head ~S is in the keyboard context" history-head)

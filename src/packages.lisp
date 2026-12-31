@@ -349,6 +349,7 @@ caller-owned memory, shared memory, and statx."))
    #:context-facts-name #:context-facts-policy #:context-facts-visited-p
    #:context-facts-floats-shown-p #:context-facts-style-changes
    #:context-facts-attributes #:context-facts-cells
+   #:context-facts-last-monitor
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
    #:window-facts-width #:window-facts-height
@@ -389,6 +390,8 @@ caller-owned memory, shared memory, and statx."))
    #:encode-restart-state #:read-restart-header #:decode-restart-state
    #:saved-state-ids #:restored-minter #:restart-state-fault
    #:partitioned-contexts #:restored-pad
+   #:+monitors-format+ #:+upgraded-monitor-id+ #:monitors-body #:decode-monitors-body
+   #:upgraded-body #:saved-embed-monitor #:settled-references
    #:tree-from-saved #:floating-from-saved #:snapshot-equal
    #:same-saved-state-p
    ;; events

@@ -1198,7 +1198,7 @@ text names ran, even with *READ-EVAL* true outside the codec."
       (is (equal (window-facts-forms (mapcar #'cdr (snapshot-windows snapshot)))
                  (window-facts-forms (saved-state-windows saved)))
           "the window facts differ")
-      (is (equal (loop for (context-id . window) in (snapshot-focus snapshot)
+      (is (equal (loop for (context-id nil window) in (snapshot-focus snapshot)
                        collect (cons context-id
                                      (window-facts-identifier
                                       (cdr (assoc window (snapshot-windows snapshot))))))
@@ -2209,3 +2209,766 @@ FORMAT and decoded, or :REFUSED."
                                                    :pad (pad-literal :shown nil))
                                              (list :pad (pad-literal)))))))
     (is (equal (pad-literal) (only-pad saved)))))
+
+;;; The monitor in a snapshot's focus, and a context's last monitor
+
+(test a-focus-entry-or-last-monitor-on-another-monitor-is-another-saved-state
+  (let ((base (snapshot-of :contexts '((:tree (share-h () a) :last-monitor "mona"))
+                           :focus '((0 . a)))))
+    (loop for (description changed)
+            in (list (list "the monitor of a focus entry"
+                           (snapshot-with base :focus (list (list "ctxa" "monb" 'a))))
+                     (list "a context's last monitor"
+                           (with-first-context base :last-monitor "monb")))
+          do (is-snapshots-unequal base description changed))))
+
+(test a-demoted-context-keeps-its-last-monitor
+  (let* ((contexts (list (make-saved-context :id "k3m9q2x" :role :pinned)
+                         (make-saved-context :id "b8r5y3z" :role :pinned
+                                             :last-monitor "q4hd9tz")))
+         (sequence (partitioned-contexts contexts)))
+    (is (equal '("q4hd9tz") (mapcar #'context-facts-last-monitor sequence)))))
+
+;;; The checked-in files of the old formats
+
+(test the-encoder-writes-the-checked-in-format-14-file
+  ;; byte for byte: a file that differs is one an older build may not read
+  (is (string= (restart-file-fixture "format-14") (encode-snapshot (golden-snapshot)))))
+
+(test the-checked-in-old-files-are-read
+  (loop for (name pad-context) in '(("format-14" "k3m9q2x") ("format-8" "k3m9q2x"))
+        do (multiple-value-bind (saved problem) (decode-restart-text (restart-file-fixture name))
+             (is (null problem) "~A: ~A" name problem)
+             (when saved
+               (is (equal pad-context (getf (only-pad saved) :id)) "~A" name)
+               (is (equal '(("k3m9q2x" . "p") ("ctxa" . "a")) (saved-state-focus saved))
+                   "~A" name)))))
+
+;;; A body that names its monitors: the round trip
+
+(defun monitors-snapshot (&key without-facts)
+  "A snapshot of two monitors, the second hosted by the first, holding ctxa: guests (a
+window and an embed), a displacement with a tiled and a floating window on the second, an
+embed with its monitor, a last monitor and a pad each. WITHOUT-FACTS as for SNAPSHOT-OF."
+  (let ((gone (stamped '(share-h () b) (alphabet-minter)))
+        (reminder (embed "ctxb" "q4hd9tz")))
+    (snapshot-of
+     :monitors (list (list :id "k7m2xpa" :description "Dell U2723" :connector "DP-1"
+                           :pad (pad-literal :id "ctxc" :shown nil :keyboard nil))
+                     (list :id "q4hd9tz" :connector "DP-3" :held "ctxa" :host "k7m2xpa"
+                           :pad (pad-literal :id "ctxd")))
+     :contexts
+     (list (list :name "mail" :last-monitor "q4hd9tz"
+                 :cells (list (list :monitor "k7m2xpa"
+                                    :tree (container 'share-h
+                                                     :children (list (child 'a) (child 'b)
+                                                                     (child reminder)))
+                                    :floating '(f)
+                                    :guests (list (guest 'b '("q4hd9tz"))
+                                                  (guest reminder '("q4hd9tz" "k7m2xpa"))))
+                              (list :monitor "q4hd9tz" :tree '(share-h ())
+                                    :displacement
+                                    (displacement gone (list (child 'g 1 nil nil
+                                                                    (apply #'rect *float-box*)))))))
+           (list :name "home"
+                 :cells (list (list :monitor "k7m2xpa" :tree '(share-v () c))
+                              (list :monitor "q4hd9tz" :tree '(share-v ()))))
+           (list :name "term" :role :pad :ordinal 0
+                 :cells (list (list :monitor "k7m2xpa" :tree '(share-h () p))
+                              (list :monitor "q4hd9tz" :tree '(share-h ())))))
+     :windows '((a) (b) (g))
+     :focus '((0 a "k7m2xpa") (1 c "q4hd9tz"))
+     :without-facts without-facts)))
+
+(defun decode-printed (body)
+  "BODY printed, read as the codec reads it and decoded as a body of the first format that
+names monitors: (values saved-state problem)."
+  (with-input-from-string (stream (with-output-to-string (out)
+                                    (orrery.model::print-restart-form body out)))
+    (multiple-value-bind (read problem) (orrery.model::read-restart-form stream "body")
+      (is (null problem) "not read back: ~A" problem)
+      (decode-monitors-body read +monitors-format+))))
+
+(defun rebuilt-tree (saved-tree windows)
+  "SAVED-TREE rebuilt, WINDOWS an (identifier . window) alist, as a detailed form."
+  (detailed-tree-form
+   (tree-from-saved saved-tree #'resolve-saved-rule (window-resolver windows)
+                    :embed-monitor "q4hd9tz")))
+
+(defun rebuilt-floats (saved-floating windows)
+  (mapcar #'detailed-child-form
+          (floating-from-saved saved-floating #'resolve-saved-rule (window-resolver windows))))
+
+(test a-snapshot-of-two-monitors-comes-back-through-the-body
+  (let* ((snapshot (monitors-snapshot))
+         (windows (snapshot-window-alist snapshot)))
+    (multiple-value-bind (body notes) (monitors-body snapshot)
+      (is (null notes) "notes: ~S" notes)
+      (multiple-value-bind (saved problem) (decode-printed body)
+        (is (null problem) "~A" problem)
+        (is (= 3 (length (saved-state-contexts saved))) "three contexts")
+        (is (= 2 (length (saved-state-monitors saved))) "two monitors")
+        (when (saved-state-contexts saved)
+          (is (every #'orrery.model::monitor-facts-equal-p
+                     (snapshot-monitors snapshot) (saved-state-monitors saved))
+              "the monitors differ: ~S" (saved-state-monitors saved))
+          (is (equal (mapcar #'context-scalars (snapshot-contexts snapshot))
+                     (mapcar #'context-scalars (saved-state-contexts saved))))
+          (is (equal '("q4hd9tz" nil nil)
+                     (mapcar #'context-facts-last-monitor (saved-state-contexts saved))))
+          (loop for live in (snapshot-contexts snapshot)
+                for context in (saved-state-contexts saved)
+                do (loop for cell in (live-context-cells live)
+                         for back in (saved-context-cells context)
+                         do (is (equal (cell-facts-monitor cell) (cell-facts-monitor back)))
+                            (is (equal (detailed-tree-form (cell-facts-tree cell))
+                                       (rebuilt-tree (cell-facts-tree back) windows)))
+                            (is (equal (mapcar #'detailed-child-form (cell-facts-floating cell))
+                                       (rebuilt-floats (cell-facts-floating back) windows)))))
+          (destructuring-bind (first second)
+              (saved-context-cells (first (saved-state-contexts saved)))
+            (is (equal '(:embed "ctxb" "q4hd9tz")
+                       (fourth (third (fifth (cell-facts-tree first)))))
+                "an embed names its monitor")
+            (is (equal '(("b" "q4hd9tz") ((:embed "ctxb" "q4hd9tz") "q4hd9tz" "k7m2xpa"))
+                       (cell-facts-guests first)))
+            (is (null (cell-facts-displacement first)))
+            (let ((displaced (cell-facts-displacement second))
+                  (live (cell-facts-displacement
+                         (second (live-context-cells (first (snapshot-contexts snapshot)))))))
+              (is (equal (detailed-tree-form (orrery.model::displacement-tree live))
+                         (rebuilt-tree (getf displaced :tree) windows)))
+              (is (equal (mapcar #'detailed-child-form (orrery.model::displacement-floating live))
+                         (rebuilt-floats (getf displaced :floating) windows)))))
+          (is (equal (window-facts-forms (mapcar #'cdr (snapshot-windows snapshot)))
+                     (window-facts-forms (saved-state-windows saved))))
+          (is (equal '(("ctxa" "k7m2xpa" "a") ("ctxb" "q4hd9tz" "c"))
+                     (saved-state-focus saved))))))))
+
+(test a-window-with-no-identifier-is-left-out-of-guests-and-displacements
+  (multiple-value-bind (body) (monitors-body (monitors-snapshot :without-facts '(b g)))
+    (destructuring-bind (first second) (getf (first (getf body :contexts)) :cells)
+      (is (equal '(((:embed "ctxb" "q4hd9tz") "q4hd9tz" "k7m2xpa")) (getf first :guests)))
+      (is (equal '(:gone)
+                 (mapcar #'fourth (fifth (getf (getf second :displaced) :tree)))))
+      (is (null (getf (getf second :displaced) :floating))))))
+
+(test what-a-displacement-cannot-save-is-noted
+  (let* ((odd (stamped '(share-h (:ratio (a)) b) (alphabet-minter)))
+         (snapshot (snapshot-of
+                    :contexts (list (list :cells
+                                          (list (list :monitor "k7m2xpa"
+                                                      :displacement (displacement odd '()))))))))
+    (multiple-value-bind (body notes) (monitors-body snapshot)
+      (declare (ignore body))
+      (is (= 1 (length notes)) "notes: ~S" notes))))
+
+;;; A body that names its monitors: what is refused
+
+(defun is-body-refused (description fragment body &optional (format +monitors-format+))
+  "Check that BODY, a literal, is refused with a reason holding FRAGMENT."
+  (multiple-value-bind (saved problem) (decode-monitors-body body format)
+    (is (null saved) "~A: decoded" description)
+    (is (and (stringp problem) (search fragment problem))
+        "~A: the problem is ~S, expected ~S" description problem fragment)))
+
+(defun is-body-accepted (description body)
+  (multiple-value-bind (saved problem) (decode-monitors-body body +monitors-format+)
+    (is (null problem) "~A: ~A" description problem)
+    (is (not (null saved)) "~A: not decoded" description)))
+
+(defun are-bodies-refused (rows)
+  "IS-BODY-REFUSED for each of ROWS, (description fragment body)."
+  (loop for (description fragment body) in rows
+        do (is-body-refused description fragment body)))
+
+(defun with-monitors (&rest monitors)
+  (monitors-body-literal :monitors monitors))
+
+(defun with-second-monitor (&rest overrides)
+  (with-monitors (monitor-literal) (apply #'hosted-monitor-literal overrides)))
+
+(defun with-monitor-context (&rest overrides)
+  (monitors-body-literal :contexts (list (apply #'monitors-context-literal overrides))))
+
+(defun with-cells (&rest cells)
+  (with-monitor-context :cells cells))
+
+(defun with-cell-a (&rest overrides)
+  (with-cells (apply #'cell-literal overrides) (hosted-cell-literal)))
+
+(defun with-cell-b (&rest overrides)
+  (with-cells (cell-literal) (apply #'hosted-cell-literal overrides)))
+
+(defun with-displaced (&rest overrides)
+  (with-cell-b :displaced (apply #'displaced-literal overrides)))
+
+(defun plist-without (plist key)
+  (alexandria:remove-from-plist plist key))
+
+(defun leaf-tree (&rest items)
+  "A saved tree of the second monitor's cell holding ITEMS."
+  (apply #'split-tree-literal "m2k7j4g" (mapcar #'saved-child-literal items)))
+
+(defun overlay-body (role)
+  "A body whose one context has ROLE and holds the window a1 in two cells, neither
+monitor hosted."
+  (monitors-body-literal
+   :monitors (list (monitor-literal) (hosted-monitor-literal :held nil :host nil))
+   :contexts (list (monitors-context-literal
+                    :role role :name "term"
+                    :cells (list (cell-literal)
+                                 (hosted-cell-literal :tree (leaf-tree "a1")
+                                                      :displaced nil))))))
+
+(test the-valid-body-of-two-monitors-decodes
+  (is-body-accepted "the body" (monitors-body-literal))
+  (is-body-accepted "the body without the optional keys"
+               (monitors-body-literal
+                :contexts (list (plist-without
+                                 (plist-without (plist-without (monitors-context-literal) :role)
+                                                :style)
+                                 :attributes))
+                :windows (mapcar (lambda (window) (plist-without window :size))
+                                 (three-windows))))
+  (is-body-accepted "a window in two cells of a sequence context" (overlay-body :sequence))
+  (is-body-accepted "a :gone leaf in a hosted cell" (with-cell-b :tree (leaf-tree :gone)))
+  (is-body-accepted "an embed in a cell with no host"
+               (with-cell-a :tree (split-tree-literal
+                                   "p7w4n8d" (saved-child-literal '(:embed "k3m9q2x" "k7m2xpa")))
+                            :guests (list (list '(:embed "k3m9q2x") "q4hd9tz")))))
+
+(test each-monitor-check-is-made
+  (are-bodies-refused
+   (append
+    (list (list "monitors not a list" "monitors are not a list"
+                (monitors-body-literal :monitors 5))
+          (list "no monitor" "holds no monitor" (monitors-body-literal :monitors nil))
+          (list "a monitor not a list" "monitor is not a list" (with-monitors 5))
+          (list "an odd plist" "key with no value" (with-monitors '(:id)))
+          (list "an unknown key" "unknown key"
+                (with-monitors (append (monitor-literal) '(:extra 1))))
+          (list "a key twice" "twice" (with-monitors (append (monitor-literal) '(:host nil))))
+          (list "a description that is no string" "description"
+                (with-second-monitor :description 5))
+          (list "a connector that is no string" "connector" (with-second-monitor :connector 5))
+          (list "a held context that is no id" "held context" (with-second-monitor :held "Home"))
+          (list "a host that is no id" "host is neither" (with-second-monitor :host 5))
+          (list "a bad pad" "shown flag"
+                (with-second-monitor :pad (pad-literal :shown 1))))
+    (loop for key in '(:id :description :connector :held :host :pad)
+          collect (list (format nil "no ~S" key) (format nil "has no ~S" key)
+                        (with-monitors (plist-without (monitor-literal) key)))))))
+
+(test each-id-check-of-a-body-that-names-monitors-is-made
+  (are-bodies-refused
+   (list (list "a monitor id not minted" "not a minted id" (with-second-monitor :id "not an id"))
+         (list "two monitors of one id" "appears twice" (with-second-monitor :id "k7m2xpa"))
+         (list "a monitor with a window's id" "appears twice" (with-second-monitor :id "q6n3w9e"))
+         (list "a monitor with a container's id" "appears twice"
+               (with-second-monitor :id "h5t2v6c"))
+         (list "a monitor with a context's id" "appears twice"
+               (with-second-monitor :id "k3m9q2x"))
+         (list "a window id used twice" "appears twice"
+               (monitors-body-literal
+                :windows (list (window-literal :identifier "a1") (window-literal :identifier "a2")
+                               (window-literal :identifier "a3" :id "r7d4f2s")))))))
+
+(test each-host-check-is-made
+  (are-bodies-refused
+   (list (list "a host that is no monitor" "is no monitor" (with-second-monitor :host "b8r5y3z"))
+         (list "hosts that go round" "go round"
+               (with-monitors (monitor-literal :host "q4hd9tz") (hosted-monitor-literal)))
+         (list "a monitor that hosts itself" "go round" (with-second-monitor :host "q4hd9tz")))))
+
+(test each-check-of-a-context-s-cells-is-made
+  (are-bodies-refused
+   (append
+    (list (list "a last monitor that is no id"
+                "a context's last monitor is neither nil nor a minted id"
+                (with-monitor-context :last-monitor 5))
+          (list "cells not a list" "cells are not a list" (with-monitor-context :cells 5))
+          (list "a cell missing" "has no cell" (with-cells (cell-literal)))
+          (list "no cell for the first monitor" "has no cell" (with-cells (hosted-cell-literal)))
+          (list "a cell twice" "two cells"
+                (with-cells (cell-literal)
+                  (cell-literal :tree (split-tree-literal "j4k5n6p") :guests nil)))
+          (list "a cell for no monitor" "no monitor of the file"
+                (with-cells (cell-literal) (hosted-cell-literal :monitor "b8r5y3z")))
+          (list "contexts not a list" "contexts are not a list"
+                (monitors-body-literal :contexts 5))
+          (list "no context" "holds no context" (monitors-body-literal :contexts nil))
+          (list "a context not a list" "context is not a list"
+                (monitors-body-literal :contexts (list 5)))
+          (list "a cell not a list" "cell is not a list" (with-cells 5))
+          (list "a role that is no keyword" "role" (with-monitor-context :role "pad")))
+    (loop for key in '(:id :ordinal :name :policy :visited :floats-shown :last-monitor :cells)
+          collect (list (format nil "no ~S" key) (format nil "has no ~S" key)
+                        (monitors-body-literal
+                         :contexts (list (plist-without (monitors-context-literal) key)))))
+    (loop for key in '(:monitor :tree :floating :guests :displaced)
+          collect (list (format nil "a cell without ~S" key) (format nil "has no ~S" key)
+                        (with-cells (cell-literal) (plist-without (hosted-cell-literal) key)))))))
+
+(test each-check-of-what-a-cell-holds-is-made
+  (are-bodies-refused
+   (list (list "a tiled window in a hosted cell" "has a host" (with-cell-b :tree (leaf-tree "a1")))
+         (list "a float in a hosted cell" "has a host"
+               (with-cell-b :floating (list (floating-literal "a1"))))
+         (list "an embed in a hosted cell" "has a host"
+               (with-cell-b :tree (leaf-tree '(:embed "k3m9q2x"))))
+         (list "a tree that is none" "tree is not a container" (with-cell-a :tree '(1 2 3)))
+         (list "a float with no box" "no box"
+               (with-cell-a :floating (list (floating-literal "a1" :box nil))))
+         (list "a window twice in a cell" "a second time"
+               (with-cell-a :floating (list (floating-literal "a1"))))
+         (list "a window with no facts" "no facts"
+               (with-cell-a :floating (list (floating-literal "zz"))))
+         (list "a window in two cells of the pins" "a second time" (overlay-body :pinned))
+         (list "a window in two cells of a pad" "a second time" (overlay-body :pad)))))
+
+(test each-guest-check-is-made
+  (are-bodies-refused
+   (loop for (description fragment guests)
+           in '(("guests not a list" "guests are not a list" 5)
+                ("a guest not a list" "guest is not a list" (5))
+                ("a dotted guest" "guest is not a list" (("a1" . "q4hd9tz")))
+                ("a guest owed to none" "owed to no monitor" (("a1")))
+                ("a guest owed to no id" "owed to no monitor" (("a1" "Home")))
+                ("a bad guest after a sound one" "guest is not a list" (("a1" "q4hd9tz") 5))
+                ("a bad id after a sound one" "owed to no monitor" (("a1" "q4hd9tz" "Home")))
+                ("an embed on the monitor nil" "monitor id NIL"
+                 (((:embed "k3m9q2x" nil) "q4hd9tz")))
+                ("a number for an item" "item is neither" ((5 "q4hd9tz")))
+                ("a container for an item" "item is neither" (((:container) "q4hd9tz")))
+                ("an embed of nothing for an item" "embed is not" (((:embed) "q4hd9tz"))))
+         collect (list description fragment (with-cell-a :guests guests)))))
+
+(defun second-context-displacing (id)
+  "The valid body with a second context, the second monitor's cell of which has displaced a
+container of ID."
+  (flet ((empty (id)
+           (split-tree-literal id)))
+    (monitors-body-literal
+     :contexts
+     (list (monitors-context-literal)
+           (monitors-context-literal
+            :id "b8r5y3z" :ordinal 2 :last-monitor nil
+            :cells (list (cell-literal :tree (empty "j4k5n6p") :guests nil)
+                         (hosted-cell-literal
+                          :tree (empty "j4k5n6q")
+                          :displaced (displaced-literal :tree (empty id)))))))))
+
+(test a-nil-key-is-an-unknown-one
+  (flet ((odd (plist)
+           (append plist '(nil 1))))
+    (are-bodies-refused
+     (loop for (description body)
+             in (list (list "on a monitor" (with-monitors (odd (monitor-literal))))
+                      (list "on a cell" (with-cells (odd (cell-literal)) (hosted-cell-literal)))
+                      (list "on a context"
+                            (monitors-body-literal
+                             :contexts (list (odd (monitors-context-literal)))))
+                      (list "on a window"
+                            (monitors-body-literal
+                             :windows (cons (odd (first (three-windows))) (rest (three-windows)))))
+                      (list "on a pad" (with-second-monitor :pad (odd (pad-literal))))
+                      (list "on a displacement" (with-cell-b :displaced (odd (displaced-literal))))
+                      (list "on the body" (odd (monitors-body-literal))))
+           collect (list description "unknown key NIL" body)))
+    (is-body-refused "on an old body" "unknown key NIL" (odd (body-literal)) 14)
+    (is-problem "on an old body, read live" (odd (body-literal)))))
+
+(test each-displacement-check-is-made
+  (are-bodies-refused
+   (list (list "not a list" "displacement is not a list" (with-cell-b :displaced 5))
+         (list "no floating list" "has no :FLOATING"
+               (with-cell-b :displaced (plist-without (displaced-literal) :floating)))
+         (list "an unknown key" "unknown key"
+               (with-cell-b :displaced (append (displaced-literal) '(:extra 1))))
+         (list "no tree" "tree is not a list" (with-displaced :tree 5))
+         (list "a float that is none" "floating entry is not a list"
+               (with-displaced :floating '(5)))
+         (list "a window twice" "a second time"
+               (with-displaced :floating (list (floating-literal "a1"))))
+         (list "a window with no facts" "no facts" (with-displaced :tree (leaf-tree "zz")))
+         (list "a container id twice" "appears twice"
+               (with-displaced :tree (leaf-tree (split-tree-literal "m2k7j4g"))))
+         (list "a container id not minted" "not a minted id"
+               (with-displaced :tree (split-tree-literal "no way")))
+         (list "a context's id" "appears twice"
+               (with-displaced :tree (split-tree-literal "k3m9q2x")))
+         (list "a window's id" "appears twice"
+               (with-displaced :tree (split-tree-literal "q6n3w9e")))
+         (list "a monitor's id" "appears twice"
+               (with-displaced :tree (split-tree-literal "k7m2xpa")))
+         (list "the id of a float's container" "appears twice"
+               (with-displaced
+                :floating (list (floating-literal (split-tree-literal "k3m9q2x")))))
+         (list "two displacements of one context with one container id" "appears twice"
+               (with-cells (cell-literal :displaced (displaced-literal :tree (leaf-tree)))
+                           (hosted-cell-literal)))
+         (list "two displacements of two contexts with one container id" "appears twice"
+               (second-context-displacing "m2k7j4g"))
+         (list "a context's id, in the second context" "appears twice, here on a displaced"
+               (second-context-displacing "k3m9q2x")))))
+
+(test each-check-of-the-focus-and-the-body-is-made
+  (are-bodies-refused
+   (append
+    (list (list "focus not a list" "focus is not a list" (monitors-body-literal :focus 5))
+          (list "a pair" "focus entry" (monitors-body-literal :focus '(("k3m9q2x" . "a1"))))
+          (list "two parts" "focus entry" (monitors-body-literal :focus '(("k3m9q2x" "a1"))))
+          (list "a part that is no string" "focus entry"
+                (monitors-body-literal :focus '(("k3m9q2x" 5 "a1"))))
+          (list "a body that is no list" "body is not a list" 5)
+          (list "an unknown key" "unknown key" (append (monitors-body-literal) '(:pad nil)))
+          (list "a key twice" "twice" (append (monitors-body-literal) '(:focus nil)))
+          (list "an old body" "unknown key :PAD" (body-literal)))
+    (loop for key in '(:monitors :contexts :windows :focus)
+          collect (list (format nil "no ~S" key) (format nil "has no ~S" key)
+                        (plist-without (monitors-body-literal) key)))))
+  (is-body-refused "a new body under 14" "unknown key :MONITORS" (monitors-body-literal) 14))
+
+(defun perturbations (form junk)
+  "Every copy of FORM with one of its parts, or the whole, replaced by one of JUNK, or with
+a NIL key after one of its lists."
+  (append junk
+          (when (and (consp form) (alexandria:proper-list-p form))
+            (list (append form '(nil 1))))
+          (when (consp form)
+            (append (mapcar (lambda (head) (cons head (cdr form)))
+                            (perturbations (car form) junk))
+                    (mapcar (lambda (tail) (cons (car form) tail))
+                            (perturbations (cdr form) junk))))))
+
+(test no-body-makes-the-decoder-signal
+  (let ((junk '(nil 5 "x" :a (a . b) (:a) (:embed) (:embed . 5) (:container) ((5))))
+        (bad '()))
+    (loop for (body format) in (list (list (monitors-body-literal) +monitors-format+)
+                                     (list (body-literal :pad (pad-literal)) 14))
+          do (dolist (odd (perturbations body junk))
+               (handler-case
+                   (multiple-value-bind (saved problem) (decode-monitors-body odd format)
+                     (unless (if saved (null problem) (stringp problem))
+                       (push (list :no-answer odd) bad)))
+                 (serious-condition (condition) (push (list (type-of condition) odd) bad)))))
+    (is (null bad) "~D bodies: ~S" (length bad) (subseq bad 0 (min 3 (length bad))))))
+
+;;; upgraded-body
+
+(test upgraded-body-gives-an-old-body-one-monitor-with-the-pad-and-the-focus
+  (let* ((body (body-literal :pad (pad-literal)))
+         (before (copy-tree body)))
+    (multiple-value-bind (new problem) (upgraded-body body)
+      (is (null problem) "~A" problem)
+      (is (equal (list (list :id "m" :description nil :connector nil :held nil :host nil
+                             :pad (pad-literal)))
+                 (getf new :monitors)))
+      (is (equal (list (append (plist-without (plist-without (context-literal) :tree) :floating)
+                               (list :last-monitor "m"
+                                     :cells (list (list :monitor "m"
+                                                        :tree (getf (context-literal) :tree)
+                                                        :floating nil :guests nil
+                                                        :displaced nil)))))
+                 (getf new :contexts)))
+      (is (equal '(("k3m9q2x" "m" "a1b2c3d4e5f6")) (getf new :focus)))
+      (is (equal (getf body :windows) (getf new :windows)))
+      (is (equal before body) "the argument was changed"))))
+
+(test upgraded-body-keeps-a-context-s-floats
+  (let* ((floats (list (floating-literal "a1b2c3d4e5f6")))
+         (new (upgraded-body (body-literal :contexts (list (context-literal :floating floats))))))
+    (is (equal floats (getf (first (getf (first (getf new :contexts)) :cells)) :floating)))))
+
+(test the-checked-in-old-files-read-through-upgraded-body
+  (dolist (name '("format-14" "format-8"))
+    (multiple-value-bind (body format) (read-fixture-body name)
+      (multiple-value-bind (saved problem) (decode-monitors-body body format)
+        (is (null problem) "~A: ~A" name problem)
+        (when saved
+          (is (equal '("m") (mapcar #'monitor-facts-id (saved-state-monitors saved))) "~A" name)
+          (is (equal "k3m9q2x" (getf (only-pad saved) :id)) "~A" name)
+          (is (equal '(("k3m9q2x" "m" "p") ("ctxa" "m" "a")) (saved-state-focus saved)) "~A" name)
+          (dolist (context (saved-state-contexts saved))
+            (is (equal "m" (context-facts-last-monitor context)) "~A" name)
+            (is (equal "m" (cell-facts-monitor (only-cell context))) "~A" name)
+            (is (null (cell-facts-guests (only-cell context))) "~A" name)))))))
+
+(test an-old-body-is-checked-by-the-old-rules-before-it-is-rewritten
+  (flet ((context-body (context) (body-literal :contexts (list context))))
+    (loop for (description fragment body)
+            in (list (list "a missing body key" "has no :PAD" (plist-without (body-literal) :pad))
+                     (list "a body key twice" "twice" (append (body-literal) '(:windows nil)))
+                     (list "a missing context key" "has no :TREE"
+                           (context-body (plist-without (context-literal) :tree)))
+                     (list "a context key twice" "twice"
+                           (context-body (append (context-literal) '(:floating nil))))
+                     (list "a new context key" "unknown key :CELLS"
+                           (context-body (append (context-literal) '(:cells nil))))
+                     (list "contexts not a list" "contexts are not a list"
+                           (body-literal :contexts 5))
+                     (list "a context not a list" "context is not a list" (context-body 5))
+                     (list "a focus entry not a pair" "focus entry"
+                           (body-literal :focus '(("k3m9q2x" "a1b2c3d4e5f6"))))
+                     (list "an id that is the constant" "appears twice"
+                           (body-literal :windows (list (window-literal :id "m")))))
+          do (is-body-refused description fragment body 14))
+    (is-body-refused "an old body under 15" "unknown key :PAD" (body-literal))))
+
+(test an-embed-with-no-monitor-id-is-of-the-constant-monitor
+  (is (equal "m" (saved-embed-monitor '(:embed "ctxb"))))
+  (is (equal "q4hd9tz" (saved-embed-monitor '(:embed "ctxb" "q4hd9tz")))))
+
+(test the-live-reader-takes-an-embed-with-or-without-its-monitor
+  (flet ((body (embed)
+           (in-context :tree (saved-tree-literal :children (list (saved-child-literal embed))))))
+    (is (decode-body (body '(:embed "b8r5y3z"))))
+    (is (decode-body (body '(:embed "b8r5y3z" "q4hd9tz"))))
+    (is-problem "a monitor that is no id" (body '(:embed "b8r5y3z" "Home")))
+    (is-problem "a monitor that is nil" (body '(:embed "b8r5y3z" nil)))
+    (is-problem "four parts" (body '(:embed "b8r5y3z" "q4hd9tz" 1)))))
+
+;;; References that lead nowhere
+
+(defun decoded-state (body)
+  (multiple-value-bind (saved problem) (decode-monitors-body body +monitors-format+)
+    (is (null problem) "~A" problem)
+    saved))
+
+(defun settled-body (body)
+  "What SETTLED-REFERENCES answers for BODY decoded: (values saved-state notes)."
+  (settled-references (decoded-state body)))
+
+(defun first-monitor-facts (state)
+  (first (saved-state-monitors state)))
+
+(defun first-cell-of (state)
+  (first (saved-context-cells (first (saved-state-contexts state)))))
+
+(defun context-role-literal (id role &key (ordinal 2) name)
+  "Another context, of no window, of ID and ROLE."
+  (flet ((empty (end)
+           (split-tree-literal (format nil "~A~A" (subseq id 0 6) end))))
+    (monitors-context-literal
+     :id id :role role :ordinal ordinal :name name :last-monitor nil
+     :cells (list (cell-literal :tree (empty "p") :guests nil)
+                  (hosted-cell-literal :tree (empty "q") :displaced nil)))))
+
+(defun body-holding (held &rest contexts)
+  "A body whose first monitor holds HELD, with the default context and CONTEXTS."
+  (monitors-body-literal
+   :monitors (list (monitor-literal :held held) (hosted-monitor-literal))
+   :contexts (cons (monitors-context-literal) contexts)))
+
+(test a-hold-of-no-context-of-the-sequence-is-dropped
+  (flet ((held (body) (monitor-facts-held (first-monitor-facts (settled-body body)))))
+    (is (equal "k3m9q2x" (held (body-holding "k3m9q2x"))))
+    (is (null (held (body-holding "b8r5y3z"))) "a context not in the file")
+    (is (null (held (body-holding "b8r5y3z" (context-role-literal "b8r5y3z" :pad :name "term"))))
+        "a pad")))
+
+(test a-pinned-context-is-no-hold-and-a-demoted-one-is
+  (flet ((held (body) (monitor-facts-held (first-monitor-facts (settled-body body)))))
+    (is (null (held (body-holding "b8r5y3z" (context-role-literal "b8r5y3z" :pinned)))))
+    (is (equal "c8r5y3z"
+               (held (body-holding "c8r5y3z" (context-role-literal "b8r5y3z" :pinned)
+                              (context-role-literal "c8r5y3z" :pinned :ordinal 3)))))))
+
+(test a-pad-that-is-not-restored-is-dropped-with-its-note
+  (flet ((body (pad)
+           (monitors-body-literal
+            :monitors (list (monitor-literal :pad pad) (hosted-monitor-literal))
+            :contexts (list (monitors-context-literal)
+                            (context-role-literal "b8r5y3z" :pad :name "term")))))
+    (multiple-value-bind (state notes) (settled-body (body (pad-literal :id "b8r5y3z")))
+      (is (equal (pad-literal :id "b8r5y3z") (monitor-facts-pad (first-monitor-facts state))))
+      (is (null notes)))
+    (multiple-value-bind (state notes) (settled-body (body (pad-literal :id "k3m9q2x")))
+      (is (null (monitor-facts-pad (first-monitor-facts state))))
+      (is (= 1 (length notes)))
+      (is (search "k3m9q2x" (first notes))))))
+
+(test a-last-monitor-of-no-monitor-is-dropped
+  (flet ((last-of (id)
+           (context-facts-last-monitor
+            (first (saved-state-contexts
+                    (settled-body (with-monitor-context :last-monitor id)))))))
+    (is (equal "q4hd9tz" (last-of "q4hd9tz")))
+    (is (null (last-of "b8r5y3z")))))
+
+(test an-embed-that-leads-nowhere-is-gone
+  (labels ((nested (embed)
+             (split-tree-literal "p7w4n8d"
+                                 (saved-child-literal
+                                  (split-tree-literal "h5t2v6c" (saved-child-literal embed)))))
+           (body (embed)
+           (monitors-body-literal
+            :contexts (list (monitors-context-literal
+                             :cells (list (cell-literal
+                                           :tree (nested embed))
+                                          (hosted-cell-literal
+                                           :displaced (displaced-literal
+                                                       :tree (leaf-tree embed)))))
+                            (context-role-literal "b8r5y3z" :sequence))))
+           (first-item (tree)
+             (fourth (first (fifth tree))))
+           (embeds (state)
+             (destructuring-bind (first second)
+                 (saved-context-cells (first (saved-state-contexts state)))
+               (list (first-item (first-item (cell-facts-tree first)))
+                     (first-item (getf (cell-facts-displacement second) :tree))))))
+    (loop for (description embed kept-p)
+            in '(("a home in the file" (:embed "b8r5y3z" "q4hd9tz") t)
+                 ("no such context" (:embed "c8r5y3z" "q4hd9tz") nil)
+                 ("its own context" (:embed "k3m9q2x" "q4hd9tz") nil)
+                 ("no such monitor" (:embed "b8r5y3z" "c8r5y3z") nil)
+                 ("no monitor id, and no monitor m" (:embed "b8r5y3z") nil))
+          do (let ((expected (if kept-p embed :gone)))
+               (is (equal (list expected expected) (embeds (settled-body (body embed))))
+                   "~A" description)))))
+
+(test a-guest-that-leads-nowhere-is-dropped
+  (flet ((guests (guests &optional (tree (split-tree-literal
+                                          "p7w4n8d" (saved-child-literal "a1")
+                                          (saved-child-literal '(:embed "b8r5y3z" "q4hd9tz")))))
+           (cell-facts-guests
+            (first-cell-of
+             (settled-body
+              (monitors-body-literal
+               :contexts (list (monitors-context-literal
+                                :cells (list (cell-literal :tree tree :guests guests)
+                                             (hosted-cell-literal :displaced nil)))
+                               (context-role-literal "b8r5y3z" :sequence))))))))
+    (is (equal '(("a1" "q4hd9tz")) (guests '(("a1" "b8r5y3z" "q4hd9tz"))))
+        "an unknown monitor goes")
+    (is (equal '(("a1" "q4hd9tz" "k7m2xpa")) (guests '(("a1" "q4hd9tz" "k7m2xpa"))))
+        "the cell's own stays beside another")
+    (is (null (guests '(("a1" "k7m2xpa" "b8r5y3z")))) "only the cell's own is left")
+    (is (null (guests '(("a1" "b8r5y3z")))) "none is left")
+    (is (null (guests '(("a2" "q4hd9tz")))) "the cell does not hold it")
+    (is (equal '(("a2" "q4hd9tz"))
+               (cell-facts-guests
+                (first-cell-of
+                 (settled-body
+                  (with-cell-a :tree (split-tree-literal "p7w4n8d")
+                               :floating (list (floating-literal "a2"))
+                               :guests '(("a2" "q4hd9tz")))))))
+        "a float is held")
+    (is (equal '(((:embed "b8r5y3z" "q4hd9tz") "q4hd9tz"))
+               (guests '(((:embed "b8r5y3z" "q4hd9tz") "q4hd9tz"))))
+        "an embed by both ids")
+    (is (null (guests '(((:embed "b8r5y3z" "k7m2xpa") "q4hd9tz")))) "another monitor's cell")
+    (is (null (guests '(((:embed "c8r5y3z" "q4hd9tz") "q4hd9tz")))) "another context")))
+
+(test an-embed-guest-with-no-monitor-id-is-of-the-constant-monitor
+  (let* ((state (decoded-state
+                 (monitors-body-literal
+                  :monitors (list (monitor-literal) (hosted-monitor-literal :id "m"))
+                  :contexts (list (monitors-context-literal
+                                   :last-monitor nil
+                                   :cells (list (cell-literal
+                                                 :tree (split-tree-literal
+                                                        "p7w4n8d"
+                                                        (saved-child-literal '(:embed "b8r5y3z")))
+                                                 :guests '(((:embed "b8r5y3z" "m") "m")))
+                                                (hosted-cell-literal :monitor "m")))
+                                  (monitors-context-literal
+                                   :id "b8r5y3z" :ordinal 2 :last-monitor nil
+                                   :cells (list (cell-literal :tree (split-tree-literal "j4k5n6p")
+                                                              :guests nil)
+                                                (hosted-cell-literal
+                                                 :monitor "m" :tree (split-tree-literal "j4k5n6q")
+                                                 :displaced nil))))
+                  :focus nil))))
+    (is (equal '(((:embed "b8r5y3z" "m") "m"))
+               (cell-facts-guests (first-cell-of (settled-references state)))))))
+
+(defun dressed-tree-literal (id embed)
+  "A saved tree of ID whose one child, weighted, marked and with a width, is a container
+with params that holds EMBED and a window."
+  (saved-tree-literal
+   :id id :rule '("ORRERY.MODEL" "SHARE-H") :params '(:share-h (:gap 2))
+   :children (list (saved-child-literal
+                    (saved-tree-literal
+                     :id (format nil "~Az" (subseq id 0 6))
+                     :rule '("ORRERY.MODEL" "MASTER-STACK")
+                     :params '(:master-stack (:ratio 3/5))
+                     :children (list (saved-child-literal embed :weight 3 :width 1/4)
+                                     (saved-child-literal "a1")))
+                    :weight 2 :marks '(:minimised :on) :width 1/2))))
+
+(test settling-changes-only-the-embed-that-is-lost
+  (let* ((lost '(:embed "c8r5y3z" "q4hd9tz"))
+         (floats (list (floating-literal "a2")))
+         (cells (saved-context-cells
+                 (first (saved-state-contexts
+                         (settled-body
+                          (with-cells
+                            (cell-literal :tree (dressed-tree-literal "p7w4n8d" lost) :guests nil)
+                            (hosted-cell-literal
+                             :displaced (displaced-literal
+                                         :tree (dressed-tree-literal "m2k7j4g" lost)
+                                         :floating floats)))))))))
+    (is (equal (dressed-tree-literal "p7w4n8d" :gone) (cell-facts-tree (first cells))))
+    (is (equal (list :tree (dressed-tree-literal "m2k7j4g" :gone) :floating floats)
+               (cell-facts-displacement (second cells))))))
+
+(test a-guest-of-a-lost-embed-goes-with-it
+  (let* ((lost '(:embed "c8r5y3z" "q4hd9tz"))
+         (cell (first-cell-of
+                (settled-body
+                 (with-cell-a :tree (split-tree-literal "p7w4n8d" (saved-child-literal lost))
+                              :guests (list (list lost "q4hd9tz")))))))
+    (is (equal (split-tree-literal "p7w4n8d" (saved-child-literal :gone)) (cell-facts-tree cell)))
+    (is (null (cell-facts-guests cell)))))
+
+(test a-focus-entry-that-leads-nowhere-is-dropped
+  (is (equal '(("k3m9q2x" "k7m2xpa" "a1"))
+             (saved-state-focus
+              (settled-body (monitors-body-literal
+                        :focus '(("b8r5y3z" "k7m2xpa" "a1")
+                                 ("k3m9q2x" "k7m2xpa" "a1")
+                                 ("k3m9q2x" "b8r5y3z" "a1"))))))))
+
+(test settling-references-keeps-what-leads-somewhere
+  (let* ((state (decoded-state (monitors-body-literal)))
+         (kept (settled-references state)))
+    (is (every #'orrery.model::monitor-facts-equal-p
+               (saved-state-monitors state) (saved-state-monitors kept)))
+    (is (equal (window-facts-forms (saved-state-windows state))
+               (window-facts-forms (saved-state-windows kept))))))
+
+(test settling-references-leaves-the-state-it-was-given
+  (let* ((state (decoded-state
+                 (monitors-body-literal
+                  :monitors (list (monitor-literal :held "b8r5y3z") (hosted-monitor-literal))
+                  :contexts (list (monitors-context-literal
+                                   :last-monitor "b8r5y3z"
+                                   :cells (list (cell-literal
+                                                 :tree (split-tree-literal
+                                                        "p7w4n8d"
+                                                        (saved-child-literal '(:embed "c8r5y3z")))
+                                                 :guests '(("a1" "b8r5y3z")))
+                                                (hosted-cell-literal)))))))
+         (context (first (saved-state-contexts state)))
+         (cell (first (saved-context-cells context)))
+         (tree (copy-tree (cell-facts-tree cell))))
+    (settled-references state)
+    (is (equal "b8r5y3z" (monitor-facts-held (first-monitor-facts state))))
+    (is (equal "b8r5y3z" (context-facts-last-monitor context)))
+    (is (equal tree (cell-facts-tree cell)))
+    (is (equal '(("a1" "b8r5y3z")) (cell-facts-guests cell)))))
+
+;;; The ids of a state that names its monitors
+
+(test the-ids-of-a-state-take-in-its-monitors-and-its-displacements
+  (let ((ids (saved-state-ids
+              (decoded-state
+               (with-displaced
+                :tree (leaf-tree (split-tree-literal "d4k8n6p"))
+                :floating (list (floating-literal (split-tree-literal "c4k8n6p"))))))))
+    (is (subsetp '("k7m2xpa" "q4hd9tz" "d4k8n6p" "c4k8n6p") ids :test #'string=) "~S" ids)
+    (is (not (member nil ids))))
+  (is (not (member nil (saved-state-ids
+                        (decode-restart-text (restart-file-fixture "format-14")))))))

@@ -1709,11 +1709,12 @@ those two sequences the focus requests are none when the row says
     (is (= 1 (call-count calls)))
     (is (null (snapshot-focus (last-published calls))))))
 
-(test the-focus-of-a-snapshot-is-by-context-id-most-recent-first
+(test the-focus-of-a-snapshot-is-by-context-and-monitor-id-most-recent-first
   (with-saved-wm (wm a b calls)
     (manage-recorded wm)
-    (let ((id (context-id (current-context wm))))
-      (is (equal (list (cons id b) (cons id a))
+    (let ((id (context-id (current-context wm)))
+          (on (monitor-id (focused-monitor wm))))
+      (is (equal (list (list id on b) (list id on a))
                  (snapshot-focus (last-published calls)))))))
 
 (test an-occurrence-in-a-cell-of-no-context-is-dropped-from-the-focus
@@ -1722,8 +1723,9 @@ those two sequences the focus requests are none when the row says
           (stranger (adopted-window :stranger :stranger-node)))
       (setf (seat-focus (current-seat wm) elsewhere) stranger)
       (manage-recorded wm)
-      (let ((id (context-id (current-context wm))))
-        (is (equal (list (cons id b) (cons id a))
+      (let ((id (context-id (current-context wm)))
+            (on (monitor-id (focused-monitor wm))))
+        (is (equal (list (list id on b) (list id on a))
                    (snapshot-focus (last-published calls))))))))
 
 (test a-snapshot-does-not-change-when-the-wm-does

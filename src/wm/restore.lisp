@@ -452,12 +452,14 @@ that pad's cell there; the saved facts of
 each window river has identified and not closed, with its title, app id and
 whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
-replaced by its context's id; the keyboard fact of the primary seat among those
-windows, its keymap fact and its idleness; and the run fact.
+replaced by its context's and its monitor's ids; the keyboard fact of the primary seat
+among those windows, its keymap fact and its idleness; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
   (let ((windows (state-windows wm)))
     (make-snapshot
+     ;; A context's last monitor is not filled in: the writer does not write it, so a
+     ;; change to it would write a file with the same bytes.
      :contexts (loop for context in (all-contexts wm)
                      collect (make-live-context
                               :id (context-id context)
@@ -478,9 +480,11 @@ publish point)."
                                                     :displacement (cell-displacement cell)))))
      :windows windows
      :focus (loop for occurrence in (seat-stored-history (primary-seat wm))
-                  for context = (cell-context wm (occurrence-cell occurrence))
+                  for cell = (occurrence-cell occurrence)
+                  for context = (cell-context wm cell)
                   when context
-                    collect (cons (context-id context)
+                    collect (list (context-id context)
+                                  (monitor-id (cell-monitor wm cell))
                                   (occurrence-window occurrence)))
      :monitors (mapcar (lambda (monitor) (state-monitor wm monitor)) (wm-monitors wm))
      :keyboard (state-keyboard wm windows)
