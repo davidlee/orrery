@@ -46,12 +46,12 @@ note = "Two local claims can coexist. Predicate-only launches have no distinguis
 
 [[finding]]
 id = "F-2"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "A travelling pad can lose its pending destination when hidden"
 detail = "§6 Where a pad is. Launch an empty travelling P on A, summon it on B before its window opens, hide P there, and return focus to A. Neither shows it or holds a window, so pad-monitor picks A. Reopening on B now has to fetch it from A. A second case is a hidden nonempty P on B unplugged to C. The last-used monitor with a window is now C. Distinguish the promised last summon destination from the focused fallback for an empty hidden pad, or explicitly choose focus for hidden arrivals. Ensure admission and pad-arrival use the same resolved cell, without stealing focus after hide (src/wm/pads.lisp:111, src/wm/claims.lisp:342)."
 disposition = "design-wrong"
-response = "Correct. The destination is the claim's monitor, the last summon's, since bring-pad moves the waiting claim. Hiding the pad does not change it. pad-monitor now serves send-to-pad only. pad-arrival focuses only where the pad is still shown, so a hidden pad takes no keyboard. A claim whose display has gone uses its standing monitor. For your second case, a nonempty pad displaced to C, C is where its windows are, so sending there is intended."
+response = "Correct. Rule 3 of section 2 now also keeps a monitor while a pad's claim waits for a window there, until the claim settles, expires or is moved. Its host is kept as any host is, so standing-monitor reaches a live display. A display that returns before the window opens is matched to the same monitor and gets the window."
 
 [[finding.turn]]
 act = "raise"
@@ -67,6 +67,12 @@ response = "Correct. The destination is the claim's monitor, the last summon's, 
 act = "contest"
 role = "raiser"
 note = "The hidden summon now survives focus changes but rule 3 can forget its destination. With A B C connected, summon empty P on unheld A, hide it and unplug A before admission. No leaves, displacement, embed or host dependents keep A. Forget A, then unplug its host B. The claim still names A but B can now also be forgotten, so standing-monitor need not reach live C. Even one unplug and immediate replug can give A a new id while the claim still goes to B. Keep a monitor named by a live pad claim until arrival, expiry or retargeting, or resolve and rebind at collection. Check unplug and return before the first match."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Correct. Rule 3 of section 2 now also keeps a monitor while a pad's claim waits for a window there, until the claim settles, expires or is moved. Its host is kept as any host is, so standing-monitor reaches a live display. A display that returns before the window opens is matched to the same monitor and gets the window."
 
 [[finding]]
 id = "F-3"

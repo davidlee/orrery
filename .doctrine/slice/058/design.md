@@ -75,8 +75,8 @@ classDiagram
    monitor adds a cell to every context; adding a context makes one for every monitor. So
    `(context-cell context monitor)` always answers a cell, and no caller handles its absence.
 3. A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed)
-   and have no displacement (below), is forgotten with those cells, unless an embed shows a cell of it
-   or it is another monitor's host. Displays met once do not pile up. The last monitor is never
+   and have no displacement (below), is forgotten with those cells, unless an embed shows a cell of it,
+   a pad's claim waits for a window there (section 6), or it is another monitor's host. Displays met once do not pile up. The last monitor is never
    forgotten.
 4. A held context is one of the sequence. Removing it releases the hold.
 5. A blank context is kept while it is the shared context, a monitor holds it, or it is last in the
@@ -617,7 +617,8 @@ there and asks `landing-monitor`.
   started for.
 - A pad that travels has one claim, which `bring-pad` moves. The window opens where the pad was last
   summoned, also when the pad has been hidden since.
-- If that display has gone, the window goes to its standing monitor (below).
+- If that display is unplugged, the window goes to its standing monitor (below). The monitor is kept while
+  the claim waits, so a display that returns before the window opens gets it.
 
 `pad-arrival` gives the window the keyboard by today's test, made on the monitor it landed on: the pad is
 still shown there, and the seat is where the summon left it. So a pad hidden meanwhile takes no keyboard.
