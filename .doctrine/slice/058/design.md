@@ -204,8 +204,9 @@ and does not ask which event came:
 3. If any monitor is connected, and no announced output still waits for its identity, each one that is
    neither connected nor has a **host** is given one, the connected monitor used last, and is
    **displaced**: the leaves in its cells move to the host.
-4. Drop each displacement (below) of which no leaf would return any more, since each was closed or moved
-   by the user. Then forget the monitors that rule 3 of the model allows.
+4. Drop each guest entry (below) of a leaf that its cell no longer holds. Then drop each displacement that no
+   guest of its context needs: none is owed to its monitor, or to one that is hosted through it. Then forget
+   the monitors that rule 3 of the model allows.
 5. With the same wait as step 3, the primary seat gives up its cell when that is not on the focused
    monitor. Its keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).
    Any other seat gives up its cell when the cell's monitor is not connected and another is.
@@ -221,8 +222,7 @@ windows open there. **So a monitor with a host has no leaf in its cells**, and w
 overwrite nothing: whatever puts a window or an embed in a cell takes a connected monitor, or the cell the
 window is in, or the focused one.
 
-When one display returns
-and others do not, steps 2 and 3 give it its own windows and then theirs.
+When one display returns and others do not, steps 2 and 3 give it its own windows and then theirs.
 
 ### Displacing a cell
 
@@ -250,55 +250,46 @@ that goes is ended, as when a pad is hidden.
 
 Two things are recorded:
 
-- The emptied cell keeps a **displacement**: its tree and floating list as they were, and which of its
-  leaves are **shared**, that is, were in the host's cell already. This is a
+- The emptied cell keeps a **displacement**: its tree and floating list as they were. This is a
   record, not a membership. No reader that asks which cells hold a window sees it, so a window is
   never counted twice.
-- The group's child, and each float's, gains an **origin**: the id of the monitor it came from.
-  `origins` is a new slot of `child`, a list, latest first, and empty everywhere else.
+- The host's cell gains a **guest** entry for each leaf: the leaf, and the ids of the monitors it is *owed to*.
+  `guests` is a new slot of the cell, a list. A leaf with no entry belongs to its cell only.
 
-`normalise` dissolves a container left with one child. It leaves a child with origins alone, so a
-group stays while it holds anything, even one window. An empty one goes, as any container does.
+A leaf can be in both cells already. It is not added to the host a second time. Its entry then names the host's
+own monitor too, so the host keeps it when the other display takes it back. Two embeds are the same leaf when
+their context id and monitor id are the same (section 6).
+
+A cell that goes can have guests itself. Each leaf takes with it what it is owed to, and what the leaf in the next
+host is owed to is added. So one rule covers a second unplug, and the group is a container like any other.
 
 ### Taking windows back
 
-One function, `returning-leaves`, says what would return, for this step and for step 4 above. A leaf returns
-when it is still under an item whose origins include this monitor: in the group, or in a float that came with
-it. A shared leaf returns when the cell that now stands for this one still holds it. The saved tree and
-floats, less the leaves that do not return, go back into the cell, and those that do return leave the host.
-The tree functions already close the gap a missing leaf leaves. What returns has the origins it was saved
-with. What the user has added to the group stays, and this monitor leaves the group's origins, so the group
-dissolves if one child is left.
+When a monitor returns, it takes from the cell where its windows were each guest that is owed to it, or to a
+monitor that now stands on it (`standing-monitor`, section 6). These are the ones it had when it went.
 
-So a leaf has been *moved by the user*, and stays, when it was:
+- The saved tree and floats go back into its cell, less the leaves that do not return. The tree functions
+  already close the gap a missing leaf leaves.
+- What was owed to those monitors moves with the leaf. If anything is left, the leaf stays in the host too, else it
+  leaves it.
 
-- moved out of the group into another container, or the group was unwrapped;
-- floated from the group, or tiled from a float;
-- sent to another display or context, or detached. An embed the user removed does not come back.
+So a leaf goes home when it is still in the host's cell, wherever in that layout the user has put it, tiled or
+floating (DEC-531). It stays where it is when the user has sent it to another display or context, or detached it:
+step 4 has then dropped its entry. An embed the user removed does not come back. A window the user has added
+to the group stays, and has no entry.
 
-Reordering and resizing inside the group do not count, and moving the group whole within its cell
-does not either. Origins do not cross with an item that the user sends to another cell.
+With displays A, B and C, and in one context a window `w` on A, `s` on both A and B, and `t` on both A and C.
+B has no `t`. Each cell of the table says what a display holds and what it is owed to:
 
-A shared leaf is not added to the host a second time. It returns to its place, and stays in the host too. If
-the user has removed it from the host's cell, it does not return, though a third display may still have it. A
-leaf that leaves the host stays there after all when the displacement of another absent display counts it as
-shared, so that display gets it back too. Two embeds are the same leaf when they show the
-same cell.
-
-A second unplug needs nothing more. A group is part of the host's tree, so it moves inside the host's
-own group. A float has no group round it, so its list of origins does the same work. With displays A,
-B and C, a tile `w` and a float `f` that both began on A:
-
-| event | tile `w` | float `f` |
-|---|---|---|
-| A unplugged, B used last | on B, in the group from A | on B, origins (A) |
-| B unplugged | on C, in A's group inside B's | on C, origins (B A) |
-| then B returns first | on B, in the group from A | on B, origins (A) |
-| and A after it | on A, in its old place | on A, no origins |
-| or A returns first | on A, in its old place | on A, no origins |
-
-When A returns first, both go home from C. B's displacement still has places for them, and gives them
-up when B returns, since neither is then under an item from B.
+| event | on A | on B | on C |
+|---|---|---|---|
+| at first | `w`, `s`, `t` | `s` | `t` |
+| A unplugged, B used last | | `w` (A), `s` (B A), `t` (A) | `t` |
+| B unplugged | | | `w` (A), `s` (B A), `t` (C A) |
+| then B returns first | | `w` (A), `s` (B A), `t` (A) | `t` |
+| and A after it | `w`, `s`, `t` | `s` | `t` |
+| or A returns first | `w`, `s`, `t` | | `s` (B), `t` |
+| and B after it | `w`, `s`, `t` | `s` | `t` |
 
 ### What else follows the monitor
 
@@ -619,7 +610,7 @@ so the window manager's own code still knows nothing of definitions (DEC-279).
 
 1. Every float in the pad's other cells moves to its cell on this monitor. A box is a fraction of the
    area, so it needs no conversion.
-2. All the pad's floats lose their origins (section 3). The user has called the pad here, so
+2. The guest entries of the pad's cells are dropped (section 3). The user has called the pad here, so
    replugging a display does not take it back.
 3. Every other monitor that has this pad as its current one, connected or not, stops showing it.
 4. A claim that waits for the pad's window, below, is moved to this monitor.
@@ -818,13 +809,11 @@ MONITOR   (:id :description :connector :held :host :pad)     used last first
           :held is a context's id or nil, :host a monitor's id or nil
           :pad is as today: (:id :shown :keyboard) or nil
 CONTEXT   what it has today, less :tree and :floating, and with :last-monitor and :cells
-CELL      (:monitor MONITOR-ID :tree TREE :floating FLOATING :displaced DISPLACED)
-DISPLACED (:tree TREE :floating FLOATING :shared (ITEM ...)) or nil
-CHILD     (WEIGHT MARKS WIDTH ITEM ORIGIN ...)     an entry of FLOATING too, with its box for WIDTH
+CELL      (:monitor MONITOR-ID :tree TREE :floating FLOATING :guests (GUEST ...) :displaced DISPLACED)
+GUEST     (ITEM MONITOR-ID ...)     a window or an embed, and what it is owed to
+DISPLACED (:tree TREE :floating FLOATING) or nil
 ITEM      as today, but an embed is (:embed CONTEXT-ID MONITOR-ID)
 ```
-
-Origins (section 3) end the child they belong to, so a child with none is written as it is today.
 
 A context as saved while DP-3 is unplugged, with DP-1 its host. Window `w3` was on DP-1, `w1` and `w2`
 on DP-3. Rules, params and other fields are left out:
@@ -834,14 +823,14 @@ on DP-3. Rules, params and other fields are left out:
            (:id "q4hd9tz" :connector "DP-3" :host "k7m2xpa" ...))
 :cells ((:monitor "k7m2xpa"
          :tree (:container "aa" ... ((1 nil nil "w3")
-                                     (1 nil nil (:container "bb" ... ((1 nil nil "w1") (1 nil nil "w2")))
-                                      "q4hd9tz")))      ; the group, and its origin
-         :floating nil :displaced nil)
+                                     (1 nil nil (:container "bb" ... ((1 nil nil "w1") (1 nil nil "w2"))))))    ; the group
+         :floating nil
+         :guests (("w1" "q4hd9tz") ("w2" "q4hd9tz"))
+         :displaced nil)
         (:monitor "q4hd9tz"
          :tree (:container "cc" ... nil)
-         :floating nil
-         :displaced (:tree (:container "cc" ... ((1 nil nil "w1") (1 nil nil "w2")))
-                     :floating nil :shared nil)))
+         :floating nil :guests nil
+         :displaced (:tree (:container "cc" ... ((1 nil nil "w1") (1 nil nil "w2"))) :floating nil)))
 ```
 
 Not saved, beside what is not saved today: a monitor's rect and whether it is connected, which river
@@ -857,8 +846,9 @@ costs only itself.
   a leaf in a live cell of a monitor that has a host (section 3), since its return would overwrite it;
   a window held twice in one cell, or in two cells of the pins or of one pad (section 6). A window can be
   in several cells of a sequence context.
-- **Dropped**: a held context, last monitor, shown pad, origin, embed or focus entry whose context or
-  monitor is not in the file. `last-monitor` can do this in a sound file, when its monitor was forgotten.
+- **Dropped**: a held context, last monitor, shown pad, embed, focus entry or what a guest is owed to, whose
+  context or monitor is not in the file. `last-monitor` can do this in a sound file, when its monitor was
+  forgotten.
 
 So a restore makes every cell the model needs from one the file has, and fills in none.
 
@@ -888,11 +878,11 @@ format, as other fields left out do. So no old tree is rewritten.
 
 `monitor-facts` holds the fields of MONITOR. A saved state has a list of them, and `live-monitor` includes
 it and adds what is for the feed only (section 7), as `live-window-facts` does for a window. `cell-facts`
-holds the monitor's id, tree, floating list and displacement. Live and saved contexts both have a list
+holds the monitor's id, tree, floating list, guests and displacement. Live and saved contexts both have a list
 of those, the trees live in one and as the file holds them in the other, as now.
 
 `same-saved-state-p`, which decides whether to save, compares monitors by value and in order, and the cells of
-a context one by one: tree, floating list and displacement by `eq`, since each is replaced whole and never
+a context one by one: tree, floating list, guests and displacement by `eq`, since each is replaced whole and never
 modified. The rect and the connection are compared only in `snapshot-equal`, so a display that moves publishes
 a state and writes no file.
 
@@ -941,7 +931,6 @@ lost is the one the window was on, and the default for panels follows the focuse
   `settle-monitors`. `plug` is `announce` and then `identify`, which a test of the order calls apart. Every
   test of a display that comes or goes uses these.
 - `cell-of` answers the cell of a context, by default the current one, on a connector.
-- A tree literal can give a child origins, and `tree-form` prints them.
 - `with-headless-river` takes `:outputs`, a count, 1 by default, and sets `WLR_HEADLESS_OUTPUTS`.
   `(switch-output display name on-p)` runs `wlr-randr`, which joins `tools` in `flake.nix`, so that the dev
   shell and the jails have it.
@@ -959,7 +948,7 @@ Each has a table of cases, a row for each.
 | `monitor-towards` | two in a row, two stacked, a gap between them, none on that side |
 | `upgraded-body` | formats 8 and 14; a missing key, a key given twice, a focus entry that is not a pair: all refused, and so is an old body under a header of format 15 |
 | the reader of format 15 | every fault of "What is checked" in section 8, refused or dropped as it says |
-| `same-saved-state-p` | a change of one field of a monitor, or of one tree, floating list or displacement in a cell that is not shown, each alone: differs; a rect or a connection: the same |
+| `same-saved-state-p` | a change of one field of a monitor, or of one tree, floating list, list of guests or displacement in a cell that is not shown, each alone: differs; a rect or a connection: the same |
 | events between two snapshots | each row of the feed's table in section 7; a move between displays gives no attach or detach |
 
 ### Displays that come and go
@@ -967,7 +956,7 @@ Each has a table of cases, a row for each.
 The worked table of section 3, with displays A, B and C, is a test as it stands: each row an event, each cell
 an assertion. Beside it, one test for each of these:
 
-- a tile the user moved out of the group, or floated, or sent away, stays; one only reordered goes home;
+- a window the user sent away or detached stays; one moved within the host's layout, floated or tiled goes home;
 - a strip's columns are a row of shares while away, and the strip is back after;
 - with every display gone nothing moves, and a new window opens on the one that went last and outlives the
   return of the others, in any order;
@@ -990,8 +979,9 @@ change in the file that the saver writes.
 
 One **property test** covers the combinations no list would. It makes a random run of steps: unplug, plug, open,
 close, move, float, send to a display or context, switch, hold, summon a pad, and save and restore. Beside the WM
-it keeps its own record: for each window and context, its **homes**, the displays where the user last put it. A
-move inside a group that came from elsewhere does not change a home; a move out of it does. After each step:
+it keeps its own record: for each window and context, its **homes**, the displays it belongs to. Opening, sending
+or summoning gives a window one home, in place of those that stand on the display it left. A move within a layout,
+floating and tiling change none. After each step, once no output waits for its identity:
 
 1. for each context, the cells that hold a window are those of the standing monitors of its homes, and each holds
    it once. So a window that is lost, doubled or on the wrong display fails;
@@ -1001,10 +991,10 @@ move inside a group that came from elsewhere does not change a home; a move out 
 5. the primary seat's cell, when it has one, is on the focused monitor, unless an output waits for its identity;
 6. the saved state reads back, and equals what was saved.
 
-A window has at most two homes in a context there. With three, a copy can stay behind on the host (section 3).
+The runs start with windows that have two and three homes in a context, as in the table of section 3.
 
 A second one uses only unplugging, plugging and restoring, in any order, and ends with all displays connected:
-the trees, floats, holds and pads are those it began with. Origins are gone.
+the trees, floats, holds and pads are those it began with. No guest is left.
 
 ### Each rule in its place
 
@@ -1048,7 +1038,7 @@ before the slice closes: unplug and replug, sleep and wake, a restart with one u
 | file | holds |
 |---|---|
 | `src/model/monitor.lisp` | pure: `matched-monitors`, `monitor-towards`, `crossing`, the order `next` follows, and the rule that says which monitor is focused and which context it shows, for the WM and the feed |
-| `src/model/displacement.lisp` | pure: the group made from a tree, the origins, what returns and what stays |
+| `src/model/displacement.lisp` | pure: the group made from a tree, the guests, what returns and what stays |
 | `src/wm/monitor.lisp` | the `monitor` structure, `focused-monitor`, `use-monitor`, `monitor-area`, `standing-monitor` |
 | `src/wm/displacement.lisp` | `settle-monitors`: applies the two model files to the WM's cells |
 | `src/commands/outputs.lisp` | the output designator, `focus-output`, `move-to-output`, `carry-to-output`, `toggle-hold` |
@@ -1061,7 +1051,7 @@ before the slice closes: unplug and replug, sleep and wake, a restart with one u
 |---|---|
 | `src/river/river.lisp`, `src/session/session.lisp` | the `wl_output` event and its name, description and done; one binder for both classes |
 | `src/wm/wm.lisp` | the WM's `monitors` in place of its pad slots; an output's identity; `wm-area` and `laid-out-output` go; plan inputs, zoom, `arrange`, the cut and the message by monitor; `settle-monitors` in `manage` |
-| `src/wm/context.lisp`, `src/wm/cell.lisp` | cells by monitor, `last-monitor`, `landing-monitor`, `recent-contexts`, which blank contexts are kept, `switch-to-context`; a cell's displacement |
+| `src/wm/context.lisp`, `src/wm/cell.lisp` | cells by monitor, `last-monitor`, `landing-monitor`, `recent-contexts`, which blank contexts are kept, `switch-to-context`; a cell's guests and displacement |
 | `src/wm/scope.lisp` | what a rollback puts back, below |
 | `src/wm/seat.lisp`, `src/wm/departures.lisp` | the one writer of a seat's cell; `monitor-focus`; presses |
 | `src/wm/tiers.lisp`, `src/wm/tier-visibility.lisp`, `src/wm/drag.lisp`, `src/model/display.lisp` | a stack for each monitor, and what is asked of one stack |
@@ -1069,7 +1059,7 @@ before the slice closes: unplug and replug, sleep and wake, a restart with one u
 | `src/wm/pads.lisp`, `src/wm/embeds.lisp` | pads by monitor, `bring-pad`, `pad-monitor`; an embed's home by monitor |
 | `src/wm/chrome.lisp`, `src/wm/paint.lisp`, `src/model/chrome.lisp` | `cut-chrome`, `shown`, the keys that name a monitor; painting part of an item |
 | `src/wm/restore.lisp`, `src/model/restart-state.lisp`, `src/session/restart-state.lisp` | section 8 |
-| `src/model/tree.lisp` | `origins` on `child`; `normalise` keeps a child with origins; an embed's monitor |
+| `src/model/tree.lisp` | an embed's monitor |
 | `src/model/direction.lisp` | the stop that `travel` answers at the edge |
 | `src/model/events.lisp`, `src/model/control.lisp` | the feed of section 7; the new parameter type |
 | `src/commands/{commands,queries,tiers,pads,minimise,projects,file-actions}.lisp` | each caller of `context-cell` and of the moves says which cell; `show-cell` and `*jump-behind-hold*`; the queries of section 7; `travels` in `define-pad` |
@@ -1096,7 +1086,7 @@ An image copies references only. So `monitors` and `cells` are lists that are re
 | `wm` | `monitors`, and the monitor id beside `copied-context-id` | `outputs`, as today |
 | `monitor` | `output`, `description`, `connector`, `held-context`, `host`, `current-pad`, `pad-shown-p`, `pad-summoner` | |
 | `context` | `cells`, `last-monitor` | |
-| `cell` | the displacement, with the tree and floating list | |
+| `cell` | the guests and the displacement, with the tree and floating list | |
 | window claim | `monitor`, which `bring-pad` changes | |
 
 Which monitor has an output is orrery's own decision, so it goes back with the host and the trees. After a

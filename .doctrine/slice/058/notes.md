@@ -6,18 +6,20 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 100
+fresh-as-of: 2026-12-31 · design, drafting, run revision 108
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: all ten sections drafted, and the selectors recorded; 9 (tests) and 10 (code impact)
-  wait for a review and the user. The user agreed 6 (pins, pads and embeds), 7 (queries, the bar and
-  the state feed) and, on the reviewer's acceptance, 8 (restart) with its changes to sections 2 and 3, all
-  on 2026-12-31
+- design.md: all ten sections drafted, and the selectors recorded. The user agreed 6, 7 and, on the
+  reviewer's acceptance, 8. Not yet agreed: 9 (tests), 10 (code impact), and what RV-325 changed in 3, 4, 6
+  and 8. Of that the user knows the choice behind it: a window moved only within the host's layout goes home
+  on replug (DEC-531 rule 3, amended)
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
   RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, all
   answered; F-8 settled by the user (DEC-526 amended: a pad's summoner is not saved)
+- RV-325 on sections 9 and 10: twelve findings, ten verified. F-3 and F-9 answered with guest entries
+  (section 3) in place of origins and shared leaves; to be verified
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
@@ -25,7 +27,12 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 100
 - "Run on a headless river", below: what river does as outputs come and go
 - "Clip box, run", below: river cuts content and shadows, not rings
 
+- An unplug's return is a fact about each window (which monitors it is owed to), not about the group it
+  sits in: two repairs that worked it out from the group failed when a window was on two displays
+
 ### Open
+- the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
+  promoted, not before (section 10)
 - `WLR_WL_OUTPUTS=2` for `just nested` is untried
 - ASM-004: this slice ends it
 

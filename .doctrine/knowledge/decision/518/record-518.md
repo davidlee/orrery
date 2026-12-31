@@ -6,3 +6,7 @@
 
 
 What counts as moved, and a second unplug: DEC-531, rule 3.
+
+
+
+Amended 2026-12-31 with DEC-531, rule 3: "moved" no longer includes a move within the layout of the output that has the window.
