@@ -375,6 +375,7 @@ caller-owned memory, shared memory, and statx."))
    ;; events
    #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+
    #:next-linger #:linger-lasted #:stamp-lingers #:change-actor
+   #:context-label #:switched-context-label
    #:unknown-event #:wanted-event-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
@@ -640,6 +641,7 @@ mailbox and gate locks."))
    #:request-project-load #:project-status
    ;; what the user is told
    #:report-to-user #:*notification-wait*
+   #:*show-context-name* #:context-name-subscriber
    ;; locking the session
    #:request-lock #:*lock-wait*
    #:make-project-host
@@ -768,6 +770,8 @@ mailbox and gate locks."))
    ;; where the project registry reads and writes
    #:*project-registry-file* #:*project-json-export-file*
    #:*project-toml-export-file*
+   ;; what is shown on screen
+   #:*show-context-name*
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
    #:skipped-error-time #:skipped-error-report #:skipped-error-kind
    ;; command authoring

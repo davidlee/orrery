@@ -24,7 +24,7 @@ position, active when it is CURRENT."
   (loop for context in sequence
         for position from 1
         collect (workspace-spec context
-                                (or (context-name context) (princ-to-string position))
+                                (context-label (context-name context) position)
                                 position
                                 (eq context current))))
 

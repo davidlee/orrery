@@ -1748,3 +1748,16 @@ moved on at INSTANT, margin 15."
       (let ((new (second (first (last (funcall calls))))))
         (is (integerp (getf (getf (snapshot-lingers new) :focus) :since)))
         (is (integerp (getf (getf (snapshot-lingers new) :context) :since)))))))
+
+;;; The label of a context switched to
+
+(test a-context-switched-to-is-called-by-its-name-or-its-position
+  (let ((base (event-snapshot)))
+    (flet ((switched-to (id)
+             (let ((context (event-context base id)))
+               (snapshot-with base :contexts
+                              (cons context (remove context (snapshot-contexts base)))))))
+      (is (equal "web" (switched-context-label base (switched-to "ctxc"))))
+      (is (equal "1" (switched-context-label base (switched-to "ctxb"))))
+      (is (null (switched-context-label base base)))
+      (is (null (switched-context-label nil base)) "a first state is no switch"))))

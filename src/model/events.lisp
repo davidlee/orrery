@@ -475,6 +475,20 @@ changed containers, in NEW's display order."
                   :since (getf linger :since)
                   :lasted (linger-lasted linger))))))
 
+(defun context-label (name position)
+  "What a context is called on screen: its NAME, or else its 1-based POSITION."
+  (or name (princ-to-string position)))
+
+(defun switched-context-label (old new)
+  "The CONTEXT-LABEL of the context that is current in the snapshot NEW and was not
+in OLD, or NIL when there is none. With NIL OLD there is none: NEW is a first state,
+not a change."
+  (let ((switched (and old (first (context-switched-events old new)))))
+    (when switched
+      (destructuring-bind (&key name position &allow-other-keys)
+          (getf (rest switched) :context)
+        (context-label name position)))))
+
 (defun tier-changed-events (old new)
   "The tier_changed events, for each tier shown in one snapshot and not the
 other, in *TIER-NAMES* order."

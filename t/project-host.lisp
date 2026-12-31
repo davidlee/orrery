@@ -584,6 +584,49 @@ has answered or been given up on."
                 "a noctalia given up on can still show the message")
             (is (search "orrery: silent" (funcall said))))))))))
 
+(defun call-with-context-names-shown (function)
+  "Call FUNCTION, where a switch of context shows its name, with a running WM whose
+contexts are a blank one, current, and one called other."
+  (with-project-site
+    (with-running-wm ((make-spawnable (make-test-wm :contexts '((:name "other")))))
+      (with-saved-values (*show-context-name*)
+        (setf *show-context-name* t)
+        (call-in-wm (lambda ()
+                      (add-state-subscriber *wm* (context-name-subscriber *wm*))))
+        (call-in-wm (constantly nil))   ; the first state is published
+        (funcall function)))))
+
+(defun switch-and-await (context)
+  "Switch to CONTEXT, and wait until every noctalia run has answered."
+  (call-in-wm (lambda () (switch-context context)))
+  (call-in-wm (constantly nil))         ; the switch is published
+  (await-notifications))
+
+(test a-switch-shows-the-context-s-name-by-noctalia
+  (call-with-context-names-shown
+   (lambda ()
+     (flet ((shown () (mapcar (lambda (call) (first (last call)))
+                              (recorded-noctalia-calls *project-site*))))
+       (is (null (shown)) "a name was shown before any switch")
+       (switch-and-await "other")
+       (is (equal '("msg" "osd-show") (subseq (first (recorded-noctalia-calls *project-site*))
+                                              0 2)))
+       (switch-and-await 2)
+       (switch-and-await 2)
+       (is (equal '("other" "2") (shown)))
+       (setf *show-context-name* nil)
+       (switch-and-await "other")
+       (is (equal '("other" "2") (shown)) "a name was shown with the option off")))))
+
+(test a-context-s-name-that-noctalia-cannot-show-orrery-shows
+  (call-with-context-names-shown
+   (lambda ()
+     (call-with-messages-recorded
+      (lambda (shown)
+        (write-script (site-path "bin/noctalia") "exit 1")
+        (switch-and-await "other")
+        (is (equal '("other") (funcall shown))))))))
+
 (test a-report-with-nowhere-to-show-it-is-said-on-stderr
   "Without a WM, with one that has stopped, and with one that river has just left."
   (with-project-site

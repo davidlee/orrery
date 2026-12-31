@@ -14,6 +14,16 @@ looks. orrery also remembers the order you used them in, which is what Super+gra
 
 The keys are listed under [Contexts](keys.md#contexts) in the key reference.
 
+To see a context's name for a moment whenever you switch to it, by any route, set
+this in your init file:
+
+```lisp
+(setf orrery:*show-context-name* t)
+```
+
+A context without a name shows its position. The name appears in noctalia's on-screen
+display or, without noctalia, in orrery's own message near the top of the output.
+
 ## Attributes and the blank context
 
 A context can carry attributes: keys with a string or a list of strings as the
