@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-05, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-06, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -188,6 +188,32 @@ An Opus reader who wrote none of it read EX-5 and EX-6 against section 4 and tri
 repaired: a drop could land beside a window that another display shows, and a step and a release in one manage sequence could drop on the display the pointer had left.
 It found nothing wrong in how a lost fullscreen is recorded. Three mutations no test caught have tests now.
 
+### PHASE-05, done (2027-01-01)
+
+Commits 858d0ed2 (the two test edits the user allowed), 23b3f1fa (order of use), f1ddd93a (monitor-focus), f8c08de7 (landing, EX-13), 0e055517 (switching), 085742dc (repairs after the
+review). At the last of them `nix develop -c just gate` green from an empty cache: unit 5279 tests, 0 failed, lint 0 warnings.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 21.2 s. The `verify-vt` rows of the phase pass (VT-5 to VT-8 are new, for EX-13).
+The unit suite takes about 17 s against its 5 s budget; it did before the phase too (16.5 s).
+
+For later phases:
+
+- `use-monitor` is called through `store-active-cell` (seat.lisp), which every keyboard change goes through, and by `enter-context` and `remove-context`. A test that builds focus on two displays passes
+  the WM: `(focus-in-order seat cell windows wm)`, else the order does not move. `two-display-wm` (t/fixtures/wm.lisp) tiles :a on DP-1 and :b on DP-2.
+- `(focus-monitor seat monitor wm)` is what `focus-output` needs (PHASE-14). `(preferred-monitor wm test &rest preferred)` is the search landing and switching share.
+- `(switch-to-context wm context :monitor m)` answers true unless refused. `cell-with-window` names a context's cell that holds a window, the focused monitor's first.
+- `reveal-float` takes `(window &optional wm cell)`. A committed switch and a dialog reveal over the cell their display presents, not the pin or pad they are in.
+- **Left for PHASE-06** (the table above, "until PHASE-06"): the holders and destinations of the moves, `detach-from-context`, `toggle-floating-in-context` and `select-arrived` still name the focused monitor's cell.
+  Only with a hold, so in fixtures alone, this shows: `move-window` places through `landing-cell` and then edits marks in the focused monitor's cell, so a fullscreen window sent from a held display
+  arrives without its marks (EX-1); with every display held `carry-to-context` moves, then refuses, and `switch-context` names a context, then refuses (EX-3); a jump with an explicit context to a window a held display shows
+  still switches (EX-7).
+- For PHASE-15: releasing a hold makes the shared context current on the focused monitor; its `last-monitor` should then be written (`use-monitor` on the focused monitor), as `remove-context` does.
+- For PHASE-12: `seat-monitor` of a seat that is not the primary skips a monitor whose stack is not shown. The primary's stored cell may be on a monitor that goes; settling must see to EX-2.
+
+An Opus reader who wrote none of it read the diff against sections 2 and 5. It ran 2500 random sessions with one display through the old code and the new: they differed in one case only, a dialog a claim admits into the
+shown pad, which lost the keyboard; repaired. In 1500 random sessions with three displays and holds, the primary seat's cell was always on the focused monitor. It found one fault with two displays (a stale `last-monitor` after a removal),
+repaired, and four untested branches: three have tests, and the fourth (`attach-to-context`'s check of the landing cell) can give no other answer than the focused monitor's cell.
+**VA-1:** nothing in t/properties.lisp takes the first context for the current one; the observation asks `current-context`, and invariant 4 now also lets a shared or held context be blank. The generator makes no hold: PHASE-19.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -210,6 +236,16 @@ It found nothing wrong in how a lost fullscreen is recorded. Three mutations no 
   sequence, and was not seen in a run.
 - PHASE-04, decided (sub-orchestrator): the pointer's monitor falls back to the focused one where no output holds the point, and a drop with the pointer on another monitor
   than the drag's is refused at the release (REQ-069).
+- PHASE-05, decided (sub-orchestrator): a switch that moves to another display gives the keyboard to the asked context's own window there, not to a pin used last there, as today with one display. `monitor-focus`
+  is for focusing a display as such.
+- PHASE-05, decided (sub-orchestrator): "the connected monitor used last", of `landing-monitor` and of the switch, is the last used *of those that qualify*. Read literally, a window sent from a held display could wait unseen
+  behind the hold, which the design's own next sentence rules out.
+- PHASE-05, decided (sub-orchestrator): a pin on a following focused display keeps the keyboard also when the context was last used elsewhere; a caller that names a monitor overrides it.
+- PHASE-05, decided (sub-orchestrator): when the primary seat goes, the display of the next one's cell becomes the focused one, so that EX-2 holds. A dialog with no parent in sight that lands on another display takes no keyboard;
+  one whose parent is there does, as the design's "as today" says.
+- PHASE-05, decided (sub-orchestrator): VT-3's keyword `:outputs` became `two-display-wm`, the fixture its tests use; VT-5 to VT-8 appended for EX-13.
+- PHASE-05, decided (sub-orchestrator): `a-window-the-other-display-owns-is-no-target-of-a-drop` (PHASE-04) now turns to DP-2 after the grab, since a grab on DP-1 focuses it. Its assertions are unchanged, and it still fails when
+  the drop ignores ownership.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
