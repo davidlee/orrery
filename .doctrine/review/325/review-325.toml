@@ -70,12 +70,12 @@ note = "The travelling key is the pad throughout lookup, retarget and settlement
 
 [[finding]]
 id = "F-3"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "A duplicate or a wrong destination can pass all six checks after the user edits"
 detail = "§9 first property checks context membership, never how many live cells of that context hold the occurrence or which cell was edited. Start with W only on A, unplug A into B, explicitly send W to C within X, restart and plug A. A stale origin can return W to A or leave W on both A and C. The set remains {X}, ids can be unique, hosts empty and the wrong layout round-trips. The second property excludes the move. Keep the checks but track occurrence counts and destination for that edit. Include a group with one added leaf that must stay, a duplicate already on the host, and an overlay leaf that must stay single. Use the actual restore at least once in this run."
 disposition = "design-wrong"
-response = "Repaired with F-9. Moving, floating and tiling within a layout change no home, by the amended DEC-531 rule 3, so the float tiled on its host goes home. Sending or summoning gives one home in place of those that stand on the display it left, also when the pad's float changes no cell. The runs start with windows of two and three homes, and the checks wait until no output awaits its identity."
+response = "Repaired in section 9: a table says what each step does to the homes. A send to a cell that already holds the window takes away the homes that stand on the display it left, and adds none (DEC-255). Only a pad that travels has its home rewritten by a summon, also when its float was there already; any other summon changes none. Both are also tests of their own in the list above it."
 
 [[finding.turn]]
 act = "raise"
@@ -102,6 +102,12 @@ response = "Repaired with F-9. Moving, floating and tiling within a layout chang
 act = "contest"
 role = "raiser"
 note = "The edited float now returns under amended DEC-531, and a travelling summon on its temporary host correctly replaces its home even when its box stays put. One listed send still contradicts the independent model. In X, W has homes A and C. Unplug C into empty B, leaving W live on A and B, owed to C on B. Send W from A to B. The destination already holds W, so the retained checks in §5 and src/wm/membership.lisp:501,514 do only :detached (DEC-255). The occurrence on B is untouched. Its debt to C survives. §9 gives the send a new B home regardless. On C’s return the model expects B plus C but the only occurrence belongs on C. Treat detach-only as removing the source homes without adding a destination. Likewise a summon of a non-travelling pad is show-only: A’s pad float grafted onto B, summoned locally there, still belongs to A on return. Scope the summon rewrite to travel only. Check this explicitly, along with the no-cell-change travelling case."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired in section 9: a table says what each step does to the homes. A send to a cell that already holds the window takes away the homes that stand on the display it left, and adds none (DEC-255). Only a pad that travels has its home rewritten by a summon, also when its float was there already; any other summon changes none. Both are also tests of their own in the list above it."
 
 [[finding]]
 id = "F-4"
@@ -225,12 +231,12 @@ note = "The crop affects the painter before rotation and invalidates the input r
 
 [[finding]]
 id = "F-9"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "A shared leaf has no group to keep its return record alive"
 detail = "§3 step 4 drops a displacement with no returning leaf. Taking back requires an origin, but the shared-leaf exception never adds an existing host leaf to the group. Put just W in X on A and the same W on B, unplug A. There is no tagged W in B so an origins-only liveness check drops A’s displacement and can forget A. With W also in X on C, the test that the context still holds W is insufficient if the user removes B’s occurrence. State how a pre-existing host occurrence counts for pruning and return. Exercise the duplicate alone through restart and return, then a separate case detaching the host occurrence while C still holds W. Keep one live W during displacement, with the original arrangement on both displays on return in the untouched case."
 disposition = "design-wrong"
-response = "Repaired by a simpler mechanism in place of origins and shared leaves (section 3; saved in section 8). The host's cell has a guest entry for each leaf: the monitors it is owed to, the host's own among them when the host had it already. A second unplug adds the entries up. On return a monitor takes what is owed to it or to a monitor that now stands on it. The table in section 3 has both of your cases, in both orders. DEC-531 rule 3 is amended with the user's agreement: only leaving the layout counts as a move, so the group is a plain container and child has no origins. Embeds are the same leaf by their two fixed ids."
+response = "Repaired in section 3, step 4 of settle-monitors: an entry that names no monitor but the cell's own is dropped, with the entries of leaves no longer held. An entry that names another monitor stays, so A passing through B is unchanged. The second property test of section 9 (unplug, plug and restore in any order) ends with no guest left, and covers both orders."
 
 [[finding.turn]]
 act = "raise"
@@ -257,6 +263,12 @@ response = "Repaired by a simpler mechanism in place of origins and shared leave
 act = "contest"
 role = "raiser"
 note = "The former lost place is repaired. For t homed on A and C, A into B then B into C leaves {A,C}. A first splits out A; B first carries A using B’s saved slot because A stands on B. For s on A and B, B first takes both debts, leaving C empty. Every transit monitor had a slot at departure, and step 4 protects it for a descendant. One remaining failure is §9’s final no-guest assertion. W on A and B, unplug A into B: B records {A,B}. Return A. The return rule moves {A} and leaves W on B with {B}. Step 4 drops a guest entry only if the cell no longer holds the leaf, but B still holds W. No displacement remains to clear that entry and §8 saves it. Similarly the live C in the t case retains {C}. Canonicalise a remaining singleton naming the cell’s own monitor to no entry once the split is made. Keep a singleton naming a different absent monitor, including A passing through B. Test both orders ending with empty guest lists after restore. No loss of the last live window found under the new split rule."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired in section 3, step 4 of settle-monitors: an entry that names no monitor but the cell's own is dropped, with the entries of leaves no longer held. An entry that names another monitor stays, so A passing through B is unchanged. The second property test of section 9 (unplug, plug and restore in any order) ends with no guest left, and covers both orders."
 
 [[finding]]
 id = "F-10"

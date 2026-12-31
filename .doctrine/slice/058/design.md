@@ -204,9 +204,9 @@ and does not ask which event came:
 3. If any monitor is connected, and no announced output still waits for its identity, each one that is
    neither connected nor has a **host** is given one, the connected monitor used last, and is
    **displaced**: the leaves in its cells move to the host.
-4. Drop each guest entry (below) of a leaf that its cell no longer holds. Then drop each displacement that no
-   guest of its context needs: none is owed to its monitor, or to one that is hosted through it. Then forget
-   the monitors that rule 3 of the model allows.
+4. Drop each guest entry (below) of a leaf that its cell no longer holds, and each that names no monitor but the
+   cell's own. Then drop each displacement that no guest of its context needs: none is owed to its monitor, or to
+   one that is hosted through it. Then forget the monitors that rule 3 of the model allows.
 5. With the same wait as step 3, the primary seat gives up its cell when that is not on the focused
    monitor. Its keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).
    Any other seat gives up its cell when the cell's monitor is not connected and another is.
@@ -966,7 +966,9 @@ an assertion. Beside it, one test for each of these:
 - the focused display may have no window: the keyboard then has none, and a new window opens there;
 - a preview of a switch on another display moves no focus until it is committed, and none when cancelled;
 - a hold, a shown pad and an embed of the display are there again after its return;
-- a pad summoned while its display is away stays where it was summoned when the display returns;
+- a pad that travels, summoned while its display is away, stays where it was summoned when the display returns, also
+  when its float was there already; the float of one that does not travel goes home;
+- a window sent to a cell where it is a guest already leaves the cell it was sent from, and still goes home;
 - an embed of A follows it to B and to C, an edit through it changes the cell on view, and it shows A again;
 - a window in one context on both A and B is on both again after A returns, with a restart between; when the user
   removed it on B meanwhile, on neither, though C still has it;
@@ -979,9 +981,17 @@ change in the file that the saver writes.
 
 One **property test** covers the combinations no list would. It makes a random run of steps: unplug, plug, open,
 close, move, float, send to a display or context, switch, hold, summon a pad, and save and restore. Beside the WM
-it keeps its own record: for each window and context, its **homes**, the displays it belongs to. Opening, sending
-or summoning gives a window one home, in place of those that stand on the display it left. A move within a layout,
-floating and tiling change none. After each step, once no output waits for its identity:
+it keeps its own record: for each window and context, its **homes**, the displays it belongs to:
+
+| step | homes |
+|---|---|
+| open a window | one: the display it opens on |
+| send it to a cell that does not hold it | the new display, in place of those that stand on the one it left |
+| send it to a cell that holds it already | those that stand on the display it left go, and none is added (DEC-255) |
+| summon a pad that travels | one: the display it is summoned on, also when its float was there already |
+| summon any other pad; move within a layout, float or tile | no change |
+
+After each step, once no output waits for its identity:
 
 1. for each context, the cells that hold a window are those of the standing monitors of its homes, and each holds
    it once. So a window that is lost, doubled or on the wrong display fails;
