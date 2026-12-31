@@ -66,12 +66,14 @@ Before PHASE-14 there is no such point: after PHASE-13 no key reaches an empty d
 
 ## Readings of the design
 
-Extraction raised three points. The design's text settles each, and the criteria say so:
+Extraction raised three points. The design's text settles the first two, and the user the third:
 
 - Every display held, and the shared context asked for: refused. The refusal is the first of ordered steps (PHASE-05/EX-7).
 - `move-to-output` from a pad: the window goes to the presented cell of the other display. Only a pin
   stays what it was (PHASE-14/EX-2).
-- `:bring` with every display held: refused by its own check, since `landing-monitor` always answers (PHASE-15/EX-2).
+- `:bring` with every display held: section 5 says refused, always. Where a display is held on the window's own
+  context, section 2 and DEC-532 say the window can go there, and the user chose that (2026-12-31, RV-327 F-8). It is
+  refused only when no connected display shows the context or could switch to it (PHASE-15/EX-2).
 
 Two statements of the design are looser than the tree, and change no decision. Section 9 says today's
 tests stay "but for the arguments"; tests that name the pad slots, `wm-area` or a snapshot's fields also change. Section 10

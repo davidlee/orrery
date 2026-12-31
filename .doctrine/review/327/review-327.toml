@@ -252,7 +252,7 @@ Accepted. PHASE-05/EX-6 makes dialogs the stated exception, with a case in VT-1;
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Design contradiction: with every display held, :bring can have a landing monitor (reading 3 of plan.md)"
 detail = """
@@ -266,10 +266,22 @@ Case: A is held on X, B is held on Y, nothing else is connected. A window of Y i
 
 The reading is right that landing-monitor always answers something. It misses that the answer can be a real one. The harm is small (a refusal under a non-default option), so the planner or the user may well keep the refusal. But it is a choice between two texts, not something the design settles, and PHASE-15/VT-1's case "with every one held" should say which contexts the displays are held on.
 """
+disposition = "design-wrong"
+response = """
+Confirmed, and settled by the user (2026-12-31): DEC-532 governs. :bring moves the window to a connected display that shows its context, one held on it included, and is refused only when none shows it or would after a switch. DEC-532 is amended, PHASE-15/EX-2 and VT-1 say so, plan.md records the reading, and C-278 has a variance. The locked design keeps its sentence; the variance and the decision override it.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Confirmed, and settled by the user (2026-12-31): DEC-532 governs. :bring moves the window to a connected display that shows its context, one held on it included, and is refused only when none shows it or would after a switch. DEC-532 is amended, PHASE-15/EX-2 and VT-1 say so, plan.md records the reading, and C-278 has a variance. The locked design keeps its sentence; the variance and the decision override it.
+"""
 
 [[finding]]
 id = "F-9"

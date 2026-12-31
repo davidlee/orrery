@@ -444,7 +444,7 @@ entrance_criteria = [
 ]
 exit_criteria = [
   { id = "EX-1", text = "toggle-hold sets the focused monitor's held context to the one it shows, or clears it; cleared, it shows the shared context at once. It is on Super+Ctrl+u, with its row in scripts/perturb-defaults.lisp and in docs/keys.md." },
-  { id = "EX-2", text = "show-cell alone reads *jump-behind-hold*, :release by default. :release clears the hold and switches, also when every output is held. :bring moves the window to the context's cell on the landing monitor and switches; with every monitor held it is refused as a switch is, by a check of its own, since landing-monitor always answers. :refuse changes nothing and says NAME is held on CONTEXT." },
+  { id = "EX-2", text = "show-cell alone reads *jump-behind-hold*, :release by default. :release clears the hold and switches, also when every output is held. :bring moves the window to the context's cell on the landing monitor, and switches when that monitor does not show the context already. A display held on that very context will do, and then nothing switches, also when every monitor is held. It is refused as a switch is only when no connected monitor shows the context or would after a switch, by a check of its own, since landing-monitor always answers. :refuse changes nothing and says NAME is held on CONTEXT." },
   { id = "EX-3", text = "A window that a shown cell also holds is focused there, and the option does not apply. A hold is released only when no other cell of the context that holds the window will do." },
   { id = "EX-4", text = "*jump-behind-hold* is exported, documented where the other options are, and has its row in scripts/perturb-defaults.lisp. Tests bind it themselves (STD-001)." },
   { id = "EX-5", text = "A held display that is unplugged shows its context again on return, and its windows meanwhile are in the host's cells of their own contexts." },
@@ -452,7 +452,7 @@ exit_criteria = [
   { id = "EX-7", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
 ]
 verification = [
-  { id = "VT-1", expects = "toggle-hold and a switch with one, and with every, display held; a jump under each of the three values, with a following display, with every one held, and with the window also in a shown cell.", test_file = "t/outputs.lisp", keywords = ["toggle-hold", "*jump-behind-hold*", ":bring", ":refuse", ":release"], waived = false },
+  { id = "VT-1", expects = "toggle-hold and a switch with one, and with every, display held; a jump under each of the three values, with a following display, with every one held on other contexts, with every one held and one of them on the window's context (:bring moves the window there and switches nothing), and with the window also in a shown cell.", test_file = "t/outputs.lisp", keywords = ["toggle-hold", "*jump-behind-hold*", ":bring", ":refuse", ":release"], waived = false },
   { id = "VT-2", expects = "the property test's steps include a hold.", test_file = "t/properties.lisp", keywords = ["toggle-hold"], waived = false },
   { id = "VT-3", expects = "the option and the four keys are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["*jump-behind-hold*", "toggle-hold"], waived = false },
   { id = "VT-4", expects = "a held display unplugged and returned shows its context, also when it was empty, and its windows were meanwhile in that context's cell on the host.", test_file = "t/displacement.lisp", keywords = ["toggle-hold"], waived = false },

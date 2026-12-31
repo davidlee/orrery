@@ -2373,7 +2373,7 @@ quote = '''
 With `:bring` and every monitor held, there is no landing
 monitor that would show the context, and the jump is refused as a switch is.'''
 satisfied_by = ["PHASE-15/EX-2"]
-how = "bring refused when all held"
+how = "refused when no connected monitor shows the context or would; see the variance"
 gated_by = ["PHASE-15/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -5390,3 +5390,12 @@ proves = ["PHASE-17/EX-3", "PHASE-17/EX-4", "PHASE-17/EX-6", "PHASE-17/EX-7"]
 [[proof]]
 criterion = "PHASE-17/VH-1"
 proves = ["PHASE-17/EX-8"]
+
+[[variance]]
+commitment = "C-278"
+class = "intent"
+change = "With every monitor held, :bring is refused only when none of them is held on the window's context. When one is, the window moves there and nothing switches. Section 5's sentence contradicts section 2 (landing-monitor) and DEC-532 in that case."
+basis = "the user, 2026-12-31 (RV-327 F-8); DEC-532 as amended"
+phase = "plan"
+retires = false
+successor = ""
