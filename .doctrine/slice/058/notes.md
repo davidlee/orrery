@@ -45,7 +45,7 @@ application pads travel). The keys (`inq-14`) are the user's to choose.
 
 orrery's session under river with `WLR_HEADLESS_OUTPUTS=2`, outputs switched with `wlr-randr`,
 river traced with `WAYLAND_DEBUG=server`. (On orrery itself `WAYLAND_DEBUG` crashes the Lisp
-Wayland binding.)
+Wayland binding: ISS-010.)
 
 - `wlr-randr --output X --off` makes river send `river_output_v1.removed`; `--on` announces a new
   output. Both outputs can go. So the tests can remove an output (`inq-15`), with `wlr-randr` added

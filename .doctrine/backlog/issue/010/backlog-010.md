@@ -42,3 +42,26 @@ orrery. Latent: whatever is malformed may matter elsewhere too.
 - Reproduce under the nested harness with `WAYLAND_DEBUG=client`; compare the
   `wl_interface` structs cl-wayland-client builds (method signatures, `types`
   arrays) with what wayland-scanner emits.
+
+## Cause narrowed (2026-12-31)
+
+Seen again with `WAYLAND_DEBUG=1`, binding version 7. The table for `wl_registry.bind`
+contradicts itself: its signature is `usun`, four arguments, but it has two type references.
+
+    ("bind" "usun" NIL NIL)
+
+`describe-message` in `vendor/cl-wayland-client/codegen.lisp` writes a new id with no interface
+as three signature letters, `sun`, and gives it one reference. libwayland expects one for each
+letter.
+
+Inferred, not tested: the debug printer reads the fourth reference, past the end of the array,
+and so prints from a stray address. Without the variable nothing reads it.
+
+Fix direction: give such an argument three references, all NIL, and test that every message has
+as many references as its signature has arguments.
+
+## Until it is fixed
+
+Trace from river's side: run river with `WAYLAND_DEBUG=server`, and start orrery with the
+variable unset (`env -u WAYLAND_DEBUG`). Every request and event of orrery's shows, though names
+are the server's.
