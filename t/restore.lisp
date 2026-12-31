@@ -411,7 +411,7 @@ changes just it: an alist of the name and a function of (WM A B)."
 
 (defun snapshotted-pad (wm)
   "The current pad a snapshot of WM holds."
-  (snapshot-pad (state-snapshot wm)))
+  (only-pad (state-snapshot wm)))
 
 (defun closed-window-wm (closed-in)
   "A WM whose pad \"term\" is shown, after a window closed under the keyboard, so
@@ -451,6 +451,45 @@ pad's P, then A in the base, then the pad's Q, which closes."
       (setf (pad-shown-p wm) nil)
       (is (equal (expected nil nil) (snapshotted-pad wm))))))
 
+(test a-snapshot-holds-every-cell-and-every-monitor
+  (multiple-value-bind (wm seat near far) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore seat near))
+    (let ((guests (list (orrery.model::guest :b (list "gone"))))
+          (displacement (orrery.model::displacement (cell-tree far) '()))
+          (web (find-context wm "web")))
+      (setf (cell-guests far) guests
+            (cell-displacement far) displacement
+            (monitor-host (monitor-on wm "DP-2")) (monitor-on wm "DP-1")
+            (orrery.wm::monitor-description (monitor-on wm "DP-2")) "Far")
+      (hold wm "web" "DP-2")
+      (summon-pad (ensure-pad "term" wm) (first (wm-seats wm)) wm)
+      (use-other-display wm)
+      (let* ((snapshot (state-snapshot wm))
+             (monitors (snapshot-monitors snapshot))
+             (cells (live-context-cells (first (snapshot-contexts snapshot))))
+             (ids (mapcar #'monitor-id (wm-monitors wm))))
+        (is (equal ids (mapcar #'monitor-facts-id monitors)) "used last first")
+        (is (equal (reverse ids) (mapcar #'cell-facts-monitor cells)) "as the context's")
+        (is (eq (cell-tree far) (cell-facts-tree (second cells))))
+        (is (eq (cell-floating far) (cell-facts-floating (second cells))))
+        (is (eq guests (cell-facts-guests (second cells))))
+        (is (eq displacement (cell-facts-displacement (second cells))))
+        (destructuring-bind (away near) monitors
+          (is (equal '("DP-2" "DP-1")
+                     (list (monitor-facts-connector away) (monitor-facts-connector near))))
+          (is (equal "Far" (monitor-facts-description away)))
+          (is (equal (context-id web) (monitor-facts-held away)))
+          (is (null (monitor-facts-held near)))
+          (is (equal (monitor-facts-id near) (monitor-facts-host away)))
+          (is (equalp (rect 100 0 200 100) (live-monitor-rect away)))
+          (is (live-monitor-connected-p near))
+          (is (null (monitor-facts-pad away)))
+          (is (getf (monitor-facts-pad near) :shown)))
+        (setf (monitor-output (monitor-on wm "DP-2")) nil)
+        (let ((unplugged (first (snapshot-monitors (state-snapshot wm)))))
+          (is (not (live-monitor-connected-p unplugged)))
+          (is (null (live-monitor-rect unplugged))))))))
+
 (test a-snapshot-without-a-seat-holds-the-pad-without-the-keyboard
   (multiple-value-bind (wm pad) (identified-pad-wm '("a") '("p") :seats '())
     (summon-pad pad nil wm)
@@ -486,7 +525,7 @@ pad's P, then A in the base, then the pad's Q, which closes."
     (manage-recorded wm)
     (is (= 2 (call-count calls)) "the hide did not publish")
     (destructuring-bind (old new) (first (last (funcall calls)))
-      (is-true (snapshot-equal old (snapshot-with new :pad (snapshot-pad old)))
+      (is-true (snapshot-equal old (snapshot-with new :monitors (snapshot-monitors old)))
                "the hide changed more than the pad: the test proves nothing"))))
 
 (test a-title-change-publishes-once
@@ -1614,8 +1653,8 @@ those two sequences the focus requests are none when the row says
       (is (equal '(:sequence :sequence :sequence :pinned)
                  (mapcar #'live-context-role contexts))
           "a context was not saved with its role")
-      (is (eq (cell-tree (presented-cell wm)) (live-context-tree (first contexts))))
-      (is (eq (cell-floating (presented-cell wm)) (live-context-floating (first contexts)))))))
+      (is (eq (cell-tree (presented-cell wm)) (only-tree (first contexts))))
+      (is (eq (cell-floating (presented-cell wm)) (only-floating (first contexts)))))))
 
 (test a-snapshot-holds-the-facts-of-the-open-identified-windows-the-wm-holds
   (with-saved-wm (wm a b calls)
@@ -1678,7 +1717,7 @@ those two sequences the focus requests are none when the row says
       (manage-recorded wm)
       (is (= 2 (call-count calls)))
       (is (not (equal before (tree-form (cell-tree cell)))) "the edit did not change the tree")
-      (is (equal before (tree-form (live-context-tree (first (snapshot-contexts old)))))
+      (is (equal before (tree-form (only-tree (first (snapshot-contexts old)))))
           "the old snapshot's tree changed")
       (is (not (named-in-p "later" old)))
       (is (null (window-facts-attributes (cdr (assoc a (snapshot-windows old)))))
@@ -1689,7 +1728,7 @@ those two sequences the focus requests are none when the row says
 (defun leaves-containing (snapshot window)
   "The ids of the contexts of SNAPSHOT whose tree has a leaf WINDOW."
   (loop for context in (snapshot-contexts snapshot)
-        when (member window (tree-windows (live-context-tree context)))
+        when (member window (tree-windows (only-tree context)))
           collect (live-context-id context)))
 
 (defun half-adoption-failures ()
@@ -2922,7 +2961,7 @@ share-h."
               "~S: the strip height is not the saved param" fold))
         (multiple-value-bind (encoded notes) (round-trip (state-snapshot wm))
           (declare (ignore notes))
-          (let ((tree-form (saved-context-tree
+          (let ((tree-form (only-tree
                             (first (saved-state-contexts encoded)))))
             (is (equal '("ORRERY.MODEL" "ACCORDION") (third tree-form))
                 "a fresh save does not name the rule's home package")

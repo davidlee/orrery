@@ -933,3 +933,81 @@ and still inside the size bound."
           (is-true (await-file-state path fresh) "the path never held the fresh state")
           (is (equalp old (octets-or-nil (bad-path-of path)))
               ".bad does not hold the old bytes"))))))
+
+;;; What a state file keeps of the monitors and of each cell
+
+(defun two-cell-comparison-snapshot ()
+  "A snapshot of two monitors, each with every fact, and one context with a cell for
+each. The second cell is the one not shown: its monitor is away."
+  (snapshot-of
+   :contexts '((:cells ((:tree (share-h () a))
+                        (:monitor "monb" :tree (share-h () b) :floating (f)))))
+   :monitors (list (list :description "Near" :connector "DP-1" :held "ctxa"
+                         :pad (pad-literal) :rect (rect 0 0 100 100))
+                   (list :id "monb" :description "Far" :connector "DP-2" :host "mona"
+                         :connected-p nil))))
+
+(defun far-changes (base)
+  "Each change to BASE that alters one saved fact of a monitor, their order, or what the
+cell of the second monitor holds, as (description snapshot)."
+  (let ((far (monitor-cell (first (snapshot-contexts base)) "monb")))
+    (flet ((monitor (&rest overrides) (apply #'with-monitor base "mona" overrides))
+           (cell (&rest overrides) (apply #'with-cell base "ctxa" "monb" overrides)))
+      (list
+       (list "a monitor's id" (monitor :id "monc"))
+       (list "a description" (monitor :description "Other"))
+       (list "a connector" (monitor :connector "DP-3"))
+       (list "a hold" (monitor :held nil))
+       (list "a host" (monitor :host "monb"))
+       (list "no pad" (monitor :pad nil))
+       (list "another pad" (monitor :pad (pad-literal :id "b8r5y3z")))
+       (list "a pad's shown flag" (monitor :pad (pad-literal :shown nil)))
+       (list "a pad's keyboard flag" (monitor :pad (pad-literal :keyboard nil)))
+       (list "the pad of the monitor without the focus"
+             (with-monitor base "monb" :pad (pad-literal)))
+       (list "the monitors in another order"
+             (snapshot-with base :monitors (reverse (snapshot-monitors base))))
+       (list "a tree not shown" (cell :tree (copied-tree (cell-facts-tree far))))
+       (list "a floating list not shown"
+             (cell :floating (copy-list (cell-facts-floating far))))
+       (list "guests" (cell :guests (list (orrery.model::guest 'b '("mona")))))
+       (list "a displacement"
+             (cell :displacement (orrery.model::displacement (cell-facts-tree far) '())))
+       (list "a cell's monitor" (cell :monitor "monc"))
+       (list "a cell fewer"
+             (with-first-context
+              base :cells (butlast (live-context-cells (first (snapshot-contexts base))))))))))
+
+(test a-change-of-a-monitor-or-of-a-cell-not-shown-is-a-change-to-save
+  (let ((base (two-cell-comparison-snapshot)))
+    (is-true (same-saved-state-p base (fresh-copy base)) "fixture: a copy differs")
+    (loop for (description changed) in (far-changes base)
+          do (is-false (same-saved-state-p base changed) "~A: the same" description)
+             (is-false (same-saved-state-p changed base)
+                       "~A: the same the other way" description))))
+
+(test a-monitors-rect-and-connection-are-published-and-not-saved
+  (let ((base (two-cell-comparison-snapshot)))
+    (loop for (description changed)
+            in (list (list "a rect" (with-monitor base "mona" :rect (rect 0 0 200 100)))
+                     (list "no rect" (with-monitor base "mona" :rect nil))
+                     (list "a connection" (with-monitor base "monb" :connected-p t)))
+          do (is-true (same-saved-state-p base changed) "~A: saved" description)
+             (is-false (snapshot-equal base changed) "~A: not published" description))
+    (is-true (snapshot-equal base (with-monitor base "mona" :rect (rect 0 0 100 100)))
+             "a rect compares by its numbers")))
+
+(test a-float-changed-on-the-display-without-the-focus-is-a-change-to-save
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (declare (ignore seat near a b))
+      (let ((window (identified-window "f" :identifier "river-f")))
+        (register-windows wm window)
+        (add-floats far (floats-in-box window))
+        (let ((before (state-snapshot wm)))
+          (is-true (same-saved-state-p before (state-snapshot wm))
+                   "fixture: two snapshots of one state differ")
+          (edit-floating far (lambda (floating)
+                               (list (child-with (first floating)
+                                                 :box (rect 0 0 1/2 1/2)))))
+          (is-false (same-saved-state-p before (state-snapshot wm))))))))

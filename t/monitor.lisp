@@ -184,6 +184,24 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
         (is (equal (list id) (array-list (field-of windows "a" "contexts"))))
         (is (equal (list id) (array-list (field-of windows "a" "minimised"))))))))
 
+(test the-queries-tell-of-a-window-zoomed-or-minimised-on-both-monitors-once
+  (multiple-value-bind (wm context a) (far-window-wm)
+    (add-floats (cell-of wm context "DP-1") (floats-in-box a))
+    (register-windows wm a)
+    (flet ((check (mark value &rest fields)
+             (dolist (connector '("DP-1" "DP-2"))
+               (edit-marks (cell-of wm context connector) a
+                           (lambda (marks) (with-mark marks mark value))))
+             (let ((windows (served-items wm "windows")))
+               (dolist (field fields)
+                 (is (equal (list (context-id context))
+                            (array-list (field-of windows "a" field)))
+                     "~A" field)))))
+      (check :fullscreen :on "contexts" "fullscreen")
+      (check :fullscreen :off)
+      (check :maximized :on "maximised")
+      (check :minimised :on "minimised"))))
+
 (test the-pads-query-lists-a-pads-windows-on-every-monitor
   (let* ((f (identified-window "f"))
          (wm (register-windows (two-monitor-wm) f)))

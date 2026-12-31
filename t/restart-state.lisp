@@ -65,7 +65,7 @@ describes: only the checks on a floating list can fail it."
 
 (defun saved-tree-of (saved-state)
   "The tree of the first context of SAVED-STATE."
-  (saved-context-tree (first (saved-state-contexts saved-state))))
+  (only-tree (first (saved-state-contexts saved-state))))
 
 (defun note-mentions-p (name notes)
   "True when one of NOTES, strings, names NAME, in any case."
@@ -335,13 +335,13 @@ describes: only the checks on a floating list can fail it."
           (rebuild-context (first (saved-state-contexts saved))
                            (snapshot-window-alist snapshot))
         (is (equal (detailed-tree-form
-                    (live-context-tree (first (snapshot-contexts snapshot))))
+                    (only-tree (first (snapshot-contexts snapshot))))
                    (detailed-tree-form tree))
             "the rebuilt tree differs from the original")
         (is-false changed-p "the rebuild reports a change")
         (is (null rebuild-notes) "rebuild notes: ~S" rebuild-notes)
         (is (equal (list (floating-literal "z" :weight 3/2 :marks '(:fullscreen :off)))
-                   (saved-context-floating
+                   (only-floating
                     (first (saved-state-contexts saved)))))
         (is (null (child-width (first floating)))
             "the rebuilt floating child has a non-nil width")))))
@@ -471,7 +471,7 @@ and reads them back."
            (snapshot (snapshot-of :contexts (list (list :tree tree))))
            (saved (round-trip snapshot))
            (context (first (saved-state-contexts saved))))
-      (is (equal '(:share-h (:size 1/3)) (fourth (saved-context-tree context)))
+      (is (equal '(:share-h (:size 1/3)) (fourth (only-tree context)))
           "the saved params")
       (setf (rule-defaults 'share-h) '(:size 1/2 :gap 9))
       (let ((restored (rebuild-context context (snapshot-window-alist snapshot))))
@@ -666,7 +666,7 @@ decode fails the calling test."
                                        (list "none" nil))
         do (let ((saved (round-trip (snapshot-of :pad pad))))
              (is (saved-state-p saved) "~A: the file was refused" description)
-             (is (equal pad (and saved (saved-state-pad saved))) "~A" description))))
+             (is (equal pad (and saved (only-pad saved))) "~A" description))))
 
 (test the-current-pad-may-name-a-context-of-the-file
   ;; its id is a reference: not one more id, which would be a repeated one
@@ -1182,14 +1182,14 @@ text names ran, even with *READ-EVAL* true outside the codec."
             for saved-context in (saved-state-contexts saved)
             do (multiple-value-bind (tree floating changed-p rebuild-notes)
                    (rebuild-context saved-context (snapshot-window-alist snapshot))
-                 (is (tree-equal-p (live-context-tree live) tree)
+                 (is (tree-equal-p (only-tree live) tree)
                      "context ~A: the trees differ in value" (live-context-id live))
-                 (is (equal (detailed-tree-form (live-context-tree live))
+                 (is (equal (detailed-tree-form (only-tree live))
                             (detailed-tree-form tree))
                      "context ~A: ids, rules, params, weights, marks or widths differ"
                      (live-context-id live))
                  (is (equal (mapcar #'detailed-child-form
-                                    (live-context-floating live))
+                                    (only-floating live))
                             (mapcar #'detailed-child-form floating))
                      "context ~A: the floating lists differ" (live-context-id live))
                  (is-false changed-p "context ~A: the rebuild reports a change"
@@ -1402,7 +1402,7 @@ the snapshot's tree."
           (tree-from-saved (saved-tree-of saved) #'resolve-saved-rule
                            (window-resolver (snapshot-window-alist snapshot)))
         (declare (ignore rebuild-notes))
-        (values (live-context-tree (first (snapshot-contexts snapshot)))
+        (values (only-tree (first (snapshot-contexts snapshot)))
                 tree changed-p (saved-tree-of saved))))))
 
 (test a-closed-leaf-in-a-container-leaves-what-tree-remove-windows-leaves
@@ -1511,14 +1511,14 @@ itself: a second snapshot-of would hold new trees, unequal for that reason alone
   ;; since sharing is how the saver knows nothing changed
   (let* ((base (comparison-snapshot))
          (context (first (snapshot-contexts base)))
-         (tree (live-context-tree context))
-         (floating (live-context-floating context))
+         (tree (only-tree context))
+         (floating (only-floating context))
          (changes (tree-and-floating-changes base))
          (tree-change (second (first changes)))
          (floating-change (second (second changes)))
-         (copied (live-context-tree (first (snapshot-contexts tree-change))))
+         (copied (only-tree (first (snapshot-contexts tree-change))))
          (copied-floating
-           (live-context-floating (first (snapshot-contexts floating-change)))))
+           (only-floating (first (snapshot-contexts floating-change)))))
     (is (not (eq tree copied)) "the tree copy is the same object")
     (is (tree-equal-p tree copied) "the copied tree is not the same value")
     (is (and (not (eq floating copied-floating))
@@ -1847,9 +1847,9 @@ back as data, as the codec reads it, not scanned for its print."
           "the nil-name pad is not a sequence context")
       (is (eq :sequence (saved-context-role (third sequence)))
           "the empty-name pad is not a sequence context")
-      (is (equal tree-n (saved-context-tree (second sequence)))
+      (is (equal tree-n (only-tree (second sequence)))
           "the nil-name pad lost its tree")
-      (is (equal tree-z (saved-context-tree (third sequence)))
+      (is (equal tree-z (only-tree (third sequence)))
           "the empty-name pad lost its tree")
       (is (null pads) "a nameless pad was kept as a pad: ~S" pads)
       (is (= 2 (length notes)) "one note per nameless pad: ~S" notes)
@@ -2000,7 +2000,7 @@ back as data, as the codec reads it, not scanned for its print."
                                  :floating (f ((master-stack (:ratio 3/5) (b 2) (:minimised c)
                                                              (tabbed () d e))
                                                1 (:minimised :on) (1/8 1/4 1/2 1/3)))))))
-         (live (live-context-floating (first (snapshot-contexts snapshot)))))
+         (live (only-floating (first (snapshot-contexts snapshot)))))
     (multiple-value-bind (saved notes) (round-trip snapshot)
       (is (null notes))
       (multiple-value-bind (tree floating changed-p)
@@ -2168,3 +2168,41 @@ FORMAT and decoded, or :REFUSED."
         (is (search "second cell"
                     (handler-case (encode-snapshot snapshot)
                       (error (condition) (princ-to-string condition)))))))))
+
+(test the-windows-of-a-context-are-joined-over-its-cells
+  (let ((snapshot (snapshot-of
+                   :contexts '((:cells ((:tree (share-h () a))
+                                        (:monitor "monb" :tree (share-h () a b)))))
+                   :monitors '(() (:id "monb")))))
+    (is (equal '(("ctxa") ("ctxa"))
+               (mapcar (lambda (window) (getf window :contexts))
+                       (getf (rest (first (change-events nil snapshot))) :windows)))
+        "each window names the context once, on whichever monitors it is")
+    (is (equal '(a b)
+               (orrery.model::context-windows (first (snapshot-contexts snapshot))))
+        "joined, each once")))
+
+(test the-file-of-one-monitor-is-format-14-byte-for-byte
+  (is (equal "(:ORRERY-RESTART-STATE :FORMAT 14 :SESSION (38 1042 1796629000 512000000))
+(:CONTEXTS ((:ID \"ctxa\" :ROLE :SEQUENCE :ORDINAL 1 :NAME COMMON-LISP:NIL :POLICY COMMON-LISP:NIL :VISITED COMMON-LISP:T :FLOATS-SHOWN COMMON-LISP:T :STYLE COMMON-LISP:NIL :ATTRIBUTES COMMON-LISP:NIL :TREE (:CONTAINER \"222\" (\"ORRERY.MODEL\" \"SHARE-H\") COMMON-LISP:NIL ((1 COMMON-LISP:NIL COMMON-LISP:NIL \"a\"))) :FLOATING ((1 COMMON-LISP:NIL (1/4 1/4 1/2 1/2) \"f\")))) :WINDOWS ((:IDENTIFIER \"a\" :ID \"wa\" :BOX COMMON-LISP:NIL :SIZE (0 0) :ATTRIBUTES COMMON-LISP:NIL :FULLSCREEN-REQUESTED COMMON-LISP:NIL :MAXIMIZE-REQUESTED COMMON-LISP:NIL) (:IDENTIFIER \"f\" :ID \"wf\" :BOX COMMON-LISP:NIL :SIZE (0 0) :ATTRIBUTES COMMON-LISP:NIL :FULLSCREEN-REQUESTED COMMON-LISP:NIL :MAXIMIZE-REQUESTED COMMON-LISP:NIL)) :FOCUS COMMON-LISP:NIL :PAD (:ID \"k3m9q2x\" :SHOWN COMMON-LISP:T :KEYBOARD COMMON-LISP:T))
+"
+             (encode-snapshot (snapshot-of :contexts '((:tree (share-h () a) :floating (f)))
+                                           :pad (pad-literal))))))
+
+(test a-decoded-file-has-one-monitor-and-a-cell-for-each-context-that-name-none
+  (let ((saved (round-trip (snapshot-of :pad (pad-literal)
+                                        :monitors (list (list :description "Near"
+                                                              :connector "DP-1"
+                                                              :pad (pad-literal)))))))
+    (destructuring-bind (monitor) (saved-state-monitors saved)
+      (is (null (monitor-facts-id monitor)))
+      (is (null (monitor-facts-connector monitor)))
+      (is (equal (pad-literal) (monitor-facts-pad monitor))))
+    (is (null (cell-facts-monitor (only-cell (first (saved-state-contexts saved))))))))
+
+(test the-file-holds-the-pad-of-the-focused-monitor
+  (let ((saved (round-trip
+                (snapshot-of :monitors (list (list :id "monb" :connected-p nil
+                                                   :pad (pad-literal :shown nil))
+                                             (list :pad (pad-literal)))))))
+    (is (equal (pad-literal) (only-pad saved)))))

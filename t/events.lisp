@@ -318,9 +318,9 @@
          (ctxa (context-with (event-context minimised "ctxa") :ordinal 1))
          (ctxb (context-with base-b
                              :name "chat"
-                             :tree (container-with-rule (live-context-tree base-b)
+                             :tree (container-with-rule (only-tree base-b)
                                                         'share-h)
-                             :floating (append (live-context-floating base-b)
+                             :floating (append (only-floating base-b)
                                                (list (child 'g)))))
          (ctxd (context-with base-d :floating '()))
          (ctxz (new-context "ctxz" 5 mint))
@@ -419,7 +419,7 @@
 
 (defun tabbed-in-a (snapshot)
   "The id of the base snapshot's tabbed container, which holds b and (c d)."
-  (container-id (tree-container-of (live-context-tree (event-context snapshot "ctxa")) 'b)))
+  (container-id (tree-container-of (only-tree (event-context snapshot "ctxa")) 'b)))
 
 (test a-minimised-container-gives-an-event-for-each-window
   "One event for each window that becomes suppressed or stops being so, whichever
@@ -571,7 +571,7 @@ context that holds it open is in neither."
            (tree-with-width (tree-with-width tree 'a window-width)
                             (find-container tree "223") container-width)))
     (let* ((base (event-snapshot))
-           (tree (live-context-tree (event-context base "ctxa")))
+           (tree (only-tree (event-context base "ctxa")))
            (wide (with-widths tree 1/2 5/2))
            (copied (deep-copied-tree wide))
            ;; set on the tree without widths, since an equal width set on a child
@@ -605,7 +605,7 @@ context that holds it open is in neither."
 (test each-part-of-a-container-counts
   "A container is listed for a change to its params, weights, children or a child; a moved window lists both."
   (let* ((base (event-snapshot))
-         (tree (live-context-tree (event-context base "ctxa")))
+         (tree (only-tree (event-context base "ctxa")))
          (old-tabbed (find-container tree "223"))
          (replacement (container (container-rule old-tabbed)
                                  :id "229"
@@ -1761,3 +1761,162 @@ moved on at INSTANT, margin 15."
       (is (equal "1" (switched-context-label base (switched-to "ctxb"))))
       (is (null (switched-context-label base base)))
       (is (null (switched-context-label nil base)) "a first state is no switch"))))
+
+;;; Two monitors
+
+(defun current-of (snapshot)
+  "The id of the current context of SNAPSHOT, as its event says it."
+  (getf (event-fact (first (change-events nil snapshot)) :current) :id))
+
+(defun events-named (name events)
+  (remove name events :key #'first :test-not #'eq))
+
+(test the-current-context-is-the-one-the-focused-monitor-shows
+  "A live-monitor's held context, else the first of the sequence; the focused monitor is the
+first connected one, or when none is, the first with no host."
+  (loop for (description monitors expected)
+          in '(("it follows" (() (:id "monb" :held "ctxb")) "ctxa")
+               ("it holds" ((:id "monb" :held "ctxb") ()) "ctxb")
+               ("the one used last is away"
+                ((:id "monb" :held "ctxb" :connected-p nil) ()) "ctxa")
+               ("none is connected"
+                ((:host "monb" :connected-p nil)
+                 (:id "monb" :held "ctxb" :connected-p nil))
+                "ctxb"))
+        do (is (equal expected
+                      (current-of (two-monitor-snapshot :monitors monitors)))
+               "~A" description)))
+
+(test unplugging-the-only-display-changes-no-current-context-and-no-tier
+  (dolist (held '(nil "ctxb"))
+    (let* ((plugged (snapshot-of :contexts '(() ())
+                                 :monitors (list (list :held held :pad (pad-literal)))))
+           (unplugged (with-monitor plugged "mona" :connected-p nil)))
+      (is (equal (make-list 2 :initial-element (or held "ctxa"))
+                 (list (current-of plugged) (current-of unplugged)))
+          "held ~S" held)
+      (is (null (change-events plugged unplugged)) "held ~S" held))))
+
+(test unplugging-the-only-display-of-a-wm-that-holds-it-gives-no-event
+  (with-manage-config
+    (let* ((*default-rule* 'share-h)
+           (wm (make-test-wm :outputs '(("DP-1" (0 0 100 100))) :contexts '((:name "web"))))
+           (monitor (focused-monitor wm)))
+      (hold wm "web" "DP-1")
+      (let ((before (state-snapshot wm)))
+        (setf (monitor-output monitor) nil)
+        (let ((after (state-snapshot wm)))
+          (is (equal (make-list 2 :initial-element (context-id (find-context wm "web")))
+                     (list (current-of before) (current-of after))))
+          (is (null (change-events before after))))))))
+
+(test a-tile-floated-on-the-second-monitor-gives-a-layout-changed
+  "On the second monitor, a change gives layout_changed with the fields of today."
+  (let* ((base (two-monitor-snapshot))
+         (tree (cell-facts-tree (monitor-cell (event-context base "ctxa") "monb")))
+         (floated (with-cell base "ctxa" "monb"
+                    :tree (copied-tree tree (butlast (container-children tree)))
+                    :floating (list (child 'c))))
+         (events (change-events base floated)))
+    (is (equal (list (list :layout-changed
+                           :context (new-context-said "ctxa" 1)
+                           :containers (list (list :id (container-id tree) :rule 'share-h))))
+               events))
+    (is (every #'event-of-the-table-p events))))
+
+(test no-subscriber-fails-on-a-change-on-the-second-monitor
+  (with-subscriber-fixture (fixture queue)
+    (let ((base (two-monitor-snapshot)))
+      (change-queue-put queue (list 1796629000000 base
+                                    (with-cell base "ctxa" "monb"
+                                      :tree (tree-of '(share-h () c b)))))
+      (change-queue-close queue :finishing)
+      (multiple-value-bind (events report) (run-to-end fixture)
+        (is (equal '("layout_changed" "stopping") (mapcar #'first events)))
+        (is (equal "" report))))))
+
+(test the-order-of-the-monitors-gives-no-mark-and-no-layout-event
+  (let* ((base (with-zoom-mark (with-minimised (two-monitor-snapshot) "ctxa" 'b :on "monb")
+                               "ctxa" 'a :fullscreen :on "mona"))
+         (reordered (snapshot-with
+                     base
+                     :monitors (reverse (snapshot-monitors base))
+                     :contexts (loop for context in (snapshot-contexts base)
+                                     collect (context-with
+                                              context
+                                              :cells (reverse (live-context-cells context)))))))
+    (is (null (change-events base reordered)))))
+
+(test one-window-fullscreen-on-one-monitor-and-maximised-on-the-other
+  (let* ((base (two-monitor-snapshot :far '(share-h () a)))
+         (zoomed (with-zoom-mark (with-zoom-mark base "ctxa" 'a :fullscreen :on "mona")
+                                 "ctxa" 'a :maximized :on "monb"))
+         (events (change-events base zoomed)))
+    (is (equal '(:fullscreen :maximised)
+               (mapcar (lambda (event) (event-fact event :zoom))
+                       (events-named :window-zoomed events))))
+    (is (equal '(("ctxa") ("ctxa"))
+               (let ((window (event-fact (first events) :window)))
+                 (list (getf window :fullscreen) (getf window :maximised)))))
+    (is (every #'event-of-the-table-p events))))
+
+(test a-mark-changed-in-one-of-two-cells-sends-its-event-once
+  (let* ((base (two-monitor-snapshot :far '(share-h () a)))
+         (minimised (with-minimised base "ctxa" 'a :on "monb")))
+    (loop for (name old new) in (list (list :window-minimised base minimised)
+                                      (list :window-restored minimised base))
+          do (let ((events (change-events old new)))
+               (is (equal (list name) (mapcar #'first events)))
+               (is (every #'event-of-the-table-p events))))
+    (is (equal '("ctxa")
+               (getf (event-fact (first (change-events base minimised)) :window)
+                     :minimised)))
+    (let ((both (with-minimised minimised "ctxa" 'a :on "mona")))
+      (is (equal '(:window-minimised) (mapcar #'first (change-events minimised both))))
+      (is (equal '(:window-minimised :window-minimised)
+                 (mapcar #'first (change-events base both)))
+          "an event for each cell that changed"))))
+
+(test a-window-sent-to-the-contexts-other-monitor-is-neither-attached-nor-detached
+  (let* ((base (two-monitor-snapshot))
+         (sent (with-cell (with-cell base "ctxa" "mona" :tree (tree-of '(share-h ())))
+                 "ctxa" "monb" :tree (tree-of '(share-h () b c a))))
+         (names (mapcar #'first (change-events base sent))))
+    (is (equal '(:layout-changed :layout-changed) names) "one for each cell that changed")))
+
+(test tier-events-follow-the-focused-monitor
+  (let* ((base (with-event-context
+                (two-monitor-snapshot
+                 :monitors (list (list :pad (pad-literal)) '(:id "monb" :held "ctxb")))
+                "ctxb" :floats-shown-p nil))
+         (moved (snapshot-with base :monitors (reverse (snapshot-monitors base))))
+         (events (change-events base moved)))
+    (is (equal '((:context-switched nil) (:tier-changed :floats) (:tier-changed :pad))
+               (mapcar (lambda (event) (list (first event) (event-fact event :tier))) events)))
+    (is (every #'event-of-the-table-p events))))
+
+(test the-pad-tier-is-the-focused-monitors-not-the-first-ones
+  (let ((snapshot (two-monitor-snapshot
+                   :monitors (list (list :connected-p nil :pad (pad-literal))
+                                   '(:id "monb")))))
+    (is (not (getf (find :pad (event-fact (first (change-events nil snapshot)) :tiers)
+                         :key (lambda (tier) (getf tier :tier)))
+                   :shown)))))
+
+(test a-float-on-the-second-monitor-of-a-running-wm-is-published
+  "A tile floated there gives one layout_changed; moving the float publishes and gives none."
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (declare (ignore seat near a))
+      (let ((published '()))
+        (add-state-subscriber wm (lambda (old new) (push (list old new) published)))
+        (publish-state wm)
+        (float-item far b (apply #'rect *float-box*))
+        (publish-state wm)
+        (is (equal (list :layout-changed)
+                   (mapcar #'first (apply #'change-events (first published)))))
+        (edit-floating far (lambda (floating)
+                             (list (child-with (first floating) :box (rect 0 0 1/2 1/2)))))
+        (publish-state wm)
+        (is (= 3 (length published)) "the move was not published")
+        (is (null (apply #'change-events (first published))))))))

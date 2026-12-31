@@ -115,14 +115,20 @@ context."
   "The windows of SNAPSHOT, in snapshot order."
   (mapcar #'car (snapshot-windows snapshot)))
 
-(defun context-windows (context)
-  "The windows CONTEXT holds: its tree's, then its floating list's."
-  (append (tree-windows (live-context-tree context))
-          (floating-windows (live-context-floating context))))
+(defun cell-facts-windows (cell)
+  "The windows CELL, a live context's, holds: its tree's, then its floating list's."
+  (append (tree-windows (cell-facts-tree cell))
+          (floating-windows (cell-facts-floating cell))))
 
-(defun context-suppressed-windows (context)
-  "The windows minimised in CONTEXT (see SUPPRESSED-WINDOWS)."
-  (suppressed-windows (live-context-tree context) (live-context-floating context)))
+(defun context-windows (context)
+  "The distinct windows CONTEXT holds in any cell, cell by cell (CELL-FACTS-WINDOWS)."
+  (remove-duplicates (loop for cell in (live-context-cells context)
+                           append (cell-facts-windows cell))
+                     :test #'eq :from-end t))
+
+(defun cell-facts-suppressed-windows (cell)
+  "The windows minimised in CELL (see SUPPRESSED-WINDOWS)."
+  (suppressed-windows (cell-facts-tree cell) (cell-facts-floating cell)))
 
 (defun snapshot-requested-p (snapshot)
   "A function of a window and a zoom, :fullscreen or :maximized: whether
@@ -134,42 +140,46 @@ SNAPSHOT's facts say the window's client asked for that zoom."
              (:fullscreen (window-facts-fullscreen-requested-p facts))
              (:maximized (window-facts-maximize-requested-p facts)))))))
 
-(defun context-zoom (snapshot context window)
-  "The zoom WINDOW shows in CONTEXT of SNAPSHOT (HELD-ZOOM), by its name on the
-wire: :fullscreen, :maximised or :none; NIL when CONTEXT does not hold WINDOW."
-  (let ((zoom (held-zoom (live-context-tree context) (live-context-floating context)
+(defun cell-facts-zoom (snapshot cell window)
+  "The zoom WINDOW shows in CELL of SNAPSHOT (HELD-ZOOM), by its name on the
+wire: :fullscreen, :maximised or :none; NIL when CELL does not hold WINDOW."
+  (let ((zoom (held-zoom (cell-facts-tree cell) (cell-facts-floating cell)
                          window (snapshot-requested-p snapshot))))
     (if (eq zoom :maximized) :maximised zoom)))
 
-(defun zoom-context-ids (snapshot window zoom)
-  "The ids of the contexts of SNAPSHOT where WINDOW shows ZOOM, as CONTEXT-ZOOM
-names it, in display order."
-  (loop for context in (context-order snapshot)
-        when (eq zoom (context-zoom snapshot context window))
-          collect (live-context-id context)))
+(defun snapshot-focused-monitor (snapshot)
+  "The focused monitor of SNAPSHOT (FOCUSED-AMONG)."
+  (focused-among (snapshot-monitors snapshot)
+                 :connected-p #'live-monitor-connected-p :host #'monitor-facts-host))
+
+(defun current-context (snapshot)
+  "The current context of SNAPSHOT: the one its focused monitor shows (SHOWN-CONTEXT), the
+context it holds, else the first :sequence context in snapshot order; NIL when it has none."
+  (shown-context (snapshot-context snapshot
+                                   (monitor-facts-held (snapshot-focused-monitor snapshot)))
+                 (find-if #'sequence-p (snapshot-contexts snapshot))))
 
 (defun snapshot-tier-shown-p (snapshot tier)
   "True when SNAPSHOT shows TIER, a member of *TIER-NAMES*, as TIER-SHOWN-P
 answers for a running WM: the current context's floats, the pinned context's,
-or the current pad."
+or the focused monitor's current pad."
   (flet ((floats-shown-p (context)
            (and context (live-context-floats-shown-p context) t)))
     (ecase tier
       (:floats (floats-shown-p (current-context snapshot)))
       (:pinned (floats-shown-p (find :pinned (snapshot-contexts snapshot)
                                      :key #'live-context-role)))
-      (:pad (and (getf (snapshot-pad snapshot) :shown) t)))))
+      (:pad (and (getf (monitor-facts-pad (snapshot-focused-monitor snapshot)) :shown) t)))))
 
 (defun tiers-fact (snapshot)
   "The TIERS items of SNAPSHOT: each of *TIER-NAMES* and whether it is shown."
   (loop for tier in *tier-names*
         collect (list :tier tier :shown (snapshot-tier-shown-p snapshot tier))))
 
-(defun context-ids-with (snapshot window windows-of)
-  "The ids of the contexts of SNAPSHOT for which WINDOWS-OF, a function of a
-context, answers a list with WINDOW in it, in display order."
+(defun context-ids-with (snapshot cell-test)
+  "The ids of the contexts of SNAPSHOT with a cell CELL-TEST accepts, in display order."
   (loop for context in (context-order snapshot)
-        when (member window (funcall windows-of context) :test #'eq)
+        when (some cell-test (live-context-cells context))
           collect (live-context-id context)))
 
 (defun window-fact (snapshot window)
@@ -178,28 +188,28 @@ reported size, its contexts' ids and those of the contexts where it is
 minimised, both in display order, attributes, classifications and their
 sources; NIL for a NIL window or one SNAPSHOT has no facts for."
   (let ((facts (and window (snapshot-window-facts snapshot window))))
-    (when facts
-      (list :id (window-facts-id facts)
-            :app-id (live-window-facts-app-id facts)
-            :title (live-window-facts-title facts)
-            :identifier (window-facts-identifier facts)
-            :pid (live-window-facts-pid facts)
-            :width (window-facts-width facts)
-            :height (window-facts-height facts)
-            :contexts (context-ids-with snapshot window #'context-windows)
-            :minimised (context-ids-with snapshot window
-                                         #'context-suppressed-windows)
-            :fullscreen (zoom-context-ids snapshot window :fullscreen)
-            :maximised (zoom-context-ids snapshot window :maximised)
-            :attributes (window-facts-attributes facts)
-            :classifications (live-window-facts-classifications facts)
-            :classification-sources
-            (live-window-facts-classification-sources facts)))))
-
-(defun current-context (snapshot)
-  "The current context of SNAPSHOT: its first :sequence context in snapshot
-order, or NIL."
-  (find-if #'sequence-p (snapshot-contexts snapshot)))
+    (flet ((zoomed (zoom)
+             (context-ids-with
+              snapshot (lambda (cell) (eq zoom (cell-facts-zoom snapshot cell window))))))
+      (when facts
+        (list :id (window-facts-id facts)
+              :app-id (live-window-facts-app-id facts)
+              :title (live-window-facts-title facts)
+              :identifier (window-facts-identifier facts)
+              :pid (live-window-facts-pid facts)
+              :width (window-facts-width facts)
+              :height (window-facts-height facts)
+              :contexts (context-ids-with
+                         snapshot (lambda (cell) (member window (cell-facts-windows cell))))
+              :minimised (context-ids-with
+                          snapshot
+                          (lambda (cell) (member window (cell-facts-suppressed-windows cell))))
+              :fullscreen (zoomed :fullscreen)
+              :maximised (zoomed :maximised)
+              :attributes (window-facts-attributes facts)
+              :classifications (live-window-facts-classifications facts)
+              :classification-sources
+              (live-window-facts-classification-sources facts))))))
 
 (defun next-linger (linger fact instant margin)
   "The linger after LINGER, or after none, when FACT holds at INSTANT: LINGER
@@ -414,16 +424,28 @@ from OLD."
   (append (window-context-events :window-attached old new (context-gains new old))
           (window-context-events :window-detached old new (context-gains old new))))
 
+(defun paired-cells (context other)
+  "Each cell of CONTEXT with the cell the same context of the snapshot OTHER, which holds
+it, has for the same monitor, by its id: (cell . other-cell), in CONTEXT's order. A cell
+only one of them has is left out."
+  (let ((twins (live-context-cells (snapshot-context other (live-context-id context)))))
+    (loop for cell in (live-context-cells context)
+          for twin = (find (cell-facts-monitor cell) twins
+                           :key #'cell-facts-monitor :test #'equal)
+          when twin
+            collect (cons cell twin))))
+
 (defun suppression-gains (gained other)
-  "The contexts both snapshots hold, each with the windows minimised there in
-GAINED and held open there in OTHER: (context . windows), in display order."
+  "For each pair of cells (PAIRED-CELLS) of the contexts both snapshots hold, the context
+with the windows minimised in GAINED's cell and held open in OTHER's: (context . windows),
+in display order."
   (loop for context in (contexts-in-both other gained)
-        for other-context = (snapshot-context other (live-context-id context))
-        collect (cons context
-                      (only-in (also-in (context-suppressed-windows context)
-                                        (context-windows other-context) :test #'eq)
-                               (context-suppressed-windows other-context)
-                               :test #'eq))))
+        append (loop for (cell . twin) in (paired-cells context other)
+                     collect (cons context
+                                   (only-in (also-in (cell-facts-suppressed-windows cell)
+                                                     (cell-facts-windows twin) :test #'eq)
+                                            (cell-facts-suppressed-windows twin)
+                                            :test #'eq)))))
 
 (defun window-suppression-events (old new)
   "The window_minimised events, then the window_restored events. A window that
@@ -432,36 +454,36 @@ arrives minimised, or leaves where it was minimised, has none."
           (window-context-events :window-restored old new (suppression-gains old new))))
 
 (defun window-zoom-events (old new)
-  "The window_zoomed events: one for each window both snapshots hold and each
-context holding it in both where its zoom differs, the window's order outer. A
-window that arrives zoomed, or leaves where it was zoomed, has none."
+  "The window_zoomed events: one for each window both snapshots hold and each cell of a
+context (PAIRED-CELLS) holding it in both where its zoom differs, the window's order outer.
+A window that arrives zoomed, or leaves where it was zoomed, has none."
   (loop for window in (windows-in-both old new)
         append (loop for context in (contexts-in-both old new)
-                     for zoom = (context-zoom new context window)
-                     for before = (context-zoom old (snapshot-context
-                                                     old (live-context-id context))
-                                                window)
-                     when (and zoom before (not (eq zoom before)))
-                       collect (list :window-zoomed
-                                     :window (window-fact new window)
-                                     :context (context-fact new context)
-                                     :zoom zoom))))
+                     append (loop for (cell . twin) in (paired-cells context old)
+                                  for zoom = (cell-facts-zoom new cell window)
+                                  for was = (cell-facts-zoom old twin window)
+                                  when (and zoom was (not (eq zoom was)))
+                                    collect (list :window-zoomed
+                                                  :window (window-fact new window)
+                                                  :context (context-fact new context)
+                                                  :zoom zoom)))))
 
 (defun layout-changed-events (old new)
-  "The layout_changed events for contexts both snapshots hold whose trees have
-changed containers, in NEW's display order."
+  "The layout_changed events, one for each cell (PAIRED-CELLS) of a context both snapshots
+hold whose tree has changed containers, in NEW's display order."
   (loop for context in (contexts-in-both old new)
-        for old-tree = (live-context-tree
-                        (snapshot-context old (live-context-id context)))
-        for new-tree = (live-context-tree context)
-        for changed = (and (not (eq old-tree new-tree))
-                           (changed-containers old-tree new-tree))
-        when changed
-          collect (list :layout-changed
-                        :context (context-fact new context)
-                        :containers (loop for container in changed
-                                          collect (list :id (container-id container)
-                                                        :rule (container-rule container))))))
+        append (loop for (cell . twin) in (paired-cells context old)
+                     for old-tree = (cell-facts-tree twin)
+                     for new-tree = (cell-facts-tree cell)
+                     for changed = (and (not (eq old-tree new-tree))
+                                        (changed-containers old-tree new-tree))
+                     when changed
+                       collect (list :layout-changed
+                                     :context (context-fact new context)
+                                     :containers
+                                     (loop for container in changed
+                                           collect (list :id (container-id container)
+                                                         :rule (container-rule container)))))))
 
 (defun context-switched-events (old new)
   "The context_switched event when the current context differs."

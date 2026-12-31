@@ -36,13 +36,43 @@ and a reader the file's own size."
 
 ;;; Three shapes
 
+(defstruct (cell-facts (:copier nil))
+  "One context's cell for one monitor, in a snapshot or a saved state: the MONITOR's id,
+NIL in a saved state whose file names none, the TREE and the FLOATING list, live in a
+snapshot and as the file holds them in a saved state, and the cell's GUESTS and
+DISPLACEMENT."
+  (monitor nil :read-only t)
+  (tree nil :read-only t)
+  (floating nil :read-only t)
+  (guests nil :read-only t)
+  (displacement nil :read-only t))
+
+(defstruct (monitor-facts (:copier nil))
+  "A monitor's saved facts: its ID, NIL in a saved state whose file names none, the
+DESCRIPTION river gives its display and the CONNECTOR it is or was last on, strings or
+NIL, the id of the context it HELD or NIL, the id of its HOST monitor or NIL, and its
+current PAD as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD
+true when the primary seat's keyboard was in it, or NIL when no pad is current."
+  (id nil :read-only t)
+  (description nil :read-only t)
+  (connector nil :read-only t)
+  (held nil :read-only t)
+  (host nil :read-only t)
+  (pad nil :read-only t))
+
+(defstruct (live-monitor (:include monitor-facts) (:copier nil))
+  "A monitor in a snapshot: its saved facts, and for the feed only the RECT of the output
+it is drawn on, or NIL, and CONNECTED-P, whether it has an output of its own."
+  (rect nil :read-only t)
+  (connected-p nil :read-only t))
+
 (defstruct (context-facts (:copier nil))
   "Facts that mean the same in a snapshot and in a saved state: the context's
 ID, its ROLE (:SEQUENCE, or :PINNED or :PAD outside the sequence), its ORDINAL,
 NAME (a string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY),
 VISITED-P, FLOATS-SHOWN-P (whether its floats are shown), STYLE-CHANGES (a plist
-of its own values for +CONTEXT-STYLE-KEYS+) and ATTRIBUTES (its extension record,
-an alist sorted by key, never modified)."
+of its own values for +CONTEXT-STYLE-KEYS+), ATTRIBUTES (its extension record,
+an alist sorted by key, never modified) and CELLS, a cell-facts for each monitor."
   (id nil :read-only t)
   (role :sequence :read-only t)
   (ordinal 1 :read-only t)
@@ -51,7 +81,8 @@ an alist sorted by key, never modified)."
   (visited-p nil :read-only t)
   (floats-shown-p t :read-only t)
   (style-changes nil :read-only t)
-  (attributes nil :read-only t))
+  (attributes nil :read-only t)
+  (cells nil :read-only t))
 
 (defstruct (window-facts (:copier nil))
   "One window's saved facts: river's IDENTIFIER, orrery's ID, the BOX it
@@ -71,9 +102,8 @@ client's FULLSCREEN-REQUESTED-P and MAXIMIZE-REQUESTED-P."
   "The state of a running WM, as its thread holds it: what a state file keeps,
 and facts only a running WM has. CONTEXTS, live-contexts most recently used
 first; WINDOWS, ((window . live-window-facts) ...) keyed by EQ;
-FOCUS, ((context-id . window) ...) most recent first; PAD, the current pad
-as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD true
-when the primary seat's keyboard was in it, or NIL when no pad is current;
+FOCUS, ((context-id . window) ...) most recent first; MONITORS, live-monitors
+used last first;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
 :context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
 seat's active keymap (see KEYMAP-FACT); IDLENESS, NIL when unknown or whether the
@@ -86,7 +116,7 @@ the last two and SNAPSHOT-EQUAL compares neither."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
-  (pad nil :read-only t)
+  (monitors nil :read-only t)
   (keyboard nil :read-only t)
   (keymap nil :read-only t)
   (idleness nil :read-only t)
@@ -97,7 +127,7 @@ the last two and SNAPSHOT-EQUAL compares neither."
 (defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
                                  (windows (snapshot-windows snapshot))
                                  (focus (snapshot-focus snapshot))
-                                 (pad (snapshot-pad snapshot))
+                                 (monitors (snapshot-monitors snapshot))
                                  (keyboard (snapshot-keyboard snapshot))
                                  (keymap (snapshot-keymap snapshot))
                                  (idleness (snapshot-idleness snapshot))
@@ -105,18 +135,13 @@ the last two and SNAPSHOT-EQUAL compares neither."
                                  (lingers (snapshot-lingers snapshot))
                                  (actor (snapshot-actor snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
-  (make-snapshot :contexts contexts :windows windows :focus focus :pad pad
-                 :keyboard keyboard :keymap keymap :idleness idleness :run run
+  (make-snapshot :contexts contexts :windows windows :focus focus
+                 :monitors monitors :keyboard keyboard :keymap keymap :idleness idleness :run run
                  :lingers lingers
                  :actor actor))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
-  "A context in a snapshot: its facts, the cell's TREE and its FLOATING list, and
-SECOND-CELL-P, whether it has a cell on another monitor too. That slot is interim: SL-058's
-PHASE-09 gives a snapshot every cell, and its PHASE-10 a format that saves them."
-  (tree nil :read-only t)
-  (floating nil :read-only t)
-  (second-cell-p nil :read-only t))
+  "A context in a snapshot: its facts, its cells' trees and floating lists live.")
 
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
   "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
@@ -146,17 +171,16 @@ non-NIL; WINDOW is a key of WINDOWS; otherwise. LAYER-FOCUS is :EXCLUSIVE,
 (defstruct (saved-state (:copier nil))
   "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
 recently used first; WINDOWS, window-facts; FOCUS,
-\((context-id . identifier) ...) most recent first; and PAD, as in a SNAPSHOT."
+\((context-id . identifier) ...) most recent first; and MONITORS, monitor-facts used
+last first."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
-  (pad nil :read-only t))
+  (monitors nil :read-only t))
 
 (defstruct (saved-context (:include context-facts) (:copier nil))
-  "A context in a saved state: its facts, its saved TREE and its saved FLOATING
-entries, both still as the file holds them."
-  (tree nil :read-only t)
-  (floating nil :read-only t))
+  "A context in a saved state: its facts, its cells' trees and floating lists still as the
+file holds them.")
 
 ;;; One domain, two users: the plain data the encoder writes and the decoder
 ;;; accepts.
@@ -634,8 +658,8 @@ present record is sorted by key. No other field may be left out."
                       :floats-shown-p floats-shown
                       :style-changes style-changes
                       :attributes (merge-attributes nil attributes)
-                      :tree tree
-                      :floating floating)
+                      :cells (list (make-cell-facts :tree tree
+                                                    :floating floating)))
                       nil))))))
 
 (defun saved-contexts (forms facts ids)
@@ -732,8 +756,7 @@ CONTEXTS."
                                      :floats-shown-p t
                                      :style-changes (saved-context-style-changes context)
                                      :attributes (saved-context-attributes context)
-                                     :tree (saved-context-tree context)
-                                     :floating (saved-context-floating context))))
+                                     :cells (saved-context-cells context))))
               pin
               (nreverse pads)
               (nreverse notes)))))
@@ -795,7 +818,10 @@ problem)."
                       (make-saved-state :contexts contexts
                                         :windows windows
                                         :focus (getf form :focus)
-                                        :pad (getf form :pad))))))))))
+                                        ;; the file names no monitor, and
+                                        ;; holds one's pad
+                                        :monitors (list (make-monitor-facts
+                                                         :pad (getf form :pad))))))))))))
 
 (defun decode-restart-state (stream)
   "Read the body that follows the header from STREAM, under the same reading
@@ -820,9 +846,10 @@ in no particular order. Seeds the minter."
   (append
    (mapcar #'saved-context-id (saved-state-contexts saved-state))
    (loop for context in (saved-state-contexts saved-state)
-         append (item-container-ids (saved-context-tree context))
-         append (loop for entry in (saved-context-floating context)
-                      append (item-container-ids (saved-child-item entry))))
+         append (loop for cell in (saved-context-cells context)
+                      append (item-container-ids (cell-facts-tree cell))
+                      append (loop for entry in (cell-facts-floating cell)
+                                   append (item-container-ids (saved-child-item entry)))))
    (mapcar #'window-facts-id (saved-state-windows saved-state))))
 
 (defun restored-minter (saved-state &key (generate (random-id-generator)))
@@ -1007,28 +1034,31 @@ leaving out entries whose window has no facts."
         :fullscreen-requested (window-facts-fullscreen-requested-p facts)
         :maximize-requested (window-facts-maximize-requested-p facts)))
 
+;; Format 14 has a place for one cell of each context and for one pad, and names no
+;; monitor. The guard below and the choice of one monitor's pad go with its writer.
 (defun encode-context (context facts)
   "CONTEXT, a live-context, as the saved context form: (values form notes). Signals an
 error when it has a second cell, which this format would lose."
-  (when (live-context-second-cell-p context)
-    (error "orrery: context ~A has a second cell, on another monitor, which restart format ~D cannot save."
-           (live-context-id context) +restart-state-format+))
-  (multiple-value-bind (tree notes)
-      (encode-tree (live-context-tree context) facts)
-    (multiple-value-bind (floating floating-notes)
-        (encode-floating (live-context-floating context) facts)
-      (values (list :id (live-context-id context)
-                    :role (live-context-role context)
-                    :ordinal (live-context-ordinal context)
-                    :name (live-context-name context)
-                    :policy (live-context-policy context)
-                    :visited (live-context-visited-p context)
-                    :floats-shown (live-context-floats-shown-p context)
-                    :style (live-context-style-changes context)
-                    :attributes (live-context-attributes context)
-                    :tree tree
-                    :floating floating)
-              (nconc notes floating-notes)))))
+  (destructuring-bind (cell &rest others) (live-context-cells context)
+    (when others
+      (error "orrery: context ~A has a second cell, on another monitor, which restart format ~D cannot save."
+             (live-context-id context) +restart-state-format+))
+    (multiple-value-bind (tree notes)
+        (encode-tree (cell-facts-tree cell) facts)
+      (multiple-value-bind (floating floating-notes)
+          (encode-floating (cell-facts-floating cell) facts)
+        (values (list :id (live-context-id context)
+                      :role (live-context-role context)
+                      :ordinal (live-context-ordinal context)
+                      :name (live-context-name context)
+                      :policy (live-context-policy context)
+                      :visited (live-context-visited-p context)
+                      :floats-shown (live-context-floats-shown-p context)
+                      :style (live-context-style-changes context)
+                      :attributes (live-context-attributes context)
+                      :tree tree
+                      :floating floating)
+                (nconc notes floating-notes))))))
 
 (defun encode-restart-state (snapshot session stream)
   "Write the restart state of SNAPSHOT for SESSION to STREAM, under standard IO
@@ -1057,7 +1087,7 @@ trait."
                      :windows (loop for entry in (saved-windows snapshot)
                                     collect (encode-window-facts (cdr entry)))
                      :focus (encode-focus (snapshot-focus snapshot) facts)
-                     :pad (snapshot-pad snapshot))
+                     :pad (monitor-facts-pad (snapshot-focused-monitor snapshot)))
                stream)
         (terpri stream)))
     notes))
@@ -1208,13 +1238,37 @@ attributes, strings compared case-sensitively."
        (equal (context-facts-attributes left)
               (context-facts-attributes right))))
 
+(defun cell-facts-equal-p (left right)
+  "True when cell-facts LEFT and RIGHT of live cells are for the same monitor, by its id,
+and hold the same tree, floating list, guests and displacement by EQ."
+  (and (equal (cell-facts-monitor left) (cell-facts-monitor right))
+       (eq (cell-facts-tree left) (cell-facts-tree right))
+       (eq (cell-facts-floating left) (cell-facts-floating right))
+       (eq (cell-facts-guests left) (cell-facts-guests right))
+       (eq (cell-facts-displacement left) (cell-facts-displacement right))))
+
+(defun monitor-facts-equal-p (left right)
+  "True when monitor-facts LEFT and RIGHT share every saved fact by value, strings compared
+case-sensitively. A live-monitor's rect and connection are not saved (MONITOR-LIVE-EQUAL-P)."
+  (and (equal (monitor-facts-id left) (monitor-facts-id right))
+       (equal (monitor-facts-description left) (monitor-facts-description right))
+       (equal (monitor-facts-connector left) (monitor-facts-connector right))
+       (equal (monitor-facts-held left) (monitor-facts-held right))
+       (equal (monitor-facts-host left) (monitor-facts-host right))
+       (equal (monitor-facts-pad left) (monitor-facts-pad right))))
+
+(defun monitor-live-equal-p (left right)
+  "True when live-monitors LEFT and RIGHT agree on what only the feed holds: the rect, by
+its numbers, and the connection."
+  (and (box-equal-p (live-monitor-rect left) (live-monitor-rect right))
+       (eq (live-monitor-connected-p left) (live-monitor-connected-p right))))
+
 (defun live-context-equal-p (left right)
-  "True when live-contexts LEFT and RIGHT have the same facts, and the same tree
-and floating list by EQ."
+  "True when live-contexts LEFT and RIGHT have the same facts, and their cells, in order,
+are CELL-FACTS-EQUAL-P."
   (and (context-facts-equal-p left right)
-       (eq (live-context-tree left) (live-context-tree right))
-       (eq (live-context-floating left) (live-context-floating right))
-       (eq (live-context-second-cell-p left) (live-context-second-cell-p right))))
+       (pairwise-equal-p #'cell-facts-equal-p
+                         (live-context-cells left) (live-context-cells right))))
 
 (defun window-facts-equal-p (left right)
   "True when window-facts LEFT and RIGHT agree on every fact by value: the
@@ -1245,18 +1299,19 @@ every snapshot, so it is compared entry by entry, never with EQ."
        (eq (cdr one) (cdr other))))
 
 (defun same-saved-state-p (left right)
-  "True when snapshots LEFT and RIGHT agree on everything a state file holds: the same
-contexts in the same order, each with its facts by value and its tree and
-floating list by EQ; the same SAVED-WINDOWS in the same order, each by EQ with
-facts by value; the same focus entries in the same order; the same current pad,
-shown and holding the keyboard alike. Strings compare case-sensitively."
+  "True when snapshots LEFT and RIGHT agree on everything a state file is to hold: the same
+contexts in the same order, each with its facts by value and its cells
+\(CELL-FACTS-EQUAL-P); the same SAVED-WINDOWS in the same order, each by EQ with
+facts by value; the same focus entries in the same order; the same monitors in the
+same order, each with its saved facts by value. Strings compare case-sensitively."
   (and (pairwise-equal-p #'live-context-equal-p
                         (snapshot-contexts left) (snapshot-contexts right))
        (pairwise-equal-p #'window-entry-equal-p
                         (saved-windows left) (saved-windows right))
        (pairwise-equal-p #'focus-entry-equal-p
                         (snapshot-focus left) (snapshot-focus right))
-       (equal (snapshot-pad left) (snapshot-pad right))))
+       (pairwise-equal-p #'monitor-facts-equal-p
+                        (snapshot-monitors left) (snapshot-monitors right))))
 
 (defun window-entry-live-equal-p (one other)
   "True when window entries ONE and OTHER, (window . live-window-facts), are
@@ -1279,9 +1334,12 @@ classifications and their sources."
 (defun snapshot-equal (left right)
   "True when snapshots LEFT and RIGHT are the same saved state and hold the
 same windows, held ones included, in the same order with the same facts, saved
-and live, and the same keyboard, keymap, idleness and run, plists compared with EQUAL.
+and live, the same monitors' rects and connections, and the same keyboard, keymap,
+idleness and run, plists compared with EQUAL.
 Strings compare case-sensitively."
   (and (same-saved-state-p left right)
+       (pairwise-equal-p #'monitor-live-equal-p
+                         (snapshot-monitors left) (snapshot-monitors right))
        (pairwise-equal-p #'window-entry-live-equal-p
                         (snapshot-windows left) (snapshot-windows right))
        (equal (snapshot-keyboard left) (snapshot-keyboard right))

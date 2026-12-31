@@ -70,38 +70,39 @@ ordinal (none outside the sequence), name, policy, visited-p, floats-shown-p, st
 changes and extension record. The tree is normalised only when its rebuild dropped a window
 or a rule fell back; the floats are settled, as every edit of them does
 \(EDIT-FLOATING). Each of the rebuild's notes is reported."
-  (multiple-value-bind (tree notes changed-p)
-      ;; A bridge for format 14, which saves no monitor id for an embed, and goes with
-      ;; it: every embed names the monitor of the one restored cell.
-      (tree-from-saved (saved-context-tree saved-context)
-                       #'resolve-rule resolve-window
-                       :embed-monitor (monitor-id (focused-monitor wm)))
-    (let ((cell (make-cell :minter (wm-minter wm)
-                           :tree (if changed-p (normalise tree) tree))))
-      (multiple-value-bind (floating floating-notes)
-          (floating-from-saved (saved-context-floating saved-context)
-                               #'resolve-rule resolve-window)
-        (edit-floating cell (constantly floating))
-        (dolist (note (append notes floating-notes))
-          (say-guarded "restart state: ~A" note)))
-      (let* ((role (saved-context-role saved-context))
-             (context (make-context (saved-context-id saved-context)
-                                    ;; an overlay has no place in the sequence
-                                    (and (eq role :sequence)
-                                         (saved-context-ordinal saved-context))
-                                    (new-cells wm (wm-monitors wm) cell) role)))
-        (setf (context-name context) (saved-context-name saved-context)
-              (context-new-window-policy context)
-              (saved-context-policy saved-context)
-              (context-visited-p context)
-              (saved-context-visited-p saved-context)
-              (context-floats-shown-p context)
-              (saved-context-floats-shown-p saved-context)
-              (context-style-changes context)
-              (saved-context-style-changes saved-context)
-              (context-extension-record context)
-              (saved-context-attributes saved-context))
-        context))))
+  (let ((saved-cell (first (saved-context-cells saved-context))))
+    (multiple-value-bind (tree notes changed-p)
+        ;; A bridge for format 14, which saves no monitor id for an embed, and goes with
+        ;; it: every embed names the monitor of the one restored cell.
+        (tree-from-saved (cell-facts-tree saved-cell)
+                         #'resolve-rule resolve-window
+                         :embed-monitor (monitor-id (focused-monitor wm)))
+      (let ((cell (make-cell :minter (wm-minter wm)
+                             :tree (if changed-p (normalise tree) tree))))
+        (multiple-value-bind (floating floating-notes)
+            (floating-from-saved (cell-facts-floating saved-cell)
+                                 #'resolve-rule resolve-window)
+          (edit-floating cell (constantly floating))
+          (dolist (note (append notes floating-notes))
+            (say-guarded "restart state: ~A" note)))
+        (let* ((role (saved-context-role saved-context))
+               (context (make-context (saved-context-id saved-context)
+                                      ;; an overlay has no place in the sequence
+                                      (and (eq role :sequence)
+                                           (saved-context-ordinal saved-context))
+                                      (new-cells wm (wm-monitors wm) cell) role)))
+          (setf (context-name context) (saved-context-name saved-context)
+                (context-new-window-policy context)
+                (saved-context-policy saved-context)
+                (context-visited-p context)
+                (saved-context-visited-p saved-context)
+                (context-floats-shown-p context)
+                (saved-context-floats-shown-p saved-context)
+                (context-style-changes context)
+                (saved-context-style-changes saved-context)
+                (context-extension-record context)
+                (saved-context-attributes saved-context))
+          context)))))
 
 (defun shown-among-p (window cell contexts monitor)
   "True when CELL, MONITOR's of one of the built contexts CONTEXTS, holds WINDOW or has an
@@ -171,7 +172,8 @@ once per overlay which windows it holds hidden."
     (multiple-value-bind (sequence pin pads notes)
         (partitioned-contexts (saved-state-contexts saved))
       (multiple-value-bind (pad pad-note)
-          (restored-pad (saved-state-pad saved) pads)
+          ;; format 14 holds one pad, the decoder's one monitor's
+          (restored-pad (monitor-facts-pad (first (saved-state-monitors saved))) pads)
         (dolist (note (append notes (and pad-note (list pad-note))))
           (say-guarded "restart state: ~A" note))
         ;; minted in this order: the sequence, the saved pin, the pads, then a
@@ -417,25 +419,46 @@ STRING-or-NIL :config-loaded INSTANT-or-NIL)."
         :river-session (wm-river-session wm)
         :config-loaded (wm-config-loaded wm)))
 
+(defun state-monitor (wm monitor)
+  "The live-monitor a snapshot holds for MONITOR of WM: its saved facts, its pad saying
+:KEYBOARD true when the primary seat's stored cell is the pad's cell for MONITOR, the rect
+it is drawn in (MONITOR-RECT) and whether it has an output of its own."
+  (let ((held (monitor-held-context monitor))
+        (host (monitor-host monitor))
+        (pad (monitor-current-pad monitor)))
+    (make-live-monitor
+     :id (monitor-id monitor)
+     :description (monitor-description monitor)
+     :connector (monitor-connector monitor)
+     :held (and held (context-id held))
+     :host (and host (monitor-id host))
+     :pad (and pad
+               (list :id (context-id pad)
+                     :shown (monitor-pad-shown-p monitor)
+                     ;; not the history's head, which a close can leave in
+                     ;; another cell than the keyboard (DEC-296)
+                     :keyboard (eq (context-cell pad monitor)
+                                   (seat-stored-cell (primary-seat wm)))))
+     :rect (monitor-rect monitor wm)
+     :connected-p (and (monitor-output monitor) t))))
+
 (defun state-snapshot (wm)
   "The state WM holds now, as a snapshot: one live context per context in WM's
 order, the sequence then the overlays, each with its role and ordinal (0 for an
-overlay), the tree and floating list, by reference, of its cell for the focused monitor,
-and whether it has another cell; the saved facts of
+overlay) and a cell-facts for each of its cells (CELLS-OF order), the trees and floating
+lists, guests and displacements by reference; a live-monitor for each monitor, used last
+first, with its current pad, shown or not, and whether the primary seat's keyboard is in
+that pad's cell there; the saved facts of
 each window river has identified and not closed, with its title, app id and
 whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
-replaced by its context's id; the focused monitor's current pad, shown or not, with
-whether that seat's keyboard is in it; the keyboard fact of the primary seat among those
+replaced by its context's id; the keyboard fact of the primary seat among those
 windows, its keymap fact and its idleness; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
-  (let* ((windows (state-windows wm))
-         (monitor (focused-monitor wm))
-         (pad (monitor-current-pad monitor)))
+  (let ((windows (state-windows wm)))
     (make-snapshot
      :contexts (loop for context in (all-contexts wm)
-                     for cell = (context-cell context monitor)
                      collect (make-live-context
                               :id (context-id context)
                               :role (context-role context)
@@ -446,22 +469,20 @@ publish point)."
                               :floats-shown-p (context-floats-shown-p context)
                               :style-changes (context-style-changes context)
                               :attributes (context-extension-record context)
-                              :tree (cell-tree cell)
-                              :floating (cell-floating cell)
-                              :second-cell-p (and (rest (cells-of context)) t)))
+                              :cells (loop for (each . cell) in (context-cells context)
+                                           collect (make-cell-facts
+                                                    :monitor (monitor-id each)
+                                                    :tree (cell-tree cell)
+                                                    :floating (cell-floating cell)
+                                                    :guests (cell-guests cell)
+                                                    :displacement (cell-displacement cell)))))
      :windows windows
      :focus (loop for occurrence in (seat-stored-history (primary-seat wm))
                   for context = (cell-context wm (occurrence-cell occurrence))
                   when context
                     collect (cons (context-id context)
                                   (occurrence-window occurrence)))
-     :pad (and pad
-               (list :id (context-id pad)
-                     :shown (monitor-pad-shown-p monitor)
-                     ;; not the history's head, which a close can leave in
-                     ;; another cell than the keyboard (DEC-296)
-                     :keyboard (eq (context-cell pad monitor)
-                                   (seat-stored-cell (primary-seat wm)))))
+     :monitors (mapcar (lambda (monitor) (state-monitor wm monitor)) (wm-monitors wm))
      :keyboard (state-keyboard wm windows)
      :keymap (state-keymap wm)
      :idleness (let ((seat (primary-seat wm))) (and seat (seat-idleness seat)))

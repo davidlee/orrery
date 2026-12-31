@@ -303,7 +303,16 @@ the same WRITE in a unit that commits changes it (the control)."
       (is (null (context-windows context)))
       (is-true (context-blank-p context))
       (is (null (mapcan #'cell-windows (orrery.wm::wm-cells wm))))
-      (is-true (snapshot-equal before (state-snapshot wm))))))
+      ;; a snapshot holds the record itself, and nothing else of it differs
+      (let ((after (state-snapshot wm))
+            (monitor (monitor-id (monitor-on wm "DP-1"))))
+        (is (eq (cell-displacement near)
+                (cell-facts-displacement
+                 (monitor-cell (find (context-id context) (snapshot-contexts after)
+                                     :key #'live-context-id :test #'equal)
+                               monitor))))
+        (is-true (snapshot-equal before (with-cell after (context-id context) monitor
+                                          :displacement nil)))))))
 
 (test a-restore-keeps-the-identity-of-what-a-unit-changed
   (let* ((*wm* (scope-fixture))

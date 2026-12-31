@@ -131,7 +131,7 @@ contexts: a sequence one, a pinned one and a pad."
   "SNAPSHOT with the tree of the context of ID replaced by FUNCTION of it."
   (let ((context (event-context snapshot id)))
     (with-event-context snapshot id
-      :tree (funcall function (live-context-tree context)))))
+      :tree (funcall function (only-tree context)))))
 
 (defun without-event-context (snapshot id)
   "SNAPSHOT without the context of ID."
@@ -180,7 +180,7 @@ FACTS-WITH)."
   "SNAPSHOT with the context of ID holding WINDOW in its floating list, or not
 when PRESENT is NIL."
   (let* ((context (event-context snapshot id))
-         (others (remove window (live-context-floating context)
+         (others (remove window (only-floating context)
                          :key #'child-item :test #'eq))
          (floating (if present
                        (append others (list (child window)))
@@ -207,35 +207,46 @@ and params, and children with the same items, weights, marks and widths."
 
 ;;; Minimised marks
 
-(defun with-minimised (snapshot id item &optional (mark :on))
+(defun with-minimised (snapshot id item &optional (mark :on) monitor)
   "SNAPSHOT with MARK, :on or NIL, as the :minimised mark of ITEM, a window or a
-container id, in the context of ID: in its tree, or on its float."
+container id, in the context of ID: in its tree, or on its float. MONITOR says which
+cell (MONITOR-CELL)."
   (flet ((marked (marks) (with-mark marks :minimised mark)))
-    (let* ((context (event-context snapshot id))
-           (tree (live-context-tree context))
-           (floating (live-context-floating context)))
+    (let* ((cell (monitor-cell (event-context snapshot id) monitor))
+           (tree (cell-facts-tree cell))
+           (floating (cell-facts-floating cell)))
       (if (find item floating :key #'child-item)
-          (with-event-context snapshot id
+          (with-cell snapshot id monitor
             :floating (loop for entry in floating
                             collect (if (eq item (child-item entry))
                                         (child-with entry :marks (marked (child-marks entry)))
                                         entry)))
-          (with-event-context snapshot id
+          (with-cell snapshot id monitor
             :tree (tree-set-marks tree (or (and (stringp item) (find-container tree item)) item)
                                   #'marked))))))
 
 ;;; Zoom marks
 
-(defun with-zoom-mark (snapshot id window zoom mark)
+(defun with-zoom-mark (snapshot id window zoom mark &optional monitor)
   "SNAPSHOT with MARK, :on, :off or NIL, as the ZOOM mark (:fullscreen or
-:maximized) of WINDOW's occurrence in the context of ID."
-  (let ((context (event-context snapshot id)))
+:maximized) of WINDOW's occurrence in the context of ID, in the cell MONITOR says
+\(MONITOR-CELL)."
+  (let ((cell (monitor-cell (event-context snapshot id) monitor)))
     (multiple-value-bind (tree floating)
-        (with-occurrence-marks (live-context-tree context) (live-context-floating context)
+        (with-occurrence-marks (cell-facts-tree cell) (cell-facts-floating cell)
                                window (lambda (marks) (with-mark marks zoom mark)))
-      (with-event-context snapshot id :tree tree :floating floating))))
+      (with-cell snapshot id monitor :tree tree :floating floating))))
 
-;;; An event's line
+;;; Two monitors
+
+(defun two-monitor-snapshot (&key (near '(share-h () a)) (far '(share-h () b c)) monitors)
+  "Contexts ctxa and ctxb, each with a cell for the monitors \"mona\" and \"monb\": ctxa's
+hold the trees NEAR and FAR, ctxb's are empty. MONITORS as for SNAPSHOT-OF, by default mona,
+used last, and monb."
+  (snapshot-of
+   :contexts (list (list :cells (list (list :tree near) (list :monitor "monb" :tree far)))
+                   (list :cells (list '() (list :monitor "monb"))))
+   :monitors (or monitors '(() (:id "monb")))))
 
 (defun decoded-line (line)
   "LINE decoded to a jzon value."
@@ -373,7 +384,7 @@ event table, each snapshot differing from BASE in that one fact."
      (list "layout-changed"
            (with-event-context
             base "ctxb"
-            :tree (container-with-rule (live-context-tree b) 'share-h))
+            :tree (container-with-rule (only-tree b) 'share-h))
            (list :layout-changed
                  :context (context-said "ctxb")
                  :containers (list (list :id "225" :rule 'share-h))))
@@ -388,10 +399,10 @@ event table, each snapshot differing from BASE in that one fact."
            (with-event-context base "ctxd" :floats-shown-p nil)
            (list :tier-changed :tier :pinned :shown nil))
      (list "tier-changed: pad hidden"
-           (snapshot-with base :pad (pad-literal :shown nil))
+           (with-pad base (pad-literal :shown nil))
            (list :tier-changed :tier :pad :shown nil))
      (list "tier-changed: no pad"
-           (snapshot-with base :pad nil)
+           (with-pad base nil)
            (list :tier-changed :tier :pad :shown nil))
      (list "idle: no input for a while"
            (snapshot-with base :idleness '(:idle t :since 1796629200000))
@@ -452,7 +463,7 @@ event table, each snapshot differing from BASE in that one fact."
 (defun silent-changes (base)
   "One entry (DESCRIPTION SNAPSHOT) for each change that is published but sends
 no event."
-  (let* ((floating (live-context-floating (event-context base "ctxa")))
+  (let* ((floating (only-floating (event-context base "ctxa")))
          (contexts (snapshot-contexts base))
          (copied (fresh-copy base)))
     (flet ((with-tree (function)
@@ -499,10 +510,10 @@ no event."
                          (context-with
                           context
                           :tree (deep-copied-tree
-                                 (live-context-tree context))))
+                                 (only-tree context))))
                        (snapshot-contexts copied)))))
        (list (list "another pad, shown"
-                   (snapshot-with base :pad (pad-literal :id "b8r5y3z")))
+                   (with-pad base (pad-literal :id "b8r5y3z")))
              (list "the pad's keyboard flag"
-                   (snapshot-with base :pad (pad-literal :keyboard nil))))))))
+                   (with-pad base (pad-literal :keyboard nil))))))))
 

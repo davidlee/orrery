@@ -348,14 +348,14 @@ caller-owned memory, shared memory, and statx."))
    #:context-facts-id #:context-facts-role #:context-facts-ordinal
    #:context-facts-name #:context-facts-policy #:context-facts-visited-p
    #:context-facts-floats-shown-p #:context-facts-style-changes
-   #:context-facts-attributes
+   #:context-facts-attributes #:context-facts-cells
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
    #:window-facts-width #:window-facts-height
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
-   #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
+   #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-monitors
    #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:snapshot-lingers #:snapshot-idleness
    #:snapshot-actor
    #:snapshot-with #:keyboard-fact
@@ -364,20 +364,27 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-name
    #:live-context-policy #:live-context-visited-p #:live-context-floats-shown-p
    #:live-context-style-changes #:live-context-attributes
-   #:live-context-tree #:live-context-floating #:live-context-second-cell-p
+   #:live-context-cells
+   #:cell-facts #:make-cell-facts #:cell-facts-p #:cell-facts-monitor #:cell-facts-tree
+   #:cell-facts-floating #:cell-facts-guests #:cell-facts-displacement
+   #:monitor-facts #:make-monitor-facts #:monitor-facts-p #:monitor-facts-id
+   #:monitor-facts-description #:monitor-facts-connector #:monitor-facts-held
+   #:monitor-facts-host #:monitor-facts-pad
+   #:live-monitor #:make-live-monitor #:live-monitor-p #:live-monitor-rect
+   #:live-monitor-connected-p
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
    #:live-window-facts-pending-hold-p #:live-window-facts-classifications
    #:live-window-facts-classification-sources #:saved-windows
    #:saved-state #:make-saved-state #:saved-state-p
    #:saved-state-contexts #:saved-state-windows #:saved-state-focus
-   #:saved-state-pad
+   #:saved-state-monitors
    #:saved-context #:make-saved-context #:saved-context-p
    #:saved-context-id #:saved-context-role #:saved-context-ordinal
    #:saved-context-name
    #:saved-context-policy #:saved-context-visited-p #:saved-context-floats-shown-p
    #:saved-context-style-changes #:saved-context-attributes
-   #:saved-context-tree #:saved-context-floating
+   #:saved-context-cells
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state
    #:saved-state-ids #:restored-minter #:restart-state-fault

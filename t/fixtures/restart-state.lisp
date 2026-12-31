@@ -150,12 +150,14 @@ holding the default window. The root is depth 1."
 (defun saved-context-from-literal (literal)
   "The saved-context of the context literal LITERAL."
   (destructuring-bind (&key id role ordinal name policy visited floats-shown
-                         style attributes tree floating)
+                         style attributes tree floating cells)
       literal
     (make-saved-context :id id :role role :ordinal ordinal :name name
                         :policy policy :visited-p visited
                         :floats-shown-p floats-shown :style-changes style
-                        :attributes attributes :tree tree :floating floating)))
+                        :attributes attributes
+                        :cells (or cells (list (make-cell-facts :tree tree
+                                                                :floating floating))))))
 
 (defun saved-contexts-of (&rest literals)
   "The saved-contexts the context LITERALS describe, in order."
@@ -163,14 +165,16 @@ holding the default window. The root is depth 1."
 
 (defun saved-state-of (&rest body-arguments)
   "A saved state from the keyword arguments of BODY-LITERAL (:contexts,
-:windows, :focus, :pad), which default as it does."
+:windows, :focus, :pad), which default as it does, and :MONITORS, monitor-facts in place
+of the one with the pad."
   (destructuring-bind (&key contexts windows focus pad)
-      (apply #'body-literal body-arguments)
+      (apply #'body-literal (alexandria:remove-from-plist body-arguments :monitors))
     (make-saved-state
      :contexts (apply #'saved-contexts-of contexts)
      :windows (mapcar #'window-facts-from-literal windows)
      :focus focus
-     :pad pad)))
+     :monitors (or (getf body-arguments :monitors)
+                   (list (make-monitor-facts :pad pad))))))
 
 (defun window-facts-form (facts)
   "FACTS as a window literal."
@@ -194,8 +198,8 @@ holding the default window. The root is depth 1."
    :floats-shown (saved-context-floats-shown-p context)
    :style (saved-context-style-changes context)
    :attributes (saved-context-attributes context)
-   :tree (saved-context-tree context)
-   :floating (saved-context-floating context)))
+   :tree (only-tree context)
+   :floating (only-floating context)))
 
 (defun saved-state-form (state)
   "STATE as a body literal: the inverse of SAVED-STATE-OF, except that the
@@ -205,7 +209,7 @@ windows come sorted by identifier, since the design fixes no order for them."
    :windows (sort (mapcar #'window-facts-form (saved-state-windows state))
                   #'string< :key (lambda (form) (getf form :identifier)))
    :focus (saved-state-focus state)
-   :pad (saved-state-pad state)))
+   :pad (only-pad state)))
 
 ;;; Snapshots
 
@@ -235,16 +239,64 @@ made from the symbol's name. A box is \(x y width height)."
                             :classifications classifications
                             :classification-sources classification-sources)))
 
+;;; The one cell and the one monitor of a literal
+
+(defun only-cell (context)
+  "The cell-facts of CONTEXT, live or saved, which has one."
+  (destructuring-bind (cell) (context-facts-cells context)
+    cell))
+
+(defun only-tree (context)
+  (cell-facts-tree (only-cell context)))
+
+(defun only-floating (context)
+  (cell-facts-floating (only-cell context)))
+
+(defun only-pad (state)
+  "The pad of the one monitor of STATE, a snapshot or a saved state."
+  (destructuring-bind (monitor)
+      (if (snapshot-p state) (snapshot-monitors state) (saved-state-monitors state))
+    (monitor-facts-pad monitor)))
+
+(defun monitor-of (literal)
+  "The live-monitor of the monitor literal LITERAL, a plist (:id :description :connector
+:held :host :pad :rect :connected-p): by default \"mona\", connected, with nothing else."
+  (destructuring-bind (&key (id "mona") description connector held host pad rect
+                         (connected-p t))
+      literal
+    (make-live-monitor :id id :description description :connector connector :held held
+                       :host host :pad pad :rect rect :connected-p connected-p)))
+
+(defun cell-facts-of (literal mint)
+  "The cell-facts of the cell literal LITERAL, a plist (:monitor :tree :floating :guests
+:displacement): for the monitor \"mona\" unless it says otherwise. :tree and :floating are
+as LIVE-CONTEXT-OF says, containers getting ids from MINT."
+  (destructuring-bind (&key (monitor "mona") (tree '(master-stack ())) floating guests
+                         displacement)
+      literal
+    (make-cell-facts
+     :monitor monitor
+     :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
+     :floating (loop for entry in floating
+                     collect (destructuring-bind (window &optional (weight 1) marks (box *float-box*))
+                                 (alexandria:ensure-list entry)
+                               (child (if (consp window) (stamped window mint) window)
+                                      weight marks nil (apply #'rect box))))
+     :guests guests
+     :displacement displacement)))
+
 (defun live-context-of (literal position mint)
-  "The live-context of the context LITERAL, a plist (:tree :floating :name
-:policy :visited-p :floats-shown-p :style-changes :attributes :id :role :ordinal), at POSITION. :tree is a
+  "The live-context of the context LITERAL, a plist (:tree :floating :cells :name
+:policy :visited-p :floats-shown-p :style-changes :attributes :id :role :ordinal), at POSITION.
+:cells is a list of cell literals (CELL-FACTS-OF); without it the context has one, of :tree and
+:floating. :tree is a
 tree-of form, or a container; its containers get ids from MINT. :floating is a
 list of (item [weight [marks [box]]]), in *FLOAT-BOX* by default, an item a window or
 a container literal. :role is :SEQUENCE unless the literal says
 otherwise, and :ordinal overrides POSITION, as an overlay's saved state says 0.
 The id defaults to ctxa for the first context, ctxb for the second and so on: a
 valid minted id, which c1 would not be. :floats-shown-p defaults to T."
-  (destructuring-bind (&key (tree '(master-stack ())) floating name policy
+  (destructuring-bind (&key (tree '(master-stack ())) floating cells name policy
                          (visited-p t) (floats-shown-p t) style-changes attributes (role :sequence)
                          (ordinal position)
                          (id (format nil "ctx~A" (char "abcdefghijk" (1- position)))))
@@ -253,15 +305,11 @@ valid minted id, which c1 would not be. :floats-shown-p defaults to T."
      :id id :role role :ordinal ordinal :name name :policy policy
      :visited-p visited-p :floats-shown-p floats-shown-p
      :style-changes style-changes :attributes attributes
-     :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
-     :floating (loop for entry in floating
-                     collect (destructuring-bind (window &optional (weight 1) marks (box *float-box*))
-                                 (alexandria:ensure-list entry)
-                               (child (if (consp window) (stamped window mint) window)
-                                        weight marks nil (apply #'rect box)))))))
+     :cells (mapcar (lambda (cell) (cell-facts-of cell mint))
+                    (or cells (list (list :tree tree :floating floating)))))))
 
 (defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad
-                       keyboard keymap run)
+                      (monitors (list (list :pad pad))) keyboard keymap run)
   "A snapshot from literals; windows are symbols.
 CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF), each
 role :SEQUENCE unless it says otherwise; the default is one empty context. Containers are stamped with an ALPHABET-MINTER
@@ -272,7 +320,8 @@ names has default facts, and so does a window listed here that no cell holds.
 WITHOUT-FACTS: windows that have none, as when river gave them no identifier,
 or they closed and were not yet reaped.
 FOCUS: (context-index . window), most recent first, the index 0-based.
-PAD: the current pad as a file holds it (PAD-LITERAL), or NIL.
+PAD: the current pad as a file holds it (PAD-LITERAL), or NIL, of the one monitor.
+MONITORS: monitor literals (MONITOR-OF), used last first, in place of the one monitor.
 KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
 (KEYBOARD-LITERAL, KEYMAP-LITERAL, RUN-LITERAL), or NIL."
   (let* ((mint (alphabet-minter))
@@ -281,10 +330,12 @@ KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
                      collect (live-context-of literal ordinal mint)))
          (named (append (mapcar #'first windows)
                         (loop for context in live
-                              append (tree-windows (live-context-tree context))
-                              append (mapcan (lambda (child)
-                                               (copy-list (item-windows (child-item child))))
-                                             (live-context-floating context)))
+                              append (loop for cell in (live-context-cells context)
+                                           append (tree-windows (cell-facts-tree cell))
+                                           append (mapcan (lambda (child)
+                                                            (copy-list
+                                                             (item-windows (child-item child))))
+                                                          (cell-facts-floating cell))))
                         (mapcar #'cdr focus)))
          (with-facts (remove-if (lambda (window) (member window without-facts))
                                 (remove-duplicates named :from-end t))))
@@ -296,7 +347,8 @@ KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
                                    window (rest (assoc window windows)))))
      :focus (loop for (index . window) in focus
                   collect (cons (live-context-id (nth index live)) window))
-     :pad pad :keyboard keyboard :keymap keymap :run run)))
+     :monitors (mapcar #'monitor-of monitors)
+     :keyboard keyboard :keymap keymap :run run)))
 
 ;;; Round trips
 
@@ -351,10 +403,10 @@ window) alist: (values tree floating changed-p notes), CHANGED-P true when
 either rebuild dropped or replaced something."
   (let ((resolve-window (window-resolver windows)))
     (multiple-value-bind (tree notes tree-changed-p)
-        (tree-from-saved (saved-context-tree saved-context)
+        (tree-from-saved (only-tree saved-context)
                          #'resolve-saved-rule resolve-window)
       (multiple-value-bind (floating floating-notes floating-changed-p)
-          (floating-from-saved (saved-context-floating saved-context)
+          (floating-from-saved (only-floating saved-context)
                                #'resolve-saved-rule resolve-window)
         (values tree floating (or tree-changed-p floating-changed-p)
                 (append notes floating-notes))))))
@@ -417,9 +469,22 @@ of each kind, and focus in more than one context."
 
 ;;; Changing a snapshot
 
+(defun cell-with (cell &rest overrides)
+  "A new cell-facts like CELL with OVERRIDES (:monitor :tree :floating :guests
+:displacement)."
+  (destructuring-bind (&key (monitor (cell-facts-monitor cell))
+                         (tree (cell-facts-tree cell))
+                         (floating (cell-facts-floating cell))
+                         (guests (cell-facts-guests cell))
+                         (displacement (cell-facts-displacement cell)))
+      overrides
+    (make-cell-facts :monitor monitor :tree tree :floating floating :guests guests
+                     :displacement displacement)))
+
 (defun context-with (context &rest overrides)
   "A new live-context like CONTEXT with OVERRIDES (:id :role :ordinal :name
-:policy :visited-p :floats-shown-p :style-changes :attributes :tree :floating)."
+:policy :visited-p :floats-shown-p :style-changes :attributes :cells, and :tree and
+:floating, which change its first cell)."
   (destructuring-bind (&key (id (live-context-id context))
                          (role (live-context-role context))
                          (ordinal (live-context-ordinal context))
@@ -429,14 +494,67 @@ of each kind, and focus in more than one context."
                          (floats-shown-p (live-context-floats-shown-p context))
                          (style-changes (live-context-style-changes context))
                          (attributes (live-context-attributes context))
-                         (tree (live-context-tree context))
-                         (floating (live-context-floating context)))
+                         (cells (live-context-cells context))
+                         (tree (cell-facts-tree (first cells)))
+                         (floating (cell-facts-floating (first cells))))
       overrides
     (make-live-context :id id :role role :ordinal ordinal :name name
                        :policy policy :visited-p visited-p
                        :floats-shown-p floats-shown-p
                        :style-changes style-changes :attributes attributes
-                       :tree tree :floating floating)))
+                       :cells (cons (cell-with (first cells) :tree tree :floating floating)
+                                    (rest cells)))))
+
+(defun monitor-with (monitor &rest overrides)
+  "A new live-monitor like MONITOR with OVERRIDES (:id :description :connector :held :host
+:pad :rect :connected-p)."
+  (destructuring-bind (&key (id (monitor-facts-id monitor))
+                         (description (monitor-facts-description monitor))
+                         (connector (monitor-facts-connector monitor))
+                         (held (monitor-facts-held monitor))
+                         (host (monitor-facts-host monitor))
+                         (pad (monitor-facts-pad monitor))
+                         (rect (live-monitor-rect monitor))
+                         (connected-p (live-monitor-connected-p monitor)))
+      overrides
+    (make-live-monitor :id id :description description :connector connector :held held
+                       :host host :pad pad :rect rect :connected-p connected-p)))
+
+(defun monitor-cell (context monitor)
+  "CONTEXT's cell-facts for the monitor of id MONITOR, or without one its only cell."
+  (if monitor
+      (find monitor (live-context-cells context) :key #'cell-facts-monitor :test #'equal)
+      (only-cell context)))
+
+(defun with-cell (snapshot context-id monitor &rest overrides)
+  "SNAPSHOT with the cell MONITOR-CELL answers, for MONITOR, in the context of CONTEXT-ID
+changed by OVERRIDES (see CELL-WITH)."
+  (snapshot-with
+   snapshot
+   :contexts (loop for context in (snapshot-contexts snapshot)
+                   collect (if (equal context-id (live-context-id context))
+                               (let ((target (monitor-cell context monitor)))
+                                 (context-with
+                                  context
+                                  :cells (substitute (apply #'cell-with target overrides)
+                                                     target (live-context-cells context))))
+                               context))))
+
+(defun with-monitor (snapshot id &rest overrides)
+  "SNAPSHOT with its monitor of ID changed by OVERRIDES (see MONITOR-WITH)."
+  (snapshot-with
+   snapshot
+   :monitors (loop for monitor in (snapshot-monitors snapshot)
+                   collect (if (equal id (monitor-facts-id monitor))
+                               (apply #'monitor-with monitor overrides)
+                               monitor))))
+
+(defun with-pad (snapshot pad)
+  "SNAPSHOT with PAD as the current pad of its first monitor."
+  (snapshot-with
+   snapshot
+   :monitors (destructuring-bind (monitor &rest others) (snapshot-monitors snapshot)
+               (cons (monitor-with monitor :pad pad) others))))
 
 (defun facts-with (facts &rest overrides)
   "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
@@ -491,7 +609,7 @@ FACTS-WITH)."
 
 (defun fresh-copy (snapshot)
   "A snapshot equal to SNAPSHOT in everything but identity: new lists, new
-strings, new rects, new attribute records, new plists and a copy of the pad;
+strings, new rects, new attribute records, new plists and new monitors;
 the same trees, floating lists and windows, including the window inside the
 keyboard."
   (snapshot-with
@@ -515,7 +633,10 @@ keyboard."
                                  :attributes (copy-tree (window-facts-attributes facts)))))
    :focus (loop for (context-id . window) in (snapshot-focus snapshot)
                 collect (cons (copy-seq context-id) window))
-   :pad (copy-tree (snapshot-pad snapshot))
+   :monitors (loop for monitor in (snapshot-monitors snapshot)
+                   collect (monitor-with monitor
+                                         :id (copy-seq (monitor-facts-id monitor))
+                                         :pad (copy-tree (monitor-facts-pad monitor))))
    :keyboard (let ((keyboard (snapshot-keyboard snapshot)))
                (and keyboard
                     (list :window (getf keyboard :window)
@@ -546,12 +667,12 @@ floats."
    :keymap (keymap-literal)
    :run (run-literal)))
 
-(defun copied-tree (tree)
-  "A new container like TREE with the same id, rule, params and children, but
-not EQ to it."
+(defun copied-tree (tree &optional (children (container-children tree)))
+  "A new container like TREE with the same id, rule and params, and with CHILDREN, by
+default its own, but not EQ to it."
   (container (container-rule tree) :id (container-id tree)
              :params (container-params tree)
-             :children (container-children tree)))
+             :children children))
 
 (defun context-scalar-changes (base)
   "Each change to BASE that alters one context scalar fact, as
@@ -579,10 +700,10 @@ same value, as (description snapshot)."
   (let ((context (first (snapshot-contexts base))))
     (list
      (list "a tree equal in value"
-           (with-first-context base :tree (copied-tree (live-context-tree context))))
+           (with-first-context base :tree (copied-tree (only-tree context))))
      (list "a floating list equal in value"
            (with-first-context base :floating
-                               (copy-list (live-context-floating context)))))))
+                               (copy-list (only-floating context)))))))
 
 (defun window-fact-changes (base)
   "Each change to BASE that alters one window fact, as (description snapshot)."
@@ -641,11 +762,10 @@ focus, as (description snapshot)."
 (defun pad-changes (base)
   "Each change to BASE that alters the current pad, as (description snapshot)."
   (list
-   (list "no pad" (snapshot-with base :pad nil))
-   (list "another pad" (snapshot-with base :pad (pad-literal :id "b8r5y3z")))
-   (list "the shown flag" (snapshot-with base :pad (pad-literal :shown nil)))
-   (list "the keyboard flag"
-         (snapshot-with base :pad (pad-literal :keyboard nil)))))
+   (list "no pad" (with-pad base nil))
+   (list "another pad" (with-pad base (pad-literal :id "b8r5y3z")))
+   (list "the shown flag" (with-pad base (pad-literal :shown nil)))
+   (list "the keyboard flag" (with-pad base (pad-literal :keyboard nil)))))
 
 (defun saved-changes (base)
   "A list of (description snapshot) for each fact BASE holds that the file
@@ -655,7 +775,7 @@ keeps, changed one at a time."
           (let ((context (first (snapshot-contexts base))))
             (list (list "a minimised mark alone"
                         (with-minimised base (live-context-id context)
-                          (first (tree-windows (live-context-tree context)))))))
+                          (first (tree-windows (only-tree context)))))))
           (window-fact-changes base)
           (window-set-changes base)
           (context-set-changes base)
