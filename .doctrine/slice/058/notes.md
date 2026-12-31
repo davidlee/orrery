@@ -6,12 +6,12 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 80 (33663ff9)
+fresh-as-of: 2026-12-31 · design, drafting, run revision 82
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: eight sections drafted. The user agreed 6 (pins, pads and embeds), 7 (queries, the bar and
+- design.md: nine sections drafted; 9 (tests) waits for the user and a review. The user agreed 6 (pins, pads and embeds), 7 (queries, the bar and
   the state feed) and, on the reviewer's acceptance, 8 (restart) with its changes to sections 2 and 3, all
   on 2026-12-31. The rest are under "Left to draft", below
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
@@ -33,8 +33,6 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 80 (33663ff9)
 What the drafted sections leave for each, from reading the code. Proposals, except where a decision is
 named. Call sites by function: `research/raw/code-map.md` (gitignored).
 
-- **Tests.** `t/headless.lisp` starts river; `WLR_HEADLESS_OUTPUTS=2`, with `wlr-randr` in the dev
-  shell. Matching, `settle-monitors`, displacement and `cut-chrome` are the pure or unit-level cores.
 - **Code impact**, then its selectors, which the run asks for before review.
 
 ## Sufficiency, accepted by the user 2026-12-31

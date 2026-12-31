@@ -913,3 +913,96 @@ No case of a display that came or went meanwhile needs code of its own:
 The camera is not saved (DEC-220). Each cell's starts at the origin and follows the window used last there,
 also on a display that does not have the keyboard.
 
+<!-- doctrine:section sec-9-tests -->
+## Tests
+
+Most of this slice is decided without river, and is tested so. A few river tests show what only river can:
+the order in which it announces and removes a display, what it cuts, and what each client is told (STD-005).
+With one display nothing changes. So the tests of today, unit and river, stay as they are but for the arguments
+that section 2 adds, and are the evidence for that.
+
+### Fixtures
+
+- `make-test-wm` takes `:outputs`, a list of connector names with rects. The `:area` it takes today stays, for
+  one connected display. `sized-output` gives an output its identity.
+- `unplug` and `plug` take a WM and a connector. They do to the WM what river's events do, then run
+  `settle-monitors`. Every test of a display that comes or goes uses these two.
+- `cell-of` answers the cell of a context, by default the current one, on a connector.
+- A tree literal can give a child origins, and `tree-form` prints them.
+- `with-headless-river` takes `:outputs`, a count, 1 by default, and sets `WLR_HEADLESS_OUTPUTS`.
+  `(switch-output display name on-p)` runs `wlr-randr`, which joins `tools` in `flake.nix`, so that the dev
+  shell and the jails have it.
+
+### Pure functions
+
+Each has a table of cases, a row for each.
+
+| function | cases |
+|---|---|
+| `matched-monitors` | the same display on its socket; on another; two alike on their sockets; two alike, one moved; no description; the first monitor, with no identity; a new display; the outputs in either order |
+| `cut-chrome` | an item inside, outside, and across each edge; a shadow; no rect |
+| `crossing` with `step-towards` | an off-screen column of a strip; a focused window that hangs over the edge; displays of unequal height; nothing on the next display |
+| `monitor-towards` | two in a row, two stacked, a gap between them, none on that side |
+| `upgraded-body` | formats 8 and 14; a missing key, a key given twice, a focus entry that is not a pair: all refused |
+| the reader of format 15 | every fault of "What is checked" in section 8, refused or dropped as it says |
+| events between two snapshots | each row of the feed's table in section 7; a move between displays gives no attach or detach |
+
+### Displays that come and go
+
+The worked table of section 3, with displays A, B and C, is a test as it stands: each row an event, each cell
+an assertion. Beside it, one test for each of these:
+
+- a tile the user moved out of the group, or floated, or sent away, stays; one only reordered goes home;
+- a strip's columns are a row of shares while away, and the strip is back after;
+- with every display gone nothing moves, and a new window opens on the one that went last and outlives the
+  return of the others, in any order;
+- an unplug while another output waits for its identity moves nothing until that is known;
+- the focused display unplugged and plugged back is focused again, unless the user focused another meanwhile;
+- a hold, a shown pad and an embed of the display are there again after its return;
+- a display met once is forgotten when its windows have been closed.
+
+One **property test** covers the combinations no list would. It makes a random run of steps: unplug, plug, open,
+close, move, float, send to a display or context, switch, hold, and save and restore. After each step it checks:
+
+1. each window that is open is still in the contexts that it was in, or was sent to;
+2. every context has one cell for each monitor;
+3. a monitor with a host has no leaf in its cells, and hosts do not go round;
+4. no container id is live twice;
+5. when a display is connected, the primary seat's keyboard is on the focused monitor;
+6. the saved state reads back, and equals what was saved.
+
+A second one uses only unplugging, plugging and restoring, in any order, and ends with all displays connected:
+the trees, floats, holds and pads are those it began with. Origins are gone.
+
+### Each rule in its place
+
+A unit test for each row of the tables in sections 2, 5 and 6: where a window lands; what a switch focuses;
+the three values of `*jump-behind-hold*`; what the refusals say; which cell each move reaches; what `send-to-pad`
+and a jump do with a pad that travels and one that does not. They bind the variable themselves (STD-001).
+`*jump-behind-hold*` and the new keys get their rows in `scripts/perturb-defaults.lisp`.
+
+These interaction rules are provisional, so each has its own test, and a change of one rule changes one test.
+The tests of coming and going assert none of them.
+
+### On river
+
+In a new file, `t/outputs-headless.lisp`, each on two headless outputs:
+
+| test | what only river shows |
+|---|---|
+| two displays are laid out from the start | both identities arrive, and a client on each is given its size |
+| one goes off and comes back | the order of river's events; clients are told their new sizes, then the first ones again |
+| both go off and come back | a manage sequence with no output, and no window lost |
+| a restart with both connected | each window is told of no size but its own, though identities come one by one |
+| a window hangs over the edge | river cuts content and shadow, and the ring is cut to match, in a capture |
+| fullscreen on one display while the other is used | river keeps it while the keyboard is on the other display |
+| `wtype` after a focus change by `focus-output` | the keys reach the client on the other display |
+
+The capture compares pixels, as the run on the clip box did (notes of this slice). It is the one use of `grim`,
+which joins `tools` too.
+
+### What tests cannot show
+
+How two real displays behave with their own cables, sleep and docks. The user tries that on the built session
+before the slice closes: unplug and replug, sleep and wake, a restart with one unplugged, and a day's use.
+
