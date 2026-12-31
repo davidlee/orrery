@@ -97,6 +97,11 @@ caller-owned memory, shared memory, and statx."))
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
    #:embed #:embed-p #:embed-context-id #:embed-monitor-id #:tree-embeds #:item-embeds
    #:same-leaf-p
+   ;; a cell whose display is away
+   #:guest #:guest-leaf #:guest-owed-to
+   #:displacement #:displacement-tree #:displacement-floating
+   #:contents #:contents-tree #:contents-floating #:contents-guests
+   #:displace #:take-back
    #:shown-tree #:shown-embeds
    #:embedded-p #:embedded-context-id #:embedded-monitor-id
    #:tree-windows #:inside-p #:tree-container-of
@@ -428,7 +433,7 @@ mailbox and gate locks."))
    #:edited-tree
    #:store-edited-trees #:*rules* #:*default-rule*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
-   #:floating-box #:edit-floating
+   #:floating-box #:edit-floating #:cell-guests #:cell-displacement
    #:cell-shown-embeds #:cell-to-embed #:showing-embed #:holding-cell #:cell-holding-tree
    #:edit-holding-tree #:fellow-windows
    #:shown-suppressed-windows

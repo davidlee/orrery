@@ -18,7 +18,8 @@
 ;;; EDIT-MARKS on a float. REPLAN and EXPECT-DEPARTURE are the only writers of the
 ;;; plan, and REPLAN the only writer of the camera stored beside it. SET-HINT,
 ;;; TAKE-HINT, CLEAR-HINT and EXPECT-DEPARTURE are the only writers of the insertion
-;;; hint. Everything else reads CELL-TREE, the floating list through CELL-FLOATING,
+;;; hint. The setfs of CELL-GUESTS and CELL-DISPLACEMENT are the only writers of those two.
+;;; Everything else reads CELL-TREE, the floating list through CELL-FLOATING,
 ;;; CELL-PLAN and CELL-CAMERA; PENDING-SPLIT alone reads CELL-HINT, but for the tests.
 
 ;; REMEMBER-BOX is defined in wm.lisp, after this file; declaring it here keeps
@@ -96,9 +97,10 @@ window (the master, in a master-stack; :first when nothing is focused).")
                       &aux (tree (stamp-ids tree-argument minter)))))
   "A tree whose every container carries an id from MINTER, its floating list
 \(CHILD in floated order, empty unless the cell is made with one), the plan last
-evaluated from them, the camera its next plan is shown from, and an insertion
-hint. Read it with CELL-TREE, CELL-PLAN and CELL-CAMERA (the tests also read
-CELL-HINT); the writers are named in the header.
+evaluated from them, the camera its next plan is shown from, an insertion hint, and
+what it owes to and had before displays that went (CELL-GUESTS, CELL-DISPLACEMENT).
+Read it with CELL-TREE, CELL-PLAN and CELL-CAMERA (the tests also read CELL-HINT); the
+writers are named in the header.
 
 A tree enters a cell at two points only: as the tree it is made with, and as
 the result of an EDITED-TREE function (the one whose result EDIT-TREE and
@@ -116,6 +118,10 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   plan
   (camera (origin-camera))
   (hint nil)
+  ;; what the cell owes to displays that are away: a list of GUEST, replaced whole
+  (guests '() :type list)
+  ;; what the cell had when its own display went, or nil; no membership
+  (displacement nil :type (or null displacement))
   ;; the last shown tree and what it was made from; only REMEMBERED-TREE uses it
   (shown nil)
   ;; true while TAKE-DEFAULT-RULE is still to give the root the default rule
@@ -123,7 +129,7 @@ a tree with a new group mints an id and destroys and creates a tab bar."
 
 (define-owned-slots cell
   :conc-name "CELL-%"
-  :owned (tree floating plan camera hint follows-default-p)
+  :owned (tree floating plan camera hint guests displacement follows-default-p)
   :excluded ((minter :e5) (shown :e4)))
 
 (defun cell-tree (cell)
@@ -140,6 +146,24 @@ shared with the cell, never to be modified."
 REPLAN stored that had one, the origin camera until then. Only REPLAN writes
 it."
   (cell-%camera cell))
+
+(defun cell-guests (cell)
+  "The guests of CELL: what it owes to displays that are away, a GUEST for each leaf
+owed to one. Shared with the cell, never to be modified."
+  (cell-%guests cell))
+
+(defun (setf cell-guests) (guests cell)
+  "Replace CELL's guests with GUESTS, a list of GUEST; return it."
+  (setf (cell-%guests cell) guests))
+
+(defun cell-displacement (cell)
+  "The DISPLACEMENT of CELL, what it had when its display went, or NIL. CELL holds none
+of its windows: what asks which cells hold a window does not look here."
+  (cell-%displacement cell))
+
+(defun (setf cell-displacement) (displacement cell)
+  "Replace CELL's displacement with DISPLACEMENT, or NIL for none; return it."
+  (setf (cell-%displacement cell) displacement))
 
 (defun remembered-tree (cell sources make)
   "The shown tree CELL last made, when it was made from SOURCES, a list compared item by

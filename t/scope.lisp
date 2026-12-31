@@ -250,6 +250,9 @@ the same WRITE in a unit that commits changes it (the control)."
                    (cons "last-monitor" (orrery.wm::context-last-monitor other))
                    (cons "a hidden cell's tree" (cell-tree far))
                    (cons "a hidden cell's floats" (cell-floating far))
+                   (cons "a hidden cell's guests" (cell-guests far))
+                   (cons "a hidden cell's displacement" (cell-displacement far))
+                   (cons "the copied monitor's id" (wm-copied-monitor-id wm))
                    (cons "a claim's monitor" (orrery.wm::window-claim-monitor claim)))))
       (let ((before (facts))
             (changed nil))
@@ -273,6 +276,9 @@ the same WRITE in a unit that commits changes it (the control)."
                   (orrery.wm::window-claim-monitor claim) dp-2)
             (tile-last far 'a)
             (add-floats far (floats-in-box 'b))
+            (setf (cell-guests far) (list (guest 'a (list (monitor-id dp-1))))
+                  (cell-displacement far) (displacement (cell-tree far) (cell-floating far))
+                  (wm-copied-monitor-id wm) (monitor-id dp-2))
             (setf changed (facts))
             (error "boom"))))
         (loop for (name . was) in before
@@ -280,6 +286,24 @@ the same WRITE in a unit that commits changes it (the control)."
               for (nil . now) in (facts)
               do (is (not (equal was then)) "the unit did not change ~A" name)
                  (is (equal was now) "~A is not as it was" name))))))
+
+(test a-window-only-in-a-displacement-is-held-by-no-cell
+  (destructuring-bind (tiled floating) (adopted-windows :tiled :floating)
+    (let* ((wm (register-windows (two-monitor-wm :contexts '((:name nil))) tiled floating))
+           (*wm* wm)
+           (context (second (all-contexts wm)))
+           (near (cell-of wm context "DP-1"))
+           (before (state-snapshot wm)))
+      (setf (cell-displacement near)
+            (displacement (tree-of (list 'share-h nil tiled))
+                          (boxed-floating-list (floats-in-box floating))))
+      (dolist (window (list tiled floating))
+        (is (null (window-contexts wm window)))
+        (is (null (window-cells wm window))))
+      (is (null (context-windows context)))
+      (is-true (context-blank-p context))
+      (is (null (mapcan #'cell-windows (orrery.wm::wm-cells wm))))
+      (is-true (snapshot-equal before (state-snapshot wm))))))
 
 (test a-restore-keeps-the-identity-of-what-a-unit-changed
   (let* ((*wm* (scope-fixture))
@@ -1254,10 +1278,3 @@ DEFKEYMAP does."
     (is (= 1 (length (orrery.wm::wm-window-claims wm))))
     (is (equal '(("project" . "acme"))
                (orrery.wm::window-attributes (arrives-of-pid wm *launched-pid*))))))
-
-(test an-image-restores-the-monitor-of-the-last-copy
-  (let* ((wm (make-test-wm))
-         (image (wm-image wm)))
-    (setf (wm-copied-monitor-id wm) "there")
-    (restore-image image)
-    (is (null (wm-copied-monitor-id wm)))))
