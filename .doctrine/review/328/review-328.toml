@@ -10,13 +10,19 @@ raiser    = "sequencing"
 responder = "planner"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Rechecked F-1 through F-10 against the revised SL-058 plan and source paths, including restore sequencing, format transitions, fixture reach and the new 18 to 10 and 12 to 19 to 13 gates. All ten verified at plan level. No additional blocking regression from the repairs."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-058"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04/EX-6 removes the fullscreen representation its removal path still reads until 12"
 detail = "PHASE-04/EX-6, EX-9, VT-2 versus PHASE-12/EX-7. src/river/river.lisp:219 invokes record-lost-fullscreen immediately, before removing the output. src/wm/wm.lisp:895 compares the stored value by EQ to :fullscreen; src/model/plan.lisp:199–225 also switches on that symbol. In 04 storing a fullscreen with its output breaks even a single unplug, including a fullscreen in a hidden context. t/zoom.lisp:366–404 already covers lost fullscreen on the owner, re-entry on the survivor and removal of the other display. There is no settle-monitors until 12 and manage does not run it until 13. Move the informed-output comparison and the protocol removal test to 04 with both readers. Keep 12 for settlement after loss. Have the phase-04 fixture explicitly select the one surviving stack when the request test calls arrange directly."
@@ -37,9 +43,14 @@ response = """
 Accepted. The comparison and every reader of the value move to PHASE-04/EX-6, with a VT for a removal by river's event. PHASE-12/EX-7 keeps only re-entry after settling.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "04 EX-6 and VT-6 migrate the removal reader with the representation and exercise hidden contexts and the surviving output."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04/EX-6 drops the area accessor before the destination callers are migrated"
 detail = "PHASE-03/EX-6 supplies a first-sized fallback only for monitor-area. PHASE-04/EX-6 deletes wm-area but names plan-inputs and zoom. src/wm/membership.lisp:166 and :227 still take wm-area when opening a float or a dialogue. The latter has a parent cell that can differ from the keyboard. landing-monitor for arrivals is 05/EX-6 and cell-based transfers are 06/EX-1. Moving these readers with the moves breaks the 04 gate; substituting the focused area passes the one-display build but sizes B’s dialogue on A. Explicitly pass the cell already available at both sites in 04. Cover an offset B parent while A has focus. Keep the whole-output accessor for src/commands/queries.lisp:376 until the named query arrives, retargeting its focused default in 13 when laid-out-output goes."
@@ -60,9 +71,14 @@ response = """
 Accepted. PHASE-04/EX-6 measures an opened float or dialog in the area of the cell it enters, with an offset second monitor in a VT. laid-out-output-rect goes there too: the plan query takes the focused monitor's rect, which until PHASE-13 comes through the interim function.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "04 EX-6 and VT-7 use the destination cell for both opens and migrate the rect query at deletion."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-10/EX-5 promises live geometry through a fallback that only supplies free area"
 detail = "03/EX-6 replaces only a missing free area. 04/EX-6 and §4 also require the whole rect and river proxy for fullscreen. 10/EX-5 installs a monitor without an output and 13/EX-2 removes laid-out-output. A saved fullscreen restored with one display and a panel during 10–12 can use the free area for its tiles yet have no full rect or proxy. See src/wm/wm.lisp:424–437,1023–1037,1072–1086, src/commands/queries.lisp:376, and t/zoom.lisp:197. Make the temporary selection answer one effective output for the sole live monitor, used for all three reads, with a real empty result when none is sized. Assert proxy, whole rect and reserved area after restore and removal. Do not give an unmatched second fixture monitor that same proxy. Remove this seam in 13."
@@ -83,9 +99,14 @@ response = """
 Accepted. PHASE-03/EX-6: one interim function answers the output, and area, rect and proxy are read through it; none when none is sized; never for a fixture's second monitor. VTs in PHASE-03 and PHASE-10; removed in PHASE-13/EX-2.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "03 EX-6 now supplies a single effective output for all three reads. 10 VT-3 exercises restored fullscreen before 13 removes the fallback."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-13/EX-7 can pass after a failed settle without testing the intervening manage sequence"
 detail = "12/EX-9 proves that a manual second call succeeds. 13/EX-1 puts settlement before the mailbox and in release-restore. src/wm/scope.lisp:199 contains a failed unit, and src/wm/wm.lisp:623–644 continues to the drain, adoption and arrange. install-restore already clears new-p (src/wm/restore.lisp:239–243). If both identities are ready, a rolled-back match leaves no match for the failed output and no further done event is owed. A test calling settle-monitors again itself misses a stranded layout, a command seeing unmatched monitors and a publication between attempts. Gate 13 on how a retry is requested and what the failed pass may expose. In VT-1 fail the last match after a take-back, leave an ordinary read behind release, and drive the retry through the actual manage request without another hotplug. Check the outbound trace from before failure through the first correct positive size for a unique client of each returning display. Assert eventual progress too."
@@ -106,9 +127,14 @@ response = """
 Accepted; checked in manage and call-unit. PHASE-13/EX-12: the rest of the failed sequence sees the state before it, orrery asks for one retry itself, and a second failure in a row is reported and not retried until something else starts a sequence. EX-7 and VT-1 now fail the last match after a take-back, queue a read behind the release, take the retry from the real request, check the whole trace of sizes, and require that the layout arrives.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "13 EX-7, EX-12 and VT-1, VT-6 cover the intervening mailbox, actual retry request, every size through progress, both restore paths and bounded repeat failure."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-13/EX-10 compares the final holds with the initial ones before any hold command can create one"
 detail = "13/VT-3 is unplug, plug and restore only. 15/EX-1 first exposes toggle-hold and 15/EX-6 expands only the FIRST property. An ordinary generated WM therefore starts the second run with all holds nil. A restore dropping every held context passes, and 15/VT-4 exercises an unplug without a restart. Use 03’s held-context fixture support as 05/VT-2 does. Require a nonempty held X and following Y at the start, save during absence then reconnect all, and check both the recorded hold and the cell actually shown. In 13/EX-7 name the returning pair explicitly, e.g. A and B returning with C surviving, W originally A and C plus distinct leaves and sizes. Assert the intermediate ownership and final absence of a B copy. Both orders otherwise admit a shared W on unrelated tiers which never depends on the host chain."
@@ -129,9 +155,14 @@ response = """
 Accepted. The second property is now PHASE-19/EX-2: every run starts with a hold set through held-context and a shown pad, and saves while a display is away. PHASE-13/EX-7 names the chain: A and B return, C survives, the shared window on A and C.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "19 EX-2 seeds the hold and checks the shown cell across absence. 13 EX-7 and VT-1 pin the shared homes and returning pair."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-09/EX-1 consumes the live cell list seven phases before the old feed readers retire"
 detail = "09/EX-1 replaces live-context-tree, live-context-floating and snapshot-pad. src/model/events.lisp:118–161,450 still reads those slots for membership, tiers and layout changes. Even with one output t/events.lisp:321,422,574 and t/fixtures/restart-state.lisp:197,299,518 reach them. 09/EX-3 covers aggregate lists but the cell diff and tier projection appear in 16/EX-4,5. Say which one-cell adapter or cell-aware internal diff 09 supplies and which asserted projection 13 uses before 16. Otherwise a float edit on B can publish another display’s layout or fail in the subscriber. Keep new wire keys and the output event in 16. Stage pad and context conversions at the same boundary for subscribers and for the 14 encoder."
@@ -152,9 +183,14 @@ response = """
 Accepted. PHASE-09/EX-7: the diff compares cells by monitor id, tiers are the focused monitor's, the wire is as today until PHASE-16, and subscribers and the format 14 encoder change together. A VT edits a float on the second monitor.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "09 EX-7 and VT-4 move the diff, tier projection, subscribers and encoder together while preserving the wire until 16."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/VT-5 has no path from a seat registry lookup to a rendered display"
 detail = "t/session.lisp:361–409 records registry binds against a fake seat. It can test the shared binder. The actual wl_output callback emits manage_dirty and layout requires a WM with two sized outputs, recorded manage requests and cells (src/river/river.lisp:206, src/wm/wm.lisp:424, t/fixtures/requests.lisp:292). Test callback through the event and request recorder with a fake binder there. Keep the identity arrival witness on river in VT-4. Treat first-only as an expiring assertion in 13, or give the old and new layout assertions a common test that changes at activation. Likewise 01 launches a headless session with two globals, so bound the one-monitor invariant to the running model rather than the number of outputs."
@@ -175,9 +211,14 @@ response = """
 Accepted. PHASE-01/VT-5 is the binder only; VT-6 drives the callback with a fake binder and the request recorder. The first-only assertion is marked as replaced in PHASE-13/EX-2. plan.md bounds the rule to the model, not to river's outputs.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "01 VT-5 and VT-6 separate binding and protocol evidence. 13 EX-2 explicitly replaces the temporary assertion."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/EX-5 and PHASE-12/VT-3 need an early rollback contract for monitor identity"
 detail = "03/EX-5 owns the rollback classification but its VT-2 exercises lists and the tree alone. 12/VT-3 first checks an existing hosted monitor. src/wm/scope.lisp:58–84 copies references only; src/wm/context.lisp:44 is currently a read-only single cell. 03 creates the writable replacement and the output association. Check by the end of 03 that a failure restoring existing A on a new socket resets output, description, connector and host together, and that the coverage list in t/scope.lisp:9 includes monitor. This needs no settling algorithm. Leave the full retry to 12. Require the second phase’s command to replace the map whole rather than mutate a shared entry."
@@ -198,9 +239,14 @@ response = """
 Accepted. PHASE-03/VT-2 covers output, description, connector and host together on a monitor moved to a new socket. EX-5 already requires lists replaced whole.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "03 VT-2 exercises all four association fields and type coverage before settlement."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08/EX-1 needs a one-monitor restore bridge for embeds until 10"
 detail = "PHASE-08/EX-1 fixes the home at creation. src/model/restart-state.lisp:950,1110 writes only the context and constructs (embed (second item)). Even the single display loses its home id through this path. src/wm/restore.lisp:105–121 checks reachability through embeds when retaining focus. PHASE-10/EX-3 supplies the missing id only after the format change. Require the 08 restore path to bind a legacy embed to the sole restored cell before checking focus, and exercise an embedded focused window through save and restore in 08. Retire the bridge in 10."
@@ -221,9 +267,14 @@ response = """
 Accepted. PHASE-08/EX-9 has the bridge and a VT with a focused window inside an embed; PHASE-10/EX-1 removes it.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "08 EX-9 and VT-4 assign the missing home before focus lookup. 18 EX-3 supplies the conversion when 10 EX-1 removes the bridge."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-10/EX-2–4 puts legacy validation and the entire live cutover in one session"
 detail = "src/model/restart-state.lisp alone is 1,278 lines. Both src/session/restart-state.lisp:127,193 decode, and t/restart-state.lisp, t/restore.lisp and t/saver.lisp total 6,754 lines. PHASE-10/EN-2 supplies one successful old file. It leaves old rejection behaviour, new validation, live restoration and the writer flip to one worker. Cut before live integration. First prove a pure legacy conversion and format-15 reader against literal and malformed bodies in fixtures, keeping production on 14. Then switch both production readers, writer and install together. This keeps one format-15 writer shape."
@@ -243,6 +294,11 @@ disposition = "fix-now"
 response = """
 Accepted. PHASE-18, before PHASE-10, has the reader, checks and conversion on literal bodies with production on 14. PHASE-10 then switches both readers, writer and install. PHASE-10's criteria are renumbered, since no work has cited them. The property harness is also its own phase, PHASE-19, before PHASE-13.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "18 EX-4 isolates the codec exercises while 10 EN-1 and EX-1 switch both readers and the writer together. 19 precedes 13 EN-3."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
