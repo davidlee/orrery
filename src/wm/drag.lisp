@@ -554,7 +554,9 @@ or box write, as DRAG-FINISH describes. Run as one unit."
          (when (and (not (multiple-value-call #'placing-p (held-drag seat)))
                     (drag-live-in-p *wm* drag))
            (write-carried-box *wm* seat drag)))
-        ((and (display-as-rendered-p *wm* (drag-point drag))
+        ;; The proposal is the last frame's; the pointer may have left since.
+        ((and (eq (cell-monitor *wm* cell) (pointer-monitor *wm* (drag-point drag)))
+              (display-as-rendered-p *wm* (drag-point drag))
               (cell-plan-current-p *wm* cell)
               (drag-live-in-p *wm* drag)
               (release-windows-open-p drag proposal))
@@ -566,9 +568,10 @@ drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
 without an INSTANT. Past its threshold a :move is decided by its stored
 proposal: NIL ends; :box writes its whole float's box from the total motion when
 it is still the live box and live; a placing proposal stores its DROP-EDITS (STORE-DROP) when the
-release guards hold (DISPLAY-AS-RENDERED-P at the drag's point, CELL-PLAN-CURRENT-P of the drag's cell,
-DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
-ITEM's current windows). A drop leaves the focus and selection where they were.
+release guards hold (the pointer at the drag's point still on the monitor of the
+drag's cell, as a drop onto another output is refused, DISPLAY-AS-RENDERED-P there,
+CELL-PLAN-CURRENT-P of the drag's cell, DRAG-LIVE-IN-P, and no closed window among
+the proposal's dependency windows or ITEM's current windows). A drop leaves the focus and selection where they were.
 The click and drop edit are one CALL-UNIT; every path retires the seat's
 recorded chrome press and ends the drag, sending op_end, outside the unit and
 whether or not it failed."
@@ -598,12 +601,14 @@ carry."
                                 (cell-stack wm (drag-cell drag))))))
           (end-drag seat))))))
 
-(defun drop-plan (cell drawn above)
-  "The plan a carry in CELL proposes on: CELL's stored plan less its closed
-windows (OPEN-PLAN), less the windows the tiers ABOVE hold, and less any layer
-not among DRAWN, the cell's drawn layers."
-  (let ((plan (plan-without (open-plan (cell-plan cell))
-                            (loop for tier in above append (tier-windows tier)))))
+(defun drop-plan (wm cell drawn)
+  "The plan a carry in CELL of WM proposes on: CELL's stored plan less its closed
+windows (OPEN-PLAN), less the windows CELL does not own (OWNED-WINDOWS), as a
+higher tier or another display shows them, and less any layer not among DRAWN, the
+cell's drawn layers."
+  (let* ((open (open-plan (cell-plan cell)))
+         (plan (plan-without open (items-without (mapcar #'car (plan-windows open))
+                                                 (owned-windows wm cell)))))
     (if (rest drawn) plan (layer-plan plan (first drawn)))))
 
 (defun drop-hint (wm drag proposal)
@@ -626,7 +631,7 @@ SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
          (drawn (drawn-layers wm cell))
          (above (tiers-above (pointer-tiers wm (drag-point drag)) cell
                              (car (last drawn))))
-         (proposal (drop-proposal drag (drop-plan cell drawn above) above alt-p
+         (proposal (drop-proposal drag (drop-plan wm cell drawn) above alt-p
                                   :remembered (window-remembered-box
                                                (drag-window drag))
                                   :floating-drawn-p (and (member :floating drawn) t)))
@@ -637,18 +642,14 @@ SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
   "(values proposal hint) one frame stores for DRAG, a running :move, with Alt
 ALT-P: (proposal :box) and no hint for a hold below the threshold that would be
 a live box, and for a live box (PLACING-P false); nothing for any other hold, or
-for a placing carry while the pointer's monitor is not that of the drag's cell (a
-drop onto another output is refused) or a zoomed float is drawn over the tiles;
-else PLACING-PROPOSAL."
+for a placing carry while a zoomed float is drawn over the tiles; else
+PLACING-PROPOSAL."
   (cond ((not (drag-past-threshold-p drag))
          (values (and (carries-whole-float-p drag) (drag-floating-p drag) (not alt-p)
                       (proposal :box))
                  nil))
         ((not (placing-p drag alt-p)) (values (proposal :box) nil))
-        ((or (not (eq (cell-monitor wm (drag-cell drag))
-                      (pointer-monitor wm (drag-point drag))))
-             (zoomed-float-drawn-p (cell-stack wm (drag-cell drag))))
-         (values nil nil))
+        ((zoomed-float-drawn-p (cell-stack wm (drag-cell drag))) (values nil nil))
         (t (placing-proposal wm drag alt-p))))
 
 (defun propose-drops (wm)

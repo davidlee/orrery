@@ -3824,7 +3824,53 @@ name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
             "a drop at ~S was proposed" point))
       (drop-sent wm seat *on-dp-2*)
       (is (equal '(share-h () a b) (proxy-form wm)))
-      (is (equal far-windows (cell-windows far))))))
+      (is (equal far-windows (cell-windows far)))))
+  ;; The last frame proposed a drop on DP-1; the pointer crosses to DP-2 and the
+  ;; button goes up before the next.
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm))
+           (seat (first (wm-seats wm)))
+           (b (window-in wm 'b)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :beside b :right b)
+      (drop-sent wm seat *on-dp-2*)
+      (is (equal '(share-h () a b) (proxy-form wm))
+          "the drop landed on DP-1 with the pointer on DP-2"))))
+
+(test a-window-the-other-display-owns-is-no-target-of-a-drop
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm :far '(b)))
+           (seat (first (wm-seats wm)))
+           (near (cell-of wm (current-context wm) "DP-1")))
+      (use-other-display wm)
+      (arranged wm)
+      (rendered wm)
+      (is (not (member (called wm 'b) (owned-windows wm near)))
+          "fixture: b is not DP-2's alone")
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat *over-b*)
+      (is (null (drag-proposal (seat-drag seat)))
+          "a drop beside the window DP-1 does not draw was proposed")
+      (drop-sent wm seat *over-b*)
+      (is (equal (list (called wm 'a) (called wm 'b)) (cell-windows near))
+          "the drop reordered DP-1's tiles"))))
+
+(test a-zoomed-float-on-the-other-display-leaves-a-carry-its-proposal
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm :far '()))
+           (seat (first (wm-seats wm)))
+           (b (window-in wm 'b))
+           (f (adopted-window :f :f-node))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (register-also wm f)
+      (add-floats far (floats-in-box (list f :maximized :on)))
+      (arranged wm)
+      (rendered wm)
+      (is (eq :maximized (plan-zoom-of (cell-plan far) f)) "fixture: f is not zoomed")
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (moved-sent wm seat *over-b*)
+      (is-proposal (drag-proposal (seat-drag seat)) :beside b :right b))))
 
 (test a-live-box-dragged-over-another-display-goes-on
   (with-drag-session

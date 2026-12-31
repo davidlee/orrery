@@ -1216,3 +1216,28 @@ monitor on CONNECTOR, bottom to top."
           "a fullscreen on DP-2 refused a drag on DP-1")
       (is (null (drag-pressed-at wm *on-dp-2*))
           "a drag started over a fullscreen"))))
+
+(test a-stale-plan-on-the-other-display-refuses-no-press
+  ;; A press comes before the ARRANGE of its sequence, which would bring the plan
+  ;; up to date: DP-1's is made stale again before each.
+  (with-drag-session
+    (let ((wm (two-display-grab-wm)))
+      (flet ((pressed-over-a-stale-dp-1 (rule point)
+               (let ((cell (cell-of wm (current-context wm) "DP-1")))
+                 (edit-tree cell (lambda (tree) (tree-set-rule tree :root rule)))
+                 (is-false (orrery.wm::cell-plan-current-p wm cell)
+                           "fixture: DP-1's plan is current")
+                 (drag-pressed-at wm point))))
+        (is (null (pressed-over-a-stale-dp-1 'share-v *grab-point*))
+            "a press started over a stale plan")
+        (is (pressed-over-a-stale-dp-1 'share-h *on-dp-2*)
+            "DP-1's stale plan refused a press on DP-2")))))
+
+(test a-panels-zone-is-part-of-its-display
+  (let ((wm (two-monitor-wm)))
+    (setf (output-non-exclusive-area (monitor-output (monitor-on wm "DP-2")))
+          (rect 100 20 200 80))
+    (is (equal (list (monitor-on wm "DP-2"))
+               (remove-duplicates
+                (mapcar #'tier-monitor (orrery.wm::pointer-tiers wm '(150 . 10)))))
+        "a point under DP-2's panel is not on DP-2")))
