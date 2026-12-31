@@ -9,7 +9,9 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 fresh-as-of: 2026-12-31 · design, drafting
 
 ### Produced
-- DEC-517 to DEC-531: all 15 questions settled, and six defaults; slice-058.md matches them
+- DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
+- design.md: three sections drafted. Left: arranging and drawing; focus and moves; pads, pins and embeds; commands
+  and queries; restart; tests; code impact and selectors; slice-058.md matches them
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 

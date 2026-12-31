@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 532
+slug = "a-jump-releases-a-hold"
+title = "A jump to a window behind a hold releases the hold, unless config says otherwise"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "An output held on one context hides the cells other contexts have on it. A jump, such as from the picker, can name a window there (SL-058)."
+choice = "A config option, *JUMP-BEHIND-HOLD*, says what the jump does. :RELEASE, the default, releases that output's hold, then goes on as any jump does: the window's context is switched to and the window is focused. It does so when every output is held too, where a plain switch is refused (DEC-531, rule 1). :REFUSE changes nothing and names the hold in a message. :BRING moves the window to an output that shows its context. A window that a shown cell also holds is focused there, and no option applies."
+alternatives = ["one fixed rule: the user wants to choose"]
+rationale = "A jump to a window always reaches it."
+consequences = ["provisional: the user chose the default for starters; the rule sits in one place", "with :RELEASE a hold can end without toggle-hold; so DEC-517's rationale has one exception"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

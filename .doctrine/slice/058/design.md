@@ -135,3 +135,108 @@ another context so lands where a switch will show it, and does not wait unseen b
 
 `move-to-context`, `carry-to-context`, new windows and window claims all ask this one function.
 
+<!-- doctrine:section sec-3-come-and-go -->
+## Displays come and go
+
+### From an output to a monitor
+
+River announces an output before orrery can tell which display it is. The sequence shows the gap, and
+why an output takes no part in the layout until it is closed.
+
+```mermaid
+sequenceDiagram
+  participant R as river
+  participant O as orrery
+  R->>O: output announced, position, dimensions
+  R->>O: manage sequence
+  Note over O: not identified: not laid out
+  R->>O: wl_output(global name)
+  O->>R: bind that wl_output
+  R->>O: name, description, done
+  Note over O: identity known
+  O->>R: manage_dirty
+  R->>O: manage sequence
+  Note over O: settle-monitors matches it, then lays it out
+```
+
+The session already gives the WM a function that binds a `wl_seat` by its global name
+(`wm-seat-binder`). It becomes one binder that takes the class too, and serves both.
+
+An output is **connected**, for the rest of this document, when it has an identity and a size.
+
+### Matching
+
+`matched-monitors` is a pure function in `src/model/monitor.lisp`. It takes the identities of the
+outputs that have just been identified and those of the monitors with no output, and answers which
+goes with which. It makes four passes, so the order of arrival does not matter:
+
+1. description and connector are both the same;
+2. the description is the same: the monitor takes the new connector;
+3. a monitor with no identity yet takes the first output left;
+4. any output left becomes a new monitor, with empty cells.
+
+The description is compared without the connector that ends it. An output with no description is
+matched by its connector alone (DEC-524).
+
+### One step settles everything
+
+`settle-monitors` runs in each manage sequence, after a restore is applied and before the mailbox is
+drained, so every command sees the displays as they are. It compares what is with what should be,
+and does not ask which event came:
+
+1. Match the newly identified outputs to monitors.
+2. Each monitor that has just gained its output **takes back** its windows.
+3. If any monitor is connected, each one that is not, and still has windows in its cells, is
+   **displaced**: they move to the host, the connected monitor used last.
+4. Forget the monitors that rule 3 of the model allows.
+
+With nothing connected, step 3 does nothing, so nothing moves (DEC-528). When one display returns
+and others do not, steps 2 and 3 give it its own windows and then theirs.
+
+### Displacing a cell
+
+For each context, the tiles of the cell enter the host's cell as one container, last in its root, so
+their arrangement is kept inside it. Floats are appended with their boxes, which are fractions of the
+area and so need no conversion. The seats' focus history follows, so the window that had the keyboard
+still has it.
+
+The emptied cell keeps a **displacement**: the tree and floating list as they were, and for each
+window the monitor that hosts it. This is a record, not a membership. No reader that asks which
+cells hold a window sees it, and a window is never counted twice.
+
+When an automatic step moves windows from one monitor to another, it also rewrites the host in every
+displacement of that context that names the first for one of those windows. That is all a second
+unplug needs.
+
+### Taking windows back
+
+A window returns when it is open and still in the cell of its recorded host. The saved tree and
+floats, less the windows that do not return, go back into the cell, and those that do return leave
+the host. The tree functions already close the gap a missing window leaves.
+
+So a window has been *moved by the user* when it has left the cell the unplug put it in: sent to
+another display or context, or detached. Rearranging it inside that cell does not count, and it still
+goes home.
+
+A window that both cells held already is not added to the host a second time. It returns to its place
+and stays in the host, if its context still holds it.
+
+Example, with displays A, B and C, and window `w` on A:
+
+| event | where `w` is | A's displacement says |
+|---|---|---|
+| A unplugged, B used last | B | `w` hosted by B |
+| B unplugged | C | `w` hosted by C |
+| B returns | B | `w` hosted by B |
+| A returns | A | none |
+
+If the user sends `w` from B to C before A returns, its recorded host is still B, so it stays on C.
+
+### What else follows the monitor
+
+- **Hold.** An unplugged monitor keeps its hold and shows it again on return. Meanwhile its windows
+  are in the host's cells of their own contexts, as any others are.
+- **Shown pad.** It stays recorded, and shows again on return.
+- **Fullscreen.** River ends it when an output goes. `record-lost-fullscreen` compares with the
+  output each window was told of, which `window-informed-zoom` now names.
+
