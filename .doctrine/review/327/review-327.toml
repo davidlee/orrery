@@ -1,0 +1,311 @@
+id    = 327
+slug  = "sl-058-plan-commitments-missed-or-misstated"
+title = "SL-058 plan: commitments, missed or misstated"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-058"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "The format 14 test loses its late-identified display, and no later phase picks it up"
+detail = """
+Criterion: PHASE-10/VT-3 (proves EX-3, EX-4, EX-5); ledger C-495, verdict proportionate, how "PHASE-10/VT-3".
+
+Design, section 9: "One test carries a whole file of format 14 through the header, the conversion and the restore, then a display that is identified late, a save and a second read. The file has a tile, a float, an embed and a shown pad with the keyboard, and all are where they were."
+
+Plan, PHASE-10/VT-3: "the literal format 14 file goes through the header, the conversion and the restore, a save and a second read". The step "then a display that is identified late" is gone. It cannot run in PHASE-10, since nothing matches outputs before PHASE-12 and PHASE-13. No criterion of PHASE-12 or PHASE-13 has it: PHASE-13/VT-2 uses displays A and B that the file knows, PHASE-13/EX-6 is section 8's table, which has no row for an old file, and PHASE-12/EX-11 covers only the points that need no restart.
+
+How it could be wrong unseen: this is what the user's own state file meets at the promotion. If the upgraded monitor "m" is displaced, forgotten or passed over when the output is identified a sequence later, the old layout goes to an empty monitor or a second one is made, with every listed test green. matched-monitors' own table shows the third pass alone, not a restored "m" with a pad and the keyboard.
+
+Suggested: a criterion in PHASE-13 (or PHASE-12, with the fixtures) that takes the PHASE-10 fixture on through a late identity, a save and a second read, and C-495 pointed at it.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-13/EX-13 takes PHASE-18's format 14 fixture through a late identity, a save and a second read; PHASE-13 has a VT for it by both restore paths.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-13/EX-13 takes PHASE-18's format 14 fixture through a late identity, a save and a second read; PHASE-13 has a VT for it by both restore paths.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "A switch refused with every display held still names, tags or fills the context it was asked to make"
+detail = """
+Criteria: PHASE-05/EX-7, PHASE-06/EX-3, PHASE-06/VT-1. No ledger row for this case: it lies between section 5 (the refusal) and commands that act before they switch.
+
+Design, section 5: "When the monitor that would act, and every connected one, is held, refuse"; "carry-to-context is refused before anything moves when the switch it needs would be." DEC-531 rule 1: "The holds, the focus and the shared context stay as they are. carry-to-context is refused too, and moves nothing".
+
+The plan puts the refusal in switch-to-context. Callers in the tree change things before they reach it:
+- context-named-or-new names the trailing context, then switch-context switches (src/commands/commands.lisp). After a refusal the new named context remains.
+- enter-project-context writes the project onto the context and names it, then calls switch-context (src/commands/projects.lisp). The file's own rule there is "each checks everything it can refuse for, then changes (ADR-006)". The refusal is a warning, not an error, so no rollback cleans up.
+- run-to-context calls its CHECK only for a context that exists already: (or (null check) (null known) (funcall check known)). A carry to a new name so skips check-carry-destination, the obvious place for the new refusal. The context is named and the items move, then the switch is refused: exactly what the design forbids.
+
+This is not rare: with one display connected and held, every display is held. PHASE-06/VT-1 says only "a refused carry moves nothing", which passes with a carry to an existing context. PHASE-05/VT-2 tests switch-to-context, not the commands.
+
+Suggested: PHASE-06/EX-3 (and a VT) to say that a refusal leaves nothing behind for a new name too: switch-context, carry-to-context and the project commands.
+"""
+disposition = "fix-now"
+response = """
+Accepted; checked in run-to-context, context-named-or-new and enter-project-context. PHASE-06/EX-3 now says a refused switch neither names a context, writes its attributes nor moves an item, for switch-context, carry-to-context and the project commands. PHASE-06/VT-1 has existing and new names.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted; checked in run-to-context, context-named-or-new and enter-project-context. PHASE-06/EX-3 now says a refused switch neither names a context, writes its attributes nor moves an item, for switch-context, carry-to-context and the project commands. PHASE-06/VT-1 has existing and new names.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Section 9's shared window, removed while its display is away, is proved by no verification row"
+detail = """
+Criteria: PHASE-12/EX-3, EX-11, VT-2, VT-4; PHASE-13/VT-2. Ledger C-493, verdict proportionate.
+
+Design, section 9: "a window in one context on both A and B is on both again after A returns, with a restart between; when the user removed it on B meanwhile, on neither, though C still has it".
+
+- PHASE-12/EX-11 asks a test for each point "that needs no restart", so this point falls outside it, and PHASE-12/VT-2's list does not have it (it has "an embed removed meanwhile", which is another point).
+- PHASE-13/VT-2 has only the first half: "A window in one context on both, with a restart between". No PHASE-13 exit criterion requires even that; VT-2 proves EX-1, EX-4 and EX-6.
+- PHASE-12/EX-3 does word the second half ("one removed from the host meanwhile returns to neither, though a third display still has it"), but the rows that prove it do not exercise it. The property test does not either: its steps have send, move and close, and no detach.
+
+How it could be wrong unseen: the window the user removed comes back on A at the replug, since C still holds it and the saved tree still names it.
+
+Suggested: name the second half in PHASE-12/VT-2, and give the first an exit criterion in PHASE-13.
+"""
+disposition = "fix-now"
+response = """
+Accepted. The removed shared window is named in PHASE-12/VT-2; the restart between is PHASE-13/EX-14; detach is a step of the property test (PHASE-19/EX-1).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The removed shared window is named in PHASE-12/VT-2; the restart between is PHASE-13/EX-14; detach is a step of the property test (PHASE-19/EX-1).
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "The rollback test covers three examples; the design wants each slot changed and found as it was"
+detail = """
+Criteria: PHASE-03/EX-5 and VT-2, PHASE-07/EX-1, PHASE-08/EX-2. Ledger C-524 and C-527, verdict proportionate.
+
+Design, section 10: "A second test fails a command that has changed each slot below, and finds them all as they were: the order of two monitors, a cell of a context that is not shown, and that cell's tree among them."
+
+Plan, PHASE-03/VT-2: "A command that changes, then fails, finds as they were: the order of two monitors, the cells of a context not shown, and that cell's tree." The design's "among them" examples have become the whole set. Later phases add only the claim's monitor (PHASE-06/VT-3) and guests and displacement (PHASE-08/VT-3). No row restores held-context, last-monitor, host, description, connector, current-pad, pad-shown-p, pad-summoner or the copied monitor id; PHASE-07 and PHASE-08 ask only that they be "classified for rollback".
+
+Classification is no proof. The coverage test in t/scope.lisp passes a slot that is excluded as readily as one that is owned, so a slot put in the wrong list is green everywhere.
+
+Suggested: VT-2 to take every slot of section 10's table that exists at PHASE-03, and PHASE-07 and PHASE-08 to add theirs to the same test.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/VT-2 now changes every slot of section 10's table that exists so far; PHASE-07 and PHASE-08 have VT rows that add theirs to the same test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-03/VT-2 now changes every slot of section 10's table that exists so far; PHASE-07 and PHASE-08 have VT rows that add theirs to the same test.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "A pending switch that previews a window on a display that goes: no row tests that it ends"
+detail = """
+Criterion: PHASE-12/EX-1 ("runs ... inside with-departures"). Ledger C-089, how "inside with-departures", verdict proportionate.
+
+Design, section 3: "settle-monitors runs inside with-departures, so a pending switch that previews a window on a display that goes is ended, as when a pad is hidden."
+
+EX-1 states the mechanism and not the outcome, and no verification row covers either. PHASE-12/VT-2's "a preview" is a different point of section 9: "a preview of a switch on another display moves no focus until it is committed, and none when cancelled". The property test has no pending switch among its steps.
+
+How it could be wrong unseen: with the wrapper left out, or put around the wrong step, an unplug during Super+Tab leaves the pending switch on a candidate whose cell is now empty and hosted. The commit would then store that cell as the seat's.
+
+Suggested: add the case to PHASE-12/VT-2.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/EX-1 states the outcome and VT-2 has the case.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/EX-1 states the outcome and VT-2 has the case.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Forgetting a display: the held and the host exceptions of rule 3 are not tested"
+detail = """
+Criteria: PHASE-12/EX-3 and VT-2; PHASE-15/EX-5 and VT-4. Ledger C-020 and C-023, verdict proportionate.
+
+Design, section 2, rule 3: "A monitor that is not connected and not held, whose cells hold no leaf ... is forgotten with those cells, unless an embed shows a cell of it, a pad's claim waits for a window there (section 6), or it is another monitor's host."
+
+PHASE-12/EX-3 says "by rule 3 of the model, with its exceptions". VT-2 tests two of them: "kept while an embed shows its cell or a claim waits for it". The other two have no row:
+- held: PHASE-15/VT-4 unplugs a held display whose "windows were meanwhile in that context's cell on the host". Its displacement keeps the monitor, so the test passes without the exception for a hold. An empty held display would be forgotten and return following, against "An unplugged monitor keeps its hold and shows it again on return".
+- host: an unplugged monitor that is empty, is not the one used last, and still hosts another. Forgotten, it leaves that monitor with a host that does not exist. Section 8 refuses a whole file whose chain of hosts "does not end at a monitor of the file".
+
+Suggested: name both in PHASE-12/VT-2 (a fixture can hold a monitor), and make PHASE-15/VT-4's held display an empty one, or add one.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/VT-2 names all four exceptions for an empty display; PHASE-15/VT-4 has an empty held one.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/VT-2 names all four exceptions for an empty display; PHASE-15/VT-4 has an empty held one.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Dialogs are an implicit exception to 'new windows ask landing-monitor', and nothing says so"
+detail = """
+Criteria: PHASE-05/EX-6 ("New windows and window claims ask it"), PHASE-04/EX-6 ("wm-area is gone"). No ledger row; neither design nor plan mentions a dialog.
+
+Design, section 2: "move-to-context, carry-to-context, new windows and window claims all ask this one function." Section 4: "Every other caller of the old two has a cell or a monitor in hand." Section 1: with one display nothing changes.
+
+Today open-dialog (src/wm/membership.lisp) puts a dialog in the cell that shows its parent, "a pad's or the pinned one as readily, so that it is above it", centres it on the parent and measures in wm-area. With several displays that must stay: a dialog belongs on its parent's display, measured in that display's area, although the focus may be on another. Taken as written, PHASE-05/EX-6 sends it to the landing monitor, and the replacement of wm-area can as easily be the focused monitor's area as the parent cell's.
+
+How it could be wrong unseen: a dialog of an application on the other display opens on this one, or opens there with a size and place worked out from this one's area. Every test today has one display, where the two agree, and no row builds the case with two.
+
+Suggested: an implicit row, and a line in PHASE-05/EX-6 with a case in VT-1: a dialog enters the cell that shows its parent, on whichever monitor, in that monitor's area; only one with no parent in sight asks landing-monitor.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EX-6 makes dialogs the stated exception, with a case in VT-1; PHASE-04 measures a dialog in its cell's area, with a VT. plan.md records the reading.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-05/EX-6 makes dialogs the stated exception, with a case in VT-1; PHASE-04 measures a dialog in its cell's area, with a VT. plan.md records the reading.
+"""
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "Design contradiction: with every display held, :bring can have a landing monitor (reading 3 of plan.md)"
+detail = """
+A contradiction in the locked design. Criterion: PHASE-15/EX-2; plan.md, "Readings of the design", third point; ledger C-278.
+
+Design, section 5: "With :bring and every monitor held, there is no landing monitor that would show the context, and the jump is refused as a switch is."
+
+Design, section 2: landing-monitor is the first of its three "that is connected, and shows the context or would after a switch to it". DEC-532: ":BRING moves the window to an output that shows its context."
+
+Case: A is held on X, B is held on Y, nothing else is connected. A window of Y is in Y's cell on A, behind A's hold. B shows Y, so it is a landing monitor by section 2 and "an output that shows its context" by DEC-532. The sentence of section 5 is false here: the window can be brought to B and focused, with no switch needed. PHASE-15/EX-2 follows section 5 ("with every monitor held it is refused ... by a check of its own, since landing-monitor always answers"), so the jump is refused although the option's own rule can be met.
+
+The reading is right that landing-monitor always answers something. It misses that the answer can be a real one. The harm is small (a refusal under a non-default option), so the planner or the user may well keep the refusal. But it is a choice between two texts, not something the design settles, and PHASE-15/VT-1's case "with every one held" should say which contexts the displays are held on.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "Attach and paste: whether 'already holds it' asks the cell or the context is left open, and the criteria pull both ways"
+detail = """
+Criteria: PHASE-03/EX-3, PHASE-06/EX-5. No ledger row; the design does not state the case.
+
+PHASE-03/EX-3: "The questions about a whole context (is it blank, does it hold the window, which windows has it, may it be dropped) ask every cell." After design section 2: '"does this context hold the window?" must ask all of its cells'.
+PHASE-06/EX-5, after section 6: "Contexts of the sequence have no such rule", that is, "a window can be in several of their cells".
+
+Today attach-window focuses a window that the current context already holds instead of attaching it, and place-in-context leaves alone a window "the cell already holds" (src/commands/commands.lisp, src/wm/membership.lisp). Both read the one cell. With two displays, take a window in X on A, copied and pasted into X on B:
+- asked of the cell, it is then in both cells, the state that section 3's table starts from (window s on A and B);
+- asked of the context, as PHASE-03/EX-3 reads, the paste does nothing but focus the window on A. Then no command puts a sequence window in two cells of one context, and only fixtures and displacement reach what section 6 allows.
+
+PHASE-03 classifies these callers by kind, so the choice is made there, silently and in a phase where one monitor hides it. PHASE-06/VT-2 tests a paste into an overlay only.
+
+Suggested: say in PHASE-06/EX-5 which it is for a context of the sequence, with a case for a paste on the other display.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-06/EX-5: a paste asks the cell, attach-window asks the context; a VT has both. The design does not state it; plan.md says so, and it is cheap to change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-06/EX-5: a paste asks the cell, attach-window asks the context; a VT has both. The design does not state it; plan.md says so, and it is cheap to change.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
