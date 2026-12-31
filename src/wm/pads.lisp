@@ -28,6 +28,44 @@ refusal leaves no unnamed pad behind."
           (name-context wm pad name)
           pad))))
 
+;;; Where a pad is, and bringing it (design § Pads)
+
+(defun bring-pad (pad monitor &optional (wm *wm*))
+  "Bring PAD, a :PAD member of WM's overlays, to MONITOR, and return it: every float of its
+other cells goes last into its cell on MONITOR, the child itself, one closed and not yet
+reaped included, and each seat remembers it there, in the same place of its history;
+every other monitor whose current pad is PAD, connected or not, stops showing it; and a
+claim waiting under the key PAD now enters MONITOR's cell. Writes only: the caller
+settles the seats (WITH-DEPARTURES). The one place a pad travels."
+  (check-pad-context wm pad)
+  (let ((here (context-cell pad monitor)))
+    (loop for (other . there) in (context-cells pad)
+          unless (eq other monitor)
+            do (dolist (child (cell-floating there))
+                 (add-floating here child))
+               (cell-remove-floats there)
+               (move-occurrences wm there here))
+    ;; Once cells have guests, the entries of the pad's cells are dropped here too.
+    (dolist (other (wm-monitors wm))
+      (when (and (not (eq other monitor)) (eq pad (monitor-current-pad other)))
+        (setf (monitor-pad-shown-p other) nil
+              (monitor-pad-summoner other) nil)))
+    (move-window-claim pad monitor wm))
+  pad)
+
+(defun pad-monitor (pad &optional (wm *wm*))
+  "The monitor of WM where PAD is: the focused one when it shows it, else the connected one
+used last that does, else the one used last whose cell of PAD holds a window, else the
+focused one."
+  (let ((focused (focused-monitor wm)))
+    (flet ((shows-p (monitor) (eq pad (shown-pad wm monitor))))
+      ;; The focused one is asked first by itself: with nothing connected it is not.
+      (or (and (shows-p focused) focused)
+          (preferred-monitor wm #'shows-p)
+          (find-if (lambda (monitor) (cell-windows (context-cell pad monitor)))
+                   (wm-monitors wm))
+          focused))))
+
 ;;; Summoning a pad
 
 (defun summonable-p (wm cell window)
@@ -60,18 +98,20 @@ history, not SEAT-HISTORY: a pending switch's window is only previewed."
                (history-windows (seat-stored-history seat) cell))
       (front-float cell wm)))
 
-(defun summon-pad (pad seat &optional (wm *wm*) target monitor)
+(defun summon-pad (pad seat &optional (wm *wm*) target monitor travel)
   "Make PAD, a :PAD member of WM's overlays, the current pad of MONITOR, by default the
-focused one, show it there and return PAD, running the departures over the display the
-summon leaves (design § Focus, DEC-284). After them, focus TARGET for SEAT when
-SUMMONABLE-P allows it in PAD's cell on MONITOR, else that cell's own window
-\(SUMMON-TARGET), with MONITOR on top: one request, for that seat only. Record the seat
-and where its keyboard then is in MONITOR's summoner (DEC-283). Summoning the pad already
-shown focuses it again. Signals an error, changing nothing, for a context that is not a
-pad of WM (design § Pads)."
+focused one, show it there and return PAD, first bringing it there when TRAVEL
+\(BRING-PAD), running the departures over the display the summon leaves (design § Focus,
+DEC-284). After them, focus TARGET for SEAT when SUMMONABLE-P allows it in PAD's cell on
+MONITOR, else that cell's own window (SUMMON-TARGET), with MONITOR on top: one request,
+for that seat only. Record the seat and where its keyboard then is in MONITOR's summoner
+\(DEC-283). Summoning the pad already shown focuses it again. Signals an error, changing
+nothing, for a context that is not a pad of WM (design § Pads)."
   (check-pad-context wm pad)
   (let ((monitor (or monitor (focused-monitor wm))))
     (with-departures (wm)
+      (when travel
+        (bring-pad pad monitor wm))
       (setf (monitor-current-pad monitor) pad
             (monitor-pad-shown-p monitor) t))
     (let* ((cell (context-cell pad monitor))
@@ -111,24 +151,24 @@ DEC-283). Showing with no current pad is refused."
 ;;; A window arriving in a pad
 
 (defun pad-arrival (pad window &optional (wm *wm*))
-  "Settle WINDOW's arrival in PAD as a pad operation (WITH-DEPARTURES): when
-PAD is still the focused monitor's shown pad, that monitor's summoner's seat is live, and
-that seat's keyboard is still on the window and cell the summon left it on, focus
-WINDOW for that seat; otherwise request nothing. The claim records the launch and the
-focus belongs to the latest summon, so a late window takes no keyboard the user
+  "Settle WINDOW's arrival in PAD as a pad operation (WITH-DEPARTURES): when PAD is
+still shown on the monitor whose cell of it WINDOW landed in, that monitor's summoner's
+seat is live, and that seat's keyboard is still on the window and cell the summon left it
+on, focus WINDOW for that seat; otherwise request nothing. The claim records the launch
+and the focus belongs to the latest summon, so a late window takes no keyboard the user
 has moved or hidden away (design § A pad's claim, DEC-283). Returns NIL."
   (with-departures (wm)
-    (let* ((monitor (focused-monitor wm))
-           (summoner (monitor-pad-summoner monitor))
-           (seat (first summoner))
-           (summoned-window (second summoner))
-           (summoned-cell (third summoner)))
-      (when (and (eq pad (shown-pad wm monitor))
-                 (member seat (live-seats wm) :test #'eq)
-                 (multiple-value-bind (focused where) (keyboard-focus seat wm)
-                   (and (eq summoned-window focused)
-                        (eq summoned-cell where)))
-                 (attachable-p wm window)
-                 (cell-holds-window-p (context-cell pad monitor) window))
-        (user-focus seat window wm))))
+    (alexandria:when-let
+        (monitor (find-if (lambda (monitor)
+                            (cell-holds-window-p (context-cell pad monitor) window))
+                          (wm-monitors wm)))
+      (destructuring-bind (&optional seat summoned-window summoned-cell)
+          (monitor-pad-summoner monitor)
+        (when (and (eq pad (shown-pad wm monitor))
+                   (member seat (live-seats wm) :test #'eq)
+                   (multiple-value-bind (focused where) (keyboard-focus seat wm)
+                     (and (eq summoned-window focused)
+                          (eq summoned-cell where)))
+                   (attachable-p wm window))
+          (user-focus seat window wm)))))
   nil)

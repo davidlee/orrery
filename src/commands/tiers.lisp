@@ -9,9 +9,16 @@
 
 (defcommand show-tier ((tier tier-name))
   "Show TIER: floats, the current context's floating windows; pinned, the pinned
-windows; or pad, the current pad, refused when there is none. Makes no focus
-request. Answers whether TIER is shown."
-  (setf (tier-shown-p tier) t))
+windows; or pad, the current pad, refused when there is none. A hidden pad that travels
+is brought to the focused display first. Makes no focus request. Answers whether TIER is
+shown."
+  (let ((pad (and (eq tier :pad)
+                  (not (pad-shown-p))
+                  (monitor-current-pad (focused-monitor)))))
+    (if (and pad (pad-travels-p (context-name pad)))
+        ;; a summon by no seat: bring and show, with no focus request
+        (and (summon-pad pad nil *wm* nil nil t) t)
+        (setf (tier-shown-p tier) t))))
 
 (defcommand hide-tier ((tier tier-name))
   "Hide TIER, as SHOW-TIER takes it. Its windows stay where they are, unseen; one

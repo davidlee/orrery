@@ -80,6 +80,12 @@ claim."
   (setf (wm-window-claims wm)
         (remove key (wm-window-claims wm) :key #'window-claim-key :test #'equal)))
 
+(defun move-window-claim (key monitor &optional (wm *wm*))
+  "Have the window of the claim of WM under KEY, if any, enter MONITOR's cell; the claim
+keeps everything else."
+  (alexandria:when-let (claim (window-claim-by-key key wm))
+    (setf (window-claim-monitor claim) monitor)))
+
 (defun claim-bound-to (wm window)
   "The claim of WM bound to WINDOW, or NIL."
   (find window (wm-window-claims wm) :key #'window-claim-window :test #'eq))

@@ -646,6 +646,20 @@ switch goes with the last of them."
   (when (seat-switch seat)
     (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate))))
 
+(defun move-occurrences (wm from to)
+  "Make every seat of WM, removed seats included, remember in the cell TO what its stored
+history has in the cell FROM, each in its place; of two that are then the same, the more
+recent stays."
+  (dolist (seat (wm-seats wm))
+    (setf (seat-%focus-history seat)
+          (remove-duplicates
+           (mapcar (lambda (entry)
+                     (if (eq (occurrence-cell entry) from)
+                         (occurrence to (occurrence-window entry))
+                         entry))
+                   (seat-%focus-history seat))
+           :test #'equal :from-end t))))
+
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
 included, and from each pending switch, which keeps an entry whose window a

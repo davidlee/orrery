@@ -240,13 +240,15 @@ river_output_v1 object connected to nothing. Return MONITOR."
                                                 :connector connector :monitor monitor)))))
   monitor)
 
+(defparameter *two-outputs* '(("DP-1" (0 0 100 100)) ("DP-2" (100 0 200 100)))
+  "Two displays side by side, as MAKE-TEST-WM's :OUTPUTS takes them: DP-1, 100 by 100,
+and DP-2, 200 by 100.")
+
 (defun two-monitor-wm (&rest arguments)
   "A WM as MAKE-TEST-WM builds it from ARGUMENTS, on two connected displays side by side:
 DP-1, 100 by 100, which its one monitor becomes and which has the focus, and DP-2, 200 by
 100, whose cells are blank."
-  (apply #'make-test-wm
-         :outputs '(("DP-1" (0 0 100 100)) ("DP-2" (100 0 200 100)))
-         arguments))
+  (apply #'make-test-wm :outputs *two-outputs* arguments))
 
 (defun tile-last (cell &rest items)
   "Put ITEMS, windows or embeds, last in the root of CELL's tree, in order."

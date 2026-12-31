@@ -448,7 +448,8 @@ mailbox and gate locks."))
    #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
-   #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
+   #:check-pad-name #:ensure-pad #:summon-pad #:bring-pad #:pad-monitor
+   #:pad-shown-p #:shown-pad
    #:wm-copied-windows #:wm-copied-context-id
    #:tier-shown-p #:reveal-float
    ;; a window claim: one-shot admission of the next matching new window, and
