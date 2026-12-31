@@ -222,3 +222,25 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
       (release-restore wm))
     (dolist (context (all-contexts wm))
       (is (eq 'run-h (container-rule (cell-tree (context-cell context monitor))))))))
+
+;;; The order of use
+
+(test use-monitor-makes-a-monitor-the-one-used-last-and-the-contexts-last
+  (let* ((wm (two-monitor-wm))
+         (dp-1 (monitor-on wm "DP-1"))
+         (dp-2 (monitor-on wm "DP-2")))
+    (use-monitor wm dp-2)
+    (is (equal (list dp-2 dp-1) (wm-monitors wm)))
+    (is (eq dp-2 (orrery.wm::context-last-monitor (current-context wm))))))
+
+(test use-monitor-writes-the-last-monitor-of-the-context-the-monitor-holds
+  (let* ((wm (two-monitor-wm :contexts '((:name "other"))))
+         (dp-2 (monitor-on wm "DP-2"))
+         (shared (current-context wm))
+         (held (find-context wm "other"))
+         (order (copy-list (orrery.wm::wm-contexts wm))))
+    (setf (monitor-held-context dp-2) held)
+    (use-monitor wm dp-2)
+    (is (eq dp-2 (orrery.wm::context-last-monitor held)))
+    (is (null (orrery.wm::context-last-monitor shared)))
+    (is (equal order (orrery.wm::wm-contexts wm)) "no context was raised")))

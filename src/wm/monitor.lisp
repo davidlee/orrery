@@ -35,6 +35,14 @@ held WM those roots follow the default rule until the release (FOLLOW-DEFAULT-RU
       (when (wm-held-p wm)
         (follow-default-rule (context-cell context monitor))))))
 
+;;; The order of use
+
+(defun use-monitor (wm monitor)
+  "Make MONITOR of WM the one used last, and the last-monitor of the context then current.
+With ADD-MONITOR, which adds last, the one writer of the order."
+  (setf (wm-monitors wm) (mru-raise (wm-monitors wm) monitor)
+        (context-last-monitor (current-context wm)) monitor))
+
 ;;; Worked out, never stored
 
 (defun focused-monitor (&optional (wm *wm*))

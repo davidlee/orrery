@@ -421,7 +421,7 @@ settle each seat on the incoming cell. The one way a context becomes current."
       (unless (overlay-cell-p wm (active-cell seat wm))
         (let ((window (seat-focus seat cell wm)))
           (when window
-            (setf (seat-focus seat cell) window)))))))
+            (setf (seat-focus seat cell wm) window)))))))
 
 (defun switch-to-context (wm context)
   "Make CONTEXT current unless it already is, then tidy. Sends no request and

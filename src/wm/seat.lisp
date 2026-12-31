@@ -131,6 +131,14 @@ keeps FOCUSABLE-CELL (TAKE-FOCUS, DEC-328)."
        (let ((window (and wm (nth-value 1 (step-resolution gesture seat wm)))))
          (and window (occurrence (pending-step-cell gesture) window)))))))
 
+(defun seat-monitor (seat wm)
+  "The monitor of WM that SEAT is on: the focused one for the primary seat. For another, the
+one of the cell it last took the focus in, while that monitor's stack is shown
+\(SHOWN-MONITORS), else the focused one."
+  (or (and (not (eq seat (primary-seat wm)))
+           (find (cell-monitor wm (seat-stored-cell seat)) (shown-monitors wm)))
+      (focused-monitor wm)))
+
 (defun seat-history (seat &optional (wm *wm*))
   "SEAT's occurrences, most recent first; NIL when SEAT is NIL. While a switch
 is pending, the stored history with the occurrence its candidate is shown in now
@@ -201,8 +209,8 @@ pending or the step does not resolve."
 suppressed in its cell, first restore the subject (PENDING-SUBJECT, RESTORE-ITEM)
 and show the floats that hold it (REVEAL-FLOAT), as RESTORE-LAST does (DEC-345);
 then store the focus history with the candidate raised, so no other cell's
-occurrences are lost (DEC-104), and, when WM is given, the candidate's cell as
-the one SEAT last took the focus in, so the keyboard stays there (RV-133). The
+occurrences are lost (DEC-104), and the candidate's cell as the one SEAT last
+took the focus in (STORE-ACTIVE-CELL), so the keyboard stays there (RV-133). The
 history raise is the focus write: no USER-FOCUS. Without a WM it writes the
 history alone. A candidate that does not resolve commits nothing. NIL then, else
 the history it stored. Leaves the gesture in place: the caller ends it (LEAVE-MODE)."
@@ -213,8 +221,7 @@ the history it stored. Leaves the gesture in place: the caller ends it (LEAVE-MO
         (reveal-float (occurrence-window candidate) wm))
       (setf (seat-%focus-history seat)
             (effective-history (seat-%focus-history seat) candidate))
-      (when wm
-        (setf (seat-%active-cell seat) (occurrence-cell candidate)))
+      (store-active-cell seat (occurrence-cell candidate) wm)
       (seat-%focus-history seat))))
 
 (defun seat-selection (seat)
@@ -295,9 +302,9 @@ seat's by default, is what SEAT-FOCUS-HISTORY filters CELL's windows by."
 (defun active-cell (seat &optional (wm *wm*))
   "The shown cell that has SEAT's keyboard: the one a pending switch's candidate
 is shown in, unless it is suppressed there, else the one it last took the focus
-in, else the presented cell when that one is not shown; NIL when SEAT is NIL
-\(DEC-264). A suppressed candidate leaves the keyboard on the committed focus
-until commit restores it (design § The keyboard while pending)."
+in, else, when that one is not shown, the presented cell of SEAT's monitor
+\(SEAT-MONITOR); NIL when SEAT is NIL (DEC-264). A suppressed candidate leaves
+the keyboard on the committed focus until commit restores it (design § The keyboard while pending)."
   (when seat
     (let* ((candidate (pending-candidate seat wm))
            (cell (if (and candidate (not (occurrence-suppressed-p candidate)))
@@ -305,16 +312,17 @@ until commit restores it (design § The keyboard while pending)."
                      (seat-%active-cell seat))))
       (if (member cell (shown-cells wm) :test #'eq)
           cell
-          (presented-cell wm)))))
+          (presented-cell wm (seat-monitor seat wm))))))
 
 (defun keyboard-focus (seat &optional (wm *wm*))
   "SEAT's focus and the cell it is in, as (values window cell): the focus in its
 ACTIVE-CELL, else, when that cell is an overlay's (the pinned cell's or a
-shown pad's) and has none, the focus in the presented cell. So a pin or a pad
+shown pad's) and has none, the focus in the presented cell of SEAT's monitor
+\(SEAT-MONITOR). So a pin or a pad
 the seat focused keeps the keyboard, and an overlay it did not leaves it in the
 base (design § Focus). NIL and NIL when SEAT is NIL."
   (when seat
-    (let* ((presented (presented-cell wm))
+    (let* ((presented (presented-cell wm (seat-monitor seat wm)))
            (cell (active-cell seat wm))
            (window (seat-focus seat cell wm)))
       (if (or window (not (overlay-cell-p wm cell)))
@@ -359,13 +367,25 @@ CELL's camera follows in place of the focus (IMP-175)."
   "The window SEAT had in focus in CELL before its focus, or NIL."
   (second (seat-focus-history seat cell)))
 
-(defun (setf seat-focus) (window seat cell)
+(defun store-active-cell (seat cell wm)
+  "Store CELL as the one SEAT last took the focus in; return it. For the primary seat of
+WM, CELL's monitor becomes the focused one (USE-MONITOR). Without a WM, or for a cell of
+none of its monitors, only the cell is stored."
+  (setf (seat-%active-cell seat) cell)
+  (when (and wm (eq seat (primary-seat wm)))
+    (let ((monitor (cell-monitor wm cell)))
+      (when monitor
+        (use-monitor wm monitor))))
+  cell)
+
+(defun (setf seat-focus) (window seat cell &optional (wm *wm*))
   "Give SEAT the focus on WINDOW in CELL: raise the occurrence in the stored
-history, and record CELL as the cell it last took the focus in. While a switch
+history, and record CELL as the cell it last took the focus in
+\(STORE-ACTIVE-CELL, which WM is for). While a switch
 is pending, SEAT-FOCUS still reads its candidate. Returns WINDOW."
-  (setf (seat-%active-cell seat) cell
-        (seat-%focus-history seat)
+  (setf (seat-%focus-history seat)
         (mru-raise (seat-%focus-history seat) (occurrence cell window)))
+  (store-active-cell seat cell wm)
   window)
 
 (defun take-focus (seat window &optional (wm *wm*))
@@ -379,7 +399,7 @@ pending switch or a span being selected, as switching context does."
     (when cell
       (unless (eq cell (active-cell seat wm))
         (end-gesture seat))
-      (setf (seat-focus seat cell) window)
+      (setf (seat-focus seat cell wm) window)
       (forget-sent-focus seat))))
 
 (defun user-focus (seat window &optional (wm *wm*))
@@ -544,14 +564,15 @@ WINDOW."
 
 (defun remember-fallbacks (wm)
   "Give each live seat of WM that has no keyboard focus the window the presented
-cell shows it (CELL-WINDOW), last in its history: KEYBOARD-FOCUS finds it, and a
-window the seat used before still comes first once it is shown again (DEC-472)."
-  (let ((cell (presented-cell wm)))
-    (dolist (seat (live-seats wm))
-      (unless (keyboard-focus seat wm)
-        (let ((window (cell-window (wm-tiers wm) cell (seat-history seat wm))))
-          (when window
-            (remember-window seat cell window)))))))
+cell of its monitor (SEAT-MONITOR) shows it (CELL-WINDOW), last in its history:
+KEYBOARD-FOCUS finds it, and a window the seat used before still comes first once
+it is shown again (DEC-472)."
+  (dolist (seat (live-seats wm))
+    (unless (keyboard-focus seat wm)
+      (let* ((cell (presented-cell wm (seat-monitor seat wm)))
+             (window (cell-window (wm-tiers wm) cell (seat-history seat wm))))
+        (when window
+          (remember-window seat cell window))))))
 
 (defun replace-stored-history (seat occurrences)
   "Make OCCURRENCES, most recent first, the whole of SEAT's stored focus
@@ -560,11 +581,11 @@ through, since the history of the process a restore follows is not this one's.
 Returns OCCURRENCES."
   (setf (seat-%focus-history seat) occurrences))
 
-(defun (setf seat-stored-cell) (cell seat)
+(defun (setf seat-stored-cell) (cell seat &optional (wm *wm*))
   "Make CELL the cell SEAT last took the focus in, leaving its history as it is;
 return CELL. The writer a restore gives the keyboard back through: (SETF
 SEAT-FOCUS) would also raise a window in the restored history (DEC-296)."
-  (setf (seat-%active-cell seat) cell))
+  (store-active-cell seat cell wm))
 
 (defun forget-active-cell (seat test)
   "Clear SEAT's stored pointer, SEAT-%ACTIVE-CELL, when TEST holds of the cell
@@ -601,17 +622,21 @@ keyboard returns to the base and the next window to be pinned does not take it
     (forget-active-cell
      seat (lambda (cell) (null (seat-focus-history seat cell wm))))))
 
-(defun mark-seat-removed (seat)
+(defun mark-seat-removed (seat &optional (wm *wm*))
   "Record that river removed SEAT: no keymap, no gesture, no drag and no
 press on chrome still to act on. The drag slot goes with the seat it would be
 ended on, so no op_end is sent (DEC-120). Reconcile destroys its bindings and
-REAP-REMOVED-SEATS its proxy (DEC-007)."
+REAP-REMOVED-SEATS its proxy (DEC-007). When that makes another seat of WM the
+primary one, the monitor of its cell, if it has one, becomes the focused one."
   (setf (seat-removed-p seat) t
         (seat-keymap seat) nil
         (seat-gesture seat) nil
         (seat-drag seat) nil
         (seat-shell-interaction seat) nil)
-  (retire-chrome-pointer seat))
+  (retire-chrome-pointer seat)
+  (let ((primary (and wm (primary-seat wm))))
+    (when primary
+      (store-active-cell primary (seat-stored-cell primary) wm))))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."

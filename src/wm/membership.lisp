@@ -138,7 +138,7 @@ would take none."
 else remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT, only the tidy."
   (when seat
     (if (and focus (arrival-focused-p wm seat cell))
-        (setf (seat-focus seat cell) window)
+        (setf (seat-focus seat cell wm) window)
         (remember-window seat cell window)))
   (tidy-contexts wm))
 
@@ -488,7 +488,7 @@ stores it."
                    (remember-windows seat destination-cell ordered)
                    (when (and seat (not (container-p item))
                               (eq destination (current-context wm)))
-                     (setf (seat-focus seat destination-cell) item))
+                     (setf (seat-focus seat destination-cell wm) item))
                    (dolist (window held)
                      (restore-item destination-cell window wm))
                    (detach-from-context wm windows source)

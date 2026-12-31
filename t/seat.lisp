@@ -4186,3 +4186,162 @@ of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
     (let ((wm (seated-wm '(((:base :g :f)) ()) :tree '(share-h ()) :floats '(:f :g))))
       (manage-sent wm)
       (is (equal '(:f :g) (keyboards wm))))))
+
+;;; Seats and two monitors
+
+(defun two-display-wm (&rest arguments)
+  "A TWO-MONITOR-WM built from ARGUMENTS whose current context tiles :A on DP-1 and :B on
+DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the two cells."
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (register-windows
+                (apply #'two-monitor-wm :tree (list 'share-h nil a) arguments)
+                a b))
+           (near (cell-of wm (current-context wm) "DP-1"))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far b)
+      (values wm (first (wm-seats wm)) near far a b))))
+
+(defun switch-over-history (wm seat)
+  "Start a switch on SEAT of WM over its stored history, previewing the window before."
+  (let ((*wm* wm))
+    (enter-mode seat '*test-release-keymap* (start-switch (seat-stored-history seat)))))
+
+(test the-primary-seat-taking-the-focus-on-a-monitor-focuses-it
+  (loop for (route take)
+          in (list (list "the seat's focus"
+                         (lambda (wm seat far b) (setf (seat-focus seat far wm) b)))
+                   (list "a click"
+                         (lambda (wm seat far b)
+                           (declare (ignore far))
+                           (click-focus seat b wm)))
+                   (list "a committed switch"
+                         (lambda (wm seat far b)
+                           (declare (ignore far b))
+                           (switch-over-history wm seat)
+                           (commit-pending seat wm)))
+                   (list "the stored cell"
+                         (lambda (wm seat far b)
+                           (declare (ignore b))
+                           (setf (seat-stored-cell seat wm) far))))
+        do (multiple-value-bind (wm seat near far a b) (two-display-wm)
+             (focus-in-order seat far (list b))
+             (focus-in-order seat near (list a))
+             (is (eq (monitor-on wm "DP-1") (focused-monitor wm)) "~A: fixture" route)
+             (funcall take wm seat far b)
+             (is (eq (monitor-on wm "DP-2") (focused-monitor wm)) "~A" route)
+             (is (eq far (active-cell seat wm)) "~A" route))))
+
+(test a-second-seat-taking-the-focus-moves-no-monitor-and-falls-back-on-its-own
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :first) second)
+                        :contexts '((:name "other")))
+      (declare (ignore seat))
+      (let ((order (copy-list (wm-monitors wm)))
+            (pins (cell-of wm (pinned-context wm) "DP-2")))
+        (focus-in-order second near (list a))
+        (setf (seat-focus second far wm) b)
+        (click-focus second b wm)
+        (switch-over-history wm second)
+        (let ((*wm* wm))
+          (leave-mode second :commit t))
+        (setf (seat-stored-cell second wm) pins)
+        (is (equal order (wm-monitors wm)) "it moved the order")
+        (is (null (orrery.wm::context-last-monitor (current-context wm))))
+        ;; its cell has nothing in focus: the base of that cell's monitor
+        (is (equal (list b far) (multiple-value-list (keyboard-focus second wm))))
+        ;; a cell that is not shown: the presented one of its monitor
+        (setf (seat-stored-cell second wm) (cell-of wm "other" "DP-2"))
+        (is (eq far (active-cell second wm)))
+        ;; a monitor with no stack shown is not one it can use
+        (setf (monitor-output (monitor-on wm "DP-2")) nil)
+        (is (eq near (active-cell second wm)))))))
+
+(test a-second-seat-without-a-cell-uses-the-focused-monitor
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :first) second))
+      (declare (ignore seat))
+      (focus-in-order second far (list b))
+      (focus-in-order second near (list a))
+      (orrery.wm::forget-active-cell second (constantly t))
+      (use-other-display wm)
+      (is (equal (list b far) (multiple-value-list (keyboard-focus second wm))))
+      (use-other-display wm)
+      (is (equal (list a near) (multiple-value-list (keyboard-focus second wm)))))))
+
+(test a-second-seat-with-no-focus-is-given-the-window-of-its-own-monitor
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :first) second))
+      (declare (ignore seat near a))
+      (setf (seat-stored-cell second wm) far)
+      (orrery.wm::remember-fallbacks wm)
+      (is (equal (list b far) (multiple-value-list (keyboard-focus second wm)))))))
+
+(test the-primary-seat-uses-the-focused-monitor-whatever-cell-it-stored
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (focus-in-order seat far (list b))
+    (focus-in-order seat near (list a))
+    (setf (seat-stored-cell seat) (cell-of wm (pinned-context wm) "DP-2"))
+    (is (equal (list a near) (multiple-value-list (keyboard-focus seat wm))))))
+
+(test closing-the-last-pin-of-a-display-leaves-the-keyboard-on-that-display
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (let ((pin (identified-window "p"))
+          (pins (cell-of wm (pinned-context wm) "DP-2")))
+      (register-windows wm a b pin)
+      (add-floats pins (floats-in-box pin))
+      (focus-in-order seat near (list a))
+      (focus-in-order seat far (list b))
+      (setf (seat-focus seat pins wm) pin)
+      (let ((order (copy-list (wm-monitors wm))))
+        (orrery.wm::forget-occurrences
+         wm (lambda (occurrence) (eq pin (occurrence-window occurrence))))
+        (is (null (seat-stored-cell seat)) "fixture: the cell is cleared")
+        (is (equal order (wm-monitors wm)))
+        (is (eq (monitor-on wm "DP-2") (first order)))
+        (is (equal (list b far) (multiple-value-list (keyboard-focus seat wm))))))))
+
+(test a-preview-of-a-window-on-another-display-moves-only-the-keyboard
+  (multiple-value-bind (wm seat near far a b)
+      (two-display-wm :contexts '((:name "other")))
+    (declare (ignore far))
+    (let* ((shared (current-context wm))
+           (held (find-context wm "other"))
+           (there (cell-of wm held "DP-2"))
+           (dp-1 (monitor-on wm "DP-1"))
+           (dp-2 (monitor-on wm "DP-2")))
+      (setf (monitor-held-context dp-2) held)
+      (tile-last there b)
+      (focus-in-order seat there (list b))
+      (focus-in-order seat near (list a))
+      (flet ((is-on (monitor context cell when)
+               (is (eq monitor (focused-monitor wm)) "~A: the monitor" when)
+               (is (eq context (current-context wm)) "~A: the context" when)
+               (is (eq cell (presented-cell wm)) "~A: the presented cell" when)))
+        (switch-over-history wm seat)
+        (is (eq b (keyboard-focus seat wm)) "fixture: the keyboard previews")
+        (is-on dp-1 shared near "previewing")
+        (let ((*wm* wm))
+          (leave-mode seat))
+        (is-on dp-1 shared near "cancelled")
+        (switch-over-history wm seat)
+        (let ((*wm* wm))
+          (leave-mode seat :commit t))
+        (is-on dp-2 held there "committed")))))
+
+(test removing-the-primary-seat-focuses-the-next-ones-display
+  (let ((first (make-seat :first))
+        (next (make-seat :next))
+        (third (make-seat :third)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list first next third))
+      (declare (ignore seat))
+      (focus-in-order first near (list a))
+      (focus-in-order next far (list b))
+      (mark-seat-removed first wm)
+      (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+      ;; the one after has no cell: the focus stays where it is
+      (mark-seat-removed next wm)
+      (is (eq (monitor-on wm "DP-2") (focused-monitor wm))))))

@@ -200,7 +200,7 @@ change nothing when no pad is shown or SEAT has no focus there (DEC-296)."
   (let* ((pad (shown-pad wm))
          (cell (and pad (context-cell pad (focused-monitor wm)))))
     (when (and cell (seat-focus seat cell wm))
-      (setf (seat-stored-cell seat) cell))))
+      (setf (seat-stored-cell seat wm) cell))))
 
 (defun install-restore (wm built)
   "Write BUILT, a built-restore, into WM, in the design's steps 5 to 10 (design
