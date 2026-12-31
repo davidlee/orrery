@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, reviewing, run revision 116
+fresh-as-of: 2026-12-31 · design, reviewing, run revision 117
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
@@ -33,6 +33,18 @@ fresh-as-of: 2026-12-31 · design, reviewing, run revision 116
   promoted, not before (section 10)
 - `WLR_WL_OUTPUTS=2` for `just nested` is untried
 - ASM-004: this slice ends it
+
+## A further review pass: none proposed before planning, 2026-12-31
+
+Written after RV-326 concluded. The reviewer (orrery.9) says a further pass would best probe the boundary
+between restore and settling: a saved host chain A to B to C with a shared window, the outputs identified in
+both orders, and a match interrupted before commit, checking that the retry keeps each home and tells no client
+a size of the wrong display.
+
+Section 9 tests the parts apart: chains with save and restore (the property tests), a late identity by both
+restore paths, a failed match on a monitor with a host. It does not test them combined. Running code answers
+that better than a further read, so `/plan` is to carry it: the phase that builds restore and settling gets this
+combined case as a test criterion.
 
 ## Sufficiency, accepted by the user 2026-12-31
 
