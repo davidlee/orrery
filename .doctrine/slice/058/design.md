@@ -77,7 +77,8 @@ classDiagram
 3. A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed) and have no
    displacement (below), is forgotten with those cells, unless an embed shows a cell of it, a pad's claim
    waits for a window there (section 6), or it is another monitor's host. Displays met once do not pile up.
-   The last monitor is never forgotten.
+   The monitor used last (below) is never forgotten, so one always remains, and an empty display that had the focus
+   has it again on return.
 4. A held context is one of the sequence. Removing it releases the hold.
 5. A blank context is kept while it is the shared context, a monitor holds it, or it is last in the
    sequence. Today only the current one and the last are kept. That is not enough: while the user is
@@ -484,7 +485,7 @@ shows the shared context at once.
 ### Reaching a window that is not shown
 
 `show-cell` makes a given cell shown. Every jump goes through it: `focus-window`, the pickers and
-`raise-or-run`. It is the one place that reads `*jump-behind-hold*` (DEC-532):
+`raise-or-run`. It is the one place that reads `*jump-behind-hold*`, which is `:release` by default (DEC-532):
 
 ```mermaid
 flowchart TD
@@ -962,7 +963,8 @@ an assertion. Beside it, one test for each of these:
   return of the others, in any order;
 - a restart with A and B announced and only A identified: nothing moves, and no window of B is told a size,
   until B is identified, or removed. Once with the restore applied by `manage`, once by `release-restore`;
-- the focused display unplugged and plugged back is focused again, unless the user focused another meanwhile;
+- the focused display unplugged and plugged back is focused again, also when it has no window, unless the user
+  focused another meanwhile;
 - the focused display may have no window: the keyboard then has none, and a new window opens there;
 - a preview of a switch on another display moves no focus until it is committed, and none when cancelled;
 - a hold, a shown pad and an embed of the display are there again after its return;
@@ -972,7 +974,7 @@ an assertion. Beside it, one test for each of these:
 - an embed of A follows it to B and to C, an edit through it changes the cell on view, and it shows A again;
 - a window in one context on both A and B is on both again after A returns, with a restart between; when the user
   removed it on B meanwhile, on neither, though C still has it;
-- a display met once is forgotten when its windows have been closed.
+- a display met once is forgotten when its windows have been closed and another display has been focused.
 
 One test carries a whole file of format 14 through the header, the conversion and the restore, then a display
 that is identified late, a save and a second read. The file has a tile, a float, an embed and a shown pad with the
@@ -1030,7 +1032,7 @@ In a new file, `t/outputs-headless.lisp`, each on two headless outputs:
 | a restart with both connected, of different sizes | both identities arrive after a restart, and each client keeps its size |
 | a window hangs over the edge | river cuts content and shadow, and the ring is cut to match, in a capture |
 | fullscreen on one display while the other is used | river keeps it while the keyboard is on the other display |
-| `wtype` after a focus change by `focus-output` | the keys reach the client on the other display |
+| a client sent by `move-to-output` to a display of another size, then `focus-output` there and `wtype` | the client is told its new size while the keyboard stays behind; then the keys reach it |
 
 The capture compares pixels, as the run on the clip box did (notes of this slice). It is the one use of `grim`,
 which joins `tools` too.
