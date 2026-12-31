@@ -128,3 +128,11 @@ lands. The three candidate homes, from RFC-003 §2.8:
 
 Lean: **(c)**. Decide it with the rest of this item, not before, and check river's
 seat model first when the source is available.
+
+## In v1 (user, 2026-12-31)
+
+RFC-009's OQ-4: the user is buying a second display soon and has spares, so this moves from
+`scope:post-v1` to `scope:v1`. Until then it can be built and tested with one display:
+`WLR_HEADLESS_OUTPUTS=2` gives headless river two outputs, which a client in it sees (run
+2026-12-31). Not tried: `WLR_WL_OUTPUTS=2` for a nested river, and disabling an output through
+river's output-management protocol to test a removal.
