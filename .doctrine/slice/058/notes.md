@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 110
+fresh-as-of: 2026-12-31 · design, drafting, run revision 111
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
@@ -18,8 +18,7 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 110
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
   RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, all
   answered; F-8 settled by the user (DEC-526 amended: a pad's summoner is not saved)
-- RV-325 on sections 9 and 10: twelve findings, ten verified. F-3 and F-9 answered with guest entries
-  (section 3) in place of origins and shared leaves; to be verified
+- RV-325 on sections 9 and 10: twelve findings, all verified; F-3 and F-9 by guest entries (section 3)
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
