@@ -17,7 +17,7 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
 
 ### Open
-- DEC-517 to DEC-523: ruled, and provisional where they say so
+- DEC-517 to DEC-524: ruled, and provisional where they say so
 - ASM-004: a second output ends it
 - Where a pad shows, and the proposals for the draft, below
 
@@ -43,9 +43,6 @@ which decides where such state is kept. The keys (`inq-14`) are the user's to ch
 
 ## Proposals for the draft, not reviewed
 
-- **Identity (`inq-1`).** The `wl_output` description without its trailing port, so that a
-  layout survives a change of socket. The connector name where there is no description, or
-  where two outputs give the same one. Told to the user as a plan; the fallback was not.
 - **Clipping (`inq-10`).** `set_clip_box` cuts rings and shadows at the output's edge. Chrome
   drawn on shell surfaces is not clipped by river, so orrery must cut it.
 - **Tests (`inq-15`).** Remove an output by disabling it through river's output management.

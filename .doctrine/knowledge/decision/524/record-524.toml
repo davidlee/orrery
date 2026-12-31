@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 524
+slug = "output-recognised-by-description-and-connector"
+title = "An output is recognised by its description and its connector, best match first"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A cell outlives its output (ADR-005), so a returning output must be matched to its saved cells. wl_output supplies a connector name (DP-3) and a description that ends with it: 'Dell Inc. DELL U3223QE 8SBB8H3 (DP-3)'."
+choice = "Orrery saves both for each output, the description without its connector. An arriving output is compared with the saved outputs that are not connected: description and connector both match, then description alone (the saved connector is updated), otherwise it is a new output and starts empty. An output with no description is matched by connector alone."
+alternatives = ["connector only: loses the layout on another socket, and gives another display's layout to a new one on the same socket", "description only: confuses two displays with the same description", "description, falling back to the connector when two outputs clash: an identity could change when its twin is plugged in"]
+rationale = "The layout belongs to the display, not the socket, and two identical displays are still told apart while they keep their sockets."
+consequences = ["the match is one pure function", "the restart file saves both facts for each output", "two displays with one description that both change sockets may swap layouts"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
