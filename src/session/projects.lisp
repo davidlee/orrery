@@ -184,13 +184,17 @@ session's process."
 
 (defun take-outcome (wm load outcome)
   "Make OUTCOME, a (STATE MESSAGE), WM's status and tell the user, unless a later
-load than LOAD was requested. On the WM thread, which alone changes the newest."
+load than LOAD was requested: on screen when LOAD was asked for or failed, since a
+startup that goes well needs no notice. On the WM thread, which alone changes the
+newest."
   (let ((host (wm-project-host wm)))
     (when (eq load (project-host-newest host))
       (destructuring-bind (state message) outcome
         (setf (project-host-state host) state
               (project-host-message host) message)
-        (report-to-user message :popup (not (eq state :no-file)) :wm wm)))))
+        (report-to-user message :popup (or (not (project-load-initial-p load))
+                                           (eq state :failed))
+                                :wm wm)))))
 
 (defun end-load (wm load outcome)
   "Give back LOAD's place in WM's host and then have the WM thread take OUTCOME,

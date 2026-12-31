@@ -483,6 +483,18 @@ the first."
          (is-notified (reload-message))
          (is-nothing-published))))))
 
+(test a-load-that-succeeds-at-startup-is-not-notified
+  "It is said on stderr alone; the notification of the reload after it is the first."
+  (call-with-diagnostics
+   (lambda (said)
+     (with-loading-wm ()
+       (write-text (site-path "projects.lisp") (declaring "a"))
+       (orrery.session::request-initial-project-load *wm*)
+       (await-state "ready")
+       (is (search (reload-message) (funcall said)))
+       (reload-to "ready" (declaring "a" "b"))
+       (is-notified (reload-message))))))
+
 (test a-bad-file-at-startup-is-a-failure
   (with-loading-wm ()
     (write-text (site-path "projects.lisp") "(error \"boom\")")

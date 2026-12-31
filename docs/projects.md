@@ -117,14 +117,15 @@ orrery loads the declarations in the background once your [init file](session.md
 has finished, and again when you ask. Only `reload-project-registry` (Super+a r) reloads
 the registry of a running orrery; saving the file doesn't. The reply means that the load
 was scheduled. What came of it is a line in [the log](session.md#the-log), a message on
-screen (noctalia's notification, or orrery's own), and the answer of `orrery project-registry-status`:
+screen (noctalia's notification, or orrery's own), and the answer of `orrery project-registry-status`.
+The load at startup puts a message on screen only if it fails.
 
 | state | means |
 |---|---|
 | `idle` | no load has been asked for yet |
 | `loading` | a load is under way |
 | `ready` | the declarations are published |
-| `no-file` | orrery started and there is no declaration file. This isn't an error, and sends no notification |
+| `no-file` | orrery started and there is no declaration file. This isn't an error |
 | `failed` | the load failed; the message says why |
 
 A load is all or nothing. If any declaration is wrong, the projects loaded before stay,
