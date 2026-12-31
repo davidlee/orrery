@@ -383,6 +383,7 @@ The harness has a `p09/` directory, which compares the feed too. That of PHASE-0
 - PHASE-09, accepted (sub-orchestrator): with one display, a change of the output's size or place alone now publishes a state. No event and no save follow; only a Lisp state subscriber of a config can notice, and the user's config has none. Section 7 asks for it.
 - PHASE-09, deferred, for the seat to mint: *Moving a float by key with no display signals an error.* `move-left` and its like, and `join-`, on a whole float call `nudge-float`, which passes `nudged-box` the area of the cell's display; with no output sized that is NIL, and the command ends with "NIL is not of type RECT".
   The error is contained. Older than the slice, and with one display it needs every output gone. Repair: `edit-float-box` changes nothing without an area; `stretch-float` goes through it too. Reproduction: `nofloat.lisp` in the harness's `p09/`.
+- Minted by the seat, from PHASE-09: ISS-095, moving a float by key with no display signals an error.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
