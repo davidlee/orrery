@@ -6,13 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 56
+fresh-as-of: 2026-12-31 · design, drafting, run revision 60
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: six sections drafted (the sixth, pins, pads and embeds, is not yet reviewed); the rest are under "Left to draft", below
-- RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5: eight findings, all accepted and repaired, not yet verified
+- design.md: seven sections drafted (6, pins, pads and embeds, is agreed by the user and in review; 7, queries, bar and feed, is not yet read); the rest are under "Left to draft", below
+- RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5: eight findings, repaired and verified
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
@@ -29,11 +29,10 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 56
 What the drafted sections leave for each, from reading the code. Proposals, except where a decision is
 named. Call sites by function: `research/raw/code-map.md` (gitignored).
 
-- **Queries, bar, state feed.** `outputs` is new; `tree` and `plan` take an output (DEC-529). One
-  workspace group, one list (DEC-531). `laid-out-output-rect` is used in `queries.lisp` too.
 - **Restart.** The format is 14, and 8 to 14 are read. What DEC-530 lists, and what the design has
   added since: displacements, `origins`, a monitor's `host`, an embed's monitor, the copied cell's monitor, `last-monitor`, the order of
-  `wm-monitors`. A file that names no output gives its cells to the monitor with no identity
+  `wm-monitors`. Section 7 gives the snapshot `monitors` and each `live-context` a list of cells; the
+  focus history's pairs need the monitor too. A file that names no output gives its cells to the monitor with no identity
   (section 2, rule 1), so it needs no case of its own.
 - **Tests.** `t/headless.lisp` starts river; `WLR_HEADLESS_OUTPUTS=2`, with `wlr-randr` in the dev
   shell. Matching, `settle-monitors`, displacement and `cut-chrome` are the pure or unit-level cores.

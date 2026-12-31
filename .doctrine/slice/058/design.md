@@ -664,3 +664,84 @@ model.
 The title is the context's name, with the connector of the standing monitor when more than one output is
 connected: `X · DP-3`. So it names the display whose cell is on view. `item-caption` alone decides it.
 
+<!-- doctrine:section sec-7-queries-bar-feed -->
+## Queries, the bar and the state feed
+
+What orrery tells other programs keeps its fields and their meaning. Facts about displays are added
+beside them. "Current" is still the context the user is on, now the one the focused monitor shows. With
+one display, a client that ignores the new fields notices nothing.
+
+### Queries
+
+`outputs` is new. It serves an item for each connected monitor, by position, left to right and then top to
+bottom, the order `next` follows:
+
+| field | |
+|---|---|
+| `name` | the connector, last on the line, so that a picked line names the output to a command |
+| `description` | as river's `wl_output` gives it |
+| `x` `y` `width` `height` | the output's rect |
+| `context` | the id of the context it shows |
+| `held` | whether it is held on that context |
+| `focused` | whether it is the focused monitor |
+| `pad` | the id of the pad it shows, or null |
+
+The others change where they assumed one cell for each context:
+
+| query | change |
+|---|---|
+| `tree`, `plan` | take an output designator after the context, by default the focused monitor (DEC-529), and answer for that one cell |
+| `contexts`, `pads` | `windows` and `embeds` join all the context's cells, each id once. A pad's `shown` is about the focused monitor |
+| `windows`, `orphans` | gain `output`: the connector of the monitor whose stack shows the window, else null |
+| `tiers` | is about the focused monitor |
+
+In a window item, `contexts`, `minimised`, `fullscreen` and `maximised` list a context when any of its
+cells answers yes.
+
+`tree` names an embed by its title (`item-caption`), so with several displays its line reads
+`embed "X · DP-3"`. The first line of `tree` names the output in that case too. `plan` takes the output's
+rect from the monitor asked about, and has no items for one that is not connected. Its rects are
+river's coordinates, as now. A preview of a whole context asks once for each output.
+
+### The bar
+
+One workspace group holds every output, with one list of contexts, and the current one is active
+(DEC-531). The code does this already, and `reconcile-workspaces` does not change. A bar's request to
+activate a context is a plain switch. When every output is held it is refused with the same message.
+
+### The state feed
+
+The feed compares two snapshots, and a snapshot today assumes one tree for each context and that the
+first context of the sequence is the current one. Neither holds any more:
+
+- A `live-context` has a list of cells, each with its monitor's id, its tree and its floating list, in
+  place of its one tree and list. `context-windows`, `context-suppressed-windows` and `context-zoom`
+  answer over all of them.
+- A snapshot gains `monitors`, a `live-monitor` for each, used last first: its saved facts (next section),
+  and, for the feed only, its rect and whether it is connected. The snapshot's one `pad` moves into it.
+- `current-context` of a snapshot is worked out from those, by the same rule as in the running WM: the
+  first connected monitor's held context, else the first of the sequence. The rule is one pure function
+  that both call.
+
+On the wire:
+
+| | |
+|---|---|
+| `snapshot` | gains `outputs`, the items of the `outputs` query |
+| `outputs`, new | the whole list again, whenever any of it differs: a display comes or goes, moves, is held or released, shows another context or pad, or gets the focus |
+| `layout_changed` | gains `output`, the connector. It is sent for each cell that changed |
+| `context_switched` | is sent when the current context differs, also because the focus went to a display held on another one |
+| `tier_changed` | is about the focused monitor, so it can follow a change of focus, as it can follow a switch today |
+
+`outputs` comes before `context_switched`, so a client knows the display by then.
+
+One event with the whole list, not one for each kind of change, is what `keymap` does too. The list is
+short, and a client that draws it needs all of it.
+
+A window sent to another display within its context stays attached to that context, so it gives no
+`window_attached` or `window_detached`. The `layout_changed` of the two cells reports it when it was
+tiled. For a float, a client asks the `windows` query.
+
+Orrery's own message with the name of a context, shown when the current one changes, reads the same
+comparison. So it also names the context of a held display when the focus goes there.
+
