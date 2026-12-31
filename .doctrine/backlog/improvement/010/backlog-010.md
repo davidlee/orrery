@@ -17,3 +17,8 @@ tune from evidence.
 Tension: rules would then depend on observed, asynchronous client state.
 Today the plan is a pure function of tree, area and parameters (ADR-004).
 Keep hints an explicit plan input, not a lookup inside rules.
+
+## Deferred (user, 2026-12-31)
+
+Moved to `scope:post-v1` (RFC-009's OQ-5): no client that misbehaves is recorded, which is this
+item's trigger.

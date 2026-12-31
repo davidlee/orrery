@@ -136,3 +136,14 @@ RFC-009's OQ-4: the user is buying a second display soon and has spares, so this
 `WLR_HEADLESS_OUTPUTS=2` gives headless river two outputs, which a client in it sees (run
 2026-12-31). Not tried: `WLR_WL_OUTPUTS=2` for a nested river, and disabling an output through
 river's output-management protocol to test a removal.
+
+### What a context switch does to the other output (user, 2026-12-31)
+
+Asked: (A) one current context across every output, as ADR-005 has it, or (B) a current context
+for each output, as i3 and xmonad have it. The user: "A. I think is right as a default but I'll
+probably want flexibility here".
+
+So A is the default, and the design must leave room for departing from it. Which departures is
+not settled. One was offered and not ruled on: a toggle that keeps an output as it is while the
+context changes. ADR-005 already asks for one accessor for the current context, so that a later
+move to B changes one place.
