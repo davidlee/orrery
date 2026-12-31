@@ -348,6 +348,13 @@ framed embeds: no difference. 28,000 runs of the pure model against section 9's 
   chrome is lost. Older than the slice. Repair: answer NIL, which `selection-outline` already skips.
 - PHASE-08, deferred, for the seat to mint: *`a-stop-from-the-init-file-leaves-startup-incomplete` can fail on a loaded machine.* Seen once with the load at 24, and never in seven other runs. The session exits 0, but its log lacks "orrery: managing": by the test's own order of events, the init file's stop can come
   before the first line of the manager (inference). No source or test of it has changed in this phase.
+- Minted by the seat, from PHASE-08: ISS-092 (moving a container that holds an embed makes a refused restart file), ISS-093 (render
+  error when the outlined item is outside the area), ISS-094 (a session test that can fail on a loaded machine).
+- PHASE-12, ruled by the seat, for audit and reconcile: `settle-monitors` follows `host` alone when it looks for what a returning
+  monitor had and which monitors stand on it, and clears `host` only after taking back. Section 6's `standing-monitor` ("itself
+  while it is connected"), which section 3 cites for this, strands windows when two displays return in one step (reproduced twice in
+  PHASE-08). The slice's rule that an unplug loses no window decides it. PHASE-12/EX-5's wording stays for an embed's home, its title and a
+  pad's waiting claim. No decision changes.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
