@@ -1,0 +1,112 @@
+id    = 323
+slug  = "sl-058-67-overlay-and-embed-identity-queries-and-feed"
+title = "SL-058 §§6–7: overlay and embed identity, queries and feed"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-058 revision 60, commit 9a936a05, sections 6 and 7 plus host chains, collection and displacement from sections 2 and 3. Static source trace of pad claims and focus, overlay admissions, embed identities, context aggregation and wire deltas. No runtime tests. Whole-host embed semantics taken as given."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-058"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "A second local pad launch is blocked by the first display’s pending claim"
+detail = "§6 promises one instance per display for a defined non-travelling pad. Show empty P on A then on B before the first match. launch-into-pad and pad-relaunchable-p ask window-claim-pending-p with P alone (src/commands/pads.lisp:93,182). Only one application starts. Even keying by monitor alone leaves pad-monitor delivering both to focused B. Claims replace by key, carry one context and bind the oldest compatible match (src/wm/claims.lisp:38,306,342). Distinguish local launch destinations through admission and callback, while a travelling launch follows a later summon. Check both displays showing P concurrently and a late arrival after hiding one."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "A travelling pad can lose its pending destination when hidden"
+detail = "§6 Where a pad is. Launch an empty travelling P on A, summon it on B before its window opens, hide P there, and return focus to A. Neither shows it or holds a window, so pad-monitor picks A. Reopening on B now has to fetch it from A. A second case is a hidden nonempty P on B unplugged to C. The last-used monitor with a window is now C. Distinguish the promised last summon destination from the focused fallback for an empty hidden pad, or explicitly choose focus for hidden arrivals. Ensure admission and pad-arrival use the same resolved cell, without stealing focus after hide (src/wm/pads.lisp:111, src/wm/claims.lisp:342)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "A copied root can lose its monitor before paste"
+detail = "§6 paste-embed stores both ids, but §2 rule 3 protects only a live embed. Copy X on A, cut its last window, unplug unheld A with no other leaves and no displacement, then paste the embed into Y on B while named X survives. The clipboard now names a collected monitor. src/commands/commands.lisp:1310,1346 checks the context alone. Specify whether to retain A until the copy changes or invalidate that copy and refuse clearly. Exercise the case with an empty named home and check that no dangling embed is inserted."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "An unplug can make the feed announce a context the WM never switched to"
+detail = "§2 focused-monitor falls back to the first saved monitor when none is connected. §7 uses the first connected hold else the shared context. Hold the sole focused output on X with shared Y, then unplug it. The WM stays on X and §7 reports Y, restarts linger and shows a false switch message, then reverses it on return. Apply the same focused monitor selection before resolving its context and tiers in both paths. Check snapshot.current, linger, tiers and no context_switched on that round trip (src/model/events.lisp:151,199,261,466)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "One zoom value cannot represent two occurrences in the same context"
+detail = "§7 requires X in both fullscreen and maximised if W is fullscreen in X on A and maximised in X on B. held-zoom distinguishes :none from absence and returns one value per occurrence (src/model/plan.lisp:290). zoom-context-ids and window-zoom-events expect a scalar per context (src/model/events.lisp:137,144,434). Taking the first changes on MRU reorder and losing one mark can go unreported. Specify how to derive both sets and what the single zoom field reports when A clears its mark and B remains maximised. Replay a focus-only reorder and a change of just one mark."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "The contexts query cannot keep rank 1 current using the shared list"
+detail = "§7 promises unchanged field meanings. A follows X, B holds Y, focus B. §2 forbids raising Y in wm-contexts. recent-contexts copies that list and ranked-context-item derives rank from it (src/wm/context.lisp:117, src/commands/queries.lisp:25,45). X gets rank 1 while Y alone is current, contradicting the documented query. Specify the recency projection or explicitly revise its meaning. Test the same query before and after returning to A without switching X."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "A float can change output without any event prompting a refresh"
+detail = "§7 final paragraph. Move an unfocused float within X from A to B without following it. The tiers, focused window, outputs list, memberships and both tile trees can all remain equal. A subscribed client gets no cue to requery windows. src/model/events.lisp:539 compares metadata for window_changed, and :450 compares trees only. Specify how the client detects this, preferably by including a change of visible output in the existing window_changed comparison, or explicitly state polling is needed. Check no spurious detach or attach."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "major"
+title = "Pasting into an overlay bypasses its one-cell rule"
+detail = "§6 puts exclusivity on send-to-overlay. Keep W in the pins on A. Copy W, then on B focus a pinned floating container with room for a sibling and paste. paste-windows calls attach-to-context with follow (src/commands/commands.lisp:1320–1332). overlay-joined-p admits it and place-in-context checks only the destination cell (src/wm/membership.lisp:101,173,380). W can now be pinned in both cells, so unplug merges it as a duplicate and return can keep both. Check overlay membership at the common cell admission boundary or refuse the conflicting paste before editing. Keep ordinary multi-cell membership valid. Replay with B held on a different base and with a local pad."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
