@@ -320,33 +320,27 @@ a box could be made; otherwise nothing changes."
       (when seat (setf (seat-selection seat) nil))
       t)))
 
-(defun embed-shows-p (wm cell home)
-  "True when CELL's embed of the context HOME shows a window there."
-  (some (lambda (window)
-          (let ((embed (showing-embed cell window wm)))
-            (and embed (equal (embed-context-id embed) (context-id home)))))
-        (tree-windows (cell-tree (context-cell home (focused-monitor wm))))))
-
-(defun attach-embed (wm seat home context)
-  "Put an embed of the context HOME in CONTEXT's tiles, where a window attached there goes
-\(ENTRY-POSITION). True when it did. Refused, changing nothing, for HOME in itself, one
-that CONTEXT embeds already, and one without a name, which goes when it empties; and
-where either draws no tiles. Warns when the embed made shows nothing (EMBED-SHOWS-P)."
-  (let ((cell (context-cell context (focused-monitor wm))))
+(defun attach-embed (wm seat home-cell cell)
+  "Put an embed of HOME-CELL in CELL's tiles, where a window attached there goes
+\(ENTRY-POSITION). True when it did. Refused, changing nothing, for a cell of CELL's own
+context, on whichever monitor; for a home CELL embeds already; for a context without a
+name, which goes when it empties; and where either draws no tiles. Warns when the embed
+made shows nothing (CELL-SHOWN-EMBEDS)."
+  (let* ((context (cell-context wm cell))
+         (home (cell-context wm home-cell))
+         (leaf (embed (context-id home) (monitor-id (cell-monitor wm home-cell)))))
     (cond ((eq home context)
            (refuse "orrery: a context cannot show itself; nothing changed."))
           ((not (and (check-tiles-drawn home) (check-tiles-drawn context))) nil)
           ((null (context-name home))
            (refuse "orrery: only a context with a name can be embedded; nothing changed."))
-          ((find (context-id home) (tree-embeds (cell-tree cell))
-                 :key #'embed-context-id :test #'equal)
+          ((find leaf (tree-embeds (cell-tree cell)) :test #'same-leaf-p)
            (refuse "orrery: context ~S is already shown here; nothing changed."
                    (context-name home)))
           (t
            (let ((position (entry-position context cell seat wm)))
-             (edit-tree cell (lambda (tree)
-                               (tree-insert tree (embed (context-id home)) position))))
-           (unless (embed-shows-p wm cell home)
+             (edit-tree cell (lambda (tree) (tree-insert tree leaf position))))
+           (unless (cdr (assoc leaf (cell-shown-embeds wm cell) :test #'eq))
              (warn "orrery: context ~S is embedded, but has no window that is not already here."
                    (context-name home)))
            t))))

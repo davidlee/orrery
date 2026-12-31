@@ -3666,3 +3666,27 @@ then the overlays."
       (is (not (eq window (keyboard-focus seat wm))) "fixture: ~S wanted" a)
       (is (equal (context-id other)
                  (getf (snapshot-keyboard (state-snapshot wm)) :context))))))
+
+(test embedded-focus-is-kept-through-a-save-and-a-restore
+  "The embedded focus: the keyboard on a window an embed shows."
+  (let* ((focus '(("cxh" . "y") ("cxa" . "x")))
+         (wm (restored-wm (saved-embed-state :marks '() :focus focus) '("a" "x" "y"))))
+    (with-manage-config
+      (let ((again (restarted wm)))
+        (is (equal (list (identifier-named "x") "cxa")
+                   (keyboard-place (wm-seat again) again)))
+        (is (= 3 (length (held-windows again (presented-cell again))))
+            "and the embed shows its home")))))
+
+(test an-embed-nested-in-a-container-is-restored-showing-its-home
+  (let* ((state (saved-state-named
+                 (list (context-literal
+                        :id "cxa" :ordinal 1
+                        :tree (container-literal
+                               "ka2" (list "a" (list (container-literal
+                                                      "kc3" (list (list (list :embed "cxh"))))))))
+                       (context-literal :id "cxh" :ordinal 2 :name "home"
+                                        :tree (container-literal "kb2" '("x" "y"))))
+                 '("a" "x" "y")))
+         (wm (restored-wm state '("a" "x" "y"))))
+    (is (= 3 (length (held-windows wm (presented-cell wm)))))))

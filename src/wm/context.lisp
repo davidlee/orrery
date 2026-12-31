@@ -71,10 +71,10 @@ floats."
                      :test #'eq :from-end t))
 
 (defun context-embeds (context)
-  "The embeds in CONTEXT's trees, one for each home."
+  "The embeds in CONTEXT's trees, one for each home (SAME-LEAF-P)."
   (remove-duplicates (loop for cell in (cells-of context)
                            append (tree-embeds (cell-tree cell)))
-                     :key #'embed-context-id :test #'equal :from-end t))
+                     :test #'same-leaf-p :from-end t))
 
 (defun context-holds-window-p (context window)
   "True when a cell of CONTEXT holds WINDOW, tiled or floating. No recursion:

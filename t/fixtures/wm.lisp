@@ -314,6 +314,17 @@ of one of WM's, holds WINDOW."
           collect connector into connectors
         finally (return (sort connectors #'string<))))
 
+(defun last-used-on (wm context connector)
+  "Say that CONTEXT, a designator of one of WM's, was last used on CONNECTOR, or with NIL on
+no display."
+  (setf (orrery.wm::context-last-monitor (find-context wm context))
+        (and connector (monitor-on wm connector))))
+
+(defun embed-of (wm context &optional connector)
+  "An embed of the cell CELL-OF answers for WM, CONTEXT and CONNECTOR."
+  (embed (context-id (if (typep context 'context) context (find-context wm context)))
+         (monitor-id (named-monitor wm connector))))
+
 ;;; The pinned context (SL-029): every WM has one, outside the sequence, so a
 ;;; test that needs something in it builds its WM with MAKE-PINNED-WM.
 

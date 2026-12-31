@@ -1108,17 +1108,19 @@ which does not resolve; left out"
                           append (list rule-key (entry-from-saved rule-key entry)))))
         (values params (nreverse notes))))))
 
-(defun item-from-saved (item resolve-rule resolve-window)
+(defun item-from-saved (item resolve-rule resolve-window embed-monitor)
   "What ITEM, a saved item, describes: (values item notes changed-p). Nil for a window
 that resolves to nothing and for :gone: a closed window is dropped, which is a change
 but is not noted. An embed is rebuilt whether or not its home is there."
   (cond ((saved-container-p item)
-         (tree-from-saved item resolve-rule resolve-window :nested-p t))
-        ((saved-embed-p item) (values (embed (second item)) '() nil))
+         (tree-from-saved item resolve-rule resolve-window
+                          :nested-p t :embed-monitor embed-monitor))
+        ((saved-embed-p item) (values (embed (second item) embed-monitor) '() nil))
         (t (let ((window (and (stringp item) (funcall resolve-window item))))
              (values window '() (null window))))))
 
-(defun children-from-saved (saved-children make-child resolve-rule resolve-window)
+(defun children-from-saved (saved-children make-child resolve-rule resolve-window
+                            &optional embed-monitor)
   "The children SAVED-CHILDREN describe, less those whose item is gone: (values children
 notes changed-p). MAKE-CHILD makes each, a function of (item weight marks place)."
   (let ((children '())
@@ -1127,14 +1129,14 @@ notes changed-p). MAKE-CHILD makes each, a function of (item weight marks place)
     (dolist (saved-child saved-children)
       (multiple-value-bind (weight marks place saved-item) (saved-child-fields saved-child)
         (multiple-value-bind (item item-notes item-changed-p)
-            (item-from-saved saved-item resolve-rule resolve-window)
+            (item-from-saved saved-item resolve-rule resolve-window embed-monitor)
           (when item
             (push (funcall make-child item weight marks place) children))
           (setf notes (nconc notes item-notes)
                 changed-p (or changed-p item-changed-p)))))
     (values (nreverse children) notes changed-p)))
 
-(defun tree-from-saved (saved-tree resolve-rule resolve-window &key nested-p)
+(defun tree-from-saved (saved-tree resolve-rule resolve-window &key nested-p embed-monitor)
   "SAVED-TREE, a saved container form, rebuilt: (values container notes
 changed-p). RESOLVE-RULE is a function of (package-name symbol-name) answering
 a rule, and of (nil nil) the default; RESOLVE-WINDOW a function of an
@@ -1144,14 +1146,16 @@ and child weights, marks, widths and order; leaves that resolve to no window and
 default rule (RULE-FROM-SAVED; NESTED-P says SAVED-TREE is below a root), and a
 param whose saved rule does not is left out (PARAMS-FROM-SAVED). Each drop and
 fallback sets CHANGED-P, and every one but a leaf's adds a note. It never
-normalises: the caller does, once, when CHANGED-P."
+normalises: the caller does, once, when CHANGED-P. EMBED-MONITOR is the monitor id every
+embed is given."
   (destructuring-bind (id saved-rule saved-params saved-children) (rest saved-tree)
     (multiple-value-bind (rule rule-note rule-changed-p)
         (rule-from-saved saved-rule id resolve-rule nested-p)
       (multiple-value-bind (params param-notes)
           (params-from-saved saved-params resolve-rule)
         (multiple-value-bind (children notes children-changed-p)
-            (children-from-saved saved-children #'child resolve-rule resolve-window)
+            (children-from-saved saved-children #'child resolve-rule resolve-window
+                                 embed-monitor)
           (values (container rule :id id :params params :children children)
                   (append (and rule-note (list rule-note)) param-notes notes)
                   (or rule-changed-p (and param-notes t) children-changed-p)))))))

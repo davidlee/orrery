@@ -1884,7 +1884,7 @@ leaf occurs once."
     (let ((windows 0) (embeds 0))
       (labels ((next-window () (prog1 windows (incf windows)))
                (next-embed ()
-                 (embed (format nil "e~D" (prog1 embeds (incf embeds)))))
+                 (embed (format nil "e~D" (prog1 embeds (incf embeds))) "m"))
                (child ()
                  (case (random-between 0 9)
                    (0 (list :minimised (next-window)))

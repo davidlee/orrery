@@ -1235,7 +1235,7 @@ the tree and the selection it was given."
       "master and left column: the right divider is the run's edge"))
 
 (defparameter *gathered-run-embed-cases*
-  (let ((e (embed "k")))
+  (let ((e (embed "k" "m")))
     `(((master-stack (:left-max 3) m a b ,e c d)
        a b :bottom ((,e a b) m (c d)) 3)
       ((master-stack (:left-max 3) m ,e a b c d)

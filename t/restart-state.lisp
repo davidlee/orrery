@@ -1965,7 +1965,7 @@ back as data, as the codec reads it, not scanned for its print."
                                                          'share-h
                                                          :children
                                                          (list (child 'a)
-                                                               (child (embed "ctxb") 2
+                                                               (child (embed "ctxb" "m") 2
                                                                       '(:minimised :on) 1/2))))
                                             '(:name "home" :tree (share-v () b)))))))
     (is (equal '((1 () nil "a") (2 (:minimised :on) 1/2 (:embed "ctxb")))

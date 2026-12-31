@@ -233,6 +233,9 @@ since. Only those commands write it, and a restart does not keep it.")
    (copied-context-id :initform nil :accessor wm-copied-context-id
                       :documentation "The id of the context whose root, or an embed of
 which, was selected at the last COPY-WINDOWS, for PASTE-EMBED; else NIL.")
+   (copied-monitor-id :initform nil :accessor wm-copied-monitor-id
+                      :documentation "The id of the monitor of the cell whose root was
+selected then, beside COPIED-CONTEXT-ID; NIL with it.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -375,7 +378,8 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
 
 (define-owned-slots wm
   :owned (monitors contexts overlays window-claims
-          holds copied-windows copied-context-id tile-drag-since-render-p actors)
+          holds copied-windows copied-context-id copied-monitor-id tile-drag-since-render-p
+          actors)
   :excluded ((display :e1) (display-name :e1) (manager :e1) (global-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
              (layer-shell :e1)

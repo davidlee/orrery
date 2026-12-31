@@ -4495,13 +4495,13 @@ child; each is read with its own focus."
                           (:inactive (list (style-bar-inactive style)
                                            (style-tab-inactive style))))
             do (flet ((faces (changes border)
-                        (embed-faces (embed "k") history bar-focus tab-focus changes
+                        (embed-faces (embed "k" "m") history bar-focus tab-focus changes
                                      :embed-border border)))
                  (is (equal risen (faces set frame)) "~A: a risen pair" state)
                  (is (equal expected (faces unset frame)) "~A: the frame" state)
                  (is (equal plain (faces unset nil)) "~A: the style" state))))
     (is (equal '((16 17) (16 17))
-               (embed-faces (list :minimised (embed "k")) '(a x) 'a 'a
+               (embed-faces (list :minimised (embed "k" "m")) '(a x) 'a 'a
                             '(:bar-inactive (#xd10000ff #xd20000ff))
                             :embed-border frame))
         "a minimised embed has no frame")))
@@ -4647,8 +4647,9 @@ its frame."
                               (not (orrery.wm::window-p (chrome-key-window key)))))))
                  items))
 
-(test a-container-drawn-on-two-displays-has-a-key-of-its-own-on-each
-  ;; DP-1 shows the context, DP-2 a host that embeds it: both draw its containers.
+(test a-container-shown-on-two-displays-is-drawn-by-its-windows-owner-under-that-displays-key
+  ;; DP-1 shows the context, DP-2 a host that embeds it: the one used last has the windows,
+  ;; and draws the containers.
   (with-saved-style
     (setf *style* (classified-style '()))
     (destructuring-bind (c d g e f) (adopted-windows :c :d :g :e :f)
@@ -4663,23 +4664,29 @@ its frame."
              (home (current-context wm))
              (host (add-context wm))
              (dp-2 (monitor-on wm "DP-2")))
-        (tile-last (cell-of wm host "DP-2") (embed (context-id home)))
+        (tile-last (cell-of wm host "DP-2") (embed-of wm home "DP-1"))
         (setf (monitor-held-context dp-2) host)
-        (arranged wm)
-        (let ((keys (mapcar #'chrome-item-key (desired-chrome-of wm))))
-          (is (equal keys (remove-duplicates keys :test #'equal))
-              "a chrome key appears twice"))
-        (loop for monitor in (wm-monitors wm)
-              for kinds = (mapcar (lambda (item)
-                                    (chrome-key-kind (chrome-item-key item)))
-                                  (container-chrome
-                                   (loop for tier in (wm-tiers wm)
-                                         for items in (tier-chromes-of wm)
-                                         when (eq monitor (tier-monitor tier))
-                                           append items)))
-              do (is (subsetp '(:bar :container :frame) kinds)
-                     "~A does not draw the containers: ~S"
-                     (monitor-connector monitor) kinds))))))
+        (flet ((drawn-containers (connector)
+                 (container-chrome
+                  (loop for tier in (wm-tiers wm)
+                        for items in (tier-chromes-of wm)
+                        when (eq (monitor-on wm connector) (tier-monitor tier))
+                          append items)))
+               (kinds (items)
+                 (mapcar (lambda (item) (chrome-key-kind (chrome-item-key item))) items)))
+          (arranged wm)
+          (let ((on-dp-1 (drawn-containers "DP-1")))
+            (is (subsetp '(:bar :container :frame) (kinds on-dp-1))
+                "DP-1 does not draw the containers: ~S" (kinds on-dp-1))
+            (is (null (drawn-containers "DP-2")) "DP-2 draws them round no window")
+            (use-other-display wm)
+            (arranged wm)
+            (let ((on-dp-2 (drawn-containers "DP-2")))
+              (is (subsetp '(:bar :container :frame) (kinds on-dp-2))
+                  "DP-2 does not draw the containers: ~S" (kinds on-dp-2))
+              (is (null (drawn-containers "DP-1")) "DP-1 draws them round no window")
+              (is (null (intersection on-dp-1 on-dp-2 :key #'chrome-item-key :test #'equal))
+                  "a key names a container on both displays"))))))))
 
 (test a-monitor-is-named-by-the-keys-of-container-chrome-alone
   ;; The rings, shadow and title of a window are drawn once, and the selection

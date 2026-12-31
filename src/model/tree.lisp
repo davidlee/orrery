@@ -67,11 +67,22 @@ entry, RULE-PARAMS that entry over the rule's defaults."
 
 ;;; Embeds: the third kind of item, beside containers and windows
 
-(defstruct (embed (:copier nil) (:constructor embed (context-id)))
-  "An embed: a leaf that stands for the tiles of the context whose id is CONTEXT-ID,
-its home, in a tree of another context, its host. Only the host's stored tree holds
-it; a plan is evaluated from the host's shown tree (SHOWN-TREE), which has none."
-  (context-id nil :read-only t))
+(defstruct (embed (:copier nil) (:constructor embed (context-id monitor-id)))
+  "An embed: a leaf that stands for the tiles of one cell, its home, in a tree of another
+context, its host: the cell of the context whose id is CONTEXT-ID for the monitor whose id
+is MONITOR-ID. Only the host's stored tree holds it; a plan is evaluated from the host's
+shown tree (SHOWN-TREE), which has none."
+  (context-id nil :read-only t)
+  (monitor-id nil :read-only t))
+
+(defun same-leaf-p (a b)
+  "True when A and B, leaves, are one: the same window, or two embeds of one home, both
+their ids the same."
+  (if (embed-p a)
+      (and (embed-p b)
+           (equal (embed-context-id a) (embed-context-id b))
+           (equal (embed-monitor-id a) (embed-monitor-id b)))
+      (eq a b)))
 
 ;;; Marks: what the user asked for one occurrence of an item, per zoom, and
 ;;; whether it is minimised
@@ -1484,10 +1495,12 @@ back EQ, and so does a float. A container may be left for SETTLED-ENTRY to settl
 
 (defstruct (embedded (:include container)
                      (:copier nil)
-                     (:constructor embedded (context-id id rule params children)))
+                     (:constructor embedded
+                         (context-id monitor-id id rule params children)))
   "A container of a shown tree that stands in an embed's place: its target's root, as
-shown there, and the CONTEXT-ID of the embed. Never stored."
-  (context-id nil :read-only t))
+shown there, and the CONTEXT-ID and MONITOR-ID of the embed. Never stored."
+  (context-id nil :read-only t)
+  (monitor-id nil :read-only t))
 
 (defun embedded-tree (embed target owned)
   "What EMBED, an embed of TARGET, its home's tree, shows in a host that holds the windows
@@ -1500,7 +1513,7 @@ children by. The container stays when one window is left: it says where the embe
          (left (if out (tree-remove-windows target out) target))
          (children (container-children left)))
     (when children
-      (embedded (embed-context-id embed) (container-id left)
+      (embedded (embed-context-id embed) (embed-monitor-id embed) (container-id left)
                 (run-rule left (mapcar #'child-item children))
                 (container-params left) children))))
 

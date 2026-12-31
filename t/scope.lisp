@@ -1254,3 +1254,10 @@ DEFKEYMAP does."
     (is (= 1 (length (orrery.wm::wm-window-claims wm))))
     (is (equal '(("project" . "acme"))
                (orrery.wm::window-attributes (arrives-of-pid wm *launched-pid*))))))
+
+(test an-image-restores-the-monitor-of-the-last-copy
+  (let* ((wm (make-test-wm))
+         (image (wm-image wm)))
+    (setf (wm-copied-monitor-id wm) "there")
+    (restore-image image)
+    (is (null (wm-copied-monitor-id wm)))))

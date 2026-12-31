@@ -34,20 +34,25 @@ the pair SHOWN-FOCUS answers."
              (member window (tier-windows tier) :test #'eq))
     window))
 
-(defun plan-without (plan windows)
-  "PLAN less WINDOWS: each entry and zoom for a window of WINDOWS removed, and
-each bar whose subject is one of them. Every other slot is kept, so a plan still
-names its tree, history and floating list. PLAN itself when nothing is removed:
-no window entry, no bar and no zoom."
-  (flet ((excluded-p (subject) (member subject windows :test #'eq)))
+(defun plan-without (plan windows &optional containers)
+  "PLAN less WINDOWS and CONTAINERS: each entry and zoom for a window of WINDOWS removed,
+each entry for a container of CONTAINERS, and each bar whose subject is one of either.
+Every other slot is kept, so a plan still names its tree, history and floating list. PLAN
+itself when nothing is removed: no window entry, no container entry, no bar and no zoom."
+  (flet ((excluded-p (subject)
+           (or (member subject windows :test #'eq)
+               (member subject containers :test #'eq))))
     (let ((entries (remove-if #'excluded-p (plan-windows plan) :key #'car))
+          (kept (remove-if #'excluded-p (plan-containers plan)
+                           :key #'container-entry-container))
           (bars (remove-if #'excluded-p (plan-bars plan) :key #'bar-subject))
           (zooms (remove-if #'excluded-p (plan-zooms plan) :key #'car)))
       (if (and (= (length entries) (length (plan-windows plan)))
+               (= (length kept) (length (plan-containers plan)))
                (= (length bars) (length (plan-bars plan)))
                (= (length zooms) (length (plan-zooms plan))))
           plan
-          (plan-with plan :windows entries :bars bars :zooms zooms)))))
+          (plan-with plan :windows entries :containers kept :bars bars :zooms zooms)))))
 
 (defun owned-only (windows owned)
   "The windows of WINDOWS that OWNED holds, in WINDOWS' order."
@@ -92,13 +97,30 @@ make (ARRANGE's :OWNED), so drawing and zooming cannot disagree."
         collect (loop for tier in (rest higher)
                       append (tier-windows tier))))
 
+(defun ceded-containers (plan covered elsewhere)
+  "The containers of PLAN that another monitor draws instead: those with every window in
+COVERED, what the tiers above PLAN's hold, and one in ELSEWHERE, what the other monitors'
+tiers hold."
+  (loop for entry in (plan-containers plan)
+        for container = (container-entry-container entry)
+        for windows = (item-windows container)
+        when (and (intersection windows elsewhere) (subsetp windows covered))
+          collect container))
+
 (defun compose-display (tiers)
   "TIERS, bottom to top, each with a new plan less the windows every higher
-tier holds (COVERING-WINDOWS); the cell, layer and windows are kept, and a plan
+tier holds (COVERING-WINDOWS), and less the containers another monitor draws
+\(CEDED-CONTAINERS); the cell, layer and windows are kept, and a plan
 with nothing omitted is the plan itself."
   (loop for tier in tiers
         for covered in (covering-windows tiers)
-        collect (tier-with-plan tier (plan-without (tier-plan tier) covered))))
+        for elsewhere = (loop for other in tiers
+                              unless (eq (tier-monitor other) (tier-monitor tier))
+                                append (tier-windows other))
+        for plan = (tier-plan tier)
+        collect (tier-with-plan
+                 tier
+                 (plan-without plan covered (ceded-containers plan covered elsewhere)))))
 
 (defun tiers-above (tiers cell layer)
   "The tiers of TIERS, bottom to top, above the one of CELL and LAYER, the first

@@ -8,10 +8,21 @@
 
 (defun embed-home (wm cell embed)
   "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows, its
-context's for the focused monitor. NIL when its context is gone or is CELL's own."
+context's for the monitor it names. NIL when the context or the monitor is gone, or the
+cell is CELL."
   (let* ((context (context-by-id wm (embed-context-id embed)))
-         (home (and context (context-cell context (focused-monitor wm)))))
+         (monitor (monitor-by-id wm (embed-monitor-id embed)))
+         (home (and context monitor (context-cell context monitor))))
     (and (not (eq home cell)) home)))
+
+(defun cell-to-embed (wm context &optional monitor-id)
+  "The cell of CONTEXT that a new embed of it shows: the one for the monitor of MONITOR-ID
+when WM has it, else for CONTEXT's last-monitor when that is connected, else for the
+focused monitor."
+  (let ((last (context-last-monitor context)))
+    (context-cell context (or (monitor-by-id wm monitor-id)
+                              (and last (monitor-output last) last)
+                              (focused-monitor wm)))))
 
 (defun embed-target (wm cell embed)
   "The tree EMBED, a leaf of CELL's tree, shows: its home's (EMBED-HOME), or NIL without
@@ -26,10 +37,16 @@ one."
                 (lambda (embed) (embed-target wm cell embed))))
 
 (defun item-caption (wm item)
-  "What WM calls ITEM on a bar: a window's label, or for an embed the name of its home."
+  "What WM calls ITEM on a bar: a window's label, or for an embed the name of its home,
+with the connector of the monitor it names when more than one output is connected."
   (if (embedded-p item)
-      (let ((home (context-by-id wm (embedded-context-id item))))
-        (or (and home (context-name home)) ""))
+      (let ((home (context-by-id wm (embedded-context-id item)))
+            (monitor (monitor-by-id wm (embedded-monitor-id item))))
+        (format nil "~@[~A~]~@[ · ~A~]"
+                (and home (context-name home))
+                (and monitor
+                     (rest (remove-if-not #'monitor-output (wm-monitors wm)))
+                     (monitor-connector monitor))))
       (window-label item)))
 
 (defun composed-tree (wm cell forest-of)

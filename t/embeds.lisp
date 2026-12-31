@@ -14,7 +14,7 @@
 keyword in FORM is an embed of the context it names, and TARGETS is a plist of those
 keywords and the literals of their trees."
   (labels ((embedded (form)
-             (cond ((keywordp form) (embed form))
+             (cond ((keywordp form) (embed form :m))
                    ((consp form) (list* (first form) (second form)
                                         (mapcar #'embedded (cddr form))))
                    (t form))))
@@ -62,7 +62,7 @@ keywords and the literals of their trees."
              (shown-form '(share-v () a :k) '(a) :k '(run-h () x y)))))
 
 (test an-embed-gives-its-target-its-weight-and-width
-  (let* ((leaf (embed :k))
+  (let* ((leaf (embed :k :m))
          (shown (shown-tree (container 'share-h
                                        :children (list (child 'a)
                                                        (child leaf 3 '(:minimised :on) 1/2)))
@@ -78,14 +78,14 @@ keywords and the literals of their trees."
     (is (eq tree (shown-tree tree '(a b c) (constantly nil))))))
 
 (test an-embed-is-no-window
-  (let ((leaf (embed :k)))
+  (let ((leaf (embed :k :m)))
     (is (equal '(a) (tree-windows (tree-of `(share-h () a ,leaf)))))
     (is (null (item-windows leaf)))
     (is (null (open-windows leaf)))
     (is (equal (list leaf) (tree-embeds (tree-of `(share-h () a (share-v () b ,leaf))))))))
 
 (test a-group-with-an-open-embed-is-not-minimised
-  (let ((leaf (embed :k)))
+  (let ((leaf (embed :k :m)))
     (loop for (form minimised) in
           `(((tabbed () (:minimised x) ,leaf) nil)
             ((overlay () (:minimised x) (share-v () (:minimised y) ,leaf)) nil)
@@ -96,7 +96,7 @@ keywords and the literals of their trees."
                  "~S" form))))
 
 (test a-window-joins-a-group-whose-open-content-is-an-embed
-  (let* ((leaf (embed :k))
+  (let* ((leaf (embed :k :m))
          (tree (tree-of `(share-h () a (tabbed () (:minimised x) ,leaf) b))))
     (is-tree `(share-h () (tabbed () a (:minimised x) ,leaf) b)
              (travel-selection nil tree 'a (row-history 'a) :right #'tree-join))))
@@ -109,13 +109,13 @@ keywords and the literals of their trees."
              (subst 'last last
                     (tree-form (travel-selection selection tree 'x history :top
                                                  #'tree-move))))))
-    (is (equal (moved 'y) (moved (embed :k))))))
+    (is (equal (moved 'y) (moved (embed :k :m))))))
 
 ;;; A host and its home
 
 (defun place-embed (wm context)
   "Put an embed of CONTEXT last in the root of the current cell of WM; return it."
-  (let ((leaf (embed (context-id context))))
+  (let ((leaf (embed-of wm context)))
     (tile-last (presented-cell wm) leaf)
     leaf))
 
@@ -1460,7 +1460,7 @@ SAVED-STATE-NAMED takes them."
   (let ((wm (host-wm :contexts '((:tree (share-h () c) :name "other" :focus (c))))))
     (edit-tree (cell-of wm "other")
                (lambda (tree)
-                 (tree-insert tree (embed (context-id (find-context wm "home"))) :last)))
+                 (tree-insert tree (embed-of wm "home") :last)))
     wm))
 
 (test closing-a-home-removes-its-embeds-from-every-host
@@ -1518,7 +1518,7 @@ SAVED-STATE-NAMED takes them."
 
 ;;; The look: a frame clear of every border inside it, and a bar that names the home
 
-(defun embedded-plan (&key (host `(share-h () a (share-v () b c) ,(embed "k")))
+(defun embedded-plan (&key (host `(share-h () a (share-v () b c) ,(embed "k" "m")))
                            (home '(share-v () x y)) history (style '()))
   "The plan of HOST, whose embed shows HOME, under BORDERED-STYLE with STYLE."
   (barred-plan (shown-host host home)
@@ -1584,8 +1584,8 @@ rings beyond that border may reach over the frame."
         (is (= (- bottom 7) (third (orrery.model::rect-edges (box 'y)))))))))
 
 (test the-bar-of-a-framed-embed-lies-inside-its-frame
-  (dolist (host `((share-h () a ,(embed "k"))
-                  (share-h () a (share-v () b ,(embed "k")))))
+  (dolist (host `((share-h () a ,(embed "k" "m"))
+                  (share-h () a (share-v () b ,(embed "k" "m")))))
     (let* ((plan (embedded-plan :host host :style (list :container-border 1
                                                         :embed-border (embed-frame 3))))
            (entry (embed-entry plan))
@@ -1596,7 +1596,7 @@ rings beyond that border may reach over the frame."
         (is (equal (list (+ x 3) (+ y 3) (- width 6) 20) (placed-bar-box bar)))))))
 
 (test the-outline-of-a-whole-embed-lies-round-its-frame
-  (let* ((plan (embedded-plan :host `(share-h () a ,(embed "k") b)
+  (let* ((plan (embedded-plan :host `(share-h () a ,(embed "k" "m") b)
                               :style (list :embed-border (embed-frame 3) :selection-width 2
                                            :selection-colour #xffffffff
                                            :inner-gap 10)))
@@ -1613,9 +1613,9 @@ rings beyond that border may reach over the frame."
                      finally (return (list left top (- right left) (- bottom top))))))))
 
 (test the-outline-of-a-whole-embed-covers-no-bar-beside-it
-  (dolist (host `((tabbed () a ,(embed "k") b)
-                  (accordion () a ,(embed "k") b)
-                  (share-h () a ,(embed "k") b)))
+  (dolist (host `((tabbed () a ,(embed "k" "m") b)
+                  (accordion () a ,(embed "k" "m") b)
+                  (share-h () a ,(embed "k" "m") b)))
     (let* ((plan (embedded-plan :host host :history '(x a b)
                                 :style (list :embed-border (embed-frame 3) :selection-width 2
                                              :selection-colour #xffffffff)))
@@ -1647,7 +1647,7 @@ rings beyond that border may reach over the frame."
 (test the-tab-of-a-framed-embed-is-of-the-frames-colours
   "Filled when it is the open tab; else its name alone, so the open one is still told."
   (flet ((tab (focused history)
-           (let* ((plan (embedded-plan :host `(tabbed () ,(embed "k") a) :history history
+           (let* ((plan (embedded-plan :host `(tabbed () ,(embed "k" "m") a) :history history
                                        :style (list :embed-border (embed-frame 3)
                                                     :tab-focused '(#x010101ff #x020202ff)
                                                     :tab-active '(#x030303ff #x040404ff)
@@ -1665,7 +1665,7 @@ rings beyond that border may reach over the frame."
 (test an-embed-with-a-bar-already-is-named-there-and-has-no-second
   (dolist (rule '(tabbed accordion))
     (is (equal '("k" "title of a")
-               (bar-labels (embedded-plan :host `(,rule () ,(embed "k") a)
+               (bar-labels (embedded-plan :host `(,rule () ,(embed "k" "m") a)
                                           :history '(x a)
                                           :style (list :embed-border (embed-frame 3)))))
         "~S" rule)))
@@ -1734,7 +1734,7 @@ context named in EMBEDDED."
     (is (equal '((0 "container" "share-h") (1 "window" "a") (1 "embed" "home"))
                (tree-outline wm))))
   (let ((wm (named-tree-wm '(share-h () a) 'a)))
-    (edit-tree (presented-cell wm) (lambda (tree) (tree-insert tree (embed "gone") :last)))
+    (edit-tree (presented-cell wm) (lambda (tree) (tree-insert tree (embed "gone" "m") :last)))
     (is (equal '(1 "embed" null) (first (last (tree-outline wm))))
         "its context is gone")))
 
@@ -1744,3 +1744,278 @@ context named in EMBEDDED."
     (is (equal '("host" null null "home" null)
                (mapcar (lambda (item) (item-field item "name"))
                        (served-items wm "tree"))))))
+
+;;; An embed names one display's cell
+
+(defun far-embed-wm ()
+  "A WM on DP-1 and DP-3 whose DP-1 holds the current context, which embeds the cell of
+\"web\" for DP-3, the one place that tiles :W1; DP-3 holds \"other\", and has the keyboard:
+(values WM HOST W1)."
+  (let* ((w1 (first (adopted-windows :w1)))
+         (wm (register-windows
+              (make-test-wm :outputs '(("DP-1" (0 0 100 100)) ("DP-3" (100 0 100 100)))
+                            :contexts '((:name "web") (:name "other")))
+              w1))
+         (host (current-context wm)))
+    (tile-last (cell-of wm "web" "DP-3") w1)
+    (tile-last (cell-of wm host "DP-1") (embed-of wm "web" "DP-3"))
+    (hold wm host "DP-1")
+    (hold wm "other" "DP-3")
+    (use-other-display wm)
+    (values wm host w1)))
+
+(test a-jump-to-a-window-an-embed-of-another-display-shows-reaches-it
+  (dolist (occupied '(nil t))
+    (multiple-value-bind (wm host w1) (far-embed-wm)
+      (when occupied
+        (let ((o (first (adopted-windows :o))))
+          (register-also wm o)
+          (tile-last (cell-of wm "other" "DP-3") o)
+          (focus-in-order (first (wm-seats wm)) (cell-of wm "other" "DP-3") (list o) wm)))
+      (with-manage-config
+        (run-command wm #'focus-window w1))
+      (is-jumped-to wm "DP-1" host w1 occupied)
+      (is (eq (cell-of wm host "DP-1") (showing-cell w1 wm)) "~S" occupied))))
+
+(test what-an-embed-shows-does-not-change-with-the-focused-display
+  (multiple-value-bind (wm host w1) (far-embed-wm)
+    (let ((cell (cell-of wm host "DP-1")))
+      (is (equal (list w1) (held-windows wm cell)) "with the keyboard on DP-3")
+      (use-other-display wm)
+      (is (equal (list w1) (held-windows wm cell)) "with it on DP-1"))))
+
+(test a-window-leaves-an-embed-while-the-display-of-its-home-has-the-keyboard
+  (multiple-value-bind (wm host w1) (far-embed-wm)
+    (hold wm "web" "DP-3")
+    (let ((near (cell-of wm host "DP-1"))
+          (far (cell-of wm "web" "DP-3")))
+      (flet ((owners () (list (owned-windows wm near) (owned-windows wm far))))
+        (is (equal (list '() (list w1)) (owners)) "DP-3 used last")
+        (use-other-display wm)
+        (is (equal (list (list w1) '()) (owners)) "DP-1 used last")
+        (use-other-display wm)
+        (is (equal (list '() (list w1)) (owners)) "and back")))))
+
+(defun two-cell-web-wm (&rest arguments)
+  "A WM on DP-1, focused, and DP-2 whose context \"web\" tiles :W1 on DP-1 and :W2 on DP-2,
+and whose current context tiles nothing: (values WM HOST WEB W1 W2), HOST the current
+context's cell on DP-1. ARGUMENTS are MAKE-TEST-WM's."
+  (destructuring-bind (w1 w2) (adopted-windows :w1 :w2)
+    (let* ((wm (register-windows
+                (apply #'two-monitor-wm :contexts '((:name "web")) arguments)
+                w1 w2))
+           (web (find-context wm "web")))
+      (tile-last (cell-of wm web "DP-1") w1)
+      (tile-last (cell-of wm web "DP-2") w2)
+      (values wm (cell-of wm (current-context wm) "DP-1") web w1 w2))))
+
+(test embed-context-shows-the-cell-of-the-display-its-context-was-last-used-on
+  (loop for (last connected shows why)
+          in '(("DP-2" t :w2 "a connected one")
+               ("DP-2" nil :w1 "one that is not connected")
+               (nil t :w1 "none"))
+        do (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+             (last-used-on wm web last)
+             (unless connected
+               (setf (monitor-output (monitor-on wm "DP-2")) nil))
+             (run-command wm #'embed-context web)
+             (is (equal (list (if (eq shows :w1) w1 w2)) (held-windows wm host))
+                 "~A" why))))
+
+(test one-context-embeds-two-cells-of-another
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm :minter (string-minter))
+    (last-used-on wm web "DP-1")
+    (run-command wm #'embed-context web)
+    (last-used-on wm web "DP-2")
+    (is (null (command-warnings wm #'embed-context web)))
+    (is (equal (list w1 w2) (held-windows wm host)))
+    (is (= 2 (length (context-embeds (current-context wm)))) "two homes")
+    (is (equalp (vector (context-id web))
+                (field-of (served-items wm "contexts")
+                          (context-id (current-context wm)) "embeds"))
+        "of one context, said once")
+    (is-refused-unchanged wm "already shown here" #'embed-context web)))
+
+(test a-home-embedded-in-one-cell-is-embedded-in-another
+  (multiple-value-bind (wm host web) (two-cell-web-wm :minter (string-minter))
+    (last-used-on wm web "DP-1")
+    (run-command wm #'embed-context web)
+    (use-other-display wm)
+    (is (null (command-warnings wm #'embed-context web)))
+    (is (= 1 (length (tree-embeds (cell-tree host)))))
+    (is (= 1 (length (tree-embeds (cell-tree (cell-of wm (current-context wm) "DP-2"))))))
+    (is (= 1 (length (context-embeds (current-context wm)))) "one home")
+    (is (equalp (vector (context-id web))
+               (field-of (served-items wm "contexts")
+                         (context-id (current-context wm)) "embeds"))
+        "and said once")))
+
+(test an-embed-is-refused-for-each-reason-and-changes-nothing
+  (multiple-value-bind (wm host web) (two-cell-web-wm)
+    (declare (ignore host))
+    (let ((current (current-context wm))
+          (unnamed (add-context wm)))
+      (ensure-pad "pad" wm)
+      (dolist (connector '("DP-1" "DP-2"))
+        (last-used-on wm current connector)
+        (is-refused-unchanged wm "cannot show itself" #'embed-context current))
+      (is-refused-unchanged wm "a name" #'embed-context unnamed)
+      (is-refused-unchanged wm "draws no tiles" #'embed-context (find-context wm "pad"))
+      (run-command wm #'embed-context web)
+      (is-refused-unchanged wm "already shown here" #'embed-context web))))
+
+(defun copy-root-on (wm context connector)
+  "Make WM's display on CONNECTOR hold CONTEXT, select the root of the cell it shows there
+and copy it, then leave the keyboard on DP-1 and the display holding nothing."
+  (let ((cell (cell-of wm context connector)))
+    (hold wm context connector)
+    (focus-in-order (first (wm-seats wm)) cell (tree-windows (cell-tree cell)) wm)
+    (select-up wm 1)
+    (run-command wm #'copy-windows)
+    (hold wm nil connector)
+    (unless (equal connector "DP-1")
+      (use-other-display wm))))
+
+(test paste-embed-shows-the-cell-whose-root-was-copied
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+    (declare (ignore w1))
+    (copy-root-on wm web "DP-2")
+    (last-used-on wm web "DP-1")
+    (run-command wm #'paste-embed)
+    (is (equal (list w2) (held-windows wm host)))))
+
+(test paste-embed-of-a-display-that-is-gone-chooses-as-embed-context-does
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+    (declare (ignore w1))
+    (copy-root-on wm web "DP-1")
+    (setf (wm-copied-monitor-id wm) "gone")
+    (last-used-on wm web "DP-2")
+    (run-command wm #'paste-embed)
+    (is (equal (list w2) (held-windows wm host)))))
+
+(test move-window-of-a-window-in-an-embed-leaves-from-the-display-that-shows-it
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+    (declare (ignore w1))
+    (tile-last host (embed-of wm web "DP-2"))
+    (focus-in-order (first (wm-seats wm)) host (list w2) wm)
+    (with-manage-config
+      (run-command wm #'move-window w2))
+    (is (equal '("DP-1") (holds-on wm (current-context wm) w2)))
+    (is (null (holds-on wm web w2)))))
+
+(test two-leaves-are-the-same-window-or-embeds-of-one-home
+  (is (same-leaf-p 'w 'w))
+  (is (not (same-leaf-p 'w 'x)))
+  (is (same-leaf-p (embed "c" "m") (embed "c" "m")))
+  (is (not (same-leaf-p (embed "c" "m") (embed "c" "n"))) "another monitor")
+  (is (not (same-leaf-p (embed "c" "m") (embed "d" "m"))) "another context")
+  (is (not (same-leaf-p (embed "c" "m") 'w)))
+  (is (not (same-leaf-p 'w (embed "c" "m")))))
+
+;;; The title
+
+(test the-title-of-an-embed-names-its-display-only-beside-another
+  (let* ((w (first (adopted-windows :w)))
+         (wm (register-windows (two-monitor-wm :contexts '((:name "home"))) w))
+         (leaf (embed-of wm "home" "DP-2"))
+         (near (monitor-on wm "DP-1"))
+         (far (monitor-on wm "DP-2")))
+    (tile-last (cell-of wm "home" "DP-2") w)
+    (tile-last (presented-cell wm) leaf)
+    (flet ((caption ()
+             (orrery.wm::item-caption
+              wm (cdr (assoc leaf (cell-shown-embeds wm (presented-cell wm)))))))
+      (is (equal "home · DP-2" (caption)) "two connected")
+      (setf (monitor-connector far) nil)
+      (is (equal "home" (caption)) "a monitor without a connector")
+      (setf (monitor-connector far) "DP-2"
+            (monitor-output far) nil)
+      (is (equal "home" (caption)) "one connected")
+      (setf (monitor-output near) nil)
+      (is (equal "home" (caption)) "none connected"))))
+
+;;; A container that another display draws
+
+(defun drawn-there (wm cell)
+  "What the tiled tier of CELL draws of its containers on WM's display: (values entries
+bars), the containers that have an entry and the subjects of its bars that are
+containers."
+  (store-plans wm)
+  (let ((plan (tier-plan (find-if (lambda (tier)
+                                    (and (eq cell (tier-cell tier))
+                                         (eq :tiled (tier-layer tier))))
+                                  (wm-tiers wm)))))
+    (values (mapcar #'container-entry-container (plan-containers plan))
+            (remove-if-not #'container-p (mapcar #'bar-subject (plan-bars plan))))))
+
+(defmacro with-framed-style (&body body)
+  "Run BODY under a style with titles and a framed embed, never the shipped one."
+  `(let ((*style* (test-style :title-bars t :bar-height 20
+                              :embed-border (embed-frame 3))))
+     ,@body))
+
+(defun tabbed-pair-wm ()
+  "A WM on DP-1, focused, and DP-2 whose current context tiles :A and a tabbed pair of :W1
+and :W2 on DP-1: (values WM NEAR FAR W1 W2), NEAR and FAR its two cells."
+  (destructuring-bind (a w1 w2) (adopted-windows :a :w1 :w2)
+    (let* ((wm (register-windows
+                (two-monitor-wm :tree (list 'share-h nil a (list 'tabbed nil w1 w2)))
+                a w1 w2)))
+      (values wm (cell-of wm (current-context wm) "DP-1")
+              (cell-of wm (current-context wm) "DP-2") w1 w2))))
+
+(defun tabbed-among (containers)
+  (find 'tabbed containers :key #'container-rule))
+
+(test a-container-another-display-draws-has-no-bar-or-border-here
+  (with-framed-style
+    (multiple-value-bind (wm near far w1 w2) (tabbed-pair-wm)
+      (tile-last far w1 w2)
+      (use-other-display wm)
+      (multiple-value-bind (entries bars) (drawn-there wm near)
+        (is (null (tabbed-among entries)))
+        (is (null (tabbed-among bars)))
+        (is (= 1 (length entries)) "the root holds :A, and stands")))))
+
+(test a-container-with-a-window-this-display-owns-is-drawn-whole
+  (with-framed-style
+    (multiple-value-bind (wm near far w1 w2) (tabbed-pair-wm)
+      (tile-last far w1)
+      (use-other-display wm)
+      (multiple-value-bind (entries bars) (drawn-there wm near)
+        (is-true (tabbed-among entries))
+        (is (equal (list w1 w2) (item-windows (tabbed-among bars))))))))
+
+(test a-container-its-own-display-covers-is-drawn-as-before
+  (with-framed-style
+    (multiple-value-bind (wm near far w1 w2) (tabbed-pair-wm)
+      (declare (ignore far))
+      (add-floats (cell-of wm (pinned-context wm) "DP-1")
+                  (append (floats-in-box w1) (floats-in-box w2)))
+      (multiple-value-bind (entries bars) (drawn-there wm near)
+        (is-true (tabbed-among entries))
+        (is-true (tabbed-among bars))))))
+
+(test a-framed-embed-another-display-shows-is-not-drawn
+  (with-framed-style
+    (multiple-value-bind (wm host web) (two-cell-web-wm)
+      (let ((a (first (adopted-windows :a))))
+        (register-also wm a)
+        (tile-last host a (embed-of wm web "DP-2"))
+        (multiple-value-bind (entries bars) (drawn-there wm host)
+          (is-true (find-if #'embedded-p entries) "DP-2 shows another context")
+          (is-true (find-if #'embedded-p bars)))
+        (hold wm web "DP-2")
+        (use-other-display wm)
+        (multiple-value-bind (entries bars) (drawn-there wm host)
+          (is (null (find-if #'embedded-p entries)))
+          (is (null (find-if #'embedded-p bars))))))))
+
+(test move-window-from-a-context-the-window-is-not-seen-in-leaves-from-its-cell
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+    (declare (ignore w1))
+    (tile-last host w2)
+    (let ((dest (add-context wm)))
+      (with-manage-config
+        (run-command wm #'move-window w2 dest web))
+      (is (equal '("DP-2") (holds-on wm dest w2))))))

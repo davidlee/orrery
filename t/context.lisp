@@ -3840,10 +3840,6 @@ named \"web\" and \"other\"."
     (name-context wm (current-context wm) "here")
     wm))
 
-(defun last-used-on (wm context connector)
-  "Say that CONTEXT, a designator of one of WM's, was last used on CONNECTOR."
-  (setf (orrery.wm::context-last-monitor (find-context wm context)) (monitor-on wm connector)))
-
 (test switching-focuses-the-first-display-that-follows
   ;; (LABEL COUNT &key HELD LAST UNPLUGGED ORDER CALLER EXPECT): from DP-1, to "web", with
   ;; HELD the displays that hold "other", LAST web's last-monitor, ORDER the order of use

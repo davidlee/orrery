@@ -45,6 +45,10 @@ held WM those roots follow the default rule until the release (FOLLOW-DEFAULT-RU
       (when (wm-held-p wm)
         (follow-default-rule (context-cell context monitor))))))
 
+(defun monitor-by-id (wm id)
+  "The monitor of WM whose id is ID (compared with EQUAL), or NIL."
+  (find id (wm-monitors wm) :key #'monitor-id :test #'equal))
+
 ;;; The order of use
 
 (defun use-monitor (wm monitor)

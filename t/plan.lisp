@@ -4690,7 +4690,7 @@ rule without the collapses trait gives its children."
            (float (child-item (first (plan-floating plan)))))
       (is (same-subjects-p (list 'c float) plan)))
     ;; through an embed
-    (let* ((tree (shown-tree (stamped (list 'share-h nil 'a (embed :k)))
+    (let* ((tree (shown-tree (stamped (list 'share-h nil 'a (embed :k :m)))
                              '(a)
                              (constantly (stamped '(share-v () c d)
                                                   (counting-minter)))))

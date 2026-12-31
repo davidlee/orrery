@@ -1332,9 +1332,12 @@ longer does."
   "Copy every window selected, for PASTE-WINDOWS, replacing the last copy. With the root
 of a context selected, or a whole embed of one, the context is copied too, for
 PASTE-EMBED."
-  (setf (wm-copied-windows *wm*) (selected-run-windows)
-        (wm-copied-context-id *wm*) (and (root-selected-p)
-                                         (context-id (focused-context)))))
+  (let ((holder (and (root-selected-p) (focus-holder))))
+    (setf (wm-copied-windows *wm*) (selected-run-windows)
+          (wm-copied-context-id *wm*) (and holder
+                                           (context-id (cell-context *wm* holder)))
+          (wm-copied-monitor-id *wm*) (and holder
+                                           (monitor-id (cell-monitor *wm* holder))))))
 
 (defcommand cut-windows ()
   "Copy every window selected and detach it from its context, for PASTE-WINDOWS."
@@ -1357,20 +1360,27 @@ the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
            (focus-window (first windows)))
           (t (pick-window-panel)))))
 
+(defun embed-here (context &optional monitor-id)
+  "Embed in the presented cell the cell of CONTEXT that CELL-TO-EMBED chooses for
+MONITOR-ID, as ATTACH-EMBED does."
+  (attach-embed *wm* (current-seat) (cell-to-embed *wm* context monitor-id)
+                (presented-cell *wm*)))
+
 (defcommand embed-context ((context context))
-  "Show the tiles of CONTEXT in the current context, as one tile: an embed. Its windows
+  "Show the tiles of CONTEXT in the current context, as one tile: an embed, of its cell on
+the display it was last used on, when that is connected, else on this one. Its windows
 stay in their own context, and an edit made through either shows in both. Refused, or
 made with a warning, as ATTACH-EMBED says."
   (with-contexts ((home context))
-    (attach-embed *wm* (current-seat) home (current-context))))
+    (embed-here home)))
 
 (defcommand paste-embed ()
-  "Embed the copied context in the current one, as EMBED-CONTEXT does. To copy a context,
-select its root (SELECT-PARENT) and COPY-WINDOWS. Refused with no context copied.
-Unbound by default."
+  "Embed the copied context in the current one, as EMBED-CONTEXT does, but of the cell
+whose root was copied while its display is known. To copy a context, select its root
+\(SELECT-PARENT) and COPY-WINDOWS. Refused with no context copied. Unbound by default."
   (let ((home (context-by-id *wm* (wm-copied-context-id *wm*))))
     (if home
-        (attach-embed *wm* (current-seat) home (current-context))
+        (embed-here home (wm-copied-monitor-id *wm*))
         (refuse "orrery: no context is copied: select its root, then copy-windows."))))
 
 (defun transfer-between (window destination source)
@@ -1383,11 +1393,13 @@ does (WITH-OVERLAY-FOCUS)."
 
 (defun call-with-move-cells (function window destination source)
   "Call FUNCTION on WINDOW and the two cells a move of it from the context SOURCE to the
-context DESTINATION is between: the one it enters, on its landing display from the one it
-leaves (LANDING-CELL), and that one (SOURCE-CELL)."
-  (let ((from (source-cell window source)))
+context DESTINATION is between: the one it enters, on its landing display (LANDING-CELL),
+and the one it leaves (SOURCE-CELL). The landing is reckoned from the display that shows
+WINDOW leaving, which for a window in an embed is the host's and not the home's."
+  (let* ((from (source-cell window source))
+         (seen (if (eq from (shown-holder window)) (showing-cell window) from)))
     (funcall function window
-             (landing-cell *wm* destination (cell-monitor *wm* from))
+             (landing-cell *wm* destination (cell-monitor *wm* seen))
              from)))
 
 (defun transfer-window (window destination source)
@@ -1416,7 +1428,8 @@ into view a float that a cell of the current context then has, or already had
 the focused window, out of the context that shows it, into the current one; a
 window no shown cell holds falls back to the current context, which then refuses
 it. It leaves the cell of SOURCE that shows it, or holds it (SOURCE-CELL), and enters
-DESTINATION's on its landing display, reckoned from the display it leaves (LANDING-CELL).
+DESTINATION's on its landing display, reckoned from the display it is seen to leave
+\(CALL-WITH-MOVE-CELLS).
 A float that moves into the current context, or that it already held, is brought into
 view: its floats are shown (REVEAL-FLOAT). Answers what TRANSFER-WINDOW did, and leaves the
 keyboard as it does."

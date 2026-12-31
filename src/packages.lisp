@@ -95,9 +95,10 @@ caller-owned memory, shared memory, and statx."))
    #:child #:child-item #:child-weight #:child-width #:child-marks #:child-box #:tree-child
    #:zoom #:zoom-mark #:mark-key #:marks #:with-mark #:tree-set-marks
    #:toggled-marks #:marked-minimised-p #:minimised-p #:open-windows #:suppressed-windows #:unsuppressing #:item-to-open #:opening-lineage #:folded-away-p
-   #:embed #:embed-p #:embed-context-id #:tree-embeds #:item-embeds
+   #:embed #:embed-p #:embed-context-id #:embed-monitor-id #:tree-embeds #:item-embeds
+   #:same-leaf-p
    #:shown-tree #:shown-embeds
-   #:embedded-p #:embedded-context-id
+   #:embedded-p #:embedded-context-id #:embedded-monitor-id
    #:tree-windows #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
@@ -428,7 +429,7 @@ mailbox and gate locks."))
    #:store-edited-trees #:*rules* #:*default-rule*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:cell-suppressed-windows
    #:floating-box #:edit-floating
-   #:cell-shown-embeds #:showing-embed #:holding-cell #:cell-holding-tree
+   #:cell-shown-embeds #:cell-to-embed #:showing-embed #:holding-cell #:cell-holding-tree
    #:edit-holding-tree #:fellow-windows
    #:shown-suppressed-windows
    #:float-item #:unfloat-item #:add-floating #:edit-marks
@@ -444,13 +445,13 @@ mailbox and gate locks."))
    ;; monitors: the displays, last used first
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
    #:monitor-held-context #:monitor-host #:monitor-current-pad #:monitor-pad-shown-p
-   #:monitor-pad-summoner #:wm-monitors #:add-monitor #:use-monitor
+   #:monitor-pad-summoner #:monitor-by-id #:wm-monitors #:add-monitor #:use-monitor
    #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:bring-pad #:pad-monitor
    #:pad-shown-p #:shown-pad
-   #:wm-copied-windows #:wm-copied-context-id
+   #:wm-copied-windows #:wm-copied-context-id #:wm-copied-monitor-id
    #:tier-shown-p #:reveal-float
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers

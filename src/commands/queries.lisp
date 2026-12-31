@@ -17,7 +17,8 @@ attributes, an alist that shares nothing with the live record."
         :name (context-name context)
         :current (eq context (current-context))
         :windows (mapcar #'window-id (context-windows context))
-        :embeds (mapcar #'embed-context-id (context-embeds context))
+        :embeds (remove-duplicates (mapcar #'embed-context-id (context-embeds context))
+                                   :test #'equal :from-end t)
         :attributes (copy-attribute-record (context-extension-record context))))
 
 (defun ranked-context-item (context)

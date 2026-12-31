@@ -71,8 +71,11 @@ changes and extension record. The tree is normalised only when its rebuild dropp
 or a rule fell back; the floats are settled, as every edit of them does
 \(EDIT-FLOATING). Each of the rebuild's notes is reported."
   (multiple-value-bind (tree notes changed-p)
+      ;; A bridge for format 14, which saves no monitor id for an embed, and goes with
+      ;; it: every embed names the monitor of the one restored cell.
       (tree-from-saved (saved-context-tree saved-context)
-                       #'resolve-rule resolve-window)
+                       #'resolve-rule resolve-window
+                       :embed-monitor (monitor-id (focused-monitor wm)))
     (let ((cell (make-cell :minter (wm-minter wm)
                            :tree (if changed-p (normalise tree) tree))))
       (multiple-value-bind (floating floating-notes)

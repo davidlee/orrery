@@ -655,7 +655,7 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
   (with-rules ((rowish :axis :horizontal :transparent-p t)
                (stacked :axis :horizontal :stacked-p t)
                (plain))
-    (let ((e (embed "k")))
+    (let ((e (embed "k" "m")))
       `(("enter the column from the left, across its axis"
          (share-h () a (share-v () b c) d) a :right (:entry-policy :last)
          (share-h () (share-v () b c) a d)
@@ -801,7 +801,7 @@ TABLE by TREE-MOVE and TREE-JOIN."
 
 (defparameter *stacking-cases*
   (with-rules ((stacked :axis :horizontal :stacked-p t))
-    (let ((e (embed "k")))
+    (let ((e (embed "k" "m")))
       `(("across the row, the first window joins"
          (share-h () a b d) a :right ()
          (share-h () b a d)
@@ -1640,7 +1640,7 @@ their order: an edit that changes nothing."
                      form direction expected actual))))))
 
 (defparameter *side-column-leave-cases*
-  (let ((e (embed "k")))
+  (let ((e (embed "k" "m")))
     `((1 (m (share-h () b a) c d) :bottom ((b a) m (c d)) 2)
       (1 (m (share-h () b a) c d) :top ((a b) m (c d)) 2)
       (1 (m c (share-h () b a) d) :bottom ((c) m (b a d)) 1)
@@ -1684,7 +1684,7 @@ their order: an edit that changes nothing."
                form window side expected actual)))
 
 (defparameter *master-stack-entry-cases*
-  (let ((e (embed "k")))
+  (let ((e (embed "k" "m")))
     `((2 (m a b c) ((m a b) w (c)) 3 nil)
       (1 (m a b) ((m a) w (b)) 2 nil)
       (5 (m a b c) ((m a b) w (c)) 5 nil)
@@ -1727,7 +1727,7 @@ LEFT-MAX-AFTER W-BAR-P). SHOWN is (LEFT MASTER RIGHT).")
                      form side w-bar-p expected actual))))))
 
 (defparameter *join-column-cases*
-  (let ((e (embed "k")))
+  (let ((e (embed "k" "m")))
     `(((master-stack (:left-max 2) m a (share-v () x y) c d)
        a :bottom (((share-v () a x y)) m (c d)) 1)
       ((master-stack (:left-max 3) m a (share-v () x y) ,e c d)
@@ -1809,7 +1809,7 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
             (leaf-set right)))))
 
 (defparameter *join-leave-cases*
-  (let ((e (embed "k")))
+  (let ((e (embed "k" "m")))
     `(((master-stack (:left-max 2) m a b c d)
        ((a :bottom) (b :top) (c :bottom) (d :top)) (:top :bottom))
       ((master-stack (:left-max 3) m a b ,e c d)
