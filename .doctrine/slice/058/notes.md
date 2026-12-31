@@ -6,12 +6,14 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design locked (run revision 119), plan drafted, not yet reviewed or approved
+fresh-as-of: 2026-12-31 · design locked (run revision 119), plan reviewed, awaiting the user's approval
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- plan.toml, plan.md: 17 phases. commitment-ledger.toml: 398 commitments, cross-checked against the plan
+- plan.toml, plan.md: 19 phases, in the order of the file (18 before 10, 19 before 13). commitment-ledger.toml
+- RV-327 (commitments) and RV-328 (order, gates, size; reviewer orrery.9) on the plan: concluded, all 19 findings verified
+- DEC-532 amended: `:bring` uses a display held on the window's context. The locked design's sentence in section 5 is overridden (variance on C-278)
 - design.md: locked. The user accepted all ten sections and the design (2026-12-31); the selectors match section 10
 - RV-326, the pass on the whole: concluded, nothing open. The reviewer is orrery.9
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
@@ -29,7 +31,8 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan drafted, not y
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- the plan awaits a review, if the user wants one, and approval. The slice is not split (user, 2026-12-31)
+- the plan awaits the user's approval; then `slice status 58 ready` and /phase-plan PHASE-01. The slice is not split (user, 2026-12-31)
+- plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12)
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
   promoted, not before (section 10)
