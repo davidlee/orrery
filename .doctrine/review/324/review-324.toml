@@ -1,0 +1,112 @@
+id    = 324
+slug  = "sl-058-8-restart-migration-hot-plug-recovery-and-identity-settlement"
+title = "SL-058 §8: restart migration, hot-plug recovery and identity settlement"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-058 revision at 8a1a8985, §8 and §3 settlement, lifetime, fresh ids and grafts. Static checks against SPEC-004, DEC-194, DEC-522/524/526/528/530, session reader, restart codec, restore and manage order, River Output.zig:357 and OutputManager.zig:375. Ordinary River retries identity after layout and commit. No evidence of permanent starvation on a healthy output. The manage and mailbox release hooks cover both install paths. Fresh ids on all moved containers plus saved displacement reservation cover repeated grafts under the stated valid-state rules. No runtime test."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-058"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "The saved membership check rejects a layout the WM can create"
+detail = "§8 What is checked keeps the once per context test of src/model/restart-state.lisp:451. Hold W in sequence context X on A and paste a second occurrence into X on B. This is legal under §6 and is the case DEC-522 resolves for drawing. Both live cells are saved, so the stated check rejects the entire restart file. Check once per live cell, then additionally once per overlay across its cells. Keep displacement records outside both counts. Round-trip the same W in two X cells with different marks and reject a duplicate within one cell."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "The first saved monitor can be disconnected and the active pad can be on another"
+detail = "§8 Applying it restores the shown pad and keyboard on the first monitor before matching. Focus A, unplug it while B survives without another explicit focus, then restart. §3 preserves MRU (A B), but §2 chooses connected B. A can be held on X with a shown pad while B follows Y with its own shown pad. Recording shown state only on A loses B’s pad, and resume-pad-focus before matching reads the wrong cell. src/wm/restore.lisp:114,194,232 shows history spanning cells and one stored keyboard pointer. Restore pad choices independently on all monitors, resolve history by both ids, then choose the seat’s active cell on the focused survivor after matching. Check delayed A identity and a mailbox query immediately behind release."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "Taking back a layout can overwrite windows opened while all displays slept"
+detail = "§3 and §8 table. A was focused, unplug A into B then unplug B last. MRU still starts with A. DEC-528 directs new windows and commands to A while headless. A now has both a displacement for W on B and a live new N in the empty root. Save and restart, then reconnect A first. Replacing the live tree by the displaced tree minus missing leaves loses N. Displacing A to another returning display first can also replace the sole saved displacement. State how to keep the live additions alongside the returning tree and floats, or prevent that second record with one consistent headless target. Exercise A first and another survivor first, with N in an edited group."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "A cycle in host references passes every listed file check"
+detail = "§8 validates missing targets but two distinct saved monitors A.host=B and B.host=A both resolve. Connect only a new C. Step 3 leaves both hosts set and follows the chain indefinitely while grafting a leaf, or standing-monitor loops resolving an embed. A self-host is enough. This can hang the WM after install, outside the contained build (src/wm/restore.lisp:263). Refuse cyclic host chains as structural faults before install, including self-reference. Keep the valid A to B to C chain and the separate missing-host drop."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "An unchecked old-body conversion can erase the reason the file should be refused"
+detail = "§8 Reading formats 8–14. Start with a valid format 14 body, remove :floating from a context or repeat :tree with another value, or remove :pad. Rebuilding via getf can turn missing into nil and retain only the first tree. A malformed focus pair with a list tail can likewise become a valid triple. fields-problem, saved-context and focus-problem currently refuse these (src/model/restart-state.lisp:249,580,750). A format 15 header with a legacy body is also accepted if absence alone decides. Thread header format through both callers (src/session/restart-state.lisp:114,188) and check the old fields and pair arity before reshaping. Preserve optional legacy keys and isolate the short embed form to old input. DEC-194 and SPEC-004 require whole-file refusal for structural faults."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "The compatibility monitor id is legal as an old object id"
+detail = '§8 reserves "m" on the strength of the generator default. valid-id-p accepts any positive length over the alphabet, which includes m (src/model/restart-state.lisp:198 and src/model/ids.lisp:9,13). A format 14 context with id "m" passes the existing decoder and now collides with its new monitor. The default writer uses seven letters, so this is a compatibility boundary. Choose one unused valid id against the old ids, reuse it for upgraded references, and check a valid short id fixture.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "major"
+title = "Displacement makes a strip root an illegal nested container"
+detail = "§3 moves the tiles as a group at the end of the host root. Unplug a monitor whose root is run-h with two columns and save while it is gone. A fresh id still leaves run-h below the host root. DEC-222 leaves constructors permissive, and rule-from-saved accepts an available rule unchanged even when nested (src/model/restart-state.lisp:1062). The camera runs only at the root (src/model/plan.lisp:1152). Specify a nestable rule on the graft, e.g. nestable-rule at src/model/rule.lisp:151, preserving the actual strip in the record. Check unplug, restart, edit the host and return with the original strip intact."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "Section 8 silently chooses between two different summoner requirements"
+detail = "§8 omits pad-summoner. SPEC-004 What survives and install step 6 explicitly clear it, consistent with src/wm/restore.lisp:228 and discarding claims. DEC-526 consequences explicitly include the per-output summoner in the restart file. Check DEC-526 against that exclusion before lock and record which survives. Keeping the existing reset seems sufficient when no claim survives and the saved pad already names keyboard ownership. No new seat persistence is needed if the authority is reconciled that way."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
