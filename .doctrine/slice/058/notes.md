@@ -6,17 +6,18 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 82
+fresh-as-of: 2026-12-31 · design, drafting, run revision 84
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: nine sections drafted; 9 (tests) waits for the user and a review. The user agreed 6 (pins, pads and embeds), 7 (queries, the bar and
+- design.md: all ten sections drafted, and the selectors recorded; 9 (tests) and 10 (code impact)
+  wait for a review and the user. The user agreed 6 (pins, pads and embeds), 7 (queries, the bar and
   the state feed) and, on the reviewer's acceptance, 8 (restart) with its changes to sections 2 and 3, all
-  on 2026-12-31. The rest are under "Left to draft", below
+  on 2026-12-31
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
-  RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, seven verified; F-8
-  waits for the user (DEC-526 says the file keeps a pad's summoner, section 8 and SPEC-004 that it does not)
+  RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, all
+  answered; F-8 settled by the user (DEC-526 amended: a pad's summoner is not saved)
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
@@ -27,13 +28,6 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 82
 ### Open
 - `WLR_WL_OUTPUTS=2` for `just nested` is untried
 - ASM-004: this slice ends it
-
-## Left to draft (2026-12-31)
-
-What the drafted sections leave for each, from reading the code. Proposals, except where a decision is
-named. Call sites by function: `research/raw/code-map.md` (gitignored).
-
-- **Code impact**, then its selectors, which the run asks for before review.
 
 ## Sufficiency, accepted by the user 2026-12-31
 

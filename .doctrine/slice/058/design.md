@@ -1006,3 +1006,79 @@ which joins `tools` too.
 How two real displays behave with their own cables, sleep and docks. The user tries that on the built session
 before the slice closes: unplug and replug, sleep and wake, a restart with one unplugged, and a day's use.
 
+<!-- doctrine:section sec-10-code-impact -->
+## Code impact
+
+### New files
+
+| file | holds |
+|---|---|
+| `src/model/monitor.lisp` | pure: `matched-monitors`, `monitor-towards`, `crossing`, the order `next` follows, and the rule that says which monitor is focused and which context it shows, for the WM and the feed |
+| `src/model/displacement.lisp` | pure: the group made from a tree, the origins, what returns and what stays |
+| `src/wm/monitor.lisp` | the `monitor` structure, `focused-monitor`, `use-monitor`, `monitor-area`, `standing-monitor` |
+| `src/wm/displacement.lisp` | `settle-monitors`: applies the two model files to the WM's cells |
+| `src/commands/outputs.lisp` | the output designator, `focus-output`, `move-to-output`, `carry-to-output`, `toggle-hold` |
+| `t/outputs-headless.lisp` | the river tests; the unit tests get a file for each source file above |
+| `docs/outputs.md` | for the user: several displays, hold, unplugging, the commands |
+
+### Changed files
+
+| file | change |
+|---|---|
+| `src/river/river.lisp`, `src/session/session.lisp` | the `wl_output` event and its name, description and done; one binder for both classes |
+| `src/wm/wm.lisp` | the WM's `monitors` in place of its pad slots; an output's identity; `wm-area` and `laid-out-output` go; plan inputs, zoom, `arrange`, the cut and the message by monitor; `settle-monitors` in `manage` |
+| `src/wm/context.lisp`, `src/wm/cell.lisp` | cells by monitor, `last-monitor`, `landing-monitor`, `recent-contexts`, which blank contexts are kept, `switch-to-context`; a cell's displacement |
+| `src/wm/scope.lisp` | what a rollback puts back, below |
+| `src/wm/seat.lisp`, `src/wm/departures.lisp` | the one writer of a seat's cell; `monitor-focus`; presses |
+| `src/wm/tiers.lisp`, `src/wm/tier-visibility.lisp`, `src/wm/drag.lisp`, `src/model/display.lisp` | a stack for each monitor, and what is asked of one stack |
+| `src/wm/membership.lisp`, `src/wm/claims.lisp` | moves that name cells; the one-cell rule of overlays; a claim's monitor |
+| `src/wm/pads.lisp`, `src/wm/embeds.lisp` | pads by monitor, `bring-pad`, `pad-monitor`; an embed's home by monitor |
+| `src/wm/chrome.lisp`, `src/model/chrome.lisp` | `cut-chrome`, `shown`, the keys that name a monitor |
+| `src/wm/restore.lisp`, `src/model/restart-state.lisp`, `src/session/restart-state.lisp` | section 8 |
+| `src/model/tree.lisp` | `origins` on `child`; `normalise` keeps a child with origins; an embed's monitor |
+| `src/model/direction.lisp` | the stop that `travel` answers at the edge |
+| `src/model/events.lisp`, `src/model/control.lisp` | the feed of section 7; the new parameter type |
+| `src/commands/{commands,queries,tiers,pads,minimise,projects,file-actions}.lisp` | each caller of `context-cell` and of the moves says which cell; `show-cell` and `*jump-behind-hold*`; the queries of section 7; `travels` in `define-pad` |
+| `src/commands/keymaps.lisp` | the keys of the new commands, which the user chooses |
+| `src/packages.lisp`, `orrery.asd` | exports and the new files |
+| `scripts/perturb-defaults.lisp`, `flake.nix`, `t/**` | section 9 |
+| `contrib/noctalia/picker/**` | a preview of a context asks for `plan` once for each output |
+| `docs/{contexts,control-socket,session,architecture,configuration}.md` | what they say of one display, one cell, the queries, the feed and the format |
+
+`reconcile-workspaces` and `src/wm/workspaces.lisp` do not change.
+
+### What a rollback puts back
+
+A command that fails leaves no trace in what the WM owns (ADR-006). `image-objects` lists the objects that hold
+such state. It must now list every cell of a context, not one, and every monitor. The compiler does not find a
+type or a slot left out, so a test does: a command that fails after a change to each slot below leaves it as it
+was.
+
+| type | a rollback restores | it leaves alone |
+|---|---|---|
+| `wm` | `monitors`, and the monitor id beside `copied-context-id` | `outputs`, as today |
+| `monitor` | `held-context`, `host`, `current-pad`, `pad-shown-p`, `pad-summoner` | `output`, `description`, `connector`: facts from river |
+| `context` | `cells`, `last-monitor` | |
+| `cell` | the displacement, with the tree and floating list | |
+| window claim | `monitor`, which `bring-pad` changes | |
+
+An output matched in a unit that fails needs nothing: no monitor has it then, and the next manage sequence
+matches it again.
+
+### The user's config
+
+`~/.config/orrery/commands.lisp` calls `context-cell` with one argument, in the prototype that embeds a context.
+It must name a monitor once the new build runs, and not before: the live session loads this file. So it is changed
+when the build is promoted.
+
+### Governing text to reconcile
+
+At the end of the slice, by a revision or an amendment that the user agrees:
+
+- ADR-005, that every output shows its cell of one context, and PRD-001, that a switch applies on every output:
+  neither holds for a held output.
+- SPEC-001 (one laid-out output), SPEC-003 (contexts, pads and overlays), SPEC-004 (the saved state and its format)
+  and SPEC-010.
+- DEC-093 (one cell for a context), DEC-288 (one dim for the display) and DEC-317.
+- ASM-004, which this slice ends.
+
