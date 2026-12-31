@@ -49,6 +49,32 @@ Rulings by the user, 2026-12-31. The seat adds what its preflight finds.
   `/super-orchestrator` and in the `sub-orchestrator` agent, so every charter must say it.
 - **One slice**, all 19 phases, in the order of plan.toml: 1 to 9, 18, 10, 11, 12, 19, 13 to 17.
 
+Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before starting a phase.
+
+- **Where.** jj workspace `sl-058`, `/home/david/dev/orrery/.worktrees/sl-058`, based on 5c255043 (`main` and `stable`
+  were both there). Every edit, build and doctrine command of this slice runs there: check `pwd` first. The default
+  checkout belongs to other sessions; never write to it. Phase sheets, phase status, `research/` and `boundaries.toml`
+  are gitignored, and this workspace's copies are the live ones.
+- **Version control is jj**, never git for writes. Commit by explicit path: `jj commit <paths> -m "…"`. `.doctrine`
+  commits are separate from code commits. Workers use only read-only commands (`jj diff`, `jj st`, `jj log`).
+- **Landing.** Nobody moves `main` or `stable`, promotes, pushes or rebases. The line stays on the workspace until the
+  user says how it lands.
+- **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
+  shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
+  sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
+- **River lock.** Every run that starts a river (integration, perturb, check-config, one headless test) goes under
+  `flock -w 540 /run/user/1000/orrery-river.lock <command>`. Exit 1 with no output means busy: run it again. Never nest it.
+  `just gate` needs no lock.
+- **Baseline (PHASE-01/EN-1), at 5c255043:** gate green, lint 0 warnings; integration green, 247 tests, 2105 checks,
+  28.2 s, over its 25 s budget (that predates the slice).
+- **New doctrine ids** are minted in the default checkout by the seat only. Leave the item's title and text in the Autonomy
+  log.
+- **The user's session.** Never reload or restart it, stop a process this slice did not start, edit `~/.config/orrery`,
+  or run a nested session on the user's desktop. PHASE-13/EX-8 runs in a sandbox with an empty home and no access to the
+  desktop, or is parked for the user.
+- **Needs the user:** PHASE-17/VH-1, two real displays. Leave it open; never record it as accepted.
+- orrery.9 is not asked for a code review unless the user says so.
+
 ## Autonomy log
 
 ## A further review pass: none proposed before planning, 2026-12-31
