@@ -214,6 +214,34 @@ shown pad, which lost the keyboard; repaired. In 1500 random sessions with three
 repaired, and four untested branches: three have tests, and the fourth (`attach-to-context`'s check of the landing cell) can give no other answer than the focused monitor's cell.
 **VA-1:** nothing in t/properties.lisp takes the first context for the current one; the observation asks `current-context`, and invariant 4 now also lets a shared or held context be blank. The generator makes no hold: PHASE-19.
 
+### PHASE-06, done (2027-01-01)
+
+Commits c9be04e3 (membership and claims take cells), e2986abf (the commands name cells; refusals), f1bf2d5d (jumps), 8d629094 (repairs after the review). At the last of them
+`nix develop -c just gate` green from an empty cache: unit 5338 tests, 0 failed, lint 0 warnings.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.9 s. The `verify-vt` rows of the phase pass (VT-5 to VT-8 are new).
+
+The interim faults that "PHASE-05, done" lists are gone: EX-1 (marks lost on the way from a held display), EX-3 (a move or a name before a refusal), EX-7 (a needless switch to a window on display).
+
+For later phases:
+
+- src/wm: `move-window-to-cell`, `move-float-to-cell`, `move-items-to-cell`, `detach-held`, `detach-from-cells`, `place-in-cell`, `attach-to-cell`, `toggle-floating-in-cell`, `arrival-cell`. `departure-cells` keeps the rule that an
+  overlay has a window in one cell. `(landing-cell wm context from)` reckons from the focused monitor by default. `(check-switch wm)` is the refusal of a switch, asked before anything is written. `would-show-p` is the test of a hold.
+- `showing-cell`, `focusable-cell`, `take-focus`, `user-focus` take a last TOP, a monitor reckoned on top: how a jump focuses on another display with no write in between.
+- src/commands: `shown-holder`, `focus-holder` and `source-cell` name the cell a window leaves; `on-display-p`; `(focus-at window cell)` and `(show-cell cell window)`. PHASE-14's moves to an output call `move-items` and `carry-items` with a cell.
+- `is-refused-unchanged` also compares `wm-image`, so it sees every owned slot. Fixtures `hold` and `holds-on` in t/fixtures/wm.lisp.
+- **What still names the focused monitor's cell, and who changes it.** PHASE-07: `summon-target`, `summon-pad`, `pad-arrival`, `pad-empty-p`, `leave-pad-for`. PHASE-08: `embed-home`, `embed-shows-p`, `attach-embed`.
+  PHASE-10: `resume-pad-focus`. PHASE-16: the two queries of queries.lisp (`tree`, `plan`). Right as they are: `cell-with-window`, `toggle-pinned-focus`, and the fallback of `source-cell`, from which the move is refused.
+- PHASE-07: a jump to a window in a pad's cell on another display opens it there, but `summon-pad` still acts on the focused monitor's cell and records that. `window-claim-monitor` is there, with `:monitor` of `add-window-claim`, for `bring-pad`.
+- PHASE-08: an embed shows its context's cell of the *focused* monitor, so with two displays a jump to a window that an embed on the other display shows can change what the embed shows, and miss the window. It needs a test there:
+  DP-1's context embeds "web", web has W1 on DP-3 only, the keyboard is on DP-3, `(focus-window w1)`. Also: `move-window` reckons its landing from the monitor of the cell that holds the window, an embed's home.
+- PHASE-14: `move-floating-items` reveals a container's float only in the presented cell, `move-window-to` a window's in any cell of the current context. No command reaches the difference before `move-to-output`; use the second test in both.
+- PHASE-15: a jump to a window behind a hold switches to its context on another display, and neither shows the window nor says so. The branch goes in `show-cell`, where a comment stands.
+
+An Opus reader who wrote none of it read the diff against sections 2, 5 and 6. It ran 19,200 random sessions with one display through 085742dc and the phase's code, and 12,000 more after the last repair, with moves, detaches, pins, pads, embeds and
+minimising. One difference only: `focus-window` given a pad, and `raise-or-run ... show` into a hidden pad, answer another Lisp value. The user sees nothing. In 32,000 sessions with two and three displays and holds no rule of the phase broke but the two jumps above.
+It found one regression, repaired: `transfer-window`, exported for a config, had stopped taking contexts. And one departure from the design, repaired: `move-window` reckoned where a window lands from the focused display, not from the one it leaves.
+Of its 41 one-line mutations four showed a missing test; all four have one now.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -246,6 +274,14 @@ repaired, and four untested branches: three have tests, and the fourth (`attach-
 - PHASE-05, decided (sub-orchestrator): VT-3's keyword `:outputs` became `two-display-wm`, the fixture its tests use; VT-5 to VT-8 appended for EX-13.
 - PHASE-05, decided (sub-orchestrator): `a-window-the-other-display-owns-is-no-target-of-a-drop` (PHASE-04) now turns to DP-2 after the grab, since a grab on DP-1 focuses it. Its assertions are unchanged, and it still fails when
   the drop ignores ownership.
+- PHASE-06, decided (sub-orchestrator): EX-10 to EX-12 and VT-5 to VT-8 appended: the two user rulings, "a refused command writes nothing", and EX-9's tests. VT-2's keyword `:outputs` became `two-display-wm`, the fixture its tests use.
+- PHASE-06, decided (sub-orchestrator): a carry to a cell already on display needs no switch, so it is allowed also when every display is held. A carry to a context no display shows is then refused, by name, new name, or next and previous.
+- PHASE-06, decided (sub-orchestrator): a window that leaves an overlay for a cell another display shows does not take the keyboard along; it stays on its display's base ("the user stays").
+- PHASE-06, decided (sub-orchestrator): `attach-window` and the pins reckon from the focused display, since the window does not leave where it is, or the design names the focused one. `move-window` reckons from the display the window leaves.
+- PHASE-06, decided (sub-orchestrator): `move-to-context` with the keyboard in an embed on a held display moves the window from the home's cell there to the context's cell on the display that shows it: "the same cell", not "the same context".
+- PHASE-06, decided (sub-orchestrator): two assertions changed. `window-place` answers a cell (EX-7), so t/monitor.lisp expects the pad's cell and not the pad. Where `move-window` lands was asserted wrongly by this phase's own new tests; corrected to the design.
+- PHASE-06, deferred, for the seat to mint: *A refusal that names a window or a context prints the whole struct.* `move-window-to-cell`, `move-float-to-cell`, `check-attachable` and others format it with `~A`, and `window` and `context` have no `print-object`.
+  So the user's notification has pages of slots. `monitor` has one to copy. Older than the slice.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
