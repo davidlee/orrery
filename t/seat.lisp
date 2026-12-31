@@ -4189,18 +4189,6 @@ of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
 
 ;;; Seats and two monitors
 
-(defun two-display-wm (&rest arguments)
-  "A TWO-MONITOR-WM built from ARGUMENTS whose current context tiles :A on DP-1 and :B on
-DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the two cells."
-  (destructuring-bind (a b) (adopted-windows :a :b)
-    (let* ((wm (register-windows
-                (apply #'two-monitor-wm :tree (list 'share-h nil a) arguments)
-                a b))
-           (near (cell-of wm (current-context wm) "DP-1"))
-           (far (cell-of wm (current-context wm) "DP-2")))
-      (tile-last far b)
-      (values wm (first (wm-seats wm)) near far a b))))
-
 (defun switch-over-history (wm seat)
   "Start a switch on SEAT of WM over its stored history, previewing the window before."
   (let ((*wm* wm))
@@ -4558,3 +4546,75 @@ DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the tw
           (mark-seat-removed seat wm)
           (focus-in-order seat far (list b) wm)
           (shows t "with no seat, none is above a focus"))))))
+
+;;; A window's arrival on two monitors
+
+(test a-dialog-with-no-parent-in-sight-goes-to-the-landing-monitor
+  ;; DP-1 holds "other", so the shared context shows on DP-2 alone.
+  (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "other")))
+    (declare (ignore a b))
+    (let ((shared (first (orrery.wm::wm-contexts wm)))
+          (dialog (adopted-window :d :d-node 100 50)))
+      (register-also wm dialog)
+      (setf (monitor-held-context (monitor-on wm "DP-1")) (find-context wm "other"))
+      (let ((focus (keyboard-focus seat wm)))
+        (orrery.wm::open-dialog wm seat dialog shared)
+        (is (floating-entry (cell-floating far) dialog) "it is not in DP-2's cell")
+        (is (null (floating-entry (cell-floating near) dialog)))
+        (is (eq focus (keyboard-focus seat wm)) "it took the focus")))))
+
+(test a-new-window-joins-the-overlay-the-keyboard-is-in-on-the-focused-monitor
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore near far))
+    (let ((pin (identified-window "p"))
+          (pins (cell-of wm (pinned-context wm) "DP-1")))
+      (register-windows wm a b pin)
+      (add-floats pins (floats-in-box pin))
+      (setf (seat-focus seat pins wm) pin)
+      (set-hint pins pin :right)
+      (let ((new (arriving-window wm "new")))
+        (adopt-windows wm)
+        (is (cell-holds-window-p pins new))))))
+
+(test a-new-window-joins-no-overlay-the-keyboard-only-previews-on-another-display
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore far))
+    (let ((pin (identified-window "p"))
+          (pins (cell-of wm (pinned-context wm) "DP-2")))
+      (register-windows wm a b pin)
+      (add-floats pins (floats-in-box pin))
+      (set-hint pins pin :right)
+      (focus-in-order seat near (list a))
+      (let ((*wm* wm))
+        (enter-mode seat '*test-release-keymap*
+                    (start-switch (list (occurrence near a) (occurrence pins pin)))))
+      (is (eq pins (active-cell seat wm)) "fixture: the preview is not the pin")
+      (let ((new (arriving-window wm "new")))
+        (adopt-windows wm)
+        (is (cell-holds-window-p near new) "it is not in the stored cell's context")
+        (is (not (cell-holds-window-p pins new)))
+        (is (not (cell-holds-window-p (cell-of wm (pinned-context wm) "DP-1") new)))))))
+
+(test a-commit-shows-the-floats-of-the-context-its-candidate-is-shown-over
+  ;; F is pinned, and a float of the context DP-2 holds, whose floats are hidden.
+  (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "other")))
+    (declare (ignore far))
+    (let* ((f (identified-window "f"))
+           (other (find-context wm "other"))
+           (current (current-context wm))
+           (pins (cell-of wm (pinned-context wm) "DP-2"))
+           (held (cell-of wm other "DP-2")))
+      (register-windows wm a b f)
+      (add-floats pins (floats-in-box f))
+      (add-floats held (floats-in-box f))
+      (setf (monitor-held-context (monitor-on wm "DP-2")) other
+            (context-floats-shown-p other) nil
+            (context-floats-shown-p current) nil)
+      (minimise-item wm pins f)
+      (focus-in-order seat near (list a))
+      (enter-mode seat '*test-release-keymap*
+                  (start-switch (list (occurrence near a) (occurrence pins f))))
+      (let ((*wm* wm))
+        (leave-mode seat :commit t))
+      (is-true (context-floats-shown-p other) "the held context's floats are hidden")
+      (is (not (context-floats-shown-p current)) "the current context's floats were shown"))))

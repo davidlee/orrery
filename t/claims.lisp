@@ -949,3 +949,30 @@ was still waiting then."
           (second (first (mint-sent wm))))
       (is (and first second (not (equal first second)))
           "two mints answered ~S and ~S" first second))))
+
+(test a-claimed-window-for-a-context-shown-elsewhere-enters-that-displays-cell
+  ;; (LABEL HELD): the context each of the two displays holds, DP-1 the focused one, and
+  ;; the display whose cell the window claimed for "web" enters.
+  (loop for (label held connector)
+          in '(("DP-2 holds it" (("DP-1" . "other") ("DP-2" . "web")) "DP-2")
+               ("the focused display holds another" (("DP-1" . "other")) "DP-2")
+               ("DP-2 holds it, the focused display follows" (("DP-2" . "web")) "DP-1"))
+        do (loop for box in (list *float-box* nil)
+                 do (let* ((wm (claim-wm))
+                           (web (find-context wm "web")))
+                      (name-context wm (add-context wm) "other")
+                      (set-up-monitor wm "DP-1" :area '(0 0 100 100)
+                                                :monitor (focused-monitor wm))
+                      (set-up-monitor wm "DP-2" :area '(100 0 100 100))
+                      (loop for (display . name) in held
+                            do (setf (monitor-held-context (monitor-on wm display))
+                                     (find-context wm name)))
+                      (orrery.wm::add-window-claim :notes (app-id-p "notes") web
+                                                   :box box :lifetime 100 :wm wm)
+                      (let ((focus (primary-focus wm))
+                            (window (arriving-window wm "notes")))
+                        (adopt-windows wm)
+                        (is (cell-holds-window-p (cell-of wm web connector) window)
+                            "~A, box ~S: not in ~A's cell" label box connector)
+                        (is (eq focus (primary-focus wm))
+                            "~A, box ~S: it took the focus" label box))))))

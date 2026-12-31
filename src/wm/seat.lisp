@@ -207,7 +207,8 @@ pending or the step does not resolve."
 (defun commit-pending (seat &optional (wm *wm*))
   "Commit SEAT's pending gesture: when its candidate (PENDING-CANDIDATE) is
 suppressed in its cell, first restore the subject (PENDING-SUBJECT, RESTORE-ITEM)
-and show the floats that hold it (REVEAL-FLOAT), as RESTORE-LAST does (DEC-345);
+and show the floats that hold it of the context its cell's display shows
+\(REVEAL-FLOAT), as RESTORE-LAST does (DEC-345);
 then store the focus history with the candidate raised, so no other cell's
 occurrences are lost (DEC-104), and the candidate's cell as the one SEAT last
 took the focus in (STORE-ACTIVE-CELL), so the keyboard stays there (RV-133). The
@@ -218,7 +219,8 @@ the history it stored. Leaves the gesture in place: the caller ends it (LEAVE-MO
     (when candidate
       (when (and wm (occurrence-suppressed-p candidate))
         (restore-item (occurrence-cell candidate) (pending-subject seat wm) wm)
-        (reveal-float (occurrence-window candidate) wm))
+        (reveal-float (occurrence-window candidate) wm
+                      (presented-cell wm (cell-monitor wm (occurrence-cell candidate)))))
       (setf (seat-%focus-history seat)
             (effective-history (seat-%focus-history seat) candidate))
       (store-active-cell seat (occurrence-cell candidate) wm)

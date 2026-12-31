@@ -340,15 +340,15 @@ room for is warned of, naming both, and the record is left as it was."
         (setf (window-attributes window) attributes))))
 
 (defun admit-claimed-window (wm claim window)
-  "Admit WINDOW to CLAIM's context, the placement an adoption with a claim makes:
-write CLAIM's attributes, then float WINDOW at the claim's box, with no seat, no
-focus, no WINDOW-ARRIVED, no tree edit and no hint taken, or, with no box, place
-it as PLACE-ADOPTED does, whose answer this returns (design § Adoption with claims)."
+  "Admit WINDOW to CLAIM's context, in its LANDING-CELL, the placement an adoption with a
+claim makes: write CLAIM's attributes, then float WINDOW at the claim's box, with no seat,
+no focus, no WINDOW-ARRIVED, no tree edit and no hint taken, or, with no box, place it as
+PLACE-ADOPTED does, whose answer this returns (design § Adoption with claims)."
   (tag-claimed-window claim window)
   (let ((context (window-claim-context claim))
         (box (window-claim-box claim)))
     (cond (box
-           (add-floating (context-cell context (focused-monitor wm))
+           (add-floating (landing-cell wm context)
                          (child window 1 (adoption-marks window) nil box))
            t)
           (t (place-adopted wm window context)))))

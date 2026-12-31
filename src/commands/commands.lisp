@@ -826,11 +826,10 @@ manage sequence. An invalid value signals here, and nothing is changed."
     (call-in-wm-if-running #'update)))
 
 (defun edit-context-style (function)
-  "Set the style changes of the context the toggles act on, the pinned context or
-the pad when the keyboard is in it and the current context otherwise, to (FUNCTION
-CHANGES STYLE), STYLE the global one they go over, and return the style then in
-force there."
-  (let ((context (if (keyboard-on-overlay-p) (focused-context) (current-context))))
+  "Set the style changes of the context the toggles act on, that of the cell the keyboard
+is in (FOCUSED-CELL), to (FUNCTION CHANGES STYLE), STYLE the global one they go over,
+and return the style then in force there."
+  (let ((context (cell-context *wm* (focused-cell))))
     (setf (context-style-changes context)
           (funcall function (context-style-changes context) *style*))
     (context-style context)))
@@ -1467,7 +1466,7 @@ a pad is summoned. Without a seat it does nothing."
 does nothing."
   (when (current-seat)
     (switch-to-context *wm* context)
-    (reveal-float window)
+    (reveal-float window *wm* (cell-with-window *wm* context window))
     (open-and-focus window)))
 
 ;;; Raise or run (IMP-071)

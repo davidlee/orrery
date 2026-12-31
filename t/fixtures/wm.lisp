@@ -253,6 +253,18 @@ DP-1, 100 by 100, which its one monitor becomes and which has the focus, and DP-
   (dolist (item items)
     (edit-tree cell (lambda (tree) (tree-insert tree item :last)))))
 
+(defun two-display-wm (&rest arguments)
+  "A TWO-MONITOR-WM built from ARGUMENTS whose current context tiles :A on DP-1 and :B on
+DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the two cells."
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (register-windows
+                (apply #'two-monitor-wm :tree (list 'share-h nil a) arguments)
+                a b))
+           (near (cell-of wm (current-context wm) "DP-1"))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far b)
+      (values wm (first (wm-seats wm)) near far a b))))
+
 (defun monitor-on (wm connector)
   "The monitor of WM that is, or was last, on CONNECTOR; an error when there is none."
   (or (find connector (wm-monitors wm) :key #'monitor-connector :test #'equal)

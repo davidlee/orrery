@@ -444,6 +444,7 @@ mailbox and gate locks."))
    ;; monitors: the displays, last used first
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
    #:monitor-held-context #:monitor-host #:wm-monitors #:add-monitor #:use-monitor
+   #:landing-monitor #:cell-with-window
    #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad

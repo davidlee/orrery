@@ -145,6 +145,23 @@ SHOWING-CELL — and not the cell the last render drew — that is WM-RENDERED-L
 WM thread only."
   (context-cell (monitor-context monitor wm) monitor))
 
+(defun landing-monitor (context from &optional (wm *wm*))
+  "The monitor of WM whose cell of CONTEXT a window that comes from the monitor FROM enters:
+the first of FROM, CONTEXT's last-monitor and WM's in order of use that is connected and
+would show CONTEXT, as one that holds none or that one would, and as any would an overlay.
+FROM when none would."
+  (or (preferred-monitor wm
+                         (lambda (monitor)
+                           (or (overlay-context-p context)
+                               (member (monitor-held-context monitor) (list nil context))))
+                         from (context-last-monitor context))
+      from))
+
+(defun landing-cell (wm context)
+  "The cell of CONTEXT that a window arriving from WM's focused monitor enters
+\(LANDING-MONITOR)."
+  (context-cell context (landing-monitor context (focused-monitor wm) wm)))
+
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
 along."
@@ -198,6 +215,12 @@ with EQUAL, DEC-090), or NIL."
 \(CONTEXT-HOLDS-WINDOW-P)."
   (remove-if-not (lambda (context) (context-holds-window-p context window))
                  (all-contexts wm)))
+
+(defun cell-with-window (wm context window)
+  "The cell of CONTEXT that holds WINDOW: the one for WM's focused monitor when that does,
+else the first that does; NIL when none does."
+  (find-if (lambda (cell) (cell-holds-window-p cell window))
+           (cons (context-cell context (focused-monitor wm)) (cells-of context))))
 
 (defun window-cells (wm window)
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used

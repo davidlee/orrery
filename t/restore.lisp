@@ -3673,3 +3673,19 @@ then the overlays."
       (is (notany (lambda (event) (eq :context-changed (first event)))
                   (change-events before after))
           "the no-op published a context change"))))
+
+(test the-keyboard-fact-names-the-current-context-first
+  ;; DP-1, focused, holds "other", which is not first among the contexts; the window the
+  ;; keyboard was sent to, which is not the one orrery wants, is in both.
+  (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "other")))
+    (declare (ignore near far b))
+    (let ((other (find-context wm "other"))
+          (window (identified-window "w" :identifier "w")))
+      (register-also wm window)
+      (tile-last (cell-of wm (current-context wm) "DP-2") window)
+      (tile-last (cell-of wm other "DP-1") window)
+      (setf (monitor-held-context (monitor-on wm "DP-1")) other
+            (orrery.wm::seat-keyboard-window seat) window)
+      (is (not (eq window (keyboard-focus seat wm))) "fixture: ~S wanted" a)
+      (is (equal (context-id other)
+                 (getf (snapshot-keyboard (state-snapshot wm)) :context))))))

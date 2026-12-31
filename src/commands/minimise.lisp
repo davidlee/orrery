@@ -61,8 +61,7 @@ mark there stays."
       ;; Not by FOCUS-WINDOW: it would open the occurrence a pad shows, leave this
       ;; one, and choose the same window each time.
       (restore-item cell window)
-      (when (eq cell (presented-cell))
-        (reveal-float window))
+      (reveal-float window *wm* cell)
       (user-focus seat window))))
 
 (defcommand detach-minimised ()

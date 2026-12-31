@@ -108,10 +108,12 @@ pending."
               (not (eq :float (pending-position wm seat cell focus)))))))
 
 (defun arrival-context (wm seat)
-  "The context where a new window or a paste goes: the overlay SEAT's keyboard is in when
-it joins a float there (OVERLAY-JOINED-P; RFC-003, R2), else the current one."
+  "The context where a new window or a paste goes: the overlay SEAT's keyboard is in, when
+it is the focused monitor's and the window joins a float there (OVERLAY-JOINED-P;
+RFC-003, R2), else the current one."
   (let ((cell (nth-value 1 (keyboard-focus seat wm))))
-    (if (overlay-joined-p wm seat cell)
+    (if (and (eq (cell-monitor wm cell) (focused-monitor wm))
+             (overlay-joined-p wm seat cell))
         (cell-context wm cell)
         (current-context wm))))
 
@@ -168,7 +170,7 @@ and the global style's inner gap apart, which the context's toggle does not clos
                                            :dialogs (wm-dialogs wm))))))
 
 (defun place-in-context (wm seat windows context &key (focus t) marks follow)
-  "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
+  "Put WINDOWS in CONTEXT's LANDING-CELL at one ENTRY-POSITION, in their order and as
 one run: in its tiles or, when FOLLOW, as adoption and a paste ask, in the tree SEAT's
 focus there leads to (ENTRY-SITE; RFC-003, R2), in the home of the embed that shows that
 focus. From a lone float each floats too, by the one before (OPEN-FLOAT). Then
@@ -179,7 +181,7 @@ nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
 when it placed any."
   (check-context-member wm context)
-  (let* ((host (context-cell context (focused-monitor wm)))
+  (let* ((host (landing-cell wm context))
          (followed (and follow (seat-focus seat host wm)))
          (cell (holding-cell host followed wm))
          (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
@@ -213,14 +215,16 @@ when it placed any."
 
 (defun open-dialog (wm seat window context &key (focus t) marks)
   "Float WINDOW, which no cell holds, with MARKS: in the cell that shows its parent open, a
-pad's or the pinned one as readily, so that it is above it, else in CONTEXT's. It is centred
-on the parent when that is in sight there (CENTRED-FLOAT-BOX): as large as its last float,
-else as its client chose to be, or half the area each way with no area to measure in. SEAT
-remembers it, and focuses it when FOCUS is true and its cell is shown; the current context's
-floats, if hidden, are then shown, as a client may wait on its dialog."
+pad's or the pinned one as readily, so that it is above it, else in CONTEXT's
+LANDING-CELL. It is centred on the parent when that is in sight there
+\(CENTRED-FLOAT-BOX): as large as its last float, else as its client chose to be, or half
+the area each way with no area to measure in. SEAT remembers it. When FOCUS is true, the
+hidden floats of the context its cell's display shows are shown if it floats there, as a
+client may wait on its dialog; and SEAT focuses it when its cell is shown, which without a
+parent there must be where ARRIVAL-FOCUSED-P allows."
   (let* ((parent (window-parent window))
          (parent-cell (and parent (focusable-cell parent wm)))
-         (cell (or parent-cell (context-cell context (focused-monitor wm))))
+         (cell (or parent-cell (landing-cell wm context)))
          (area (cell-area wm cell))
          (style (cell-style wm cell)))
     (add-floating cell
@@ -237,8 +241,8 @@ floats, if hidden, are then shown, as a client may wait on its dialog."
                                             (float-least window))))
     (window-arrived wm seat window cell :focus nil)
     (when focus
-      (reveal-float window wm)
-      (when seat
+      (reveal-float window wm (presented-cell wm (cell-monitor wm cell)))
+      (when (and seat (or parent-cell (arrival-focused-p wm seat cell)))
         (take-focus seat window wm)))))
 
 (defun cell-tile-p (cell item)
@@ -380,7 +384,7 @@ draws no tiles and they join no float there (OVERLAY-JOINED-P), or one is not at
 Otherwise what PLACE-IN-CONTEXT returns."
   (check-context-member wm context)
   (when (and (or (and follow
-                      (overlay-joined-p wm seat (context-cell context (focused-monitor wm))))
+                      (overlay-joined-p wm seat (landing-cell wm context)))
                  (check-tiles-drawn context))
              (every (lambda (window) (check-attachable wm window)) windows))
     (with-overlay-departures (wm context context)

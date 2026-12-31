@@ -157,3 +157,23 @@
         (is (equal '((9 10) (7 8) 3)
                    (list (style-bar-focused style) (style-bar-active style)
                          (style-inner-gap style))))))))
+
+(test toggle-title-bars-acts-on-the-context-of-the-keyboards-cell-on-another-display
+  (let ((*style* (gap-of-20-style :title-bars t)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :contexts '((:name "other")))
+      (declare (ignore far))
+      (let* ((other (find-context wm "other"))
+             (held (cell-of wm other "DP-2"))
+             (window (identified-window "w")))
+        (register-windows wm a b window)
+        (tile-last held window)
+        (setf (monitor-held-context (monitor-on wm "DP-2")) other)
+        (focus-in-order seat near (list a))
+        (let ((*wm* wm))
+          (enter-mode seat '*test-release-keymap*
+                      (start-switch (list (occurrence near a) (occurrence held window)))))
+        (run-command wm #'toggle-title-bars)
+        (is (not (style-title-bars (context-style other))) "other kept its title bars")
+        (is-true (style-title-bars (context-style (current-context wm)))
+                 "the current context lost its title bars")))))

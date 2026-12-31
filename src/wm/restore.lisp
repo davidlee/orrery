@@ -390,8 +390,10 @@ current one if it does, or NIL."
                                   :layer-focus (and seat (seat-layer-focus seat))))
              (window (getf fact :window)))
         (when (and window (not (eq window focus)))
-          (let ((holding (first (window-contexts wm window))))
-            (setf (getf fact :context) (and holding (context-id holding)))))
+          (let* ((holders (window-contexts wm window))
+                 (current (current-context wm))
+                 (context (if (member current holders) current (first holders))))
+            (setf (getf fact :context) (and context (context-id context)))))
         fact))))
 
 (defun state-keymap (wm)

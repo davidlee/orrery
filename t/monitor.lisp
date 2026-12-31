@@ -244,3 +244,53 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
     (is (eq dp-2 (orrery.wm::context-last-monitor held)))
     (is (null (orrery.wm::context-last-monitor shared)))
     (is (equal order (orrery.wm::wm-contexts wm)) "no context was raised")))
+
+;;; Where a window lands
+
+(test landing-monitor-takes-the-first-that-would-show-the-context
+  ;; (LABEL &key CONTEXT HELD LAST UNPLUGGED ORDER EXPECT): from DP-1, for CONTEXT, with
+  ;; HELD, (display . context name), LAST the context's last-monitor, UNPLUGGED one, and the
+  ;; displays in order of use as ORDER.
+  (loop for (label . row)
+          in '((:from-qualifies :expect "DP-1")
+               (:from-held-on-this-context :held (("DP-1" . "here")) :last "DP-2" :expect "DP-1")
+               (:from-held-last-qualifies
+                :held (("DP-1" . "other")) :last "DP-3" :expect "DP-3")
+               (:last-held-most-recent-that-qualifies
+                :held (("DP-1" . "other") ("DP-2" . "other")) :last "DP-2" :expect "DP-3")
+               (:last-unplugged :held (("DP-1" . "other")) :last "DP-2" :unplugged "DP-2"
+                :expect "DP-3")
+               (:most-recent-first :held (("DP-1" . "other")) :order ("DP-3" "DP-2" "DP-1")
+                :expect "DP-3")
+               (:from-unplugged :unplugged "DP-1" :expect "DP-2")
+               (:overlay :context :pins :held (("DP-1" . "other")) :expect "DP-1")
+               (:none-qualifies
+                :held (("DP-1" . "other") ("DP-2" . "other") ("DP-3" . "other"))
+                :expect "DP-1"))
+        do (destructuring-bind (&key (context :here) held last unplugged order expect) row
+             (let ((wm (make-test-wm
+                        :outputs '(("DP-1" (0 0 100 100)) ("DP-2" (100 0 100 100))
+                                   ("DP-3" (200 0 100 100)))
+                        :contexts '((:name "other")))))
+               (name-context wm (current-context wm) "here")
+               (let ((target (if (eq context :pins)
+                                 (pinned-context wm)
+                                 (current-context wm)))
+                     (from (monitor-on wm "DP-1")))
+                 (loop for (connector . name) in held
+                       do (setf (monitor-held-context (monitor-on wm connector))
+                                (find-context wm name)))
+                 (when last
+                   (setf (orrery.wm::context-last-monitor target) (monitor-on wm last)))
+                 (when unplugged
+                   (setf (monitor-output (monitor-on wm unplugged)) nil))
+                 (when order
+                   (setf (wm-monitors wm)
+                         (mapcar (lambda (connector) (monitor-on wm connector)) order)))
+                 (is (eq (monitor-on wm expect) (landing-monitor target from wm))
+                     "~A" label))))))
+
+(test a-window-of-a-wm-with-no-output-lands-on-its-one-monitor
+  (let* ((wm (make-test-wm))
+         (monitor (first (wm-monitors wm))))
+    (is (eq monitor (landing-monitor (current-context wm) monitor wm)))))

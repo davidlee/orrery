@@ -13,25 +13,30 @@ an error."
     (:pinned (context-floats-shown-p (pinned-context wm)))
     (:pad (pad-shown-p wm))))
 
+(defun show-floats (wm context shown-p)
+  "Show CONTEXT's floats when SHOWN-P is true, or hide them, and settle the seats
+\(WITH-DEPARTURES); return the value stored, T or NIL."
+  (with-departures (wm)
+    (setf (context-floats-shown-p context) (and shown-p t))))
+
 (defun (setf tier-shown-p) (shown-p tier-name &optional (wm *wm*))
   "Show the tier TIER-NAME names, as TIER-SHOWN-P takes it and not a TIER value,
 when SHOWN-P is true, or hide it, and return the value stored, T or NIL. Its
 windows stay in their cell. The seats are settled whether or not the value changes
 \(WITH-DEPARTURES). :PAD is (SETF PAD-SHOWN-P): showing with no current pad is
 refused, returns NIL and changes nothing."
-  (flet ((show-floats (context)
-           (with-departures (wm)
-             (setf (context-floats-shown-p context) (and shown-p t)))))
-    (ecase tier-name
-      (:floats (show-floats (current-context wm)))
-      (:pinned (show-floats (pinned-context wm)))
-      (:pad (setf (pad-shown-p wm) shown-p)))))
+  (ecase tier-name
+    (:floats (show-floats wm (current-context wm) shown-p))
+    (:pinned (show-floats wm (pinned-context wm) shown-p))
+    (:pad (setf (pad-shown-p wm) shown-p))))
 
-(defun reveal-float (window &optional (wm *wm*))
-  "Show the current context's floats when one of them holds WINDOW, whatever
-other cell shows it. Write nothing when they are shown. Answer T when the
-context floats WINDOW, else NIL."
-  (when (holding-entry (cell-floating (presented-cell wm)) window)
-    (unless (tier-shown-p :floats wm)
-      (setf (tier-shown-p :floats wm) t))
-    t))
+(defun reveal-float (window &optional (wm *wm*) cell)
+  "Show the floats of the context of CELL, by default WM's presented one, when CELL floats
+WINDOW, whatever other cell shows it. Write nothing when they are shown. Answer T when
+CELL floats WINDOW, else NIL."
+  (let ((cell (or cell (presented-cell wm))))
+    (when (holding-entry (cell-floating cell) window)
+      (let ((context (cell-context wm cell)))
+        (unless (context-floats-shown-p context)
+          (show-floats wm context t)))
+      t)))

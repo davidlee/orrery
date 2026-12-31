@@ -1366,3 +1366,46 @@ hidden. SEATED-WM-OPTIONS are the base's :TREE and :FLOATS."
       (let ((wm (hiding-pins (group-command-wm :pins pins))))
         (select-group wm :container)
         (refused (format nil "a floating container, pins ~S" pins) wm)))))
+
+;;; A float of a context another display holds
+
+(defun held-floats-wm ()
+  "A TWO-DISPLAY-WM whose DP-2 holds \"other\", and both contexts' floats hidden:
+\(values wm seat other current other-dp-2-cell)."
+  (multiple-value-bind (wm seat) (two-display-wm :contexts '((:name "other")))
+    (let ((other (find-context wm "other"))
+          (current (current-context wm)))
+      (setf (monitor-held-context (monitor-on wm "DP-2")) other
+            (context-floats-shown-p other) nil
+            (context-floats-shown-p current) nil)
+      (values wm seat other current (cell-of wm other "DP-2")))))
+
+(test a-dialog-shows-the-hidden-floats-of-the-context-another-display-holds
+  (multiple-value-bind (wm seat other current held) (held-floats-wm)
+    (let ((parent (adopted-window :p :p-node))
+          (dialog (adopted-window :d :d-node 100 50)))
+      (register-also wm parent dialog)
+      (tile-last held parent)
+      (setf (window-parent dialog) parent)
+      (orrery.wm::open-dialog wm seat dialog current)
+      (is-true (context-floats-shown-p other) "the held context's floats are hidden")
+      (is (not (context-floats-shown-p current))
+          "the current context's floats were shown"))))
+
+(test focus-window-shows-the-floats-of-the-cell-that-floats-the-window
+  (multiple-value-bind (wm seat other current held) (held-floats-wm)
+    (declare (ignore seat current))
+    (let ((window (identified-window "f")))
+      (register-also wm window)
+      (add-floats held (floats-in-box window))
+      (run-command wm #'focus-window window other)
+      (is-true (context-floats-shown-p other)))))
+
+(test a-dialog-of-a-context-no-display-shows-leaves-its-floats-hidden
+  (multiple-value-bind (wm seat other current) (held-floats-wm)
+    (let ((dialog (adopted-window :d :d-node 100 50)))
+      (register-also wm dialog)
+      (setf (monitor-held-context (monitor-on wm "DP-2")) nil)
+      (orrery.wm::open-dialog wm seat dialog other)
+      (is (not (context-floats-shown-p other)) "its floats were shown")
+      (is (not (context-floats-shown-p current))))))

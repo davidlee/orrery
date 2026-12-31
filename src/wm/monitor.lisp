@@ -45,6 +45,13 @@ With ADD-MONITOR, which adds last, the one writer of the order."
 
 ;;; Worked out, never stored
 
+(defun preferred-monitor (wm test &rest preferred)
+  "The first of PREFERRED, monitors or NILs, and then of WM's in order of use, that is
+connected and TEST accepts, or NIL."
+  (find-if (lambda (monitor)
+             (and monitor (monitor-output monitor) (funcall test monitor)))
+           (append preferred (wm-monitors wm))))
+
 (defun focused-monitor (&optional (wm *wm*))
   "The monitor of WM the user is on (FOCUSED-AMONG): the connected one used last. On the
 WM thread only."
