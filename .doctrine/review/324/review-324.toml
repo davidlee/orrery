@@ -22,91 +22,155 @@ ref   = "SL-058"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The saved membership check rejects a layout the WM can create"
 detail = "§8 What is checked keeps the once per context test of src/model/restart-state.lisp:451. Hold W in sequence context X on A and paste a second occurrence into X on B. This is legal under §6 and is the case DEC-522 resolves for drawing. Both live cells are saved, so the stated check rejects the entire restart file. Check once per live cell, then additionally once per overlay across its cells. Keep displacement records outside both counts. Round-trip the same W in two X cells with different marks and reject a duplicate within one cell."
+disposition = "design-wrong"
+response = "Repaired in section 8, What is checked: a window held twice in one cell is refused, also in two cells of the pins or of one pad; several cells of a sequence context may hold it. Displacements stay outside the count."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired in section 8, What is checked: a window held twice in one cell is refused, also in two cells of the pins or of one pad; several cells of a sequence context may hold it. Displacements stay outside the count."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The first saved monitor can be disconnected and the active pad can be on another"
 detail = "§8 Applying it restores the shown pad and keyboard on the first monitor before matching. Focus A, unplug it while B survives without another explicit focus, then restart. §3 preserves MRU (A B), but §2 chooses connected B. A can be held on X with a shown pad while B follows Y with its own shown pad. Recording shown state only on A loses B’s pad, and resume-pad-focus before matching reads the wrong cell. src/wm/restore.lisp:114,194,232 shows history spanning cells and one stored keyboard pointer. Restore pad choices independently on all monitors, resolve history by both ids, then choose the seat’s active cell on the focused survivor after matching. Check delayed A identity and a mailbox query immediately behind release."
+disposition = "design-wrong"
+response = "Repaired. With none connected, the focused monitor is now the first with no host (section 2). In your case A has host B, so B is focused before matching, and its pad and keyboard are the ones restored. Each monitor gets its own pad back and history is resolved by both ids (section 8, Applying it). Section 3 gains step 5: a seat whose cell is not on the focused monitor gives it up, with the same wait for identities as step 3."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired. With none connected, the focused monitor is now the first with no host (section 2). In your case A has host B, so B is focused before matching, and its pad and keyboard are the ones restored. Each monitor gets its own pad back and history is resolved by both ids (section 8, Applying it). Section 3 gains step 5: a seat whose cell is not on the focused monitor gives it up, with the same wait for identities as step 3."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Taking back a layout can overwrite windows opened while all displays slept"
 detail = "§3 and §8 table. A was focused, unplug A into B then unplug B last. MRU still starts with A. DEC-528 directs new windows and commands to A while headless. A now has both a displacement for W on B and a live new N in the empty root. Save and restart, then reconnect A first. Replacing the live tree by the displaced tree minus missing leaves loses N. Displacing A to another returning display first can also replace the sole saved displacement. State how to keep the live additions alongside the returning tree and floats, or prevent that second record with one consistent headless target. Exercise A first and another survivor first, with N in an edited group."
+disposition = "design-wrong"
+response = "Repaired by the consistent headless target you name: the first monitor with no host (section 2). After A then B are unplugged, that is B, so N opens on B and A stays empty. Section 3 now states the invariant that a monitor with a host has no leaf in its cells, so taking back overwrites nothing and a displacement is made only when a host is given."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired by the consistent headless target you name: the first monitor with no host (section 2). After A then B are unplugged, that is B, so N opens on B and A stays empty. Section 3 now states the invariant that a monitor with a host has no leaf in its cells, so taking back overwrites nothing and a displacement is made only when a host is given."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A cycle in host references passes every listed file check"
 detail = "§8 validates missing targets but two distinct saved monitors A.host=B and B.host=A both resolve. Connect only a new C. Step 3 leaves both hosts set and follows the chain indefinitely while grafting a leaf, or standing-monitor loops resolving an embed. A self-host is enough. This can hang the WM after install, outside the contained build (src/wm/restore.lisp:263). Refuse cyclic host chains as structural faults before install, including self-reference. Keep the valid A to B to C chain and the separate missing-host drop."
+disposition = "design-wrong"
+response = "Repaired in section 8: a chain of hosts must end at a monitor of the file with no host, else the file is refused. This departs from your advice on a missing host: it is refused too, not dropped. Rule 3 of section 2 never forgets a host, so no sound file has one, and dropping it would leave a displacement with no host, which step 3 would overwrite."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired in section 8: a chain of hosts must end at a monitor of the file with no host, else the file is refused. This departs from your advice on a missing host: it is refused too, not dropped. Rule 3 of section 2 never forgets a host, so no sound file has one, and dropping it would leave a displacement with no host, which step 3 would overwrite."
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "major"
 title = "An unchecked old-body conversion can erase the reason the file should be refused"
 detail = "§8 Reading formats 8–14. Start with a valid format 14 body, remove :floating from a context or repeat :tree with another value, or remove :pad. Rebuilding via getf can turn missing into nil and retain only the first tree. A malformed focus pair with a list tail can likewise become a valid triple. fields-problem, saved-context and focus-problem currently refuse these (src/model/restart-state.lisp:249,580,750). A format 15 header with a legacy body is also accepted if absence alone decides. Thread header format through both callers (src/session/restart-state.lisp:114,188) and check the old fields and pair arity before reshaping. Preserve optional legacy keys and isolate the short embed form to old input. DEC-194 and SPEC-004 require whole-file refusal for structural faults."
+disposition = "design-wrong"
+response = "Repaired in section 8, Reading formats 8 to 14: the header's format decides and is passed to the decoder; upgraded-body checks the old keys of the body and each context, and that focus entries are pairs, before rewriting. A format 15 body must have :monitors and no old key. The short embed is still read in any format, as SPEC-004 reads other fields left out in any readable format; it names monitor m, and is dropped when there is none."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired in section 8, Reading formats 8 to 14: the header's format decides and is passed to the decoder; upgraded-body checks the old keys of the body and each context, and that focus entries are pairs, before rewriting. A format 15 body must have :monitors and no old key. The short embed is still read in any format, as SPEC-004 reads other fields left out in any readable format; it names monitor m, and is dropped when there is none."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The compatibility monitor id is legal as an old object id"
 detail = '§8 reserves "m" on the strength of the generator default. valid-id-p accepts any positive length over the alphabet, which includes m (src/model/restart-state.lisp:198 and src/model/ids.lisp:9,13). A format 14 context with id "m" passes the existing decoder and now collides with its new monitor. The default writer uses seven letters, so this is a compatibility boundary. Choose one unused valid id against the old ids, reuse it for upgraded references, and check a valid short id fixture.'
+disposition = "tolerated"
+response = "The size in nanoid has been 7 since b7f57120e introduced it, and the file is private and lasts one river session (DEC-194), so only a file made by hand can hold the id m. Section 8 now says so, and that such a file is refused."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The size in nanoid has been 7 since b7f57120e introduced it, and the file is private and lasts one river session (DEC-194), so only a file made by hand can hold the id m. Section 8 now says so, and that such a file is refused."
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Displacement makes a strip root an illegal nested container"
 detail = "§3 moves the tiles as a group at the end of the host root. Unplug a monitor whose root is run-h with two columns and save while it is gone. A fresh id still leaves run-h below the host root. DEC-222 leaves constructors permissive, and rule-from-saved accepts an available rule unchanged even when nested (src/model/restart-state.lisp:1062). The camera runs only at the root (src/model/plan.lisp:1152). Specify a nestable rule on the graft, e.g. nestable-rule at src/model/rule.lisp:151, preserving the actual strip in the record. Check unplug, restart, edit the host and return with the original strip intact."
+disposition = "design-wrong"
+response = "Repaired in section 3, Displacing a cell: the group takes the rule run-rule answers for the root, the function already used for tiles grouped below a root, which falls back to nestable-rule. The strip stays in the displaced tree and returns with it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Repaired in section 3, Displacing a cell: the group takes the rule run-rule answers for the root, the function already used for tiles grouped below a root, which falls back to nestable-rule. The strip stays in the displaced tree and returns with it."
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Section 8 silently chooses between two different summoner requirements"
 detail = "§8 omits pad-summoner. SPEC-004 What survives and install step 6 explicitly clear it, consistent with src/wm/restore.lisp:228 and discarding claims. DEC-526 consequences explicitly include the per-output summoner in the restart file. Check DEC-526 against that exclusion before lock and record which survives. Keeping the existing reset seems sufficient when no claim survives and the saved pad already names keyboard ownership. No new seat persistence is needed if the authority is reconciled that way."
+disposition = "design-wrong"
+response = "Agreed that the summoner is not saved, as SPEC-004 and install-restore have it. Section 8 keeps the exclusion. DEC-526 is the user's decision, so its consequence is amended only on the user's word, which I am asking for."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Agreed that the summoner is not saved, as SPEC-004 and install-restore have it. Section 8 keeps the exclusion. DEC-526 is the user's decision, so its consequence is amended only on the user's word, which I am asking for."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
