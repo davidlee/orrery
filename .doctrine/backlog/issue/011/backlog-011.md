@@ -75,8 +75,8 @@ A missing input to `coverage record`. The verification mode makes no difference:
   `coverage show` prints unknown as `stale`.
 - `coverage record` always stores an empty list, and has no option to set one
   (doctrine's `src/coverage_store.rs:381`). So no entry it records can read as verified.
-- Doctrine met this in its own SL-265 (`notes.md:227`) and names the same workaround. No
-  item in its backlog was found for it.
+- Doctrine met this in its own SL-265 (`notes.md:227`) and names the same workaround. Filed
+  there as doctrine's ISS-555, 2026-12-31.
 
 Run in a scratch clone of this repository, on REQ-033:
 
