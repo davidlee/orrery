@@ -21,12 +21,19 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - ASM-004: a second output ends it
 - The two sections below
 
+## Governing rules, confirmed by the user 2026-12-31
+
+ADR-002 to ADR-006, POL-001, POL-002, STD-001 to STD-005, PRD-001 (REQ-008, REQ-018; REQ-069
+still refuses a drop onto another output), DEC-095, DEC-194, DEC-226, DEC-517 to DEC-519.
+
+To amend at reconcile, so not binding as written: DEC-093, DEC-288, DEC-317, ASM-004, SPEC-001,
+SPEC-003, SPEC-004, SPEC-010. Also, for hold (agreed): ADR-005 "Every output shows its cell of
+that context", and PRD-001 where a switch applies "on every output". Exactly one context stays
+current; a held output shows another without making it current.
+
 ## Asked, not yet agreed (2026-12-31)
 
-The user was asked to agree to the governing rules and to the question map with these
-defaults. The reply was about something else, so neither act is recorded on the run.
-
-Rules put forward: ADR-002 to ADR-006, POL-001, POL-002, DEC-517 to DEC-519.
+The question map (`graph-reviewed`) with these defaults.
 
 Defaults, each to be one rule that is cheap to change:
 
