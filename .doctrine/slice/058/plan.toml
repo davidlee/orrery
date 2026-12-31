@@ -144,6 +144,7 @@ exit_criteria = [
   { id = "EX-10", text = "The context property tests stop assuming that the first context is the current one." },
   { id = "EX-11", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
   { id = "EX-12", text = "On a monitor without the keyboard, a zoom is resolved against the cell monitor-focus answers, so a fullscreen on one display stays while the user works on the other." },
+  { id = "EX-13", text = "What PHASE-03's review of the callers found here (notes.md). reveal-float is told the cell and shows the floats of that cell's context, so a dialog or a committed switch on another display is not left hidden. edit-context-style acts on the context of the keyboard's cell. A context that becomes the shared one because the shared one was removed is marked visited, also when the focused monitor holds another. state-keyboard names the current context first, when it holds the window." },
 ]
 verification = [
   { id = "VT-1", expects = "a table for landing-monitor, a row for each case; a dialog whose parent is on the monitor without the focus; use-monitor writes the order and last-monitor.", test_file = "t/monitor.lisp", keywords = ["landing-monitor", "use-monitor"], waived = false },
@@ -170,6 +171,7 @@ exit_criteria = [
   { id = "EX-6", text = "A window claim has a monitor slot, classified for rollback; nil means landing-monitor decides." },
   { id = "EX-7", text = "window-place answers a cell, and among a context's cells that hold the window prefers one whose monitor is not held elsewhere. Every jump (focus-window, the pickers, raise-or-run) goes through show-cell. Its branch for a hold comes in PHASE-15; no command can hold a monitor before that, and a test that needs a hold sets held-context." },
   { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-9", text = "What PHASE-03's review of the callers found here (notes.md). toggle-floating-in-context and float-from-embed take the cell their items come from. The minimise commands act on the cell each window is minimised in: detach-minimised takes a window out of that cell and no other. attach-window and its family leave alone a window the context named already holds on any display, as attach-window's documentation says, and place the others in its landing monitor's cell." },
 ]
 verification = [
   { id = "VT-1", expects = "with two monitors, which cell each move reaches and which it leaves; a window in two cells of a context leaves only the one it was sent from; detach leaves neither; with every monitor held, a carry and a switch to an existing and to a new name, and entering a project's context, change nothing.", test_file = "t/commands.lisp", keywords = [":outputs", "carry-to-context", "detach-window"], waived = false },

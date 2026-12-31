@@ -116,6 +116,46 @@ For PHASE-03:
 - `cell-of` takes the WM the context came from. A probe of the unit suite found no call that passes another WM's context.
 - The name `context-cells` is free. `wm-cells` is every cell of the WM.
 
+### PHASE-03, done (2026-12-31)
+
+Commit 0336f491. `nix develop -c just gate` green (lint 0 warnings, also from an empty cache);
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.7 s. Two sets of tests changed besides the new ones: five that name or
+count minted ids (the WM now mints its monitor's first), and `cell-of`'s, whose connector is now a monitor's.
+
+For later phases:
+
+- `src/wm/monitor.lisp`: `add-monitor` adds the monitor last and a cell to every context; `new-cells` is the one maker of a context's cells.
+  `drawn-output` is the interim function PHASE-13 removes: a monitor's own output, else, for a WM's only monitor, the first sized one.
+- The restart file: `live-context-second-cell-p` is interim (PHASE-09, PHASE-10). A WM with two monitors publishes, and the encoder then signals. A change in the second
+  cell alone is not published until PHASE-09.
+- Fixtures: `two-monitor-wm` (DP-1 focused, DP-2), `set-up-monitor`, `monitor-on`, `tile-last`; `(cell-of wm context "DP-2")` chooses by monitor.
+  PHASE-04/EX-1 can build `:outputs` on `set-up-monitor`.
+- t/scope.lisp, `a-failed-unit-puts-back-every-fact-about-two-monitors-and-a-hidden-contexts-cells`: each later phase adds its slots there.
+- The user's config calls `context-cell` with one argument in `embeds-current-p` (commands.lisp:73). `(context-embeds context)` replaces that whole `tree-embeds`
+  expression: for PHASE-17/EX-4.
+- Not covered by a test over two monitors: `report-overlay-tiles`, since a restored context's other cells are empty today.
+
+**Callers of `context-cell` by kind (VA-1).** Reviewed one by one by an Opus reader who wrote neither the list nor the code. *User*: the focused monitor's cell.
+*Holder*: the cell that holds the item. *Every*: `cells-of`, or `context-windows`, `context-embeds`, `context-holds-window-p`. *Arrival*: where something lands.
+"Until" names the phase that replaces the focused monitor's cell with the right one.
+
+| kind | callers |
+|---|---|
+| every | `context-blank-p`, `wm-cells`, `window-contexts`, `window-cells`, `cell-context`, `drop-homeless-embeds`, `image-objects`, `remove-context`, `report-overlay-tiles`, `attach-window` (of the current context), `placed-in-p`, `pad-item`, `context-item`, `context-ids-where` |
+| user | `presented-cell`, `enter-context`, `toggle-pinned-focus`, `leave-pad-for`, the `tree` and `plan` queries |
+| user, until PHASE-04 | `display-cells`, the pad's cell in chrome |
+| user, until PHASE-07 | `summon-target`, `summon-pad`, `pad-arrival`, `pad-empty-p`, `focus-at` of a pad, the pad's keyboard in `state-snapshot` |
+| user, until PHASE-08 | `embed-home`, `embed-shows-p`, `attach-embed` |
+| holder, passed | `overlay-joined-p`, `window-arrived`, `arrival-focused-p`; in the restore, which hands the monitor down, `shown-among-p`, `built-focus` |
+| holder, until PHASE-06 | the source in `detach-held` and the three moves, `detach-from-context`, `check-float-shape`, `move-floating-items`, `move-items`, `carry-items`, `send-float-first-p`, `sendable-box`, `check-sendable`, `send-to-overlay`, `toggle-floating-in-context`, `float-from-embed` |
+| holder, until PHASE-10 | `resume-pad-focus`, and the one cell `state-snapshot` gives (PHASE-09) |
+| arrival, until PHASE-05 | `place-in-context`, `attach-to-context`, `open-dialog`, `admit-claimed-window` |
+| arrival, until PHASE-06 | the destination in `detach-held` and the three moves, `context-holds-all-p`, `toggle-selection-floating`, `select-arrived` |
+
+The review found eight places that no criterion covered. All are right with one display. Two are repaired here: a window is remembered in the cell it entered, and the cells
+of a monitor added while the WM is held take the release's default rule (a context added then does not, as SL-039's design says). The other six are now PHASE-05/EX-13 (`reveal-float`, `edit-context-style`, a new shared context's visited mark,
+`state-keyboard`) and PHASE-06/EX-9 (`toggle-floating-in-context`, the minimise commands, `attach-window` of another context).
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -124,6 +164,11 @@ For PHASE-03:
   `bind-named` tests of the two classes share no assertions (t/session.lisp). No criterion depends on either. For the user to allow or leave.
 - PHASE-02, decided: `cell-of` takes the WM first, and a designator as well as a context (sub-orchestrator); four test helpers
   (`floating-in-p`, `floating-box-form`, `placed-in-p`, `minimised-in-p`) take the WM too (worker).
+- PHASE-03, decided (sub-orchestrator): criteria appended, PHASE-05/EX-13 and PHASE-06/EX-9, for six callers the review found and no criterion named. Each states what the
+  design's four kinds already ask. Their tests join those phases' sheets.
+- PHASE-03, decided: moves, detaches and arrivals name the focused monitor until PHASE-05 and PHASE-06 bring `landing-monitor` and cells; no early version of either.
+- PHASE-03, open, for PHASE-06: `other-overlay-holding` refuses `toggle-floating` for a window that is also in a pad or pin on another display, where it covers nothing. And from
+  PHASE-04 `restore-last` can restore on another display and take the keyboard there, though its documentation says "the current context". Which is wanted?
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
