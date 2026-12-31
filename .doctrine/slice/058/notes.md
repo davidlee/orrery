@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design locked (run revision 119), plan reviewed, awaiting the user's approval
+fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by the user, slice ready, no code yet
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
@@ -31,13 +31,25 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan reviewed, awai
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- the plan awaits the user's approval; then `slice status 58 ready` and /phase-plan PHASE-01. The slice is not split (user, 2026-12-31)
-- plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12)
+- next: PHASE-01, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
   promoted, not before (section 10)
 - `WLR_WL_OUTPUTS=2` for `just nested` is untried: PHASE-13/EX-8
 - ASM-004: this slice ends it
+
+## Implementation run
+
+Rulings by the user, 2026-12-31. The seat adds what its preflight finds.
+
+- **Plan approved**, with its three choices: a pasted window is in both displays' cells; a dialog opens on its
+  parent's display; a failed settling is retried once by orrery.
+- **Workers are Anthropic subagents, not pi.** No quotient runs and no form probe. This overrides the pi default in
+  `/super-orchestrator` and in the `sub-orchestrator` agent, so every charter must say it.
+- **One slice**, all 19 phases, in the order of plan.toml: 1 to 9, 18, 10, 11, 12, 19, 13 to 17.
+
+## Autonomy log
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
