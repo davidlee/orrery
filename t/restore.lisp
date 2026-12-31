@@ -490,6 +490,27 @@ pad's P, then A in the base, then the pad's Q, which closes."
           (is (not (live-monitor-connected-p unplugged)))
           (is (null (live-monitor-rect unplugged))))))))
 
+(test only-the-monitor-whose-pad-cell-has-the-keyboard-says-so
+  (multiple-value-bind (wm seat) (two-display-wm)
+    (let ((pad (ensure-pad "term" wm)))
+      (setf (orrery.wm::monitor-current-pad (monitor-on wm "DP-1")) pad
+            (orrery.wm::monitor-current-pad (monitor-on wm "DP-2")) pad
+            (orrery.wm::seat-stored-cell seat wm) (cell-of wm pad "DP-1"))
+      (is (equal '(("DP-1" t) ("DP-2" nil))
+                 (loop for monitor in (snapshot-monitors (state-snapshot wm))
+                       collect (list (monitor-facts-connector monitor)
+                                     (getf (monitor-facts-pad monitor) :keyboard))))))))
+
+(test a-monitor-with-no-output-of-its-own-has-the-whole-rect-it-is-drawn-in
+  ;; as orrery runs until outputs are given to monitors, with a panel reserving a strip
+  (let ((wm (make-test-wm))
+        (output (sized-output 100 50)))
+    (setf (output-non-exclusive-area output) (rect 0 10 100 40)
+          (wm-outputs wm) (list output))
+    (destructuring-bind (monitor) (snapshot-monitors (state-snapshot wm))
+      (is (equalp (rect 0 0 100 50) (live-monitor-rect monitor)))
+      (is (not (live-monitor-connected-p monitor))))))
+
 (test a-snapshot-without-a-seat-holds-the-pad-without-the-keyboard
   (multiple-value-bind (wm pad) (identified-pad-wm '("a") '("p") :seats '())
     (summon-pad pad nil wm)

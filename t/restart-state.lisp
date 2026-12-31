@@ -1828,13 +1828,14 @@ back as data, as the codec reads it, not scanned for its print."
 
 (test a-nameless-pad-joins-the-sequence-with-a-note
   ;; a :pad with no name (nil or "") cannot be found by name, so it is demoted
-  ;; to a sequence context, keeps its tree and gets a note each
-  (let* ((tree-n (container-literal "kn2" '("n")))
+  ;; to a sequence context, keeps its tree and floats and gets a note each
+  (let* ((floating-n '((1 nil (0 0 1/2 1/2) "f")))
+         (tree-n (container-literal "kn2" '("n")))
          (tree-z (container-literal "kz2" '("z")))
          (contexts (saved-contexts-of
                     (context-literal :id "cx1" :ordinal 1)
                     (context-literal :id "cxn" :role :pad :name nil :ordinal 0
-                                     :tree tree-n)
+                                     :tree tree-n :floating floating-n)
                     (context-literal :id "cxz" :role :pad :name "" :ordinal 0
                                      :tree tree-z))))
     (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
@@ -1849,6 +1850,8 @@ back as data, as the codec reads it, not scanned for its print."
           "the empty-name pad is not a sequence context")
       (is (equal tree-n (only-tree (second sequence)))
           "the nil-name pad lost its tree")
+      (is (equal floating-n (only-floating (second sequence)))
+          "the nil-name pad lost its floats")
       (is (equal tree-z (only-tree (third sequence)))
           "the empty-name pad lost its tree")
       (is (null pads) "a nameless pad was kept as a pad: ~S" pads)

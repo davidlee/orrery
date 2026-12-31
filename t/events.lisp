@@ -1884,6 +1884,24 @@ first connected one, or when none is, the first with no host."
          (names (mapcar #'first (change-events base sent))))
     (is (equal '(:layout-changed :layout-changed) names) "one for each cell that changed")))
 
+(test a-monitor-that-comes-with-its-cells-gives-no-event
+  (let* ((two (two-monitor-snapshot :far '(share-h ())))
+         (one (snapshot-with
+               two
+               :monitors (list (first (snapshot-monitors two)))
+               :contexts (loop for context in (snapshot-contexts two)
+                               collect (context-with
+                                        context
+                                        :cells (list (first (live-context-cells context))))))))
+    (is (null (change-events one two)))))
+
+(test a-window-minimised-on-arriving-on-the-other-monitor-gives-no-mark-event
+  (let* ((base (two-monitor-snapshot :far '(share-h () b)))
+         (sent (with-cell (with-cell base "ctxa" "mona" :tree (tree-of '(share-h ())))
+                 "ctxa" "monb" :tree (tree-of '(share-h () b (:minimised a))))))
+    (is (equal '(:layout-changed :layout-changed)
+               (mapcar #'first (change-events base sent))))))
+
 (test tier-events-follow-the-focused-monitor
   (let* ((base (with-event-context
                 (two-monitor-snapshot
