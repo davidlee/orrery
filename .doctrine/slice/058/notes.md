@@ -17,7 +17,7 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
 
 ### Open
-- DEC-517 to DEC-524: ruled, and provisional where they say so
+- DEC-517 to DEC-525: ruled, and provisional where they say so
 - ASM-004: a second output ends it
 - Where a pad shows, and the proposals for the draft, below
 
@@ -29,7 +29,8 @@ still refuses a drop onto another output), DEC-095, DEC-194, DEC-226, DEC-517 to
 To amend at reconcile, so not binding as written: DEC-093, DEC-288, DEC-317, ASM-004, SPEC-001,
 SPEC-003, SPEC-004, SPEC-010. Also, for hold (agreed): ADR-005 "Every output shows its cell of
 that context", and PRD-001 where a switch applies "on every output". Exactly one context stays
-current; a held output shows another without making it current.
+current: the one the focused output shows. The one following outputs share has its own name
+(DEC-525, which corrects the wording first agreed).
 
 ## Question map, reviewed by the user 2026-12-31
 

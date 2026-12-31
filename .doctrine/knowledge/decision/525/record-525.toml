@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 525
+slug = "current-context-is-what-the-focused-output-shows"
+title = "The current context is what the focused output shows; outputs that follow share one context"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "With hold, an output can show a context that the others do not (DEC-517). Something must say what each output shows, and which context a command such as find-project-file acts on."
+choice = "The WM keeps one shared context (a working name): what every following output shows. Each output keeps a mode, follow or held, and unless it follows, its own context. The current context is what the focused output shows: worked out, never stored. Commands about this context, queries and config act on the current one."
+alternatives = ["every output stores its context: suits outputs that always switch independently, but a normal switch must write each one, and they can drift apart", "current names the shared context, and commands ask a new function: changes about 40 callers and the user's config to get what the user expects"]
+rationale = "Only departures from one shared context are stored. The name current keeps the meaning its callers rely on."
+consequences = ["exactly one context is current; a held context is current while the keyboard is on its output, so ADR-005 is amended to name both terms", "closing a held context releases the hold, and a held context that becomes empty is kept until release (provisional)", "the mode and own context are saved with the output's identity (DEC-524), across an unplug and a restart", "a free mode, in which a switch made on the output changes its own context, is not built: it is a third mode, and needs the shared context kept apart from the most recently used one"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
