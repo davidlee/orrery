@@ -61,9 +61,14 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
   repository. The seat moves it, fast-forward only, after a green charter up to PHASE-09, holds it from PHASE-10 until
   PHASE-14 is green, then moves it again at green charters. Sub-orchestrators and workers never move a bookmark.
   Nobody moves `stable`, promotes, pushes or rebases.
-- **Left undone, for the user:** auto mode denied one script that moved and replaced existing test code in PHASE-01.
-  `proxied-output` stays in `t/layer-shell.lisp`, and the two `bind-named` tests in `t/session.lisp` share no assertions.
-  No phase makes these two edits unless the user allows them.
+- **User rulings, 2026-12-31, on questions from PHASE-01 and PHASE-03:**
+  - `toggle-floating` is allowed when the window is also in a pad or pin on another display, and still refused when that
+    is on the same display (PHASE-06).
+  - `restore-last` stays on the focused display: it restores no window on another display and takes no keyboard there
+    (PHASE-06).
+  - Two test edits that auto mode had denied are allowed, as separate edits: `proxied-output` moves from
+    `t/layer-shell.lisp` to `t/fixtures/wm.lisp`, and the two `bind-named` tests in `t/session.lisp` share their
+    assertions (PHASE-05, first commit).
 - **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
   shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
   sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
