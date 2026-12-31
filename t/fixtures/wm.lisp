@@ -20,6 +20,12 @@ it has that display's identity; with MONITOR it is the output MONITOR is connect
       (setf (monitor-output monitor) output))
     output))
 
+(defun proxied-output (&rest arguments)
+  "A SIZED-OUTPUT of ARGUMENTS with a river-output-v1 object that is connected to nothing."
+  (let ((output (apply #'sized-output arguments)))
+    (setf (output-proxy output) (make-instance 'rwm:river-output-v1))
+    output))
+
 (defclass versioned-proxy ()
   ((version :initarg :version
             :reader com.andrewsoutar.cl-wayland-client/core:version))
@@ -228,10 +234,9 @@ river_output_v1 object connected to nothing. Return MONITOR."
   (setf (monitor-connector monitor) connector)
   (when area
     (destructuring-bind (x y width height) area
-      (let ((output (sized-output width height :x x :y y
-                                               :connector connector :monitor monitor)))
-        (setf (output-proxy output) (make-instance 'rwm:river-output-v1)
-              (wm-outputs wm) (append (wm-outputs wm) (list output))))))
+      (alexandria:appendf (wm-outputs wm)
+                          (list (proxied-output width height :x x :y y
+                                                :connector connector :monitor monitor)))))
   monitor)
 
 (defun two-monitor-wm (&rest arguments)

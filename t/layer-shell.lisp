@@ -256,13 +256,6 @@ SIGNALS names failing (REQUESTS-SENT)."
   (requests-sent *layer-output-requests* (lambda () (reconcile-layer-outputs wm))
                  :signals signals))
 
-(defun proxied-output (width height)
-  "An output river has sized WIDTH by HEIGHT at (0 0), with a river-output-v1
-object that is connected to nothing."
-  (let ((output (sized-output width height)))
-    (setf (output-proxy output) (make-instance 'rwm:river-output-v1))
-    output))
-
 (test one-layer-output-per-output-and-the-laid-out-one-is-default
   (let* ((unsized (proxied-output 0 0))
          (sized (proxied-output 1000 800))

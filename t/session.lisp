@@ -372,39 +372,22 @@ being recorded as a request."
         (error (second (first requests))))
       (values result requests))))
 
-(test bind-named-binds-a-wl-seat-by-its-global-name
+(defun check-bind-named (globals name class version)
+  "Check that BIND-NAMED, on a registry of GLOBALS, binds the global NAME as CLASS with one
+wl_registry.bind, at VERSION, and answers the proxy it bound."
   (let ((registry (make-instance 'orrery.session::registry)))
-    (setf (orrery.session::registry-globals registry)
-          '(("wl_seat" 11 9) ("wl_seat" 12 5)))
-    (multiple-value-bind (result requests)
-        (bind-named-and-requests registry 12 'wl:wl-seat)
-      (is (= 1 (length requests))
-          "bind-named sent ~S, not one wl_registry.bind" requests)
-      (let ((call (first requests)))
-        (is (eq :bind (first call))
-            "bind-named sent ~S, not wl_registry.bind" (first call))
-        (is (eq registry (second call))
-            "bind-named bound on ~S, not the registry" (second call))
-        (is (eql 12 (third call))
-            "bind-named bound global name ~S, not 12" (third call))
-        (let ((proxy (fourth call)))
-          (is (eq proxy result)
-              "bind-named answered ~S, not the proxy it bound" result)
-          (is-true (typep proxy 'wl:wl-seat)
-                   "bind-named bound ~S, not a wl-seat" proxy)
-          (when (typep proxy 'wl:wl-seat)
-            (is (eql 5 (com.andrewsoutar.cl-wayland-client/core:version proxy))
-                "bind-named bound version ~S, not the second entry's 5"
-                (com.andrewsoutar.cl-wayland-client/core:version proxy))))))))
+    (setf (orrery.session::registry-globals registry) globals)
+    (multiple-value-bind (result requests) (bind-named-and-requests registry name class)
+      (is (equal (list (list :bind registry name result)) requests))
+      (is (typep result class))
+      (when (typep result class)
+        (is (eql version (com.andrewsoutar.cl-wayland-client/core:version result)))))))
+
+(test bind-named-binds-a-wl-seat-by-its-global-name
+  (check-bind-named '(("wl_seat" 11 9) ("wl_seat" 12 5)) 12 'wl:wl-seat 5))
 
 (test bind-named-binds-a-wl-output-by-its-global-name
-  (let ((registry (make-instance 'orrery.session::registry)))
-    (setf (orrery.session::registry-globals registry)
-          '(("wl_output" 11 4) ("wl_output" 12 3)))
-    (multiple-value-bind (result requests)
-        (bind-named-and-requests registry 12 'described-wl-output)
-      (is (equal (list (list :bind registry 12 result)) requests))
-      (is (typep result 'described-wl-output)))))
+  (check-bind-named '(("wl_output" 11 4) ("wl_output" 12 3)) 12 'described-wl-output 3))
 
 (test bind-named-for-an-absent-name-answers-nil-and-sends-nothing
   (let ((registry (make-instance 'orrery.session::registry)))
