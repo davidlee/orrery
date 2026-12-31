@@ -39,6 +39,7 @@ classDiagram
     description, connector
     output : live output or nil
     held-context : context or nil
+    host : monitor or nil
     current-pad, pad-shown-p, pad-summoner
   }
   class Output {
@@ -60,6 +61,7 @@ classDiagram
   events.
 - `monitor` is a new structure in a new file, `src/wm/monitor.lisp`. Everything that must outlive a
   cable is here. The three pad slots move to it from the WM (DEC-526).
+- `host` is the monitor that has this one's windows while it is not connected (section 3).
 - `held-context` is the hold. A monitor with none follows. There is no separate mode slot that could
   disagree with it. A later free mode (DEC-525) would add one.
 
@@ -73,7 +75,8 @@ classDiagram
    monitor adds a cell to every context; adding a context makes one for every monitor. So
    `(context-cell context monitor)` always answers a cell, and no caller handles its absence.
 3. A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed)
-   and have no displacement (below), is forgotten with those cells. Displays met once do not pile up. The last monitor is never
+   and have no displacement (below), is forgotten with those cells, unless an embed shows a cell of it
+   or it is another monitor's host. Displays met once do not pile up. The last monitor is never
    forgotten.
 4. A held context is one of the sequence. Removing it releases the hold.
 5. A blank context is kept while it is the shared context, a monitor holds it, or it is last in the
@@ -194,9 +197,11 @@ drained, so every command sees the displays as they are. It compares what is wit
 and does not ask which event came:
 
 1. Match the newly identified outputs to monitors.
-2. Each monitor that has just gained its output **takes back** its windows.
-3. If any monitor is connected, each one that is not, and still has a leaf in its cells, is
-   **displaced**: its leaves move to the host, the connected monitor used last.
+2. Each monitor that has just gained its output **takes back** its windows, and has a host no more.
+3. If any monitor is connected, each one that is neither connected nor has a **host** is given one: the
+   connected monitor used last. Then each one that is not connected, and still has a leaf in its cells,
+   is **displaced**: its leaves move to the host, or, when that has gone too, to the host's own host,
+   and so on.
 4. Forget the monitors that rule 3 of the model allows.
 
 With nothing connected, step 3 does nothing, so nothing moves (DEC-528). When one display returns
@@ -489,4 +494,119 @@ and does not cross; `carry-to-output` sends it.
 monitors by position, left to right and then top to bottom. A new parameter type resolves all of
 these, so the control socket takes them as the keys do. A designator that names no connected output is
 refused with a message; with one display, `next` does nothing.
+
+<!-- doctrine:section sec-6-pins-pads-embeds -->
+## Pins, pads and embeds
+
+Pins and pads are contexts outside the sequence, so each already has a cell for each monitor
+(section 2). This section says which of those cells a command means. An embed is a tile that shows
+another context's cell, called here its **home**. It must now say which monitor's.
+
+### Pins
+
+A window is pinned on the monitor where the user pins it, and shows there only (DEC-521). `pin` sends
+the selection to the pinned context's cell on the focused monitor. `toggle-pinned-focus` and
+`focus-other-layer` go between the tiers of the focused monitor's stack, and never to another display.
+
+`send-to-overlay`, which serves pins and pads, keeps one more rule: a window sent to a cell of an
+overlay leaves the other cells of that overlay. Without it, a window that is pinned on one display and
+focused in its own context on another could be pinned on both.
+
+Whether pins show is a flag on the context, as for any floats, so hiding them hides them on every
+display (DEC-523).
+
+### Pads
+
+Each monitor has its own `current-pad`, `pad-shown-p` and `pad-summoner`. `shown-pad`,
+`(setf pad-shown-p)` and `summon-pad` take a monitor, by default the focused one. So `hide-pad`,
+`toggle-show-pad` and the pad half of `tier-shown-p` act where the user is, and two displays can each
+show a pad, or the same one.
+
+A pad's definition gains `travels`, true unless `define-pad` says otherwise. A pad with no definition
+does not travel (DEC-526). `summon-pad` takes `:travel`, which the commands fill from the definition,
+so the window manager's own code still knows nothing of definitions (DEC-279).
+
+| | a pad that travels | one that does not |
+|---|---|---|
+| for | one application's window | whatever is sent to it, on each display |
+| summoned here | its windows come here from every other monitor | shows this monitor's cell |
+| `send-to-pad` puts a window | where the pad is (`pad-monitor`) | in the focused monitor's cell |
+| a jump to a window in it | summons it here | summons it on that window's monitor |
+
+**Travelling** is one step at the start of a summon, `(bring-pad pad monitor)`:
+
+1. Every float in the pad's other cells moves to its cell on this monitor. A box is a fraction of the
+   area, so it needs no conversion.
+2. All the pad's floats lose their origins (section 3). The user has called the pad here, so
+   replugging a display does not take it back.
+3. Every other monitor that has this pad as its current one, connected or not, stops showing it.
+
+A toggle asks only whether the focused monitor shows the pad. When another display shows it, the
+toggle brings it here, and a second one hides it.
+
+**Where a pad is.** `(pad-monitor pad)` answers the first of these: the focused monitor, if it shows
+the pad; the connected one used last that shows it; the one used last whose cell of it has a window;
+the focused monitor. A window that a pad's claim was waiting for lands there when it opens, not where
+the application was started. So if the user has summoned the pad on another display meanwhile, the
+window opens in front of them. `pad-arrival` then gives it the keyboard by today's test, made on that
+monitor's summoner.
+
+`pad-empty-p`, which decides whether to start the application, asks about the cell just shown. A
+defined pad that does not travel so starts one instance for each display.
+
+### An embed names a cell
+
+`embed` gains `monitor-id` beside `context-id`, and so does `embedded`, its container in a shown tree.
+Both are fixed when the embed is made (DEC-519). `embed-home` is the one function that turns them into
+a cell. Everything else about embeds, such as which tree an edit changes and where a new window goes
+when the focus is in one, already asks it, and does not change.
+
+`embed-context` gains an optional output designator. Left out, the embed shows the monitor where that
+context was last used, its `last-monitor`, or else the focused one. `paste-embed` embeds the cell whose
+root was copied, so `copied-context-id` gains a monitor id as well.
+
+`attach-embed` refuses, as today, a context in itself, on whichever monitor. It refuses "already shown
+here" when an embed in the same cell has the same home. So one context can embed two cells of another.
+
+An embed and the display that shows its home may both be in sight. A window is still drawn once, on
+the monitor used last (DEC-522): focusing the other display takes the windows out of the embed, and
+coming back returns them.
+
+### An embed whose home is displaced
+
+When the home's display is unplugged, the home's windows move into the same context's cell on the
+host. The embed follows them there and shows **that whole cell**, not only the group that came from the
+display:
+
+```mermaid
+flowchart LR
+  subgraph before["DP-3 connected"]
+    e1["embed of X · DP-3"] --> h1["X on DP-3:<br/>w1, w2"]
+    o1["X on DP-1:<br/>w3"]
+  end
+  subgraph after["DP-3 unplugged, DP-1 its host"]
+    e2["embed of X · DP-3"] --> h2["X on DP-1:<br/>w3, group of w1 and w2"]
+  end
+  before --> after
+```
+
+`embed-home` answers the context's cell on `(standing-monitor monitor)`: the monitor itself while it
+is connected or has no host, else its host's standing monitor. The embed is not rewritten. When the
+display returns, its home is the old cell again, with the windows that went back.
+
+- **Why the whole cell.** An embed shows a cell, and edits made through it change that cell's tree. An
+  embed of the group would be one of a container, which is not built (IMP-241), and would go empty
+  when the user moves the last window out of the group.
+- **Two embeds that now have one home.** The first shows it. The second has nothing to show and takes no
+  space, as any such embed today.
+- **An embed that would show the cell it is in.** It shows nothing, as `embed-home` already answers nil
+  for that.
+- **The same leaf.** Two embeds are the same for section 3 when their two ids are the same, whatever
+  they show at that moment.
+
+An embed is dropped when its context goes, as today. Its monitor cannot go first, by rule 3 of the
+model.
+
+The title is the context's name, with the connector of the standing monitor when more than one output is
+connected: `X · DP-3`. So it names the display whose cell is on view. `item-caption` alone decides it.
 
