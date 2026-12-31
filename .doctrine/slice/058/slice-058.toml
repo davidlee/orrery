@@ -234,6 +234,10 @@ intent = "design-target"
 selector = "docs/configuration.md"
 intent = "design-target"
 
+[[selector]]
+selector = "src/wm/paint.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-004"
