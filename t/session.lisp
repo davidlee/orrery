@@ -397,6 +397,15 @@ being recorded as a request."
                 "bind-named bound version ~S, not the second entry's 5"
                 (com.andrewsoutar.cl-wayland-client/core:version proxy))))))))
 
+(test bind-named-binds-a-wl-output-by-its-global-name
+  (let ((registry (make-instance 'orrery.session::registry)))
+    (setf (orrery.session::registry-globals registry)
+          '(("wl_output" 11 4) ("wl_output" 12 3)))
+    (multiple-value-bind (result requests)
+        (bind-named-and-requests registry 12 'described-wl-output)
+      (is (equal (list (list :bind registry 12 result)) requests))
+      (is (typep result 'described-wl-output)))))
+
 (test bind-named-for-an-absent-name-answers-nil-and-sends-nothing
   (let ((registry (make-instance 'orrery.session::registry)))
     (setf (orrery.session::registry-globals registry)

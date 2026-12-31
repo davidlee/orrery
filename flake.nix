@@ -109,6 +109,7 @@
         (river pkgs) # nested compositor for development; share/river-protocols
         foot # a terminal to spawn inside the nested river
         wtype # types keys into headless river in the integration tests
+        wlr-randr # switches a headless river's outputs on and off (SL-058)
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)

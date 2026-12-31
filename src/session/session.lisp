@@ -115,8 +115,8 @@ bound, and the connection."
                            :display-name display-name
                            :manager (bind "river_window_manager_v1"
                                           'river-window-manager-v1)
-                           :seat-binder (lambda (name)
-                                          (bind-named registry name 'wl-seat))
+                           :global-binder (lambda (name class)
+                                            (bind-named registry name class))
                            :xkb-bindings (bind "river_xkb_bindings_v1"
                                                'river-xkb-bindings-v1)
                            ;; Optional: without it wheels cannot be bound

@@ -38,9 +38,13 @@ caller-owned memory, shared memory, and statx."))
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:inset-rect #:rect-union #:scale-rect #:rect-moved #:rect-fraction
+   #:inset-rect #:rect-union #:rect-intersection #:scale-rect #:rect-moved #:rect-fraction
    #:rect-extent #:rect-slice
    #:clamp-offset
+   ;; displays
+   #:display-identity #:display-identity-connector #:display-identity-description
+   #:same-identity-p #:matched-monitors #:focused-among #:shown-context
+   #:monitors-by-position #:monitor-towards #:crossing
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
@@ -408,7 +412,7 @@ mailbox and gate locks."))
    #:call-atomically #:call-unit #:at-commit #:*scope* #:own-global
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-project-host #:wm-gate #:wm-seats #:wm-outputs
-   #:wm-seat-binder #:wm-wakes #:wake-at #:call-at #:wm-lock-attempt
+   #:wm-global-binder #:wm-wakes #:wake-at #:call-at #:wm-lock-attempt
    ;; orrery's own message on screen
    #:show-message #:*message-seconds*
    #:wm-xkb-bindings #:wm-axis-bindings #:wm-activation-manager #:wm-layer-shell
@@ -508,6 +512,8 @@ mailbox and gate locks."))
    ;; outputs
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
    #:output-height #:output-layer-output #:output-non-exclusive-area
+   #:output-wl-output #:output-identity
+   #:described-wl-output #:pending-connector #:pending-description
    ;; the manage and render steps
    #:manage #:render
    ;; classifiers: the form, the registry and the derivation

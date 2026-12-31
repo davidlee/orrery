@@ -313,3 +313,15 @@ on each axis. RECT and AREA are (x y width height) forms."
 (test clamp-offset-gives-integers-for-integer-inputs
   (dolist (rect '((100 100 200 100) (-300 -400 200 300) (990 700 200 300)))
     (is (every #'integerp (clamp-form rect *clamp-area* 32)) "~S" rect)))
+
+;;; rect-intersection
+
+(test rect-intersection-is-what-both-rects-hold
+  (is (equalp (rect 5 5 5 15)
+              (rect-intersection (rect 0 0 10 20) (rect 5 5 30 30))))
+  (is (equalp (rect 2 3 1/2 1) (rect-intersection (rect 2 3 1/2 1) (rect 0 0 9 9)))))
+
+(test rect-intersection-is-nothing-without-an-area
+  (is (null (rect-intersection (rect 0 0 10 10) (rect 10 0 10 10))))
+  (is (null (rect-intersection (rect 0 0 10 10) (rect 0 20 10 10))))
+  (is (null (rect-intersection (rect 0 0 10 10) (rect 5 5 0 10)))))

@@ -6,13 +6,14 @@
 ;;; A headless river: no window on the desktop, and its own Wayland socket,
 ;;; which the init command writes to a file.
 
-(defun launch-headless-river (init-command log-file &key xdg-runtime-dir)
-  "Launch a headless river that runs the shell command INIT-COMMAND, logging
-to LOG-FILE. Given XDG-RUNTIME-DIR, river and what it runs use that directory
-for XDG_RUNTIME_DIR instead of the caller's."
+(defun launch-headless-river (init-command log-file &key xdg-runtime-dir (outputs 1))
+  "Launch a headless river with OUTPUTS outputs that runs the shell command
+INIT-COMMAND, logging to LOG-FILE. Given XDG-RUNTIME-DIR, river and what it runs
+use that directory for XDG_RUNTIME_DIR instead of the caller's."
   (uiop:launch-program
    (append (list "env" "-u" "WAYLAND_DISPLAY" "-u" "DISPLAY"
-                 "WLR_BACKENDS=headless" "WLR_RENDERER=pixman")
+                 "WLR_BACKENDS=headless" "WLR_RENDERER=pixman"
+                 (format nil "WLR_HEADLESS_OUTPUTS=~D" outputs))
            (when xdg-runtime-dir
              (list (format nil "XDG_RUNTIME_DIR=~A" (unslashed xdg-runtime-dir))))
            (list "river" "-no-xwayland" "-log-level" "info" "-c" init-command))
@@ -34,18 +35,19 @@ ignores SIGTERM once its compositor is gone (ISS-028)."
   "The process of the innermost CALL-WITH-HEADLESS-RIVER's river: what a test
 signals to make river unresponsive.")
 
-(defun call-with-headless-river (function &key xdg-runtime-dir)
+(defun call-with-headless-river (function &key xdg-runtime-dir (outputs 1))
   "Call FUNCTION with the Wayland display name of a fresh headless river. Given
 XDG-RUNTIME-DIR, river runs in that directory and FUNCTION gets the absolute
 path of its socket, which a client connects to as it would to a name. The
 river's teardown ends every client started meanwhile: clients do not exit when
 their compositor does. River's log outlives it only when FUNCTION, or starting
-river, fails."
+river, fails. River has OUTPUTS outputs."
   (uiop:with-temporary-file (:pathname socket-file)
     (with-log-file (log-file)
       (let* ((before (live-children))
              (river (launch-headless-river (write-display-command socket-file) log-file
-                                           :xdg-runtime-dir xdg-runtime-dir)))
+                                           :xdg-runtime-dir xdg-runtime-dir
+                                           :outputs outputs)))
         (unwind-protect
              (let ((name (wait-for (lambda ()
                                      (let ((name (uiop:read-file-string socket-file)))
@@ -61,12 +63,25 @@ river, fails."
           (uiop:wait-process river)
           (end-children-since before))))))
 
-(defmacro with-headless-river ((display &key xdg-runtime-dir) &body body)
+(defmacro with-headless-river ((display &key xdg-runtime-dir (outputs 1)) &body body)
   "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it, in a project
 site, for an orrery started in this image."
   `(with-project-site
      (call-with-headless-river (lambda (,display) ,@body)
-                               :xdg-runtime-dir ,xdg-runtime-dir)))
+                               :xdg-runtime-dir ,xdg-runtime-dir
+                               :outputs ,outputs)))
+
+(defun switch-output (display name on-p)
+  "Switch the output NAME of the river on DISPLAY on, or off unless ON-P, with
+wlr-randr. An error when that fails."
+  (multiple-value-bind (output errors status)
+      (uiop:run-program (list "env" (format nil "WAYLAND_DISPLAY=~A" display)
+                              "wlr-randr" "--output" name (if on-p "--on" "--off"))
+                        :error-output :string :ignore-error-status t)
+    (declare (ignore output))
+    (unless (zerop status)
+      (error "wlr-randr could not switch ~A ~:[off~;on~] (status ~D): ~A"
+             name on-p status errors))))
 
 (defun call-with-river-stopped (function)
   "Call FUNCTION with the test's own river (*HEADLESS-RIVER*) stopped by

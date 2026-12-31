@@ -40,6 +40,16 @@ rounding."
                       (+ (rect-y b) (rect-height b)))))
     (rect x y (- right x) (- bottom y))))
 
+(defun rect-intersection (a b)
+  "The rect both A and B hold, or NIL when they share nothing with an area."
+  (let ((x (max (rect-x a) (rect-x b)))
+        (y (max (rect-y a) (rect-y b)))
+        (right (min (+ (rect-x a) (rect-width a)) (+ (rect-x b) (rect-width b))))
+        (bottom (min (+ (rect-y a) (rect-height a))
+                     (+ (rect-y b) (rect-height b)))))
+    (when (and (< x right) (< y bottom))
+      (rect x y (- right x) (- bottom y)))))
+
 (defun inset-rect (rect top right bottom left)
   "RECT smaller by each amount on its side; a negative amount grows it. The
 origin moves by LEFT and TOP; a size that would be negative becomes zero. Exact:

@@ -201,6 +201,13 @@ each seat's keyboard."
         (client-minimises *wm* window)
         (post (wm-mailbox *wm*) (lambda () (client-minimises *wm* window))))))
 
+;;; A seat and an output each name the wl global they stand for.
+
+(defun bind-by-name (name class)
+  "A new proxy of CLASS bound to the global NAME by the session's binder, or NIL."
+  (let ((binder (wm-global-binder *wm*)))
+    (and binder (funcall binder name class))))
+
 ;;; river_output_v1
 
 (defun output-of (proxy)
@@ -225,8 +232,35 @@ each seat's keyboard."
     (let ((layer-output (output-layer-output output)))
       (when layer-output
         (river-layer-shell-output-v1-destroy layer-output)))
+    (let ((wl-output (output-wl-output output)))
+      (when wl-output
+        (release-proxy wl-output 3 #'wl-output-release)))
     (setf (wm-outputs *wm*) (remove output (wm-outputs *wm*))))
   (river-output-v1-destroy proxy))
+
+(defmethod river-output-v1-wl-output ((proxy river-output-v1) name)
+  (let ((output (output-of proxy)))
+    (when output
+      (setf (output-wl-output output) (bind-by-name name 'described-wl-output)))))
+
+;;; wl_output: what tells one display from another. The facts wait on the proxy
+;;; for done, which also ends a change of geometry or mode, so only a new or
+;;; changed identity asks for a manage sequence.
+
+(defmethod wl-output-name ((proxy described-wl-output) name)
+  (setf (pending-connector proxy) name))
+
+(defmethod wl-output-description ((proxy described-wl-output) description)
+  (setf (pending-description proxy) description))
+
+(defmethod wl-output-done ((proxy described-wl-output))
+  (let ((output (find proxy (wm-outputs *wm*) :key #'output-wl-output))
+        (identity (display-identity (pending-connector proxy)
+                                    (pending-description proxy))))
+    (when (and output (not (same-identity-p identity (output-identity output))))
+      (setf (output-identity output) identity)
+      (unless (wm-stopping *wm*)
+        (send-manage-dirty *wm*)))))
 
 ;;; river_layer_shell_output_v1: river follows the area with a manage
 ;;; sequence, which lays windows out in it.
@@ -260,10 +294,9 @@ each seat's keyboard."
 (defmethod river-seat-v1-wl-seat ((proxy river-seat-v1) name)
   ;; Acts directly, not posted: the wl_seat's capabilities event follows at once
   ;; and must find its seat.
-  (let ((seat (seat-of proxy))
-        (binder (wm-seat-binder *wm*)))
-    (when (and seat binder)
-      (setf (seat-wl-seat seat) (funcall binder name)))))
+  (let ((seat (seat-of proxy)))
+    (when seat
+      (setf (seat-wl-seat seat) (bind-by-name name 'wl-seat)))))
 
 (defmethod river-seat-v1-pointer-position ((proxy river-seat-v1) x y)
   ;; Posts, like the xkb-seat handlers: the seat changes only on the WM thread.

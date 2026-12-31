@@ -126,7 +126,7 @@ to the tests' own values: WITH-MANAGE-RULES' and the style a plan is evaluated i
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager (river-manager)) (xkb-bindings :xkb-bindings)
                        axis-bindings activation-manager layer-shell
-                       workspace-manager contexts minter floating seat-binder
+                       workspace-manager contexts minter floating global-binder
                        subscribers pending-restore held-p on-restore-failed on-ready
                        idle-notifier river-session)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
@@ -173,7 +173,7 @@ plan from that, never from the literal."
                      :axis-bindings axis-bindings
                      :activation-manager activation-manager
                      :layer-shell layer-shell :workspace-manager workspace-manager
-                     :seat-binder seat-binder :idle-notifier idle-notifier
+                     :global-binder global-binder :idle-notifier idle-notifier
                      :cell (new-cell tree plan)
                      :subscribers subscribers :pending-restore pending-restore
                      :river-session river-session

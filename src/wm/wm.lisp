@@ -126,7 +126,15 @@ strings; NIL when there is none."
   (width 0 :type integer)
   (height 0 :type integer)
   (layer-output nil)                 ; river_layer_shell_output_v1, or NIL
-  (non-exclusive-area nil))          ; a rect: the output less panels' zones
+  (non-exclusive-area nil)           ; a rect: the output less panels' zones
+  (wl-output nil)                    ; its DESCRIBED-WL-OUTPUT, or NIL
+  (identity nil))                    ; its DISPLAY-IDENTITY, once described
+
+(defclass described-wl-output (wl-output)
+  ((connector :initform nil :accessor pending-connector)
+   (description :initform nil :accessor pending-description))
+  (:documentation "The wl_output of an output, bound to learn which display it is:
+the name and description river has sent, which count at done."))
 
 (defun clock-instant ()
   "The current time as an instant: milliseconds since the Unix epoch, from
@@ -238,9 +246,10 @@ which, was selected at the last COPY-WINDOWS, for PASTE-EMBED; else NIL.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
-   (seat-binder :initarg :seat-binder :initform nil :reader wm-seat-binder
-                :documentation "A function of a wl_seat global name answering
-the bound wl-seat proxy, or NIL: the session's registry seam.")
+   (global-binder :initarg :global-binder :initform nil :reader wm-global-binder
+                  :documentation "A function of a global's name and a proxy class
+answering a new proxy of that class bound to it, or NIL: the session's registry
+seam.")
    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
                  :documentation "The river_xkb_bindings_v1 global proxy.")
    (axis-bindings :initarg :axis-bindings :initform nil :reader wm-axis-bindings
@@ -376,7 +385,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
 (define-owned-slots wm
   :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
           holds copied-windows copied-context-id tile-drag-since-render-p actors)
-  :excluded ((display :e1) (display-name :e1) (manager :e1) (seat-binder :e1)
+  :excluded ((display :e1) (display-name :e1) (manager :e1) (global-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
              (layer-shell :e1)
              (workspace-manager :e1) (idle-notifier :e1) (viewporter :e1) (single-pixel-buffers :e1)

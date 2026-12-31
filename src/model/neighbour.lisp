@@ -32,10 +32,14 @@ FROM's far edge."
   (and (beyond-p rect from side)
        (>= (side-span rect side) (nth-value 1 (side-span from side)))))
 
+(defun across-side (side)
+  "The side that SIDE-SPAN reads for the axis across SIDE's."
+  (if (axis-step :horizontal side) :bottom :right))
+
 (defun beside-p (rect from side)
   "True when RECT is level with FROM towards SIDE: their extents across SIDE's
 axis overlap by more than an edge."
-  (let ((across (if (axis-step :horizontal side) :bottom :right)))
+  (let ((across (across-side side)))
     (multiple-value-bind (near far) (side-span rect across)
       (multiple-value-bind (from-near from-far) (side-span from across)
         (and (< near from-far) (< from-near far))))))
