@@ -201,7 +201,7 @@ note = "The live graft uses run-rule, whose nested fallback at src/model/tree.li
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Section 8 silently chooses between two different summoner requirements"
 detail = "§8 omits pad-summoner. SPEC-004 What survives and install step 6 explicitly clear it, consistent with src/wm/restore.lisp:228 and discarding claims. DEC-526 consequences explicitly include the per-output summoner in the restart file. Check DEC-526 against that exclusion before lock and record which survives. Keeping the existing reset seems sufficient when no claim survives and the saved pad already names keyboard ownership. No new seat persistence is needed if the authority is reconciled that way."
@@ -217,6 +217,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Agreed that the summoner is not saved, as SPEC-004 and install-restore have it. Section 8 keeps the exclusion. DEC-526 is the user's decision, so its consequence is amended only on the user's word, which I am asking for."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The RV-324 amendment in DEC-526 now explicitly excludes the summoner, matching section 8 and SPEC-004. Hiding a restored pad returns to the normal layout on its own display."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
