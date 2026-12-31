@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 526
+slug = "a-pad-has-a-cell-per-output-and-may-travel"
+title = "A pad has a cell on each output, and an application's pad travels to the output that summons it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user has two kinds of pad: one for each application, holding its window, and free pads that hold whatever is sent to them. With several outputs, the first must be reachable from any of them, and the second feels right as one for each output."
+choice = "Every pad has a cell for each output, as any context does (ADR-005). Each output shows at most one pad and remembers which; toggle and hide act on the focused output's, and only an output that shows a pad is dimmed. A pad that travels brings its windows from another output when it is summoned on this one. TRAVELS is a property of the pad's definition: define-pad sets it, true by default, through define-pad*, and a pad with no definition does not travel."
+alternatives = ["one set of windows for every pad: wrong for a free pad", "one pad shown across all outputs: showing one closes another elsewhere", "toggling a travelling pad from another output moves the keyboard to it instead"]
+rationale = "Storage is the same for both kinds and follows ADR-005; travelling is one step at the summon, so it is cheap to change."
+consequences = ["the current pad, its shown flag and its summoner are kept for each output, in the restart file too", "sending to a travelling pad goes to where its windows are, and to any other pad on the focused output", "the summon primitive is told whether to travel, and still knows nothing of definitions (DEC-279)", "a pad's cell on an output that goes is grafted, and returns, as any cell's is (DEC-518)", "DEC-288's one dim for the display becomes one for each output that shows a pad", "provisional: which pads travel, and that a summon brings the pad here"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

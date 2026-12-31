@@ -17,9 +17,9 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
 
 ### Open
-- DEC-517 to DEC-525: ruled, and provisional where they say so
+- DEC-517 to DEC-526: ruled, and provisional where they say so
 - ASM-004: a second output ends it
-- Where a pad shows, and the proposals for the draft, below
+- The proposals for the draft, below
 
 ## Governing rules, confirmed by the user 2026-12-31
 
@@ -38,9 +38,8 @@ The defaults are agreed, except the pad's: DEC-520 (direction crosses outputs), 
 window), DEC-522 (window two shown cells hold), DEC-523 (hiding floats), and a note on DEC-519
 (embed title).
 
-Not agreed: where a pad shows (`inq-7`). The user is "not sure about pads". The offer was one
-output at a time, with a toggle on another output moving it there. Take it up after `inq-3`,
-which decides where such state is kept. The keys (`inq-14`) are the user's to choose.
+Pads were settled later, differently from the default: DEC-526 (a cell on each output, and
+application pads travel). The keys (`inq-14`) are the user's to choose.
 
 ## Proposals for the draft, not reviewed
 
