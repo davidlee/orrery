@@ -93,8 +93,8 @@ What the code does today (read 2026-12-31):
   is missing is the part of each window that lies on its output. Chrome needs
   its own answer, since the content clip does not cover it.
 - **OQ-5. Where the pinned context shows:** on every output, or on one.
-- **OQ-6. Which cell an embed shows.** An embed names a whole context (DEC-481), and a
-  context will have a cell for each output.
+- **OQ-6. Which cell an embed shows.** Settled: one output's cell, fixed when the embed is
+  made, with the output named in its title (DEC-519).
 
 ## Risks and assumptions
 

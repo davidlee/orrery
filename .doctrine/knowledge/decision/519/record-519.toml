@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 519
+slug = "an-embed-shows-one-cell-of-its-context"
+title = "An embed shows one output's cell of its context, fixed when it is made, and its title names the output"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "An embed names a whole context (DEC-481). With several outputs a context has a cell for each, so an embed must say which one it shows (SL-058 OQ-6)."
+choice       = "An embed shows one cell: the context on one output, fixed when the embed is made, by default the output last used in that context. Its title names the output beside the context."
+alternatives = ["the cell of the output the embed itself is on: can be empty, and changes when the embed moves", "every cell of the context side by side"]
+rationale    = "What an embed shows does not depend on where it is put, and is not unexpectedly empty. With one output it is as before."
+consequences = ["an embed stores an output key beside the context id, in the restart file too", "two embeds in one host may show two cells of one context", "when the output goes, the embed follows its cell to the one it was grafted into", "provisional: how the title writes the output, and whether it does so with one output connected"]
+decided_by   = "user"
+decided_on   = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
