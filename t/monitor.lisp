@@ -164,7 +164,7 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
     (tile-last cell f)
     (is (null (orrery.commands::window-place f)))
     (float-item cell f (apply #'rect *float-box*))
-    (is (eq pad (orrery.commands::window-place f)))))
+    (is (eq cell (orrery.commands::window-place f)))))
 
 (test the-queries-tell-of-the-windows-and-embeds-of-every-cell-once
   (multiple-value-bind (wm context a) (far-window-wm)

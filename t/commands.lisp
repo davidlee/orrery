@@ -4169,7 +4169,7 @@ lines it spawned. Fails on a warning."
           (is (equal (list (list wanted t '())) (raise-trail wm 1 :show)))
           (is (null (cell-suppressed-windows (cell-of wm pad))))
           (is (equal (list seat wanted (cell-of wm pad))
-                     (orrery.wm::wm-pad-summoner wm))))))))
+                     (wm-pad-summoner wm))))))))
 
 (test raise-or-run-cycles-out-of-a-pad-the-user-shows
   ;; Told to skip pads, the key leaves the user's pad up; its window is still in
@@ -5568,6 +5568,13 @@ one too): (values WM SEAT NEAR FAR A B)."
     (focus-in-order seat near (list a) wm)
     (values wm seat near far a b)))
 
+(defun is-jumped-to (wm connector context window &optional label)
+  "Check that the first seat's keyboard is on WINDOW, that the display on CONNECTOR is the
+focused one, and that CONTEXT, a designator, is the current one."
+  (is (eq window (primary-focus wm)) "~@[~A: ~]keyboard" label)
+  (is (equal connector (monitor-connector (focused-monitor wm))) "~@[~A: ~]display" label)
+  (is (eq (find-context wm context) (current-context wm)) "~@[~A: ~]context" label))
+
 (defun float-here (wm seat cell item &optional (focused item))
   "Register the windows of ITEM, a window or a list (RULE PARAMS . WINDOWS) of them, float
 it in CELL and focus FOCUSED."
@@ -5726,8 +5733,9 @@ it in CELL and focus FOCUSED."
   (with-manage-config
     (multiple-value-bind (wm seat near far a) (held-here-wm '("DP-2" "web"))
       (declare (ignore seat near far))
-      (command-warnings wm #'carry-to-context "web")
-      (is (equal '("DP-2") (holds-on wm "web" a))))))
+      (is (null (command-warnings wm #'carry-to-context "web")))
+      (is (equal '("DP-2") (holds-on wm "web" a)))
+      (is-jumped-to wm "DP-2" "web" a))))
 
 (test a-window-floated-on-one-display-changes-that-displays-cell
   (with-manage-config
@@ -5960,3 +5968,169 @@ DP-1, the keyboard on :E; ROOT-RULE is that of DP-1's root."
   (with-manage-config
     (multiple-value-bind (wm) (pin-and-pad-wm "DP-1")
       (is-refused-unchanged wm "is also in pad" #'toggle-floating))))
+
+;;; Jumps between displays: the cell that holds a window is shown (SHOW-CELL), and the
+;;; window focused on its display.
+
+(defun app-jump-wm ()
+  "A TWO-DISPLAY-WM with a context \"web\", its keyboard on :A on DP-1, and a window :X of
+the app \"app\" that no cell holds yet: (values WM SEAT NEAR X)."
+  (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore far))
+    (let ((x (first (adopted-windows :x))))
+      (setf (window-app-id x) "app")
+      (register-also wm x)
+      (focus-in-order seat near (list a) wm)
+      (values wm seat near x))))
+
+(defun place-of (wm window)
+  (run-command wm #'orrery.commands::window-place window))
+
+(test window-place-answers-the-cell-that-shows-the-window
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore seat))
+    (is (eq near (place-of wm a)))
+    (is (eq far (place-of wm b)))))
+
+(test window-place-takes-what-shows-the-window-over-a-context-that-holds-it
+  (multiple-value-bind (wm seat near x) (app-jump-wm)
+    (declare (ignore seat near))
+    (let ((pins (cell-of wm (pinned-context wm) "DP-2")))
+      (tile-last (cell-of wm "web" "DP-2") x)
+      (add-floats pins (floats-in-box x))
+      (is (eq pins (place-of wm x))))))
+
+(test focus-window-on-a-window-a-shown-pad-has-summons-nothing
+  ;; The summon left the keyboard on :Q, the front float, and recorded it.
+  (destructuring-bind (a p q) (adopted-windows :a :p :q)
+    (let* ((wm (base-pad-wm (list a) (list p q)))
+           (summoner (wm-pad-summoner wm)))
+      (is (eq q (second summoner)) "fixture: the summon recorded another window")
+      (run-command wm #'focus-window p)
+      (is (eq p (primary-focus wm)))
+      (is (equal summoner (wm-pad-summoner wm))))))
+
+(test window-place-passes-over-a-cell-behind-a-hold
+  (multiple-value-bind (wm seat near x) (app-jump-wm)
+    (declare (ignore seat near))
+    (tile-last (cell-of wm "web" "DP-1") x)
+    (tile-last (cell-of wm "web" "DP-2") x)
+    (hold wm (current-context wm) "DP-1")
+    (is (eq (cell-of wm "web" "DP-2") (place-of wm x)))))
+
+(test window-place-takes-the-sequence-before-the-pins-before-a-pad
+  (multiple-value-bind (wm seat near x) (app-jump-wm)
+    (declare (ignore seat near))
+    (is (null (place-of wm x)) "an orphan")
+    (let ((pad (cell-of wm (ensure-pad "pad" wm) "DP-2"))
+          (pins (cell-of wm (pinned-context wm) "DP-2"))
+          (web (cell-of wm "web" "DP-2")))
+      (setf (tier-shown-p :pinned wm) nil)
+      (add-floats pad (floats-in-box x))
+      (is (eq pad (place-of wm x)) "the pad")
+      (add-floats pins (floats-in-box x))
+      (is (eq pins (place-of wm x)) "the pins")
+      (tile-last web x)
+      (is (eq web (place-of wm x)) "the sequence"))))
+
+(test every-jump-goes-through-show-cell-to-the-windows-display
+  ;; Each through SHOW-CELL: (LABEL PLACE CONTEXT JUMP), PLACE putting :X in a cell of
+  ;; DP-2 that is not on display, and CONTEXT the current one after.
+  (flet ((in-web (wm x) (tile-last (cell-of wm "web" "DP-2") x))
+         (in-pins (wm x)
+           (setf (tier-shown-p :pinned wm) nil)
+           (add-floats (cell-of wm (pinned-context wm) "DP-2") (floats-in-box x))))
+    (with-manage-config
+      (loop for (label place context jump)
+              in `((:focus-window ,#'in-web "web"
+                    ,(lambda (wm x) (run-command wm #'focus-window x)))
+                   (:named ,#'in-web "web"
+                    ,(lambda (wm x)
+                       (run-command wm #'focus-window x (find-context wm "web"))))
+                   (:raise-or-run ,#'in-web "web"
+                    ,(lambda (wm x) (declare (ignore x))
+                       (run-command wm #'raise-or-run "app" "false")))
+                   (:raise-or-run-show ,#'in-web "web"
+                    ,(lambda (wm x) (declare (ignore x))
+                       (run-command wm #'raise-or-run "app" "false" :show)))
+                   (:pins ,#'in-pins 1
+                    ,(lambda (wm x) (run-command wm #'focus-window x))))
+            do (multiple-value-bind (wm seat near x) (app-jump-wm)
+                 (declare (ignore seat near))
+                 (let ((home (current-context wm)))
+                   (funcall place wm x)
+                   (funcall jump wm x)
+                   (is-jumped-to wm "DP-2" (if (eql context 1) home context) x label)))))))
+
+(test a-window-shown-by-both-displays-is-focused-in-the-context-named
+  ;; The focused display shows :X too, in the current context. The named one is on display
+  ;; already, so the jump writes nothing but the focus.
+  (multiple-value-bind (wm seat near x) (app-jump-wm)
+    (declare (ignore seat))
+    (let ((web (find-context wm "web"))
+          (home (current-context wm)))
+      (tile-last near x)
+      (tile-last (cell-of wm web "DP-2") x)
+      (hold wm web "DP-2")
+      (let ((recency (recent-contexts wm)))
+        (with-manage-config
+          (run-command wm #'focus-window x web))
+        (is-jumped-to wm "DP-2" web x)
+        (is (eq home (shared-context wm)))
+        (is (equal (remove web recency) (remove web (recent-contexts wm))))))))
+
+(test a-jump-to-a-hidden-float-on-display-needs-no-switch
+  ;; Both displays hold, DP-2 "web", whose floats are hidden: :X has a place, which is
+  ;; on display, and the jump shows its floats.
+  (loop for (label . jump)
+          in (list (cons :focus-window
+                         (lambda (wm x) (command-warnings wm #'focus-window x)))
+                   (cons :raise-or-run-show
+                         (lambda (wm x)
+                           (declare (ignore x))
+                           (command-warnings wm #'raise-or-run "app" "false" :show))))
+        do (multiple-value-bind (wm seat near x) (app-jump-wm)
+             (declare (ignore seat near))
+             (let ((web (find-context wm "web")))
+               (add-floats (cell-of wm web "DP-2") (floats-in-box x))
+               (hold wm (current-context wm) "DP-1")
+               (hold wm web "DP-2")
+               (setf (context-floats-shown-p web) nil)
+               (with-manage-config
+                 (is (null (funcall jump wm x)) "~A: warned" label))
+               (is-true (context-floats-shown-p web) "~A: floats" label)
+               (is-jumped-to wm "DP-2" web x label)))))
+
+(test raise-or-run-told-to-show-pads-records-the-summon
+  (destructuring-bind (padded) (windows-of-app "kitty" :padded)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (base-pad-wm (list a) (list padded) :shown nil)))
+        (raise-trail wm 1 :show)
+        (is (equal (list (wm-seat wm) padded (cell-of wm (find-context wm "pad")))
+                   (wm-pad-summoner wm)))))))
+
+(test raise-or-run-refused-a-switch-leaves-the-shown-pad
+  ;; The keyboard is in the pad, the next window in a context no display can show.
+  (destructuring-bind (padded k) (windows-of-app "kitty" :padded :k)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (base-pad-wm (list a) (list padded))))
+        (register-also wm k)
+        (tile-last (cell-of wm (trailing-context wm)) k)
+        (hold wm (current-context wm) (monitor-connector (focused-monitor wm)))
+        (with-manage-config
+          (is-refused-unchanged wm "All outputs held" #'raise-or-run "kitty" "false" :show))
+        (is-true (tier-shown-p :pad wm))))))
+
+(test a-jump-goes-straight-to-the-display-of-the-window
+  ;; "web" holds :X on DP-2 and was last used on DP-3, which the jump does not pass through.
+  (let* ((x (first (adopted-windows :x)))
+         (wm (register-windows (make-test-wm :outputs '(("DP-1" (0 0 100 100))
+                                                        ("DP-2" (100 0 100 100))
+                                                        ("DP-3" (200 0 100 100)))
+                                             :contexts '((:name "web")))
+                               x)))
+    (tile-last (cell-of wm "web" "DP-2") x)
+    (setf (orrery.wm::context-last-monitor (find-context wm "web")) (monitor-on wm "DP-3"))
+    (with-manage-config
+      (run-command wm #'focus-window x))
+    (is (equal '("DP-2" "DP-1" "DP-3") (mapcar #'monitor-connector (wm-monitors wm))))))

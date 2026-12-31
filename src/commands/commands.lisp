@@ -1409,46 +1409,72 @@ context, or that it already held, is brought into view: its floats are shown
     (with-contexts ((to destination) (from source))
       (move-window-to window (landing-cell *wm* to) (source-cell window from)))))
 
-(defun open-and-focus (window)
-  "Open WINDOW, with each container it is in, in the cell that shows it, then focus
-it there: the end of every route of FOCUS-WINDOW, so that none focuses a window
-still minimised. Nothing without a seat or a shown cell that holds WINDOW: a focus
-refused changes no mark."
+(defun open-and-focus (window &optional top)
+  "Open WINDOW, with each container it is in, in the cell that shows it, the monitor TOP
+reckoned on top (SHOWING-CELL), then focus it there: the end of every route of
+FOCUS-WINDOW, so that none focuses a window still minimised. Nothing without a seat or a
+shown cell that holds WINDOW: a focus refused changes no mark."
   (when-let ((seat (current-seat))
-             (cell (showing-cell window)))
+             (cell (showing-cell window *wm* top)))
     (restore-item cell window)
-    (user-focus seat window)))
+    (user-focus seat window *wm* top)))
+
+(defun on-display-p (cell)
+  "True when CELL is one of the cells on display (SHOWN-CELLS)."
+  (and (member cell (shown-cells *wm*) :test #'eq) t))
 
 (defun window-place (window)
-  "Where WINDOW would be focused: :SHOWN when a shown cell shows it, else the
-context to show first. That is the most recently used context of the sequence that
-holds it, else the pinned context when that floats it, else a pad that does. NIL
-when there is none."
-  (if (showing-cell window)
-      :shown
-      (let ((places (remove-if-not (lambda (context) (cell-with-window *wm* context window))
-                                   (window-contexts *wm* window))))
-        (some (lambda (role) (find role places :key #'context-role))
+  "The cell where WINDOW would be focused: the one that shows it, else one to show
+first. That is where it can be drawn (CELL-WITH-WINDOW) in the most recently used context
+of the sequence that holds it, else in the pinned context, else in a pad. NIL when there
+is none."
+  (or (showing-cell window)
+      (let ((contexts (window-contexts *wm* window)))
+        (some (lambda (role)
+                (some (lambda (context)
+                        (and (eq role (context-role context))
+                             (cell-with-window *wm* context window)))
+                      contexts))
               '(:sequence :pinned :pad)))))
 
-(defun hidden-pad-p (place)
-  "True when PLACE, as WINDOW-PLACE answers it, is a pad: one not shown."
-  (pad-context-p *wm* place))
+(defun hidden-pad-p (cell)
+  "True when CELL, NIL being none, is a pad's and is not on display."
+  (and cell
+       (pad-context-p *wm* (cell-context *wm* cell))
+       (not (on-display-p cell))))
+
+(defun show-cell (cell window)
+  "Show CELL, which holds WINDOW, for a jump there, and the floats WINDOW is among in it;
+true unless refused, when nothing is written. A cell of the sequence that is not on display
+has its context switched to on its monitor, the pins are shown when hidden, and a pad is
+summoned."
+  (let ((context (cell-context *wm* cell)))
+    (when (ecase (context-role context)
+            (:sequence (or (on-display-p cell)
+                           ;; A cell behind a display's hold will have its branch here.
+                           (switch-to-context *wm* context
+                                              :monitor (cell-monitor *wm* cell))))
+            ;; The pins float what they hold, so showing the float shows them.
+            (:pinned t)
+            ;; Opened first: a summon focuses only an open window.
+            (:pad (restore-item cell window)
+                  (summon-pad context (current-seat) *wm* window)))
+      (reveal-float window *wm* cell)
+      t)))
 
 (defcommand focus-window ((window window) &optional (context context nil))
   "Focus WINDOW in CONTEXT, or where it is found when CONTEXT is left out.
-Told a CONTEXT, show that context as FOCUS-AT does, a pad included, and focus
-WINDOW there. Refused when CONTEXT does not hold WINDOW itself: a window it shows
-through an embed is the embed's home's. No tier is hidden for it, so a shown pin or
-pad that also holds WINDOW covers it and takes the keyboard.
-Without one, focus WINDOW where a shown cell shows it, the pinned cell as readily
-as the base, so the current context stays current: the focus a pin takes without
-entering its context. Otherwise in the current context when it holds WINDOW,
-else in the most recently used context of the sequence that does, which becomes
-current (DEC-179) and shows its floats when WINDOW is one. Otherwise, when the
-hidden pins float it, show them and focus it there (DEC-322). A window in no
-context is refused, and so is one only a pad holds: this does not summon the pad,
-which is the user's act.
+Told a CONTEXT, show its cell as FOCUS-AT does, a pad's included, and focus
+WINDOW there, on that cell's display. Refused when CONTEXT does not hold WINDOW itself: a
+window it shows through an embed is the embed's home's. No tier is hidden for it, so a
+shown pin or pad that also holds WINDOW covers it and takes the keyboard.
+Without one, focus WINDOW where a shown cell shows it, on whichever display, the pinned
+cell as readily as the base, so nothing is switched: the focus a pin takes without
+entering its context. Otherwise in the most recently used context of the sequence that
+holds it, which becomes current unless its cell is on display (DEC-179) and shows its
+floats when WINDOW is one. Otherwise, when the hidden pins float it, show them and focus
+it there (DEC-322). A window in no context is refused, and so is one only a pad holds:
+this does not summon the pad, which is the user's act.
 Refused either way: a tile of the pinned context, which draws none, and a window
 river has closed and orrery has not yet removed. Where it is focused, a minimised
 WINDOW opens, with each container it is in (OPEN-AND-FOCUS). Discards a pending
@@ -1457,43 +1483,25 @@ switch, as a click does."
          (refuse "orrery: window ~A has closed." (window-id window)))
         (context
          (with-contexts ((target context))
-           (if (cell-with-window *wm* target window)
-               (focus-at window target)
-               (refuse "orrery: that context does not hold window ~A; nothing changed."
-                       (window-id window)))))
+           (if-let ((cell (cell-with-window *wm* target window)))
+             (focus-at window cell)
+             (refuse "orrery: that context does not hold window ~A; nothing changed."
+                     (window-id window)))))
+        ((showing-cell window) (open-and-focus window))
         (t
          (let ((place (window-place window)))
-           (cond ((eq :shown place) (open-and-focus window))
-                 ((null (window-contexts *wm* window))
+           (cond ((null (window-contexts *wm* window))
                   (refuse "orrery: window ~A is in no context." (window-id window)))
                  ((or (null place) (hidden-pad-p place))
                   (refuse "orrery: window ~A is only in a context outside the sequence; nothing changed."
                           (window-id window)))
                  (t (focus-at window place)))))))
 
-(defun focus-at (window context)
-  "Show CONTEXT, which holds WINDOW where it can be drawn (CELL-WITH-WINDOW), then open
-and focus WINDOW: a context of the sequence becomes current (FOCUS-IN-CONTEXT), the pins
-are shown, and a pad is summoned. Without a seat it does nothing."
-  (when-let ((seat (current-seat)))
-    (ecase (context-role context)
-      (:sequence (focus-in-context window context))
-      (:pinned (setf (tier-shown-p :pinned) t)
-               (open-and-focus window))
-      ;; Opened first: a summon focuses only an open window.
-      (:pad (restore-item (context-cell context (focused-monitor)) window)
-            (summon-pad context seat *wm* window)))))
-
-(defun focus-in-context (window context)
-  "Switch to CONTEXT on the monitor where its cell holds WINDOW, then open and focus
-WINDOW there (OPEN-AND-FOCUS), showing its floats when WINDOW is one of them. Without a
-seat, and when the switch is refused, it does nothing."
-  (when (current-seat)
-    (let ((cell (cell-with-window *wm* context window)))
-      (when (switch-to-context *wm* context
-                               :monitor (and cell (cell-monitor *wm* cell)))
-        (reveal-float window *wm* cell)
-        (open-and-focus window)))))
+(defun focus-at (window cell)
+  "Jump to WINDOW in CELL, where it can be drawn: show CELL (SHOW-CELL), then open and
+focus it on CELL's display. Nothing without a seat, or when showing CELL is refused."
+  (when (and (current-seat) (show-cell cell window))
+    (open-and-focus window (cell-monitor *wm* cell))))
 
 ;;; Raise or run (IMP-071)
 
@@ -1526,8 +1534,9 @@ which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR)."
   (when (current-seat)
     (let ((place (window-place window)))
       (cond ((hidden-pad-p place) (focus-at window place))
-            ;; asked before the pad is hidden, so that a switch refused changes nothing
-            ((and (sequence-context-p *wm* place) (not (check-switch *wm*))) nil)
+            ;; asked before the pad is hidden, so that a switch refused changes nothing:
+            ;; only a cell that is not on display needs one
+            ((and (not (on-display-p place)) (not (check-switch *wm*))) nil)
             (t
              (leave-pad-for window)
              (focus-window window))))))
@@ -1665,7 +1674,7 @@ selected (DEC-214)."
          (source (focus-holder))
          (arrived (move-items items destination source)))
     (unless (cell-holds-window-p source focus)
-      (focus-in-context focus (cell-context *wm* destination))
+      (focus-at focus destination)
       (unless (one-window-p items)
         (select-arrived arrived focus destination)))))
 
@@ -1716,8 +1725,7 @@ a new name, and that context's cell, and then CHECK-MOVABLE the items."
 whose landing cell is CELL: one of the sequence, on display already or with a display that
 can show it (CHECK-SWITCH). A pad and the pins are refused."
   (cond ((or (null context) (sequence-context-p *wm* context))
-         (or (and cell (member cell (shown-cells *wm*) :test #'eq) t)
-             (check-switch *wm*)))
+         (or (on-display-p cell) (check-switch *wm*)))
         ((pad-context-p *wm* context)
          (refuse "orrery: context ~S is a pad; carry-to-pad carries there; nothing moved."
                  (context-name context)))
