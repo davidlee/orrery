@@ -1397,6 +1397,13 @@ HOME, is copied: by default its root, and so the context."
     (is-told '(share-h () a b) "the host holds every window")
     (is-told '(share-h ()) "the home is empty")))
 
+(test an-embed-that-shows-nothing-is-told-beside-one-that-shows-windows
+  (let ((wm (make-test-wm :tree '(share-h () a b) :focus '(a)
+                          :contexts '((:tree (tabbed () x y) :name "home")
+                                      (:tree (share-h () a b) :name "other")))))
+    (is (null (command-warnings wm #'embed-context "home")))
+    (is (= 1 (length (command-warnings wm #'embed-context "other"))))))
+
 (test the-contexts-query-says-what-each-context-embeds
   (let* ((wm (query-world))
          (home (first (context-sequence wm))))
@@ -1884,6 +1891,17 @@ and copy it, then leave the keyboard on DP-1 and the display holding nothing."
     (run-command wm #'paste-embed)
     (is (equal (list w2) (held-windows wm host)))))
 
+(test a-root-copied-in-an-embed-names-the-display-whose-cell-the-embed-shows
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+    (declare (ignore w1))
+    (tile-last host (embed-of wm web "DP-2"))
+    (focus-in-order (first (wm-seats wm)) host (list w2) wm)
+    (context-copied wm)
+    (let ((dest (add-context wm)))
+      (switch-to-context wm dest)
+      (run-command wm #'paste-embed)
+      (is (equal (list w2) (held-windows wm (cell-of wm dest "DP-1")))))))
+
 (test paste-embed-of-a-display-that-is-gone-chooses-as-embed-context-does
   (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
     (declare (ignore w1))
@@ -1992,6 +2010,16 @@ and :W2 on DP-1: (values WM NEAR FAR W1 W2), NEAR and FAR its two cells."
       (declare (ignore far))
       (add-floats (cell-of wm (pinned-context wm) "DP-1")
                   (append (floats-in-box w1) (floats-in-box w2)))
+      (multiple-value-bind (entries bars) (drawn-there wm near)
+        (is-true (tabbed-among entries))
+        (is-true (tabbed-among bars))))))
+
+(test a-container-its-own-display-covers-is-drawn-though-a-tier-below-holds-its-window
+  (with-framed-style
+    (multiple-value-bind (wm near far w1 w2) (tabbed-pair-wm)
+      (add-floats (cell-of wm (pinned-context wm) "DP-1")
+                  (append (floats-in-box w1) (floats-in-box w2)))
+      (tile-last far w1)
       (multiple-value-bind (entries bars) (drawn-there wm near)
         (is-true (tabbed-among entries))
         (is-true (tabbed-among bars))))))

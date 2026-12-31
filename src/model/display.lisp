@@ -99,8 +99,8 @@ make (ARRANGE's :OWNED), so drawing and zooming cannot disagree."
 
 (defun ceded-containers (plan covered elsewhere)
   "The containers of PLAN that another monitor draws instead: those with every window in
-COVERED, what the tiers above PLAN's hold, and one in ELSEWHERE, what the other monitors'
-tiers hold."
+COVERED, what the tiers above PLAN's hold, and one in ELSEWHERE, what those of them that
+are other monitors' hold."
   (loop for entry in (plan-containers plan)
         for container = (container-entry-container entry)
         for windows = (item-windows container)
@@ -109,12 +109,12 @@ tiers hold."
 
 (defun compose-display (tiers)
   "TIERS, bottom to top, each with a new plan less the windows every higher
-tier holds (COVERING-WINDOWS), and less the containers another monitor draws
-\(CEDED-CONTAINERS); the cell, layer and windows are kept, and a plan
+tier holds (COVERING-WINDOWS), and less the containers a higher tier of another monitor
+draws (CEDED-CONTAINERS); the cell, layer and windows are kept, and a plan
 with nothing omitted is the plan itself."
-  (loop for tier in tiers
+  (loop for (tier . higher) on tiers
         for covered in (covering-windows tiers)
-        for elsewhere = (loop for other in tiers
+        for elsewhere = (loop for other in higher
                               unless (eq (tier-monitor other) (tier-monitor tier))
                                 append (tier-windows other))
         for plan = (tier-plan tier)
