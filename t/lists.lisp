@@ -108,11 +108,11 @@
 
 ;;; tidy-sequence
 
-(defun tidy (sequence current)
-  "TIDY-SEQUENCE over SEQUENCE where the blank items are the symbols named
-BLANK*, as a list (kept new-needed)."
+(defun tidy (sequence &rest keep)
+  "TIDY-SEQUENCE over SEQUENCE, keeping KEEP though blank, where the blank items are the
+symbols named BLANK*, as a list (kept new-needed)."
   (multiple-value-bind (kept new-needed)
-      (tidy-sequence sequence current
+      (tidy-sequence sequence keep
                      (lambda (item) (eql 0 (search "BLANK" (symbol-name item)))))
     (list kept new-needed)))
 
@@ -124,6 +124,9 @@ BLANK*, as a list (kept new-needed)."
 
 (test tidy-sequence-keeps-a-blank-current-item
   (is (equal '((a blank b) t) (tidy '(a blank b) 'blank))))
+
+(test tidy-sequence-keeps-each-of-several-blank-items-it-is-told-to
+  (is (equal '((blank1 blank2 a) t) (tidy '(blank1 blank3 blank2 a) 'blank1 'blank2))))
 
 (test tidy-sequence-asks-for-a-new-item-unless-the-last-is-blank
   (is (equal '((a b) t) (tidy '(a b) 'a)))

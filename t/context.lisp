@@ -3819,3 +3819,337 @@ clearing the record directly, so only a tidy run later would collect it."
     (let ((record (context-extension-record current)))
       (is (eq t (merge-context-attributes wm current '(("k" . "v")))))
       (is (eq record (context-extension-record current)) "equal write kept the record"))))
+
+;;; Switching across displays: the context goes to a display that holds none
+
+(defun displays-wm (count &rest arguments)
+  "A WM as MAKE-TEST-WM builds it from ARGUMENTS, on COUNT connected displays DP-1, DP-2 and
+so on, side by side, DP-1 focused, its current context named \"here\", with further ones
+named \"web\" and \"other\"."
+  (let ((wm (apply #'make-test-wm
+                   :outputs (loop for i below count
+                                  collect (list (format nil "DP-~D" (1+ i))
+                                                (list (* 100 i) 0 100 100)))
+                   :contexts '((:name "web") (:name "other"))
+                   arguments)))
+    (name-context wm (current-context wm) "here")
+    wm))
+
+(defun hold (wm context &rest connectors)
+  "Make the monitors of WM on CONNECTORS hold CONTEXT, a designator, or nothing when NIL."
+  (dolist (connector connectors)
+    (setf (monitor-held-context (monitor-on wm connector))
+          (and context (find-context wm context)))))
+
+(defun last-used-on (wm context connector)
+  "Say that CONTEXT, a designator of one of WM's, was last used on CONNECTOR."
+  (setf (orrery.wm::context-last-monitor (find-context wm context)) (monitor-on wm connector)))
+
+(test switching-focuses-the-first-display-that-follows
+  ;; (LABEL COUNT &key HELD LAST UNPLUGGED ORDER CALLER EXPECT): from DP-1, to "web", with
+  ;; HELD the displays that hold "other", LAST web's last-monitor, ORDER the order of use
+  ;; and CALLER the monitor the caller names.
+  (loop for (label count . row)
+          in '((:last-follows 2 :last "DP-2" :expect "DP-2")
+               (:never-used 2 :expect "DP-1")
+               (:last-held 2 :last "DP-2" :held ("DP-2") :expect "DP-1")
+               (:last-unplugged 2 :last "DP-2" :unplugged "DP-2" :expect "DP-1")
+               (:focused-held 2 :held ("DP-1") :expect "DP-2")
+               (:last-held-focused-held 3 :last "DP-2" :held ("DP-1" "DP-2") :expect "DP-3")
+               (:then-used-last 3 :last "DP-1" :held ("DP-1") :order ("DP-1" "DP-3" "DP-2")
+                :expect "DP-3")
+               (:last-unplugged-used-last 3 :last "DP-2" :unplugged "DP-2" :held ("DP-1")
+                :expect "DP-3")
+               (:caller 3 :last "DP-2" :caller "DP-3" :expect "DP-3")
+               (:never-used-most-recent 3 :held ("DP-1") :order ("DP-1" "DP-3" "DP-2")
+                :expect "DP-3")
+               (:caller-held 3 :last "DP-2" :caller "DP-3" :held ("DP-3") :expect "DP-2")
+               (:caller-focused 3 :last "DP-2" :caller "DP-1" :expect "DP-1"))
+        do (destructuring-bind (&key held last unplugged order caller expect) row
+             (let* ((wm (displays-wm count))
+                    (seat (first (wm-seats wm)))
+                    (web (find-context wm "web")))
+               (apply #'hold wm "other" held)
+               (when last (last-used-on wm web last))
+               (when unplugged
+                 (setf (monitor-output (monitor-on wm unplugged)) nil))
+               (when order
+                 (setf (wm-monitors wm)
+                       (mapcar (lambda (connector) (monitor-on wm connector)) order)))
+               (is-true (switch-to-context wm web :monitor (and caller (monitor-on wm caller)))
+                        "~A" label)
+               (is (eq (monitor-on wm expect) (focused-monitor wm)) "~A" label)
+               (is (eq web (current-context wm)) "~A" label)
+               (is (eq (cell-of wm web expect) (active-cell seat wm)) "~A" label)))))
+
+(defun switch-readings (wm seat)
+  "What a switch may write, of WM and SEAT, comparable with EQUAL."
+  (list (recent-contexts wm)
+        (mapcar #'orrery.wm::context-visited-p (context-sequence wm))
+        (mapcar #'orrery.wm::context-last-monitor (context-sequence wm))
+        (copy-list (wm-monitors wm))
+        (seat-stored-history seat)
+        (seat-stored-cell seat)
+        (seat-pending seat)))
+
+(test switching-is-refused-with-every-display-held-and-changes-nothing
+  (with-test-root ((test-keymap))
+    (dolist (asked '("web" 1))
+      (multiple-value-bind (wm seat near far a b) (two-display-wm
+                                                   :contexts '((:name "web") (:name "other")))
+        (hold wm "other" "DP-1" "DP-2")
+        (focus-in-order seat far (list b) wm)
+        (focus-in-order seat near (list a) wm)
+        (switch-over-history wm seat)
+        (is-true (seat-pending seat) "fixture: a switch is pending")
+        (let* ((before (switch-readings wm seat))
+               (answer t)
+               (warnings (warnings-from
+                          (lambda ()
+                            (setf answer (switch-to-context wm (find-context wm asked)))))))
+          (is (null answer) "~S" asked)
+          (is (= 1 (length warnings)) "~S" asked)
+          (is (search "All outputs held" (first warnings)) "~S: ~S" asked warnings)
+          (is (equal before (switch-readings wm seat)) "~S changed something" asked))))))
+
+(test switching-is-not-refused-while-the-focused-display-or-another-follows
+  (loop for (held expect) in '((("DP-1") "DP-2") (("DP-2" "DP-3") "DP-1"))
+        do (let ((wm (displays-wm 3)))
+             (apply #'hold wm "other" held)
+             (is (null (warnings-from
+                        (lambda () (switch-to-context wm (find-context wm "web")))))
+                 "~S" held)
+             (is (eq (monitor-on wm expect) (focused-monitor wm)) "~S" held))))
+
+(test a-wm-with-no-connected-monitor-refuses-only-when-the-focused-one-is-held
+  (let* ((wm (make-test-wm :contexts '((:name "web") (:name "other"))))
+         (monitor (focused-monitor wm))
+         (web (find-context wm "web")))
+    (setf (monitor-held-context monitor) (find-context wm "other"))
+    (is (= 1 (length (warnings-from (lambda () (switch-to-context wm web))))))
+    (is (eq (find-context wm "other") (current-context wm)))
+    (setf (monitor-held-context monitor) nil)
+    (switch-to-context wm web)
+    (is (eq web (current-context wm)))))
+
+(test asking-a-held-display-for-the-shared-context-moves-the-focus-only
+  (let* ((wm (displays-wm 2))
+         (seat (first (wm-seats wm)))
+         (shared (shared-context wm)))
+    (hold wm "other" "DP-1")
+    (let ((web (find-context wm "web"))
+          (other (find-context wm "other"))
+          (sequence (context-sequence wm))
+          (visited (mapcar #'orrery.wm::context-visited-p (context-sequence wm))))
+      (switch-to-context wm shared)
+      (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+      (is (eq (cell-of wm shared "DP-2") (active-cell seat wm)))
+      (is (eq shared (shared-context wm)))
+      (is (equal (list shared web other (trailing-context wm)) (recent-contexts wm)))
+      (is (equal sequence (context-sequence wm)))
+      (is (equal visited (mapcar #'orrery.wm::context-visited-p (context-sequence wm)))))))
+
+(defun pin-keyboard-wm (held)
+  "A TWO-MONITOR-WM whose keyboard is on the pin of DP-1, with \"web\" last used on DP-2 and
+DP-1 holding \"other\" when HELD: (values WM SEAT PINS)."
+  (let ((wm (displays-wm 2)))
+    (let ((pin (identified-window "p"))
+          (seat (first (wm-seats wm)))
+          (pins (cell-of wm (pinned-context wm) "DP-1")))
+      (register-windows wm pin)
+      (add-floats pins (floats-in-box pin))
+      (focus-in-order seat pins (list pin) wm)
+      (when held (hold wm "other" "DP-1"))
+      (last-used-on wm "web" "DP-2")
+      (values wm seat pins))))
+
+(test the-keyboard-stays-on-a-pin-of-a-focused-display-that-follows
+  (multiple-value-bind (wm seat pins) (pin-keyboard-wm nil)
+    (switch-to-context wm (find-context wm "web"))
+    (is (eq (monitor-on wm "DP-1") (focused-monitor wm)))
+    (is (eq pins (active-cell seat wm)))))
+
+(test a-caller-that-names-a-display-takes-the-keyboard-off-a-pin
+  (multiple-value-bind (wm seat pins) (pin-keyboard-wm nil)
+    (declare (ignore pins))
+    (let ((web (find-context wm "web")))
+      (switch-to-context wm web :monitor (monitor-on wm "DP-2"))
+      (is (eq (cell-of wm web "DP-2") (active-cell seat wm))))))
+
+(test switching-to-the-shared-context-on-the-focused-display-does-nothing
+  (with-test-root ((test-keymap))
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (focus-in-order seat far (list b) wm)
+      (focus-in-order seat near (list a) wm)
+      (switch-over-history wm seat)
+      (is-true (seat-pending seat) "fixture: a switch is pending")
+      (let ((before (switch-readings wm seat)))
+        (is-true (switch-to-context wm (shared-context wm)))
+        (is (equal before (switch-readings wm seat)))))))
+
+(test the-keyboard-leaves-a-pin-of-a-held-display-for-one-that-follows
+  (multiple-value-bind (wm seat pins) (pin-keyboard-wm t)
+    (declare (ignore pins))
+    (let ((web (find-context wm "web")))
+      (switch-to-context wm web)
+      (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+      (is (eq (cell-of wm web "DP-2") (active-cell seat wm))))))
+
+(test switching-lands-on-the-contexts-window-not-a-pin-used-there-more-recently
+  (let* ((wm (displays-wm 2))
+         (seat (first (wm-seats wm)))
+         (web (find-context wm "web"))
+         (far (cell-of wm web "DP-2"))
+         (pins (cell-of wm (pinned-context wm) "DP-2")))
+    (destructuring-bind (w p x) (adopted-windows :w :p :x)
+      (register-windows wm w p x)
+      (tile-last far w)
+      (tile-last (cell-of wm (current-context wm) "DP-1") x)
+      (add-floats pins (floats-in-box p))
+      (focus-in-order seat far (list w))
+      (focus-in-order seat pins (list p))
+      (focus-in-order seat (cell-of wm (current-context wm) "DP-1") (list x) wm)
+      (last-used-on wm web "DP-2")
+      (switch-to-context wm web)
+      (is (equal (list w far) (multiple-value-list (keyboard-focus seat wm)))))))
+
+(test switching-to-a-blank-context-focuses-the-target-with-no-window
+  (let* ((wm (displays-wm 2))
+         (seat (first (wm-seats wm)))
+         (blank (trailing-context wm)))
+    (hold wm "other" "DP-1")
+    (switch-to-context wm blank)
+    (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+    (is (null (keyboard-focus seat wm)))
+    (is (eq (cell-of wm blank "DP-2") (seat-stored-cell seat)))))
+
+;;; The order of the contexts on a held display
+
+(test a-held-display-lists-its-context-first-and-last-context-goes-to-the-shared-one
+  (let* ((wm (displays-wm 2))
+         (seat (first (wm-seats wm)))
+         (shared (shared-context wm))
+         (web (find-context wm "web"))
+         (other (find-context wm "other")))
+    (switch-to-context wm web)
+    (switch-to-context wm shared)
+    (hold wm "other" "DP-2")
+    (focus-monitor seat (monitor-on wm "DP-2") wm)
+    (is (eq shared (shared-context wm)) "focusing a held display raised its context")
+    (is (equal (list other shared web) (subseq (recent-contexts wm) 0 3)))
+    (let ((items (served-items wm "contexts")))
+      (flet ((rank (context)
+               (item-field (find (context-id context) items
+                                 :key (lambda (item) (item-field item "id")))
+                           "recency")))
+        (is (= 1 (rank other)))
+        (is (= 2 (rank shared)))))
+    (run-command wm #'last-context)
+    (is (eq shared (current-context wm)))
+    (is (eq (monitor-on wm "DP-1") (focused-monitor wm)))))
+
+;;; Blank contexts that are shared or held, and removing them
+
+(test a-blank-shared-context-survives-while-the-user-is-on-a-held-display
+  (let* ((wm (two-monitor-wm :contexts '((:name "web") (:name "other"))))
+         (shared (shared-context wm)))
+    (hold wm "other" "DP-2")
+    (use-monitor wm (monitor-on wm "DP-2"))
+    (tidy-contexts wm)
+    (is (eq shared (find-context wm shared)))
+    (switch-to-context wm (find-context wm "web"))
+    (is (null (find-context wm shared)) "no longer shared, and blank")))
+
+(test a-blank-held-context-is-kept-until-released
+  (let* ((wm (displays-wm 2))
+         (held (add-context wm)))
+    (add-context wm)
+    (setf (monitor-held-context (monitor-on wm "DP-2")) held)
+    (setf (monitor-output (monitor-on wm "DP-2")) nil)
+    (tidy-contexts wm)
+    (is (eq held (find-context wm held)) "an unplugged display holds it")
+    (hold wm nil "DP-2")
+    (tidy-contexts wm)
+    (is (null (find-context wm held)))))
+
+(test removing-a-held-context-releases-every-display-that-holds-it
+  (let* ((wm (displays-wm 3))
+         (web (find-context wm "web")))
+    (hold wm "web" "DP-2" "DP-3")
+    (remove-context wm web)
+    (is (every (lambda (monitor) (null (monitor-held-context monitor))) (wm-monitors wm)))))
+
+(test removing-a-shown-context-settles-the-seat-where-it-is
+  ;; (HELD SHOWN NEXT WINDOW): DP-1 holds HELD, or follows, SHOWN is removed, and the seat
+  ;; goes to WINDOW in NEXT, which DP-1 shows then.
+  (with-test-root ((test-keymap))
+    (loop for (held shown next window) in '((nil "here" "web" :c) ("other" "other" "here" :a))
+          do (multiple-value-bind (wm seat near far a b)
+                 (two-display-wm :contexts '((:name "web") (:name "other")))
+               (name-context wm (current-context wm) "here")
+               (let ((c (first (adopted-windows :c))))
+                 (register-windows wm a b c)
+                 (tile-last (cell-of wm next "DP-1") c)
+                 (focus-in-order seat (cell-of wm next "DP-1") (list c))
+                 (focus-in-order seat far (list b) wm)
+                 (focus-in-order seat near (list a) wm)
+                 (hold wm held "DP-1")
+                 (switch-over-history wm seat)
+                 (is-true (seat-pending seat) "~S: fixture: a switch is pending" shown)
+                 (warnings-from (lambda () (remove-context wm (find-context wm shown))))
+                 (is (null (seat-pending seat)) "~S: the switch is still pending" shown)
+                 (is (eq (monitor-on wm "DP-1") (focused-monitor wm)) "~S" shown)
+                 (is (equal (list (if (eq window :a) a c) (cell-of wm next "DP-1"))
+                            (multiple-value-list (keyboard-focus seat wm)))
+                     "~S" shown))))))
+
+(test removing-the-shared-context-from-a-held-display-marks-the-next-visited
+  (let* ((wm (displays-wm 2))
+         (seat (first (wm-seats wm)))
+         (shared (shared-context wm))
+         (next (find-context wm "web")))
+    (hold wm "other" "DP-2")
+    (focus-monitor seat (monitor-on wm "DP-2") wm)
+    (is-false (orrery.wm::context-visited-p next) "fixture")
+    (remove-context wm shared)
+    (is (eq next (shared-context wm)))
+    (is-true (orrery.wm::context-visited-p next))
+    (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+    (is (eq (cell-of wm (find-context wm "other") "DP-2") (active-cell seat wm)))))
+
+;;; A jump to a window
+
+(defun jump-wm ()
+  "A three-display WM whose context \"web\" tiles :w on DP-2 only and was last used on
+DP-3: (values WM SEAT WEB W)."
+  (let* ((wm (displays-wm 3))
+         (web (find-context wm "web"))
+         (w (first (adopted-windows :w))))
+    (register-windows wm w)
+    (tile-last (cell-of wm web "DP-2") w)
+    (last-used-on wm web "DP-3")
+    (values wm (first (wm-seats wm)) web w)))
+
+(test a-jump-focuses-the-display-the-window-is-on
+  (multiple-value-bind (wm seat web w) (jump-wm)
+    (run-command wm #'focus-window w)
+    (is (equal (list (monitor-on wm "DP-2") (monitor-on wm "DP-1") (monitor-on wm "DP-3"))
+               (wm-monitors wm))
+        "the display the context was last used on was focused on the way")
+    (is (equal (list w (cell-of wm web "DP-2"))
+               (multiple-value-list (keyboard-focus seat wm))))))
+
+(test a-refused-jump-changes-nothing
+  ;; F floats in "web", whose floats are hidden: a jump to it would show them.
+  (multiple-value-bind (wm seat web w) (jump-wm)
+    (let ((f (first (adopted-windows :f))))
+      (register-also wm f)
+      (add-floats (cell-of wm web "DP-2") (floats-in-box f))
+      (setf (context-floats-shown-p web) nil)
+      (hold wm "other" "DP-1" "DP-2" "DP-3")
+      (dolist (window (list w f))
+        (let* ((before (switch-readings wm seat))
+               (warnings (warnings-from (lambda () (run-command wm #'focus-window window)))))
+          (is (= 1 (length warnings)) "~S" warnings)
+          (is (equal before (switch-readings wm seat)))
+          (is-false (context-floats-shown-p web) "the floats were shown"))))))

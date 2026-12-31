@@ -1244,10 +1244,10 @@ DESIGNATOR names, refusing one outside the sequence (see WITH-RESOLVED-CONTEXTS)
   `(with-resolved-contexts (resolve-sequence-context ,@bindings) ,@body))
 
 (defcommand switch-context ((designator context))
-  "Switch to the context DESIGNATOR names. A string no context has names the
-trailing context, then switches to it: so a new name makes a new context. A
-context outside the sequence, or any other designator that names no context,
-warns, and nothing changes."
+  "Switch to the context DESIGNATOR names, on a display that holds none; refused when
+every display holds one. A string no context has names the trailing context, then switches
+to it: so a new name makes a new context. A context outside the sequence, or any other
+designator that names no context, warns, and nothing changes."
   (with-resolved-contexts (context-named-or-new (context designator))
     (when (steppable-context context)
       (switch-to-context *wm* context))))
@@ -1461,13 +1461,15 @@ a pad is summoned. Without a seat it does nothing."
             (summon-pad context seat *wm* window)))))
 
 (defun focus-in-context (window context)
-  "Make CONTEXT current, then open and focus WINDOW, which it holds, there
-(OPEN-AND-FOCUS), showing its floats when WINDOW is one of them. Without a seat it
-does nothing."
+  "Switch to CONTEXT on the monitor where its cell holds WINDOW, then open and focus
+WINDOW there (OPEN-AND-FOCUS), showing its floats when WINDOW is one of them. Without a
+seat, and when the switch is refused, it does nothing."
   (when (current-seat)
-    (switch-to-context *wm* context)
-    (reveal-float window *wm* (cell-with-window *wm* context window))
-    (open-and-focus window)))
+    (let ((cell (cell-with-window *wm* context window)))
+      (when (switch-to-context *wm* context
+                               :monitor (and cell (cell-monitor *wm* cell)))
+        (reveal-float window *wm* cell)
+        (open-and-focus window)))))
 
 ;;; Raise or run (IMP-071)
 
@@ -1738,7 +1740,7 @@ The trailing context stays last: it neither moves nor is passed."
     (swap-contexts *wm* (current-context) context)))
 
 (defcommand last-context ()
-  "Switch to the first visited context after the current one in the sequence,
+  "Switch to the first visited context after the current one, most recently used first,
 if there is one: back to where the user was."
   (when-let ((context (last-visited-context *wm*)))
     (switch-context context)))

@@ -8,7 +8,8 @@
 ;;;
 ;;; Two rules hold after every operation that writes contexts: the last
 ;;; context of the sequence is blank, and no other blank context exists unless
-;;; it is current. TIDY-CONTEXTS applies them through TIDY-SEQUENCE. A removed
+;;; it is shared or a monitor holds it (so the current one always may be).
+;;; TIDY-CONTEXTS applies them through TIDY-SEQUENCE. A removed
 ;;; context is blank, so taking it out of the sequence's list is the whole removal.
 ;;;
 ;;; Every operation taking a context checks first that it is one of the WM's
@@ -168,11 +169,13 @@ along."
   (sort (copy-list (wm-contexts wm)) #'< :key #'context-ordinal))
 
 (defun recent-contexts (&optional (wm *wm*))
-  "WM's contexts of the sequence, most recently used first, as a new list. A
-context never made current follows every visited one, in the order the contexts
+  "WM's contexts of the sequence, as a new list: the current one, then the others, most
+recently shared first. The current one is the shared one except on a monitor that holds
+another. A context never made current follows every visited one, in the order the contexts
 were made: ADD-CONTEXT appends, MRU-RAISE moves to the front, and neither
 TIDY-CONTEXTS nor SWAP-CONTEXTS reorders the list."
-  (copy-list (wm-contexts wm)))
+  ;; Copied first: REMOVE may share its tail with what it was given.
+  (mru-raise (copy-list (wm-contexts wm)) (current-context wm)))
 
 (defun trailing-context (wm)
   "The last context of WM's sequence: the blank one the sequence rules keep at
@@ -181,10 +184,10 @@ the end. On the WM thread only."
   (car (last (context-sequence wm))))
 
 (defun last-visited-context (wm)
-  "The first of WM's contexts, after the current one in its most recently used
-list, that has been visited, or NIL: where the command LAST-CONTEXT goes. A
-context the user never entered is not one, and a collected one is gone."
-  (find-if #'context-visited-p (rest (wm-contexts wm))))
+  "The first of WM's RECENT-CONTEXTS, after the current one, that has been visited, or
+NIL: where the command LAST-CONTEXT goes. A context the user never entered is not one,
+and a collected one is gone."
+  (find-if #'context-visited-p (rest (recent-contexts wm))))
 
 (defun wm-cells (wm)
   "Every cell of each context of WM, the sequence's most recently used first,
@@ -415,11 +418,13 @@ another of them."
 
 (defun tidy-contexts (wm)
   "Apply the sequence rules to WM's contexts: drop the embeds of those that are gone,
-then the blank contexts that are neither current nor last, until neither leaves any,
-then add a trailing context when the last kept one is not blank."
+then the blank contexts that are neither shared, held by a monitor nor last, until neither
+leaves any, then add a trailing context when the last kept one is not blank."
   (drop-homeless-embeds (all-contexts wm))
   (multiple-value-bind (kept add-p)
-      (tidy-sequence (context-sequence wm) (current-context wm)
+      (tidy-sequence (context-sequence wm)
+                     (cons (shared-context wm)
+                           (mapcar #'monitor-held-context (wm-monitors wm)))
                      #'context-blank-p)
     (let ((left (remove-if-not (lambda (context) (member context kept :test #'eq))
                                (wm-contexts wm))))
@@ -430,30 +435,73 @@ then add a trailing context when the last kept one is not blank."
 
 ;;; The operations
 
-(defun enter-context (wm context)
-  "Make CONTEXT current: raise it in WM's sequence and mark it visited, then
-settle each seat on the incoming cell. The one way a context becomes current."
+(defun keyboard-in-overlay-p (wm seat monitor)
+  "True when the cell SEAT last took the focus in is an overlay's cell shown on MONITOR of
+WM: its keyboard is there."
+  (let ((cell (seat-stored-cell seat)))
+    (and (member cell (display-cells wm monitor) :test #'eq)
+         (overlay-cell-p wm cell))))
+
+(defun settle-seats (wm)
+  "End each seat's gesture and give it the focus it has on the presented cell of its
+monitor (SEAT-MONITOR), after what the monitors show has changed. Where it has none, the
+primary seat keeps the cell alone, and so the display."
+  (dolist (seat (wm-seats wm))
+    (end-gesture seat)
+    (let ((monitor (seat-monitor seat wm)))
+      ;; A seat whose keyboard is in an overlay there stays: raising the
+      ;; incoming window would take it from a pin the user focused.
+      (unless (keyboard-in-overlay-p wm seat monitor)
+        (let* ((cell (presented-cell wm monitor))
+               (window (seat-focus seat cell wm)))
+          (cond (window (setf (seat-focus seat cell wm) window))
+                ((eq seat (primary-seat wm))
+                 (setf (seat-stored-cell seat wm) cell))))))))
+
+(defun enter-context (wm context &optional (target (focused-monitor wm)))
+  "Make CONTEXT the shared one, and so current on TARGET, a monitor that follows: raise it
+in WM's sequence and mark it visited, make TARGET the one used last, then settle the
+seats (SETTLE-SEATS). The one way a context becomes shared by the user's choice."
   (check-sequence-member wm context)
   (setf (wm-contexts wm) (mru-raise (wm-contexts wm) context)
         (context-visited-p context) t)
-  (let ((cell (context-cell context (focused-monitor wm))))
-    (dolist (seat (wm-seats wm))
-      (end-gesture seat)
-      ;; A seat whose keyboard is in an overlay stays there: raising the
-      ;; incoming window would take it from a pin the user focused.
-      (unless (overlay-cell-p wm (active-cell seat wm))
-        (let ((window (seat-focus seat cell wm)))
-          (when window
-            (setf (seat-focus seat cell wm) window)))))))
+  (use-monitor wm target)
+  (settle-seats wm))
 
-(defun switch-to-context (wm context)
-  "Make CONTEXT current unless it already is, then tidy. Sends no request and
-touches no window: the next manage sequence plans the incoming cell and the
-next render shows and hides windows."
+(defun switch-target (wm context monitor)
+  "The monitor of WM that a switch to CONTEXT focuses, MONITOR being the one the caller's
+window is on, or NIL. The first of MONITOR, CONTEXT's last-monitor and WM's in order of
+use, the focused one first among them, that is connected and holds no context; the focused
+one when none is, and when no MONITOR is given and the keyboard is in an overlay on a focused
+monitor that holds none."
+  (let ((focused (focused-monitor wm))
+        (seat (primary-seat wm)))
+    (if (and (not monitor)
+             (not (monitor-held-context focused))
+             seat
+             (keyboard-in-overlay-p wm seat focused))
+        focused
+        (or (preferred-monitor wm (complement #'monitor-held-context)
+                               monitor (context-last-monitor context))
+            focused))))
+
+(defun switch-to-context (wm context &key monitor)
+  "Make CONTEXT the shared one and focus a monitor that shows it (SWITCH-TARGET), MONITOR
+being the one the caller's window is on, then tidy; nothing to do when it is shared and
+that monitor is the focused one. Refused, changing nothing, when the focused monitor and
+every connected one holds a context. True unless refused. Sends no request and touches no
+window: the next manage sequence plans the incoming cell and the next render shows and
+hides windows."
   (check-sequence-member wm context)
-  (unless (eq context (current-context wm))
-    (enter-context wm context)
-    (tidy-contexts wm)))
+  (let ((focused (focused-monitor wm)))
+    (if (and (monitor-held-context focused)
+             (not (preferred-monitor wm (complement #'monitor-held-context))))
+        (refuse "orrery: All outputs held; nothing changed.")
+        (let ((target (switch-target wm context monitor)))
+          (unless (and (eq context (shared-context wm)) (eq target focused))
+            (enter-context wm context target)
+            (tidy-contexts wm))
+          t))))
 
 (defun name-context (wm context name)
   "Name CONTEXT NAME, a non-empty string, or remove its name with NIL, then

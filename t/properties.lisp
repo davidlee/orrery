@@ -3195,7 +3195,8 @@ fullscreen, if any."
 
 (defstruct (observation (:constructor make-observation))
   "The WM after a step, as a value. SEQUENCE: its contexts in order; CURRENT; the
-BLANK flag, the NAME and the ID of each, in that order; OCCUPIED: the contexts
+BLANK flag, the NAME and the ID of each, in that order; KEPT: the shared context and each
+a monitor holds, which may be blank; OCCUPIED: the contexts
 holding a window; CELLS: the cell of each context of the sequence; LEAVES: the
 TREE's windows of every cell, the pinned one among them, and MEMBERSHIPS: every
 window each holds, floats included (CELL-WINDOWS); the
@@ -3205,7 +3206,7 @@ to top, as TIER-VIEWs, the union of their windows in VISIBLE; the KEYBOARD-WINDO
 and KEYBOARD-CELL of the primary seat; the PINNED-CONTEXT, its PINNED-CELL, the
 windows that cell holds (PINNED-WINDOWS) and the windows of its TREE
 \(PINNED-TREE)."
-  sequence current blank names ids occupied cells leaves memberships histories
+  sequence current kept blank names ids occupied cells leaves memberships histories
   orphans presented-cell mentioned visible tiers keyboard-window keyboard-cell
   pinned-context pinned-cell pinned-windows pinned-tree)
 
@@ -3238,6 +3239,7 @@ stored plan of its cell."
       (make-observation
        :sequence sequence
        :current (current-context wm)
+       :kept (cons (shared-context wm) (mapcar #'monitor-held-context (wm-monitors wm)))
        :blank (mapcar #'context-blank-p sequence)
        :names (context-names wm)
        :ids (context-ids wm)
@@ -3309,13 +3311,15 @@ the cells disagree on how many contexts there are."
             :contexts (length sequence) :cells (length (observation-cells observation))))))
 
 (defun sequence-defect (observation)
-  "4. The last context not blank, or another blank one that is not current."
+  "4. The last context not blank, or another blank one that is neither current nor kept."
   (loop for context in (observation-sequence observation)
         for blank in (observation-blank observation)
         for lastp = (eq context (car (last (observation-sequence observation))))
         when (if lastp
                  (not blank)
-                 (and blank (not (eq context (observation-current observation)))))
+                 (and blank
+                      (not (eq context (observation-current observation)))
+                      (not (member context (observation-kept observation)))))
           return (list (if lastp :last-not-blank :blank-in-the-middle)
                        (observation-blank observation))))
 
@@ -3761,6 +3765,8 @@ blank, that satisfies every invariant, with OVERRIDES in place of its slots."
   (is (sequence-defect (context-observation :sequence '(:c1 :c2 :c3) :blank '(nil t t))))
   (is (null (sequence-defect (context-observation :sequence '(:c1 :c2 :c3)
                                                   :current :c2 :blank '(nil t t)))))
+  (is (null (sequence-defect (context-observation :sequence '(:c1 :c2 :c3) :kept '(:c2)
+                                                  :blank '(nil t t)))))
   (is (sequence-defect (context-observation :blank '(nil nil)))))
 
 (test invariant-5-sees-an-entry-for-a-cell-no-context-has-and-one-for-a-window-not-in-it

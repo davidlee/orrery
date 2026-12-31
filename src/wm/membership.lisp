@@ -634,21 +634,29 @@ return NIL, the last with a refusal."
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's sequence, and its embeds from every other context, orphan
 the windows only it held and warn with their number; the windows it floats remember their boxes. Refused for the last context of the sequence, which is always
-blank, and for a context outside the sequence. No client window is closed."
+blank, and for a context outside the sequence. A monitor that held CONTEXT holds nothing
+after, and the seats settle when one showed it. No client window is closed."
   (check-sequence-member wm context)
   (if (eq context (trailing-context wm))
       (refuse "orrery: the last context of the sequence cannot be removed.")
-      (let ((current-p (eq context (current-context wm)))
+      (let ((shared-p (eq context (shared-context wm)))
+            (shown-p (find context (shown-monitors wm)
+                           :key (lambda (monitor) (monitor-context monitor wm))))
             ;; its windows that no other context holds
             (orphaned (count-if (lambda (window)
                                   (null (rest (window-contexts wm window))))
                                 (context-windows context))))
         (setf (wm-contexts wm) (remove context (wm-contexts wm) :test #'eq))
+        (dolist (monitor (wm-monitors wm))
+          (when (eq context (monitor-held-context monitor))
+            (setf (monitor-held-context monitor) nil)))
         (dolist (cell (cells-of context))
           (cell-remove-floats cell)
           (forget-departed wm cell))
-        (when current-p
-          (enter-context wm (current-context wm)))
+        (when shared-p
+          (setf (context-visited-p (shared-context wm)) t))
+        (when shown-p
+          (settle-seats wm))
         (tidy-contexts wm)
         (when (plusp orphaned)
           (warn "orrery: a context was removed; ~D window~:P now in no context."

@@ -62,14 +62,14 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
 new list, even when ITEM was already first; LIST itself is unchanged."
   (cons item (remove item list :test #'equal)))
 
-(defun tidy-sequence (sequence current blank-p)
+(defun tidy-sequence (sequence keep blank-p)
   "Two values: the items of SEQUENCE to keep, in order, and whether a new
 blank item must follow them. An item goes when BLANK-P accepts it and it is
-neither last nor CURRENT. A new one is needed unless the last kept item is
+neither last nor one of KEEP. A new one is needed unless the last kept item is
 blank."
   (let ((kept (loop for (item . rest) on sequence
                     unless (and rest
-                                (not (eq item current))
+                                (not (member item keep :test #'eq))
                                 (funcall blank-p item))
                       collect item)))
     (values kept
