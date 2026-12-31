@@ -84,7 +84,7 @@ severity = "minor"
 title = "Exact connector matches can lose to an earlier description match"
 detail = "Design §3 lines 169–179, 187. Saved DP-1 and DP-2 have identical descriptions. DP-3 identifies a manage sequence before DP-1. The description pass can consume DP-1 for DP-3, excluding it when DP-1 identifies. One batch would preserve DP-1. protocols/wayland.xml:3128 permits duplicate descriptions. State the tie-break, limit the order guarantee to the batch it covers and specify how late exact matches are handled (DEC-524)."
 disposition = "design-wrong"
-response = "Correct that the order guarantee was too wide. It is now limited to one call, with a tie-break (used last). A late exact match is not honoured: it takes what is left. No mechanism is added: it needs two displays with one description, a changed socket and split identification, and loses only which layout each gets, as DEC-524 accepts already."
+response = "Correct that the order guarantee was too wide. Within one call the outputs are first sorted by connector, and of several monitors with the description the one used last is taken, so the result does not depend on the order given; passes 3 and 4 use the same sorted order. Across calls there is no guarantee: a late exact match takes what is left. No mechanism is added for that, since it needs two displays with one description, a changed socket and split identification, and loses only which layout each gets, as DEC-524 accepts already."
 
 [[finding.turn]]
 act = "raise"
@@ -95,6 +95,13 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Correct that the order guarantee was too wide. It is now limited to one call, with a tie-break (used last). A late exact match is not honoured: it takes what is left. No mechanism is added: it needs two displays with one description, a changed socket and split identification, and loses only which layout each gets, as DEC-524 accepts already."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The raiser showed that the monitor-side tie-break alone leaves the result dependent on output order."
+disposition = "design-wrong"
+response = "Correct that the order guarantee was too wide. Within one call the outputs are first sorted by connector, and of several monitors with the description the one used last is taken, so the result does not depend on the order given; passes 3 and 4 use the same sorted order. Across calls there is no guarantee: a late exact match takes what is left. No mechanism is added for that, since it needs two displays with one description, a changed socket and split identification, and loses only which layout each gets, as DEC-524 accepts already."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -171,7 +171,8 @@ An output is **connected**, for the rest of this document, when it has an identi
 
 `matched-monitors` is a pure function in `src/model/monitor.lisp`. It takes the identities of the
 outputs that have just been identified and those of the monitors with no output, and answers which
-goes with which. It makes four passes over them all, so their order within one call does not matter:
+goes with which. It first sorts the outputs by connector, then makes four passes over them all, so the
+order in which they are given does not matter:
 
 1. description and connector are both the same;
 2. the description is the same: the monitor takes the new connector. Of several, the one used last;
