@@ -3523,12 +3523,14 @@ pinned one's and, with PAD, a name, that pad's."
      (define-pad "app" :app-id "app" :travels ,travels :spawn (lambda () (incf ,spawns)))
      ,@body))
 
-(defun app-pad-wm (&key (outputs *two-outputs*) window)
-  "A WM over OUTPUTS whose current context tiles a, focused, on DP-1, and whose pad \"app\"
-is empty, or with WINDOW floats it in its cell on DP-2: (values WM SEAT PAD A)."
+(defun app-pad-wm (&rest arguments &key (outputs *two-outputs*) window &allow-other-keys)
+  "A WM over OUTPUTS, built from any other ARGUMENTS as MAKE-PAD-WM takes them, whose
+current context tiles a, focused, on DP-1, and whose pad \"app\" is empty, or with WINDOW
+floats it in its cell on DP-2: (values WM SEAT PAD A)."
   (destructuring-bind (a) (adopted-windows :a)
-    (let* ((wm (make-pad-wm :pad "app" :pads '() :pinned '() :outputs outputs
-                            :tree (list 'share-h nil a) :focus (list a)))
+    (let* ((wm (apply #'make-pad-wm :pad "app" :pads '() :pinned '() :outputs outputs
+                      :tree (list 'share-h nil a) :focus (list a)
+                      (alexandria:remove-from-plist arguments :outputs :window)))
            (pad (find-context wm "app")))
       (when window
         (add-floats (cell-of wm pad "DP-2") (floats-in-box window))
@@ -3827,3 +3829,77 @@ is empty, or with WINDOW floats it in its cell on DP-2: (values WM SEAT PAD A)."
         (dolist (command (list #'send-to-pad #'carry-to-pad))
           (is-refused-unchanged wm "cannot be sent now" command "app"))
         (is (= 0 spawns) "a refused command launched")))))
+
+(test a-pad-defined-without-saying-whether-it-travels-does
+  (destructuring-bind (p) (adopted-windows :p)
+    (let ((*pads* '()))
+      (orrery.commands::define-pad* "app" :app-id "app" :spawn (lambda ()))
+      (multiple-value-bind (wm seat pad) (app-pad-wm :window p)
+        (declare (ignore seat))
+        (run-command wm #'show-pad "app")
+        (is (equal "DP-1" (pad-connector wm pad p)) "not brought to the display")))))
+
+(test showing-the-pad-tier-of-a-shown-pad-leaves-its-launch-the-keyboard
+  (with-app-pad (spawns)
+    (multiple-value-bind (wm seat) (app-pad-wm :outputs (list (first *two-outputs*)))
+      (run-command wm #'show-pad "app")
+      (run-command wm #'show-tier :pad)
+      (let ((window (arriving-window wm "app")))
+        (adopt-windows wm)
+        (is (equal (list window "DP-1") (keyboard-on wm seat)) "the arrival took no keyboard")))))
+
+(test showing-the-pad-tier-leaves-a-pad-that-does-not-travel-where-it-is
+  (destructuring-bind (p) (adopted-windows :p)
+    (with-app-pad (spawns :travels nil)
+      (multiple-value-bind (wm seat pad) (app-pad-wm)
+        (add-floats (cell-of wm pad "DP-1") (floats-in-box p))
+        (register-also wm p)
+        (show-on wm pad "DP-2")
+        (setf (pad-shown-p wm (monitor-on wm "DP-2")) nil)
+        (focus-monitor seat (monitor-on wm "DP-2") wm)
+        (is-true (run-command wm #'show-tier :pad) "not shown")
+        (is (equal "DP-1" (pad-connector wm pad p)) "the window was brought")))))
+
+(test a-pad-that-does-not-travel-launches-on-a-display-whose-own-cell-is-empty
+  (destructuring-bind (p) (adopted-windows :p)
+    (with-app-pad (spawns :travels nil)
+      (multiple-value-bind (wm seat pad) (app-pad-wm)
+        (add-floats (cell-of wm pad "DP-1") (floats-in-box p))
+        (register-also wm p)
+        (focus-monitor seat (monitor-on wm "DP-2") wm)
+        (run-command wm #'show-pad "app")
+        (is (= 1 spawns) "~D starts" spawns)))))
+
+(test a-jump-to-a-travelling-pad-focuses-its-window-on-the-display-it-comes-to
+  (destructuring-bind (p) (adopted-windows :p)
+    (with-app-pad (spawns)
+      (multiple-value-bind (wm seat pad) (app-pad-wm :window p)
+        (tile-last (cell-of wm (current-context wm) "DP-2") p)
+        (run-command wm #'focus-window p pad)
+        (is (equal (list p "DP-1") (keyboard-on wm seat))
+            "keyboard ~S" (keyboard-on wm seat))))))
+
+(test hiding-another-displays-pad-forgets-that-displays-summoner-only
+  (multiple-value-bind (wm seat pad) (app-pad-wm)
+    (let ((other (monitor-on wm "DP-2")))
+      (summon-pad pad seat wm nil (monitor-on wm "DP-1"))
+      (summon-pad pad seat wm nil other)
+      (is-true (and (summoner-of wm "DP-1") (summoner-of wm "DP-2"))
+               "fixture: a display records no summoner")
+      (setf (pad-shown-p wm other) nil)
+      (is (null (summoner-of wm "DP-2")) "the hidden display keeps its summoner")
+      (is-true (summoner-of wm "DP-1") "the focused display lost its summoner"))))
+
+(test bring-pad-has-every-seat-remember-a-window-where-it-went
+  (destructuring-bind (p) (adopted-windows :p)
+    (let ((seats (list (make-seat :one) (make-seat :two))))
+      (multiple-value-bind (wm seat pad) (app-pad-wm :window p :seats seats)
+        (declare (ignore seat))
+        (show-on wm pad "DP-2")
+        (dolist (seat seats)
+          (take-focus seat p wm (monitor-on wm "DP-2")))
+        (bring-pad pad (monitor-on wm "DP-1") wm)
+        (dolist (seat seats)
+          (is (equal (list p) (history-windows (seat-stored-history seat)
+                                               (cell-of wm pad "DP-1")))
+              "~S does not remember the window there" seat))))))

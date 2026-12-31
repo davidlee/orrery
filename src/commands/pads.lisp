@@ -173,7 +173,8 @@ after a refusal; never shows or hides a pad (DEC-282). Unbound by default: bind 
   "Send the selection into the pad NAME, as `send-to-pad` does, then show the pad on the
 focused display, brought there when it travels; the user follows, the keyboard on the
 window it was on and a container still selected (DEC-395). Nothing is shown after a
-refusal, or when the selection is in that pad already. Answers what `send-to-pad` does. Unbound by default: bind a call,
+refusal, or when the selection is in that pad already. Answers what `send-to-pad` does.
+Unbound by default: bind a call,
 \(bind \"Super+Shift+n\" '(carry-to-pad \"notes\"))."
   (let ((focus (focused-window)))
     (multiple-value-bind (outcome arrived pad)
