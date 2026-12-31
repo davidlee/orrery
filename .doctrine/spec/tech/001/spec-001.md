@@ -414,6 +414,7 @@ of the process. What acts on the whole process is not confined: a call of
 - **Outcome.** The load gives back its place, then posts its status to the
   mailbox. A failure keeps the published projects, and is told to the user, not
   entered in `*error-log*`. A missing file at startup is no failure.
+  The load at startup is told on screen only when it fails, else on stderr alone.
 - **Retirement.** A retired host admits no commit. One already admitted finishes
   once, on its own thread.
 
