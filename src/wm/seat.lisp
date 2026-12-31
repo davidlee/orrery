@@ -370,13 +370,11 @@ decides it."
 
 (defun focus-monitor (seat monitor &optional (wm *wm*))
   "Give SEAT the keyboard on MONITOR of WM, on what MONITOR-FOCUS answers: end its
-gesture, store the focus, or the cell alone where there is no window, and forget the focus
-last sent (FORGET-SENT-FOCUS)."
+gesture, store the focus, or the cell alone where there is no window (FOCUS-OR-STORE), and
+forget the focus last sent (FORGET-SENT-FOCUS)."
   (end-gesture seat)
   (multiple-value-bind (window cell) (monitor-focus seat monitor wm)
-    (if window
-        (setf (seat-focus seat cell wm) window)
-        (setf (seat-stored-cell seat wm) cell)))
+    (focus-or-store seat window cell wm))
   (forget-sent-focus seat))
 
 (defun call-with-selection (function seat cell &rest arguments)
@@ -410,6 +408,13 @@ none of its monitors, only the cell is stored."
       (when monitor
         (use-monitor wm monitor))))
   cell)
+
+(defun focus-or-store (seat window cell wm)
+  "Give SEAT the focus on WINDOW in CELL of WM, or with no WINDOW store the cell alone
+\(STORE-ACTIVE-CELL)."
+  (if window
+      (setf (seat-focus seat cell wm) window)
+      (setf (seat-stored-cell seat wm) cell)))
 
 (defun (setf seat-focus) (window seat cell &optional (wm *wm*))
   "Give SEAT the focus on WINDOW in CELL: raise the occurrence in the stored
@@ -663,17 +668,18 @@ keyboard returns to the base and the next window to be pinned does not take it
   "Record that river removed SEAT: no keymap, no gesture, no drag and no
 press on chrome still to act on. The drag slot goes with the seat it would be
 ended on, so no op_end is sent (DEC-120). Reconcile destroys its bindings and
-REAP-REMOVED-SEATS its proxy (DEC-007). When that makes another seat of WM the
-primary one, the monitor of its cell, if it has one, becomes the focused one."
-  (setf (seat-removed-p seat) t
-        (seat-keymap seat) nil
-        (seat-gesture seat) nil
-        (seat-drag seat) nil
-        (seat-shell-interaction seat) nil)
-  (retire-chrome-pointer seat)
-  (let ((primary (and wm (primary-seat wm))))
-    (when primary
-      (store-active-cell primary (seat-stored-cell primary) wm))))
+REAP-REMOVED-SEATS its proxy (DEC-007). When SEAT was the primary seat of WM, the monitor
+of the next one's cell, if it has one, becomes the focused one."
+  (let ((primary-p (and wm (eq seat (primary-seat wm)))))
+    (setf (seat-removed-p seat) t
+          (seat-keymap seat) nil
+          (seat-gesture seat) nil
+          (seat-drag seat) nil
+          (seat-shell-interaction seat) nil)
+    (retire-chrome-pointer seat)
+    (let ((next (and primary-p (primary-seat wm))))
+      (when next
+        (store-active-cell next (seat-stored-cell next) wm)))))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."

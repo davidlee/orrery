@@ -221,7 +221,7 @@ LANDING-CELL. It is centred on the parent when that is in sight there
 the area each way with no area to measure in. SEAT remembers it. When FOCUS is true, the
 hidden floats of the context its cell's display shows are shown if it floats there, as a
 client may wait on its dialog; and SEAT focuses it when its cell is shown, which without a
-parent there must be where ARRIVAL-FOCUSED-P allows."
+parent there must be on the focused monitor."
   (let* ((parent (window-parent window))
          (parent-cell (and parent (focusable-cell parent wm)))
          (cell (or parent-cell (landing-cell wm context)))
@@ -242,7 +242,7 @@ parent there must be where ARRIVAL-FOCUSED-P allows."
     (window-arrived wm seat window cell :focus nil)
     (when focus
       (reveal-float window wm (presented-cell wm (cell-monitor wm cell)))
-      (when (and seat (or parent-cell (arrival-focused-p wm seat cell)))
+      (when (and seat (or parent-cell (eq (cell-monitor wm cell) (focused-monitor wm))))
         (take-focus seat window wm)))))
 
 (defun cell-tile-p (cell item)
@@ -635,7 +635,8 @@ return NIL, the last with a refusal."
   "Remove CONTEXT from WM's sequence, and its embeds from every other context, orphan
 the windows only it held and warn with their number; the windows it floats remember their boxes. Refused for the last context of the sequence, which is always
 blank, and for a context outside the sequence. A monitor that held CONTEXT holds nothing
-after, and the seats settle when one showed it. No client window is closed."
+after; when one showed it, what is then current was last used on the focused monitor and
+the seats settle. No client window is closed."
   (check-sequence-member wm context)
   (if (eq context (trailing-context wm))
       (refuse "orrery: the last context of the sequence cannot be removed.")
@@ -656,6 +657,7 @@ after, and the seats settle when one showed it. No client window is closed."
         (when shared-p
           (setf (context-visited-p (shared-context wm)) t))
         (when shown-p
+          (use-monitor wm (focused-monitor wm))
           (settle-seats wm))
         (tidy-contexts wm)
         (when (plusp orphaned)

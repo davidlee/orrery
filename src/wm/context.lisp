@@ -444,19 +444,16 @@ WM: its keyboard is there."
 
 (defun settle-seats (wm)
   "End each seat's gesture and give it the focus it has on the presented cell of its
-monitor (SEAT-MONITOR), after what the monitors show has changed. Where it has none, the
-primary seat keeps the cell alone, and so the display."
+monitor (SEAT-MONITOR), after what the monitors show has changed. Where it has none, it
+keeps the cell alone, and so the primary seat the display."
   (dolist (seat (wm-seats wm))
     (end-gesture seat)
     (let ((monitor (seat-monitor seat wm)))
       ;; A seat whose keyboard is in an overlay there stays: raising the
       ;; incoming window would take it from a pin the user focused.
       (unless (keyboard-in-overlay-p wm seat monitor)
-        (let* ((cell (presented-cell wm monitor))
-               (window (seat-focus seat cell wm)))
-          (cond (window (setf (seat-focus seat cell wm) window))
-                ((eq seat (primary-seat wm))
-                 (setf (seat-stored-cell seat wm) cell))))))))
+        (let ((cell (presented-cell wm monitor)))
+          (focus-or-store seat (seat-focus seat cell wm) cell wm))))))
 
 (defun enter-context (wm context &optional (target (focused-monitor wm)))
   "Make CONTEXT the shared one, and so current on TARGET, a monitor that follows: raise it

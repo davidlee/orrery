@@ -4319,6 +4319,18 @@ of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
           (leave-mode seat :commit t))
         (is-on dp-2 held there "committed")))))
 
+(test removing-another-seat-leaves-the-order-of-the-displays
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :first) second))
+      (declare (ignore near a b))
+      (setf (seat-stored-cell seat wm) far
+            (monitor-output (monitor-on wm "DP-2")) nil)
+      (use-other-display wm)
+      (let ((order (copy-list (wm-monitors wm))))
+        (mark-seat-removed second wm)
+        (is (equal order (wm-monitors wm)))))))
+
 (test removing-the-primary-seat-focuses-the-next-ones-display
   (let ((first (make-seat :first))
         (next (make-seat :next))
@@ -4562,6 +4574,33 @@ of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
         (is (floating-entry (cell-floating far) dialog) "it is not in DP-2's cell")
         (is (null (floating-entry (cell-floating near) dialog)))
         (is (eq focus (keyboard-focus seat wm)) "it took the focus")))))
+
+(test a-dialog-admitted-to-a-shown-pad-takes-the-keyboard-from-a-tile
+  (destructuring-bind (a d) (adopted-windows :a :d)
+    (let* ((wm (register-windows (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                                               :area '(0 0 100 100))
+                                 a d))
+           (seat (first (wm-seats wm)))
+           (tile (presented-cell wm))
+           (pad (ensure-pad "pad" wm)))
+      (summon-pad pad seat wm)
+      (setf (seat-focus seat tile wm) a)
+      (is (eq a (keyboard-focus seat wm)) "fixture: the keyboard is not on the tile")
+      (orrery.wm::open-dialog wm seat d pad)
+      (is (eq d (keyboard-focus seat wm))))))
+
+(test a-dialog-of-a-pinned-parent-on-the-other-display-takes-the-keyboard
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore far))
+    (let ((pin (first (adopted-windows :p)))
+          (dialog (adopted-window :d :d-node 100 50))
+          (pins (cell-of wm (pinned-context wm) "DP-2")))
+      (register-windows wm a b pin dialog)
+      (add-floats pins (floats-in-box pin))
+      (setf (window-parent dialog) pin)
+      (focus-in-order seat near (list a) wm)
+      (orrery.wm::open-dialog wm seat dialog (current-context wm))
+      (is (equal (list dialog pins) (multiple-value-list (keyboard-focus seat wm)))))))
 
 (test a-new-window-joins-the-overlay-the-keyboard-is-in-on-the-focused-monitor
   (multiple-value-bind (wm seat near far a b) (two-display-wm)

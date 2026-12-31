@@ -4103,6 +4103,34 @@ DP-1 holding \"other\" when HELD: (values WM SEAT PINS)."
                             (multiple-value-list (keyboard-focus seat wm)))
                      "~S" shown))))))
 
+(test a-context-shown-after-a-removal-was-last-used-on-the-focused-display
+  ;; The keyboard stays on a pin, so no seat writes the order.
+  (with-test-root ((test-keymap))
+    (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "web")))
+      (declare (ignore near far))
+      (let ((pin (first (adopted-windows :p)))
+            (pins (cell-of wm (pinned-context wm) "DP-1"))
+            (web (find-context wm "web")))
+        (register-windows wm a b pin)
+        (add-floats pins (floats-in-box pin))
+        (setf (seat-focus seat pins wm) pin)
+        (last-used-on wm web "DP-2")
+        (warnings-from (lambda () (remove-context wm (current-context wm))))
+        (is (eq web (current-context wm)) "fixture: web is not shown next")
+        (orrery.wm::forget-active-cell seat (constantly t))
+        (switch-to-context wm web)
+        (is (eq (monitor-on wm "DP-1") (focused-monitor wm)))))))
+
+(test removing-a-context-no-display-shows-leaves-a-pending-switch-alone
+  (with-test-root ((test-keymap))
+    (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "web")))
+      (focus-in-order seat far (list b) wm)
+      (focus-in-order seat near (list a) wm)
+      (switch-over-history wm seat)
+      (is-true (seat-pending seat) "fixture: no switch is pending")
+      (remove-context wm (find-context wm "web"))
+      (is-true (seat-pending seat)))))
+
 (test removing-the-shared-context-from-a-held-display-marks-the-next-visited
   (let* ((wm (displays-wm 2))
          (seat (first (wm-seats wm)))
@@ -4153,3 +4181,12 @@ DP-3: (values WM SEAT WEB W)."
           (is (= 1 (length warnings)) "~S" warnings)
           (is (equal before (switch-readings wm seat)))
           (is-false (context-floats-shown-p web) "the floats were shown"))))))
+
+(test a-jump-prefers-the-focused-displays-cell-among-those-with-the-window
+  (multiple-value-bind (wm seat web w) (jump-wm)
+    (tile-last (cell-of wm web "DP-1") w)
+    (use-monitor wm (monitor-on wm "DP-2"))
+    (run-command wm #'focus-window w)
+    (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+    (is (equal (list w (cell-of wm web "DP-2"))
+               (multiple-value-list (keyboard-focus seat wm))))))
