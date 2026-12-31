@@ -57,8 +57,13 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
   are gitignored, and this workspace's copies are the live ones.
 - **Version control is jj**, never git for writes. Commit by explicit path: `jj commit <paths> -m "…"`. `.doctrine`
   commits are separate from code commits. Workers use only read-only commands (`jj diff`, `jj st`, `jj log`).
-- **Landing.** Nobody moves `main` or `stable`, promotes, pushes or rebases. The line stays on the workspace until the
-  user says how it lands.
+- **Landing (user ruling, 2026-12-31).** The seat may move `main` when it thinks best; no other work is active in the
+  repository. The seat moves it, fast-forward only, after a green charter up to PHASE-09, holds it from PHASE-10 until
+  PHASE-14 is green, then moves it again at green charters. Sub-orchestrators and workers never move a bookmark.
+  Nobody moves `stable`, promotes, pushes or rebases.
+- **Left undone, for the user:** auto mode denied one script that moved and replaced existing test code in PHASE-01.
+  `proxied-output` stays in `t/layer-shell.lisp`, and the two `bind-named` tests in `t/session.lisp` share no assertions.
+  No phase makes these two edits unless the user allows them.
 - **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
   shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
   sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
