@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-06, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-09, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -263,6 +263,32 @@ For later phases:
 An Opus reader who wrote none of it read the diff against sections 5 and 6 and found no fault. 30,800 random sessions with one display, two seats in a third of them, ran the same through 8d629094 and 695fd22b. With two and three displays no rule of the phase broke
 in about 38,000 sessions. Sixteen of its 53 one-line mutations survived the tests; the seven that mattered have a test now. What came after its runs is tests, a docstring and a `notinline` declaration.
 
+### PHASE-08, done (2027-01-01)
+
+Commits 9d128c79 (embeds name a cell; containers another display draws), 84e33aab (the displaced cell, pure), 84141697 (repair after the review). At the last of them
+`nix develop -c just gate` green, also from an empty cache: unit 5412 tests, 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy`.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green three times running: 248 tests, 0 failed, 21.0 s. A run before those, beside the 12 processes of the comparison, failed one test
+(the Autonomy log, "deferred"). The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `(embed context-id monitor-id)`, `same-leaf-p`, `monitor-by-id`; `embed-home` alone makes a cell of the two ids; `(cell-to-embed wm context monitor-id)` chooses the cell a new embed shows: PHASE-14's output argument goes there. `(attach-embed wm seat home-cell cell)` takes cells.
+- `compose-display` leaves out a container whose windows are all held above, some by another display's tier (`ceded-containers`). So of a context and an embed of it on two displays, one draws the containers: the one used last.
+- PHASE-10: the bridge is `:embed-monitor` of `tree-from-saved` (restart-state.lisp, restore.lisp). `shown-among-p` (restore.lisp) finds an embed's home by the context's id and the monitor passed down: right for one monitor, wrong for format 15; it must read the embed's own id then.
+- PHASE-12: `src/model/displacement.lisp` has `contents`, `guest`, `displacement`, `(displace going id host host-id)` and `(take-back displacement id standing host host-id)`; a cell has `cell-guests` and `cell-displacement`, each with a setf. The simulation in
+  t/displacement-model.lisp (`settle`, `send-away`, `bring-back`) shows the least a caller does. The settling must:
+  - store results through what stamps ids and settles floats (`edit-tree`, `edit-floating`), tree, floats and guests in one go;
+  - **follow `host` alone** when it looks for what a returning monitor had, and for which monitors stand on it, and clear a monitor's `host` only once it has taken back. Section 6's `standing-monitor` ("itself while it is connected") strands windows when two displays return in
+    one step: A on B, B on C, then A and B together. Two readers showed it independently. PHASE-12/EX-5 has the design's wording, which stays right for an embed's home;
+  - skip `take-back` for a monitor with a host and no displacement (step 4 can drop one while its monitor is away), and keep that cell's blank tree;
+  - drop entries whose leaf has gone, test whether a displacement is still needed, and move the seats' history: the functions do none of these;
+  - neither drop nor extend a guest's entry when its window is sent to the cell where it is a guest: it still goes home (section 9's list);
+  - use the standing monitor in `item-caption`, and test an embed whose monitor is gone.
+- The harness has a `p08/` directory beside PHASE-07's, with `disp.sh` for the pure model.
+
+An Opus reader who wrote none of it read the diff against sections 3, 4, 5 and 6. 29,680 random sessions with one display, embeds weighted, restarts among them and the restart file's bytes compared, ran the same through 8d629094 (before PHASE-07) and 84e33aab; 19,200 more after the last repair, also with titles and
+framed embeds: no difference. 28,000 runs of the pure model against section 9's homes, with edits by the user, broke no rule. It found one fault with two displays, repaired, and two older ones (the Autonomy log, "deferred"). Of its 57 mutations, two that mattered have a test now.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -310,6 +336,18 @@ in about 38,000 sessions. Sixteen of its 53 one-line mutations survived the test
 - PHASE-07, open, for a ruling: `move-to-context` with a pad's name (and `move-window`, `attach-window`) sends to the pad's cell on the landing monitor, as section 5's table says, and so can part a travelling pad's windows until its next summon.
   `send-to-pad` sends to where the pad is. DEC-526 says sending to a travelling pad goes to where its windows are. Left as section 5 has it.
 - PHASE-07, accepted (sub-orchestrator): changing a definition's `:travels` while its claim waits (10 seconds) changes the claim's key, so the next toggle starts a second instance.
+- PHASE-08, decided (sub-orchestrator), a changed test: t/chrome.lisp's `a-container-drawn-on-two-displays-has-a-key-of-its-own-on-each` (PHASE-04/VT-4) asserted that both displays draw the containers of a context that one shows and the other embeds. It passed because of
+  the fault this phase repairs: each draws them "for the windows it owns", and one owned none. It now asserts that the display used last draws them and the other does not, and that the two displays' keys for them differ.
+- PHASE-08, decided (sub-orchestrator): `move-window` reckons a landing from the display that shows the window, which for a window in an embed is the host's, not the home's. `move-to-context` already did.
+- PHASE-08, decided (sub-orchestrator): `attach-embed` of the package orrery.wm takes the home's cell and the host's cell, not two contexts. The user's config does not call it.
+- PHASE-08, decided (worker): the random generators of t/properties.lisp that the displacement test needs too are in t/fixtures/random-trees.lisp, unchanged.
+- PHASE-08, deferred, for the seat to mint, before PHASE-10: *Moving a container that also holds an embed makes a restart file that orrery refuses.* `move-items-to-cell` leaves the embed behind in a container with the same id as the one that moved, so the id is live in two cells, and the next start
+  answers `the id "22k" appears twice` and restores nothing. One display is enough: context "a" holds `(share-h y (tabbed z v <embed of b>))`; select the tabbed container; `move-to-context "c"`; restart. Older than the slice. Repair: what enters has no id when a part stays behind
+  (`without-ids` of displacement.lisp).
+- PHASE-08, deferred, for the seat to mint: *An error in render when the outlined item lies wholly outside the area.* `outlined-rect` (src/model/chrome.lisp) calls `box-rect` on the NIL that `box-overlap` answers, as for a selected embed in a strip that is scrolled away. The error is contained; that frame's
+  chrome is lost. Older than the slice. Repair: answer NIL, which `selection-outline` already skips.
+- PHASE-08, deferred, for the seat to mint: *`a-stop-from-the-init-file-leaves-startup-incomplete` can fail on a loaded machine.* Seen once with the load at 24, and never in seven other runs. The session exits 0, but its log lacks "orrery: managing": by the test's own order of events, the init file's stop can come
+  before the first line of the manager (inference). No source or test of it has changed in this phase.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
