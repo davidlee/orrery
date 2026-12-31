@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 527
+slug = "windows-are-cut-at-their-outputs-edge"
+title = "What an output shows is cut at its edge, floats too, until windows are dragged between outputs"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A strip wider than its output, or a float over its edge, would be drawn on the next output and take presses there (IMP-102, ASM-004)."
+choice = "Everything is cut at the edge of the output whose cell shows it. River cuts a window's content, rings and shadows by set_clip_box, given the output's rect; orrery draws only the part on the output of chrome on shell surfaces, which river does not clip. A window cut away is still visible in its plan, so direction reaches it."
+alternatives = ["floats hang over onto the next output: wanted by the user once a window can be dragged there (IMP-276); needs a stacking order against the other output's windows, and presses that reach a float of another output"]
+rationale = "A window belongs to one output, and one rule serves tiles and floats while no drag crosses."
+consequences = ["for now: IMP-276 lets floats hang over, so whether a window is cut must be decided in one place", "read in river's source, not run: to be tried before the plan relies on it", "popups are not cut by river"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

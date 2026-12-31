@@ -17,7 +17,7 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
 
 ### Open
-- DEC-517 to DEC-526: ruled, and provisional where they say so
+- DEC-517 to DEC-527: ruled, and provisional where they say so
 - ASM-004: a second output ends it
 - The proposals for the draft, below
 
@@ -41,9 +41,22 @@ window), DEC-522 (window two shown cells hold), DEC-523 (hiding floats), and a n
 Pads were settled later, differently from the default: DEC-526 (a cell on each output, and
 application pads travel). The keys (`inq-14`) are the user's to choose.
 
-## Proposals for the draft, not reviewed
+## Run on a headless river, 2026-12-31
 
-- **Clipping (`inq-10`).** `set_clip_box` cuts rings and shadows at the output's edge. Chrome
-  drawn on shell surfaces is not clipped by river, so orrery must cut it.
-- **Tests (`inq-15`).** Remove an output by disabling it through river's output management.
-  No tool for it is in the dev shell yet (`wlr-randr` is not), and this has not been run.
+orrery's session under river with `WLR_HEADLESS_OUTPUTS=2`, outputs switched with `wlr-randr`,
+river traced with `WAYLAND_DEBUG=server`. (On orrery itself `WAYLAND_DEBUG` crashes the Lisp
+Wayland binding.)
+
+- `wlr-randr --output X --off` makes river send `river_output_v1.removed`; `--on` announces a new
+  output. Both outputs can go. So the tests can remove an output (`inq-15`), with `wlr-randr` added
+  to the dev shell.
+- A manage sequence runs after the last output is removed.
+- **At a hotplug, river announces the output and runs a whole manage sequence before it sends
+  the `wl_output` event** (about 2 ms), and the name needs a bind after that. So orrery must leave
+  an output out of the layout until it knows its identity, or windows are matched wrongly.
+- Headless outputs are described as "Headless output 1", with no connector at the end.
+- An output enabled again without a position was placed at the right of the row, not where it was.
+- `foot` started with no output connected never appeared as a window, then or after an output
+  returned. Its own reason was not looked at.
+
+Not run: `set_clip_box` cutting rings and shadows (DEC-527), read in river's source only.
