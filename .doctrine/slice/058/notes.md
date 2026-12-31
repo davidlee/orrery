@@ -6,20 +6,35 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
+fresh-as-of: 2026-12-31 · design, inquiring, run revision 26 (799b2bb8)
 
 ### Produced
-- SL-058 scoped, and its design run opened with 15 questions
-- research/research.md (gitignored), with raw threads beside it
-- minted: IMP-276, dragging a window to another output
+- DEC-517 to DEC-530: all 15 questions settled; slice-058.md matches them
+- research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
+- minted: IMP-276; cause narrowed: ISS-010
 
 ### Learned
-- research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
+- "Run on a headless river", below: what river does as outputs come and go
+- research.md § River and argen: what each clip box cuts
 
 ### Open
-- DEC-517 to DEC-530: ruled, and provisional where they say so
-- ASM-004: a second output ends it
-- The proposals for the draft, below
+- Sufficiency is asked and not answered: see "Asked, not yet agreed"
+- `set_clip_box` is untried (DEC-527)
+- ASM-004: this slice ends it
+
+## Asked, not yet agreed (2026-12-31)
+
+Whether the inquiry is enough to start drafting (`sufficiency-accepted`). The question named
+these cases, which nobody had asked about, each with a default. None is recorded as a decision.
+
+- A context switch while every output is held: refused, with a message.
+- Orrery's own message: on the focused output.
+- Panels and launchers that name no output: the focused output.
+- The bar's context list: one for all outputs, as now, marking the current context.
+- An output with no windows can be focused, and new windows open there.
+
+It also said that `set_clip_box` would be tried while drafting. If it does not cut rings and
+shadows, orrery cuts them itself.
 
 ## Governing rules, confirmed by the user 2026-12-31
 
