@@ -348,7 +348,7 @@ it as PLACE-ADOPTED does, whose answer this returns (design § Adoption with cla
   (let ((context (window-claim-context claim))
         (box (window-claim-box claim)))
     (cond (box
-           (add-floating (context-cell context)
+           (add-floating (context-cell context (focused-monitor wm))
                          (child window 1 (adoption-marks window) nil box))
            t)
           (t (place-adopted wm window context)))))

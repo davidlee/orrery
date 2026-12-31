@@ -7,10 +7,10 @@
 ;;; embed in a tree is in membership.lisp.
 
 (defun embed-home (wm cell embed)
-  "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows. NIL when
-its context is gone or is CELL's own."
+  "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows, its
+context's for the focused monitor. NIL when its context is gone or is CELL's own."
   (let* ((context (context-by-id wm (embed-context-id embed)))
-         (home (and context (context-cell context))))
+         (home (and context (context-cell context (focused-monitor wm)))))
     (and (not (eq home cell)) home)))
 
 (defun embed-target (wm cell embed)

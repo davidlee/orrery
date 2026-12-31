@@ -199,13 +199,17 @@ from it.")
    (minter :initarg :minter :initform (make-minter) :reader wm-minter
            :documentation "Returns a new id on each call: every window and
 container id in the session comes from it.")
+   (monitors :initform '() :accessor wm-monitors
+             :documentation "The monitors, connected or not, last used first: at
+least one from the start. Replaced whole, never modified. Written only by
+ADD-MONITOR.")
    (contexts :initform '() :accessor wm-contexts
              :documentation "The contexts of the sequence, most recently used
-first: the first is current. The cell the coming pass is for is the current
-context's, read with PRESENTED-CELL; which cell shows a given window is
-SHOWING-CELL's question, and today it answers this cell or NIL — IMP-114 is
-where it stops being this one. Written only by context.lisp, REMOVE-CONTEXT and
-restore; built from the
+first: the first is the shared one, which every monitor that holds none shows. The
+cell the coming pass is for is the current context's, read with PRESENTED-CELL;
+which cell shows a given window is SHOWING-CELL's question, and today it answers
+this cell or NIL — IMP-114 is where it stops being this one. Written only by
+context.lisp, REMOVE-CONTEXT and restore; built from the
 :CELL initarg when the WM is made.")
    (overlays :initform '() :accessor wm-overlays
              :documentation "The contexts outside the sequence, the pinned
@@ -383,7 +387,7 @@ snapshot.")
 made. Only DERIVE-CLASSIFICATIONS writes it.")))
 
 (define-owned-slots wm
-  :owned (contexts overlays current-pad pad-shown-p pad-summoner window-claims
+  :owned (monitors contexts overlays current-pad pad-shown-p pad-summoner window-claims
           holds copied-windows copied-context-id tile-drag-since-render-p actors)
   :excluded ((display :e1) (display-name :e1) (manager :e1) (global-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
@@ -407,10 +411,11 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (quiet-adoption-p :lifecycle)))
 
 (defmethod initialize-instance :after ((wm wm) &key cell)
-  "Give WM its contexts: the first wraps CELL when one was passed, and a blank
-one follows when that is not blank; then its pinned context, outside the
-sequence. A slot initform cannot read another slot, and a cell passed as :CELL
-must be built with the WM's minter."
+  "Give WM its first monitor, with no identity, then its contexts: the first wraps CELL
+when one was passed, and a blank one follows when that is not blank; then its pinned
+context, outside the sequence. A slot initform cannot read another slot, and a cell
+passed as :CELL must be built with the WM's minter."
+  (add-monitor wm)
   (initialize-contexts wm cell))
 
 (defvar *wm* nil
@@ -431,8 +436,8 @@ call-in-wm."
       (error "orrery: WM state read off the WM thread; use call-in-wm."))))
 
 (defun laid-out-output (wm)
-  "The output windows are laid out on: the first one river has sized, or NIL."
-  (find-if #'plusp (wm-outputs wm) :key #'output-width))
+  "The output windows are laid out on: the focused monitor's (DRAWN-OUTPUT), or NIL."
+  (drawn-output (focused-monitor wm) wm))
 
 (defun output-rect (output)
   "The whole rect of OUTPUT, the area a fullscreen window covers: panels' zones
@@ -441,11 +446,8 @@ included."
         (output-width output) (output-height output)))
 
 (defun wm-area (wm)
-  "The area to lay windows out in: the laid-out output's non-exclusive area, or
-the whole output until river sends one."
-  (let ((output (laid-out-output wm)))
-    (when output
-      (or (output-non-exclusive-area output) (output-rect output)))))
+  "The area to lay windows out in: the focused monitor's (MONITOR-AREA), or NIL."
+  (monitor-area (focused-monitor wm) wm))
 
 ;;; The layer-shell output: one river_layer_shell_output_v1 per output while
 ;;; the layer-shell global is bound. It reports the area panels leave free
@@ -1030,7 +1032,8 @@ STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
   (stretched-box box area style edge share (float-least item)))
 
 (defun laid-out-output-rect (wm)
-  "The whole rect of the laid-out output, or NIL while none is laid out."
+  "The whole rect of the laid-out output, the focused monitor's, or NIL while none is laid
+out."
   (let ((output (laid-out-output wm)))
     (when output (output-rect output))))
 
@@ -1225,15 +1228,13 @@ An undrawn tier's entry is NIL. The tier of the shown pad also asks for the pad 
 part, while it is drawn and its plan places a visible window where the output
 and style are known. WINDOW and CELL are the pair the primary seat's
 SHOWN-FOCUS answers."
-  ;; the context structure is defined later, in context.lisp
-  (declare (notinline context-cell))
   (let* ((seat (primary-seat wm))
          (carry (running-carry wm))
          (split (pending-split wm seat))
          (split-cell (nth-value 1 (keyboard-focus seat wm)))
          (drawn (drawn-tiers tiers))
          (pad (shown-pad wm))
-         (pad-cell (and pad (context-cell pad)))
+         (pad-cell (and pad (context-cell pad (focused-monitor wm))))
          (output (laid-out-output wm)))
     (loop for tail on tiers
           for tier = (first tail)

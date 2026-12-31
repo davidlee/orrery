@@ -463,7 +463,7 @@ base to the most recent pin, else the topmost. Reaches a pin the seat does not
 remember. Nothing without a seat, or when the cell it goes to owns no window.
 Unbound by default."
   (when-let* ((seat (focusing-seat))
-              (pinned (context-cell (pinned-context *wm*)))
+              (pinned (context-cell (pinned-context *wm*) (focused-monitor)))
               (target (cell-window (wm-tiers *wm*)
                                    (if (eq pinned (nth-value 1 (keyboard-focus seat)))
                                        (presented-cell *wm*)
@@ -527,8 +527,9 @@ changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
                (refuse "orrery: window ~A is also in ~A; nothing changed."
                        (window-id window) (overlay-description also)))
               ((transfer-window window current (holding-context window))
-               (when (floating-entry (cell-floating (context-cell current))
-                                     window)
+               (when (floating-entry
+                      (cell-floating (context-cell current (focused-monitor)))
+                      window)
                  (toggle-floating-in-context *wm* seat (list window) current))
                (take-focus seat window))))))
 
@@ -1279,7 +1280,7 @@ other than the current one that holds it is left alone."
   (when window
     (with-contexts ((target context))
       (if (and (eq target (current-context))
-               (cell-holds-window-p (context-cell target) window))
+               (context-holds-window-p target window))
           (focus-window window)
           (with-overlay-focus
             (attach-to-context *wm* (current-seat) (list window) target))))))
@@ -1388,12 +1389,12 @@ refused changes no mark."
     (user-focus seat window)))
 
 (defun placed-in-p (window context)
-  "True when CONTEXT holds WINDOW where it can be drawn: tiled or floating in a
-context of the sequence, floating in one outside it, which draws no tiles."
-  (let ((cell (context-cell context)))
-    (if (sequence-context-p *wm* context)
-        (cell-holds-window-p cell window)
-        (and (holding-entry (cell-floating cell) window) t))))
+  "True when a cell of CONTEXT holds WINDOW where it can be drawn: tiled or floating
+in a context of the sequence, floating in one outside it, which draws no tiles."
+  (if (sequence-context-p *wm* context)
+      (context-holds-window-p context window)
+      (some (lambda (cell) (and (holding-entry (cell-floating cell) window) t))
+            (cells-of context))))
 
 (defun window-place (window)
   "Where WINDOW would be focused: :SHOWN when a shown cell shows it, else the
@@ -1457,7 +1458,7 @@ a pad is summoned. Without a seat it does nothing."
       (:pinned (setf (tier-shown-p :pinned) t)
                (open-and-focus window))
       ;; Opened first: a summon focuses only an open window.
-      (:pad (restore-item (context-cell context) window)
+      (:pad (restore-item (context-cell context (focused-monitor)) window)
             (summon-pad context seat *wm* window)))))
 
 (defun focus-in-context (window context)
@@ -1491,7 +1492,7 @@ that it does not cover WINDOW."
   (let ((pad (shown-pad)))
     (when (and pad
                (eq pad (holding-context (focused-window)))
-               (not (cell-holds-window-p (context-cell pad) window)))
+               (not (cell-holds-window-p (context-cell pad (focused-monitor)) window)))
       (setf (pad-shown-p) nil))))
 
 (defun raise-through-pads (window)
@@ -1559,10 +1560,10 @@ DIRECTION of the current one, if there are items and a context."
 
 (defun context-holds-all-p (context items)
   "True when CONTEXT, NIL holding nothing, holds every window of ITEMS."
-  (and context
-       (every (lambda (window)
-                (cell-holds-window-p (context-cell context) window))
-              (items-windows items))))
+  (when context
+    (let ((cell (context-cell context (focused-monitor))))
+      (every (lambda (window) (cell-holds-window-p cell window))
+             (items-windows items)))))
 
 (defun whole-float-of (cell items)
   "The item of CELL's float that ITEMS, siblings, are the whole of: the container
@@ -1576,12 +1577,13 @@ float's only child is part of that float. NIL for anything else."
   "True when ITEMS do not float in SOURCE, or are one window or a whole float
 there, or DESTINATION, NIL being one not yet made, holds every window of
 theirs. Otherwise refuse."
-  (or (not (holding-entry (cell-floating (context-cell source)) (first items)))
-      (one-window-p items)
-      (whole-float-of (context-cell source) items)
-      (context-holds-all-p destination items)
-      (refuse "orrery: only a whole floating container, or one window of it, ~
-can change context; nothing moved.")))
+  (let ((cell (context-cell source (focused-monitor))))
+    (or (not (holding-entry (cell-floating cell) (first items)))
+        (one-window-p items)
+        (whole-float-of cell items)
+        (context-holds-all-p destination items)
+        (refuse "orrery: only a whole floating container, or one window of it, ~
+can change context; nothing moved."))))
 
 (defun check-movable (items source destination)
   "True when DESTINATION is SOURCE, or every window of ITEMS is attachable and
@@ -1603,7 +1605,8 @@ shown when some went there, and the keyboard follows them out of an overlay."
         (multiple-value-bind (outcome arrived)
             (cond ((eq destination source) :unchanged)
                   ((not (check-movable items source destination)) nil)
-                  (t (let ((whole (whole-float-of (context-cell source) items)))
+                  (t (let ((whole (whole-float-of (context-cell source (focused-monitor))
+                                                  items)))
                        (if whole
                            (move-float-to-context *wm* (current-seat) whole
                                                   destination source)
@@ -1624,7 +1627,8 @@ that arrived."
            (list (first items))))
         (t
          (let ((source (focused-context)))
-           (if (holding-entry (cell-floating (context-cell source)) (first items))
+           (if (holding-entry (cell-floating (context-cell source (focused-monitor)))
+                              (first items))
                (multiple-value-bind (outcome arrived)
                    (move-floating-items items context source)
                  (and (eq outcome :moved) (item-windows arrived)))
@@ -1635,7 +1639,7 @@ that arrived."
 with the focus on the window that was focused, and keep a moved container or run
 selected (DEC-214)."
   (let* ((focus (focused-window))
-         (source-cell (context-cell (focused-context)))
+         (source-cell (context-cell (focused-context) (focused-monitor)))
          (arrived (move-items items context)))
     (unless (cell-holds-window-p source-cell focus)
       (focus-in-context focus context)
@@ -1648,7 +1652,7 @@ through WINDOW: the run in its tiles (ARRIVED-SELECTION), or the floating contai
 that holds WINDOW, when all of its windows are among WINDOWS. Otherwise no
 selection, and none when a pin or a pad covers WINDOW there. Nothing without a seat."
   (when-let ((seat (current-seat)))
-    (let ((cell (context-cell context)))
+    (let ((cell (context-cell context (focused-monitor))))
       (setf (seat-selection seat)
             (when (eq cell (focused-cell))
               (let ((tree (cell-holding-tree cell window))

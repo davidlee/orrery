@@ -64,10 +64,10 @@ when every one did. Below protocol 4 this is the restore's one report."
     (say-guarded "restart state: ~D saved window~:P did not come back" count)))
 
 (defun build-saved-context (wm saved-context resolve-window)
-  "The new context SAVED-CONTEXT describes: a new cell of WM's minter holding
-its saved tree and floating list, and its saved id, role, ordinal (none outside
-the sequence), name, policy, visited-p, floats-shown-p, style changes and
-extension record. The tree is normalised only when its rebuild dropped a window
+  "The new context SAVED-CONTEXT describes: a cell for each monitor (NEW-CELLS), the
+focused one's holding its saved tree and floating list, and its saved id, role,
+ordinal (none outside the sequence), name, policy, visited-p, floats-shown-p, style
+changes and extension record. The tree is normalised only when its rebuild dropped a window
 or a rule fell back; the floats are settled, as every edit of them does
 \(EDIT-FLOATING). Each of the rebuild's notes is reported."
   (multiple-value-bind (tree notes changed-p)
@@ -86,7 +86,7 @@ or a rule fell back; the floats are settled, as every edit of them does
                                     ;; an overlay has no place in the sequence
                                     (and (eq role :sequence)
                                          (saved-context-ordinal saved-context))
-                                    cell role)))
+                                    (new-cells wm (wm-monitors wm) cell) role)))
         (setf (context-name context) (saved-context-name saved-context)
               (context-new-window-policy context)
               (saved-context-policy saved-context)
@@ -100,27 +100,27 @@ or a rule fell back; the floats are settled, as every edit of them does
               (saved-context-attributes saved-context))
         context))))
 
-(defun shown-among-p (window cell contexts)
-  "True when CELL, the cell of one of the built contexts CONTEXTS, holds WINDOW or has an
-embed of one of them that tiles it. SHOWING-EMBED reads the contexts of a WM, where these
+(defun shown-among-p (window cell contexts monitor)
+  "True when CELL, MONITOR's of one of the built contexts CONTEXTS, holds WINDOW or has an
+embed of one of them that tiles it there. SHOWING-EMBED reads the contexts of a WM, where these
 are not yet."
   (or (cell-holds-window-p cell window)
       (some (lambda (embed)
               (let ((home (find (embed-context-id embed) contexts
                                 :key #'context-id :test #'equal)))
-                (and home (item-in-tree (cell-tree (context-cell home)) window))))
+                (and home (item-in-tree (cell-tree (context-cell home monitor)) window))))
             (tree-embeds (cell-tree cell)))))
 
-(defun built-focus (saved contexts resolve-window)
-  "SAVED's focus, ((context-id . identifier) ...), as occurrences in the built
-contexts CONTEXTS: the sequence, the pin and the pads, in saved order. An entry
+(defun built-focus (saved contexts resolve-window monitor)
+  "SAVED's focus, ((context-id . identifier) ...), as occurrences in the cells for MONITOR
+of the built contexts CONTEXTS: the sequence, the pin and the pads, in saved order. An entry
 naming a context that was not built, a window that did not match, or a window
 that context neither holds nor shows through an embed is dropped."
   (loop for (context-id . identifier) in (saved-state-focus saved)
         for context = (find context-id contexts :key #'context-id :test #'equal)
-        for cell = (and context (context-cell context))
+        for cell = (and context (context-cell context monitor))
         for window = (funcall resolve-window identifier)
-        when (and cell window (shown-among-p window cell contexts))
+        when (and cell window (shown-among-p window cell contexts monitor))
           collect (occurrence cell window)))
 
 (defun blank-sequence-context (wm)
@@ -131,12 +131,14 @@ saved state with none (MINTED-CONTEXT). Nothing is written."
     context))
 
 (defun report-overlay-tiles (overlays matched)
-  "Say one line for each overlay in OVERLAYS whose cell trees windows, hidden,
+  "Say one line for each overlay in OVERLAYS whose cells tree windows, hidden,
 each window as WINDOW-LABEL then its restored id from MATCHED,
-\((window . facts) ...); nothing when the cell trees none. The pin's line names
+\((window . facts) ...); nothing when they tree none. The pin's line names
 the overlay as OVERLAY-DESCRIPTION does. It neither moves nor refuses them."
   (dolist (overlay overlays)
-    (let ((windows (tree-windows (cell-tree (context-cell overlay)))))
+    (let ((windows (remove-duplicates (loop for cell in (cells-of overlay)
+                                            append (tree-windows (cell-tree cell)))
+                                      :test #'eq :from-end t)))
       (when windows
         (let ((tiles (loop for window in windows
                            for facts = (cdr (assoc window matched :test #'eq))
@@ -185,7 +187,8 @@ once per overlay which windows it holds hidden."
             (make-built-restore
              :contexts contexts
              :matched matched
-             :focus (built-focus saved (append contexts overlays) resolve-window)
+             :focus (built-focus saved (append contexts overlays) resolve-window
+                                 (focused-monitor wm))
              :overlays overlays
              :pad (find (getf pad :id) built-pads :key #'context-id :test #'equal)
              :pad-shown-p (getf pad :shown)
@@ -195,7 +198,7 @@ once per overlay which windows it holds hidden."
   "Return SEAT's keyboard to WM's shown pad, leaving its history as restored;
 change nothing when no pad is shown or SEAT has no focus there (DEC-296)."
   (let* ((pad (shown-pad wm))
-         (cell (and pad (context-cell pad))))
+         (cell (and pad (context-cell pad (focused-monitor wm)))))
     (when (and cell (seat-focus seat cell wm))
       (setf (seat-stored-cell seat) cell))))
 
@@ -411,7 +414,8 @@ STRING-or-NIL :config-loaded INSTANT-or-NIL)."
 (defun state-snapshot (wm)
   "The state WM holds now, as a snapshot: one live context per context in WM's
 order, the sequence then the overlays, each with its role and ordinal (0 for an
-overlay) and the cell's tree and floating list by reference; the saved facts of
+overlay), the tree and floating list, by reference, of its cell for the focused monitor,
+and whether it has another cell; the saved facts of
 each window river has identified and not closed, with its title, app id and
 whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
@@ -420,10 +424,11 @@ seat's keyboard is in it; the keyboard fact of the primary seat among those
 windows, its keymap fact and its idleness; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
-  (let ((windows (state-windows wm)))
+  (let ((windows (state-windows wm))
+        (monitor (focused-monitor wm)))
     (make-snapshot
      :contexts (loop for context in (all-contexts wm)
-                     for cell = (context-cell context)
+                     for cell = (context-cell context monitor)
                      collect (make-live-context
                               :id (context-id context)
                               :role (context-role context)
@@ -435,7 +440,8 @@ publish point)."
                               :style-changes (context-style-changes context)
                               :attributes (context-extension-record context)
                               :tree (cell-tree cell)
-                              :floating (cell-floating cell)))
+                              :floating (cell-floating cell)
+                              :second-cell-p (and (rest (cells-of context)) t)))
      :windows windows
      :focus (loop for occurrence in (seat-stored-history (primary-seat wm))
                   for context = (cell-context wm (occurrence-cell occurrence))
@@ -448,7 +454,7 @@ publish point)."
                        :shown (wm-pad-shown-p wm)
                        ;; not the history's head, which a close can leave in
                        ;; another cell than the keyboard (DEC-296)
-                       :keyboard (eq (context-cell pad)
+                       :keyboard (eq (context-cell pad monitor)
                                      (seat-stored-cell (primary-seat wm))))))
      :keyboard (state-keyboard wm windows)
      :keymap (state-keymap wm)

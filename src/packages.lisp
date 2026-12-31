@@ -356,7 +356,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-name
    #:live-context-policy #:live-context-visited-p #:live-context-floats-shown-p
    #:live-context-style-changes #:live-context-attributes
-   #:live-context-tree #:live-context-floating
+   #:live-context-tree #:live-context-floating #:live-context-second-cell-p
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
    #:live-window-facts-pending-hold-p #:live-window-facts-classifications
@@ -432,12 +432,17 @@ mailbox and gate locks."))
    #:float-item #:unfloat-item #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, its overlays,
    ;; and its names
-   #:context #:context-id #:context-name #:context-cell #:context-policy
+   #:context #:context-id #:context-name #:context-policy
+   #:context-cell #:cells-of #:context-windows #:context-embeds #:context-holds-window-p
    #:context-new-window-policy #:context-blank-p #:context-role
    #:context-floats-shown-p #:context-style-changes #:context-style
    #:context-extension-record #:merge-context-attributes #:check-wm-thread
-   #:current-context #:context-sequence #:recent-contexts #:trailing-context
+   #:current-context #:shared-context #:context-sequence #:recent-contexts #:trailing-context
    #:wm-cells
+   ;; monitors: the displays, last used first
+   #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
+   #:monitor-held-context #:monitor-host #:wm-monitors #:add-monitor
+   #:focused-monitor #:monitor-context #:monitor-area
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner #:wm-copied-windows

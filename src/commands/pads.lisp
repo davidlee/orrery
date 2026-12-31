@@ -85,10 +85,10 @@ The commands are unbound by default; a config binds a call:
   (or (pad-definition-box definition) *default-pad-box*))
 
 (defun pad-empty-p (pad)
-  "True when PAD's cell holds no window ATTACHABLE-P allows: nothing that a
-launch into the pad would disturb."
+  "True when PAD's cell for the focused monitor holds no window ATTACHABLE-P allows:
+nothing that a launch into the pad would disturb."
   (notany (lambda (window) (attachable-p *wm* window))
-          (cell-windows (context-cell pad))))
+          (cell-windows (context-cell pad (focused-monitor)))))
 
 (defun launch-into-pad (pad definition)
   "Launch DEFINITION's application into PAD, unless a claim under PAD already
@@ -209,7 +209,7 @@ made."
         :id (and pad (context-id pad))
         :defined (and (find-pad-definition name) t)
         :shown (and pad (eq pad (shown-pad)))
-        :windows (and pad (mapcar #'window-id (cell-windows (context-cell pad))))))
+        :windows (and pad (mapcar #'window-id (context-windows pad)))))
 
 (defquery pads ()
   "Every pad: each one defined (DEFINE-PAD), in the order defined, then each one

@@ -450,6 +450,17 @@ pad's P, then A in the base, then the pad's Q, which closes."
       (close-and-reap wm (funcall named (first (last order)))))
     (values wm pad)))
 
+(test a-restore-gives-each-context-a-cell-for-every-monitor-and-the-focused-one-the-saved-tree
+  (with-restore (wm (a) calls :minter (alphabet-minter)) (one-context-state "a")
+    (set-up-monitor wm "DP-2")
+    (settled wm)
+    (let ((context (context-by-id wm "cxa")))
+      (dolist (each (all-contexts wm))
+        (is (equal (wm-monitors wm) (mapcar #'car (orrery.wm::context-cells each)))))
+      (is (equal (list a) (cell-windows (cell-of wm context))))
+      (is (null (cell-windows (cell-of wm context "DP-2"))))
+      (is (eq a (seat-focus (first (wm-seats wm)) (cell-of wm context) wm))))))
+
 (test a-snapshot-holds-the-current-pad-and-whether-the-keyboard-is-in-it
   (multiple-value-bind (wm pad seat named) (identified-pad-wm '("a") '("p"))
     (flet ((expected (shown keyboard)

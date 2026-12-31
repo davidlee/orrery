@@ -55,19 +55,17 @@ and the slot. EXCLUDED lists (SLOT REASON), each REASON one of
                                collect `(setf (,accessor object) (svref image ,index)))
                        nil)))))
 
-(declaim (ftype function all-contexts context-cell wm-seats wm-windows
+(declaim (ftype function all-contexts cells-of wm-monitors wm-seats wm-windows
                 wm-window-claims))
 
 (defun image-objects (wm)
-  "The objects of WM that hold owned slots: WM, each context and its cell, each
-seat, each window and each window claim."
-  ;; CONTEXT's DEFSTRUCT comes after this file: a cold build warns of a call it
-  ;; could not inline, as at the use in wm.lisp (ISS-040).
-  (declare (notinline context-cell))
+  "The objects of WM that hold owned slots: WM, each monitor, each context and
+every cell of it, each seat, each window and each window claim."
   (let ((contexts (all-contexts wm)))
     (append (list wm)
+            (wm-monitors wm)
             contexts
-            (mapcar #'context-cell contexts)
+            (mapcan #'cells-of contexts)
             (wm-seats wm)
             (wm-windows wm)
             (wm-window-claims wm))))

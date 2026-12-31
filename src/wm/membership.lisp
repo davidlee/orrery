@@ -98,30 +98,28 @@ taken."
 \(CELL-ENTRY-SITE)."
   (values (cell-entry-site (cell-context wm cell) cell seat wm focus (cell-hint cell))))
 
-(defun overlay-joined-p (wm seat context)
-  "True when CONTEXT is an overlay, a pad or the pins, where a window that follows SEAT's
+(defun overlay-joined-p (wm seat cell)
+  "True when CELL is an overlay's, a pad's or the pins', where a window that follows SEAT's
 focus joins the float that has it: a floating container, or a lone float with a split
 pending."
-  (and (overlay-context-p context)
-       (let* ((cell (context-cell context))
-              (focus (seat-focus seat cell wm)))
+  (and (overlay-cell-p wm cell)
+       (let ((focus (seat-focus seat cell wm)))
          (and focus
               (not (eq :float (pending-position wm seat cell focus)))))))
 
 (defun arrival-context (wm seat)
   "The context where a new window or a paste goes: the overlay SEAT's keyboard is in when
 it joins a float there (OVERLAY-JOINED-P; RFC-003, R2), else the current one."
-  (let* ((cell (nth-value 1 (keyboard-focus seat wm)))
-         (context (and cell (cell-context wm cell))))
-    (if (and context (overlay-joined-p wm seat context))
-        context
+  (let ((cell (nth-value 1 (keyboard-focus seat wm))))
+    (if (overlay-joined-p wm seat cell)
+        (cell-context wm cell)
         (current-context wm))))
 
-(defun arrival-focused-p (wm seat context)
-  "True when what arrives in CONTEXT may take SEAT's focus: CONTEXT is current, or has
+(defun arrival-focused-p (wm seat cell)
+  "True when what arrives in CELL may take SEAT's focus: CELL is the presented one, or has
 SEAT's keyboard."
-  (or (eq context (current-context wm))
-      (eq (context-cell context) (nth-value 1 (keyboard-focus seat wm)))))
+  (or (eq cell (presented-cell wm))
+      (eq cell (nth-value 1 (keyboard-focus seat wm)))))
 
 (defun pending-split (wm seat)
   "The insertion hint that a new window following SEAT's keyboard would take
@@ -135,14 +133,13 @@ would take none."
         (when (and (consp position) (eq :beside (first position)))
           (values hint cell))))))
 
-(defun window-arrived (wm seat window context &key (focus t))
-  "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and ARRIVAL-FOCUSED-P,
+(defun window-arrived (wm seat window cell &key (focus t))
+  "Give SEAT the focus on WINDOW in CELL when FOCUS and ARRIVAL-FOCUSED-P,
 else remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT, only the tidy."
   (when seat
-    (let ((cell (context-cell context)))
-      (if (and focus (arrival-focused-p wm seat context))
-          (setf (seat-focus seat cell) window)
-          (remember-window seat cell window))))
+    (if (and focus (arrival-focused-p wm seat cell))
+        (setf (seat-focus seat cell) window)
+        (remember-window seat cell window)))
   (tidy-contexts wm))
 
 (defun arrival-order (seat windows focused-p)
@@ -182,7 +179,7 @@ nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
 when it placed any."
   (check-context-member wm context)
-  (let* ((host (context-cell context))
+  (let* ((host (context-cell context (focused-monitor wm)))
          (followed (and follow (seat-focus seat host wm)))
          (cell (holding-cell host followed wm))
          (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
@@ -202,8 +199,8 @@ when it placed any."
                                                          entering)
                                                  position)))))
       (dolist (window (arrival-order seat entering
-                                     (and focus (arrival-focused-p wm seat context))))
-        (window-arrived wm seat window context :focus focus))
+                                     (and focus (arrival-focused-p wm seat host))))
+        (window-arrived wm seat window host :focus focus))
       t)))
 
 (defun shown-window-rect (wm cell window)
@@ -223,7 +220,7 @@ remembers it, and focuses it when FOCUS is true and its cell is shown; the curre
 floats, if hidden, are then shown, as a client may wait on its dialog."
   (let* ((parent (window-parent window))
          (parent-cell (and parent (focusable-cell parent wm)))
-         (cell (or parent-cell (context-cell context)))
+         (cell (or parent-cell (context-cell context (focused-monitor wm))))
          (area (wm-area wm))
          (style (cell-style wm cell)))
     (add-floating cell
@@ -238,7 +235,7 @@ floats, if hidden, are then shown, as a client may wait on its dialog."
                                             area
                                             style
                                             (float-least window))))
-    (window-arrived wm seat window (cell-context wm cell) :focus nil)
+    (window-arrived wm seat window cell :focus nil)
     (when focus
       (reveal-float window wm)
       (when seat
@@ -272,7 +269,7 @@ so that a second call moves it back. Nothing when the cell holds none of ITEMS.
 Tiling a float in a context that draws no tiles refuses and changes nothing; floating a
 tile there is allowed. True when it changed the cell."
   (check-context-member wm context)
-  (let* ((cell (context-cell context))
+  (let* ((cell (context-cell context (focused-monitor wm)))
          (suppressed (cell-suppressed-windows cell))
          (items (remove-if (lambda (item)
                              (and (null (item-embeds item))
@@ -313,7 +310,7 @@ tile there is allowed. True when it changed the cell."
   "Float WINDOW, which an embed in CONTEXT's cell shows, in that cell, in its LIFT-BOX: it
 is attached there, and its home keeps it (RFC-003, R4). Clears SEAT's selection. True when
 a box could be made; otherwise nothing changes."
-  (let* ((cell (context-cell context))
+  (let* ((cell (context-cell context (focused-monitor wm)))
          (box (lift-box wm cell (list window))))
     (when box
       (add-floating cell (child window 1 '() nil box))
@@ -325,14 +322,14 @@ a box could be made; otherwise nothing changes."
   (some (lambda (window)
           (let ((embed (showing-embed cell window wm)))
             (and embed (equal (embed-context-id embed) (context-id home)))))
-        (tree-windows (cell-tree (context-cell home)))))
+        (tree-windows (cell-tree (context-cell home (focused-monitor wm))))))
 
 (defun attach-embed (wm seat home context)
   "Put an embed of the context HOME in CONTEXT's tiles, where a window attached there goes
 \(ENTRY-POSITION). True when it did. Refused, changing nothing, for HOME in itself, one
 that CONTEXT embeds already, and one without a name, which goes when it empties; and
 where either draws no tiles. Warns when the embed made shows nothing (EMBED-SHOWS-P)."
-  (let ((cell (context-cell context)))
+  (let ((cell (context-cell context (focused-monitor wm))))
     (cond ((eq home context)
            (refuse "orrery: a context cannot show itself; nothing changed."))
           ((not (and (check-tiles-drawn home) (check-tiles-drawn context))) nil)
@@ -382,7 +379,8 @@ Answers BODY's values."
 draws no tiles and they join no float there (OVERLAY-JOINED-P), or one is not attachable.
 Otherwise what PLACE-IN-CONTEXT returns."
   (check-context-member wm context)
-  (when (and (or (and follow (overlay-joined-p wm seat context))
+  (when (and (or (and follow
+                      (overlay-joined-p wm seat (context-cell context (focused-monitor wm))))
                  (check-tiles-drawn context))
              (every (lambda (window) (check-attachable wm window)) windows))
     (with-overlay-departures (wm context context)
@@ -414,7 +412,7 @@ Warn once, with how many are now in no context. An unattachable window refuses
 the whole detach and changes nothing; a window the cell does not hold is passed
 over."
   (check-context-member wm context)
-  (let ((cell (context-cell context)))
+  (let ((cell (context-cell context (focused-monitor wm))))
     (when (every (lambda (window) (check-attachable wm window)) windows)
       (let ((held (remove-if-not (lambda (window) (cell-holds-window-p cell window))
                                  windows)))
@@ -449,7 +447,7 @@ itself, so a caller adds none. Answers :DETACHED."
   (with-overlay-departures (wm destination source)
     (detach-from-context wm windows source)
     (dolist (window windows)
-      (restore-item (context-cell destination) window wm))
+      (restore-item (context-cell destination (focused-monitor wm)) window wm))
     :detached))
 
 (defun move-float-to-context (wm seat item destination source)
@@ -461,8 +459,9 @@ after :MOVED, second, the item of the float that arrived, as DESTINATION's cell
 stores it."
   (check-context-member wm destination)
   (check-context-member wm source)
-  (let* ((source-cell (context-cell source))
-         (destination-cell (context-cell destination))
+  (let* ((monitor (focused-monitor wm))
+         (source-cell (context-cell source monitor))
+         (destination-cell (context-cell destination monitor))
          (entry (floating-entry (cell-floating source-cell) item))
          (windows (item-windows item)))
     (flet ((held-p (window) (cell-holds-window-p destination-cell window)))
@@ -521,8 +520,9 @@ overlay at either end, the pins or a pad, the departures settle every seat when 
 a refusal settle nothing (DEC-284, DEC-363)."
   (check-context-member wm destination)
   (check-context-member wm source)
-  (let* ((source-cell (context-cell source))
-         (destination-cell (context-cell destination))
+  (let* ((monitor (focused-monitor wm))
+         (source-cell (context-cell source monitor))
+         (destination-cell (context-cell destination monitor))
          (source-floating (cell-floating source-cell))
          (in-container (holding-entry source-floating window))
          (to-overlay (and in-container (overlay-context-p destination))))
@@ -550,7 +550,7 @@ a refusal settle nothing (DEC-284, DEC-363)."
                    (cond (to-overlay
                           (add-floating destination-cell
                                         (child-with (fresh-child arriving) :box box))
-                          (window-arrived wm seat window destination))
+                          (window-arrived wm seat window destination-cell))
                          (t
                           (attach-to-context wm seat (list window) destination)
                           (edit-marks destination-cell window
@@ -573,8 +573,9 @@ hold below its root, and a window that is not attachable all change nothing and
 return NIL, the last with a refusal."
   (check-context-member wm destination)
   (check-context-member wm source)
-  (let* ((source-cell (context-cell source))
-         (destination-cell (context-cell destination))
+  (let* ((monitor (focused-monitor wm))
+         (source-cell (context-cell source monitor))
+         (destination-cell (context-cell destination monitor))
          (source-tree (cell-tree source-cell))
          (windows (mapcan #'item-windows items)))
     (when (and items
@@ -633,15 +634,15 @@ blank, and for a context outside the sequence. No client window is closed."
   (check-sequence-member wm context)
   (if (eq context (trailing-context wm))
       (refuse "orrery: the last context of the sequence cannot be removed.")
-      (let* ((cell (context-cell context))
-             (current-p (eq context (current-context wm)))
-             ;; its own cell's windows that no other context holds
-             (orphaned (count-if (lambda (window)
-                                   (null (rest (window-contexts wm window))))
-                                 (cell-windows cell))))
+      (let ((current-p (eq context (current-context wm)))
+            ;; its windows that no other context holds
+            (orphaned (count-if (lambda (window)
+                                  (null (rest (window-contexts wm window))))
+                                (context-windows context))))
         (setf (wm-contexts wm) (remove context (wm-contexts wm) :test #'eq))
-        (cell-remove-floats cell)
-        (forget-departed wm cell)
+        (dolist (cell (cells-of context))
+          (cell-remove-floats cell)
+          (forget-departed wm cell))
         (when current-p
           (enter-context wm (current-context wm)))
         (tidy-contexts wm)

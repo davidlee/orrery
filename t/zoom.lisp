@@ -204,6 +204,30 @@
       (is (equalp (rect 0 0 100 50)
                   (placement-rect (plan-placement (on-screen-plan wm) a)))))))
 
+(test a-restored-fullscreen-reads-its-proxy-its-rect-and-the-free-area-from-the-one-output
+  (with-zero-style
+    (multiple-value-bind (wm windows)
+        (restored-wm (saved-state-named
+                      (list (context-literal :id "cxa"
+                                             :tree (container-literal "ka2" '("a"))))
+                      '(("a" :fullscreen-requested t)) :focus '(("cxa" . "a")))
+                     '("a"))
+      (destructuring-bind (a) windows
+        (wm-with-output wm :out 0 0)
+        (is (null (zoom-calls (arranged wm))) "no output is sized: no proxy to name")
+        (is (null (laid-out-output-rect wm)) "nor a whole rect")
+        (is (null (monitor-area (focused-monitor wm) wm)) "nor a free area")
+        (let ((output (first (wm-outputs wm))))
+          (setf (output-width output) 100
+                (output-height output) 50
+                (output-non-exclusive-area output) (rect 0 10 100 40)))
+        (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm))) "the proxy")
+        (is (equalp (rect 0 0 100 50)
+                   (placement-rect (plan-placement (on-screen-plan wm) a)))
+            "the whole rect, not the area a panel leaves")
+        (is (equalp (rect 0 10 100 40) (monitor-area (focused-monitor wm) wm))
+            "the free area")))))
+
 ;;; Client requests (SL-013 PHASE-04). A test that involves maximise binds
 ;;; *client-maximize* itself, with LET: river's handlers run on the test's
 ;;; thread here.

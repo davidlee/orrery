@@ -211,19 +211,46 @@ them; every window is registered once. Each window is an adopted one."
       (apply #'register-windows wm (remove-duplicates (apply #'append groups)
                                                      :from-end t)))))
 
-;;; A context's cell. Tests reach one through CELL-OF, so that a change to what a
-;;; context holds is made here.
+;;; A WM's monitors, and a context's cell for one. Tests reach a cell through CELL-OF,
+;;; so that a change to what a context holds is made here.
+
+(defun set-up-monitor (wm connector &key area (monitor (add-monitor wm)))
+  "Say that MONITOR of WM, by default a new one, is the display on CONNECTOR; with AREA,
+\(x y width height), it is connected, by an output river has sized there. Return MONITOR."
+  (setf (monitor-connector monitor) connector)
+  (when area
+    (destructuring-bind (x y width height) area
+      (let ((output (sized-output width height :x x :y y)))
+        (setf (output-identity output) (display-identity connector "")
+              (wm-outputs wm) (append (wm-outputs wm) (list output))
+              (monitor-output monitor) output))))
+  monitor)
+
+(defun two-monitor-wm (&rest arguments)
+  "A WM as MAKE-TEST-WM builds it from ARGUMENTS, on two connected displays side by side:
+DP-1, 100 by 100, which its one monitor becomes and which has the focus, and DP-2, 200 by
+100, whose cells are blank."
+  (let ((wm (apply #'make-test-wm arguments)))
+    (set-up-monitor wm "DP-1" :area '(0 0 100 100) :monitor (focused-monitor wm))
+    (set-up-monitor wm "DP-2" :area '(100 0 200 100))
+    wm))
+
+(defun tile-last (cell &rest items)
+  "Put ITEMS, windows or embeds, last in the root of CELL's tree, in order."
+  (dolist (item items)
+    (edit-tree cell (lambda (tree) (tree-insert tree item :last)))))
+
+(defun monitor-on (wm connector)
+  "The monitor of WM that is, or was last, on CONNECTOR; an error when there is none."
+  (or (find connector (wm-monitors wm) :key #'monitor-connector :test #'equal)
+      (error "No monitor of the WM is on ~A." connector)))
 
 (defun cell-of (wm &optional (context (current-context wm)) connector)
   "The cell of CONTEXT, by default WM's current one: a context, even one WM no
-longer has, or a designator of one of WM's (FIND-CONTEXT). CONNECTOR, when given,
-must be that of an identified output of WM. A context has one cell today, so
-CONNECTOR does not choose between cells."
-  (when (and connector
-             (not (find connector (remove nil (mapcar #'output-identity (wm-outputs wm)))
-                        :key #'display-identity-connector :test #'equal)))
-    (error "No output of the WM is on ~A." connector))
-  (context-cell (if (typep context 'context) context (find-context wm context))))
+longer has, or a designator of one of WM's (FIND-CONTEXT). It is the one for the
+monitor on CONNECTOR (MONITOR-ON), or without CONNECTOR for the focused monitor."
+  (context-cell (if (typep context 'context) context (find-context wm context))
+                (if connector (monitor-on wm connector) (focused-monitor wm))))
 
 ;;; The pinned context (SL-029): every WM has one, outside the sequence, so a
 ;;; test that needs something in it builds its WM with MAKE-PINNED-WM.

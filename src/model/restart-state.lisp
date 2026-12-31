@@ -111,9 +111,12 @@ the last two and SNAPSHOT-EQUAL compares neither."
                  :actor actor))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
-  "A context in a snapshot: its facts, the cell's TREE and its FLOATING list."
+  "A context in a snapshot: its facts, the cell's TREE and its FLOATING list, and
+SECOND-CELL-P, whether it has a cell on another monitor too. That slot is interim: SL-058's
+PHASE-09 gives a snapshot every cell, and its PHASE-10 a format that saves them."
   (tree nil :read-only t)
-  (floating nil :read-only t))
+  (floating nil :read-only t)
+  (second-cell-p nil :read-only t))
 
 (defstruct (live-window-facts (:include window-facts) (:copier nil))
   "A window in a snapshot: its saved facts, the TITLE and APP-ID river last
@@ -1005,7 +1008,11 @@ leaving out entries whose window has no facts."
         :maximize-requested (window-facts-maximize-requested-p facts)))
 
 (defun encode-context (context facts)
-  "CONTEXT, a live-context, as the saved context form: (values form notes)."
+  "CONTEXT, a live-context, as the saved context form: (values form notes). Signals an
+error when it has a second cell, which this format would lose."
+  (when (live-context-second-cell-p context)
+    (error "orrery: context ~A has a second cell, on another monitor, which restart format ~D cannot save."
+           (live-context-id context) +restart-state-format+))
   (multiple-value-bind (tree notes)
       (encode-tree (live-context-tree context) facts)
     (multiple-value-bind (floating floating-notes)
@@ -1202,7 +1209,8 @@ attributes, strings compared case-sensitively."
 and floating list by EQ."
   (and (context-facts-equal-p left right)
        (eq (live-context-tree left) (live-context-tree right))
-       (eq (live-context-floating left) (live-context-floating right))))
+       (eq (live-context-floating left) (live-context-floating right))
+       (eq (live-context-second-cell-p left) (live-context-second-cell-p right))))
 
 (defun window-facts-equal-p (left right)
   "True when window-facts LEFT and RIGHT agree on every fact by value: the

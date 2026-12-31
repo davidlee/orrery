@@ -57,7 +57,7 @@ SEAT's stored history in PAD's cell, else PAD's front float (FRONT-FLOAT), that
 SUMMONABLE-P allows. NIL when neither names one: a pad that is empty, or whose
 floats are all closed or shaded, makes no request (design § Focus, DEC-283). Stored history, not SEAT-HISTORY: a pending switch's window
 is only previewed."
-  (let ((cell (context-cell pad)))
+  (let ((cell (context-cell pad (focused-monitor wm))))
     (or (find-if (lambda (window) (summonable-p wm cell window))
                  (history-windows (seat-stored-history seat) cell))
         (front-float cell wm))))
@@ -75,7 +75,9 @@ changing nothing, for a context that is not a pad of WM (design § The shown pad
     (setf (wm-current-pad wm) pad
           (wm-pad-shown-p wm) t))
   (let ((window (cond ((null seat) nil)
-                      ((and target (summonable-p wm (context-cell pad) target)) target)
+                      ((and target
+                            (summonable-p wm (context-cell pad (focused-monitor wm)) target))
+                       target)
                       (t (summon-target pad seat wm)))))
     (when window
       (user-focus seat window wm))
@@ -126,6 +128,6 @@ has moved or hidden away (design § A pad's claim, DEC-283). Returns NIL."
                    (and (eq summoned-window focused)
                         (eq summoned-cell where)))
                  (attachable-p wm window)
-                 (cell-holds-window-p (context-cell pad) window))
+                 (cell-holds-window-p (context-cell pad (focused-monitor wm)) window))
         (user-focus seat window wm))))
   nil)

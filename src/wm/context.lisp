@@ -1,8 +1,9 @@
 (in-package #:orrery.wm)
 
-;;; Contexts: a named place for one task's windows. Exactly one is current,
-;;; and only its cell is planned and shown. The WM holds them most recently
-;;; used first; the first is current. The sequence, a second order of the same
+;;; Contexts: a named place for one task's windows, with a cell for each monitor.
+;;; Exactly one is current: the one the focused monitor shows. The WM holds them most
+;;; recently used first; the first is the shared one, which each monitor that holds
+;;; none shows (monitor.lisp). The sequence, a second order of the same
 ;;; contexts, is their ordinal; SWAP-CONTEXTS is the one way to change it.
 ;;;
 ;;; Two rules hold after every operation that writes contexts: the last
@@ -23,14 +24,14 @@
 ;;; only the sequence's, and CHECK-TILES-DRAWN refuses to place a tile in a
 ;;; context that draws no tree (DEC-252, DEC-257, DEC-265).
 ;;;
-;;; A window is in a context when it is a member of that context's cell: a leaf
-;;; of its tree or an entry of its floating list (DEC-096): there is no join
-;;; table. CELL-WINDOWS reads that and ORPHANS lists the windows it finds
-;;; nowhere. ATTACHABLE-P is the one test of whether a window may take part:
-;;; adopted, open and one of the WM's windows. What changes
-;;; a membership is in membership.lisp. See design § Memberships.
+;;; A window is in a context when it is a member of one of that context's cells: a
+;;; leaf of its tree or an entry of its floating list (DEC-096): there is no join
+;;; table. CONTEXT-WINDOWS reads that and ORPHANS lists the windows in no context.
+;;; ATTACHABLE-P is the one test of whether a window may take part: adopted, open
+;;; and one of the WM's windows. What changes a membership is in membership.lisp.
+;;; See design § Memberships.
 
-(defstruct (context (:constructor make-context (id ordinal cell &optional (role :sequence))))
+(defstruct (context (:constructor make-context (id ordinal cells &optional (role :sequence))))
   "A context: a place for one task's windows."
   (id nil :read-only t)         ; minted by the WM's minter (DEC-085)
   (ordinal 0)                   ; its place in the sequence; see SWAP-CONTEXTS
@@ -41,13 +42,43 @@
   (style-changes nil)           ; its own style settings (+CONTEXT-STYLE-KEYS+)
   (extension-record nil)        ; its attribute record (MERGE-CONTEXT-ATTRIBUTES), nil when empty
   (derived-style nil)           ; CONTEXT-STYLE's last answer: (global changes style)
-  (cell nil :read-only t)       ; its one cell (DEC-093)
+  (cells '())                   ; its cell for each monitor: (monitor . cell), replaced whole
+  (last-monitor nil)            ; the monitor it was last used on, or nil
   (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED or :PAD outside it
 
 (define-owned-slots context
   :owned (ordinal name new-window-policy visited-p floats-shown-p style-changes
-          extension-record)
+          extension-record cells last-monitor)
   :excluded ((derived-style :e4)))
+
+;;; A context's cells
+
+(defun context-cell (context monitor)
+  "CONTEXT's cell for MONITOR. Signals an error for a monitor it has no cell for: one that
+is not of its WM."
+  (or (cdr (assoc monitor (context-cells context) :test #'eq))
+      (error "orrery: context ~A has no cell for ~A." (context-id context) monitor)))
+
+(defun cells-of (context)
+  "CONTEXT's cells, one for each monitor, as a new list."
+  (mapcar #'cdr (context-cells context)))
+
+(defun context-windows (context)
+  "The distinct windows CONTEXT holds in any cell: cell by cell, the tree's, then the
+floats."
+  (remove-duplicates (loop for cell in (cells-of context) append (cell-windows cell))
+                     :test #'eq :from-end t))
+
+(defun context-embeds (context)
+  "The embeds in CONTEXT's trees, one for each home."
+  (remove-duplicates (loop for cell in (cells-of context)
+                           append (tree-embeds (cell-tree cell)))
+                     :key #'embed-context-id :test #'equal :from-end t))
+
+(defun context-holds-window-p (context window)
+  "True when a cell of CONTEXT holds WINDOW, tiled or floating. No recursion:
+STATE-SNAPSHOT calls it in MANAGE's cleanup."
+  (some (lambda (cell) (cell-holds-window-p cell window)) (cells-of context)))
 
 (defun context-policy (context)
   "The new-window policy in force in CONTEXT: its own, or *NEW-WINDOW-POLICY*
@@ -79,14 +110,13 @@ drags compare styles with EQ. On the WM thread only."
             style)))))
 
 (defun context-blank-p (context)
-  "True when CONTEXT has no name, no attribute record and nothing in its cell:
+  "True when CONTEXT has no name, no attribute record and nothing in any cell:
 no window, tiled or floating, and no embed. The only test the sequence rules
 need."
-  (let ((cell (context-cell context)))
-    (and (null (context-name context))
-         (null (context-extension-record context))
-         (null (cell-windows cell))
-         (null (tree-embeds (cell-tree cell))))))
+  (and (null (context-name context))
+       (null (context-extension-record context))
+       (null (context-windows context))
+       (null (context-embeds context))))
 
 ;;; The WM's contexts: the sequence and the overlays
 
@@ -98,16 +128,22 @@ need."
   "WM's context of role :PINNED. Always there."
   (find :pinned (wm-overlays wm) :key #'context-role))
 
-(defun current-context (&optional (wm *wm*))
-  "The first of WM's contexts: the current one. On the WM thread only."
+(defun shared-context (&optional (wm *wm*))
+  "The first of WM's contexts: what every monitor that holds none shows. On the WM thread
+only."
   (check-wm-thread wm)
   (first (wm-contexts wm)))
 
-(defun presented-cell (&optional (wm *wm*))
-  "The cell the coming pass is for: the cell of WM's current context. Not the
-cell that shows a given window — that is SHOWING-CELL — and not the cell the
-last render drew — that is WM-RENDERED-LAYERS. On the WM thread only."
-  (context-cell (current-context wm)))
+(defun current-context (&optional (wm *wm*))
+  "The context WM's focused monitor shows (MONITOR-CONTEXT). On the WM thread only."
+  (monitor-context (focused-monitor wm) wm))
+
+(defun presented-cell (&optional (wm *wm*) (monitor (focused-monitor wm)))
+  "The cell the coming pass is for on MONITOR, the focused one by default: the one its
+context (MONITOR-CONTEXT) has for it. Not the cell that shows a given window — that is
+SHOWING-CELL — and not the cell the last render drew — that is WM-RENDERED-LAYERS. On the
+WM thread only."
+  (context-cell (monitor-context monitor wm) monitor))
 
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
@@ -134,9 +170,9 @@ context the user never entered is not one, and a collected one is gone."
   (find-if #'context-visited-p (rest (wm-contexts wm))))
 
 (defun wm-cells (wm)
-  "The cell of each context of WM, the sequence's most recently used first,
+  "Every cell of each context of WM, the sequence's most recently used first,
 then the overlays', as a new list. There is no other list of cells."
-  (mapcar #'context-cell (all-contexts wm)))
+  (mapcan #'cells-of (all-contexts wm)))
 
 (defun find-context (wm designator)
   "The context of WM that DESIGNATOR names, or NIL: any context of the WM (looked
@@ -158,23 +194,24 @@ with EQUAL, DEC-090), or NIL."
 ;;; Memberships: which contexts hold a window
 
 (defun window-contexts (wm window)
-  "The contexts of WM, in the sequence or outside it, whose cell holds WINDOW,
-tiled or floating. No recursion: STATE-SNAPSHOT calls it in MANAGE's cleanup."
-  (remove-if-not (lambda (context)
-                   (cell-holds-window-p (context-cell context) window))
+  "The contexts of WM, in the sequence or outside it, that hold WINDOW
+\(CONTEXT-HOLDS-WINDOW-P)."
+  (remove-if-not (lambda (context) (context-holds-window-p context window))
                  (all-contexts wm)))
 
 (defun window-cells (wm window)
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used
 order. Not SHOWING-CELL: that asks the shown cells top down, so its answer is
 the first of them that holds WINDOW, or NIL."
-  (mapcar #'context-cell (window-contexts wm window)))
+  (remove-if-not (lambda (cell) (cell-holds-window-p cell window))
+                 (wm-cells wm)))
 
 (defun cell-context (wm cell)
-  "The context of WM, in the sequence or outside it, whose cell is CELL (compared
-with EQ), or NIL: the inverse of WINDOW-CONTEXTS, which finds the contexts that
+  "The context of WM, in the sequence or outside it, one of whose cells is CELL
+\(compared with EQ), or NIL: the inverse of WINDOW-CONTEXTS, which finds the contexts that
 hold a window."
-  (find cell (all-contexts wm) :key #'context-cell :test #'eq))
+  (find-if (lambda (context) (rassoc cell (context-cells context) :test #'eq))
+           (all-contexts wm)))
 
 (defun cell-style (wm cell)
   "The style a plan of CELL in WM reads: its context's (CONTEXT-STYLE), or *STYLE*
@@ -242,7 +279,7 @@ its name."
       (format nil "pad ~S" (context-name context))))
 
 (defun overlay-cell-p (wm cell)
-  "True when CELL is the cell of a context outside the sequence, an overlay:
+  "True when CELL is a cell of a context outside the sequence, an overlay:
 the kind of cell whose having no focus of its own leaves the keyboard in the
 base."
   (let ((context (cell-context wm cell)))
@@ -286,12 +323,20 @@ shows. Otherwise refuse and return NIL, so the caller changes nothing (DEC-257).
 
 ;;; Making contexts, and keeping the sequence rules
 
+(defun new-cells (wm monitors &optional cell)
+  "A cell for each of MONITORS of WM, as CONTEXT-CELLS holds them: CELL, when given, for the
+focused monitor, and for each other a new one from WM's minter."
+  (loop with focused = (focused-monitor wm)
+        for monitor in monitors
+        collect (cons monitor (or (and (eq monitor focused) cell)
+                                  (make-cell :minter (wm-minter wm))))))
+
 (defun minted-context (wm ordinal &optional (role :sequence) cell)
-  "A new context of ROLE at ORDINAL, with no name, its cell CELL or a new one.
-Its id is drawn from WM's minter before the new cell's root's, so a WM draws the
-context's id and then the cell root's (DEC-085). Nothing is written."
+  "A new context of ROLE at ORDINAL, with no name and a cell for each monitor of WM: CELL,
+when given, for the focused one, and new ones (NEW-CELLS). Its id is drawn from WM's minter
+before the new cells' roots' (DEC-085). Nothing is written."
   (let ((id (funcall (wm-minter wm))))
-    (make-context id ordinal (or cell (make-cell :minter (wm-minter wm))) role)))
+    (make-context id ordinal (new-cells wm (wm-monitors wm) cell) role)))
 
 (defun make-overlay-context (wm role)
   "A new context of ROLE outside WM's sequence: no ordinal and no name. Nothing
@@ -305,8 +350,8 @@ is written."
     context))
 
 (defun add-context (wm &optional cell)
-  "Add a context to the back of WM's sequence, its cell CELL or a new one from
-WM's minter (MINTED-CONTEXT), and return it."
+  "Add a context to the back of WM's sequence, its cell for the focused monitor
+CELL or a new one (MINTED-CONTEXT), and return it."
   (let ((context (minted-context wm (1+ (reduce #'max (wm-contexts wm)
                                                 :key #'context-ordinal
                                                 :initial-value 0))
@@ -329,16 +374,16 @@ the init file has yet to load."
     context))
 
 (defun drop-homeless-embeds (contexts)
-  "Take out of the tiles of each of CONTEXTS every embed whose home is not another of
-them."
+  "Take out of the tiles of each of CONTEXTS, in every cell, every embed whose home is not
+another of them."
   (dolist (context contexts)
-    (let* ((cell (context-cell context))
-           (ids (mapcar #'context-id (remove context contexts :test #'eq)))
-           (homeless (remove-if (lambda (embed)
-                                  (member (embed-context-id embed) ids :test #'equal))
-                                (tree-embeds (cell-tree cell)))))
-      (when homeless
-        (edit-tree cell (lambda (tree) (tree-remove-windows tree homeless)))))))
+    (let ((ids (mapcar #'context-id (remove context contexts :test #'eq))))
+      (dolist (cell (cells-of context))
+        (let ((homeless (remove-if (lambda (embed)
+                                     (member (embed-context-id embed) ids :test #'equal))
+                                   (tree-embeds (cell-tree cell)))))
+          (when homeless
+            (edit-tree cell (lambda (tree) (tree-remove-windows tree homeless)))))))))
 
 (defun tidy-contexts (wm)
   "Apply the sequence rules to WM's contexts: drop the embeds of those that are gone,
@@ -363,7 +408,7 @@ settle each seat on the incoming cell. The one way a context becomes current."
   (check-sequence-member wm context)
   (setf (wm-contexts wm) (mru-raise (wm-contexts wm) context)
         (context-visited-p context) t)
-  (let ((cell (context-cell context)))
+  (let ((cell (context-cell context (focused-monitor wm))))
     (dolist (seat (wm-seats wm))
       (end-gesture seat)
       ;; A seat whose keyboard is in an overlay stays there: raising the

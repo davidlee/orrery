@@ -8,18 +8,16 @@
 (defun context-item (context position recency)
   "CONTEXT as a plist for the CONTEXTS query, at its 1-based POSITION in the
 sequence and its 1-based RECENCY rank by recent use, 1 for the current context,
-both NIL for an overlay, with the ids of the windows in its cell, the tree's then
-the floats, the contexts its tree embeds, and a detached copy of its attributes,
-an alist that shares nothing with the live record."
+both NIL for an overlay, with the ids of the windows it holds, cell by cell the
+tree's then the floats, the contexts its trees embed, and a detached copy of its
+attributes, an alist that shares nothing with the live record."
   (list :id (context-id context)
         :position position
         :recency recency
         :name (context-name context)
         :current (eq context (current-context))
-        :windows (mapcar #'window-id
-                         (cell-windows (context-cell context)))
-        :embeds (mapcar #'embed-context-id
-                        (tree-embeds (cell-tree (context-cell context))))
+        :windows (mapcar #'window-id (context-windows context))
+        :embeds (mapcar #'embed-context-id (context-embeds context))
         :attributes (copy-attribute-record (context-extension-record context))))
 
 (defun ranked-context-item (context)
@@ -47,10 +45,11 @@ serves the same fields, and LINE names those of its line."
 context, its name, its 1-based position, or @id), which may be an overlay, the
 pinned context or a pad. Each item has the context's 1-based position, its
 recency rank by recent use (1 for the current context), both null for an overlay,
-its name (null when it has none), whether it is current, the ids of the windows in
-its cell, the tree's, then the floats, the ids of the contexts it embeds, and its
-attributes: a JSON object of key to a string or an array of strings, {} when the
-context has none. A name or a position that names no context is refused."
+its name (null when it has none), whether it is current, the ids of the windows it
+holds, the trees' before the floats on each monitor, the ids of the contexts it
+embeds, and its attributes: a JSON object of key to a string or an array of
+strings, {} when the context has none. A name or a position that names no context
+is refused."
   (name position id)                    ; the designator last (DEC-178)
   (check-wm-thread *wm*)
   (if context
@@ -121,10 +120,10 @@ keys, and the root keys it falls through to, are not listed."
 ;;; pipeline serves them all.
 
 (defun context-ids-where (predicate)
-  "The ids of the contexts whose cell PREDICATE accepts, in display order: the
+  "The ids of the contexts with a cell PREDICATE accepts, in display order: the
 sequence, then the overlays."
   (loop for context in (append (context-sequence *wm*) (wm-overlays *wm*))
-        when (funcall predicate (context-cell context))
+        when (some predicate (cells-of context))
           collect (context-id context)))
 
 (defun window-item (window)
@@ -314,7 +313,7 @@ not apply, and minimised is the item's own state."
            (minimised :boolean))
   (:line text)
   (with-contexts ((context (or designator (current-context))))
-    (let ((cell (context-cell context)))
+    (let ((cell (context-cell context (focused-monitor))))
       (list* (list :depth 0 :kind "context" :id (context-id context)
                    :text (format nil "context @~a  camera ~a  floats ~a"
                                  (context-id context)
@@ -375,7 +374,7 @@ designator last; the output's line ends in a bare @."
   (with-sequence-contexts ((context (or designator (current-context))))
     (let ((output-rect (laid-out-output-rect *wm*)))
       (when output-rect
-        (let* ((cell (context-cell context))
+        (let* ((cell (context-cell context (focused-monitor)))
                (plan (display-plan *wm* cell))
                (area (plan-area plan)))
           (when area

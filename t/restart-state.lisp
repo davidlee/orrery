@@ -2153,3 +2153,18 @@ FORMAT and decoded, or :REFUSED."
   (is (equal (list *context-attributes*)
              (decoded-context-attributes
               (in-context :attributes (reverse *context-attributes*))))))
+
+;;; A context with a cell on another monitor, which the format has no place for
+
+(test the-encoder-refuses-a-second-cell-and-the-format-is-still-14
+  (let ((*default-rule* 'share-h)
+        (wm (make-test-wm)))
+    (is (= 14 +restart-state-format+))
+    (is (stringp (encode-snapshot (state-snapshot wm))) "one cell each is saved")
+    (let ((before (state-snapshot wm)))
+      (add-monitor wm)
+      (let ((snapshot (state-snapshot wm)))
+        (is (not (snapshot-equal before snapshot)) "so the change is published, and refused")
+        (is (search "second cell"
+                    (handler-case (encode-snapshot snapshot)
+                      (error (condition) (princ-to-string condition)))))))))

@@ -74,11 +74,12 @@ is not held, nor is a float of a hidden tier (CONTEXT-SHOWN-LAYERS)."
 (defun display-cells (wm &key (presented (presented-cell wm))
                               (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
   "The cells WM's display stacks, bottom to top: PRESENTED, the pinned
-context's cell, then PAD's cell when PAD is given. The pinned cell is there while
-the pins are hidden too, giving no tier: left out, it would be reckoned in the
-presented position and own its windows (OWNED-WINDOWS)."
-  (append (list presented (context-cell (pinned-context wm)))
-          (and pad (list (context-cell pad)))))
+context's cell, then PAD's cell when PAD is given, both for the focused monitor. The
+pinned cell is there while the pins are hidden too, giving no tier: left out, it would be
+reckoned in the presented position and own its windows (OWNED-WINDOWS)."
+  (let ((monitor (focused-monitor wm)))
+    (append (list presented (context-cell (pinned-context wm) monitor))
+            (and pad (list (context-cell pad monitor))))))
 
 (defun shown-cells (&optional (wm *wm*))
   "The cells on display, bottom to top: DISPLAY-CELLS of WM as it stands."

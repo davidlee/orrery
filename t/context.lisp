@@ -82,8 +82,8 @@ seat's history names it."
                            (context-sequence wm)))
             "with ~S as the default" rule)))))
 
-(test cell-of-answers-the-cell-of-a-context-on-a-connected-display
-  (let* ((wm (make-test-wm :contexts '((:name "web")) :area '(0 0 100 100)))
+(test cell-of-answers-the-cell-of-a-context-on-a-display
+  (let* ((wm (make-test-wm :contexts '((:name "web"))))
          (current (current-context wm))
          (web (find-context wm "web"))
          (cell (second (wm-cells wm))))
@@ -94,7 +94,7 @@ seat's history names it."
     (remove-context wm web)
     (is (eq cell (cell-of wm web)) "a removed context")
     (signals error (cell-of wm current "DP-1"))
-    (setf (output-identity (first (wm-outputs wm))) (display-identity "DP-1" ""))
+    (set-up-monitor wm "DP-1" :monitor (focused-monitor wm))
     (is (eq (presented-cell wm) (cell-of wm current "DP-1")) "its connector")
     (signals error (cell-of wm current "DP-2"))))
 
@@ -1701,7 +1701,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
 (test a-window-arriving-in-the-current-context-takes-the-focus-there
   (multiple-value-bind (wm a b) (wm-focused-on-a-float :focus '(a))
     (declare (ignore a))
-    (window-arrived wm (current-seat wm) b (current-context wm))
+    (window-arrived wm (current-seat wm) b (cell-of wm))
     (is (eq b (primary-focus wm)))))
 
 (test a-window-arriving-in-another-context-is-remembered-last-there
@@ -1711,7 +1711,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
            (seat (current-seat wm))
            (cell (second (wm-cells wm))))
       (register-windows wm a y)
-      (window-arrived wm seat y (find-context wm 2))
+      (window-arrived wm seat y (cell-of wm 2))
       (is (equal (list 'x y) (seat-focus-history seat cell)))
       (is (eq 'x (seat-focus seat cell)) "the focus there changed")
       (is (eq a (primary-focus wm))))))
@@ -1722,7 +1722,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
            (trailing (trailing-context wm))
            (before (length (context-sequence wm))))
       (edit-tree (cell-of wm trailing) (lambda (tree) (tree-insert tree a :last)))
-      (window-arrived wm (current-seat wm) a trailing)
+      (window-arrived wm (current-seat wm) a (cell-of wm trailing))
       (is (= (1+ before) (length (context-sequence wm))))
       (is (context-blank-p (trailing-context wm)))
       (is (not (eq trailing (trailing-context wm)))))))
@@ -2098,18 +2098,18 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
 ;;; the source, so the unwind has history to leave valid.
 
 (test a-fault-while-the-destination-tree-is-prepared-changes-neither-tree-nor-any-history
-  ;; Building the WM draws 12 ids (three contexts' ids and the stamped roots
-  ;; and containers of their cells, then the pinned context's and its cell's
+  ;; Building the WM draws 13 ids (the monitor's, three contexts' and the stamped
+  ;; roots and containers of their cells, then the pinned context's and its cell's
   ;; root's); the :beside hint on :x makes prepare group :x with the container,
-  ;; which draws the 13th. The same move without the hint draws no id, so the
-  ;; 13th call is the grouping's; the unchanged state says it came before
+  ;; which draws the 14th. The same move without the hint draws no id, so the
+  ;; 14th call is the grouping's; the unchanged state says it came before
   ;; anything was stored.
   (flet ((faulting-wm (hinted)
            (let ((wm (container-move-wm
                       :destination-tree '(share-h () :x :y) :destination-focus '(:x)
                       :source-focus '(:d :a :b) :policy :last
                       :seats (list (make-seat :one) (make-seat :two))
-                      :minter (signalling-minter (alphabet-minter) :on 13))))
+                      :minter (signalling-minter (alphabet-minter) :on 14))))
              (focus-in-order (second (wm-seats wm)) (presented-cell wm)
                              (registered-windows wm :c :a))
              (when hinted
@@ -2123,7 +2123,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
                         (wm-cells wm)))
            (histories (seat-histories wm))
            (contexts (context-sequence wm)))
-      (is (eql 13 (minter-fault-call-of (lambda () (move-container wm)))))
+      (is (eql 14 (minter-fault-call-of (lambda () (move-container wm)))))
       (is (equal trees (mapcar #'cell-proxy-form (wm-cells wm))))
       (is (equal ids (mapcar (lambda (cell) (tree-container-ids (cell-tree cell)))
                              (wm-cells wm))))
@@ -2133,12 +2133,12 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
 (test a-fault-in-the-final-tidy-leaves-the-container-moved-with-its-history-in-arrival-order
   ;; The trailing context is the destination: the tidy that adds the next
   ;; trailing context draws that context's id first, and that is the call that
-  ;; faults, the 13th after the build's 12 (the move draws nothing before it:
-  ;; its container keeps its ids). The cell's root would be the 14th.
+  ;; faults, the 14th after the build's 13 (the move draws nothing before it:
+  ;; its container keeps its ids). The cell's root would be the 15th.
   (let* ((wm (container-move-wm
               :source-focus '(:d :a :b)
               :seats (list (make-seat :one) (make-seat :two))
-              :minter (signalling-minter (alphabet-minter) :on 13)))
+              :minter (signalling-minter (alphabet-minter) :on 14)))
          (source (presented-cell wm))
          (trailing (trailing-context wm))
          (destination (cell-of wm trailing))
@@ -2146,7 +2146,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (setf (context-new-window-policy trailing) :last)
     (focus-in-order (second (wm-seats wm)) source (registered-windows wm :c :a))
     (let ((contexts (context-sequence wm)))
-      (is (eql 13 (minter-fault-call-of
+      (is (eql 14 (minter-fault-call-of
                    (lambda () (move-container wm :destination trailing)))))
       (is (equal contexts (context-sequence wm))
           "the tidy added no context")

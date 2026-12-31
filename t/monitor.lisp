@@ -1,0 +1,216 @@
+;;;; Monitors, and a cell for each in every context (SL-058): which is focused, what
+;;;; each shows and where it is drawn, and the questions that ask every cell of a
+;;;; context. TWO-MONITOR-WM has DP-1, focused, and DP-2.
+
+(in-package #:orrery/tests)
+
+(def-suite* monitor :in :unit)
+
+(defun is-cell-for-each-monitor (wm)
+  "Check that every context of WM has exactly one cell for each of its monitors, each a
+cell of its own."
+  (dolist (context (all-contexts wm))
+    (is (null (set-exclusive-or (cells-of context)
+                                (mapcar (lambda (monitor) (context-cell context monitor))
+                                        (wm-monitors wm))))))
+  (is (= (* (length (all-contexts wm)) (length (wm-monitors wm)))
+         (length (remove-duplicates (wm-cells wm))))))
+
+(test a-new-wm-has-one-monitor-with-no-identity
+  (let* ((wm (make-instance 'wm))
+         (monitor (first (wm-monitors wm))))
+    (is (= 1 (length (wm-monitors wm))))
+    (is (eq monitor (focused-monitor wm)))
+    (is (= 7 (length (monitor-id monitor))))
+    (is (null (monitor-connector monitor)))
+    (is (null (monitor-description monitor)))
+    (is (null (monitor-output monitor)))
+    (is-cell-for-each-monitor wm)))
+
+(test every-context-has-a-cell-for-every-monitor-whichever-came-first
+  (let* ((wm (make-pad-wm :contexts '((:name "web"))))
+         (added (add-monitor wm)))
+    (is (eq added (car (last (wm-monitors wm)))) "used last of all")
+    (is-cell-for-each-monitor wm)
+    (add-context wm)
+    (ensure-pad "later" wm)
+    (is-cell-for-each-monitor wm)))
+
+(test a-cell-given-to-a-new-context-is-the-focused-monitors
+  (let* ((wm (two-monitor-wm))
+         (cell (make-cell :minter (wm-minter wm)))
+         (context (add-context wm cell)))
+    (is (eq cell (cell-of wm context "DP-1")))
+    (is (not (eq cell (cell-of wm context "DP-2"))))))
+
+(test a-context-has-no-cell-for-another-wms-monitor
+  (signals error
+    (context-cell (current-context (make-test-wm)) (focused-monitor (make-test-wm)))))
+
+;;; Worked out, never stored
+
+(test what-each-monitor-shows-is-its-held-context-or-the-shared-one
+  (let* ((wm (two-monitor-wm :contexts '((:name "web"))))
+         (shared (shared-context wm))
+         (web (find-context wm "web"))
+         (dp-1 (monitor-on wm "DP-1"))
+         (dp-2 (monitor-on wm "DP-2")))
+    (is (eq dp-1 (focused-monitor wm)))
+    (is (eq shared (monitor-context dp-2 wm)) "it follows")
+    (is (eq (cell-of wm shared "DP-2") (presented-cell wm dp-2)))
+    (setf (monitor-held-context dp-2) web)
+    (is (eq web (monitor-context dp-2 wm)))
+    (is (eq (cell-of wm web "DP-2") (presented-cell wm dp-2)))
+    (is (eq shared (current-context wm)) "the focused monitor holds none")
+    (is (eq (cell-of wm shared "DP-1") (presented-cell wm)))
+    (setf (wm-monitors wm) (list dp-2 dp-1))
+    (is (eq dp-2 (focused-monitor wm)) "used last")
+    (is (eq web (current-context wm)))
+    (is (eq shared (shared-context wm)) "a hold does not change the shared one")
+    (is (eq (cell-of wm web "DP-2") (presented-cell wm)))
+    (setf (monitor-output dp-2) nil)
+    (is (eq dp-1 (focused-monitor wm)) "one not connected gives way")))
+
+(test a-monitors-area-is-what-panels-leave-of-its-own-output
+  (let* ((wm (two-monitor-wm))
+         (dp-2 (monitor-on wm "DP-2")))
+    (is (equalp (rect 100 0 200 100) (monitor-area dp-2 wm)))
+    (setf (output-non-exclusive-area (monitor-output dp-2)) (rect 100 20 200 80))
+    (is (equalp (rect 100 20 200 80) (monitor-area dp-2 wm)))
+    (setf (monitor-output dp-2) nil)
+    (is (null (monitor-area dp-2 wm)) "its output is not one river has sized for another")))
+
+(test the-only-monitor-is-drawn-on-the-first-sized-output
+  (let ((wm (make-test-wm)))
+    (is (null (monitor-area (focused-monitor wm) wm)))
+    (setf (wm-outputs wm) (list (sized-output 0 0) (sized-output 100 50)))
+    (is (equalp (rect 0 0 100 50) (monitor-area (focused-monitor wm) wm)))
+    (add-monitor wm)
+    (dolist (monitor (wm-monitors wm))
+      (is (null (monitor-area monitor wm)) "one of two has only its own"))))
+
+;;; The questions that ask every cell
+
+(defun far-window-wm ()
+  "A TWO-MONITOR-WM of an empty current context and one with no name, whose window A is
+tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
+  (let* ((a (identified-window "a"))
+         (wm (register-windows (two-monitor-wm) a))
+         (context (add-context wm)))
+    (tile-last (cell-of wm context "DP-2") a)
+    (add-context wm)
+    (tidy-contexts wm)
+    (values wm context a)))
+
+(test a-context-whose-only-window-is-on-the-second-monitor-is-not-blank-and-is-kept
+  (multiple-value-bind (wm context a) (far-window-wm)
+    (is (not (context-blank-p context)))
+    (is (eq context (find-context wm context)) "the tidy kept it")
+    (is (equal (list context) (window-contexts wm a)))
+    (is (equal (list (cell-of wm context "DP-2")) (window-cells wm a)))
+    (is (null (orphans wm)))
+    (dolist (cell (cells-of context))
+      (is (eq context (cell-context wm cell))))))
+
+(test a-window-in-two-cells-of-a-context-is-one-window-of-it-in-two-cells
+  (multiple-value-bind (wm context a) (far-window-wm)
+    (add-floats (cell-of wm context "DP-1") (floats-in-box a))
+    (is (equal (list a) (context-windows context)))
+    (is (equal (list context) (window-contexts wm a)))
+    (is (equal (cells-of context) (window-cells wm a)))))
+
+(test an-embed-on-the-second-monitor-keeps-its-host-until-its-home-goes
+  (let* ((wm (two-monitor-wm :contexts '((:name "web"))))
+         (host (add-context wm))
+         (web (find-context wm "web")))
+    (add-context wm)
+    (tile-last (cell-of wm host "DP-2") (embed (context-id web)))
+    (tidy-contexts wm)
+    (is (eq host (find-context wm host)) "an embed is not nothing")
+    (is (equal (list (context-id web))
+               (mapcar #'embed-context-id (context-embeds host))))
+    (setf (context-name web) "named still")
+    (remove-context wm web)
+    (is (null (find-context wm host)) "blank without the embed, so collected")))
+
+(test removing-a-context-takes-its-windows-of-every-monitor
+  (destructuring-bind (a b f) (adopted-windows :a :b :f)
+    (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a b f))
+           (doomed (current-context wm))
+           (seat (first (wm-seats wm)))
+           (far (cell-of wm doomed "DP-2")))
+      (tile-last far a b)
+      (add-floats far (floats-in-box f))
+      (focus-in-order seat far (list b f))
+      (let ((warnings (warnings-from (lambda () (remove-context wm doomed)))))
+        (is (= 1 (length warnings)))
+        (is (search "3 windows" (first warnings)) "a counts once: ~S" warnings))
+      (is (equal (list a b f) (orphans wm)))
+      (is (equalp (apply #'rect *float-box*) (orrery.wm::window-remembered-box f)))
+      (is (null (seat-stored-history seat)) "no seat remembers an occurrence there"))))
+
+(test attach-window-adds-no-second-occurrence-of-a-window-the-context-has-elsewhere
+  (multiple-value-bind (wm context a) (far-window-wm)
+    (switch-to-context wm context)
+    (run-command wm #'attach-window a)
+    (is (equal (list (cell-of wm context "DP-2")) (window-cells wm a)))))
+
+(test an-overlay-has-a-place-for-a-float-on-either-monitor-and-none-for-a-tile
+  (let* ((f (identified-window "f"))
+         (wm (register-windows (two-monitor-wm) f))
+         (*wm* wm)
+         (pad (ensure-pad "pad" wm))
+         (cell (cell-of wm pad "DP-2")))
+    (tile-last cell f)
+    (is (null (orrery.commands::window-place f)))
+    (float-item cell f (apply #'rect *float-box*))
+    (is (eq pad (orrery.commands::window-place f)))))
+
+(test the-queries-tell-of-the-windows-and-embeds-of-every-cell-once
+  (multiple-value-bind (wm context a) (far-window-wm)
+    (let ((b (identified-window "b"))
+          (id (context-id context))
+          (home (context-id (current-context wm))))
+      (register-windows wm a b)
+      (name-context wm context "far")
+      (tile-last (cell-of wm context "DP-1") b (embed home))
+      (tile-last (cell-of wm context "DP-2") (embed home))
+      (edit-marks (cell-of wm context "DP-2") a
+                  (lambda (marks) (with-mark marks :minimised :on)))
+      (let ((item (first (served-items wm "contexts" :arguments '("far")))))
+        (is (equal '("b" "a") (array-list (item-field item "windows"))))
+        (is (equal (list home) (array-list (item-field item "embeds")))))
+      (let ((windows (served-items wm "windows")))
+        (is (equal (list id) (array-list (field-of windows "a" "contexts"))))
+        (is (equal (list id) (array-list (field-of windows "a" "minimised"))))))))
+
+(test the-pads-query-lists-a-pads-windows-on-every-monitor
+  (let* ((f (identified-window "f"))
+         (wm (register-windows (two-monitor-wm) f)))
+    (add-floats (cell-of wm (ensure-pad "pad" wm) "DP-2") (floats-in-box f))
+    (is (equal '("f") (array-list (item-field (first (served-items wm "pads"))
+                                              "windows"))))))
+
+;;; Arrivals, by cell
+
+(test a-window-arriving-in-a-cell-of-another-monitor-is-remembered-there-alone
+  (let* ((f (identified-window "f"))
+         (wm (register-windows (two-monitor-wm) f))
+         (seat (first (wm-seats wm)))
+         (cell (cell-of wm (current-context wm) "DP-2")))
+    (add-floats cell (floats-in-box f))
+    (window-arrived wm seat f cell :focus nil)
+    (is (equal (list cell)
+               (remove-if-not (lambda (each) (member f (seat-focus-history seat each)))
+                              (wm-cells wm))))))
+
+;;; While the WM is held
+
+(test a-monitor-added-while-held-takes-the-default-rule-of-the-release
+  (let* ((*default-rule* 'share-h)
+         (wm (make-test-wm :held-p t))
+         (monitor (add-monitor wm)))
+    (let ((*default-rule* 'run-h))
+      (release-restore wm))
+    (dolist (context (all-contexts wm))
+      (is (eq 'run-h (container-rule (cell-tree (context-cell context monitor))))))))

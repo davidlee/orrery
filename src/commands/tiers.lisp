@@ -35,14 +35,14 @@ whether TIER is shown."
   "True when sending ITEMS must float them in SOURCE first: they tile there, and
 OVERLAY, NIL being a pad not yet made, is another context that lacks some
 window of theirs."
-  (and (cell-tile-p (context-cell source) (first items))
+  (and (cell-tile-p (context-cell source (focused-monitor)) (first items))
        (not (context-holds-all-p overlay items))))
 
 (defun sendable-box (window source)
   "The box WINDOW, which SOURCE holds, would float in elsewhere: its own for a
 plain float, LIFT-BOX's for a tile, LEAVING-BOX's for a window in a floating
 container. NIL when there is none, as for one that is minimised."
-  (let* ((cell (context-cell source))
+  (let* ((cell (context-cell source (focused-monitor)))
          (own (floating-entry (cell-floating cell) window)))
     (cond (own (child-box own))
           ((cell-tile-p cell window)
@@ -52,7 +52,7 @@ container. NIL when there is none, as for one that is minimised."
 
 (defun check-sendable (items source overlay)
   "True when ITEMS can go into OVERLAY whole; otherwise refuse, return NIL."
-  (let ((cell (and source (context-cell source)))
+  (let ((cell (and source (context-cell source (focused-monitor))))
         (unattachable (find-if-not (lambda (window)
                                      (and source (attachable-p *wm* window)))
                                    (items-windows items))))
@@ -92,7 +92,7 @@ MOVE-FLOAT-TO-CONTEXT answers; NIL after a refusal."
                  (move-float-to-context
                   *wm* seat
                   (child-item (holding-entry
-                               (cell-floating (context-cell source))
+                               (cell-floating (context-cell source (focused-monitor)))
                                (first (items-windows items))))
                   overlay source)))))))
 

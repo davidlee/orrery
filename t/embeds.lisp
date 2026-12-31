@@ -116,8 +116,7 @@ keywords and the literals of their trees."
 (defun place-embed (wm context)
   "Put an embed of CONTEXT last in the root of the current cell of WM; return it."
   (let ((leaf (embed (context-id context))))
-    (edit-tree (presented-cell wm)
-               (lambda (tree) (tree-insert tree leaf :last)))
+    (tile-last (presented-cell wm) leaf)
     leaf))
 
 (defun host-wm (&key (tree '(share-h () a b)) (home '(tabbed () x y)) (focus '(b a))
@@ -177,7 +176,7 @@ keywords and the literals of their trees."
 
 (test an-embed-of-a-context-that-is-gone-shows-nothing
   (let ((wm (host-wm)))
-    (place-embed wm (orrery.wm::make-context "gone" 99 (make-cell :minter (counting-minter))))
+    (place-embed wm (orrery.wm::make-context "gone" 99 '()))
     (is (equal '(a b x y) (shown-plan-windows wm)))))
 
 (test a-context-does-not-show-itself

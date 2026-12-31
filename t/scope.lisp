@@ -9,7 +9,7 @@
 
 (defparameter *participating-types*
   '(orrery.wm::wm orrery.wm::window orrery.wm::cell orrery.wm::seat
-    orrery.wm::context orrery.wm::window-claim)
+    orrery.wm::context orrery.wm::monitor orrery.wm::window-claim)
   "The types whose slots a unit may change, each with a DEFINE-OWNED-SLOTS.")
 
 (defun slot-names (type)
@@ -221,6 +221,50 @@ the same WRITE in a unit that commits changes it (the control)."
   (rollback-trial 'write-window-attributes
                   #'write-attribute-to-a
                   #'attributes-of-a))
+
+;;; The table of SL-058's design § What a rollback puts back. A phase that adds a slot to
+;;; it adds the slot here: a fact, and a write that changes it.
+
+(test a-failed-unit-puts-back-every-fact-about-two-monitors-and-a-hidden-contexts-cells
+  (let* ((wm (two-monitor-wm :contexts '((:name "other"))))
+         (*wm* wm)
+         (dp-1 (monitor-on wm "DP-1"))
+         (dp-2 (monitor-on wm "DP-2"))
+         (other (find-context wm "other"))
+         (far (cell-of wm other "DP-2")))
+    (flet ((facts ()
+             (list (cons "the order of the monitors" (copy-list (wm-monitors wm)))
+                   (cons "output" (monitor-output dp-2))
+                   (cons "description" (monitor-description dp-2))
+                   (cons "connector" (monitor-connector dp-2))
+                   (cons "held-context" (monitor-held-context dp-2))
+                   (cons "host" (monitor-host dp-2))
+                   (cons "a hidden context's cells" (copy-alist (orrery.wm::context-cells other)))
+                   (cons "last-monitor" (orrery.wm::context-last-monitor other))
+                   (cons "a hidden cell's tree" (cell-tree far))
+                   (cons "a hidden cell's floats" (cell-floating far)))))
+      (let ((before (facts))
+            (changed nil))
+        (ignore-errors
+         (call-atomically
+          (lambda ()
+            (add-monitor wm)
+            (setf (wm-monitors wm) (mru-raise (wm-monitors wm) dp-2)
+                  (monitor-output dp-2) (sized-output 300 100)
+                  (monitor-description dp-2) "A display"
+                  (monitor-connector dp-2) "DP-3"
+                  (monitor-held-context dp-2) other
+                  (monitor-host dp-2) dp-1
+                  (orrery.wm::context-last-monitor other) dp-2)
+            (tile-last far 'a)
+            (add-floats far (floats-in-box 'b))
+            (setf changed (facts))
+            (error "boom"))))
+        (loop for (name . was) in before
+              for (nil . then) in changed
+              for (nil . now) in (facts)
+              do (is (not (equal was then)) "the unit did not change ~A" name)
+                 (is (equal was now) "~A is not as it was" name))))))
 
 (test a-restore-keeps-the-identity-of-what-a-unit-changed
   (let* ((*wm* (scope-fixture))
