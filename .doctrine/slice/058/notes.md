@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-01, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-05, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -156,6 +156,33 @@ The review found eight places that no criterion covered. All are right with one 
 of a monitor added while the WM is held take the release's default rule (a context added then does not, as SL-039's design says). The other six are now PHASE-05/EX-13 (`reveal-float`, `edit-context-style`, a new shared context's visited mark,
 `state-keyboard`) and PHASE-06/EX-9 (`toggle-floating-in-context`, the minimise commands, `attach-window` of another context).
 
+### PHASE-04, done (2026-12-31)
+
+Commits f1ca343e (stacks), 2ae2c92b (areas, zoom), c92858e6 (pointer), c247afc2 (keys of chrome), b6649d4d (repairs after the review). At the last of them
+`nix develop -c just gate` green: unit 5219 tests, 0 failed, lint 0 warnings, also from an empty cache.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 21.0 s. The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `shown-monitors` is the connected monitors, or the focused one alone when none is (a running orrery today). `(shown-cells wm top)` puts TOP on top: for PHASE-05's
+  `monitor-focus`. `above-focus-p` asks only the keyboard's own monitor's stack; PHASE-05/EX-12 adds the other monitors.
+- `(cell-monitor wm cell)`, `(cell-area wm cell)`, `(monitor-rect monitor wm)`; `monitor-tiers` picks one monitor's stack from tiers or pairs. `cell-display-monitor`
+  answers the focused monitor for a cell of no context.
+- `laid-out-output` has one user left in `src`, `reconcile-layer-outputs`, and `drawn-output` is as it was: both for PHASE-13.
+- `river-output-v1-removed` leaves `monitor-output` as it is. PHASE-12's settling must clear it before the next `arrange`, or a window is told a fullscreen on
+  a destroyed output. The tests of t/zoom.lisp clear it by hand (`disconnect`), which `unplug` can replace.
+- Fixtures: `(make-test-wm :outputs '(("DP-1" (0 0 100 100)) …))`; `:area` now connects the WM's one monitor; `use-other-display` reverses the order of use;
+  `two-display-grab-wm` and `drag-pressed-at` (t/fixtures/drags.lisp) for presses on two displays. Outputs of `set-up-monitor` have proxies.
+- The shown pad is still a fact of the WM, so each connected monitor's stack has its own cell of it until PHASE-07.
+- For PHASE-08: an embed on a display that owns none of the windows still draws the container's bars and borders, since composition takes out windows and not
+  containers. The design says each display draws it "for the windows it owns".
+- `press-chrome`, the switcher and `restore-last` reach every display's cells.
+- For reconcile: SPEC-001 and SPEC-005 name `wm-area`, which is gone from the exports. The user's config does not use it.
+
+An Opus reader who wrote none of it read EX-5 and EX-6 against section 4 and tried 22 one-line mutations. It found two faults, both only with two displays, both reproduced and
+repaired: a drop could land beside a window that another display shows, and a step and a release in one manage sequence could drop on the display the pointer had left.
+It found nothing wrong in how a lost fullscreen is recorded. Three mutations no test caught have tests now.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -169,6 +196,15 @@ of a monitor added while the WM is held take the release's default rule (a conte
 - PHASE-03, decided: moves, detaches and arrivals name the focused monitor until PHASE-05 and PHASE-06 bring `landing-monitor` and cells; no early version of either.
 - PHASE-03, open, for PHASE-06: `other-overlay-holding` refuses `toggle-floating` for a window that is also in a pad or pin on another display, where it covers nothing. And from
   PHASE-04 `restore-last` can restore on another display and take the keyboard there, though its documentation says "the current context". Which is wanted?
+- PHASE-04, decided (sub-orchestrator): a window fullscreen on one output and wanted on another is sent `fullscreen` with the new output and nothing else. The protocol moves it,
+  and the client is fullscreen all along.
+- PHASE-04, decided (worker, checked by the Opus reader): `display-as-rendered-p` compares the *open* windows of each layer. The design says "the same windows", but a tile that
+  closes during a carry must not refuse the drop, as it does not today. The design's words could follow at reconcile.
+- PHASE-04, accepted (sub-orchestrator): with one display, a press on a pin's or a pad's bar in the very manage sequence that adopts a window into another layer now clicks and
+  starts no drag; so does a press or a drop in one drain with a command that changes a layer's windows. It follows from the design's comparison of windows, lasts one
+  sequence, and was not seen in a run.
+- PHASE-04, decided (sub-orchestrator): the pointer's monitor falls back to the focused one where no output holds the point, and a drop with the pointer on another monitor
+  than the drag's is refused at the release (REQ-069).
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
