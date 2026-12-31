@@ -1,0 +1,156 @@
+id    = 325
+slug  = "sl-058-910-layout-recovery-tests-code-impact-and-rollback"
+title = "SL-058 §§9–10: layout recovery tests, code impact and rollback"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Static pass at cac343d1 §§9–10 against §§2–8, RV-321–324 witnesses and DEC-443/445. Compared expanded design targets with section 10. The workspace file is explicitly unchanged. Checked existing owned declarations, shallow images, membership, matching, protocol harness and standards. The seven river rows each have a client, pixel, focus or event witness consistent with STD-005. Headless notes establish switch feasibility, not deterministic identity ordering. Gate, integration and perturb remain closure requirements. No runtime execution, no sequencing review."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-058"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "A failed match can leave the live output on the displaced monitor with its host restored"
+detail = "§10 rollback excludes monitor.output but owns host. Save A hosted by B. In settle step 1 reuse existing A for a returning DP-3, set its output, clear its host and take back W. Signal before commit. The image restores host B and the trees, yet A.output still points at DP-3. §8 rematches only outputs no monitor has. Next manage therefore skips taking W back. The last paragraph of §10 works only for a newly minted monitor. River reports the output facts, but Orrery decides the pairing and updates the saved connector on a socket change (§3). Make that association and saved identity coherent on rollback or defer their publication until commit. Inject a failure on an existing monitor and check retry by actual leaf and connector, not just an isolated slot. DEC-443/445, src/wm/scope.lisp:75."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "Retargeting a travelling claim changes its lookup key as well as its monitor"
+detail = "§6 keys a pad claim by (pad, monitor), moves the claim on bring-pad, and tests for a pending claim after summon. §10 owns only the new monitor slot. src/wm/claims.lisp:15 makes key read-only; :34,72,79 look up, replace and remove by that key. Start at A, bring empty P to B before the match. An unchanged key lets the B pending check start a second instance. Mutating a shared key in place leaks across rollback. Use a stable travelling key, derive the lookup from the owned destination, or replace the claim without losing FIFO position or token. Test success and a failed bring followed by lookup, admission and cleanup on the original display."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "A duplicate or a wrong destination can pass all six checks after the user edits"
+detail = "§9 first property checks context membership, never how many live cells of that context hold the occurrence or which cell was edited. Start with W only on A, unplug A into B, explicitly send W to C within X, restart and plug A. A stale origin can return W to A or leave W on both A and C. The set remains {X}, ids can be unique, hosts empty and the wrong layout round-trips. The second property excludes the move. Keep the checks but track occurrence counts and destination for that edit. Include a group with one added leaf that must stay, a duplicate already on the host, and an overlay leaf that must stay single. Use the actual restore at least once in this run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "The checks can accept a restart which never writes a layout change"
+detail = "§9 reader faults and state round trips start from a value, and the river restart observes sizes. Neither forces the saver to notice a meaningful change in a different monitor’s cell. Edit only an unfocused float or clear only a displacement with the same windows, focus and context. A comparison that skips the second cell can leave the old file on disk while a direct encode of the new snapshot passes. src/model/restart-state.lisp:1200,1235 compares persistent trees by identity; §8 adds separate saved and feed equality. Check an isolated change through publication and the saver, fresh install and return, beside a geometry-only change which should publish without rewriting. Also give the held release and direct manage paths the same saved pad and focus witness."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "The pad and embed rows miss where the returning layout is decided"
+detail = "§9 Each rule tests send and jump for both pad kinds, and an embed being there after return. A bring-pad that leaves old float origins passes those while the next replug takes the summoned application away. A resolver that stops after one host can display an empty cell during A to B to C yet show the right one after all return. Add a travelling summon after displacement, restore and return expecting exactly one occurrence at the summon destination. Check a delayed claim after hide and a pair of local launches. For an embed follow A through B to C and edit through it before either returns. Check the cell actually edited, a collapsed duplicate home and both return orders. These are unit cases under STD-005."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "major"
+title = "The one-display regression promise preserves assertions about an ignored second display"
+detail = "§9 says that only argument changes are needed. t/zoom.lisp:351–380 deliberately constructs TWO sized outputs with one ignored, compares the informed zoom to a bare keyword and assumes one laid-out output. §4 now records the proxy in the zoom and both displays act. t/layer-shell.lisp:266 also asserts the laid-out default. Giving sized-output an identity alone cannot preserve these assumptions. Keep the original single-display behavioural assertion via its reader, recast removal around the actual owning output, and exercise losing the other output and transferring fullscreen. Include a layer default change caused only by focusing the other monitor."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "The keyboard property mistakes a preview or empty display for lost focus"
+detail = "§9 check 5 demands keyboard focus on the focused monitor whenever any output is connected. §5 permits a windowless focused monitor with River focus cleared, and a pending switch can preview B with focus order still on A. focus-output on empty B is a normal case. Assert the primary stored cell invariant after settlement when a cell exists, and check empty focus and cross-monitor preview, cancel and commit separately (src/wm/seat.lisp:295,310,324). Gate the assertion during §3’s deliberate identity wait."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "The crop table cannot see the pixels and input coordinates the applier commits"
+detail = "§9 cut-chrome checks geometry while the capture covers the ring. §4 leaves the full picture and input regions on the item. Slide a vertical tab bar up so its bottom part survives. Painting with cropped height turns about the wrong origin (src/wm/paint.lisp:120–135). A changed cut with equal press boxes skips the region update today (src/wm/chrome.lisp:392–416). src/wm/paint.lisp is absent from §10 and the design targets. Specify whether to translate there or pretranslate the picture, and test a repeated cut moving across the same regions, vertical tab hits, and the pad dim viewport size. Use the existing chrome fixture and a pixel or request check without another river launch."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "major"
+title = "A shared leaf has no group to keep its return record alive"
+detail = "§3 step 4 drops a displacement with no returning leaf. Taking back requires an origin, but the shared-leaf exception never adds an existing host leaf to the group. Put just W in X on A and the same W on B, unplug A. There is no tagged W in B so an origins-only liveness check drops A’s displacement and can forget A. With W also in X on C, the test that the context still holds W is insufficient if the user removes B’s occurrence. State how a pre-existing host occurrence counts for pruning and return. Exercise the duplicate alone through restart and return, then a separate case detaching the host occurrence while C still holds W. Keep one live W during displacement, with the original arrangement on both displays on return in the untouched case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "major"
+title = "The river restart row assumes the coldplug it needs has already happened"
+detail = "§9 table requires both identities and no intermediate wrong size, but the fixture is described as plug followed by settlement and the river test cannot force two different bind completions. notes.md:64–71 reports an initial manage before identity. An early step 3 moves B to A for one frame then back and final assertions still pass. Deliver announced A and B with only A identified, release a held restore from the mailbox, observe both memberships and the configure trace before B is ready. Identify B later and repeat with direct restore and a pending output removed instead of identified. Mock the ordering under STD-005. Let river demonstrate the actual identity and client configure requests, with distinct known output sizes, waiting on the observed event (STD-004)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "minor"
+title = "A successful old file has no specified migration witness"
+detail = "§9 tables give 8 and 14 to the converter, then exercise faults in format 15. A reader that reads a valid legacy pair but drops its monitor id at install, or resolves an old embed to a missing home, passes a shape check. t/fixtures/restore.lisp:47 supplies a legacy focus and :168 observes the keyboard. Use one nonempty pre-upgrade body through header, upgrade and WM restore with a late connector. Check tile, float, old embed, keyboard on a shown pad, then save again as 15 and read it. Keep the refusal rows separate, including an old-shaped body under a 15 header."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "minor"
+title = "The slot coverage check misses the new monitor type and aliased cell edits"
+detail = "§10 says a compiler omission is caught by modifying each slot. t/scope.lisp:9–38 uses a hand-maintained list, so a new monitor type is never audited unless added there. A context currently has a read-only cell at src/wm/context.lisp:44. Making its replacement a mutable table then editing a bucket in place makes both the old image and the live context see the new mapping (src/wm/scope.lisp:60–85, DEC-443). Specify whole replacement for the cell map and MRU lists. Add the monitor to the participating types and one failing unit that reorders A/B, swaps a mapping in an unfocused cell and edits that cell, verifying reference identity and contents after rollback."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
