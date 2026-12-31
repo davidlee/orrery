@@ -51,7 +51,7 @@ one: the window then sits at the size it had before."
         (let* ((window (tile-two-windows))
                (leaves (named-windows '(a b)))
                (proxy (in-wm (window-proxy window)))
-               (area (in-wm (wm-area *wm*)))
+               (area (in-wm (monitor-area (focused-monitor))))
                (tiled (rest (assoc proxy (literal-sizes '(share-h () a b)
                                                         (leaf-proxies leaves) area))))
                (output (in-wm (orrery.wm::output-rect (orrery.wm::laid-out-output *wm*))))

@@ -223,15 +223,15 @@ them; every window is registered once. Each window is an adopted one."
 
 (defun set-up-monitor (wm connector &key area (monitor (add-monitor wm)))
   "Say that MONITOR of WM, by default a new one, is the display on CONNECTOR; with AREA,
-\(x y width height), it is connected, by an output river has sized there. Return MONITOR."
+\(x y width height), it is connected, by an output river has sized there, whose proxy is a
+river_output_v1 object connected to nothing. Return MONITOR."
   (setf (monitor-connector monitor) connector)
   (when area
     (destructuring-bind (x y width height) area
-      (setf (wm-outputs wm)
-            (append (wm-outputs wm)
-                    (list (sized-output width height :x x :y y
-                                                     :connector connector
-                                                     :monitor monitor))))))
+      (let ((output (sized-output width height :x x :y y
+                                               :connector connector :monitor monitor)))
+        (setf (output-proxy output) (make-instance 'rwm:river-output-v1)
+              (wm-outputs wm) (append (wm-outputs wm) (list output))))))
   monitor)
 
 (defun two-monitor-wm (&rest arguments)

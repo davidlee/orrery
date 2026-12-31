@@ -55,9 +55,24 @@ to a monitor, and that phase removes this. Only here is a sized output looked fo
       (when (null (rest (wm-monitors wm)))
         (find-if #'plusp (wm-outputs wm) :key #'output-width))))
 
+(defun monitor-rect (monitor &optional (wm *wm*))
+  "The whole rect of the output MONITOR of WM is drawn on (DRAWN-OUTPUT), or NIL."
+  (let ((output (drawn-output monitor wm)))
+    (when output
+      (output-rect output))))
+
 (defun monitor-area (monitor &optional (wm *wm*))
   "The area to lay MONITOR's windows out in: its output's non-exclusive area, or the whole
 output until river sends one. NIL when it is not connected."
   (let ((output (drawn-output monitor wm)))
-    (when output
-      (or (output-non-exclusive-area output) (output-rect output)))))
+    (or (and output (output-non-exclusive-area output))
+        (monitor-rect monitor wm))))
+
+(defun cell-display-monitor (wm cell)
+  "The monitor of WM that CELL is laid out for: its own (CELL-MONITOR), or the focused one
+for a cell no context of WM has."
+  (or (cell-monitor wm cell) (focused-monitor wm)))
+
+(defun cell-area (wm cell)
+  "The area to lay CELL of WM out in: its monitor's (MONITOR-AREA), or NIL."
+  (monitor-area (cell-display-monitor wm cell) wm))

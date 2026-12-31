@@ -179,7 +179,7 @@ caller-owned memory, shared memory, and statx."))
    #:show-floating #:floating-order #:stacked-above #:show-camera #:unsendable-float #:unsendable-float-window
    #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
    #:plan-fullscreen-p #:plan-places-visible-window-p
-   #:show-zoom #:shown-plan #:zoom-operations
+   #:show-zoom #:shown-plan #:told-zoom #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-with-plan #:tier-cell #:tier-monitor #:tier-layer
@@ -402,7 +402,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    ;; the WM and its state, for the layers above and the REPL
-   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-layers
+   #:wm #:*wm* #:wm-minter #:wm-windows #:wm-rendered-layers
    #:wm-locked-p #:wm-river-locked-p #:wm-finished-p #:wm-running-p #:wm-thread
    #:wm-started #:wm-river-session #:wm-restored-p #:wm-config-loaded #:clock-instant #:motion-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed #:wm-on-ready
@@ -443,7 +443,7 @@ mailbox and gate locks."))
    ;; monitors: the displays, last used first
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
    #:monitor-held-context #:monitor-host #:wm-monitors #:add-monitor
-   #:focused-monitor #:monitor-context #:monitor-area
+   #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner #:wm-copied-windows
@@ -478,8 +478,8 @@ mailbox and gate locks."))
    #:*cursor-theme*
    #:*new-window-policy* #:*new-window-floats-p* #:dialog-p
    ;; the cell's insertion hint, a plan evaluated without storing it, and the
-   ;; display plan with the laid-out output's rect
-   #:set-hint #:clear-hint #:pending-split #:fresh-plan #:laid-out-output-rect #:display-plan
+   ;; display plan with its zoom
+   #:set-hint #:clear-hint #:pending-split #:fresh-plan #:display-plan
    ;; windows
    #:make-window #:announce-window #:window-by-id #:attachable-windows
    #:window-classifications
@@ -840,7 +840,7 @@ mailbox and gate locks."))
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    #:tree-clear-param
    ;; read-only WM state, for the REPL and tests
-   #:wm-windows #:wm-area #:window-width #:window-height
+   #:wm-windows #:window-width #:window-height
    #:window-app-id #:window-title #:window-parent
    ;; which new windows float
    #:*new-window-floats-p* #:dialog-p #:window-of-app-p

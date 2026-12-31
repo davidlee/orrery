@@ -59,8 +59,7 @@ not one the client chose."
 ORRERY minted."
       (documentation 'window-informed-zoom 'function)
       "What orrery last told WINDOW's client about its zoom: NIL, :MAXIMIZED,
-:FULLSCREEN or :FULLSCREEN-LOST. It records no output, so a second output
-\(IMP-004) must make the output part of what was informed.")
+\(:FULLSCREEN . OUTPUT), OUTPUT the WM's OUTPUT it was told of, or :FULLSCREEN-LOST.")
 
 (defun restore-window-id (window id)
   "Give WINDOW ID, the orrery id a saved state holds for it: the id slot's one
@@ -444,10 +443,6 @@ call-in-wm."
 included."
   (rect (output-x output) (output-y output)
         (output-width output) (output-height output)))
-
-(defun wm-area (wm)
-  "The area to lay windows out in: the focused monitor's (MONITOR-AREA), or NIL."
-  (monitor-area (focused-monitor wm) wm))
 
 ;;; The layer-shell output: one river_layer_shell_output_v1 per output while
 ;;; the layer-shell global is bound. It reports the area panels leave free
@@ -905,14 +900,12 @@ ZOOM's mark on every occurrence of WINDOW, tiled or floating."
 
 (defun record-lost-fullscreen (wm output)
   "Record that river ended fullscreen for the windows on OUTPUT, as it does when
-an output goes: each window informed :FULLSCREEN becomes :FULLSCREEN-LOST, and
-nothing is sent. OUTPUT is compared with the laid-out output, so the caller
-must call this before dropping OUTPUT from WM's outputs: afterwards
-LAID-OUT-OUTPUT names a survivor. Every window is recorded, those in a hidden
-context included."
-  (when (and output (eq output (laid-out-output wm)))
+an output goes: each window told it is fullscreen on OUTPUT becomes
+:FULLSCREEN-LOST, and nothing is sent. What each was told decides, whatever is
+laid out now: every window is recorded, those in a hidden context included."
+  (let ((told (cons :fullscreen output)))
     (dolist (window (wm-windows wm))
-      (when (eq :fullscreen (window-informed-zoom window))
+      (when (equal told (window-informed-zoom window))
         (setf (window-informed-zoom window) :fullscreen-lost)))))
 
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
@@ -964,7 +957,7 @@ derivation; no classifier is called. The only place they are chosen."
          (history (if preview (seat-history seat wm) (seat-stored-history seat))))
     (make-plan-inputs :tree (car forest)
                       :floating (cdr forest)
-                      :area (wm-area wm)
+                      :area (cell-area wm cell)
                       :history (seat-focus-history seat cell wm history forest)
                       :style (cell-style wm cell)
                       :camera (cell-camera cell)
@@ -1031,18 +1024,12 @@ holding the sides where the client itself draws its line (FLOAT-LEAST)."
 STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
   (stretched-box box area style edge share (float-least item)))
 
-(defun laid-out-output-rect (wm)
-  "The whole rect of the laid-out output, the focused monitor's, or NIL while none is laid
-out."
-  (let ((output (laid-out-output wm)))
-    (when output (output-rect output))))
-
 (defun wm-zoom-inputs (wm cell)
   "What the zoom of CELL's plan is resolved from in WM: a ZOOM-INPUTS of
-WINDOW-ZOOM-REQUESTED-P, the laid-out output's whole rect and the windows CELL's
-tiers own (OWNED-WINDOWS), or NIL while no output is laid out. A CELL above the
+WINDOW-ZOOM-REQUESTED-P, the whole rect of CELL's monitor (MONITOR-RECT) and the windows
+CELL's tiers own (OWNED-WINDOWS), or NIL while that monitor has no output. A CELL above the
 focus's shows no zoom, which would cover the focused window (ABOVE-FOCUS-P)."
-  (let ((rect (laid-out-output-rect wm))
+  (let ((rect (monitor-rect (cell-display-monitor wm cell) wm))
         (owned (unless (above-focus-p cell (primary-seat wm) wm)
                  (owned-windows wm cell))))
     (when rect
@@ -1072,31 +1059,30 @@ SHOWN-PLAN-INPUTS. On the WM thread only."
 (declaim (ftype (function (t) t) target-tiers))
 
 (defun arrange (wm)
-  "Replan each shown cell in WM's area, showing the zoom its active window's
+  "Replan each shown cell in its monitor's area, showing the zoom its active window's
 marks and client requests resolve to for the windows its tiers own; then, for
 each tier of the display at rest (TARGET-TIERS), propose each of its plan's
-windows' size and tell its client of the zoom it is now in, when that changed,
-recording it once sent. Last, propose 0 x 0 to each adopted window never sent a
+windows' size and tell its client of the zoom it is now in, on the output of the
+tier's monitor, when that changed, recording it once sent. Last, propose 0 x 0 to each adopted window never sent a
 size, as one minimised or hidden since it arrived: river neither starts nor closes a window before.
 Every shown cell is replanned, an empty one too, so no stale plan is drawn: a cell
 whose evaluation fails, its inputs included, is reported and given the empty plan,
 and keeps its camera, the others still arranged."
-  (let ((output (laid-out-output wm)))
-    (dolist (cell (shown-cells wm))
-      (call-contained "arranging a cell"
-                      (lambda () (replan cell (shown-plan-inputs wm cell)))
-                      :on-failure (lambda (condition)
-                                    (declare (ignore condition))
-                                    (clear-plan cell))))
-    ;; the target tiers: a client's size is its place at rest, never a frame's
-    (dolist (tier (target-tiers wm))
-      (let ((plan (tier-plan tier)))
-        (send-operations wm (arrange-operations plan))
-        (send-operations wm (zoom-operations plan #'window-informed-zoom
-                                             (and output (output-proxy output))))
-        (loop for (window) in (plan-windows plan)
-              do (setf (window-informed-zoom window)
-                       (plan-zoom-of plan window))))))
+  (dolist (cell (shown-cells wm))
+    (call-contained "arranging a cell"
+                    (lambda () (replan cell (shown-plan-inputs wm cell)))
+                    :on-failure (lambda (condition)
+                                  (declare (ignore condition))
+                                  (clear-plan cell))))
+  ;; the target tiers: a client's size is its place at rest, never a frame's
+  (dolist (tier (target-tiers wm))
+    (let ((plan (tier-plan tier))
+          (output (drawn-output (tier-monitor tier) wm)))
+      (send-operations wm (arrange-operations plan))
+      (send-operations wm (zoom-operations plan #'window-informed-zoom output))
+      (loop for (window) in (plan-windows plan)
+            do (setf (window-informed-zoom window)
+                     (told-zoom plan window output)))))
   (dolist (window (wm-windows wm))
     (when (and (not (window-proposed-p window)) (attachable-p wm window))
       (propose-size window 0 0))))
@@ -1146,7 +1132,8 @@ did before render clipped it."
       (:inform-fullscreen (river-window-v1-inform-fullscreen (window-proxy window)))
       (:inform-not-fullscreen (river-window-v1-inform-not-fullscreen (window-proxy window)))
       (:exit-fullscreen (river-window-v1-exit-fullscreen (window-proxy window)))
-      (:fullscreen (apply #'river-window-v1-fullscreen (window-proxy window) arguments)))))
+      (:fullscreen (river-window-v1-fullscreen (window-proxy window)
+                                               (output-proxy (first arguments)))))))
 
 (defun send-raise-operation (wm operation)
   "Send the request that raises what OPERATION, from raise-operations, names:
@@ -1206,7 +1193,8 @@ in; NIL when there is none to show."
     (when message
       (destructuring-bind (text . end) message
         (alexandria:ensure-list
-         (message-item text end (get-internal-real-time) (wm-area wm) *style*
+         (message-item text end (get-internal-real-time)
+                       (monitor-area (focused-monitor wm) wm) *style*
                        #'text-width))))))
 
 (defun tier-chrome (wm tiers window cell)

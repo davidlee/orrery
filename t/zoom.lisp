@@ -19,6 +19,11 @@
   (let ((proxy (window-proxy window)))
     `((:inform-fullscreen ,proxy) (:fullscreen ,proxy ,output))))
 
+(defun told-fullscreen (wm &optional (output (first (wm-outputs wm))))
+  "The informed zoom of a window of WM whose client was told it is fullscreen on OUTPUT,
+by default WM's first."
+  (cons :fullscreen output))
+
 (defun fullscreen-end (window)
   "The calls that end WINDOW's fullscreen zoom."
   (let ((proxy (window-proxy window)))
@@ -80,7 +85,7 @@
            (wm (zoom-wm (list a b))))
       (setf (window-fullscreen-requested-p a) t)
       (arranged wm)
-      (is (eq :fullscreen (window-informed-zoom a)))
+      (is (equal (told-fullscreen wm) (window-informed-zoom a)))
       (is (null (window-informed-zoom b))))))
 
 (test a-second-arrange-with-nothing-changed-sends-no-zoom-operation
@@ -90,7 +95,7 @@
       (setf (window-fullscreen-requested-p a) t)
       (arranged wm)
       (is (null (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (window-informed-zoom a))))))
+      (is (equal (told-fullscreen wm) (window-informed-zoom a))))))
 
 (test a-zoom-river-was-not-sent-is-not-recorded-and-is-sent-again
   (with-zero-style
@@ -149,7 +154,7 @@
       (setf (window-fullscreen-requested-p a) t)
       (is (equal `((:inform-unmaximized :a) ,@(fullscreen-start a :out))
                  (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (window-informed-zoom a))))))
+      (is (equal (told-fullscreen wm) (window-informed-zoom a))))))
 
 ;;; Context switches (DEC-152)
 
@@ -162,7 +167,7 @@
       (arranged wm)
       (switch-to-context wm (find-context wm 2))
       (is (null (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (window-informed-zoom a))))))
+      (is (equal (told-fullscreen wm) (window-informed-zoom a))))))
 
 (test switching-away-and-back-informs-the-client-nothing
   (with-zero-style
@@ -215,7 +220,7 @@
       (destructuring-bind (a) windows
         (wm-with-output wm :out 0 0)
         (is (null (zoom-calls (arranged wm))) "no output is sized: no proxy to name")
-        (is (null (laid-out-output-rect wm)) "nor a whole rect")
+        (is (null (monitor-rect (focused-monitor wm) wm)) "nor a whole rect")
         (is (null (monitor-area (focused-monitor wm) wm)) "nor a free area")
         (let ((output (first (wm-outputs wm))))
           (setf (output-width output) 100
@@ -372,61 +377,147 @@ destroy the output and its layer-shell output."
   (remove-if (lambda (call) (assoc (first call) *layer-output-requests*))
              (output-removal-sent wm output *removal-requests*)))
 
-(defun fullscreen-on-two-outputs (&rest other-contexts)
-  "A WM whose active window A is fullscreen and informed so, on the laid-out
-output, with a second sized output after it, which is not the laid-out one; its
-contexts after the first are OTHER-CONTEXTS, as CONTEXTS-WM takes them. Values:
-the WM, A, the laid-out output and the other."
+;; Both displays of TWO-MONITOR-WM are laid out, each showing its own fullscreen.
+
+(defun output-on (wm connector)
+  "The output WM's monitor on CONNECTOR is connected by."
+  (monitor-output (monitor-on wm connector)))
+
+(defun rect-on (wm window connector)
+  "The rect the plan of WM's current cell on CONNECTOR gives WINDOW."
+  (placement-rect (plan-placement (cell-plan (cell-of wm (current-context wm) connector))
+                                  window)))
+
+(defun calls-about (window calls)
+  "The CALLS that name WINDOW."
+  (remove-if-not (lambda (call) (eq (window-proxy window) (second call))) calls))
+
+(defun fullscreen-on-two-displays (&key shared contexts)
+  "A WM on two connected displays (TWO-MONITOR-WM, CONTEXTS as its further ones) whose
+current context tiles A on DP-1, which has the focus, and B on DP-2; with SHARED, B is A,
+which both displays' cells then hold. Each asks to be fullscreen, and one arrange tells it
+so. Values: the WM, A, B and the zoom calls of that arrange."
   (let* ((a (proxied-window :a-node))
-         (laid-out (make-instance 'rwm:river-output-v1))
-         (other (make-instance 'rwm:river-output-v1))
-         (wm (apply #'contexts-wm (list a (proxied-window :b-node)) other-contexts)))
-    (wm-with-output (wm-with-output wm other) laid-out)
-    (setf (window-fullscreen-requested-p a) t)
-    (arranged wm)
-    (flet ((output-of (proxy) (find proxy (wm-outputs wm) :key #'output-proxy)))
-      (values wm a (output-of laid-out) (output-of other)))))
+         (b (if shared a (proxied-window :b-node)))
+         (wm (two-monitor-wm :tree (list 'share-h nil a) :focus (list a) :contexts contexts)))
+    (apply #'register-windows wm (if shared (list a) (list a b)))
+    (tile-last (cell-of wm (current-context wm) "DP-2") b)
+    (setf (window-fullscreen-requested-p a) t
+          (window-fullscreen-requested-p b) t)
+    (values wm a b (zoom-calls (arranged wm)))))
 
-(test removing-the-laid-out-output-records-fullscreen-lost-and-sends-no-zoom
-  (with-zero-style
-    (multiple-value-bind (wm a laid-out) (fullscreen-on-two-outputs)
-      (is (eq :fullscreen (window-informed-zoom a)))
-      (is (null (removal-sends-beyond-the-output wm laid-out)))
-      (is (eq :fullscreen-lost (window-informed-zoom a))))))
+(defun remove-output (wm connector)
+  "River removes the output of the display on CONNECTOR; return what WM sends beyond the
+requests that destroy it."
+  (removal-sends-beyond-the-output wm (output-on wm connector)))
 
-(test removing-the-laid-out-output-records-fullscreen-lost-for-a-window-in-a-hidden-context
+(defun disconnect (wm connector)
+  ;; Settling does this from PHASE-12; until then removing an output leaves its monitor.
+  (setf (monitor-output (monitor-on wm connector)) nil))
+
+(test each-display-shows-its-own-fullscreen-on-its-own-output
   (with-zero-style
-    (multiple-value-bind (wm a laid-out)
-        (fullscreen-on-two-outputs (list :windows (list (proxied-window :c-node))))
-      (switch-to-context wm (find-context wm 2))
-      (arranged wm)
-      (is (eq :fullscreen (window-informed-zoom a)))
-      (output-removal-sent wm laid-out *removal-requests*)
-      (is (eq :fullscreen-lost (window-informed-zoom a))))))
+    (multiple-value-bind (wm a b calls) (fullscreen-on-two-displays)
+      (is (= 4 (length calls)))
+      (loop for (window connector rect)
+              in (list (list a "DP-1" (rect 0 0 100 100)) (list b "DP-2" (rect 100 0 200 100)))
+            for output = (output-on wm connector)
+            do (is (equal (fullscreen-start window (output-proxy output))
+                          (calls-about window calls)))
+               (is (equal (told-fullscreen wm output) (window-informed-zoom window)))
+               (is (equalp rect (rect-on wm window connector)))))))
+
+(test a-fullscreen-window-that-another-display-now-shows-is-told-the-new-output-alone
+  (with-zero-style
+    (multiple-value-bind (wm a) (fullscreen-on-two-displays :shared t)
+      (setf (wm-monitors wm) (reverse (wm-monitors wm)))
+      (is (equal `((:fullscreen ,(window-proxy a) ,(output-proxy (output-on wm "DP-2"))))
+                 (zoom-calls (arranged wm))))
+      (is (equal (told-fullscreen wm (output-on wm "DP-2")) (window-informed-zoom a))))))
+
+(test a-fullscreen-window-shown-again-is-told-an-output-only-if-it-is-another
+  (with-zero-style
+    (loop for moved in '(nil t)
+          do (multiple-value-bind (wm a)
+                 (fullscreen-on-two-displays :shared t :contexts '((:name "other")))
+               (let ((home (current-context wm)))
+                 (switch-to-context wm (find-context wm 2))
+                 (arranged wm)
+                 (when moved
+                   (setf (wm-monitors wm) (reverse (wm-monitors wm))))
+                 (switch-to-context wm home)
+                 (is (equal (and moved
+                                 `((:fullscreen ,(window-proxy a)
+                                                ,(output-proxy (output-on wm "DP-2")))))
+                            (zoom-calls (arranged wm)))))))))
+
+;; RECORD-LOST-FULLSCREEN, through river's removed event.
+
+(test removing-an-output-records-fullscreen-lost-for-what-was-told-of-it-alone
+  (with-zero-style
+    (loop for (removed kept) in '(("DP-1" "DP-2") ("DP-2" "DP-1"))
+          do (multiple-value-bind (wm a b) (fullscreen-on-two-displays)
+               (let ((lost (if (equal removed "DP-1") a b))
+                     (other (if (equal removed "DP-1") b a))
+                     (kept-output (output-on wm kept)))
+                 (is (null (remove-output wm removed)))
+                 (is (eq :fullscreen-lost (window-informed-zoom lost)) "~A" removed)
+                 (is (equal (told-fullscreen wm kept-output) (window-informed-zoom other)))
+                 (disconnect wm removed)
+                 (is (null (calls-about other (zoom-calls (arranged wm))))))))))
+
+(test removing-an-output-records-fullscreen-lost-for-a-window-in-a-hidden-context
+  (with-zero-style
+    (multiple-value-bind (wm a b)
+        (fullscreen-on-two-displays :contexts '((:name "other")))
+      (let ((far (output-on wm "DP-2")))
+        (switch-to-context wm (find-context wm 2))
+        (arranged wm)
+        (remove-output wm "DP-1")
+        (is (eq :fullscreen-lost (window-informed-zoom a)))
+        (is (equal (told-fullscreen wm far) (window-informed-zoom b)))))))
 
 (test a-lost-fullscreen-ends-with-inform-not-fullscreen-alone-when-the-client-stops-asking
   (with-zero-style
-    (multiple-value-bind (wm a laid-out) (fullscreen-on-two-outputs)
-      (output-removal-sent wm laid-out *removal-requests*)
+    (multiple-value-bind (wm a) (fullscreen-on-two-displays :shared t)
+      (remove-output wm "DP-1")
+      (disconnect wm "DP-1")
       (ask-exit-fullscreen wm a)
       (is (equal `((:inform-not-fullscreen ,(window-proxy a))) (zoom-calls (arranged wm))))
       (is (null (window-informed-zoom a))))))
 
-(test a-lost-fullscreen-the-client-still-asks-for-starts-again-on-the-surviving-output
+(test a-lost-fullscreen-the-client-still-asks-for-starts-again-on-the-surviving-display
   (with-zero-style
-    (multiple-value-bind (wm a laid-out other) (fullscreen-on-two-outputs)
-      (output-removal-sent wm laid-out *removal-requests*)
-      (is (equal `((:inform-not-fullscreen ,(window-proxy a)) ,@(fullscreen-start a (output-proxy other)))
-                 (zoom-calls (arranged wm))))
-      (is (eq :fullscreen (window-informed-zoom a))))))
+    (multiple-value-bind (wm a) (fullscreen-on-two-displays :shared t)
+      (remove-output wm "DP-1")
+      (disconnect wm "DP-1")
+      (let ((output (output-on wm "DP-2")))
+        (is (equal `((:inform-not-fullscreen ,(window-proxy a))
+                     ,@(fullscreen-start a (output-proxy output)))
+                   (zoom-calls (arranged wm))))
+        (is (equal (told-fullscreen wm output) (window-informed-zoom a)))
+        (is (equalp (rect 100 0 200 100) (rect-on wm a "DP-2")))))))
 
-(test removing-another-output-changes-no-informed-zoom
+;; Until PHASE-13 a running orrery has one monitor, connected by no output: it is laid
+;; out on the first output river has sized.
+
+(test a-monitor-that-is-not-connected-moves-to-the-surviving-output
   (with-zero-style
-    (multiple-value-bind (wm a laid-out other) (fullscreen-on-two-outputs)
-      (declare (ignore laid-out))
-      (is (null (removal-sends-beyond-the-output wm other)))
-      (is (eq :fullscreen (window-informed-zoom a)))
-      (is (null (zoom-calls (arranged wm)))))))
+    (let* ((a (proxied-window :a-node))
+           (laid-out (make-instance 'rwm:river-output-v1))
+           (other (make-instance 'rwm:river-output-v1))
+           (wm (contexts-wm (list a (proxied-window :b-node)))))
+      (wm-with-output (wm-with-output wm other) laid-out)
+      (setf (window-fullscreen-requested-p a) t)
+      (arranged wm)
+      (destructuring-bind (first second) (wm-outputs wm)
+        (is (equal (told-fullscreen wm first) (window-informed-zoom a)))
+        (is (null (removal-sends-beyond-the-output wm first)))
+        (is (eq :fullscreen-lost (window-informed-zoom a)))
+        (is (equal `((:inform-not-fullscreen ,(window-proxy a))
+                     ,@(fullscreen-start a other))
+                   (zoom-calls (arranged wm))))
+        (is (equal (told-fullscreen wm second) (window-informed-zoom a)))))))
 
 ;;; The user's toggles and what they touch (SL-013 PHASE-05). The tests bind no
 ;;; keys: they call the commands, with the WM's primary seat as the invoker.
@@ -745,7 +836,7 @@ on *WIDE-AREA* under STYLE."
     (is-false (has-area-p (placement-rect (plan-placement ended 'f)))
               "fixture: the box has no area after the insets")
     (is (equal '((:inform-not-fullscreen f) (:exit-fullscreen f))
-               (zoom-operations ended (informing '(f . :fullscreen)) 'out)))
+               (zoom-operations ended (informing '(f :fullscreen . out)) 'out)))
     (is (null (operations-for 'f (arrange-operations ended))))
     (is (equal '(:hide)
                (operations-for 'f (render-operations ended '(f) (reported-sizes ended)))))))

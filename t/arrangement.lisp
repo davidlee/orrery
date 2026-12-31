@@ -47,7 +47,8 @@ render-finish before the next render-start."
   ;; were, swapping their definitions would record nothing, and no window
   ;; would be seen to receive use_ssd.
   (with-session ()
-    (is-true (wait-for (lambda () (in-wm (wm-area *wm*)))) "river reported no area")
+    (is-true (wait-for (lambda () (in-wm (monitor-area (focused-monitor)))))
+             "river reported no area")
     (with-observer
       (with-request-observer (rwm:river-window-v1 rwm:river-node-v1)
         (spawn-windows 3)
@@ -81,7 +82,7 @@ check that the windows report the sizes NEW-RULE gives them. Needs an
 observer. The sizes are computed first, from what the WM held once idle;
 then nothing but REFRESH can start a manage sequence (RV-007 F-4)."
   (multiple-value-bind (tree area)
-      (in-wm-settled (values (current-tree) (wm-area *wm*)))
+      (in-wm-settled (values (current-tree) (monitor-area (focused-monitor))))
     (let ((expected (sizes-under tree area new-rule))
           (manage-count (observed-manage-count)))
       (is-false (observed-sizes-p expected) "the windows already report ~S" expected)
@@ -112,7 +113,7 @@ connection through the hides and shows."
                                           :root :ratio 1/3))))
       (await-plan-sizes)
       (let* ((before (in-wm (plan-sizes (current-plan))))
-             (area (in-wm (wm-area *wm*)))
+             (area (in-wm (monitor-area (focused-monitor))))
              (whole (loop for (proxy) in before
                           collect (list proxy (rect-width area) (rect-height area)))))
         (is (= 3 (length before)))
@@ -152,7 +153,7 @@ after b, as a third column."
     (with-observer
       (tile-two-windows :focus 'b)
       (let ((leaves (named-windows '(a b)))
-            (area (in-wm-settled (split-down) (wm-area *wm*))))
+            (area (in-wm-settled (split-down) (monitor-area (focused-monitor)))))
         (spawn "foot")
         (let* ((known (leaf-proxies leaves))
                (proxies (acons 'c (or (await-new-proxy (mapcar #'cdr known))
@@ -180,7 +181,7 @@ which collapses to b: the row is flat."
                        (install-tree '(share-h () a (share-v () b c)) leaves)
                        (setf (seat-focus (current-seat) (presented-cell))
                              (leaf 'c leaves))
-                       (wm-area *wm*)))
+                       (monitor-area (focused-monitor))))
                (proxies (leaf-proxies leaves))
                (column (literal-sizes '(share-h () a (share-v () b c)) proxies area))
                (flat (literal-sizes '(share-h () a b c) proxies area)))

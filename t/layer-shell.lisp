@@ -304,11 +304,11 @@ object that is connected to nothing."
   (let* ((wm (make-test-wm :area '(0 0 1000 800) :layer-shell :layer-shell))
          (output (first (wm-outputs wm))))
     (layer-outputs-sent wm)
-    (is (equalp (rect 0 0 1000 800) (wm-area wm)) "no area sent: the whole output")
+    (is (equalp (rect 0 0 1000 800) (monitor-area (focused-monitor wm) wm)) "no area sent: the whole output")
     (let ((*wm* wm))
       (layer-shell:river-layer-shell-output-v1-non-exclusive-area
        (output-layer-output output) 0 30 1000 770))
-    (is (equalp (rect 0 30 1000 770) (wm-area wm)))))
+    (is (equalp (rect 0 30 1000 770) (monitor-area (focused-monitor wm) wm)))))
 
 (test removed-output-destroys-its-layer-output-first
   (let* ((output (proxied-output 1000 800))

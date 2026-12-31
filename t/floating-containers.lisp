@@ -1506,3 +1506,37 @@ keyboard of its one seat on a, by default."
   (let ((wm (seated-wm '(((:pad :b :a))) :pads '((share-h () :a :b)))))
     (is (null (command-warnings wm #'carry-to-context "pad")))
     (is (equal '(((share-h () :a :b))) (floated-in wm :pad)))))
+
+;;; A float that opens on a display without the focus is measured there.
+
+(defun offset-pair-wm (&rest windows)
+  "A WM with WINDOWS announced, on two displays: DP-1, 800 by 600, which has the focus, and
+DP-2, 1600 by 900, to its right and lower: (values wm dp-2-cell)."
+  (let ((wm (apply #'register-windows
+                   (make-test-wm :outputs '(("DP-1" (0 0 800 600))
+                                            ("DP-2" (800 100 1600 900))))
+                   windows)))
+    (values wm (cell-of wm (current-context wm) "DP-2"))))
+
+(test a-window-that-floats-on-the-other-display-is-measured-there
+  (let ((*style* (test-style :inner-gap 10)))
+    (destructuring-bind (p w) (adopted-windows :p :w)
+      (multiple-value-bind (wm far) (offset-pair-wm p w)
+        (add-floats far (list (list p '(0 0 1/4 1/2))))
+        (orrery.wm::open-float wm far w p '())
+        ;; beside P, the gap of 10 away: 410 of DP-2's 1600
+        (is (equalp (rect 41/160 0 1/4 1/2)
+                    (child-box (floating-entry (cell-floating far) w))))))))
+
+(test a-dialog-that-opens-on-the-other-display-is-measured-there
+  (with-zero-style
+    (let ((parent (adopted-window :p :p-node))
+          (dialog (adopted-window :d :d-node 400 300)))
+      (multiple-value-bind (wm far) (offset-pair-wm parent dialog)
+        (tile-last far parent)
+        (setf (window-parent dialog) parent)
+        (arranged wm)
+        (orrery.wm::open-dialog wm (first (wm-seats wm)) dialog (current-context wm))
+        ;; its client's 400 by 300, centred on the parent's tile, the whole of DP-2
+        (is (equalp (rect 3/8 1/3 1/4 1/3)
+                    (child-box (floating-entry (cell-floating far) dialog))))))))

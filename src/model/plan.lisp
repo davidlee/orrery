@@ -102,8 +102,8 @@ The one place, with PLAN, that names the plan's slots for a copy."
                             (requested-p output-rect &optional (owns-p (constantly t))))
                         (:copier nil))
   "What a plan's zoom is resolved from: REQUESTED-P answers whether a window's
-client requests a zoom, OUTPUT-RECT is the whole laid-out output, which a
-fullscreen window covers, and OWNS-P answers whether a window may show a zoom:
+client requests a zoom, OUTPUT-RECT is the whole of the output the plan is
+shown on, which a fullscreen window covers, and OWNS-P answers whether a window may show a zoom:
 every window by default."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t)
@@ -199,33 +199,43 @@ PLAN-WINDOWS has a visible placement."
 (defun zoom-ending-operations (window zoom)
   "The operations that end ZOOM, the zoom WINDOW's client was informed it is in:
 None when it was informed of no zoom."
-  (ecase zoom
+  (ecase (alexandria:ensure-car zoom)
     ((nil) '())
     (:maximized (list (list :inform-unmaximized window)))
     (:fullscreen (list (list :inform-not-fullscreen window)
                        (list :exit-fullscreen window)))
     (:fullscreen-lost (list (list :inform-not-fullscreen window)))))
 
-(defun zoom-starting-operations (window zoom output)
-  "The operations that start ZOOM in WINDOW: none for no zoom. OUTPUT is the
-output a :fullscreen operation names."
-  (ecase zoom
+(defun zoom-starting-operations (window zoom)
+  "The operations that start ZOOM, as TOLD-ZOOM gives it, in WINDOW: none for no zoom."
+  (ecase (alexandria:ensure-car zoom)
     ((nil) '())
     (:maximized (list (list :inform-maximized window)))
     (:fullscreen (list (list :inform-fullscreen window)
-                       (list :fullscreen window output)))))
+                       (list :fullscreen window (cdr zoom))))))
+
+(defun told-zoom (plan window output)
+  "The zoom WINDOW's client is told of when PLAN is shown on OUTPUT, opaque here: NIL,
+:MAXIMIZED or (:FULLSCREEN . OUTPUT)."
+  (let ((zoom (plan-zoom-of plan window)))
+    (if (eq zoom :fullscreen)
+        (cons zoom output)
+        zoom)))
 
 (defun zoom-operations (plan informed output)
   "The operations that bring each window of PLAN from the zoom INFORMED maps
-it to, to the zoom PLAN shows it in: none for a window already there. OUTPUT,
-opaque here, is the output a :fullscreen operation names."
+it to, to the zoom PLAN shows it in on OUTPUT (TOLD-ZOOM): none for a window
+already there. A window fullscreen on another output is moved by the fullscreen
+operation alone, since its client is fullscreen all along."
   (loop for entry in (plan-windows plan)
         for window = (car entry)
-        for desired = (plan-zoom-of plan window)
+        for desired = (told-zoom plan window output)
         for was = (funcall informed window)
-        unless (eq desired was)
-          append (append (zoom-ending-operations window was)
-                         (zoom-starting-operations window desired output))))
+        unless (equal desired was)
+          append (if (and (consp desired) (consp was))
+                     (list (list :fullscreen window output))
+                     (append (zoom-ending-operations window was)
+                             (zoom-starting-operations window desired)))))
 
 (defstruct (container-entry (:copier nil))
   "A container as evaluated: CONTAINER, good for reading this plan's tree and

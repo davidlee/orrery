@@ -158,7 +158,7 @@ reads (ADVANCE-STRIPS)."
 its place in its own monitor's stack, the pad position for a pad's cell and the presented
 one for any other, and the other stacks stand as they are."
   (let ((context (cell-context wm cell))
-        (its-own (or (cell-monitor wm cell) (focused-monitor wm))))
+        (its-own (cell-display-monitor wm cell)))
     (loop for monitor in (shown-monitors wm its-own)
           append (cond ((not (eq monitor its-own)) (display-cells wm monitor))
                        ((pad-context-p wm context)

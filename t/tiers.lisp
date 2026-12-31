@@ -98,7 +98,7 @@
       (is (null (plan-area (cell-plan cell)))
           "fixture: the pinned cell already has a plan in an area")
       (arranged wm)
-      (is (equalp (wm-area wm) (plan-area (cell-plan cell)))
+      (is (equalp (monitor-area (focused-monitor wm) wm) (plan-area (cell-plan cell)))
           "arrange left the empty pinned cell without a plan in the output's area"))))
 
 (test arrange-sends-a-maximised-pinned-floats-zoom-request
@@ -1013,6 +1013,18 @@ monitor on CONNECTOR, bottom to top."
     (dolist (monitor (wm-monitors wm))
       (setf (monitor-output monitor) nil))
     (is (equal (display-cells wm (focused-monitor wm)) (shown-cells wm)))))
+
+(test a-displays-plan-is-in-rivers-coordinates
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (register-windows (two-monitor-wm) a b))
+             (far (cell-of wm (current-context wm) "DP-2")))
+        (tile-last far a b)
+        (arranged wm)
+        (dolist (window (list a b))
+          (let ((tile (placement-rect (plan-placement (cell-plan far) window))))
+            (is (equalp tile (rect-intersection tile (rect 100 0 200 100)))
+                "~S is not inside DP-2" tile)))))))
 
 (test a-fullscreen-window-hides-nothing-on-the-other-display
   (destructuring-bind (a b) (adopted-windows :a :b)

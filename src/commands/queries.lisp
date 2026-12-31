@@ -365,14 +365,14 @@ with its tier, float or tile. Rects are integers. A key that does not apply is
 null (tier) or empty (windows). An inactive tab's windows and container, and
 minimised windows, are left out, as are the windows a zoomed window covers; a
 fullscreen window is served as it is drawn. Floats are served whatever the
-floats tier shows. With no laid-out output, or on a failed evaluation, there
+floats tier shows. With no output for the focused monitor, or on a failed evaluation, there
 are no items. One line an item: kind, x, y, width, height, tier, and the
 designator last; the output's line ends in a bare @."
   (:fields (kind :string) (id :id) (x :integer) (y :integer)
            (width :integer) (height :integer) (tier :string) (windows :ids))
   (:line kind x y width height tier id)
   (with-sequence-contexts ((context (or designator (current-context))))
-    (let ((output-rect (laid-out-output-rect *wm*)))
+    (let ((output-rect (monitor-rect (focused-monitor))))
       (when output-rect
         (let* ((cell (context-cell context (focused-monitor)))
                (plan (display-plan *wm* cell))

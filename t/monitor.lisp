@@ -204,6 +204,14 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
                (remove-if-not (lambda (each) (member f (seat-focus-history seat each)))
                               (wm-cells wm))))))
 
+(test a-cell-is-planned-in-the-area-of-its-own-monitor
+  (let* ((wm (two-monitor-wm))
+         (far (cell-of wm (current-context wm) "DP-2")))
+    (is (equalp (rect 100 0 200 100) (plan-inputs-area (plan-inputs wm far))))
+    (setf (monitor-output (monitor-on wm "DP-2")) nil)
+    (is (null (plan-inputs-area (plan-inputs wm far)))
+        "a monitor that is not connected has no area")))
+
 ;;; While the WM is held
 
 (test a-monitor-added-while-held-takes-the-default-rule-of-the-release

@@ -160,7 +160,7 @@ and the global style's inner gap apart, which the context's toggle does not clos
          (entry (floating-entry floating from)))
     (add-floating cell
                   (child window 1 marks nil
-                         (opened-float-box entry floating (wm-area wm)
+                         (opened-float-box entry floating (cell-area wm cell)
                                            (cell-style wm cell)
                                            (style-inner-gap *style*)
                                            :size (or (window-remembered-box window)
@@ -221,7 +221,7 @@ floats, if hidden, are then shown, as a client may wait on its dialog."
   (let* ((parent (window-parent window))
          (parent-cell (and parent (focusable-cell parent wm)))
          (cell (or parent-cell (context-cell context (focused-monitor wm))))
-         (area (wm-area wm))
+         (area (cell-area wm cell))
          (style (cell-style wm cell)))
     (add-floating cell
                   (child window 1 marks nil

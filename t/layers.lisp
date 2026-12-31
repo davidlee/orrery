@@ -219,7 +219,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     *new-window-floats-p* dialog-p window-parent window-of-app-p
     *scroll-threshold*
     *scroll-cooldown* *double-click-interval* container child
-    tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width
+    tree-windows tree-set-rule tree-set-param wm-windows window-width
     window-height window-app-id window-title *style* *cursor-theme* make-style make-ring ring-width
     ring-focused ring-unfocused ring-reserved-p style-inner-gap style-padding
     style-rings style-bar-height style-title-bars

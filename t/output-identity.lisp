@@ -98,4 +98,4 @@ changes this."
       (setf (wm-outputs wm) (list first-output output))
       (setf (output-x output) 800)
       (describe-output wm wl-output "DP-2" "Dell (DP-2)")
-      (is (equalp (rect 0 0 800 600) (wm-area wm))))))
+      (is (equalp (rect 0 0 800 600) (monitor-area (focused-monitor wm) wm))))))
