@@ -60,8 +60,8 @@ What the code does today (read 2026-12-31):
 5. **Windows across outputs**, by direction and by command (DEC-520, DEC-529).
    **Hold**, by command: DEC-517, DEC-525.
 6. **Outputs come and go.** On removal the cell's windows join a surviving cell
-   of the same context. On return, the windows not moved since go back to their
-   old places (DEC-518). With no output left, nothing moves (DEC-528).
+   of the same context. On return, the windows the user has not sent elsewhere or detached
+   go back to their old places (DEC-518, DEC-531). With no output left, nothing moves (DEC-528).
 7. **Restart.** Restart state keeps each cell with its output key, and what hold, pads
    and an unplug need. The state file of the build before this one can still be read
    (DEC-530).
