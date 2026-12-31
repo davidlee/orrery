@@ -130,7 +130,8 @@ ask all of its cells, or a context whose windows are on the other display would 
 ### Where a window lands
 
 `landing-monitor` answers, for a context and the monitor a window comes from, the monitor whose cell
-it enters. It is the first of these that shows the context or would after a switch to it:
+it enters. It is the first of these that is connected, and shows the context or would after a switch
+to it:
 
 1. the monitor it comes from;
 2. the context's `last-monitor`;
@@ -214,8 +215,15 @@ return by the same rules. A cell with only an embed in it is displaced too.
 
 For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
 in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which are
-fractions of the area and so need no conversion. The seats' focus history follows, so the window that
-had the keyboard still has it.
+fractions of the area and so need no conversion. The seats' focus history follows. So the window that
+had the keyboard still has it, unless its display was held on a context the focused monitor does not
+show. The keyboard then goes to what the focused monitor shows.
+
+An unplug does not write the order of `wm-monitors`. A display that returns before the user has focused
+anything elsewhere is the focused one again.
+
+`settle-monitors` runs inside `with-departures`, so a pending switch that previews a window on a display
+that goes is ended, as when a pad is hidden.
 
 Two things are recorded:
 
@@ -306,10 +314,20 @@ groups by it:
 | `owned-windows` | places a cell that is not shown in the one stack | in its own monitor's stack |
 | `pointer-tiers` | every tier | the tiers of the monitor whose output holds the pointer |
 | `drag-start-guards-p` | no shown cell is fullscreen | none is on the pointer's monitor |
-| `display-as-rendered-p` | the layers are those last drawn | those of the pointer's monitor are |
+| `next-tier-window` | goes round every tier | round those of the window's monitor |
+| `display-as-rendered-p` | the layers are those last drawn | those of the pointer's monitor are, each with the same windows |
 
-The last matters because a press on another display changes which monitor was used last, and so the
-order of the layers. Compared whole, they would differ, and the press could not start a drag.
+Which windows a tier owns is always worked out over the stacks of all monitors, and the grouping is done
+after. Grouped first, a stack would claim windows that another display shows.
+
+`display-as-rendered-p` guards the start of a drag. Two things follow from a change of the monitor used
+last, and it must tell them apart:
+
+- The order of the layers changes, with nothing drawn differently. Compared whole, they would differ, and
+  a press on another display could not start a drag. So only the pointer's monitor is compared.
+- A window that two displays hold moves to the other. Until the next render, the plans have it where river
+  has not drawn it yet, and a press would take hold of a window the user does not see. So
+  `wm-rendered-layers` records the windows each layer owned when it was drawn, and those are compared too.
 
 ### The area of a cell
 
@@ -389,19 +407,37 @@ already sends that request only on a change.
 ### The focused monitor
 
 The focused monitor is the one used last. One rule ties it to the keyboard: *the cell a seat last took
-the focus in is a cell of the focused monitor*. This is for the primary seat; `use-monitor` is called
-where that seat's cell is stored, and nowhere else writes the order.
+the focus in, when it has one, is a cell of the focused monitor*. This is for the primary seat. Today
+three functions store a seat's cell: `(setf seat-focus)`, `commit-pending` and `(setf
+seat-stored-cell)`. They do it through one, which calls `use-monitor`, and nothing else writes the order.
 
-`presented-cell` in the seat functions becomes the presented cell of the monitor of the seat's own
-cell. So when a pin or a pad gives up the keyboard, it returns to the same display's base.
+The seat's cell is cleared when it can no longer have the focus, as when the last window of a pad closes.
+Clearing it leaves the order alone, so the focused monitor still says which display the keyboard is on.
+`presented-cell` in the seat functions therefore stays the focused monitor's for the primary seat, and
+when a pin or a pad gives up the keyboard, it returns to the same display's base. Any other seat uses the
+monitor of its own cell, and the focused one when it has none.
+
+**While a switch is pending**, the keyboard previews the candidate, which can be on another display. That
+is all the preview moves. The focused monitor, and so the current context, the message and where a new
+window opens, stay those of the stored cell. A new window joins an overlay the keyboard is in only when
+that overlay is the focused monitor's. The commit stores the candidate's cell, and that moves the focused
+monitor. A cancel has nothing to put back.
 
 A monitor with no windows can be focused (DEC-531). The seat's cell becomes that monitor's presented
 cell, which has no window to focus, so river is told to clear the focus. New windows open there.
 When the last window on a display closes, the keyboard stays there. A click on an empty display does
 nothing, since river reports only presses on a window or a surface.
 
-`(monitor-focus seat monitor)` answers the window and cell the seat used last among those the monitor
-shows, from the stored history. It is where the keyboard goes when the monitor is focused.
+`(monitor-focus seat monitor)` answers the window and cell that get the keyboard when the monitor is
+focused: the one the seat used last there, from the stored history, else the one its layout shows
+(`cell-window`). It reckons ownership as if the monitor were already the one used last, for which
+`shown-cells` takes the monitor to put on top. A window that both displays hold, and that the focused one
+shows, moves over when the other is focused (DEC-522). Reckoned before the move, the other display would
+seem empty, and the window would arrive there without the keyboard.
+
+A press on a bar first focuses the monitor of the bar's cell in this way, when it is not the focused one,
+and then does what it does today. A shared bar has a tab for each window of its container, also one that
+another display shows. Such a tab so brings its window to the display that was pressed.
 
 ### Switching context
 
@@ -412,7 +448,10 @@ shows, from the stored history. It is where the keyboard goes when the monitor i
 3. Focus the first of these that is connected and follows: the context's `last-monitor`; the focused
    monitor; the one used last.
 
-Step 3 gives ADR-005's "returning to a task returns to the right screen", and moves the keyboard off a
+A caller that has a window to focus names that window's monitor, and step 3 takes it instead. So
+`carry-to-context` and a jump focus the display their window is on, wherever the context was last used.
+
+Otherwise step 3 gives ADR-005's "returning to a task returns to the right screen", and moves the keyboard off a
 held display (DEC-517). When the focused monitor follows and the keyboard is on a pin there, it stays
 on the pin, as today.
 
@@ -469,10 +508,21 @@ its destination is the pinned context's cell on that monitor.
 outputs to `step-towards`, which already chooses between windows.
 
 **Focus.** `focus` looks in the focused cell first, as today. Only when nothing lies on that side, or
-the monitor has no window, does it cross. On the next monitor it takes the window nearest the edge it came over, level with the one
-it left, by the same `step-towards`, among the windows in sight there. With none, it focuses the
-monitor. A strip's columns that are off screen are reached before the next display is, since they lie
-in the plan.
+the monitor has no window, does it cross. A strip's columns that are off screen are reached before the
+next display is, since they lie in the plan.
+
+On the next monitor it takes the window nearest the edge it came over, level with the one it left. The
+same `step-towards` chooses, with no overlap allowance, from two things that `crossing` works out, a
+pure function:
+
+- **where the step starts**: the edge of the output being left, on the side of the step, as a rect with no
+  depth. It is as long as the focused window's extent along that edge, within the output, or as the whole
+  edge when there is no window or none of it is within. The window's own rect will not do, since a column
+  of a strip can lie beyond the next display.
+- **where it can land**: the windows the next monitor shows, each cut to its output's rect, less those
+  wholly outside.
+
+With nowhere to land, it focuses the monitor (`monitor-focus`).
 
 **Move.** `travel` answers a *stop* when an item has no place to go on that side: at the end of a root
 that runs that way, for the only window, and in a strip, whose root cannot be wrapped. Today the stop
@@ -562,7 +612,7 @@ a cell. Everything else about embeds, such as which tree an edit changes and whe
 when the focus is in one, already asks it, and does not change.
 
 `embed-context` gains an optional output designator. Left out, the embed shows the monitor where that
-context was last used, its `last-monitor`, or else the focused one. `paste-embed` embeds the cell whose
+context was last used, its `last-monitor`, or the focused one when that is not connected. `paste-embed` embeds the cell whose
 root was copied, so `copied-context-id` gains a monitor id as well.
 
 `attach-embed` refuses, as today, a context in itself, on whichever monitor. It refuses "already shown

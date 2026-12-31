@@ -6,13 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 46 (f77b13be)
+fresh-as-of: 2026-12-31 · design, drafting, run revision 56
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: five sections drafted; the rest are under "Left to draft", below
-- RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5: begun, not answered
+- design.md: six sections drafted (the sixth, pins, pads and embeds, is not yet reviewed); the rest are under "Left to draft", below
+- RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5: eight findings, all accepted and repaired, not yet verified
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
@@ -29,16 +29,10 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 46 (f77b13be)
 What the drafted sections leave for each, from reading the code. Proposals, except where a decision is
 named. Call sites by function: `research/raw/code-map.md` (gitignored).
 
-- **Pads, pins, embeds.** The pad slots are on the monitor (section 2), so summon, toggle, hide,
-  `pad-arrival` and the summoner become per monitor; a travelling pad brings its windows (DEC-526).
-  An embed must name a monitor as well as a context (DEC-519), so `embed-home`, the "already shown
-  here" check in `attach-embed` and `drop-homeless-embeds` change. Not settled: what an embed shows
-  while its home cell is displaced. DEC-519 says it follows the cell to its host; RV-321 F-3's answer
-  promises that this section says how.
 - **Queries, bar, state feed.** `outputs` is new; `tree` and `plan` take an output (DEC-529). One
   workspace group, one list (DEC-531). `laid-out-output-rect` is used in `queries.lisp` too.
 - **Restart.** The format is 14, and 8 to 14 are read. What DEC-530 lists, and what the design has
-  added since: displacements, `origins`, an embed's monitor, `last-monitor`, the order of
+  added since: displacements, `origins`, a monitor's `host`, an embed's monitor, the copied cell's monitor, `last-monitor`, the order of
   `wm-monitors`. A file that names no output gives its cells to the monitor with no identity
   (section 2, rule 1), so it needs no case of its own.
 - **Tests.** `t/headless.lisp` starts river; `WLR_HEADLESS_OUTPUTS=2`, with `wlr-randr` in the dev
