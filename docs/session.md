@@ -254,7 +254,8 @@ projects until the first load is done.
 
 orrery keeps saving the arrangement (contexts, layout trees, focus) to
 `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state`, and reads it back when it
-starts.
+starts. The file holds what each monitor had, including a monitor that is
+unplugged.
 
 The restore waits for the init file to finish, and then it wins: if a saved
 state applies, it replaces whatever the init file, or an early control-socket
@@ -268,7 +269,7 @@ If the state file can't be read, or the restore fails, orrery starts fresh and
 moves the file aside to `.bad` at its next save. If a restore succeeds but
 leaves things in a mess, delete the state file and restart.
 
-The state file has a format number. orrery reads its own, 13, and the five before it.
+The state file has a format number. orrery reads its own, 15, and the seven before it.
 A file of any other format is reported and refused, and orrery starts fresh: your windows are
 there, but not their arrangement. Its next save writes the file in its own format.
 Format 6, which added whether a context's floating windows are shown, refuses a
@@ -287,7 +288,10 @@ attributes. The entry is optional when reading, so a context without one has non
 a save always writes it, as an empty list when there are none. A context's attributes
 that are not valid, by the same rules as a window's, make orrery refuse the whole file
 and start fresh, not drop that one context's attributes. They are read back in the order
-of their keys, whatever order the file held them in.
+of their keys, whatever order the file held them in. Format 14, which keeps a window's
+size, and format 15, which names the monitors and what each holds, read the formats from 8
+on, and an older orrery refuses them. A file of format 8 to 14 names no monitor: it is
+read as one monitor's, and the next save writes it as format 15.
 
 A bare `(orrery:start)` from a REPL, as in a nested development session,
 neither restores nor saves.

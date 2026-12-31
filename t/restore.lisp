@@ -427,11 +427,16 @@ pad's P, then A in the base, then the pad's Q, which closes."
       (close-and-reap wm (funcall named (first (last order)))))
     (values wm pad)))
 
-(test a-restore-gives-each-context-a-cell-for-every-monitor-and-the-focused-one-the-saved-tree
-  (with-restore (wm (a) calls :minter (alphabet-minter)) (one-context-state "a")
-    (set-up-monitor wm "DP-2")
+(test a-restore-gives-each-context-a-cell-for-every-monitor-of-the-file-and-each-its-saved-tree
+  (with-restore (wm (a) calls :identify #'identity :minter (alphabet-minter))
+      (saved-of (snapshot-of
+                 :contexts '((:cells ((:monitor "k7m2xpa" :tree (share-h () a))
+                                      (:monitor "q4hd9tz" :tree (share-h ())))))
+                 :monitors '((:id "k7m2xpa" :connector "DP-1")
+                             (:id "q4hd9tz" :connector "DP-2"))
+                 :focus '((0 a "k7m2xpa"))))
     (settled wm)
-    (let ((context (context-by-id wm "cxa")))
+    (let ((context (context-by-id wm "ctxa")))
       (dolist (each (all-contexts wm))
         (is (equal (wm-monitors wm) (mapcar #'car (orrery.wm::context-cells each)))))
       (is (equal (list a) (cell-windows (cell-of wm context))))
@@ -2423,7 +2428,8 @@ function that returns the count: (values AROUND COUNT)."
                 append (loop for child in (tree-children tree)
                              when (container-p (child-item child))
                                collect (container-id (child-item child))))
-          (mapcar #'window-id (wm-windows wm))))
+          (mapcar #'window-id (wm-windows wm))
+          (mapcar #'monitor-id (wm-monitors wm))))
 
 (test the-minter-never-issues-a-saved-id
   (let* ((saved (saved-state-of
@@ -2438,7 +2444,7 @@ function that returns the count: (values AROUND COUNT)."
                                 (window-literal :identifier (identifier-named "c") :id "id8"))
                  :focus '()))
          (saved-ids (saved-state-ids saved)))
-    (is (= 8 (length saved-ids)))
+    (is (= 9 (length saved-ids)) "eight ids and the monitor's")
     (with-restore (wm (a b c g) calls :minter (string-minter :issued saved-ids)) saved
       (manage-recorded wm)
       (let ((ids (every-id wm)))
@@ -3752,3 +3758,448 @@ then the overlays."
                  '("a" "x" "y")))
          (wm (restored-wm state '("a" "x" "y"))))
     (is (= 3 (length (held-windows wm (presented-cell wm)))))))
+
+;;;; The file that names its monitors, restored: every monitor, cell, guest and
+;;;; displacement comes back, and one display shows the focused monitor.
+
+;;; A file of an older format, upgraded
+;;; The checked-in files tree their pad's one window, which a pad does not draw, so the
+;;; keyboard stays in the base. Each is also read with that window floating.
+
+(defun old-file (name pad-floats-p)
+  "The text of the checked-in restart file NAME; with PAD-FLOATS-P, its pad floating p where
+the file trees it."
+  (let* ((text (restart-file-fixture name))
+         (tiled "((1 COMMON-LISP:NIL COMMON-LISP:NIL \"p\"))")
+         (none ":FLOATING COMMON-LISP:NIL")
+         (at (search tiled text))
+         (floating (and at (search none text :start2 at))))
+    (assert floating () "~A trees no p" name)
+    (if pad-floats-p
+        (format nil "~A()~A:FLOATING ((1 COMMON-LISP:NIL (1/4 1/4 1/2 1/2) \"p\"))~A"
+                (subseq text 0 at)
+                (subseq text (+ at (length tiled)) floating)
+                (subseq text (+ floating (length none))))
+        text)))
+
+(defun restored-after-release (text identifiers)
+  "The file TEXT restored as a start does it: read, its ids given to the minter, a held WM
+of one display with the windows of IDENTIFIERS, released and run through one manage.
+(values WM WINDOWS)."
+  (multiple-value-bind (saved problem) (decode-restart-text text)
+    (assert saved () "~A" problem)
+    (with-manage-config
+      (multiple-value-bind (wm windows)
+          (restoring-wm saved identifiers
+                        :identify #'identity :held-p t
+                        :minter (restored-minter saved :generate (alphabet-minter)))
+        (give-display wm)
+        (post-all wm (releasing-item wm))
+        (manage-recorded wm)
+        (values wm windows)))))
+
+(defun check-pad-and-focus (wm pad-floats-p description)
+  "Check the shown pad, the keyboard and the focus order the old files hold."
+  (is (eq (find-context wm "term") (shown-pad wm)) "~A: the pad is not shown" description)
+  (is (equal (if pad-floats-p '("p" "k3m9q2x") '("a" "ctxa"))
+             (keyboard-place (wm-seat wm) wm))
+      "~A: the keyboard" description)
+  (is (equal '(("k3m9q2x" . "p") ("ctxa" . "a")) (focus-pairs wm))
+      "~A: the focus order" description))
+
+(defun check-pad-window (wm window pad-floats-p description)
+  (let ((cell (cell-of wm "term")))
+    (is (equal (list window)
+               (if pad-floats-p
+                   (mapcar #'child-item (cell-floating cell))
+                   (tree-windows (cell-tree cell))))
+        "~A: the pad's window" description)))
+
+(defun check-format-14 (wm windows pad-floats-p description)
+  "Check WM, restored from the format 14 file or from what it saved, its WINDOWS a f b p."
+  (destructuring-bind (a f b p) windows
+    (check-pad-and-focus wm pad-floats-p description)
+    (check-pad-window wm p pad-floats-p description)
+    (is (equal '("wa" "wf" "wb" "wp") (mapcar #'window-id windows)) "~A: ids" description)
+    (let ((mail (cell-of wm "mail")))
+      (is (equal '("222" "223" "224")
+                 (list (container-id (cell-tree mail))
+                       (container-id (cell-tree (cell-of wm "home")))
+                       (container-id (cell-tree (cell-of wm "term")))))
+          "~A: container ids" description)
+      (is (equal (list a) (tree-windows (cell-tree mail))) "~A: the tile" description)
+      (is (equal (list f) (mapcar #'child-item (cell-floating mail)))
+          "~A: the float" description)
+      (is (equalp (rect 1/4 1/4 1/2 1/2) (child-box (first (cell-floating mail))))
+          "~A: its box" description)
+      (is (null (set-exclusive-or (list a b f) (held-windows wm mail)))
+          "~A: the embed does not show its home" description))))
+
+(defun check-format-8 (wm windows pad-floats-p description)
+  "Check WM, restored from the format 8 file or from what it saved, its WINDOWS a b f p."
+  (destructuring-bind (a b f p) windows
+    (check-pad-and-focus wm pad-floats-p description)
+    (check-pad-window wm p pad-floats-p description)
+    (is (equal '("wa" "wb" "wf" "wp") (mapcar #'window-id windows)) "~A: ids" description)
+    (let ((mail (cell-of wm "mail")))
+      (is (equal (list a b) (tree-windows (cell-tree mail))) "~A: the tiles" description)
+      (is (equal (list f) (mapcar #'child-item (cell-floating mail)))
+          "~A: the float" description))))
+
+(defun check-upgraded (name identifiers check)
+  "Restore the checked-in file NAME, save, read and restore again, with the pad's window as
+the file has it and floating: CHECK each restore, a function of (wm windows pad-floats-p
+description); the save has the header's new format and the second round changes nothing."
+  (dolist (pad-floats-p '(nil t))
+    (multiple-value-bind (wm windows)
+        (restored-after-release (old-file name pad-floats-p) identifiers)
+      (funcall check wm windows pad-floats-p "first")
+      (let ((text (saved-text wm)))
+        (is (eql 15 (with-input-from-string (stream text) (read-restart-header stream))))
+        (multiple-value-bind (again windows-again)
+            (restored-after-release text identifiers)
+          (funcall check again windows-again pad-floats-p "second")
+          (is (string= text (saved-text again)) "the second round differs"))))))
+
+(test a-format-14-file-is-upgraded-and-comes-back-whole-through-a-save-and-a-second-read
+  (check-upgraded "format-14" '("a" "f" "b" "p") #'check-format-14))
+
+(test a-format-8-file-is-upgraded-and-comes-back-whole-through-a-save-and-a-second-read
+  (check-upgraded "format-8" '("a" "b" "f" "p") #'check-format-8))
+
+;;; A file of several monitors
+
+(defun monitor-ids (wm)
+  (mapcar #'monitor-id (wm-monitors wm)))
+
+(test a-file-of-several-monitors-restored-with-one-display-keeps-everything
+  (with-manage-config
+    (let* ((original (restart-snapshot))
+           (wm (restored-as-saved (saved-of original)))
+           (body (monitors-body original)))
+      (is (equal body (monitors-body (state-snapshot wm))) "the restore changed the state")
+      (let ((window (identified-window "new" :adopted-p nil :identifier "new")))
+        (give-display wm)
+        (manage-recorded wm)
+        (register-also wm window)
+        (manage-recorded wm)
+        (is (in-some-cell-p wm window) "the new window was not placed")
+        (close-and-reap wm window)
+        (manage-recorded wm))
+      (let ((after (monitors-body (state-snapshot wm))))
+        (is (equal (getf body :monitors) (getf after :monitors)))
+        (is (equal (getf body :windows) (getf after :windows)))
+        (loop for context in (getf body :contexts)
+              for kept = (find (getf context :id) (getf after :contexts)
+                               :key (lambda (each) (getf each :id)) :test #'equal)
+              do (is (equal (getf context :cells) (getf kept :cells))
+                     "the cells of ~A" (getf context :id)))))))
+
+(defun pads-snapshot (&key (first '()) (second '()) (focus '((0 a "k7m2xpa"))))
+  "Two monitors, DP-1 and DP-3, with a pad each: a in the workspace, p in DP-1's pad term and
+q, on DP-3, in the pad notes. FIRST and SECOND override the two monitors' literals."
+  (flet ((cells (near far)
+           `((:monitor "k7m2xpa" :tree ,near) (:monitor "q4hd9tz" :tree ,far))))
+    (snapshot-of
+     :contexts (list (list :cells (cells '(share-h () a) '(share-h ())))
+                     (list :role :pad :name "term" :ordinal 0 :id "ctxt"
+                           :cells (cells '(share-h () p) '(share-h ())))
+                     (list :role :pad :name "notes" :ordinal 0 :id "ctxn"
+                           :cells (cells '(share-h ()) '(share-h () q))))
+     :monitors (list (append first (list :id "k7m2xpa" :connector "DP-1"
+                                         :pad (pad-literal :id "ctxt" :keyboard nil)))
+                     (append second (list :id "q4hd9tz" :connector "DP-3"
+                                          :pad (pad-literal :id "ctxn" :shown nil
+                                                            :keyboard nil))))
+     :focus focus)))
+
+(test each-monitor-gets-its-own-pad-back-shown-or-not
+  (let ((wm (restored-as-saved (saved-of (pads-snapshot)))))
+    (is (equal '("k7m2xpa" "q4hd9tz") (monitor-ids wm)) "the monitors are the file's")
+    (is (eq (find-context wm "term") (current-pad-of wm "DP-1")))
+    (is (eq (find-context wm "notes") (current-pad-of wm "DP-3")))
+    (is (eq t (pad-shown-flag-of wm "DP-1")))
+    (is (null (pad-shown-flag-of wm "DP-3")))
+    (is (null (summoner-of wm)))))
+
+(test the-keyboard-goes-to-the-pad-of-the-monitor-that-will-be-focused
+  ;; DP-1 was unplugged before the restart and DP-3 is its host
+  (loop for (description expected keyboard other-keyboard)
+          in '(("in the pad" ("q" "ctxn") t nil)
+               ("not in it" ("a" "ctxa") nil nil)
+               ("the pad of the hosted monitor says so" ("a" "ctxa") nil t))
+        do (let* ((snapshot
+                    (snapshot-of
+                     :contexts '((:cells ((:monitor "k7m2xpa" :tree (share-h ()))
+                                          (:monitor "q4hd9tz" :tree (share-h () a))))
+                                 (:role :pad :name "term" :ordinal 0 :id "ctxt"
+                                  :cells ((:monitor "k7m2xpa" :tree (share-h ()))
+                                          (:monitor "q4hd9tz" :tree (share-h ()))))
+                                 (:role :pad :name "notes" :ordinal 0 :id "ctxn"
+                                  :cells ((:monitor "k7m2xpa" :tree (share-h ()))
+                                          (:monitor "q4hd9tz" :tree (share-h ())
+                                           :floating (q)))))
+                     :monitors (list (list :id "k7m2xpa" :connector "DP-1" :host "q4hd9tz"
+                                           :pad (pad-literal :id "ctxt"
+                                                             :keyboard other-keyboard))
+                                     (list :id "q4hd9tz" :connector "DP-3"
+                                           :pad (pad-literal :id "ctxn" :keyboard keyboard)))
+                     :focus '((2 q "q4hd9tz") (0 a "q4hd9tz"))))
+                  (wm (restored-as-saved (saved-of snapshot))))
+             (is (equal expected (keyboard-place (wm-seat wm) wm)) "~A" description))))
+
+(test a-held-monitor-holds-its-context-again
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:cells ((:monitor "k7m2xpa" :tree (share-h () a))
+                                         (:monitor "q4hd9tz" :tree (share-h ()))))
+                                (:cells ((:monitor "k7m2xpa" :tree (share-h ()))
+                                         (:monitor "q4hd9tz" :tree (share-h () b)))))
+                    :monitors '((:id "k7m2xpa" :connector "DP-1")
+                                (:id "q4hd9tz" :connector "DP-3" :held "ctxb"))))
+         (wm (restored-as-saved (saved-of snapshot))))
+    (is (eq (context-by-id wm "ctxb") (monitor-held-context (monitor-on wm "DP-3"))))
+    (is (null (monitor-held-context (monitor-on wm "DP-1"))))))
+
+(test a-reference-that-leads-nowhere-costs-only-itself-and-the-pads-note-is-said-once
+  (let* ((missing "zzzzzzz")
+         (snapshot
+           (snapshot-of
+            :contexts `((:last-monitor ,missing
+                         :cells ((:monitor "k7m2xpa"
+                                  :tree ,(container 'share-h
+                                                    :children (list (child 'a)
+                                                                    (child (embed missing
+                                                                                  "k7m2xpa"))))
+                                  :guests ,(list (orrery.model::guest 'a (list missing))))
+                                 (:monitor "q4hd9tz" :tree (share-h () b)))))
+            :monitors `((:id "k7m2xpa" :connector "DP-1" :held ,missing
+                         :pad ,(pad-literal :id missing))
+                        (:id "q4hd9tz" :connector "DP-3"))
+            :focus '((0 b "q4hd9tz") (0 a "k7m2xpa") (0 a "zzzzzzz")))))
+    (multiple-value-bind (wm windows report) (restored-as-saved (saved-of snapshot))
+      (destructuring-bind (a b) windows
+        (is (equal (list a) (cell-windows (cell-of wm (context-by-id wm "ctxa") "DP-1"))))
+        (is (equal (list b) (cell-windows (cell-of wm (context-by-id wm "ctxa") "DP-3"))))
+        (is (null (tree-embeds (cell-tree (cell-of wm (context-by-id wm "ctxa") "DP-1"))))
+            "the embed stayed")
+        (is (null (cell-guests (cell-of wm (context-by-id wm "ctxa") "DP-1"))) "the guest stayed")
+        (is (null (monitor-held-context (monitor-on wm "DP-1"))))
+        (is (null (current-pad-of wm "DP-1")))
+        (is (null (orrery.wm::context-last-monitor (context-by-id wm "ctxa"))))
+        (is (equal '(("ctxa" . "b") ("ctxa" . "a")) (focus-pairs wm)))
+        (is (= 1 (length (restart-lines report))) "the report is ~S" report)))))
+
+(test a-file-with-no-pin-or-sequence-context-gets-cells-for-every-monitor-of-the-file
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:role :pad :name "term" :ordinal 0 :id "ctxt"
+                                 :cells ((:monitor "k7m2xpa" :tree (share-h () p))
+                                         (:monitor "q4hd9tz" :tree (share-h ())))))
+                    :monitors '((:id "k7m2xpa") (:id "q4hd9tz"))))
+         (wm (restored-as-saved (saved-of snapshot))))
+    (is (equal '("k7m2xpa" "q4hd9tz") (monitor-ids wm)))
+    (dolist (context (all-contexts wm))
+      (is (equal (wm-monitors wm) (mapcar #'car (orrery.wm::context-cells context)))
+          "~A" (context-id context)))
+    (is (= 3 (length (all-contexts wm))) "a blank context, the pin and the pad")
+    (is (= (length (wm-cells wm))
+           (length (remove-duplicates (mapcar (lambda (cell)
+                                                (container-id (cell-tree cell)))
+                                              (wm-cells wm))
+                                      :test #'equal))))))
+
+(test a-cell-is-found-by-its-monitors-id-and-not-by-its-place
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:cells ((:monitor "q4hd9tz" :tree (share-h () b))
+                                         (:monitor "k7m2xpa" :tree (share-h () a)))))
+                    :monitors '((:id "k7m2xpa" :connector "DP-1")
+                                (:id "q4hd9tz" :connector "DP-3")))))
+    (multiple-value-bind (wm windows) (restored-as-saved (saved-of snapshot))
+      (destructuring-bind (b a) windows
+        (is (equal (list a) (cell-windows (cell-of wm (context-by-id wm "ctxa") "DP-1"))))
+        (is (equal (list b) (cell-windows (cell-of wm (context-by-id wm "ctxa") "DP-3"))))))))
+
+(defun emptied-cell-snapshot ()
+  "DP-3 away: its cell's windows are on DP-1 as guests and in its displacement, which has a
+container of a rule that will not resolve, a float, and a float of a container."
+  (let ((mint (alphabet-minter)))
+    (snapshot-of
+     :contexts `((:cells ((:monitor "k7m2xpa" :tree (share-h () a b c)
+                           :guests ,(list (orrery.model::guest 'b '("q4hd9tz"))
+                                          (orrery.model::guest 'c '("q4hd9tz"))))
+                          (:monitor "q4hd9tz" :tree (share-h ())
+                           :displacement
+                           ,(orrery.model::displacement
+                             (stamp-ids
+                              (container
+                               'share-h
+                               :children (list (child 'c)
+                                               (child (container
+                                                       'no-such-rule
+                                                       :children (list (child 'd)
+                                                                       (child 'e))))))
+                              mint)
+                             (list (child 'f 1 nil nil (apply #'rect *float-box*))
+                                   (child (stamp-ids (tree-of '(share-h () g h)) mint)
+                                          1 nil nil (apply #'rect *float-box*))))))))
+     :monitors '((:id "k7m2xpa" :connector "DP-1")
+                 (:id "q4hd9tz" :connector "DP-3" :host "k7m2xpa"))
+     :windows '((d) (e) (f) (g) (h)))))
+
+(test a-displacement-and-guests-lose-what-did-not-come-back-and-save-again
+  (let ((saved (saved-of (emptied-cell-snapshot))))
+    (with-restore (wm (a b d f) calls :identify #'identity
+                                      :minter (restored-minter saved :generate (alphabet-minter)))
+        saved
+      (declare (ignorable b))
+      (let* ((report (nth-value 1 (settled wm)))
+             (near (cell-of wm (context-by-id wm "ctxa") "DP-1"))
+             (displaced (cell-displacement (cell-of wm (context-by-id wm "ctxa") "DP-3"))))
+        (is (equal (list a b) (cell-windows near)))
+        (is (equal (list b) (mapcar #'orrery.model::guest-leaf (cell-guests near)))
+            "the guest whose window is gone stayed")
+        (is (not (null displaced)) "no displacement")
+        (when displaced
+          (is (equal (list d) (tree-windows (orrery.model::displacement-tree displaced))))
+          (is (every (lambda (child) (not (container-p (child-item child))))
+                     (container-children (orrery.model::displacement-tree displaced)))
+              "the tree was not normalised")
+          (is (equal (list f) (mapcar #'child-item
+                                      (orrery.model::displacement-floating displaced)))
+              "the float of no window stayed"))
+        (is (search "no-such-rule" report :test #'char-equal)
+            "the rule that did not resolve is not reported: ~S" report)
+        (let* ((text (saved-text wm))
+               (again (restored-as-saved (decode-restart-text text))))
+          (is (string= text (saved-text again)) "a second restart gives another state"))))))
+
+(test a-focus-entry-for-a-window-an-embed-shows-is-kept-through-another-monitors-cell
+  (let* ((snapshot
+           (snapshot-of
+            :contexts `((:cells ((:monitor "k7m2xpa"
+                                  :tree ,(container 'share-h
+                                                    :children (list (child 'a)
+                                                                    (child (embed "ctxb"
+                                                                                  "q4hd9tz")))))
+                                 (:monitor "q4hd9tz" :tree (share-h ()))))
+                        (:cells ((:monitor "k7m2xpa" :tree (share-h ()))
+                                 (:monitor "q4hd9tz" :tree (share-h () x)))))
+            :monitors '((:id "k7m2xpa" :connector "DP-1") (:id "q4hd9tz" :connector "DP-3"))
+            :focus '((0 x "k7m2xpa") (0 a "k7m2xpa"))))
+         (wm (restored-as-saved (saved-of snapshot))))
+    (is (equal '(("ctxa" . "x") ("ctxa" . "a")) (focus-pairs wm)))
+    (is (equal '("x" "ctxa") (keyboard-place (wm-seat wm) wm)))))
+
+(test a-restored-minter-never-gives-the-id-of-a-displacement-or-of-a-monitor
+  (let* ((saved (saved-of (restart-snapshot)))
+         (taken (saved-state-ids saved))
+         (mint (alphabet-minter))
+         (offered (copy-list taken))
+         (minter (restored-minter saved :generate (lambda () (or (pop offered) (funcall mint))))))
+    (with-restore (wm () calls :minter minter) saved
+      (settled wm)
+      (is (equal '("k7m2xpa" "q4hd9tz") (monitor-ids wm)))
+      (is (not (member (monitor-id (add-monitor wm)) taken :test #'equal))))))
+
+(test a-restored-cells-camera-follows-the-window-used-last-there
+  (let* ((strip '(run-h (:width 1)))
+         (snapshot
+           (snapshot-of
+            :contexts `((:cells ((:monitor "k7m2xpa" :tree (,@strip a b))
+                                 (:monitor "q4hd9tz" :tree (,@strip c d)))))
+            :monitors '((:id "k7m2xpa" :connector "DP-1") (:id "q4hd9tz" :connector "DP-3"))
+            :focus '((0 b "k7m2xpa") (0 a "k7m2xpa") (0 d "q4hd9tz") (0 c "q4hd9tz")))))
+    (with-zero-style
+      (let ((wm (restored-as-saved (saved-of snapshot))))
+        (loop for (connector x width) in '(("DP-1" 0 1000) ("DP-3" 1000 500))
+              do (set-up-monitor wm connector :monitor (monitor-on wm connector)
+                                              :area (list x 0 width 500)))
+        (flet ((slide (connector)
+                 (camera-slide (cell-camera (cell-of wm (context-by-id wm "ctxa") connector)))))
+          (is (equal '(0 0) (list (slide "DP-1") (slide "DP-3"))) "the file holds no camera")
+          (arranged wm)
+          (is (equal "b" (first (keyboard-place (wm-seat wm) wm))) "fixture: the keyboard")
+          (is (= 1000 (slide "DP-1")) "not on b")
+          (is (= 500 (slide "DP-3")) "not on d, which has no keyboard"))))))
+
+(test a-restored-fullscreen-window-of-the-focused-monitor-of-two-is-told-of-the-one-display
+  (with-zero-style
+    (multiple-value-bind (wm windows) (restored-as-saved (saved-of (restart-snapshot)))
+      (let ((a (find "a" windows :key #'window-identifier :test #'equal))
+            (output (give-display wm)))
+        (is (= 2 (length (wm-monitors wm))))
+        (is (subsetp (fullscreen-start a (output-proxy output)) (zoom-calls (arranged wm))
+                     :test #'equal)
+            "the proxy")
+        (is (equalp (rect 0 0 1000 500)
+                    (placement-rect (plan-placement (on-screen-plan wm) a)))
+            "the whole rect")))))
+
+(test a-contexts-last-monitor-is-published-and-saved-and-is-no-event
+  (multiple-value-bind (wm) (two-display-wm)
+    (let ((before (state-snapshot wm)))
+      (last-used-on wm (current-context wm) "DP-2")
+      (let ((after (state-snapshot wm)))
+        (is (equal (monitor-id (monitor-on wm "DP-2"))
+                   (context-facts-last-monitor (first (snapshot-contexts after)))))
+        (is-false (snapshot-equal before after) "not published")
+        (is-false (same-saved-state-p before after) "not saved")
+        (is (null (change-events before after)) "an event of the feed")))))
+
+(test the-line-of-an-overlay-names-the-tiles-of-its-cells-on-every-monitor
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:cells ((:monitor "k7m2xpa" :tree (share-h () a))
+                                         (:monitor "q4hd9tz" :tree (share-h ()))))
+                                (:role :pinned :ordinal 0 :id "ctxp"
+                                 :cells ((:monitor "k7m2xpa" :tree (share-h () b))
+                                         (:monitor "q4hd9tz" :tree (share-h () c)))))
+                    :monitors '((:id "k7m2xpa") (:id "q4hd9tz")))))
+    (let ((lines (restart-lines (nth-value 2 (restored-as-saved (saved-of snapshot))))))
+      (is (= 1 (length lines)) "~S" lines)
+      (is (and (search "2 tiles" (first lines))
+               (search "(wb)" (first lines))
+               (search "(wc)" (first lines)))
+          "~S" lines))))
+
+(test an-entry-in-the-cell-of-the-monitor-without-the-focus-is-saved-under-its-id
+  (let* ((snapshot (snapshot-of
+                    :contexts '((:cells ((:monitor "k7m2xpa" :tree (share-h () a))
+                                         (:monitor "q4hd9tz" :tree (share-h () c)))))
+                    :monitors '((:id "k7m2xpa" :connector "DP-1")
+                                (:id "q4hd9tz" :connector "DP-3"))
+                    :focus '((0 c "q4hd9tz") (0 a "k7m2xpa"))))
+         (wm (restored-as-saved (saved-of snapshot))))
+    (is (equal "k7m2xpa" (monitor-id (focused-monitor wm))) "fixture: the focus")
+    (is (equal '("q4hd9tz" "k7m2xpa")
+               (mapcar #'second (snapshot-focus (state-snapshot wm)))))
+    (let* ((again (restored-as-saved (decode-restart-text (saved-text wm))))
+           (context (context-by-id again "ctxa")))
+      (is (equal (list (cell-of again context "DP-3") (cell-of again context "DP-1"))
+                 (mapcar #'occurrence-cell
+                         (seat-stored-history (primary-seat again))))))))
+
+(test a-focus-entry-for-a-window-an-embeds-home-holds-on-another-monitor-is-dropped
+  (let* ((snapshot
+           (snapshot-of
+            :contexts `((:cells ((:monitor "k7m2xpa"
+                                  :tree ,(container 'share-h
+                                                    :children (list (child 'a)
+                                                                    (child (embed "ctxb"
+                                                                                  "q4hd9tz")))))
+                                 (:monitor "q4hd9tz" :tree (share-h ()))))
+                        (:cells ((:monitor "k7m2xpa" :tree (share-h () x))
+                                 (:monitor "q4hd9tz" :tree (share-h ())))))
+            :monitors '((:id "k7m2xpa" :connector "DP-1") (:id "q4hd9tz" :connector "DP-3"))
+            :focus '((0 x "k7m2xpa") (0 a "k7m2xpa"))))
+         (wm (restored-as-saved (saved-of snapshot))))
+    (is (equal '(("ctxa" . "a")) (focus-pairs wm)))))
+
+(test a-floating-containers-rule-that-does-not-resolve-is-reported
+  (let ((saved (saved-of (snapshot-of
+                          :contexts '((:floating (((no-such-rule () a b) 1 nil
+                                                   (1/4 1/4 1/2 1/2)))))))))
+    (with-restore (wm (a b) calls :identify #'identity
+                                  :minter (restored-minter saved :generate (alphabet-minter)))
+        saved
+      (declare (ignorable a b))
+      (let ((report (nth-value 1 (settled wm))))
+        (is (search "no-such-rule" report :test #'char-equal) "not reported: ~S" report)))))

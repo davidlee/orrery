@@ -382,17 +382,18 @@ focused monitor, and for each other a new one from WM's minter."
         collect (cons monitor (or (and (eq monitor focused) cell)
                                   (make-cell :minter (wm-minter wm))))))
 
-(defun minted-context (wm ordinal &optional (role :sequence) cell)
-  "A new context of ROLE at ORDINAL, with no name and a cell for each monitor of WM: CELL,
-when given, for the focused one, and new ones (NEW-CELLS). Its id is drawn from WM's minter
-before the new cells' roots' (DEC-085). Nothing is written."
+(defun minted-context (wm ordinal &optional (role :sequence) cell
+                                    (monitors (wm-monitors wm)))
+  "A new context of ROLE at ORDINAL, with no name and a cell for each of MONITORS, WM's by
+default: CELL, when given, for the focused one, and new ones (NEW-CELLS). Its id is drawn
+from WM's minter before the new cells' roots' (DEC-085). Nothing is written."
   (let ((id (funcall (wm-minter wm))))
-    (make-context id ordinal (new-cells wm (wm-monitors wm) cell) role)))
+    (make-context id ordinal (new-cells wm monitors cell) role)))
 
-(defun make-overlay-context (wm role)
-  "A new context of ROLE outside WM's sequence: no ordinal and no name. Nothing
-is written."
-  (minted-context wm nil role))
+(defun make-overlay-context (wm role &optional (monitors (wm-monitors wm)))
+  "A new context of ROLE outside WM's sequence, with a cell for each of MONITORS: no
+ordinal and no name. Nothing is written."
+  (minted-context wm nil role nil monitors))
 
 (defun add-overlay (wm role)
   "Add to WM a new context of ROLE outside its sequence, and return it."

@@ -170,9 +170,10 @@ describes: only the checks on a floating list can fail it."
                 (encode-restart-state (snapshot-of :contexts '((:tree (share-h () a))))
                                       '(1) stream))))
     (with-input-from-string (stream text)
-      (is (equal '(1) (nth-value 1 (read-restart-header stream))))
-      (let ((saved (decode-restart-state stream)))
-        (is (equal '((1 () nil "a")) (fifth (saved-tree-of saved))))))))
+      (multiple-value-bind (format session) (read-restart-header stream)
+        (is (equal '(1) session))
+        (let ((saved (decode-restart-state stream format)))
+          (is (equal '((1 () nil "a")) (fifth (saved-tree-of saved)))))))))
 
 (test a-header-of-another-format-is-still-read
   ;; the session discards it, not the header reader
@@ -1139,7 +1140,7 @@ text names ran, even with *READ-EVAL* true outside the codec."
          (ids (saved-state-ids state))
          (expected '("k3m9q2x" "b8r5y3z"
                      "p7w4n8d" "h5t2v6c" "m2k7j4g"
-                     "q6n3w9e" "t4v8c2m")))
+                     "q6n3w9e" "t4v8c2m" "m")))
     (is (alexandria:set-equal expected ids :test #'string=)
         "ids ~S, expected ~S" ids expected)
     (is (= (length expected) (length ids)) "an id appears twice in ~S" ids)))
@@ -1198,8 +1199,8 @@ text names ran, even with *READ-EVAL* true outside the codec."
       (is (equal (window-facts-forms (mapcar #'cdr (snapshot-windows snapshot)))
                  (window-facts-forms (saved-state-windows saved)))
           "the window facts differ")
-      (is (equal (loop for (context-id nil window) in (snapshot-focus snapshot)
-                       collect (cons context-id
+      (is (equal (loop for (context-id monitor-id window) in (snapshot-focus snapshot)
+                       collect (list context-id monitor-id
                                      (window-facts-identifier
                                       (cdr (assoc window (snapshot-windows snapshot))))))
                  (saved-state-focus saved))
@@ -1927,19 +1928,19 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-fourteen
-  (is (= 14 +restart-state-format+))
+(test the-restart-state-format-is-fifteen
+  (is (= 15 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 14 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 14")))
+    (is (= 15 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 15")))
 
-(test the-formats-read-are-eight-to-fourteen
+(test the-formats-read-are-eight-to-fifteen
   ;; format 8 floats no container; 9 leaves out context style; 10 has no embed;
   ;; 11 has no saved rule in a param; 12 has no context attributes; 13 has no
-  ;; window size
-  (is (equal '(8 9 10 11 12 13 14)
+  ;; window size; 14 names no monitor
+  (is (equal '(8 9 10 11 12 13 14 15)
              (remove-if-not #'restart-format-readable-p
-                            (alexandria:iota 16)))))
+                            (alexandria:iota 17)))))
 
 (test a-body-of-format-13-reads-its-windows-as-of-no-known-size
   (let ((saved (decode-restart-text
@@ -1971,7 +1972,7 @@ back as data, as the codec reads it, not scanned for its print."
                                                                (child (embed "ctxb" "m") 2
                                                                       '(:minimised :on) 1/2))))
                                             '(:name "home" :tree (share-v () b)))))))
-    (is (equal '((1 () nil "a") (2 (:minimised :on) 1/2 (:embed "ctxb")))
+    (is (equal '((1 () nil "a") (2 (:minimised :on) 1/2 (:embed "ctxb" "m")))
                (fifth (saved-tree-of saved))))
     (is (= 1 (count "ctxb" (saved-state-ids saved) :test #'equal)) "an embed has no id")
     (multiple-value-bind (tree floating changed-p notes)
@@ -2061,7 +2062,7 @@ back as data, as the codec reads it, not scanned for its print."
                   (getf body part)))
     copy))
 
-(defun decoded-context-attributes (body &optional (format +restart-state-format+))
+(defun decoded-context-attributes (body &optional (format 14))
   "The attributes of each context of BODY, a body literal written as a file of
 FORMAT and decoded, or :REFUSED."
   (let ((saved (decode-restart-text
@@ -2157,26 +2158,13 @@ FORMAT and decoded, or :REFUSED."
              (decoded-context-attributes
               (in-context :attributes (reverse *context-attributes*))))))
 
-;;; A context with a cell on another monitor, which the format has no place for
-
-(test the-encoder-refuses-a-second-cell-and-the-format-is-still-14
-  (let ((*default-rule* 'share-h)
-        (wm (make-test-wm)))
-    (is (= 14 +restart-state-format+))
-    (is (stringp (encode-snapshot (state-snapshot wm))) "one cell each is saved")
-    (let ((before (state-snapshot wm)))
-      (add-monitor wm)
-      (let ((snapshot (state-snapshot wm)))
-        (is (not (snapshot-equal before snapshot)) "so the change is published, and refused")
-        (is (search "second cell"
-                    (handler-case (encode-snapshot snapshot)
-                      (error (condition) (princ-to-string condition)))))))))
+;;; A context with a cell on another monitor
 
 (test the-windows-of-a-context-are-joined-over-its-cells
   (let ((snapshot (snapshot-of
                    :contexts '((:cells ((:tree (share-h () a))
-                                        (:monitor "monb" :tree (share-h () a b)))))
-                   :monitors '(() (:id "monb")))))
+                                        (:monitor "manb" :tree (share-h () a b)))))
+                   :monitors '(() (:id "manb")))))
     (is (equal '(("ctxa") ("ctxa"))
                (mapcar (lambda (window) (getf window :contexts))
                        (getf (rest (first (change-events nil snapshot))) :windows)))
@@ -2185,41 +2173,38 @@ FORMAT and decoded, or :REFUSED."
                (orrery.model::context-windows (first (snapshot-contexts snapshot))))
         "joined, each once")))
 
-(test the-file-of-one-monitor-is-format-14-byte-for-byte
-  (is (equal "(:ORRERY-RESTART-STATE :FORMAT 14 :SESSION (38 1042 1796629000 512000000))
-(:CONTEXTS ((:ID \"ctxa\" :ROLE :SEQUENCE :ORDINAL 1 :NAME COMMON-LISP:NIL :POLICY COMMON-LISP:NIL :VISITED COMMON-LISP:T :FLOATS-SHOWN COMMON-LISP:T :STYLE COMMON-LISP:NIL :ATTRIBUTES COMMON-LISP:NIL :TREE (:CONTAINER \"222\" (\"ORRERY.MODEL\" \"SHARE-H\") COMMON-LISP:NIL ((1 COMMON-LISP:NIL COMMON-LISP:NIL \"a\"))) :FLOATING ((1 COMMON-LISP:NIL (1/4 1/4 1/2 1/2) \"f\")))) :WINDOWS ((:IDENTIFIER \"a\" :ID \"wa\" :BOX COMMON-LISP:NIL :SIZE (0 0) :ATTRIBUTES COMMON-LISP:NIL :FULLSCREEN-REQUESTED COMMON-LISP:NIL :MAXIMIZE-REQUESTED COMMON-LISP:NIL) (:IDENTIFIER \"f\" :ID \"wf\" :BOX COMMON-LISP:NIL :SIZE (0 0) :ATTRIBUTES COMMON-LISP:NIL :FULLSCREEN-REQUESTED COMMON-LISP:NIL :MAXIMIZE-REQUESTED COMMON-LISP:NIL)) :FOCUS COMMON-LISP:NIL :PAD (:ID \"k3m9q2x\" :SHOWN COMMON-LISP:T :KEYBOARD COMMON-LISP:T))
-"
-             (encode-snapshot (snapshot-of :contexts '((:tree (share-h () a) :floating (f)))
-                                           :pad (pad-literal))))))
-
-(test a-decoded-file-has-one-monitor-and-a-cell-for-each-context-that-name-none
-  (let ((saved (round-trip (snapshot-of :pad (pad-literal)
-                                        :monitors (list (list :description "Near"
+(test a-decoded-file-keeps-its-monitor-and-a-cell-for-it-in-each-context
+  (let ((saved (round-trip (snapshot-of :monitors (list (list :id "mana"
+                                                              :description "Near"
                                                               :connector "DP-1"
                                                               :pad (pad-literal)))))))
     (destructuring-bind (monitor) (saved-state-monitors saved)
-      (is (null (monitor-facts-id monitor)))
-      (is (null (monitor-facts-connector monitor)))
+      (is (equal "mana" (monitor-facts-id monitor)))
+      (is (equal "DP-1" (monitor-facts-connector monitor)))
       (is (equal (pad-literal) (monitor-facts-pad monitor))))
-    (is (null (cell-facts-monitor (only-cell (first (saved-state-contexts saved))))))))
+    (is (equal "mana" (cell-facts-monitor
+                       (only-cell (first (saved-state-contexts saved))))))))
 
-(test the-file-holds-the-pad-of-the-focused-monitor
+(test the-file-holds-the-pad-of-each-monitor
   (let ((saved (round-trip
-                (snapshot-of :monitors (list (list :id "monb" :connected-p nil
+                (snapshot-of :contexts '((:cells ((:tree (share-h ()))
+                                                  (:monitor "manb" :tree (share-h ())))))
+                             :monitors (list (list :id "manb" :connected-p nil
                                                    :pad (pad-literal :shown nil))
                                              (list :pad (pad-literal)))))))
-    (is (equal (pad-literal) (only-pad saved)))))
+    (is (equal (list (pad-literal :shown nil) (pad-literal))
+               (mapcar #'monitor-facts-pad (saved-state-monitors saved))))))
 
 ;;; The monitor in a snapshot's focus, and a context's last monitor
 
 (test a-focus-entry-or-last-monitor-on-another-monitor-is-another-saved-state
-  (let ((base (snapshot-of :contexts '((:tree (share-h () a) :last-monitor "mona"))
+  (let ((base (snapshot-of :contexts '((:tree (share-h () a) :last-monitor "mana"))
                            :focus '((0 . a)))))
     (loop for (description changed)
             in (list (list "the monitor of a focus entry"
-                           (snapshot-with base :focus (list (list "ctxa" "monb" 'a))))
+                           (snapshot-with base :focus (list (list "ctxa" "manb" 'a))))
                      (list "a context's last monitor"
-                           (with-first-context base :last-monitor "monb")))
+                           (with-first-context base :last-monitor "manb")))
           do (is-snapshots-unequal base description changed))))
 
 (test a-demoted-context-keeps-its-last-monitor
@@ -2231,9 +2216,9 @@ FORMAT and decoded, or :REFUSED."
 
 ;;; The checked-in files of the old formats
 
-(test the-encoder-writes-the-checked-in-format-14-file
+(test the-encoder-writes-the-checked-in-format-15-file
   ;; byte for byte: a file that differs is one an older build may not read
-  (is (string= (restart-file-fixture "format-14") (encode-snapshot (golden-snapshot)))))
+  (is (string= (restart-file-fixture "format-15") (encode-snapshot (restart-snapshot)))))
 
 (test the-checked-in-old-files-are-read
   (loop for (name pad-context) in '(("format-14" "k3m9q2x") ("format-8" "k3m9q2x"))
@@ -2241,44 +2226,10 @@ FORMAT and decoded, or :REFUSED."
              (is (null problem) "~A: ~A" name problem)
              (when saved
                (is (equal pad-context (getf (only-pad saved) :id)) "~A" name)
-               (is (equal '(("k3m9q2x" . "p") ("ctxa" . "a")) (saved-state-focus saved))
+               (is (equal '(("k3m9q2x" "m" "p") ("ctxa" "m" "a")) (saved-state-focus saved))
                    "~A" name)))))
 
 ;;; A body that names its monitors: the round trip
-
-(defun monitors-snapshot (&key without-facts)
-  "A snapshot of two monitors, the second hosted by the first, holding ctxa: guests (a
-window and an embed), a displacement with a tiled and a floating window on the second, an
-embed with its monitor, a last monitor and a pad each. WITHOUT-FACTS as for SNAPSHOT-OF."
-  (let ((gone (stamped '(share-h () b) (alphabet-minter)))
-        (reminder (embed "ctxb" "q4hd9tz")))
-    (snapshot-of
-     :monitors (list (list :id "k7m2xpa" :description "Dell U2723" :connector "DP-1"
-                           :pad (pad-literal :id "ctxc" :shown nil :keyboard nil))
-                     (list :id "q4hd9tz" :connector "DP-3" :held "ctxa" :host "k7m2xpa"
-                           :pad (pad-literal :id "ctxd")))
-     :contexts
-     (list (list :name "mail" :last-monitor "q4hd9tz"
-                 :cells (list (list :monitor "k7m2xpa"
-                                    :tree (container 'share-h
-                                                     :children (list (child 'a) (child 'b)
-                                                                     (child reminder)))
-                                    :floating '(f)
-                                    :guests (list (guest 'b '("q4hd9tz"))
-                                                  (guest reminder '("q4hd9tz" "k7m2xpa"))))
-                              (list :monitor "q4hd9tz" :tree '(share-h ())
-                                    :displacement
-                                    (displacement gone (list (child 'g 1 nil nil
-                                                                    (apply #'rect *float-box*)))))))
-           (list :name "home"
-                 :cells (list (list :monitor "k7m2xpa" :tree '(share-v () c))
-                              (list :monitor "q4hd9tz" :tree '(share-v ()))))
-           (list :name "term" :role :pad :ordinal 0
-                 :cells (list (list :monitor "k7m2xpa" :tree '(share-h () p))
-                              (list :monitor "q4hd9tz" :tree '(share-h ())))))
-     :windows '((a) (b) (g))
-     :focus '((0 a "k7m2xpa") (1 c "q4hd9tz"))
-     :without-facts without-facts)))
 
 (defun decode-printed (body)
   "BODY printed, read as the codec reads it and decoded as a body of the first format that
@@ -2292,8 +2243,7 @@ names monitors: (values saved-state problem)."
 (defun rebuilt-tree (saved-tree windows)
   "SAVED-TREE rebuilt, WINDOWS an (identifier . window) alist, as a detailed form."
   (detailed-tree-form
-   (tree-from-saved saved-tree #'resolve-saved-rule (window-resolver windows)
-                    :embed-monitor "q4hd9tz")))
+   (tree-from-saved saved-tree #'resolve-saved-rule (window-resolver windows))))
 
 (defun rebuilt-floats (saved-floating windows)
   (mapcar #'detailed-child-form
@@ -2730,11 +2680,6 @@ a NIL key after one of its lists."
     (is-problem "four parts" (body '(:embed "b8r5y3z" "q4hd9tz" 1)))))
 
 ;;; References that lead nowhere
-
-(defun decoded-state (body)
-  (multiple-value-bind (saved problem) (decode-monitors-body body +monitors-format+)
-    (is (null problem) "~A" problem)
-    saved))
 
 (defun settled-body (body)
   "What SETTLED-REFERENCES answers for BODY decoded: (values saved-state notes)."

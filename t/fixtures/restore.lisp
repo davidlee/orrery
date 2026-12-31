@@ -71,12 +71,12 @@ share-h and whose focus is the first of them."
 
 (defun restoring-wm (saved names &key (minter (alphabet-minter)) subscribers
                                    on-restore-failed held-p (seats (list (make-seat :seat)))
-                                   (identified-p t))
+                                   (identified-p t) (identify #'identifier-named))
   "A WM that waits to apply SAVED, held when HELD-P, with the windows NAMES announced by river, not
 yet adopted, each with its identifier (none when IDENTIFIED-P is NIL, a river
-below protocol 4) and an id from MINTER: (values WM WINDOWS CALLS), CALLS as for
-PUBLISH-RECORDER, whose subscriber follows SUBSCRIBERS. The ids of the WM's own
-contexts come from MINTER first."
+below protocol 4), which IDENTIFY makes of its name, and an id from MINTER: (values WM
+WINDOWS CALLS), CALLS as for PUBLISH-RECORDER, whose subscriber follows SUBSCRIBERS. The
+ids of the WM's own contexts come from MINTER first."
   (multiple-value-bind (recorder calls) (publish-recorder)
     (let* ((wm (make-test-wm :minter minter :seats seats :pending-restore saved
                              :subscribers (append subscribers (list recorder))
@@ -84,7 +84,7 @@ contexts come from MINTER first."
            (windows (mapcar (lambda (name)
                               (identified-window (funcall minter) :adopted-p nil
                                                  :identifier (and identified-p
-                                                                  (identifier-named name))))
+                                                                  (funcall identify name))))
                             names)))
       (apply #'register-windows wm windows)
       (values wm windows calls))))
@@ -175,15 +175,16 @@ window's river identifier, or NIL, and the id of the context it is in."
 
 ;;; A WM restored and settled, for a file named by its windows
 
-(defun restored-wm (saved names)
-  "A WM restored from SAVED, its windows the names NAMES (see RESTORING-WM),
+(defun restored-wm (saved names &rest restoring-keys)
+  "A WM restored from SAVED, its windows the names NAMES (see RESTORING-WM, which is given
+RESTORING-KEYS),
 settled under the configuration a manage sequence reads: (values WM WINDOWS
 REPORT), WINDOWS in NAMES' order, REPORT what the restore wrote on stderr. The
 configuration is not kept: a caller whose later commands need it binds it again
 with WITH-MANAGE-CONFIG."
   (with-manage-config
     (multiple-value-bind (wm windows)
-        (restoring-wm saved names)
+        (apply #'restoring-wm saved names restoring-keys)
       (values wm windows (nth-value 1 (settled wm))))))
 
 (defun restarted (wm &rest unsaved)
@@ -236,3 +237,27 @@ from a name to its window."
   "Close WINDOW as river reports it, and reap it from WM."
   (setf (window-closed-p window) t)
   (reap-sent wm))
+
+;;; A file that names its monitors, restored, and one display
+
+(defun saved-of (snapshot)
+  "The saved state the file that names SNAPSHOT's monitors decodes to."
+  (decoded-state (monitors-body snapshot)))
+
+(defun restored-as-saved (saved)
+  "RESTORED-WM of SAVED, a decoded file, its windows those the file holds, under their own
+identifiers and in file order, and its minter seeded as a start seeds it."
+  (restored-wm saved (mapcar #'window-facts-identifier (saved-state-windows saved))
+               :identify #'identity
+               :minter (restored-minter saved :generate (alphabet-minter))))
+
+(defun give-display (wm &optional (width 1000) (height 500))
+  "Give WM a sized display that no monitor has taken, as river's one is before a monitor is
+matched to it; return its output."
+  (let ((output (proxied-output width height)))
+    (alexandria:appendf (wm-outputs wm) (list output))
+    output))
+
+(defun saved-text (wm)
+  "The restart file WM's state makes."
+  (encode-snapshot (state-snapshot wm)))

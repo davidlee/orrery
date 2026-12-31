@@ -941,39 +941,39 @@ and still inside the size bound."
 each. The second cell is the one not shown: its monitor is away."
   (snapshot-of
    :contexts '((:cells ((:tree (share-h () a))
-                        (:monitor "monb" :tree (share-h () b) :floating (f)))))
+                        (:monitor "manb" :tree (share-h () b) :floating (f)))))
    :monitors (list (list :description "Near" :connector "DP-1" :held "ctxa"
                          :pad (pad-literal) :rect (rect 0 0 100 100))
-                   (list :id "monb" :description "Far" :connector "DP-2" :host "mona"
+                   (list :id "manb" :description "Far" :connector "DP-2" :host "mana"
                          :connected-p nil))))
 
 (defun far-changes (base)
   "Each change to BASE that alters one saved fact of a monitor, their order, or what the
 cell of the second monitor holds, as (description snapshot)."
-  (let ((far (monitor-cell (first (snapshot-contexts base)) "monb")))
-    (flet ((monitor (&rest overrides) (apply #'with-monitor base "mona" overrides))
-           (cell (&rest overrides) (apply #'with-cell base "ctxa" "monb" overrides)))
+  (let ((far (monitor-cell (first (snapshot-contexts base)) "manb")))
+    (flet ((monitor (&rest overrides) (apply #'with-monitor base "mana" overrides))
+           (cell (&rest overrides) (apply #'with-cell base "ctxa" "manb" overrides)))
       (list
-       (list "a monitor's id" (monitor :id "monc"))
+       (list "a monitor's id" (monitor :id "manc"))
        (list "a description" (monitor :description "Other"))
        (list "a connector" (monitor :connector "DP-3"))
        (list "a hold" (monitor :held nil))
-       (list "a host" (monitor :host "monb"))
+       (list "a host" (monitor :host "manb"))
        (list "no pad" (monitor :pad nil))
        (list "another pad" (monitor :pad (pad-literal :id "b8r5y3z")))
        (list "a pad's shown flag" (monitor :pad (pad-literal :shown nil)))
        (list "a pad's keyboard flag" (monitor :pad (pad-literal :keyboard nil)))
        (list "the pad of the monitor without the focus"
-             (with-monitor base "monb" :pad (pad-literal)))
+             (with-monitor base "manb" :pad (pad-literal)))
        (list "the monitors in another order"
              (snapshot-with base :monitors (reverse (snapshot-monitors base))))
        (list "a tree not shown" (cell :tree (copied-tree (cell-facts-tree far))))
        (list "a floating list not shown"
              (cell :floating (copy-list (cell-facts-floating far))))
-       (list "guests" (cell :guests (list (orrery.model::guest 'b '("mona")))))
+       (list "guests" (cell :guests (list (orrery.model::guest 'b '("mana")))))
        (list "a displacement"
              (cell :displacement (orrery.model::displacement (cell-facts-tree far) '())))
-       (list "a cell's monitor" (cell :monitor "monc"))
+       (list "a cell's monitor" (cell :monitor "manc"))
        (list "a cell fewer"
              (with-first-context
               base :cells (butlast (live-context-cells (first (snapshot-contexts base))))))))))
@@ -989,12 +989,12 @@ cell of the second monitor holds, as (description snapshot)."
 (test a-monitors-rect-and-connection-are-published-and-not-saved
   (let ((base (two-cell-comparison-snapshot)))
     (loop for (description changed)
-            in (list (list "a rect" (with-monitor base "mona" :rect (rect 0 0 200 100)))
-                     (list "no rect" (with-monitor base "mona" :rect nil))
-                     (list "a connection" (with-monitor base "monb" :connected-p t)))
+            in (list (list "a rect" (with-monitor base "mana" :rect (rect 0 0 200 100)))
+                     (list "no rect" (with-monitor base "mana" :rect nil))
+                     (list "a connection" (with-monitor base "manb" :connected-p t)))
           do (is-true (same-saved-state-p base changed) "~A: saved" description)
              (is-false (snapshot-equal base changed) "~A: not published" description))
-    (is-true (snapshot-equal base (with-monitor base "mona" :rect (rect 0 0 100 100)))
+    (is-true (snapshot-equal base (with-monitor base "mana" :rect (rect 0 0 100 100)))
              "a rect compares by its numbers")))
 
 (test a-float-changed-on-the-display-without-the-focus-is-a-change-to-save
@@ -1011,3 +1011,23 @@ cell of the second monitor holds, as (description snapshot)."
                                (list (child-with (first floating)
                                                  :box (rect 0 0 1/2 1/2)))))
           (is-false (same-saved-state-p before (state-snapshot wm))))))))
+
+(test a-float-changed-on-a-display-without-the-focus-is-in-the-file
+  (let* (;; a monitor with a host holds no window, so this one has none
+         (base (with-monitor (two-cell-comparison-snapshot) "manb" :host nil))
+         (entry (first (cell-facts-floating
+                        (monitor-cell (first (snapshot-contexts base)) "manb"))))
+         (moved (with-cell base "ctxa" "manb"
+                  :floating (list (child-with entry :box (rect 0 0 1/2 1/2))))))
+    (with-state-path (path)
+      (with-saver (saver path)
+        (publish saver base)
+        (publish saver moved base)
+        (stop-saver saver)
+        (let ((state (file-state path)))
+          (is (equal '((0 0 1/2 1/2))
+                     (and state
+                          (mapcar #'third (cell-facts-floating
+                                           (second (context-facts-cells
+                                                    (first (saved-state-contexts state))))))))
+              "the file does not hold the float where it is: ~S" (reported-lines)))))))

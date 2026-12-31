@@ -179,8 +179,8 @@ holding the one context, whose two windows it has as guests and a displacement."
       (prin1-to-string form))))
 
 (defun header-literal ()
-  "A valid header, for the format the codec writes."
-  (list :orrery-restart-state :format +restart-state-format+
+  "A valid header for the body BODY-LITERAL makes, which names no monitor: format 14."
+  (list :orrery-restart-state :format 14
         :session '(38 1042 1796629000 512000000)))
 
 (defun restart-file-text (body &optional (header (header-literal)))
@@ -193,10 +193,10 @@ holding the one context, whose two windows it has as guests and a displacement."
   (with-input-from-string (stream text)
     (multiple-value-bind (format session header-problem)
         (read-restart-header stream)
-      (declare (ignore format session))
+      (declare (ignore session))
       (if header-problem
           (values nil header-problem)
-          (decode-restart-state stream)))))
+          (decode-restart-state stream format)))))
 
 (defun decode-body (body)
   "The BODY literal written as a file and decoded: a saved state, or
@@ -233,25 +233,26 @@ format)."
                         :policy policy :visited-p visited
                         :floats-shown-p floats-shown :style-changes style
                         :attributes attributes
-                        :cells (or cells (list (make-cell-facts :tree tree
-                                                                :floating floating))))))
+                        :cells (or cells (list (make-cell-facts
+                                                :monitor +upgraded-monitor-id+
+                                                :tree tree :floating floating))))))
 
 (defun saved-contexts-of (&rest literals)
   "The saved-contexts the context LITERALS describe, in order."
   (mapcar #'saved-context-from-literal literals))
 
 (defun saved-state-of (&rest body-arguments)
-  "A saved state from the keyword arguments of BODY-LITERAL (:contexts,
-:windows, :focus, :pad), which default as it does, and :MONITORS, monitor-facts in place
-of the one with the pad."
+  "A saved state from the keyword arguments of BODY-LITERAL (:contexts, :windows, :focus,
+:pad), which default as it does, as a file that names no monitor decodes: one monitor,
++UPGRADED-MONITOR-ID+, with the pad, the focus entries and every context's one cell."
   (destructuring-bind (&key contexts windows focus pad)
-      (apply #'body-literal (alexandria:remove-from-plist body-arguments :monitors))
+      (apply #'body-literal body-arguments)
     (make-saved-state
      :contexts (apply #'saved-contexts-of contexts)
      :windows (mapcar #'window-facts-from-literal windows)
-     :focus focus
-     :monitors (or (getf body-arguments :monitors)
-                   (list (make-monitor-facts :pad pad))))))
+     :focus (loop for (context-id . identifier) in focus
+                  collect (list context-id +upgraded-monitor-id+ identifier))
+     :monitors (list (make-monitor-facts :id +upgraded-monitor-id+ :pad pad)))))
 
 (defun window-facts-form (facts)
   "FACTS as a window literal."
@@ -280,12 +281,14 @@ of the one with the pad."
 
 (defun saved-state-form (state)
   "STATE as a body literal: the inverse of SAVED-STATE-OF, except that the
-windows come sorted by identifier, since the design fixes no order for them."
+windows come sorted by identifier, since the design fixes no order for them, and that
+STATE has one monitor, whose id the literal leaves out."
   (body-literal
    :contexts (mapcar #'saved-context-form (saved-state-contexts state))
    :windows (sort (mapcar #'window-facts-form (saved-state-windows state))
                   #'string< :key (lambda (form) (getf form :identifier)))
-   :focus (saved-state-focus state)
+   :focus (loop for (context-id nil identifier) in (saved-state-focus state)
+                collect (cons context-id identifier))
    :pad (only-pad state)))
 
 ;;; Snapshots
@@ -337,8 +340,8 @@ made from the symbol's name. A box is \(x y width height)."
 
 (defun monitor-of (literal)
   "The live-monitor of the monitor literal LITERAL, a plist (:id :description :connector
-:held :host :pad :rect :connected-p): by default \"mona\", connected, with nothing else."
-  (destructuring-bind (&key (id "mona") description connector held host pad rect
+:held :host :pad :rect :connected-p): by default \"mana\", connected, with nothing else."
+  (destructuring-bind (&key (id "mana") description connector held host pad rect
                          (connected-p t))
       literal
     (make-live-monitor :id id :description description :connector connector :held held
@@ -346,9 +349,9 @@ made from the symbol's name. A box is \(x y width height)."
 
 (defun cell-facts-of (literal mint)
   "The cell-facts of the cell literal LITERAL, a plist (:monitor :tree :floating :guests
-:displacement): for the monitor \"mona\" unless it says otherwise. :tree and :floating are
+:displacement): for the monitor \"mana\" unless it says otherwise. :tree and :floating are
 as LIVE-CONTEXT-OF says, containers getting ids from MINT."
-  (destructuring-bind (&key (monitor "mona") (tree '(master-stack ())) floating guests
+  (destructuring-bind (&key (monitor "mana") (tree '(master-stack ())) floating guests
                          displacement)
       literal
     (make-cell-facts
@@ -427,7 +430,7 @@ KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
                                    window (rest (assoc window windows)))))
      :focus (loop for (index . rest) in focus
                   collect (destructuring-bind
-                              (window &optional (monitor (getf (first monitors) :id "mona")))
+                              (window &optional (monitor (getf (first monitors) :id "mana")))
                               (alexandria:ensure-list rest)
                             (list (live-context-id (nth index live)) monitor window)))
      :monitors (mapcar #'monitor-of monitors)
@@ -552,23 +555,71 @@ of each kind, and focus in more than one context."
               (f :box (1/4 1/4 1/2 1/2) :attributes (("tags" "x" "y"))))
    :focus '((0 . d) (0 . f) (2 . a))))
 
-;;; Files of the formats orrery has written
+;;; Snapshots and saved states that name their monitors
 
-(defun golden-snapshot ()
-  "The snapshot whose format 14 file is checked in: tiles, an embed, a float, params,
-window facts and a shown pad with the keyboard."
-  (snapshot-of
-   :contexts (list (list :name "mail" :policy :last
-                         :tree (container 'share-h
-                                          :children (list (child 'a)
-                                                          (child (embed "ctxb" "mona"))))
-                         :floating '(f))
-                   '(:name "home" :tree (master-stack (:ratio 3/5) b))
-                   '(:id "k3m9q2x" :role :pad :name "term" :ordinal 0 :tree (share-h () p)))
-   :windows '((a :width 800 :height 600 :attributes (("role" . "scratch")))
-              (f :box (1/4 1/4 1/2 1/2)))
-   :focus '((2 . p) (0 . a))
-   :pad (pad-literal)))
+(defun decoded-state (body)
+  "The saved state BODY, a body that names its monitors, decodes to."
+  (multiple-value-bind (saved problem) (decode-monitors-body body +monitors-format+)
+    (is (null problem) "~A" problem)
+    saved))
+
+(defun monitors-snapshot (&key without-facts more (focus '((0 a "k7m2xpa") (1 c "q4hd9tz"))))
+  "A snapshot of two monitors, the second hosted by the first, holding ctxa: guests (a
+window and an embed), a displacement with a tiled and a floating window on the second, an
+embed with its monitor, a last monitor and a pad each, with the contexts MORE, context literals,
+after them. WITHOUT-FACTS and FOCUS as for SNAPSHOT-OF."
+  (let ((gone (stamped '(share-h () b) (alphabet-minter)))
+        (reminder (embed "ctxb" "q4hd9tz")))
+    (snapshot-of
+     :monitors (list (list :id "k7m2xpa" :description "Dell U2723" :connector "DP-1"
+                           :pad (pad-literal :id "ctxc" :shown nil :keyboard nil))
+                     (list :id "q4hd9tz" :connector "DP-3" :held "ctxa" :host "k7m2xpa"
+                           :pad (pad-literal :id "ctxd")))
+     :contexts
+     (append
+      (list (list :name "mail" :last-monitor "q4hd9tz"
+                 :cells (list (list :monitor "k7m2xpa"
+                                    :tree (container 'share-h
+                                                     :children (list (child 'a) (child 'b)
+                                                                     (child reminder)))
+                                    :floating '(f)
+                                    :guests (list (guest 'b '("q4hd9tz"))
+                                                  (guest reminder '("q4hd9tz" "k7m2xpa"))))
+                              (list :monitor "q4hd9tz" :tree '(share-h ())
+                                    :displacement
+                                    (displacement gone (list (child 'g 1 nil nil
+                                                                    (apply #'rect *float-box*)))))))
+           (list :name "home"
+                 :cells (list (list :monitor "k7m2xpa" :tree '(share-v () c))
+                              (list :monitor "q4hd9tz" :tree '(share-v ()))))
+           (list :name "term" :role :pad :ordinal 0
+                 :cells (list (list :monitor "k7m2xpa" :tree '(share-h () p))
+                              (list :monitor "q4hd9tz" :tree '(share-h ())))))
+      more)
+     :windows '((a) (b) (g))
+     :focus focus
+     :without-facts without-facts)))
+
+(defun restart-snapshot ()
+  "MONITORS-SNAPSHOT as a WM of two displays can save it: with a pin, whose empty trees have
+params, one a saved rule, a new-window policy, window facts, a remembered box among them, a
+focus entry only where a cell holds the window and the keyboard in no pad."
+  (let ((snapshot
+          (monitors-snapshot
+           :more '((:id "ctxp" :role :pinned :ordinal 0
+                    :cells ((:monitor "k7m2xpa" :tree (master-stack (:ratio 3/5)))
+                            (:monitor "q4hd9tz" :tree (run-h (:column-rule share-v))))))
+           :focus '((0 a "k7m2xpa") (2 p "k7m2xpa") (1 c "k7m2xpa")))))
+    (destructuring-bind (mail home term pin) (snapshot-contexts snapshot)
+      (with-first-window-facts
+          (with-monitor (snapshot-with snapshot
+                                       :contexts (list (context-with mail :policy :last)
+                                                       home pin term))
+            "q4hd9tz" :pad (pad-literal :id "ctxc" :keyboard nil))
+        :width 800 :height 600 :attributes '(("role" . "scratch"))
+        :fullscreen-requested-p t :box (rect 1/4 1/4 1/2 1/2)))))
+
+;;; Files of the formats orrery has written
 
 (defun restart-file-fixture (name)
   "The text of the checked-in restart file t/fixtures/NAME.restart, header included."

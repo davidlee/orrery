@@ -1348,7 +1348,7 @@ QUERY-WINDOWS, the windows query's."
 (test focus-is-the-keyboard-not-the-history
   "The snapshot's focus is the keyboard, not the saved history's head."
   (let* ((snapshot (snapshot-with (event-snapshot)
-                                  :focus '(("ctxb" "mona" e))
+                                  :focus '(("ctxb" "mana" e))
                                   :keyboard (keyboard-literal :window 'a
                                                               :context "ctxa")))
          (keyboard (snapshot-keyboard snapshot))
@@ -1775,13 +1775,13 @@ moved on at INSTANT, margin 15."
   "A live-monitor's held context, else the first of the sequence; the focused monitor is the
 first connected one, or when none is, the first with no host."
   (loop for (description monitors expected)
-          in '(("it follows" (() (:id "monb" :held "ctxb")) "ctxa")
-               ("it holds" ((:id "monb" :held "ctxb") ()) "ctxb")
+          in '(("it follows" (() (:id "manb" :held "ctxb")) "ctxa")
+               ("it holds" ((:id "manb" :held "ctxb") ()) "ctxb")
                ("the one used last is away"
-                ((:id "monb" :held "ctxb" :connected-p nil) ()) "ctxa")
+                ((:id "manb" :held "ctxb" :connected-p nil) ()) "ctxa")
                ("none is connected"
-                ((:host "monb" :connected-p nil)
-                 (:id "monb" :held "ctxb" :connected-p nil))
+                ((:host "manb" :connected-p nil)
+                 (:id "manb" :held "ctxb" :connected-p nil))
                 "ctxb"))
         do (is (equal expected
                       (current-of (two-monitor-snapshot :monitors monitors)))
@@ -1791,7 +1791,7 @@ first connected one, or when none is, the first with no host."
   (dolist (held '(nil "ctxb"))
     (let* ((plugged (snapshot-of :contexts '(() ())
                                  :monitors (list (list :held held :pad (pad-literal)))))
-           (unplugged (with-monitor plugged "mona" :connected-p nil)))
+           (unplugged (with-monitor plugged "mana" :connected-p nil)))
       (is (equal (make-list 2 :initial-element (or held "ctxa"))
                  (list (current-of plugged) (current-of unplugged)))
           "held ~S" held)
@@ -1813,8 +1813,8 @@ first connected one, or when none is, the first with no host."
 (test a-tile-floated-on-the-second-monitor-gives-a-layout-changed
   "On the second monitor, a change gives layout_changed with the fields of today."
   (let* ((base (two-monitor-snapshot))
-         (tree (cell-facts-tree (monitor-cell (event-context base "ctxa") "monb")))
-         (floated (with-cell base "ctxa" "monb"
+         (tree (cell-facts-tree (monitor-cell (event-context base "ctxa") "manb")))
+         (floated (with-cell base "ctxa" "manb"
                     :tree (copied-tree tree (butlast (container-children tree)))
                     :floating (list (child 'c))))
          (events (change-events base floated)))
@@ -1828,7 +1828,7 @@ first connected one, or when none is, the first with no host."
   (with-subscriber-fixture (fixture queue)
     (let ((base (two-monitor-snapshot)))
       (change-queue-put queue (list 1796629000000 base
-                                    (with-cell base "ctxa" "monb"
+                                    (with-cell base "ctxa" "manb"
                                       :tree (tree-of '(share-h () c b)))))
       (change-queue-close queue :finishing)
       (multiple-value-bind (events report) (run-to-end fixture)
@@ -1836,8 +1836,8 @@ first connected one, or when none is, the first with no host."
         (is (equal "" report))))))
 
 (test the-order-of-the-monitors-gives-no-mark-and-no-layout-event
-  (let* ((base (with-zoom-mark (with-minimised (two-monitor-snapshot) "ctxa" 'b :on "monb")
-                               "ctxa" 'a :fullscreen :on "mona"))
+  (let* ((base (with-zoom-mark (with-minimised (two-monitor-snapshot) "ctxa" 'b :on "manb")
+                               "ctxa" 'a :fullscreen :on "mana"))
          (reordered (snapshot-with
                      base
                      :monitors (reverse (snapshot-monitors base))
@@ -1849,8 +1849,8 @@ first connected one, or when none is, the first with no host."
 
 (test one-window-fullscreen-on-one-monitor-and-maximised-on-the-other
   (let* ((base (two-monitor-snapshot :far '(share-h () a)))
-         (zoomed (with-zoom-mark (with-zoom-mark base "ctxa" 'a :fullscreen :on "mona")
-                                 "ctxa" 'a :maximized :on "monb"))
+         (zoomed (with-zoom-mark (with-zoom-mark base "ctxa" 'a :fullscreen :on "mana")
+                                 "ctxa" 'a :maximized :on "manb"))
          (events (change-events base zoomed)))
     (is (equal '(:fullscreen :maximised)
                (mapcar (lambda (event) (event-fact event :zoom))
@@ -1862,7 +1862,7 @@ first connected one, or when none is, the first with no host."
 
 (test a-mark-changed-in-one-of-two-cells-sends-its-event-once
   (let* ((base (two-monitor-snapshot :far '(share-h () a)))
-         (minimised (with-minimised base "ctxa" 'a :on "monb")))
+         (minimised (with-minimised base "ctxa" 'a :on "manb")))
     (loop for (name old new) in (list (list :window-minimised base minimised)
                                       (list :window-restored minimised base))
           do (let ((events (change-events old new)))
@@ -1871,7 +1871,7 @@ first connected one, or when none is, the first with no host."
     (is (equal '("ctxa")
                (getf (event-fact (first (change-events base minimised)) :window)
                      :minimised)))
-    (let ((both (with-minimised minimised "ctxa" 'a :on "mona")))
+    (let ((both (with-minimised minimised "ctxa" 'a :on "mana")))
       (is (equal '(:window-minimised) (mapcar #'first (change-events minimised both))))
       (is (equal '(:window-minimised :window-minimised)
                  (mapcar #'first (change-events base both)))
@@ -1879,8 +1879,8 @@ first connected one, or when none is, the first with no host."
 
 (test a-window-sent-to-the-contexts-other-monitor-is-neither-attached-nor-detached
   (let* ((base (two-monitor-snapshot))
-         (sent (with-cell (with-cell base "ctxa" "mona" :tree (tree-of '(share-h ())))
-                 "ctxa" "monb" :tree (tree-of '(share-h () b c a))))
+         (sent (with-cell (with-cell base "ctxa" "mana" :tree (tree-of '(share-h ())))
+                 "ctxa" "manb" :tree (tree-of '(share-h () b c a))))
          (names (mapcar #'first (change-events base sent))))
     (is (equal '(:layout-changed :layout-changed) names) "one for each cell that changed")))
 
@@ -1897,15 +1897,15 @@ first connected one, or when none is, the first with no host."
 
 (test a-window-minimised-on-arriving-on-the-other-monitor-gives-no-mark-event
   (let* ((base (two-monitor-snapshot :far '(share-h () b)))
-         (sent (with-cell (with-cell base "ctxa" "mona" :tree (tree-of '(share-h ())))
-                 "ctxa" "monb" :tree (tree-of '(share-h () b (:minimised a))))))
+         (sent (with-cell (with-cell base "ctxa" "mana" :tree (tree-of '(share-h ())))
+                 "ctxa" "manb" :tree (tree-of '(share-h () b (:minimised a))))))
     (is (equal '(:layout-changed :layout-changed)
                (mapcar #'first (change-events base sent))))))
 
 (test tier-events-follow-the-focused-monitor
   (let* ((base (with-event-context
                 (two-monitor-snapshot
-                 :monitors (list (list :pad (pad-literal)) '(:id "monb" :held "ctxb")))
+                 :monitors (list (list :pad (pad-literal)) '(:id "manb" :held "ctxb")))
                 "ctxb" :floats-shown-p nil))
          (moved (snapshot-with base :monitors (reverse (snapshot-monitors base))))
          (events (change-events base moved)))
@@ -1916,7 +1916,7 @@ first connected one, or when none is, the first with no host."
 (test the-pad-tier-is-the-focused-monitors-not-the-first-ones
   (let ((snapshot (two-monitor-snapshot
                    :monitors (list (list :connected-p nil :pad (pad-literal))
-                                   '(:id "monb")))))
+                                   '(:id "manb")))))
     (is (not (getf (find :pad (event-fact (first (change-events nil snapshot)) :tiers)
                          :key (lambda (tier) (getf tier :tier)))
                    :shown)))))

@@ -23,19 +23,17 @@ since a name that no longer names one would fail in every arrange."
              symbol)))))
 
 (defstruct built-restore
-  "What BUILD-RESTORE made, for INSTALL-RESTORE to write: the CONTEXTS to
-install in saved order, the MATCHED windows as ((window . window-facts) ...) in
-saved order, the FOCUS as occurrences, most recent first, the OVERLAYS,
-outside the sequence: the pin (the saved one or a fresh empty one) first, then
-the pads in file order, and the current PAD, one of the OVERLAYS or NIL, with
-PAD-SHOWN-P and PAD-KEYBOARD-P, whether it was shown and had the primary seat's
-keyboard."
+  "What BUILD-RESTORE made, for INSTALL-RESTORE to write: the MONITORS, used last first, and
+the CONTEXTS to install in saved order, the MATCHED windows as ((window . window-facts) ...)
+in saved order, the FOCUS as occurrences, most recent first, the OVERLAYS, outside the
+sequence: the pin (the saved one or a fresh empty one) first, then the pads in file order,
+and PAD-KEYBOARD-P, whether the primary seat's keyboard was in the pad of the monitor that
+will be focused."
+  (monitors nil :read-only t)
   (contexts nil :read-only t)
   (matched nil :read-only t)
   (focus nil :read-only t)
   (overlays nil :read-only t)
-  (pad nil :read-only t)
-  (pad-shown-p nil :read-only t)
   (pad-keyboard-p nil :read-only t))
 
 (defun restore-index (wm)
@@ -63,74 +61,120 @@ when every one did. Below protocol 4 this is the restore's one report."
   (when (plusp count)
     (say-guarded "restart state: ~D saved window~:P did not come back" count)))
 
-(defun build-saved-context (wm saved-context resolve-window)
-  "The new context SAVED-CONTEXT describes: a cell for each monitor (NEW-CELLS), the
-focused one's holding its saved tree and floating list, and its saved id, role,
-ordinal (none outside the sequence), name, policy, visited-p, floats-shown-p, style
-changes and extension record. The tree is normalised only when its rebuild dropped a window
-or a rule fell back; the floats are settled, as every edit of them does
-\(EDIT-FLOATING). Each of the rebuild's notes is reported."
-  (let ((saved-cell (first (saved-context-cells saved-context))))
-    (multiple-value-bind (tree notes changed-p)
-        ;; A bridge for format 14, which saves no monitor id for an embed, and goes with
-        ;; it: every embed names the monitor of the one restored cell.
-        (tree-from-saved (cell-facts-tree saved-cell)
-                         #'resolve-rule resolve-window
-                         :embed-monitor (monitor-id (focused-monitor wm)))
-      (let ((cell (make-cell :minter (wm-minter wm)
-                             :tree (if changed-p (normalise tree) tree))))
-        (multiple-value-bind (floating floating-notes)
-            (floating-from-saved (cell-facts-floating saved-cell)
-                                 #'resolve-rule resolve-window)
-          (edit-floating cell (constantly floating))
-          (dolist (note (append notes floating-notes))
-            (say-guarded "restart state: ~A" note)))
-        (let* ((role (saved-context-role saved-context))
-               (context (make-context (saved-context-id saved-context)
-                                      ;; an overlay has no place in the sequence
-                                      (and (eq role :sequence)
-                                           (saved-context-ordinal saved-context))
-                                      (new-cells wm (wm-monitors wm) cell) role)))
-          (setf (context-name context) (saved-context-name saved-context)
-                (context-new-window-policy context)
-                (saved-context-policy saved-context)
-                (context-visited-p context)
-                (saved-context-visited-p saved-context)
-                (context-floats-shown-p context)
-                (saved-context-floats-shown-p saved-context)
-                (context-style-changes context)
-                (saved-context-style-changes saved-context)
-                (context-extension-record context)
-                (saved-context-attributes saved-context))
-          context)))))
+(defun restored-layout (saved-tree saved-floating resolve-window)
+  "SAVED-TREE and SAVED-FLOATING, a cell's or a displacement's, rebuilt: (values tree
+floating). The tree is normalised only when its rebuild dropped a window or a rule fell
+back; the floats are settled, as EDIT-FLOATING settles them. Each of the
+rebuild's notes is reported."
+  (multiple-value-bind (tree notes changed-p)
+      (tree-from-saved saved-tree #'resolve-rule resolve-window)
+    (multiple-value-bind (floating floating-notes)
+        (floating-from-saved saved-floating #'resolve-rule resolve-window)
+      (dolist (note (append notes floating-notes))
+        (say-guarded "restart state: ~A" note))
+      (values (if changed-p (normalise tree) tree)
+              (remove nil (mapcar #'settled-entry floating))))))
 
-(defun shown-among-p (window cell contexts monitor)
-  "True when CELL, MONITOR's of one of the built contexts CONTEXTS, holds WINDOW or has an
-embed of one of them that tiles it there. SHOWING-EMBED reads the contexts of a WM, where these
-are not yet."
+(defun restored-cell (wm facts resolve-window)
+  "The new cell FACTS, a saved state's cell-facts, describes: its tree and floating list,
+its guests and its displacement (RESTORED-LAYOUT)."
+  (multiple-value-bind (tree floating)
+      (restored-layout (cell-facts-tree facts) (cell-facts-floating facts) resolve-window)
+    (let ((cell (make-cell :minter (wm-minter wm) :tree tree :floating floating))
+          (displaced (cell-facts-displacement facts)))
+      (setf (cell-guests cell)
+            (guests-from-saved (cell-facts-guests facts) resolve-window))
+      (when displaced
+        (multiple-value-bind (tree floating)
+            (restored-layout (getf displaced :tree) (getf displaced :floating)
+                             resolve-window)
+          (setf (cell-displacement cell) (displacement tree floating))))
+      cell)))
+
+(defun built-monitor (monitors id)
+  "The monitor of MONITORS, those a restore is building, whose id is ID, or NIL."
+  (find id monitors :key #'monitor-id :test #'equal))
+
+(defun build-saved-context (wm saved-context monitors resolve-window)
+  "The new context SAVED-CONTEXT describes: for each of MONITORS the cell the file holds for
+its id (RESTORED-CELL), and the saved id, role, ordinal (none outside the sequence), name,
+policy, visited-p, floats-shown-p, style changes, extension record and last monitor."
+  (let* ((role (saved-context-role saved-context))
+         (context
+           (make-context
+            (saved-context-id saved-context)
+            ;; an overlay has no place in the sequence
+            (and (eq role :sequence) (saved-context-ordinal saved-context))
+            (loop for monitor in monitors
+                  collect (cons monitor
+                                (restored-cell
+                                 wm
+                                 (find (monitor-id monitor)
+                                       (saved-context-cells saved-context)
+                                       :key #'cell-facts-monitor :test #'equal)
+                                 resolve-window)))
+            role)))
+    (setf (context-name context) (saved-context-name saved-context)
+          (context-new-window-policy context) (saved-context-policy saved-context)
+          (context-visited-p context) (saved-context-visited-p saved-context)
+          (context-floats-shown-p context) (saved-context-floats-shown-p saved-context)
+          (context-style-changes context) (saved-context-style-changes saved-context)
+          (context-extension-record context) (saved-context-attributes saved-context)
+          (context-last-monitor context)
+          (built-monitor monitors (context-facts-last-monitor saved-context)))
+    context))
+
+(defun restored-monitor (facts)
+  "A new monitor with the id, description and connector of FACTS, monitor-facts, and no
+output. What refers to a context or another monitor is set once those are built
+(BIND-MONITOR)."
+  (let ((monitor (make-monitor (monitor-facts-id facts))))
+    (setf (monitor-description monitor) (monitor-facts-description facts)
+          (monitor-connector monitor) (monitor-facts-connector facts))
+    monitor))
+
+(defun bind-monitor (monitor facts monitors contexts pads)
+  "Give MONITOR, built from FACTS, the context it held among CONTEXTS, its host among
+MONITORS and its current pad among PADS, shown or not."
+  (flet ((context-of (id among)
+           (find id among :key #'context-id :test #'equal)))
+    (let ((pad (monitor-facts-pad facts)))
+      (setf (monitor-held-context monitor)
+            (context-of (monitor-facts-held facts) contexts)
+            (monitor-host monitor) (built-monitor monitors (monitor-facts-host facts))
+            (monitor-current-pad monitor) (context-of (getf pad :id) pads)
+            (monitor-pad-shown-p monitor) (getf pad :shown)))))
+
+(defun shown-among-p (window cell contexts monitors)
+  "True when CELL, of one of the built contexts CONTEXTS, holds WINDOW or has an embed of
+one of them that tiles it there, in the cell for the monitor of MONITORS the embed names.
+SHOWING-EMBED reads the contexts of a WM, where these are not yet."
   (or (cell-holds-window-p cell window)
       (some (lambda (embed)
               (let ((home (find (embed-context-id embed) contexts
-                                :key #'context-id :test #'equal)))
-                (and home (item-in-tree (cell-tree (context-cell home monitor)) window))))
+                                :key #'context-id :test #'equal))
+                    (monitor (built-monitor monitors (embed-monitor-id embed))))
+                (and home monitor
+                     (item-in-tree (cell-tree (context-cell home monitor)) window))))
             (tree-embeds (cell-tree cell)))))
 
-(defun built-focus (saved contexts resolve-window monitor)
-  "SAVED's focus, ((context-id . identifier) ...), as occurrences in the cells for MONITOR
-of the built contexts CONTEXTS: the sequence, the pin and the pads, in saved order. An entry
-naming a context that was not built, a window that did not match, or a window
-that context neither holds nor shows through an embed is dropped."
-  (loop for (context-id . identifier) in (saved-state-focus saved)
+(defun built-focus (saved monitors contexts resolve-window)
+  "SAVED's focus, ((context-id monitor-id identifier) ...), as occurrences in the cells of
+the built contexts CONTEXTS for the built MONITORS: the sequence, the pin and the pads, in
+saved order. An entry naming a context or monitor that was not built, a window that did not
+match, or a window that cell neither holds nor shows through an embed is dropped."
+  (loop for (context-id monitor-id identifier) in (saved-state-focus saved)
         for context = (find context-id contexts :key #'context-id :test #'equal)
-        for cell = (and context (context-cell context monitor))
+        for monitor = (built-monitor monitors monitor-id)
+        for cell = (and context monitor (context-cell context monitor))
         for window = (funcall resolve-window identifier)
-        when (and cell window (shown-among-p window cell contexts monitor))
+        when (and cell window (shown-among-p window cell contexts monitors))
           collect (occurrence cell window)))
 
-(defun blank-sequence-context (wm)
-  "A new, blank, visited context at the head of WM's sequence, ordinal 1, for a
-saved state with none (MINTED-CONTEXT). Nothing is written."
-  (let ((context (minted-context wm 1)))
+(defun blank-sequence-context (wm monitors)
+  "A new, blank, visited context at the head of WM's sequence, ordinal 1, with a cell for
+each of MONITORS, for a saved state with none (MINTED-CONTEXT). Nothing is written."
+  (let ((context (minted-context wm 1 :sequence nil monitors)))
     (setf (context-visited-p context) t)
     context))
 
@@ -154,50 +198,57 @@ the overlay as OVERLAY-DESCRIPTION does. It neither moves nor refuses them."
                        (length windows) tiles))))))
 
 (defun build-restore (wm saved)
-  "Build what SAVED, a saved state, asks of WM, as a built-restore: its contexts
-and their cells, the windows it matched by identifier, its focus as occurrences
-in the sequence, the pin and the pads, its overlays: the pin, the saved one
-or a fresh, empty one from WM's minter, then the pads in file order, and its
-current pad. An embed whose home SAVED does not hold is dropped. SAVED's contexts are split by PARTITIONED-CONTEXTS and its pad is
-settled by RESTORED-PAD, whose notes are reported, and a file with no sequence
-context gets a blank, visited one. Never NIL: it signals instead, and writes
-nothing but the minter, so a build that fails installs nothing. Says as it
-builds which rules fell back, once how many saved windows did not come back, and
-once per overlay which windows it holds hidden."
+  "Build what SAVED, a saved state, asks of WM, as a built-restore: its monitors, its
+contexts with a cell for each of them, the windows it matched by identifier, its focus as
+occurrences in the sequence, the pin and the pads, and its overlays: the pin, the saved one
+or a fresh, empty one from WM's minter, then the pads in file order. SAVED's references that
+lead nowhere are dropped first (SETTLED-REFERENCES), and its contexts split by
+PARTITIONED-CONTEXTS; the notes of both are reported, and a file with no sequence context
+gets a blank, visited one. Never NIL: it signals instead, and writes nothing but the minter,
+so a build that fails installs nothing. Says as it builds which rules fell back, once how
+many saved windows did not come back, and once per overlay which windows it holds hidden."
   (let* ((index (restore-index wm))
          (resolve-window (lambda (identifier) (gethash identifier index)))
          (facts (saved-state-windows saved))
          (matched (matched-windows facts index)))
     (report-unmatched-windows (- (length facts) (length matched)))
-    (multiple-value-bind (sequence pin pads notes)
-        (partitioned-contexts (saved-state-contexts saved))
-      (multiple-value-bind (pad pad-note)
-          ;; format 14 holds one pad, the decoder's one monitor's
-          (restored-pad (monitor-facts-pad (first (saved-state-monitors saved))) pads)
-        (dolist (note (append notes (and pad-note (list pad-note))))
+    (multiple-value-bind (saved settled-notes) (settled-references saved)
+      (multiple-value-bind (sequence pin pads partition-notes)
+          (partitioned-contexts (saved-state-contexts saved))
+        (dolist (note (append partition-notes settled-notes))
           (say-guarded "restart state: ~A" note))
         ;; minted in this order: the sequence, the saved pin, the pads, then a
         ;; blank base when there is no sequence, then a fresh pin when there is
         ;; none
-        (flet ((build (saved-context)
-                 (build-saved-context wm saved-context resolve-window)))
-          (let* ((built-sequence (mapcar #'build sequence))
-                 (built-pin (and pin (build pin)))
-                 (built-pads (mapcar #'build pads))
-                 (contexts (or built-sequence (list (blank-sequence-context wm))))
-                 (overlays (cons (or built-pin (make-overlay-context wm :pinned))
-                                 built-pads)))
-            (drop-homeless-embeds (append contexts overlays))
-            (report-overlay-tiles overlays matched)
-            (make-built-restore
-             :contexts contexts
-             :matched matched
-             :focus (built-focus saved (append contexts overlays) resolve-window
-                                 (focused-monitor wm))
-             :overlays overlays
-             :pad (find (getf pad :id) built-pads :key #'context-id :test #'equal)
-             :pad-shown-p (getf pad :shown)
-             :pad-keyboard-p (getf pad :keyboard))))))))
+        (let* ((monitor-facts (saved-state-monitors saved))
+               (monitors (mapcar #'restored-monitor monitor-facts)))
+          (flet ((build (saved-context)
+                   (build-saved-context wm saved-context monitors resolve-window)))
+            (let* ((built-sequence (mapcar #'build sequence))
+                   (built-pin (and pin (build pin)))
+                   (built-pads (mapcar #'build pads))
+                   (contexts (or built-sequence
+                                 (list (blank-sequence-context wm monitors))))
+                   (overlays (cons (or built-pin
+                                       (make-overlay-context wm :pinned monitors))
+                                   built-pads)))
+              (loop for monitor in monitors
+                    for one in monitor-facts
+                    do (bind-monitor monitor one monitors contexts built-pads))
+              (report-overlay-tiles overlays matched)
+              (make-built-restore
+               :monitors monitors
+               :contexts contexts
+               :matched matched
+               :focus (built-focus saved monitors (append contexts overlays)
+                                   resolve-window)
+               :overlays overlays
+               ;; none of them has an output yet, so this is who will be focused
+               :pad-keyboard-p
+               (getf (monitor-facts-pad
+                      (focused-among monitor-facts :connected-p (constantly nil)
+                                                   :host #'monitor-facts-host))
+                     :keyboard)))))))))
 
 (defun resume-pad-focus (wm seat)
   "Return SEAT's keyboard to the focused monitor's shown pad, leaving its history as restored;
@@ -232,18 +283,15 @@ leaves the restore :APPLYING for the rest of the process."
              (when (zerop (window-width window))
                (setf (window-width window) (window-facts-width facts)
                      (window-height window) (window-facts-height facts))))
-    ;; 6. the built contexts replace the constructed ones, which hold nothing:
-    ;; nothing has been adopted. The overlays are the pin, the saved one or a
-    ;; fresh, empty one when the file had none, then the pads. The focused monitor's
-    ;; current pad and whether it is shown are the saved ones, written directly: no window
-    ;; is adopted yet, so there is no departure to settle (DEC-295). No pad has
-    ;; a summoner, and claims made during the hold are dropped.
-    (setf (wm-contexts wm) (built-restore-contexts built)
+    ;; 6. the built monitors and contexts replace the constructed ones, which hold
+    ;; nothing: nothing has been adopted. The overlays are the pin, the saved one or a
+    ;; fresh, empty one when the file had none, then the pads. Each monitor's current pad
+    ;; and whether it is shown are the saved ones, written directly: no window is adopted
+    ;; yet, so there is no departure to settle (DEC-295). No pad has a summoner, and
+    ;; claims made during the hold are dropped.
+    (setf (wm-monitors wm) (built-restore-monitors built)
+          (wm-contexts wm) (built-restore-contexts built)
           (wm-overlays wm) (built-restore-overlays built))
-    (let ((monitor (focused-monitor wm)))
-      (setf (monitor-current-pad monitor) (built-restore-pad built)
-            (monitor-pad-shown-p monitor) (built-restore-pad-shown-p built)
-            (monitor-pad-summoner monitor) nil))
     (drop-window-claims wm)
     ;; 7. the primary seat's history is the mapped focus, and its keyboard goes
     ;; back to the shown pad when it was there; with no live seat the mapped
@@ -458,8 +506,6 @@ It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § Th
 publish point)."
   (let ((windows (state-windows wm)))
     (make-snapshot
-     ;; A context's last monitor is not filled in: the writer does not write it, so a
-     ;; change to it would write a file with the same bytes.
      :contexts (loop for context in (all-contexts wm)
                      collect (make-live-context
                               :id (context-id context)
@@ -471,6 +517,8 @@ publish point)."
                               :floats-shown-p (context-floats-shown-p context)
                               :style-changes (context-style-changes context)
                               :attributes (context-extension-record context)
+                              :last-monitor (let ((last (context-last-monitor context)))
+                                              (and last (monitor-id last)))
                               :cells (loop for (each . cell) in (context-cells context)
                                            collect (make-cell-facts
                                                     :monitor (monitor-id each)

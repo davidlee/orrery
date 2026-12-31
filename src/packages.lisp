@@ -393,7 +393,7 @@ caller-owned memory, shared memory, and statx."))
    #:partitioned-contexts #:restored-pad
    #:+monitors-format+ #:+upgraded-monitor-id+ #:monitors-body #:decode-monitors-body
    #:upgraded-body #:saved-embed-monitor #:settled-references
-   #:tree-from-saved #:floating-from-saved #:snapshot-equal
+   #:tree-from-saved #:floating-from-saved #:guests-from-saved #:snapshot-equal
    #:same-saved-state-p
    ;; events
    #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+

@@ -77,11 +77,11 @@ WM thread only."
   (shown-context (monitor-held-context monitor) (shared-context wm)))
 
 (defun drawn-output (monitor &optional (wm *wm*))
-  "The output MONITOR of WM is drawn on, or NIL: its own, else, for the only monitor of
+  "The output MONITOR of WM is drawn on, or NIL: its own, else, for the focused monitor of
 WM, the first output river has sized. Interim: until PHASE-13 of SL-058 no output is given
 to a monitor, and that phase removes this. Only here is a sized output looked for."
   (or (monitor-output monitor)
-      (when (null (rest (wm-monitors wm)))
+      (when (eq monitor (focused-monitor wm))
         (find-if #'plusp (wm-outputs wm) :key #'output-width))))
 
 (defun monitor-rect (monitor &optional (wm *wm*))

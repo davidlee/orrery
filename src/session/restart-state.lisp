@@ -124,7 +124,7 @@ header or body."
          nil)
         (t
          (multiple-value-bind (saved problem)
-             (reading-silently (lambda () (decode-restart-state stream)))
+             (reading-silently (lambda () (decode-restart-state stream format)))
            (if problem
                (funcall unreadable problem)
                saved)))))))
@@ -134,7 +134,7 @@ header or body."
 NIL after one report on *ERROR-OUTPUT*. A missing file is a fresh start; a file
 that is not a regular file, is over the size bound, has a bad header or body,
 or signals a RESTART-STATE-FAULT while it is read is unreadable, and SET-ASIDE,
-a function of no arguments, is called for it. A file of another format or from
+a function of no arguments, is called for it. A file of a format not read here or from
 another river session is refused before its body is read and is not marked.
 The lstat decides before anything is opened. Nothing here signals but an
 interrupt, which leaves the file as it was: everything from the lstat on is
@@ -186,11 +186,11 @@ problem is the answer; a condition the read itself signals answers its type."
           (with-input-from-string (stream text)
             (multiple-value-bind (format session problem)
                 (read-restart-header stream)
-              (declare (ignore format session))
+              (declare (ignore session))
               (if problem
                   problem
                   (multiple-value-bind (saved problem)
-                      (decode-restart-state stream)
+                      (decode-restart-state stream format)
                     (declare (ignore saved))
                     problem))))
         (serious-condition (condition)

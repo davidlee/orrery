@@ -240,13 +240,13 @@ cell (MONITOR-CELL)."
 ;;; Two monitors
 
 (defun two-monitor-snapshot (&key (near '(share-h () a)) (far '(share-h () b c)) monitors)
-  "Contexts ctxa and ctxb, each with a cell for the monitors \"mona\" and \"monb\": ctxa's
-hold the trees NEAR and FAR, ctxb's are empty. MONITORS as for SNAPSHOT-OF, by default mona,
-used last, and monb."
+  "Contexts ctxa and ctxb, each with a cell for the monitors \"mana\" and \"manb\": ctxa's
+hold the trees NEAR and FAR, ctxb's are empty. MONITORS as for SNAPSHOT-OF, by default mana,
+used last, and manb."
   (snapshot-of
-   :contexts (list (list :cells (list (list :tree near) (list :monitor "monb" :tree far)))
-                   (list :cells (list '() (list :monitor "monb"))))
-   :monitors (or monitors '(() (:id "monb")))))
+   :contexts (list (list :cells (list (list :tree near) (list :monitor "manb" :tree far)))
+                   (list :cells (list '() (list :monitor "manb"))))
+   :monitors (or monitors '(() (:id "manb")))))
 
 (defun decoded-line (line)
   "LINE decoded to a jzon value."

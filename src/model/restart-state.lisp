@@ -8,12 +8,13 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 14
-  "The format number a restart-state header carries: 14 since a window holds the
-size its client last reported. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 15
+  "The format number a restart-state header carries: 15 since the body names its
+monitors. Every change to the saved shapes bumps it.")
 
 (defun restart-format-readable-p (format)
-  "True when the decoder reads a body of FORMAT: the one the encoder writes; 13,
+  "True when the decoder reads a body of FORMAT: the one the encoder writes; 14, which
+names no monitor and is upgraded to one that does (UPGRADED-BODY); 13,
 whose every body is one of format 14 whose windows leave out their size; 12, whose
 every body is one of format 13 whose contexts leave out their attributes; 11, whose
 every body is one of format 12 with no saved rule in its params; 10, whose every
@@ -58,7 +59,7 @@ and a reader the file's own size."
 
 (defstruct (cell-facts (:copier nil))
   "One context's cell for one monitor, in a snapshot or a saved state: the MONITOR's id,
-NIL in a saved state whose file names none, the TREE and the FLOATING list, live in a
+the TREE and the FLOATING list, live in a
 snapshot and as the file holds them in a saved state, and the cell's GUESTS and
 DISPLACEMENT."
   (monitor nil :read-only t)
@@ -68,7 +69,7 @@ DISPLACEMENT."
   (displacement nil :read-only t))
 
 (defstruct (monitor-facts (:copier nil))
-  "A monitor's saved facts: its ID, NIL in a saved state whose file names none, the
+  "A monitor's saved facts: its ID, the
 DESCRIPTION river gives its display and the CONNECTOR it is or was last on, strings or
 NIL, the id of the context it HELD or NIL, the id of its HOST monitor or NIL, and its
 current PAD as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD
@@ -193,9 +194,8 @@ non-NIL; WINDOW is a key of WINDOWS; otherwise. LAYER-FOCUS is :EXCLUSIVE,
 (defstruct (saved-state (:copier nil))
   "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
 recently used first; WINDOWS, window-facts; FOCUS, most recent first,
-\((context-id . identifier) ...) of a file that names no monitor and
-\((context-id monitor-id identifier) ...) of one that does; and MONITORS, monitor-facts
-used last first."
+\((context-id monitor-id identifier) ...); and MONITORS, monitor-facts used last
+first."
   (contexts nil :read-only t)
   (windows nil :read-only t)
   (focus nil :read-only t)
@@ -852,37 +852,6 @@ checked against the file's other ids: RESTORED-PAD settles what it names."
         ((not (boolean-p (getf pad :keyboard)))
          "the current pad's keyboard flag is not a boolean")))
 
-;; The live readers read format 14, by DECODE-BODY-FORM; it goes when they and the writer
-;; move to the format that names monitors (DECODE-MONITORS-BODY).
-(defun decode-body-form (form)
-  "The saved state FORM, a body as read, describes: (values saved-state
-problem)."
-  (let ((problem (or (fields-problem form +single-monitor-body-keys+ "body")
-                     (focus-problem (getf form :focus))
-                     (pad-problem (getf form :pad)))))
-    (if problem
-        (values nil problem)
-        (let ((ids (make-hash-table :test 'equal)))
-          (multiple-value-bind (windows contexts problem)
-              (decode-windows-and-contexts
-               form '(:tree :floating) ids
-               (lambda (context role facts)
-                 (declare (ignore role))
-                 (let ((tree (getf context :tree))
-                       (floating (getf context :floating)))
-                   (values (list :cells (list (make-cell-facts :tree tree
-                                                               :floating floating)))
-                           (layout-problem tree floating ids facts
-                                           (make-hash-table :test 'equal))))))
-            (if problem
-                (values nil problem)
-                (make-saved-state :contexts contexts
-                                  :windows windows
-                                  :focus (getf form :focus)
-                                  ;; the file names no monitor, and holds one's pad
-                                  :monitors (list (make-monitor-facts
-                                                   :pad (getf form :pad))))))))))
-
 ;;; The body that names its monitors, format +MONITORS-FORMAT+
 
 (defun saved-monitor (form ids)
@@ -1143,15 +1112,15 @@ first. Every shape is checked once; one problem makes the whole body a problem."
                                                   :monitors monitors)
                                 nil))))))))))
 
-(defun decode-restart-state (stream)
-  "Read the body that follows the header from STREAM, under the same reading
-environment as READ-RESTART-HEADER: a saved-state, or (values nil problem).
-Every shape is checked once; one problem makes the whole file a problem, and
-nothing is repaired."
+(defun decode-restart-state (stream format)
+  "Read the body that follows a header of FORMAT from STREAM, under the same reading
+environment as READ-RESTART-HEADER: a saved-state (DECODE-MONITORS-BODY), or
+\(values nil problem). One problem makes the whole file a problem, and nothing is
+repaired."
   (multiple-value-bind (form problem) (read-restart-form stream "body")
     (if problem
         (values nil problem)
-        (decode-body-form form))))
+        (decode-monitors-body form format))))
 
 (defun item-container-ids (item)
   "The ids of the containers in ITEM, a saved item, its own first, depth first."
@@ -1164,7 +1133,7 @@ nothing is repaired."
   "Every orrery id SAVED-STATE holds: its monitors', contexts', containers', displaced ones
 included, and windows', in no particular order. Seeds the minter."
   (append
-   (remove nil (mapcar #'monitor-facts-id (saved-state-monitors saved-state)))
+   (mapcar #'monitor-facts-id (saved-state-monitors saved-state))
    (mapcar #'saved-context-id (saved-state-contexts saved-state))
    (loop for context in (saved-state-contexts saved-state)
          append (loop for cell in (saved-context-cells context)
@@ -1206,7 +1175,7 @@ that orrery was stopped, not that the file is bad."
 (defun read-restart-header (stream)
   "Read the restart state's header from STREAM: (values format session), or
 \(values nil nil problem). The format may be any integer; the session discards
-a file whose format is not +RESTART-STATE-FORMAT+."
+a file whose format is not readable (RESTART-FORMAT-READABLE-P)."
   (multiple-value-bind (form problem) (read-restart-form stream "header")
     (if problem
         (values nil nil problem)
@@ -1294,13 +1263,13 @@ out whole; an entry is kept but for what ENCODE-PARAM-ENTRY leaves out."
                        notes)))
     (values kept (nreverse notes))))
 
-(defun leaf-namer (facts embed-form)
-  "A function that names a leaf as a file holds it: EMBED-FORM of an embed, else the
-identifier of the window in FACTS, a table from window to window-facts, or :GONE when it
-has none."
+(defun leaf-namer (facts)
+  "A function that names a leaf as a file holds it: an embed by its context's and its
+monitor's ids, else the identifier of the window in FACTS, a table from window to
+window-facts, or :GONE when it has none."
   (lambda (leaf)
     (if (embed-p leaf)
-        (funcall embed-form leaf)
+        (list :embed (embed-context-id leaf) (embed-monitor-id leaf))
         (or (window-identifier leaf facts) :gone))))
 
 (defun encode-each (encode items)
@@ -1361,13 +1330,13 @@ window that has no identifier and floats alone."
       (values (list :tree tree-form :floating floating-forms)
               (nconc notes floating-notes)))))
 
-(defun encode-focus (focus facts entry)
-  "FOCUS, ((context-id monitor-id window) ...), with each entry what ENTRY answers for
-\(context-id monitor-id identifier), leaving out entries whose window has no facts."
+(defun encode-focus (focus facts)
+  "FOCUS, ((context-id monitor-id window) ...), with each window its identifier, leaving
+out entries whose window has no facts."
   (loop for (context-id monitor-id window) in focus
         for identifier = (window-identifier window facts)
         when identifier
-          collect (funcall entry context-id monitor-id identifier)))
+          collect (list context-id monitor-id identifier)))
 
 (defun encode-window-facts (facts)
   "FACTS, a window-facts, as the saved window form."
@@ -1385,7 +1354,7 @@ window that has no identifier and floats alone."
         collect (encode-window-facts (cdr entry))))
 
 (defun encode-context-fields (context)
-  "The saved form of CONTEXT's own fields, a live-context's, which every format writes."
+  "The saved form of CONTEXT's own fields, a live-context's."
   (list :id (live-context-id context)
         :role (live-context-role context)
         :ordinal (live-context-ordinal context)
@@ -1395,59 +1364,6 @@ window that has no identifier and floats alone."
         :floats-shown (live-context-floats-shown-p context)
         :style (live-context-style-changes context)
         :attributes (live-context-attributes context)))
-
-;; Format 14 has a place for one cell of each context and for one pad, and names no
-;; monitor. The guard below and the choice of one monitor's pad go with its writer.
-(defun encode-context (context name)
-  "CONTEXT, a live-context, as the saved context form of format 14: (values form notes).
-Signals an error when it has a second cell, which this format would lose."
-  (destructuring-bind (cell &rest others) (live-context-cells context)
-    (when others
-      (error "orrery: context ~A has a second cell, on another monitor, which restart format ~D cannot save."
-             (live-context-id context) +restart-state-format+))
-    (multiple-value-bind (layout notes)
-        (encode-layout (cell-facts-tree cell) (cell-facts-floating cell) name)
-      (values (append (encode-context-fields context) layout) notes))))
-
-(defun single-monitor-body (snapshot)
-  "The body of SNAPSHOT in format 14, which names no monitor: (values body notes)."
-  (let* ((facts (window-facts-table snapshot))
-         (name (leaf-namer facts (lambda (embed) (list :embed (embed-context-id embed))))))
-    (multiple-value-bind (contexts notes)
-        (encode-each (lambda (context) (encode-context context name))
-                     (snapshot-contexts snapshot))
-      (values (list :contexts contexts
-                    :windows (encode-windows snapshot)
-                    :focus (encode-focus (snapshot-focus snapshot) facts
-                                         (lambda (context-id monitor-id identifier)
-                                           (declare (ignore monitor-id))
-                                           (cons context-id identifier)))
-                    :pad (monitor-facts-pad (snapshot-focused-monitor snapshot)))
-              notes))))
-
-(defun print-restart-form (form stream)
-  "Write FORM, a part of a restart state, to STREAM on its own line, under standard IO
-syntax with *PACKAGE* the KEYWORD package and readable printing off, so that every string
-writes as a plain string."
-  (with-standard-io-syntax
-    (let ((*package* (find-package :keyword))
-          ;; A base string prints readably as #A(...), which the reader
-          ;; refuses; the codec writes it as a plain string instead.
-          (*print-readably* nil))
-      (prin1 form stream)
-      (terpri stream))))
-
-(defun encode-restart-state (snapshot session stream)
-  "Write the restart state of SNAPSHOT for SESSION to STREAM, the header and then the
-body, each by PRINT-RESTART-FORM. Return the notes: one string per value left out.
-Total: it does not prune or normalise the trees, and it reads no rule trait."
-  (multiple-value-bind (body notes) (single-monitor-body snapshot)
-    (print-restart-form (list :orrery-restart-state
-                              :format +restart-state-format+
-                              :session session)
-                        stream)
-    (print-restart-form body stream)
-    notes))
 
 (defun encode-guests (guests name)
   "GUESTS, a live cell's, as (item monitor-id ...) each, leaving out a window that has no
@@ -1474,12 +1390,10 @@ identifier."
                 (nconc notes displaced-notes))))))
 
 (defun monitors-body (snapshot)
-  "The body of SNAPSHOT that names its monitors, format +MONITORS-FORMAT+: (values body
-notes), a note for each value left out. It prints nothing."
+  "The body of SNAPSHOT: (values body notes), a note for each value left out. It prints
+nothing."
   (let* ((facts (window-facts-table snapshot))
-         (name (leaf-namer facts (lambda (embed)
-                                   (list :embed (embed-context-id embed)
-                                         (embed-monitor-id embed))))))
+         (name (leaf-namer facts)))
     (multiple-value-bind (contexts notes)
         (encode-each
          (lambda (context)
@@ -1494,8 +1408,32 @@ notes), a note for each value left out. It prints nothing."
       (values (list :monitors (mapcar #'monitor-form (snapshot-monitors snapshot))
                     :contexts contexts
                     :windows (encode-windows snapshot)
-                    :focus (encode-focus (snapshot-focus snapshot) facts #'list))
+                    :focus (encode-focus (snapshot-focus snapshot) facts))
               notes))))
+
+(defun print-restart-form (form stream)
+  "Write FORM, a part of a restart state, to STREAM on its own line, under standard IO
+syntax with *PACKAGE* the KEYWORD package and readable printing off, so that every string
+writes as a plain string."
+  (with-standard-io-syntax
+    (let ((*package* (find-package :keyword))
+          ;; A base string prints readably as #A(...), which the reader
+          ;; refuses; the codec writes it as a plain string instead.
+          (*print-readably* nil))
+      (prin1 form stream)
+      (terpri stream))))
+
+(defun encode-restart-state (snapshot session stream)
+  "Write the restart state of SNAPSHOT for SESSION to STREAM, the header and then the
+body, each by PRINT-RESTART-FORM. Return the notes: one string per value left out.
+Total: it does not prune or normalise the trees, and it reads no rule trait."
+  (multiple-value-bind (body notes) (monitors-body snapshot)
+    (print-restart-form (list :orrery-restart-state
+                              :format +restart-state-format+
+                              :session session)
+                        stream)
+    (print-restart-form body stream)
+    notes))
 
 ;;; References that lead nowhere, dropped for a restore of a body that names monitors
 
@@ -1642,19 +1580,18 @@ which does not resolve; left out"
                           append (list rule-key (entry-from-saved rule-key entry)))))
         (values params (nreverse notes))))))
 
-(defun item-from-saved (item resolve-rule resolve-window embed-monitor)
+(defun item-from-saved (item resolve-rule resolve-window)
   "What ITEM, a saved item, describes: (values item notes changed-p). Nil for a window
 that resolves to nothing and for :gone: a closed window is dropped, which is a change
 but is not noted. An embed is rebuilt whether or not its home is there."
   (cond ((saved-container-p item)
-         (tree-from-saved item resolve-rule resolve-window
-                          :nested-p t :embed-monitor embed-monitor))
-        ((saved-embed-p item) (values (embed (second item) embed-monitor) '() nil))
+         (tree-from-saved item resolve-rule resolve-window :nested-p t))
+        ((saved-embed-p item)
+         (values (embed (second item) (saved-embed-monitor item)) '() nil))
         (t (let ((window (and (stringp item) (funcall resolve-window item))))
              (values window '() (null window))))))
 
-(defun children-from-saved (saved-children make-child resolve-rule resolve-window
-                            &optional embed-monitor)
+(defun children-from-saved (saved-children make-child resolve-rule resolve-window)
   "The children SAVED-CHILDREN describe, less those whose item is gone: (values children
 notes changed-p). MAKE-CHILD makes each, a function of (item weight marks place)."
   (let ((children '())
@@ -1663,14 +1600,14 @@ notes changed-p). MAKE-CHILD makes each, a function of (item weight marks place)
     (dolist (saved-child saved-children)
       (multiple-value-bind (weight marks place saved-item) (saved-child-fields saved-child)
         (multiple-value-bind (item item-notes item-changed-p)
-            (item-from-saved saved-item resolve-rule resolve-window embed-monitor)
+            (item-from-saved saved-item resolve-rule resolve-window)
           (when item
             (push (funcall make-child item weight marks place) children))
           (setf notes (nconc notes item-notes)
                 changed-p (or changed-p item-changed-p)))))
     (values (nreverse children) notes changed-p)))
 
-(defun tree-from-saved (saved-tree resolve-rule resolve-window &key nested-p embed-monitor)
+(defun tree-from-saved (saved-tree resolve-rule resolve-window &key nested-p)
   "SAVED-TREE, a saved container form, rebuilt: (values container notes
 changed-p). RESOLVE-RULE is a function of (package-name symbol-name) answering
 a rule, and of (nil nil) the default; RESOLVE-WINDOW a function of an
@@ -1680,16 +1617,14 @@ and child weights, marks, widths and order; leaves that resolve to no window and
 default rule (RULE-FROM-SAVED; NESTED-P says SAVED-TREE is below a root), and a
 param whose saved rule does not is left out (PARAMS-FROM-SAVED). Each drop and
 fallback sets CHANGED-P, and every one but a leaf's adds a note. It never
-normalises: the caller does, once, when CHANGED-P. EMBED-MONITOR is the monitor id every
-embed is given."
+normalises: the caller does, once, when CHANGED-P."
   (destructuring-bind (id saved-rule saved-params saved-children) (rest saved-tree)
     (multiple-value-bind (rule rule-note rule-changed-p)
         (rule-from-saved saved-rule id resolve-rule nested-p)
       (multiple-value-bind (params param-notes)
           (params-from-saved saved-params resolve-rule)
         (multiple-value-bind (children notes children-changed-p)
-            (children-from-saved saved-children #'child resolve-rule resolve-window
-                                 embed-monitor)
+            (children-from-saved saved-children #'child resolve-rule resolve-window)
           (values (container rule :id id :params params :children children)
                   (append (and rule-note (list rule-note)) param-notes notes)
                   (or rule-changed-p (and param-notes t) children-changed-p)))))))
@@ -1702,6 +1637,15 @@ is gone is dropped. A container is as its rebuild left it, for SETTLED-ENTRY to 
                        (lambda (item weight marks box)
                          (child item weight marks nil (box-from-saved box)))
                        resolve-rule resolve-window))
+
+(defun guests-from-saved (saved-guests resolve-window)
+  "The guests SAVED-GUESTS, ((item monitor-id ...) ...), describe, less those whose window
+is gone."
+  (loop for (item . owed-to) in saved-guests
+        ;; a guest's item is no container, so no rule is asked for
+        for leaf = (item-from-saved item nil resolve-window)
+        when leaf
+          collect (guest leaf owed-to)))
 
 ;;; Comparing snapshots: SAME-SAVED-STATE-P is what the saver checks, and
 ;;; SNAPSHOT-EQUAL adds what only the publish point checks: the live facts and

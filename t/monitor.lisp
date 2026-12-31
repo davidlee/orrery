@@ -80,14 +80,15 @@ cell of its own."
     (setf (monitor-output dp-2) nil)
     (is (null (monitor-area dp-2 wm)) "its output is not one river has sized for another")))
 
-(test the-only-monitor-is-drawn-on-the-first-sized-output
+(test of-the-monitors-with-no-output-the-focused-one-alone-is-drawn-on-the-first-sized-output
   (let ((wm (make-test-wm)))
     (is (null (monitor-area (focused-monitor wm) wm)))
     (setf (wm-outputs wm) (list (sized-output 0 0) (sized-output 100 50)))
     (is (equalp (rect 0 0 100 50) (monitor-area (focused-monitor wm) wm)))
-    (add-monitor wm)
-    (dolist (monitor (wm-monitors wm))
-      (is (null (monitor-area monitor wm)) "one of two has only its own"))))
+    (let ((other (add-monitor wm)))
+      (is (equalp (rect 0 0 100 50) (monitor-area (focused-monitor wm) wm))
+          "the focused one of two")
+      (is (null (monitor-area other wm)) "the other waits for an output of its own"))))
 
 ;;; The questions that ask every cell
 
