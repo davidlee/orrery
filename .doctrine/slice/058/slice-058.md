@@ -104,8 +104,8 @@ Also: a window that two shown cells hold (DEC-522), and hiding floats (DEC-523).
   after every output is laid out, splitting is put to the user.
 - River announces an output, and runs a manage sequence, before it says which `wl_output`
   it is. Laying it out at once could put windows on the wrong output.
-- Read in river's source, not run: `set_clip_box` cuts rings and shadows (DEC-527). To be
-  tried before the plan relies on it.
+- `set_clip_box` cuts a window's content and shadow, not its rings (run, DEC-527). Orrery must cut
+  rings itself, with the rest of its chrome on shell surfaces.
 - Not tried: `WLR_WL_OUTPUTS=2` for `just nested`.
 
 ## Verification

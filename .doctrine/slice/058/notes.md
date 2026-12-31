@@ -19,7 +19,6 @@ fresh-as-of: 2026-12-31 · design, inquiring, run revision 26 (799b2bb8)
 
 ### Open
 - Sufficiency is asked and not answered: see "Asked, not yet agreed"
-- `set_clip_box` is untried (DEC-527)
 - ASM-004: this slice ends it
 
 ## Asked, not yet agreed (2026-12-31)
@@ -33,8 +32,7 @@ these cases, which nobody had asked about, each with a default. None is recorded
 - The bar's context list: one for all outputs, as now, marking the current context.
 - An output with no windows can be focused, and new windows open there.
 
-It also said that `set_clip_box` would be tried while drafting. If it does not cut rings and
-shadows, orrery cuts them itself.
+`set_clip_box` has been tried since: see "Clip box, run", below.
 
 ## Governing rules, confirmed by the user 2026-12-31
 
@@ -74,4 +72,16 @@ Wayland binding: ISS-010.)
 - `foot` started with no output connected never appeared as a window, then or after an output
   returned. Its own reason was not looked at.
 
-Not run: `set_clip_box` cutting rings and shadows (DEC-527), read in river's source only.
+## Clip box, run on a headless river, 2026-12-31
+
+Two outputs, the layout area widened to run 620 px onto the second, captured with `grim`, and the
+pixels of each colour counted on the second output. Scripts and captures: `research/raw/clip/`
+(gitignored).
+
+| on the second output | no clip box | `set_clip_box` to the first |
+|---|---|---|
+| shadow | 20016 px | 0 |
+| ring | 19488 px | 19488 px |
+
+Window content is cut too (seen in the capture). Rings are shell surfaces
+(`give-chrome-role`, `src/wm/chrome.lisp`), so orrery cuts them itself. DEC-527 is amended.
