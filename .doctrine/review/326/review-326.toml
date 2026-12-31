@@ -8,6 +8,14 @@ title = "design review of SL-058"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Whole-design read of SL-058 at run revision 111, alongside the section reviews RV-321 through RV-325. Checked cross-section consistency after the guest rewrite, fit to the slice and amended DEC-517 through DEC-532, and proportionality. Two findings: forgetting an empty focused monitor defeated focus on return, and the headless River table lacked a client move across outputs. Also asked to state the :release default for DEC-532. Rechecked the repair diff at run revision 113 (9d6f1bcb): the MRU head survives, empty return and deliberate forgetting are distinguished, move-to-output observes the same client changing size before focus and typing, and §5 names :release. No outstanding design findings. Static design review only."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-058"
