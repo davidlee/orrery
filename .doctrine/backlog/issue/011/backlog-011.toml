@@ -5,10 +5,10 @@ id = 11
 slug = "coverage-evidence-verifies-green-yet-the-requirement-reads-stale-and-acceptance-criteria-are-not"
 title = "Coverage evidence verifies green yet the requirement reads stale, and acceptance criteria are not addressable"
 kind = "issue"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-06"
-updated = "2026-12-22"
+updated = "2026-12-31"
 tags = ["area:governance", "next", "scope:infra", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

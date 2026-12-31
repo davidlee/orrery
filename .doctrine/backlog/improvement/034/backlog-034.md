@@ -252,7 +252,11 @@ Established by experiment, not by reading:
 - The mechanism question is raised as **ISS-011**; this card is sequenced
   `after` it. Repro is in that card.
 
-### Proposed encoding, if ISS-011 lands
+**ISS-011 is resolved (2026-12-31).** `coverage record` now needs `--touches <PATH>`, and a
+requirement reads `verified` until a commit touches one of those paths. The seven entries
+already recorded (SL-017, SL-053, SL-057) have no paths: record them again as part of this item.
+
+### Proposed encoding
 
 One **composite VT per requirement**: a `scripts/verify-requirement.lisp`
 that takes the criteria's fiveam test names and exits non-zero if any fails,

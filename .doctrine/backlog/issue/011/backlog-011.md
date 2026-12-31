@@ -90,3 +90,17 @@ Run in a scratch clone of this repository, on REQ-033:
 So expiry and repeating work as intended once an entry has paths. IMP-034 can go on with
 hand-added paths, or wait for an option on `record`. Defect 2 is unchanged; doctrine's IDE-014
 asks what a requirement's criteria are for.
+
+## Resolved (2026-12-31)
+
+**Defect 1 is fixed in doctrine** (its ISS-555, commit `7568806ad`). `coverage record` now
+requires `--touches <PATH>`, repeatable, and `show` says `unknown` when evidence has no paths.
+Checked with the installed binary in a scratch clone, on REQ-033: `verified` after `verify`,
+and `stale` after a commit to the named file.
+
+**Defect 2 is by design.** Doctrine's IDE-014 says that criteria are optional elaboration, and
+that evidence belongs to the requirement. So several criteria share one check, as IMP-034's
+proposed encoding has it.
+
+Entries recorded before the fix have no paths. They need a fresh `record`, or paths added by
+hand.
