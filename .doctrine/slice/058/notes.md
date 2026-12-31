@@ -17,9 +17,9 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
 
 ### Open
-- DEC-517, DEC-518, DEC-519: ruled, and provisional where they say so
+- DEC-517 to DEC-523: ruled, and provisional where they say so
 - ASM-004: a second output ends it
-- The two sections below
+- Where a pad shows, and the proposals for the draft, below
 
 ## Governing rules, confirmed by the user 2026-12-31
 
@@ -31,23 +31,15 @@ SPEC-003, SPEC-004, SPEC-010. Also, for hold (agreed): ADR-005 "Every output sho
 that context", and PRD-001 where a switch applies "on every output". Exactly one context stays
 current; a held output shows another without making it current.
 
-## Asked, not yet agreed (2026-12-31)
+## Question map, reviewed by the user 2026-12-31
 
-The question map (`graph-reviewed`) with these defaults.
+The defaults are agreed, except the pad's: DEC-520 (direction crosses outputs), DEC-521 (pinned
+window), DEC-522 (window two shown cells hold), DEC-523 (hiding floats), and a note on DEC-519
+(embed title).
 
-Defaults, each to be one rule that is cheap to change:
-
-- Directional focus and directional moves cross to the next output, by position (`inq-6`).
-- A pad shows on one output at a time; toggling it on another moves it there (`inq-7`).
-- A pinned window stays on the output where it was pinned (`inq-8`).
-- A window that two shown cells hold shows on the output used last, since river gives it one
-  position (`inq-9`).
-- Hiding floats covers the context on every output, as the flag does today (`inq-12`).
-- An embed's title reads `X · DP-3`, and leaves the output out while one is connected.
-
-The user has raised no objection to the first four, except to ask how focus knows where the
-screens are (answered in OQ-3). The other two are new. Keys for focusing an output, sending a
-window to it and hold are the user's to choose (`inq-14`).
+Not agreed: where a pad shows (`inq-7`). The user is "not sure about pads". The offer was one
+output at a time, with a toggle on another output moving it there. Take it up after `inq-3`,
+which decides where such state is kept. The keys (`inq-14`) are the user's to choose.
 
 ## Proposals for the draft, not reviewed
 

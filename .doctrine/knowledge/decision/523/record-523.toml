@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 523
+slug = "hiding-floats-covers-every-output"
+title = "Hiding floats covers the context on every output"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-317 keeps the visibility flag of floats on the context, and reopens with several outputs whether it moves to the cell."
+choice = "The flag stays on the context, so hiding floats hides that context's floats on every output."
+alternatives = ["a flag for each cell, so that only the focused output's floats hide"]
+rationale = "It is what the flag means today, and nothing in its storage changes."
+consequences = ["DEC-317 stands", "provisional: behaviour of this kind will change with use, so the rule sits in one place"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 521
+slug = "pinned-window-stays-on-its-output"
+title = "A pinned window stays on the output where it was pinned"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The pinned context shows above the current one, and will have a cell for each output (SL-058 OQ-5)."
+choice = "A pinned window shows on the output where it was pinned, and on no other."
+alternatives = ["the pinned window follows the focused output"]
+rationale = "River gives a window one position, and a window that stays put is predictable."
+consequences = ["each output shows its own cell of the pinned context", "provisional: behaviour of this kind will change with use, so the rule sits in one place"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

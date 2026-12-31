@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 520
+slug = "directional-focus-crosses-outputs"
+title = "Directional focus and directional moves cross to the next output, by position"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-014 does not say whether direction stops at an output's edge (SL-058 OQ-3)."
+choice = "Both cross to the next output in that direction, by the positions river sends for the outputs."
+alternatives = ["direction stops at the output's edge, and separate commands cross"]
+rationale = "An output manager already arranges the outputs, so orrery needs no setting of its own."
+consequences = ["direction is asked across the plans of every shown cell", "provisional: behaviour of this kind will change with use, so the rule sits in one place"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

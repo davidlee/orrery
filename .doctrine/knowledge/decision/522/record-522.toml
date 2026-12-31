@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 522
+slug = "shared-window-shows-on-output-used-last"
+title = "A window that two shown cells hold shows on the output used last"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window can be a member of several cells (ADR-005), and river gives it one position. With several outputs, two cells that hold it can show at once."
+choice = "The output used last, of those whose shown cell holds the window, shows it."
+alternatives = ["a fixed order of outputs decides"]
+rationale = "The user most likely wants the window where they last worked."
+consequences = ["provisional: behaviour of this kind will change with use, so the rule sits in one place"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
