@@ -1177,19 +1177,18 @@ as may be, while PLAN is of the trees CELL shows, and its items are found again 
             for found = (item-in-tree drawn item)
             when found collect found))))
 
-(defun pad-dim-chrome (plan output)
+(defun pad-dim-chrome (plan rect monitor)
   "The pad dim the shown pad's tier asks for, whose composed plan is PLAN, as a
-list: one item over OUTPUT in PLAN's style's :PAD-DIM colour while PLAN places
-a visible window, else NIL; NIL too without OUTPUT, an output with no area,
-or a style."
-  (let ((style (plan-style plan))
-        (rect (and output (output-rect output))))
+list: one item over RECT, the whole rect of the monitor of id MONITOR, in PLAN's
+style's :PAD-DIM colour while PLAN places a visible window, else NIL; NIL too
+without RECT, a rect with no area, or a style."
+  (let ((style (plan-style plan)))
     (when (and rect (has-area-p rect) style (plan-places-visible-window-p plan))
-      (list (pad-dim-item rect (style-pad-dim style))))))
+      (list (pad-dim-item rect (style-pad-dim style) monitor)))))
 
 (defun message-chrome (wm)
-  "WM's message as a list of its chrome item, over the area the windows are laid out
-in; NIL when there is none to show."
+  "WM's message as a list of its chrome item, over the focused monitor's area; NIL
+when there is none to show."
   (let ((message (wm-message wm)))
     (when message
       (destructuring-bind (text . end) message
@@ -1213,24 +1212,26 @@ carry's drop outlines only by the drawn tier of the drag's cell that holds ITEM
 tiers of TIERS (DRAWN-TIERS) ask for anything: no tier above one whose plan shows
 a fullscreen window does, since river draws that window over every other and its
 chrome would stay on screen without it.
-An undrawn tier's entry is NIL. The tier of the shown pad also asks for the pad dim, at the front of its first
-part, while it is drawn and its plan places a visible window where the output
-and style are known. WINDOW and CELL are the pair the primary seat's
+An undrawn tier's entry is NIL. A tier's container chrome is keyed by its monitor,
+and each monitor's tier of the shown pad also asks for the dim of that monitor, at
+the front of its first part, while it is drawn and its plan places a visible window
+where the output and style are known. WINDOW and CELL are the pair the primary seat's
 SHOWN-FOCUS answers."
+  (declare (notinline monitor-id))  ; monitor.lisp loads after this file
   (let* ((seat (primary-seat wm))
          (carry (running-carry wm))
          (split (pending-split wm seat))
          (split-cell (nth-value 1 (keyboard-focus seat wm)))
          (drawn (drawn-tiers tiers))
-         (pad (shown-pad wm))
-         (pad-cell (and pad (context-cell pad (focused-monitor wm))))
-         (output (laid-out-output wm)))
+         (pad (shown-pad wm)))
     (loop for tail on tiers
           for tier = (first tail)
           collect (when (member tier drawn :test #'eq)
                     (let* ((plan (tier-plan tier))
                            (that-cell (tier-cell tier))
                            (focus (tier-focus tier window cell))
+                           (monitor (tier-monitor tier))
+                           (id (monitor-id monitor))
                            (parts (chrome-parts
                                    plan #'window-size
                                    (lambda (item) (item-caption wm item))
@@ -1239,6 +1240,7 @@ SHOWN-FOCUS answers."
                                         (outlined-items wm seat plan that-cell
                                                         focus))
                                    :cell that-cell
+                                   :monitor id
                                    :split (and split
                                                (tier-focus tier (hint-target split)
                                                            split-cell)
@@ -1250,8 +1252,10 @@ SHOWN-FOCUS answers."
                                                       (shown-forest wm that-cell)
                                                     (carry-layer carry tree floating)))
                                               carry)))
-                           (dim (and (eq that-cell pad-cell)
-                                     (pad-dim-chrome plan output))))
+                           (dim (and pad
+                                     (eq that-cell (context-cell pad monitor))
+                                     (pad-dim-chrome plan (monitor-rect monitor wm)
+                                                     id))))
                       (cons (append dim (first parts)) (rest parts)))))))
 
 (defun live-windows (wm)

@@ -252,6 +252,10 @@ DP-1, 100 by 100, which its one monitor becomes and which has the focus, and DP-
   (or (find connector (wm-monitors wm) :key #'monitor-connector :test #'equal)
       (error "No monitor of the WM is on ~A." connector)))
 
+(defun use-other-display (wm)
+  "Reverse the order of use of WM's displays, and change nothing else."
+  (setf (wm-monitors wm) (reverse (wm-monitors wm))))
+
 (defun cell-of (wm &optional (context (current-context wm)) connector)
   "The cell of CONTEXT, by default WM's current one: a context, even one WM no
 longer has, or a designator of one of WM's (FIND-CONTEXT). It is the one for the

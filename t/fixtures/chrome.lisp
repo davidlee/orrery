@@ -14,11 +14,12 @@
   "The steps of ITEM's picture of KIND, such as :fill or :text, in paint order."
   (remove-if-not (lambda (step) (eq kind (first step))) (chrome-item-picture item)))
 
-(defun desired-chrome (plan size-of label-of focused outlined &key split drag cell)
+(defun desired-chrome (plan size-of label-of focused outlined
+                       &key split drag cell monitor)
   "The chrome PLAN asks for, flat: CHROME-PARTS, whose arguments these are, joined
 bottom to top."
   (joined-chrome (chrome-parts plan size-of label-of focused outlined
-                               :split split :drag drag :cell cell)))
+                               :split split :drag drag :cell cell :monitor monitor)))
 
 (defun step-colours (steps)
   "The colours of the fill and text STEPS, in order."

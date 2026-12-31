@@ -74,7 +74,14 @@ pointer (DEC-234)."
                        regions))))
         (first regions))))
 
-;;; Keys. A key stays a list; read it only through the readers.
+;;; Keys. A key stays a list; read it only through the readers. Chrome that two displays
+;;; could ask for at once names the MONITOR that draws it, last: the pad dim, and a
+;;; container's bar, border and frame. The id is opaque here, and a key made without
+;;; one names no monitor.
+
+(defun named-by-monitor (key monitor)
+  "KEY with MONITOR, an id or nil, last."
+  (if monitor (append key (list monitor)) key))
 
 (defun ring-key (window edge)
   "The key of WINDOW's ring strip on EDGE, one of :top :bottom :left :right."
@@ -85,48 +92,54 @@ pointer (DEC-234)."
 counts from 0 in the order of the style's shadow offsets."
   (list :shadow window layer edge))
 
-(defun bar-key (id)
-  "The chrome key of the shared tab bar of the container with ID. An error for
-nil: a bar belongs to a container of a stamped tree."
+(defun bar-key (id &optional monitor)
+  "The chrome key of the shared tab bar of the container with ID, as MONITOR draws it.
+An error for nil ID: a bar belongs to a container of a stamped tree."
   (check-type id (not null))
-  (list :bar id))
+  (named-by-monitor (list :bar id) monitor))
 
-(defun child-bar-key (item)
+(defun child-bar-key (item &optional monitor)
   "The chrome key of the title or folded strip of ITEM, a window or a container:
-its live identity for a window, its stamped ID for a container. The same key
-whichever of the two the bar is, and never BAR-KEY's shared tab key, so a
-parent title and a nested tab bar live and die apart (DEC-232)."
-  (list :bar :child (if (container-p item) (container-id item) item)))
+its live identity for a window, which is drawn once, and for a container its stamped
+ID and MONITOR, which draws it. The same key whichever of the two the bar is, and
+never BAR-KEY's shared tab key, so a parent title and a nested tab bar live and die
+apart (DEC-232)."
+  (if (container-p item)
+      (named-by-monitor (list :bar :child (container-id item)) monitor)
+      (list :bar :child item)))
 
 (defun selection-key (index edge)
   "The key of the strip on EDGE of the selection outline's box around the item
-at INDEX of those it outlines, EDGE one of :top :bottom :left :right."
+at INDEX of those it outlines, EDGE one of :top :bottom :left :right: one for all
+displays."
   (list :selection index edge))
 
-(defun container-border-key (id edge)
-  "The key of the strip at EDGE of the border of the container with ID."
-  (list :container id edge))
+(defun container-border-key (id edge &optional monitor)
+  "The key of the strip at EDGE of the border of the container with ID, as MONITOR
+draws it."
+  (named-by-monitor (list :container id edge) monitor))
 
 (defun frame-key (framed edge)
-  "The key of the strip at EDGE of the frame of what FRAMED names."
+  "The key of the strip at EDGE of the frame of what FRAMED, a bar's key, names: it
+names a monitor when FRAMED does."
   (list :frame framed edge))
 
 (defun drop-key (role edge)
   "The key of a drop outline's strip on EDGE, one of :top :bottom :left :right;
-ROLE is :grabbed, the carried item, or :hint, where it lands."
+ROLE is :grabbed, the carried item, or :hint, where it lands: one for all displays."
   (list :drop role edge))
 
 (defun split-key (edge)
   "The key of the strip that marks a pending split on EDGE, one of :top :bottom :left
-:right: one per display."
+:right: one for all displays."
   (list :split edge))
 
-(defun pad-dim-key ()
-  "The key of the pad dim: one per display."
-  (list :pad-dim))
+(defun pad-dim-key (&optional monitor)
+  "The key of the pad dim over MONITOR."
+  (named-by-monitor (list :pad-dim) monitor))
 
 (defun message-key ()
-  "The key of orrery's own message: one per display."
+  "The key of orrery's own message: one for all displays."
   (list :message))
 
 (defun chrome-key-kind (key)
@@ -138,16 +151,16 @@ ROLE is :grabbed, the carried item, or :hint, where it lands."
   "The window of the ring or shadow key KEY, or of the CHILD-BAR-KEY of one; for a
 container's child bar its id, and nil for a shared tab bar's BAR-KEY."
   (if (eq :bar (chrome-key-kind key))
-      (third key)
+      (and (eq :child (second key)) (third key))
       (second key)))
 
-(defun pad-dim-item (rect colour)
-  "The chrome item of the pad dim over RECT in COLOUR: one fill covering RECT,
+(defun pad-dim-item (rect colour &optional monitor)
+  "The chrome item of the pad dim of MONITOR over RECT in COLOUR: one fill covering RECT,
 at its screen origin, taking no press."
   (let ((width (rect-width rect))
         (height (rect-height rect)))
     (make-chrome-item
-     :key (pad-dim-key)
+     :key (pad-dim-key monitor)
      :origin (list :screen (rect-x rect) (rect-y rect))
      :width width :height height
      :picture (list (list :fill 0 0 width height colour)))))
@@ -647,10 +660,11 @@ ITEMS and its BARS."
                 when (eq :tiled (plan-layer plan window))
                   collect (rect-box rect))))
 
-(defun container-frames (plan focused bars)
+(defun container-frames (plan focused bars monitor)
   "The outer border around the box of each bar of BARS that titles a container,
 and so frames no window of PLAN. The rings and inner border are left to the
-windows inside. A framed embed has none: its frame is the outermost line."
+windows inside. A framed embed has none: its frame is the outermost line. MONITOR is
+as for CHROME-PARTS."
   (let ((style (plan-style plan)))
     (when (and style (style-outer-border style))
       (loop with items = (plan-item-frames plan bars)
@@ -661,7 +675,7 @@ windows inside. A framed embed has none: its frame is the outermost line."
             for box = (bar-bounds bar)
             unless (and (embedded-p (bar-subject bar)) (embed-frame style))
             append (window-ring-strips
-                    (bar-item-key bar) box '(0 0 0 0) bare (bar-holds-p bar focused)
+                    (bar-item-key bar monitor) box '(0 0 0 0) bare (bar-holds-p bar focused)
                     (giving-way-edge (bar-subject bar) (rect-y box)
                                      (remove placed bars) (overlap-allowance style))
                     :outer-cuts covers :key #'frame-key)))))
@@ -987,12 +1001,12 @@ one pair."
                                         (bar-subject-active-p
                                          plan (placed-bar-bar placed))))))
 
-(defun bar-item-key (bar)
-  "The chrome key of BAR: BAR-KEY of its subject's id for a shared tab bar,
-CHILD-BAR-KEY of its subject for a title or folded strip."
+(defun bar-item-key (bar monitor)
+  "The chrome key of BAR as MONITOR draws it: BAR-KEY of its subject's id for a shared
+tab bar, CHILD-BAR-KEY of its subject for a title or folded strip."
   (if (eq :tab (bar-kind bar))
-      (bar-key (container-id (bar-subject bar)))
-      (child-bar-key (bar-subject bar))))
+      (bar-key (container-id (bar-subject bar)) monitor)
+      (child-bar-key (bar-subject bar) monitor)))
 
 (defun following-bar-p (placed bars edge)
   "Whether a bar of BARS starts on EDGE of PLACED, :below or :right, over the
@@ -1008,13 +1022,14 @@ line between them."
             when (and (not (eq other placed)) (follows other)) return t))))
 
 (defun bar-item (placed plan label-of focused press-regions
-                 &key follow-bottom-p follow-right-p)
+                 &key follow-bottom-p follow-right-p monitor)
   "The chrome item of PLACED, a bar of PLAN: keyed by what it is a bar of,
 focused where its subject is or holds the focused window, and taking a press in
 PRESS-REGIONS. FOLLOW-BOTTOM-P and FOLLOW-RIGHT-P: another bar follows it
 below or to the right, so it leaves that edge to the line the following bar
 draws. The turn that stands a vertical bar up makes its picture's left edge the
-bottom one on screen, and its bottom edge the right one."
+bottom one on screen, and its bottom edge the right one. MONITOR is as for
+CHROME-PARTS."
   (let* ((bar (placed-bar-bar placed))
          (sides (if (eq :vertical (bar-orientation bar))
                     (list :left-p (not follow-bottom-p) :bottom-p (not follow-right-p))
@@ -1025,7 +1040,7 @@ bottom one on screen, and its bottom edge the right one."
                           (bar-line-colour (plan-style plan)) sides))))
     (destructuring-bind (x y width height) (placed-bar-box placed)
       (make-chrome-item
-       :key (bar-item-key bar)
+       :key (bar-item-key bar monitor)
        :origin (list :screen x y)
        :width width :height height
        :orientation (bar-orientation bar)
@@ -1164,12 +1179,12 @@ for no HINT, a target PLAN does not show, no style or a width of 0."
                                                           0))))
               collect (strip-item (split-key edge) box (style-split-colour style)))))))
 
-(defun container-borders (plan focused)
+(defun container-borders (plan focused monitor)
   "The border of each visible nested container of PLAN, as chrome items: inside
 the edge of its outline, which the bars on it cover, the ring its style gives it
 \(NESTED-LINE). Nested containers that share an edge show their lines side
 by side, the outermost first. Those that hold FOCUSED, a window or nil, come last, so
-each wins the line it shares with a neighbour."
+each wins the line it shares with a neighbour. MONITOR is as for CHROME-PARTS."
   (let ((style (plan-style plan)))
     (labels ((border (entry)
                (let* ((outline (container-entry-outline entry))
@@ -1180,7 +1195,7 @@ each wins the line it shares with a neighbour."
                    (rect-outline outline
                                  (ring-width line)
                                  (ring-colour line (focused-p entry))
-                                 (lambda (edge) (container-border-key id edge))))))
+                                 (lambda (edge) (container-border-key id edge monitor))))))
              (focused-p (entry)
                (inside-p focused (container-entry-container entry))))
       (loop with bordered = (remove nil (visible-entries plan)
@@ -1294,11 +1309,11 @@ bar's coordinates. None without a CELL."
                                          :window window :subject item :cell cell
                                          :title-p (not (eq :strip (bar-kind bar))))))))
 
-(defun bar-items (plan label-of focused bars cell)
+(defun bar-items (plan label-of focused bars cell monitor)
   "The bars of PLAN as chrome items, in bar-list order: one per placed bar in
 BARS, those whose reserve has area. LABEL-OF maps a window to its label; FOCUSED
-is the focused window or nil. The style is the plan's, and CELL is the cell the
-plan is of, which a press region carries."
+is the focused window or nil. The style is the plan's, CELL is the cell the plan
+is of, which a press region carries, and MONITOR is as for CHROME-PARTS."
   ;; only tiles share a seam: a float does not, however its bar happens to line up
   (let ((tiled (remove :floating bars
                        :key (lambda (placed)
@@ -1309,23 +1324,25 @@ plan is of, which a press region carries."
             collect (bar-item placed plan label-of focused
                               (bar-press-regions placed plan cell)
                               :follow-bottom-p (followed-p placed :below)
-                              :follow-right-p (followed-p placed :right))))))
+                              :follow-right-p (followed-p placed :right)
+                              :monitor monitor)))))
 
-(defun picture-chrome (picture float size-of label-of focused cell zooms)
+(defun picture-chrome (picture float size-of label-of focused cell monitor zooms)
   "The chrome of PICTURE, one of PLAN-PICTURES, of the float FLOAT or NIL: its container
 borders and frames, its ring strips, its shadow strips, then its bars. ZOOMS are the
 tier's zooms, which decide whether any shadow is cast. The other arguments are as for
 CHROME-PARTS."
   (let ((bars (placed-bars picture)))
-    (append (container-borders picture focused)
-            (container-frames picture focused bars)
+    (append (container-borders picture focused monitor)
+            (container-frames picture focused bars monitor)
             (ring-strips picture focused bars)
             (if (container-p float)
                 (container-shadow-strips picture float size-of zooms)
                 (shadow-strips picture size-of bars zooms))
-            (bar-items picture label-of focused bars cell))))
+            (bar-items picture label-of focused bars cell monitor))))
 
-(defun chrome-parts (plan size-of label-of focused outlined &key split drag cell)
+(defun chrome-parts (plan size-of label-of focused outlined
+                     &key split drag cell monitor)
   "The chrome PLAN asks for, parted bottom to top: one list per picture of
 PLAN-PICTURES in its order (PICTURE-CHROME), then one last list holding the
 interaction outlines: the selection outline of OUTLINED, items of PLAN's tree or
@@ -1333,12 +1350,14 @@ of one float, then the strip of SPLIT, the insertion hint to mark or nil
 \(SPLIT-STRIP), then the drop outlines in PLAN of DRAG, a running carry or nil.
 SIZE-OF maps a window to the (values width height) its client reports, LABEL-OF
 to its label; FOCUSED is the focused window or nil. CELL, the cell PLAN is of,
-opaque here, lets its bars take a press; without it none does. The tiles picture
-casts shadows by its own zooms, a float's by PLAN's."
+opaque here, lets its bars take a press; without it none does. MONITOR, the id of
+the monitor that draws PLAN, opaque here too, names it in the keys of a container's
+chrome. The tiles picture casts shadows by its own zooms, a float's by PLAN's."
   (let ((zooms (plan-zooms plan)))
     (append (loop for (float . picture) in (plan-pictures plan)
                   collect (picture-chrome picture float size-of label-of focused
-                                         cell (if float zooms (plan-zooms picture))))
+                                         cell monitor
+                                         (if float zooms (plan-zooms picture))))
             (list (append
                    (and outlined (selection-outline plan (placed-bars plan) outlined))
                    (split-strip plan (placed-bars plan) split)

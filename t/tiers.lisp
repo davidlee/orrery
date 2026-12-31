@@ -819,7 +819,8 @@
                  (outlined (selected-items (seat-selection seat) (cell-tree cell)
                                            focus (seat-stored-history seat)))
                  (items (desired-chrome plan #'window-size #'window-label
-                                        focus outlined)))
+                                        focus outlined
+                                        :monitor (monitor-id (focused-monitor wm)))))
             (flet ((keys-of (chrome)
                      (mapcar (lambda (items) (mapcar #'chrome-item-key items))
                              chrome)))
@@ -1052,7 +1053,7 @@ monitor on CONNECTOR, bottom to top."
                (is (null (owned-windows wm other)))
                (is (eq owner (showing-cell a wm)))))
         (is-owner near far)
-        (setf (wm-monitors wm) (reverse (wm-monitors wm)))
+        (use-other-display wm)
         (is-owner far near)))))
 
 (test a-cell-not-shown-is-reckoned-in-its-own-monitors-stack
@@ -1115,6 +1116,7 @@ monitor on CONNECTOR, bottom to top."
         (is (eq b (next g)))
         (is (null (next a)) "DP-1 has one tier with a window")))))
 
+;; easing-possible-p is asked of one monitor's stack.
 (test a-strip-slides-while-the-other-display-shows-a-fullscreen-window
   (with-drag-session
     (let* ((*style* (strip-style))
@@ -1155,6 +1157,26 @@ monitor on CONNECTOR, bottom to top."
         (rendered wm)
         (is (eq :maximized (plan-zoom-of (cell-plan far) f)) "fixture: f is not zoomed")
         (is (eq :running (drag-after wm 'drag-resize (constantly nil))))))))
+
+;;; Orrery's message is no tier's chrome: MESSAGE-CHROME puts it over one display.
+
+(test the-message-lies-over-the-focused-monitors-area
+  (let ((wm (two-monitor-wm)))
+    (flet ((message ()
+             (run-command wm (lambda ()
+                               (orrery.wm::show-message wm "a message")
+                               (first (orrery.wm::message-chrome wm)))))
+           (lies-in-p (item area)
+             (destructuring-bind (x y) (rest (chrome-item-origin item))
+               (let ((box (rect x y (chrome-item-width item) (chrome-item-height item))))
+                 (equalp box (rect-intersection box area))))))
+      (let ((near (message)))
+        (is (lies-in-p near (rect 0 0 100 100)) "not on DP-1, which has the focus")
+        (use-other-display wm)
+        (let ((far (message)))
+          (is (lies-in-p far (rect 100 0 200 100)) "it did not follow the focus")
+          (is (equal (chrome-item-key near) (chrome-item-key far))
+              "the message has a key for each display"))))))
 
 ;;; What the pointer meets, over two displays
 

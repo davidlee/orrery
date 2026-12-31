@@ -683,13 +683,18 @@ test reads them here and writes none as a literal."
         for item = (child-item child)
         when (container-p item) collect (container-id item)))
 
+(defun live-bar-key (id)
+  "The chrome key of the tab bar of the container with ID, on the running WM's focused
+monitor."
+  (orrery.model::bar-key id (in-wm (monitor-id (focused-monitor)))))
+
 (defun live-bar-surface (id)
-  "The wl_surface of the live tab bar (:bar ID), or nil."
-  (read-live-chrome (list :bar id) #'chrome-surface-surface))
+  "The wl_surface of the live tab bar of the container with ID, or nil."
+  (read-live-chrome (live-bar-key id) #'chrome-surface-surface))
 
 (defun bar-buffer-proxy (id)
-  "The wl_buffer proxy the live tab bar (:bar ID) shows, or nil."
-  (read-live-chrome (list :bar id)
+  "The wl_buffer proxy the live tab bar of the container with ID shows, or nil."
+  (read-live-chrome (live-bar-key id)
                (lambda (chrome-surface)
                  (let ((buffer (chrome-surface-buffer chrome-surface)))
                    (and buffer (buffer-proxy buffer))))))
@@ -770,7 +775,7 @@ render sequence is synced and every unmapping emit is a null attach."
       ;; active tab b, so only they have rings, four strips each (a placement
       ;; the picture does not show has none, RV-113 F-1); the tabbed container
       ;; is the only one with a bar.
-      (let ((expected (append (ring-keys (list a b)) (list (list :bar bar)))))
+      (let ((expected (append (ring-keys (list a b)) (list (live-bar-key bar)))))
         (is (null (set-exclusive-or expected (desired-chrome-keys) :test #'equal))
             "fixture: the model desires other keys than the literal's")
         (check-live-keys expected leaves))
@@ -783,7 +788,7 @@ render sequence is synced and every unmapping emit is a null attach."
           (is (and new (not (eq new old))) "the tab switch left the bar's buffer ~S" new))
         (is-true (and old (await-release-of old))
                  "river never released the bar's replaced buffer")
-        (check-live-keys (append (ring-keys (list a c d)) (list (list :bar bar)))
+        (check-live-keys (append (ring-keys (list a c d)) (list (live-bar-key bar)))
                          leaves))
       ;; A tree edit that removes the tabbed container, so its bar is
       ;; destroyed: unmapped by a null attach.
@@ -880,10 +885,10 @@ from a and b to a, c and d."
            (c (leaf 'c leaves))
            (d (leaf 'd leaves))
            (bar (first (root-container-ids)))
-           (base (append (ring-keys (list a b)) (list (list :bar bar))))
+           (base (append (ring-keys (list a b)) (list (live-bar-key bar))))
            (with-outline (append base (selection-keys)))
            (after-focus-c (append (ring-keys (list a c d))
-                                  (list (list :bar bar)))))
+                                  (list (live-bar-key bar)))))
       (check-live-keys base leaves)
       (in-wm-settled (let ((*seat* (current-seat))) (select-parent)))
       (is (null (set-exclusive-or with-outline (desired-chrome-keys) :test #'equal))
@@ -893,7 +898,7 @@ from a and b to a, c and d."
                            collect (read-live-chrome key #'chrome-surface-surface)))
              (strip-nodes (loop for key in (selection-keys)
                                 collect (read-live-chrome key #'chrome-surface-node)))
-             (bar-node (read-live-chrome (list :bar bar) #'chrome-surface-node))
+             (bar-node (read-live-chrome (live-bar-key bar) #'chrome-surface-node))
              (entries (observed-requests)))
         (is (every #'identity strips) "a selection strip has no surface")
         (is (and bar-node (every #'identity strip-nodes)) "a strip or the bar has no node")

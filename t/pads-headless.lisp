@@ -45,13 +45,13 @@ an index into the observed request record, sends REQUEST on PROXY."
         (render-brackets (nthcdr start (observed-requests)))))
 
 (defun live-pad-dim-surface ()
-  "The live chrome surface of the running WM whose item is keyed (:pad-dim),
-read on the WM thread, or NIL."
-  (in-wm (find '(:pad-dim)
+  "The live chrome surface of the running WM whose item is a pad dim, read on the WM
+thread, or NIL."
+  (in-wm (find :pad-dim
                (orrery.wm::live-chrome-surfaces *wm*)
                :key (lambda (surface)
-                      (chrome-item-key (chrome-surface-item surface)))
-               :test #'equal)))
+                      (chrome-key-kind
+                       (chrome-item-key (chrome-surface-item surface)))))))
 
 (test toggle-show-pad-launches-hides-and-shows-a-real-terminal
   ;; REQ-017's three criteria: toggling an absent pad launches its command and

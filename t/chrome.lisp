@@ -4055,6 +4055,32 @@ does."
                       do (is (null (chrome-of-kind :pad-dim items))
                              "a non-pad tier asks for a pad dim")))))))))
 
+(test two-displays-that-each-show-a-pad-each-have-their-own-dim
+  (let ((colour #x11223344))
+    (with-saved-style
+      (setf *style* (test-style :pad-dim colour))
+      (destructuring-bind (p q) (adopted-windows :p :q)
+        (let* ((wm (register-windows
+                    (make-test-wm :outputs '(("DP-1" (0 0 100 100))
+                                             ("DP-2" (100 0 200 100))))
+                    p q))
+               (pad (ensure-pad "notes" wm)))
+          (add-floats (cell-of wm pad "DP-1") (floats-in-box p))
+          (add-floats (cell-of wm pad "DP-2") (floats-in-box q))
+          (summon-pad pad (first (wm-seats wm)) wm)
+          (arranged wm)
+          (let ((dims (chrome-of-kind :pad-dim (desired-chrome-of wm))))
+            (is (equal '((:screen 0 0 100 100) (:screen 100 0 200 100))
+                       (sort (loop for dim in dims
+                                   collect (append (chrome-item-origin dim)
+                                                   (list (chrome-item-width dim)
+                                                         (chrome-item-height dim))))
+                             #'< :key #'second))
+                "the dims do not cover each display once")
+            (is (= 2 (length (remove-duplicates (mapcar #'chrome-item-key dims)
+                                                :test #'equal)))
+                "the two dims have one key")))))))
+
 (test an-empty-shown-pad-asks-for-no-pad-dim
   (let ((style (test-style :pad-dim #x11223344)))
     (with-saved-style
@@ -4606,3 +4632,76 @@ child; each is read with its own focus."
                  (car (last (raise-operations
                              tiers (mapcar (lambda (items) (list items '())) chrome)
                              'a plan (list (message-shown "one"))))))))))
+
+;;; The keys that two displays could ask for at once (SL-058 PHASE-04). A monitor's
+;;; id is in the pad dim's key and in the keys of a container's chrome, and no other.
+
+(defun container-chrome (items)
+  "The ITEMS that are a container's chrome: its bar, shared or not, its border and
+its frame."
+  (remove-if-not (lambda (item)
+                   (let ((key (chrome-item-key item)))
+                     (or (member (chrome-key-kind key) '(:container :frame))
+                         (and (eq :bar (chrome-key-kind key))
+                              (not (orrery.wm::window-p (chrome-key-window key)))))))
+                 items))
+
+(test a-container-drawn-on-two-displays-has-a-key-of-its-own-on-each
+  ;; DP-1 shows the context, DP-2 a host that embeds it: both draw its containers.
+  (with-saved-style
+    (setf *style* (classified-style '()))
+    (destructuring-bind (c d g e f) (adopted-windows :c :d :g :e :f)
+      (let* ((wm (register-windows
+                  (make-test-wm :outputs '(("DP-1" (0 0 1000 600))
+                                           ("DP-2" (1000 0 1000 600)))
+                                :tree (list 'share-h nil (list 'tabbed nil c d)
+                                            (list 'accordion nil g
+                                                  (list 'share-v nil e f)))
+                                :focus (list c))
+                  c d g e f))
+             (home (current-context wm))
+             (host (add-context wm))
+             (dp-2 (monitor-on wm "DP-2")))
+        (tile-last (cell-of wm host "DP-2") (embed (context-id home)))
+        (setf (monitor-held-context dp-2) host)
+        (arranged wm)
+        (let ((keys (mapcar #'chrome-item-key (desired-chrome-of wm))))
+          (is (equal keys (remove-duplicates keys :test #'equal))
+              "a chrome key appears twice"))
+        (loop for monitor in (wm-monitors wm)
+              for kinds = (mapcar (lambda (item)
+                                    (chrome-key-kind (chrome-item-key item)))
+                                  (container-chrome
+                                   (loop for tier in (wm-tiers wm)
+                                         for items in (tier-chromes-of wm)
+                                         when (eq monitor (tier-monitor tier))
+                                           append items)))
+              do (is (subsetp '(:bar :container :frame) kinds)
+                     "~A does not draw the containers: ~S"
+                     (monitor-connector monitor) kinds))))))
+
+(test a-monitor-is-named-by-the-keys-of-container-chrome-alone
+  ;; The rings, shadow and title of a window are drawn once, and the selection
+  ;; outline, split strip and drop outlines are one for all displays.
+  (let* ((plan (evaluated-plan '(share-h () a (tabbed () b c))
+                               :history '(a b) :style (classified-style '())))
+         (drag (drop-drag-state 'a plan)))
+    (flet ((keys (monitor)
+             (mapcar #'chrome-item-key
+                     (joined-chrome
+                      (chrome-parts plan (reported-sizes plan) #'title-of 'a '(a)
+                                    :split (hint 'a :right) :drag drag
+                                    :monitor monitor)))))
+      (let* ((one (keys "m1"))
+             (other (keys "m2"))
+             (common (intersection one other :test #'equal)))
+        (is (subsetp '(:ring :shadow :bar :selection :split :drop)
+                     (mapcar #'chrome-key-kind common))
+            "fixture: a kind is missing from ~S" common)
+        (is (equal '(:bar :container)
+                   (sort (remove-duplicates
+                          (mapcar #'chrome-key-kind
+                                  (set-difference one other :test #'equal)))
+                         #'string<)))
+        (is (every (lambda (key) (member "m1" key :test #'equal))
+                   (set-difference one other :test #'equal)))))))

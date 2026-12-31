@@ -377,7 +377,8 @@ destroy the output and its layer-shell output."
   (remove-if (lambda (call) (assoc (first call) *layer-output-requests*))
              (output-removal-sent wm output *removal-requests*)))
 
-;; Both displays of TWO-MONITOR-WM are laid out, each showing its own fullscreen.
+;; Both displays of TWO-MONITOR-WM (two of MAKE-TEST-WM's :outputs) are laid out, each
+;; showing its own fullscreen.
 
 (defun output-on (wm connector)
   "The output WM's monitor on CONNECTOR is connected by."
@@ -430,7 +431,7 @@ requests that destroy it."
 (test a-fullscreen-window-that-another-display-now-shows-is-told-the-new-output-alone
   (with-zero-style
     (multiple-value-bind (wm a) (fullscreen-on-two-displays :shared t)
-      (setf (wm-monitors wm) (reverse (wm-monitors wm)))
+      (use-other-display wm)
       (is (equal `((:fullscreen ,(window-proxy a) ,(output-proxy (output-on wm "DP-2"))))
                  (zoom-calls (arranged wm))))
       (is (equal (told-fullscreen wm (output-on wm "DP-2")) (window-informed-zoom a))))))
@@ -444,14 +445,14 @@ requests that destroy it."
                  (switch-to-context wm (find-context wm 2))
                  (arranged wm)
                  (when moved
-                   (setf (wm-monitors wm) (reverse (wm-monitors wm))))
+                   (use-other-display wm))
                  (switch-to-context wm home)
                  (is (equal (and moved
                                  `((:fullscreen ,(window-proxy a)
                                                 ,(output-proxy (output-on wm "DP-2")))))
                             (zoom-calls (arranged wm)))))))))
 
-;; RECORD-LOST-FULLSCREEN, through river's removed event.
+;; record-lost-fullscreen, reached through river's removed event.
 
 (test removing-an-output-records-fullscreen-lost-for-what-was-told-of-it-alone
   (with-zero-style

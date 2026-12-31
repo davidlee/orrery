@@ -432,10 +432,6 @@ MANAGE and drawn by one RENDER. Run under WITH-DRAG-SESSION."
       (rendered wm))
     wm))
 
-(defun use-other-display (wm)
-  "Reverse the order of use of WM's displays, and change nothing else."
-  (setf (wm-monitors wm) (reverse (wm-monitors wm))))
-
 (defun drag-pressed-at (wm point)
   "The drag WM's first seat has after it presses at POINT, (x . y), to swap, or
 NIL; a drag it started is finished, so that the next press is free."
