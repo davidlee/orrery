@@ -50,6 +50,9 @@ few files, and so do PHASE-11 and PHASES 05 to 08; the rest meet in `wm.lisp`, `
 
 ## A useful stopping point: after PHASE-14
 
+The slice stays whole (user, 2026-12-31): three phases are not worth the overhead of a split. The build can
+be promoted here, if the user wishes, while the rest is finished.
+
 Then both displays are laid out, survive a cable, and can be reached by key. What is missing is hold, the queries
 and events about outputs, and most documents. `tree`, `plan` and the picker's preview show the focused display
 only, and events do not say which display they are about. Any build from PHASE-10 on writes a state file that an

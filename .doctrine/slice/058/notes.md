@@ -29,7 +29,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan drafted, not y
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- the plan awaits the user: whether the slice splits after PHASE-14 (plan.md, "A useful stopping point"), and a review
+- the plan awaits a review, if the user wants one, and approval. The slice is not split (user, 2026-12-31)
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
   promoted, not before (section 10)
