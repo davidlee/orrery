@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 517
+slug = "a-switch-passes-a-held-output-by"
+title = "A context switch passes a held output by, and the keyboard follows to an output that switched"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "An output on hold keeps its context while the others switch, until it is released (SL-058 OQ-1). When the keyboard is on the held output, a context switch needs a rule."
+choice       = "The held output is passed by: it keeps its context and stays held. The outputs that are not held switch, and the keyboard moves to one of them."
+alternatives = ["the same, but the keyboard stays on the held output", "the switch releases the hold, and that output switches too"]
+rationale    = "A user who asks for a context normally wants to work in it, and a hold should end only when the user releases it."
+consequences = ["provisional: the user expects to change behaviour of this kind after trying it, so the rule must sit in one place and be cheap to change"]
+decided_by   = "user"
+decided_on   = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

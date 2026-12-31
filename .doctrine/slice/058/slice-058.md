@@ -39,6 +39,8 @@ What the code does today (read 2026-12-31):
 - The design leaves room to depart from that.
 - The first departure is **hold**: a toggle on one output, which then keeps its context
   while the others switch, until it is released (OQ-1).
+- Behaviour of this kind will change with use, so it must be cheap to change: each
+  rule in one place, apart from the model of cells and outputs.
 - Orrery handles river's `wl_output` event, to give each output an identity.
 
 ## Scope & Objectives
@@ -75,8 +77,10 @@ What the code does today (read 2026-12-31):
 
 - **OQ-1. Departures from one current context.** Hold comes first (user,
   2026-12-31). Two others were offered and are not planned: a switch of the
-  focused output alone, and outputs that always switch independently. Open: what
-  a context switch does while the keyboard is on a held output.
+  focused output alone, and outputs that always switch independently. A switch
+  passes a held output by, and the keyboard follows to one that switched (DEC-517).
+  Assumed, put to the user without objection: moving the keyboard to a held output
+  changes nothing elsewhere, and a window opened there joins the context it shows.
 - **OQ-2. Where a pad shows.** IMP-004 leans to one output at a time: toggling
   the pad on another output moves it there.
 - **OQ-3. Directional focus across outputs.** REQ-014 does not say. The plans of
