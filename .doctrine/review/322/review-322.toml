@@ -46,7 +46,7 @@ note = "Preview on held B leaves arrivals and current context on A. Commit alone
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Clearing a stored cell loses the display the keyboard must return to"
 detail = "§5 lines 386–396 derives the base from the stored cell. On B focus a pad then close its last window. forget-occurrences clears the pointer, as does settle-departures on hiding a pad (src/wm/seat.lisp:568,600 and src/wm/departures.lisp:54). There is now no cell to ask. Unplugging focused B also leaves a choice between MRU survivor and the host of its graft if they show different contexts. Specify the fallback before clearing or collecting the cell. Exercise a held B returning to its own base and loss of B with A surviving. Reuse focused-monitor for the primary seat where possible."
@@ -73,6 +73,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Correct: the exception tested the display that went, not the survivor. Section 3 now has one rule with no exception. The stored cell is cleared and the keyboard goes to the focused monitor's own context: the window used last in the cell shown there, else its layout's. That is W only when the survivor shows the cell W went to, whichever display was held. A window from a pad or a pin gives way to the base in the same way."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 58 §3 selects in the survivor’s presented cell. Following B on X lost to held A on Y gives focus in Y, as does the reverse with A following Y. If both show X the migrated history can retain W. Empty base clears keyboard under §5."
 
 [[finding]]
 id = "F-3"
