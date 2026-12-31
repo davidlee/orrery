@@ -11,7 +11,8 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 67 (c697b6b0)
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: seven sections drafted. The user agreed 6 (pins, pads and embeds) and 7 (queries, the bar and
+- design.md: eight sections drafted. 8 (restart) and its two changes to section 3 (step 3 waits for
+  identities, step 4 drops a spent displacement) wait for the user, then for review. The user agreed 6 (pins, pads and embeds) and 7 (queries, the bar and
   the state feed) on 2026-12-31. The rest are under "Left to draft", below
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
   RV-323 on sections 6 and 7: eight findings each, repaired and verified
@@ -31,15 +32,6 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 67 (c697b6b0)
 What the drafted sections leave for each, from reading the code. Proposals, except where a decision is
 named. Call sites by function: `research/raw/code-map.md` (gitignored).
 
-- **Restart.** The format is 14, and 8 to 14 are read. The file holds what DEC-530 lists, and what the
-  design has added since: displacements (a cell's saved tree and floats), `origins` on a child, a
-  monitor's `host`, an embed's monitor, a context's `last-monitor`, the order of `wm-monitors`. Section 7
-  gives the snapshot `monitors` and each `live-context` a list of cells, and moves the one `pad` into the
-  monitor. The focus history's (context . window) pairs need the monitor too. A monitor's rect and whether
-  it is connected are for the feed only, and `output` of a window too. Copied windows and claims are not
-  saved today. A file that names no output gives its cells to the monitor with no identity (section 2,
-  rule 1), so it needs no case of its own. Code: `src/model/restart-state.lisp` (shapes, reader, writer,
-  `snapshot-equal`), `src/wm/restore.lisp` (`state-snapshot`, `install-restore`).
 - **Tests.** `t/headless.lisp` starts river; `WLR_HEADLESS_OUTPUTS=2`, with `wlr-randr` in the dev
   shell. Matching, `settle-monitors`, displacement and `cut-chrome` are the pure or unit-level cores.
 - **Code impact**, then its selectors, which the run asks for before review.

@@ -201,11 +201,17 @@ and does not ask which event came:
 
 1. Match the newly identified outputs to monitors.
 2. Each monitor that has just gained its output **takes back** its windows, and has a host no more.
-3. If any monitor is connected, each one that is neither connected nor has a **host** is given one: the
-   connected monitor used last. Then each one that is not connected, and still has a leaf in its cells,
-   is **displaced**: its leaves move to the host, or, when that has gone too, to the host's own host,
-   and so on.
-4. Forget the monitors that rule 3 of the model allows.
+3. If any monitor is connected, and no announced output still waits for its identity, each one that is
+   neither connected nor has a **host** is given one: the connected monitor used last. Then each one that
+   is not connected, and still has a leaf in its cells, is **displaced**: its leaves move to the host, or,
+   when that has gone too, to the host's own host, and so on.
+4. Drop each displacement (below) of which no leaf would return any more, since each was closed or moved
+   by the user. Then forget the monitors that rule 3 of the model allows.
+
+Step 3 waits for identities because of a restart. River announces both displays, and one can be
+identified before the other. Without the wait, the windows of the second would move to the first and back,
+and be resized twice. If an identity never came, the windows of an unplugged display would stay hidden.
+The run on a headless river saw it come within milliseconds.
 
 With nothing connected, step 3 does nothing, so nothing moves (DEC-528). When one display returns
 and others do not, steps 2 and 3 give it its own windows and then theirs.
@@ -216,8 +222,9 @@ A *leaf* is a window or an embed (a tile that shows another context's cell). Bot
 return by the same rules. A cell with only an embed in it is displaced too.
 
 For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
-in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which are
-fractions of the area and so need no conversion. The seats' focus history follows.
+in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which
+are fractions of the area and so need no conversion. Every container that moves gets a new id: the old
+one stays in the displaced tree, and both can be live after a return. The seats' focus history follows.
 
 The keyboard goes to the focused monitor's own context, as when a pad closes (section 5): to the window
 the seat used last in the cell shown there, else the one its layout shows. That is the window that had it
@@ -772,4 +779,113 @@ sight or goes out of it, as many do at each switch of context, gives none, as to
 
 Orrery's own message with the name of a context, shown when the current one changes, reads the same
 comparison. So it also names the context of a held display when the focus goes there.
+
+<!-- doctrine:section sec-8-restart -->
+## Restart
+
+Orrery saves its state to a file as it changes, and reads it back when it starts again (SPEC-004). A
+restart brings back what each display showed, which of them was held, and what an unplug has moved
+(DEC-530). The file gets the monitors, and a tree and floating list for each cell. It is format 15.
+Formats 8 to 14 are still read. An older build does not read 15, and starts fresh.
+
+### The file
+
+The body gains `:monitors` and loses `:pad`, which each monitor now has for itself:
+
+```
+(:monitors (MONITOR ...) :contexts (CONTEXT ...) :windows (WINDOW ...)
+ :focus ((CONTEXT-ID MONITOR-ID IDENTIFIER) ...))
+
+MONITOR   (:id :description :connector :held :host :pad)     used last first
+          :held is a context's id or nil, :host a monitor's id or nil
+          :pad is as today: (:id :shown :keyboard) or nil
+CONTEXT   what it has today, less :tree and :floating, and with :last-monitor and :cells
+CELL      (:monitor MONITOR-ID :tree TREE :floating FLOATING :displaced DISPLACED)
+DISPLACED (:tree TREE :floating FLOATING) or nil
+CHILD     (WEIGHT MARKS WIDTH ITEM ORIGIN ...)     an entry of FLOATING too, with its box for WIDTH
+ITEM      as today, but an embed is (:embed CONTEXT-ID MONITOR-ID)
+```
+
+Origins (section 3) end the child they belong to, so a child with none is written as it is today.
+
+A context as saved while DP-3 is unplugged, with DP-1 its host. Window `w3` was on DP-1, `w1` and `w2`
+on DP-3. Rules, params and other fields are left out:
+
+```
+:monitors ((:id "k7m2xpa" :connector "DP-1" :host nil ...)
+           (:id "q4hd9tz" :connector "DP-3" :host "k7m2xpa" ...))
+:cells ((:monitor "k7m2xpa"
+         :tree (:container "aa" ... ((1 nil nil "w3")
+                                     (1 nil nil (:container "bb" ... ((1 nil nil "w1") (1 nil nil "w2")))
+                                      "q4hd9tz")))      ; the group, and its origin
+         :floating nil :displaced nil)
+        (:monitor "q4hd9tz"
+         :tree (:container "cc" ... nil)
+         :floating nil
+         :displaced (:tree (:container "cc" ... ((1 nil nil "w1") (1 nil nil "w2"))) :floating nil)))
+```
+
+Not saved, beside what is not saved today: a monitor's rect and whether it is connected, which river
+says again; `pad-summoner`; claims, with the monitor they name; and copied windows.
+
+### What is checked
+
+As today, one fault in the file's own structure refuses the whole file, and a reference that leads nowhere
+costs only itself.
+
+- **Refused**: no monitor; a context whose cells are not exactly one for each monitor; an id used twice.
+  So a restore makes every cell the model needs from one the file has, and fills in none.
+- **Dropped**: a held context, host, last monitor, shown pad, origin, embed or focus entry whose context or
+  monitor is not in the file. `last-monitor` can do this in a sound file, when its monitor was forgotten.
+
+A window or a container can be both in a displacement and in a live cell, as `w1` and `"cc"` are above. A
+displacement is a record, not a membership (section 3). So it has a table of ids of its own, and the
+rule that a context holds a window once does not count it. The minter is given its ids with all the
+others, and those of the monitors.
+
+### Reading formats 8 to 14
+
+A body with no `:monitors` is an old one. `upgraded-body`, a pure function, turns it into the new shape
+before anything is checked: one monitor with no description and no connector, one cell in each context, from
+its tree and floating list, and the pad and the focus entries moved onto that monitor. The first display to
+be identified then takes it (section 2, rule 1). So the checks and the restore know one shape only.
+
+That monitor needs an id that is not in the file. It gets a constant of one letter, `"m"`, and minted ids
+have seven. An embed with no monitor id reads as one of that monitor, so no old tree is rewritten.
+
+### Shapes in the code
+
+`monitor-facts` holds the fields of MONITOR. A saved state has a list of them, and `live-monitor` includes
+it and adds what is for the feed only (section 7), as `live-window-facts` does for a window. `cell-facts`
+holds the monitor's id, tree, floating list and displacement. Live and saved contexts both have a list
+of those, the trees live in one and as the file holds them in the other, as now.
+
+`same-saved-state-p`, which decides whether to save, compares monitors by value and in order, and the cells
+of a context one by one: tree, floating list and displacement by `eq`. The rect and the connection are
+compared only in `snapshot-equal`, so a display that moves publishes a state and writes no file.
+
+### Applying it
+
+`build-restore` makes the monitors first, then the contexts with their cells, then sets what refers to
+either. `install-restore` puts the built monitors in place of the one made with the WM. None of them has an
+output yet, and the seat's history, the shown pad and the keyboard are put back as today, on the first of
+them.
+
+Then `settle-monitors` runs. An output is to be matched when it has an identity and no monitor has
+it, and after an install that is every output. `manage` runs it right after `settle-restore`. So does
+`release-restore`, which applies the restore from the mailbox, so the messages behind it see the displays
+matched.
+
+No case of a display that came or went meanwhile needs code of its own:
+
+| while no orrery ran | what `settle-monitors` finds | what it does |
+|---|---|---|
+| nothing changed | each monitor's output is there | matches them; nothing moves |
+| a display was unplugged | a monitor with no output and no host | displaces its windows |
+| an unplugged one came back | a monitor with a host, which gains an output | takes its windows back |
+| a new display was plugged in | an output that matches none | makes a monitor with empty cells |
+| all are off | no output | nothing, until one comes |
+
+The camera is not saved (DEC-220). Each cell's starts at the origin and follows the window used last there,
+also on a display that does not have the keyboard.
 
