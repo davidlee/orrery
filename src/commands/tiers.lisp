@@ -78,23 +78,29 @@ container. NIL when there is none, as for one that is minimised."
 
 (defun send-to-overlay (items source overlay)
   "Send ITEMS into OVERLAY as one float. The outcome and what arrived, as
-MOVE-FLOAT-TO-CONTEXT answers; NIL after a refusal."
+MOVE-FLOAT-TO-CELL answers; NIL after a refusal."
   (when (check-sendable items source overlay)
     (let ((seat (current-seat)))
       (cond ((eq overlay source) :unchanged)
             ((context-holds-all-p overlay items)
-             (detach-held *wm* (items-windows items) overlay source))
+             (detach-held *wm* (items-windows items)
+                          (context-cell overlay (focused-monitor))
+                          (context-cell source (focused-monitor))))
             (t
              (when (send-float-first-p items source overlay)
-               (toggle-floating-in-context *wm* seat items source))
+               (toggle-floating-in-cell *wm* seat items
+                                        (context-cell source (focused-monitor))))
              (if (one-window-p items)
-                 (move-window-to-context *wm* seat (first items) overlay source)
-                 (move-float-to-context
+                 (move-window-to-cell *wm* seat (first items)
+                                      (context-cell overlay (focused-monitor))
+                                      (context-cell source (focused-monitor)))
+                 (move-float-to-cell
                   *wm* seat
                   (child-item (holding-entry
                                (cell-floating (context-cell source (focused-monitor)))
                                (first (items-windows items))))
-                  overlay source)))))))
+                  (context-cell overlay (focused-monitor))
+                  (context-cell source (focused-monitor)))))))))
 
 ;;; pin and unpin (DEC-318)
 

@@ -712,7 +712,7 @@ embedded root, recomposed whenever the host is."
 
 (test a-new-window-joins-the-home-of-the-embed-the-focus-is-in
   (flet ((opened (wm)
-           (run-command wm #'place-in-context wm (wm-seat wm) '(z) (current-context wm)
+           (run-command wm #'place-in-cell wm (wm-seat wm) '(z) (cell-of wm)
                         :follow t)))
     (let ((wm (host-wm :home '(share-v () x y) :focus '(a x)))
           (*new-window-policy* :after-focused))

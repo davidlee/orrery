@@ -7,7 +7,7 @@
 
 (defun float-again (wm window context)
   "Float WINDOW, a tile of CONTEXT, there; return its box as a list."
-  (toggle-floating-in-context wm (current-seat wm) (list window) context)
+  (toggle-floating-in-cell wm (current-seat wm) (list window) (cell-of wm context))
   (floating-box-form wm context window))
 
 (defmacro with-two-contexts ((wm home other a f &rest arguments) &body body)
@@ -45,15 +45,15 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
 (test a-float-tiled-and-floated-again-returns-to-the-box-it-was-moved-to
   (with-two-contexts (wm home other a f :other nil)
     (move-float wm home f)
-    (toggle-floating-in-context wm (current-seat wm) (list f) home)
+    (toggle-floating-in-cell wm (current-seat wm) (list f) (cell-of wm home))
     (is (null (floating-form (cell-of wm home))) "fixture: it was not tiled")
     (is (equal *moved-box* (float-again wm f home)))))
 
 (test a-first-float-in-a-second-context-starts-from-the-windows-last-box
   ;; however the last float went: tiled, detached, or with its context
   (loop for (how leave) in `(("tiled" ,(lambda (wm home f)
-                                         (toggle-floating-in-context
-                                          wm (current-seat wm) (list f) home)))
+                                         (toggle-floating-in-cell
+                                          wm (current-seat wm) (list f) (cell-of wm home))))
                              ("detached" ,(lambda (wm home f)
                                             (detach-from-context wm (list f) home)))
                              ("removed with its context"
@@ -76,10 +76,11 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
 
 (test a-float-moves-between-contexts-with-its-own-box-not-the-remembered-one
   (with-two-contexts (wm home other a f :other nil)
-    (toggle-floating-in-context wm (current-seat wm) (list f) home)
+    (toggle-floating-in-cell wm (current-seat wm) (list f) (cell-of wm home))
     (float-again wm f home)
     (move-float wm home f)
-    (is (eq :moved (move-window-to-context wm (current-seat wm) f other home)))
+    (is (eq :moved (move-window-to-cell wm (current-seat wm) f
+                                        (cell-of wm other) (cell-of wm home))))
     (is (equal *moved-box* (floating-box-form wm other f)))))
 
 (test a-float-keeps-its-box-when-pinned-and-when-unpinned
@@ -119,8 +120,8 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
       (with-zero-style
         (move-float wm (find-context wm 1) (named wm "f"))
         (move-float wm (find-context wm 2) (named wm "g"))
-        (toggle-floating-in-context wm (current-seat wm) (list (named wm "g"))
-                                    (find-context wm 2))
+        (toggle-floating-in-cell wm (current-seat wm) (list (named wm "g"))
+                                    (cell-of wm (find-context wm 2)))
         (let ((after (restarted wm)))
           (is (equal *moved-box* (floating-box-form after 1 (named after "f"))))
           (is (equal *float-box* (floating-box-form after 2 (named after "f"))))

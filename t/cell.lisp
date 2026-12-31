@@ -273,7 +273,7 @@ compiler does not warn about the missing argument at this call."
       (is (eq cell (presented-cell wm)))
       (is (eq seat (current-seat wm))))))
 
-;;; place-in-context
+;;; place-in-cell
 
 (defun place-into (form &key seat-focus (policy :after-focused) windows hint)
   "Place each of WINDOWS, in order, into a cell holding the tree FORM, with
@@ -288,22 +288,22 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (when hint
       (apply #'set-hint (presented-cell wm) hint))
     (dolist (window windows)
-      (place-in-context wm (current-seat wm) (list window) (current-context wm)))
+      (place-in-cell wm (current-seat wm) (list window) (cell-of wm)))
     (values (cell-form wm)
             (seat-focus (first (wm-seats wm)) (presented-cell wm))
             (and hint (hint-data (cell-hint (presented-cell wm)))))))
 
-(test place-in-context-inserts-after-the-focused-window-and-focuses-it
+(test place-in-cell-inserts-after-the-focused-window-and-focuses-it
   (multiple-value-bind (form focus)
       (place-into '(master-stack () a b c) :seat-focus 'a :windows '(x y))
     (is (equal '(master-stack () a x y b c) form))
     (is (eq 'y focus))))
 
-(test place-in-context-without-a-seat-lands-last
+(test place-in-cell-without-a-seat-lands-last
   (is (equal '(master-stack () a b x)
              (place-into '(master-stack () a b) :windows '(x)))))
 
-(test place-in-context-honours-the-position-policy
+(test place-in-cell-honours-the-position-policy
   (is (equal '(master-stack () x a b)
              (place-into '(master-stack () a b) :seat-focus 'b :policy :first
                                                 :windows '(x))))
@@ -311,18 +311,18 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
              (place-into '(master-stack () a b) :seat-focus 'a :policy :last
                                                 :windows '(x)))))
 
-;;; place-in-context and a run-h strip
+;;; place-in-cell and a run-h strip
 
-(test place-in-context-with-policy-last-makes-a-run-h-roots-new-window-its-last-column
+(test place-in-cell-with-policy-last-makes-a-run-h-roots-new-window-its-last-column
   (multiple-value-bind (form focus)
       (place-into '(run-h (:width 1/3) a b c) :seat-focus 'a :policy :last
                                               :windows '(x y))
     (is (equal '(run-h (:width 1/3) a b c x y) form))
     (is (eq 'y focus))))
 
-;;; place-in-context and the hint
+;;; place-in-cell and the hint
 
-(test place-in-context-uses-a-hint-on-the-focused-window-once
+(test place-in-cell-uses-a-hint-on-the-focused-window-once
   (multiple-value-bind (form focus hint)
       (place-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
                                     :windows '(x))
@@ -330,7 +330,7 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (is (eq 'x focus))
     (is (null hint) "the hint outlived the adopt")))
 
-(test place-in-context-ignores-a-hint-on-a-window-that-is-not-focused
+(test place-in-cell-ignores-a-hint-on-a-window-that-is-not-focused
   (multiple-value-bind (form focus hint)
       (place-into '(share-h () a b) :seat-focus 'a :hint '(b :bottom)
                                     :windows '(x))
@@ -338,7 +338,7 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (is (eq 'x focus))
     (is (null hint) "an unused hint survived the adopt")))
 
-(test place-in-context-gives-the-hint-to-the-first-of-several-windows
+(test place-in-cell-gives-the-hint-to-the-first-of-several-windows
   (multiple-value-bind (form focus hint)
       (place-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
                                     :windows '(x y))
@@ -346,14 +346,14 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (is (eq 'y focus))
     (is (null hint) "the hint outlived the first adopt")))
 
-(test place-in-context-without-a-seat-takes-the-hint-and-lands-last
+(test place-in-cell-without-a-seat-takes-the-hint-and-lands-last
   (multiple-value-bind (form focus hint)
       (place-into '(master-stack () a b) :hint '(a :bottom) :windows '(x))
     (is (equal '(master-stack () a b x) form))
     (is (null focus))
     (is (null hint) "the hint survived an adopt with no seat")))
 
-;;; The hint as cell state: the real split command, place-in-context and
+;;; The hint as cell state: the real split command, place-in-cell and
 ;;; cell-remove-windows, with explicit focus changes. See design § Verification.
 
 (defun split-wm (form focus split)
@@ -367,7 +367,7 @@ the command SPLIT (split-down, say) has run."
   "Place WINDOW into WM's current context as a new window under the placement
 policy this function binds; return the literal for the cell's tree."
   (let ((*new-window-policy* :after-focused))
-    (place-in-context wm (current-seat wm) (list window) (current-context wm))
+    (place-in-cell wm (current-seat wm) (list window) (cell-of wm))
     (cell-form wm)))
 
 (test an-unused-hint-lapses-at-the-next-adopt

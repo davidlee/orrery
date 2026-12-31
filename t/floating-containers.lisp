@@ -893,7 +893,8 @@ FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
     (register-windows wm window)
     (is (= 1 (length (warnings-from
                       (lambda ()
-                        (attach-to-context wm (wm-seat wm) (list window) pins :follow t))))))
+                        (attach-to-cell wm (wm-seat wm) (list window)
+                                        (cell-of wm pins) :follow t))))))
     (is (null (cell-windows (cell-of wm pins))))))
 
 ;;; A whole float moves to another context (SL-045). Windows, seats and places are
@@ -918,12 +919,13 @@ default the base tiles x, \"there\" tiles y, and two seats remember nothing (:HI
                                                                    (place-cell wm from))))))
   "Move ITEM, by default the first float of FROM, from the place FROM to the place TO, for
 WM's first seat."
-  (move-float-to-context wm (wm-seat wm) item (place-context wm to) (place-context wm from)))
+  (move-float-to-cell wm (wm-seat wm) item
+                      (cell-of wm (place-context wm to)) (cell-of wm (place-context wm from))))
 
 (defun move-named (wm from to name)
   "Move the window NAME from the place FROM to the place TO, for WM's first seat."
-  (move-window-to-context wm (wm-seat wm) (called wm name)
-                          (place-context wm to) (place-context wm from)))
+  (move-window-to-cell wm (wm-seat wm) (called wm name)
+                          (cell-of wm (place-context wm to)) (cell-of wm (place-context wm from))))
 
 (defun context-floats (wm context)
   "The floating literal of CONTEXT's cell, windows by name."
@@ -1107,8 +1109,9 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
     (let* ((wm (moving-wm '(share-h () :a :b)
                           :histories '(() ((:there :y) (:base :x :a :b)))))
            (two (second (wm-seats wm))))
-      (move-float-to-context wm (and commands-p (wm-seat wm)) (first-float wm)
-                             (place-context wm :there) (place-context wm :base))
+      (move-float-to-cell wm (and commands-p (wm-seat wm)) (first-float wm)
+                             (cell-of wm (place-context wm :there))
+                             (cell-of wm (place-context wm :base)))
       (is (equal '(:x) (mapcar #'window-proxy (history-windows (seat-stored-history two)
                                                                (presented-cell wm)))))
       (is (equal '(:y) (place-history two wm :there)))
@@ -1124,9 +1127,11 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
     (loop for (destination source) in (list (list foreign base) (list base foreign)
                                             (list foreign foreign))
           do (signals error
-               (move-float-to-context wm (wm-seat wm) (first-float wm) destination source))
+               (move-float-to-cell wm (wm-seat wm) (first-float wm)
+                                   (cell-of wm destination) (cell-of wm source)))
              (signals error
-               (move-window-to-context wm (wm-seat wm) (called wm :x) destination source))
+               (move-window-to-cell wm (wm-seat wm) (called wm :x)
+                                    (cell-of wm destination) (cell-of wm source)))
              (is (equal before (stored-state wm))))))
 
 (defun refused-p (wm from to &optional (item (last-float wm from)))
@@ -1177,7 +1182,8 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
                      (:group (move-whole wm from to))
                      (:window (move-named wm from to :b))
                      (:detach (detach-held wm (list (called wm :a) b)
-                                           (place-context wm to) (place-context wm from))))))
+                                           (cell-of wm (place-context wm to))
+                                           (cell-of wm (place-context wm from)))))))
            (is (not (member (showing-cell b wm) (list nil (place-cell wm from))))
                "fixture: b does not show in another cell")
            (is (null (seat-switch two)) "~S, ~S to ~S, kept the preview" how from to)))
@@ -1536,7 +1542,7 @@ DP-2, 1600 by 900, to its right and lower: (values wm dp-2-cell)."
         (tile-last far parent)
         (setf (window-parent dialog) parent)
         (arranged wm)
-        (orrery.wm::open-dialog wm (first (wm-seats wm)) dialog (current-context wm))
+        (orrery.wm::open-dialog wm (first (wm-seats wm)) dialog (cell-of wm))
         ;; its client's 400 by 300, centred on the parent's tile, the whole of DP-2
         (is (equalp (rect 3/8 1/3 1/4 1/3)
                     (child-box (floating-entry (cell-floating far) dialog))))))))

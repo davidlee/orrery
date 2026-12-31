@@ -2388,16 +2388,16 @@ a hint on it and the seat's selection survive."
         (is (equal (list 'share-h nil a f c) (cell-form wm)) "fixture: f tiled")
         (is (null (seat-selection seat)) "float to tile")))))
 
-(test toggle-floating-in-context-answers-whether-it-changed-the-cell
+(test toggle-floating-in-cell-answers-whether-it-changed-the-cell
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm a b) (toggle-floating-wm)
       (declare (ignore a))
       (let ((seat (wm-seat wm))
             (context (current-context wm))
             (stranger (first (adopted-windows :stranger))))
-        (is-true (run-command wm #'toggle-floating-in-context wm seat (list b) context))
-        (is-false (run-command wm #'toggle-floating-in-context wm seat (list stranger)
-                               context)
+        (is-true (run-command wm #'toggle-floating-in-cell wm seat (list b) (cell-of wm context)))
+        (is-false (run-command wm #'toggle-floating-in-cell wm seat (list stranger)
+                               (cell-of wm context))
                   "a window the cell does not hold")
         (is (equal (list (list b)) (floating-form (presented-cell wm))))))))
 
@@ -3035,8 +3035,8 @@ windows are named by keyword."
            (let ((wm (preview-candidate (layered-wm '(:b :f :a))))
                  (new (first (adopted-windows :n))))
              (is (eq :f (focused-name wm)) "fixture: the float is previewed")
-             (is-true (run-command wm #'place-in-context wm (wm-seat wm) (list new)
-                                   (current-context wm)))
+             (is-true (run-command wm #'place-in-cell wm (wm-seat wm) (list new)
+                                   (cell-of wm)))
              (is (eq :f (focused-name wm)) "during the preview")
              wm)))
     (let ((wm (adopting)))
@@ -3243,8 +3243,8 @@ lines of the windows in a minimised container."
               (pinned (pinned-cell wm)))
           (is (eq f (candidate-window seat))
               "fixture: the pending candidate is not the base float")
-          (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
-                                                 (current-context wm)))
+          (is (eq :moved (move-window-to-cell wm seat f (pinned-cell wm)
+                                                 (cell-of wm)))
               "fixture: the candidate did not move into the pinned context")
           (is (null (seat-switch seat))
               "moving the candidate into the pinned cell left the switch pending")
@@ -3281,8 +3281,8 @@ lines of the windows in a minimised container."
               (pinned (pinned-cell wm)))
           (is (eq f (candidate-window seat))
               "fixture: the pending candidate is not the base float")
-          (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
-                                                 (current-context wm)))
+          (is (eq :moved (move-window-to-cell wm seat f (pinned-cell wm)
+                                                 (cell-of wm)))
               "fixture: the candidate did not move into the pinned context")
           ;; the move ended that switch
           (run-command-as wm seat #'switch-window)
@@ -3348,8 +3348,8 @@ lines of the windows in a minimised container."
           (is (eq f (candidate-window seat))
               "fixture: the pending candidate is not the base float")
           (let ((before (switch-offerings seat)))
-            (is (eq :moved (move-window-to-context wm seat f (pinned-context wm)
-                                                   (current-context wm)))
+            (is (eq :moved (move-window-to-cell wm seat f (pinned-cell wm)
+                                                   (cell-of wm)))
                 "fixture: the candidate did not move into the pinned context")
             (is (null (seat-switch seat))
                 "moving the candidate to another cell left the switch pending")
@@ -3800,7 +3800,7 @@ lines of the windows in a minimised container."
       (is (eq pin (primary-focus wm)) "~A: the second press lost the focus" state))))
 
 (test toggle-floating-on-a-pin-whose-move-is-refused-changes-nothing-else
-  ;; MOVE-WINDOW-TO-CONTEXT refuses a window that is not attachable, and river's close
+  ;; MOVE-WINDOW-TO-CELL refuses a window that is not attachable, and river's close
   ;; is the only way a command reaches that state: the stale window stands for
   ;; it, as in the reaped-window tests
   (let* ((wm (pin-next-wm))
@@ -4667,8 +4667,8 @@ minimised container, and the float f minimised in the hidden layer; a has the fo
     (is (equal '(share-h () :a (share-v () (:minimised :c) (:minimised (tabbed () :d :e))))
                (proxy-form wm)))
     (is (equal '(:b :f) (mapcar #'window-proxy (floating-windows (cell-floating cell)))))
-    (is-false (run-command wm #'toggle-floating-in-context wm (wm-seat wm)
-                           (list (called wm :c)) (current-context wm))
+    (is-false (run-command wm #'toggle-floating-in-cell wm (wm-seat wm)
+                           (list (called wm :c)) (cell-of wm))
               "nothing open to float")))
 
 (test a-minimised-window-is-not-sent-to-an-overlay

@@ -73,7 +73,7 @@ CLAIM-ARGUMENTS as HELD-WINDOW-CLAIM takes them. REQUESTS are the adoption's."
 
 (defmacro with-failing-placement ((&key (call 1)) &body body)
   "Run BODY with the CALLth placement into a context signalling."
-  `(with-fault ('orrery.wm::place-in-context :call ,call :at :before)
+  `(with-fault ('orrery.wm::place-in-cell :call ,call :at :before)
      ,@body))
 
 ;;; A bound window a command attached, whose hold entry a fault left in place

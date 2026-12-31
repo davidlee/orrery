@@ -759,7 +759,7 @@ seat's keyboard stays in the first context."
          (cell (presented-cell wm))
          (kept (seat-focus seat cell))
          (other (find-context wm "other")))
-    (place-in-context wm seat windows other :focus nil)
+    (place-in-cell wm seat windows (cell-of wm other) :focus nil)
     (when focus
       (setf (seat-focus seat (cell-of wm other)) focus))
     (setf (seat-focus seat cell) kept)))
@@ -831,7 +831,7 @@ to WM's seat, in order. The seat gets a layer-shell seat when it has none."
    (list :what "B moves to 2, focus falls to A"
          :items (in-scene
                   (list (lambda ()
-                          (move-window-to-context wm (wm-seat wm) b other (current-context wm)))))
+                          (move-window-to-cell wm (wm-seat wm) b (cell-of wm other) (cell-of wm)))))
          :b-in '(:2) :complete '(:a :1) :early '(:b :2))
    (list :what "context 1 closes, 2 holds B too and focuses A"
          :setup (in-scene (other-holds wm (list a b) a))
@@ -1653,7 +1653,7 @@ those two sequences the focus requests are none when the row says
             (window-attributes a) (list (cons "key" "value"))
             (window-fullscreen-requested-p a) t)
       (register-windows wm a unidentified closed b unplaced placed)
-      (place-in-context wm (current-seat wm) (list placed) (current-context wm))
+      (place-in-cell wm (current-seat wm) (list placed) (cell-of wm))
       (let ((windows (snapshot-windows (state-snapshot wm))))
         (is (equal (list a b placed) (mapcar #'car windows))
             "the windows are not the open, identified, placed ones in the WM's order")
@@ -2059,9 +2059,9 @@ handles never gets here."
 
 (test a-quiet-adoption-survives-a-placement-that-fails
   (with-restore (wm (a g) calls) (one-context-state "a")
-    (let ((original (fdefinition 'place-in-context)))
+    (let ((original (fdefinition 'place-in-cell)))
       (manage-recorded wm :around (replacing-step
-                                   'place-in-context
+                                   'place-in-cell
                                    (lambda (&rest arguments)
                                      (if (member g (third arguments) :test #'eq)
                                          (error "orrery test: the placement failed.")
@@ -2311,7 +2311,7 @@ that names no function, a macro, a special operator, and none at all."
   (with-restore (wm (a b) calls) (one-context-state "a" "b")
     (let ((placed '()))
       (manage-recorded wm :signals '(:set-tiled)
-                          :around (replacing-step 'place-in-context
+                          :around (replacing-step 'place-in-cell
                                                   (lambda (wm seat windows context &rest keys)
                                                     (declare (ignore wm seat context keys))
                                                     (push windows placed))))

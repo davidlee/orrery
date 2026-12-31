@@ -95,7 +95,7 @@ Leaves the last context current."
 (defun float-centred (window)
   "On the WM thread: float WINDOW in the current context, centred."
   (centre-box window)
-  (toggle-floating-in-context *wm* (current-seat) (list window) (current-context)))
+  (toggle-floating-in-cell *wm* (current-seat) (list window) (cell-of *wm*)))
 
 (defun pin-centred (window)
   "On the WM thread: pin WINDOW (PIN-WINDOW), in a centred box."

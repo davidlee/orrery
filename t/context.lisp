@@ -559,8 +559,8 @@ against the stored tree, so the copy does not void it."
       (register-windows wm a w)
       (multiple-value-bind (warnings outcome)
           (warnings-from (lambda ()
-                           (move-window-to-context wm (current-seat wm) w
-                                                   (find-context wm 2) (current-context wm))))
+                           (move-window-to-cell wm (current-seat wm) w
+                                                   (cell-of wm (find-context wm 2)) (cell-of wm))))
         (is (null warnings))
         (is (eq :detached outcome) "it says it detached rather than moved"))
       (is (equal (list 'share-h nil a) (cell-form wm)))
@@ -574,8 +574,8 @@ against the stored tree, so the copy does not void it."
       (register-windows wm a w)
       (multiple-value-bind (warnings outcome)
           (warnings-from (lambda ()
-                           (move-window-to-context wm (current-seat wm) w
-                                                   (find-context wm 2) (current-context wm))))
+                           (move-window-to-cell wm (current-seat wm) w
+                                                   (cell-of wm (find-context wm 2)) (cell-of wm))))
         (is (null warnings))
         (is (eq :moved outcome)))
       (is (equal (list 'share-h nil a) (cell-form wm)))
@@ -591,8 +591,8 @@ against the stored tree, so the copy does not void it."
       (register-windows wm a f)
       (multiple-value-bind (warnings outcome)
           (warnings-from (lambda ()
-                           (move-window-to-context wm (current-seat wm) f destination
-                                                   (current-context wm))))
+                           (move-window-to-cell wm (current-seat wm) f (cell-of wm destination)
+                                                   (cell-of wm))))
         (is (null warnings))
         (is (eq :moved outcome)))
       (is (equal (list f) (mapcar #'car (floating-form (cell-of wm destination))))
@@ -608,9 +608,9 @@ against the stored tree, so the copy does not void it."
       (let ((before (membership-state wm)))
         (multiple-value-bind (warnings outcome)
             (warnings-from (lambda ()
-                             (move-window-to-context wm (current-seat wm) gone
-                                                     (current-context wm)
-                                                     (current-context wm))))
+                             (move-window-to-cell wm (current-seat wm) gone
+                                                     (cell-of wm)
+                                                     (cell-of wm))))
           (is (null warnings) "the same context is not a refusal")
           (is (eq :unchanged outcome) "it says that nothing happened"))
         (is (equal before (membership-state wm)))))))
@@ -626,11 +626,13 @@ against the stored tree, so the copy does not void it."
       (setf (window-closed-p gone) t)
       (let ((before (membership-state wm)))
         (multiple-value-bind (warnings outcome)
-            (warnings-from (lambda () (move-window-to-context wm seat w other home)))
+            (warnings-from (lambda () (move-window-to-cell wm seat w
+                                                           (cell-of wm other) (cell-of wm home))))
           (is (= 1 (length warnings)) "a window not in the source")
           (is (null outcome) "a refusal answers nil"))
         (multiple-value-bind (warnings outcome)
-            (warnings-from (lambda () (move-window-to-context wm seat gone other home)))
+            (warnings-from (lambda () (move-window-to-cell wm seat gone
+                                                           (cell-of wm other) (cell-of wm home))))
           (is (= 1 (length warnings)) "a window not attachable")
           (is (null outcome) "a refusal answers nil"))
         (is (equal before (membership-state wm)))))))
@@ -644,7 +646,7 @@ against the stored tree, so the copy does not void it."
            (cell (second (wm-cells wm))))
       (register-windows wm w)
       (setf (context-new-window-policy destination) :bogus)
-      (signals error (move-window-to-context wm seat w destination (current-context wm)))
+      (signals error (move-window-to-cell wm seat w (cell-of wm destination) (cell-of wm)))
       (is (equal (list 'share-h nil w) (cell-form wm)))
       (is (equal '(share-h () x) (cell-tree-form cell)))
       (is (not (member w (seat-focus-history seat cell)))))))
@@ -1692,7 +1694,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (eq f (primary-focus wm)) "fixture: the float has the focus")
       (is (eq a (recent-tile (seat-focus-history seat cell) (cell-tree cell)))
           "fixture: the most recent tile is a")
-      (is (place-in-context wm seat (list w) (current-context wm)))
+      (is (place-in-cell wm seat (list w) (cell-of wm)))
       (is (equal (list 'share-h nil a w b) (cell-form wm)) "the window is not in the tree after a")
       (is (equal (list f) (mapcar #'car (floating-form cell))) "the floating list changed")
       (is (eq w (primary-focus wm))))))
@@ -1740,8 +1742,8 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
            (seat (current-seat wm)))
       (register-windows wm a f)
       (is (null (warnings-from (lambda ()
-                                 (move-window-to-context wm seat f (find-context wm 2)
-                                                         (current-context wm))))))
+                                 (move-window-to-cell wm seat f (cell-of wm (find-context wm 2))
+                                                         (cell-of wm))))))
       (is (equal (list f) (mapcar #'car (floating-form cell))) "it did not float there")
       (is-marks '(:maximized :on) (cdr (first (floating-form cell))))
       (is (equalp (apply #'rect *float-box*) (floating-box cell f)))
@@ -1761,7 +1763,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
            (other (find-context wm 2))
            (cell (presented-cell wm)))
       (register-windows wm a f)
-      (move-window-to-context wm (current-seat wm) f (current-context wm) other)
+      (move-window-to-cell wm (current-seat wm) f (cell-of wm) (cell-of wm other))
       (is (equal (list f) (mapcar #'car (floating-form cell))))
       (is-marks '(:fullscreen :on) (cdr (first (floating-form cell))))
       (is (equal (list 'share-h nil a) (cell-form wm)))
@@ -1776,7 +1778,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
            (cell (second (wm-cells wm))))
       (register-windows wm a f)
       (mark-in-cell cell f :maximized :on)
-      (move-window-to-context wm (current-seat wm) f (find-context wm 2) (current-context wm))
+      (move-window-to-cell wm (current-seat wm) f (cell-of wm (find-context wm 2)) (cell-of wm))
       (is (equal (list 'share-h nil f 'x) (cell-tree-form cell)) "it stopped being a tile")
       (is (null (floating-form cell)))
       (is (null (floating-form (presented-cell wm))) "it is still in the source")
@@ -1812,13 +1814,13 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       ;; the box a float needs is gone, so entering a floating list signals
       (setf (floating-box source f) nil)
       (signals error (add-floating cell (child f 1)))
-      (signals error (move-window-to-context wm seat f (find-context wm 2) (current-context wm)))
+      (signals error (move-window-to-cell wm seat f (cell-of wm (find-context wm 2)) (cell-of wm)))
       (is (equal (list f) (mapcar #'car (floating-form source))))
       (is (equal '(share-h () x) (cell-tree-form cell)))
       (is (null (floating-form cell)))
       (is (not (member f (seat-focus-history seat cell)))))))
 
-;;; Moving a container between contexts: move-items-to-context, called
+;;; Moving a container between contexts: move-items-to-cell, called
 ;;; through move-container. The source is the current context,
 ;;; tiling *MOVING-SOURCE*; the destination is the context named "dest".
 
@@ -1938,8 +1940,8 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (is (equal '(:on) (marks-in-cells wm f :minimised))
         "fixture: the float starts minimised")
     (dolist (window (list a f))
-      (move-window-to-context wm (current-seat wm) window (destination-context wm)
-                              (current-context wm))
+      (move-window-to-cell wm (current-seat wm) window (cell-of wm (destination-context wm))
+                              (cell-of wm))
       (is (equal '(nil) (marks-in-cells wm window :minimised))
           "a moved window arrived minimised")
       (is (equal '(:on) (marks-in-cells wm window :fullscreen))
@@ -1953,8 +1955,9 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
               :destination-tree '(share-h () :x (:minimised :a))))
          (a (first (registered-windows wm :a))))
     (is (equal '(nil :on) (marks-in-cells wm a :minimised)) "fixture")
-    (is (eq :detached (move-window-to-context wm (current-seat wm) a (destination-context wm)
-                                              (current-context wm))))
+    (is (eq :detached (move-window-to-cell wm (current-seat wm) a
+                                           (cell-of wm (destination-context wm))
+                                              (cell-of wm))))
     (is (equal '(nil) (marks-in-cells wm a :minimised)))))
 
 (test a-container-moved-to-another-context-opens-what-it-holds
@@ -2442,8 +2445,8 @@ outlined in its current cell, or NIL when none is."
                                :focus (list a) :area '(0 0 100 100)))
              (cell (presented-cell wm)))
         (register-windows wm a b f)
-        (is-true (toggle-floating-in-context wm (current-seat wm) (list a f)
-                                             (current-context wm)))
+        (is-true (toggle-floating-in-cell wm (current-seat wm) (list a f)
+                                             (cell-of wm)))
         (is (equal (list f a) (mapcar #'car (floating-form cell))))
         (is (equal (list b) (tree-windows (cell-tree cell))))))))
 
@@ -2456,7 +2459,7 @@ outlined in its current cell, or NIL when none is."
              (context (current-context wm)))
         (register-windows wm a f g)
         (setf (context-new-window-policy context) :last)
-        (is-true (toggle-floating-in-context wm (current-seat wm) (list f g) context))
+        (is-true (toggle-floating-in-cell wm (current-seat wm) (list f g) (cell-of wm context)))
         (is (null (floating-form cell)))
         (is (equal (list a f g) (tree-windows (cell-tree cell))))))))
 
@@ -2943,8 +2946,8 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is-true box "fixture: the pinned window has no float box")
     (multiple-value-bind (warnings outcome)
         (warnings-from (lambda ()
-                         (toggle-floating-in-context wm (current-seat wm)
-                                                     (list window) pinned)))
+                         (toggle-floating-in-cell wm (current-seat wm)
+                                                     (list window) (cell-of wm pinned))))
       (is (= 1 (length warnings)) "tiling a float in the pinned context did not refuse")
       (is (search "sequence" (or (first warnings) "")) "~S" warnings)
       (is (null outcome) "a refusal answers nil"))
@@ -2966,7 +2969,7 @@ order: a window as its proxy, a container built of its windows' proxies."
         (orrery.wm::remember-box tile (apply #'rect *float-box*))
         (is (member tile (tree-windows (cell-tree cell)))
             "fixture: the pinned cell tiles it")
-        (is (toggle-floating-in-context wm seat (list tile) pinned)
+        (is (toggle-floating-in-cell wm seat (list tile) (cell-of wm pinned))
             "floating a tile in the pinned context was refused")
         (is (find tile (mapcar #'child-item (cell-floating cell)))
             "it did not end floating")
@@ -2982,7 +2985,8 @@ order: a window as its proxy, a container built of its windows' proxies."
       (let ((before (context-state wm)))
         (multiple-value-bind (warnings outcome)
             (warnings-from (lambda ()
-                             (move-window-to-context wm (current-seat wm) a pinned home)))
+                             (move-window-to-cell wm (current-seat wm) a
+                                                  (cell-of wm pinned) (cell-of wm home))))
           (is (= 1 (length warnings)) "moving a tile to the pinned context did not refuse")
           (is (search "sequence" (or (first warnings) "")) "~S" warnings)
           (is (null outcome) "a refusal answers nil"))
@@ -2999,7 +3003,8 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is (member f (cell-windows (presented-cell wm)))
         "fixture: the float is not in the current cell")
     (multiple-value-bind (warnings outcome)
-        (warnings-from (lambda () (move-window-to-context wm (current-seat wm) f pinned home)))
+        (warnings-from (lambda () (move-window-to-cell wm (current-seat wm) f
+                                                       (cell-of wm pinned) (cell-of wm home))))
       (is (null warnings) "~S" warnings)
       (is (eq :moved outcome)))
     (is (find f (mapcar #'child-item (cell-floating (pinned-cell wm))))
@@ -3013,8 +3018,8 @@ order: a window as its proxy, a container built of its windows' proxies."
          (before (context-state wm)))
     (multiple-value-bind (warnings outcome)
         (warnings-from (lambda ()
-                         (move-items-to-context wm (current-seat wm) (list container)
-                                                pinned (current-context wm))))
+                         (move-items-to-cell wm (current-seat wm) (list container)
+                                                (cell-of wm pinned) (cell-of wm))))
       (is (= 1 (length warnings)) "moving a container to the pinned context did not refuse")
       (is (search "sequence" (or (first warnings) "")) "~S" warnings)
       (is (null outcome)))
@@ -3081,7 +3086,7 @@ order: a window as its proxy, a container built of its windows' proxies."
              (home (current-context wm))
              (seat (current-seat wm)))
         (register-also wm a b)
-        (place-in-context wm seat (list b) pinned)
+        (place-in-cell wm seat (list b) (cell-of wm pinned))
         (is (eq pinned (context-by-id wm (orrery.wm::context-id pinned)))
             "the socket cannot resolve (:id <pinned id>) to the pinned context")
         (flet ((runs (command &rest arguments)
@@ -3097,7 +3102,7 @@ order: a window as its proxy, a container built of its windows' proxies."
           (finishes (warnings-from (lambda () (raise-or-run-spawns wm "kitty"))))
           (runs #'detach-window k pinned))))))
 
-;;; RV-135 F-3 (SL-029 PHASE-11): MOVE-ITEMS-TO-CONTEXT stores the destination's
+;;; RV-135 F-3 (SL-029 PHASE-11): MOVE-ITEMS-TO-CELL stores the destination's
 ;;; tree, and remembers the arrivals there, before it forgets the source's
 ;;; occurrences, so a pending switch keeps a candidate that is one of the moved
 ;;; windows: the window is shown in the destination when the switch drops an
@@ -3133,8 +3138,8 @@ order: a window as its proxy, a container built of its windows' proxies."
       (is (null (showing-cell w1 wm))
           "fixture: a shown cell holds the candidate before the move")
       (is (equal (list w1 w2)
-                 (run-command wm #'move-items-to-context wm seat (list container)
-                              destination source))
+                 (run-command wm #'move-items-to-cell wm seat (list container)
+                              (cell-of wm destination) (cell-of wm source)))
           "fixture: the move did not carry both windows")
       (is (equal '(share-h () :b (share-v () :w1 :w2))
                  (cell-proxy-form (cell-of wm destination)))
@@ -3211,7 +3216,7 @@ order: a window as its proxy, a container built of its windows' proxies."
          (away (trailing-context wm))
          (group (second (tree-containers (cell-tree (presented-cell wm))))))
     (minimise-item wm (presented-cell wm) group)
-    (move-items-to-context wm seat (list group) away home)
+    (move-items-to-cell wm seat (list group) (cell-of wm away) (cell-of wm home))
     (is (equal '(:c :b) (mapcar #'window-proxy
                                 (history-windows (seat-stored-history seat)
                                                  (cell-of wm away)))))
@@ -3558,8 +3563,8 @@ order: a window as its proxy, a container built of its windows' proxies."
                (is (eq step (seat-pending seat))
                    "~A: the step is no longer pending" note)))
         (candidate-stays "fixture")
-        (is (eq :moved (move-window-to-context wm seat d (current-context wm)
-                                              (pinned-context wm)))
+        (is (eq :moved (move-window-to-cell wm seat d (cell-of wm)
+                                              (pinned-cell wm)))
             "fixture: d did not open in the base")
         (candidate-stays "opening d")
         (setf (window-closed-p c) t)
@@ -3633,8 +3638,8 @@ order: a window as its proxy, a container built of its windows' proxies."
       (minimise-in wm place :p)
       (dolist (seat (wm-seats wm))
         (remember-window seat (place-cell wm place) (called wm :f)))
-      (move-window-to-context wm (first (wm-seats wm)) (called wm :f)
-                              (cell-context wm (place-cell wm place)) (current-context wm))
+      (move-window-to-cell wm (first (wm-seats wm)) (called wm :f)
+                              (cell-of wm (cell-context wm (place-cell wm place))) (cell-of wm))
       (is-true (cell-holds-window-p (place-cell wm place) (called wm :f))
                "fixture: f arrived")
       (is (equal '(:a :b) (keyboards wm)) "~S took a keyboard" place))))
@@ -4190,3 +4195,170 @@ DP-3: (values WM SEAT WEB W)."
     (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
     (is (equal (list w (cell-of wm web "DP-2"))
                (multiple-value-list (keyboard-focus seat wm))))))
+
+;;; Moves name cells
+
+(defun holds-on (wm context window)
+  "The connectors of the displays on which CONTEXT's cell holds WINDOW."
+  (loop for monitor in (wm-monitors wm)
+        when (cell-holds-window-p (context-cell context monitor) window)
+          collect (monitor-connector monitor) into connectors
+        finally (return (sort connectors #'string<))))
+
+(test a-window-moves-between-two-cells-of-one-context
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (let ((current (current-context wm)))
+      (is (eq :moved (move-window-to-cell wm seat a far near)))
+      (is (equal '("DP-2") (holds-on wm current a)))
+      (is (eq :unchanged (move-window-to-cell wm seat a far far))))))
+
+(test a-float-and-a-run-move-between-two-cells-of-one-context
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (let ((current (current-context wm))
+          (f (first (adopted-windows :f))))
+      (register-also wm f)
+      (add-floats near (floats-in-box f))
+      (is (eq :moved (move-float-to-cell wm seat f far near)))
+      (is (equal '("DP-2") (holds-on wm current f)))
+      (is (eq :unchanged (move-float-to-cell wm seat f far far)))
+      (is (equal (list b) (move-items-to-cell wm seat (list b) near far)))
+      (is (equal (list a b) (tree-windows (cell-tree near)))))))
+
+(test a-window-in-two-cells-leaves-only-the-one-it-was-sent-from
+  (dolist (move (list (lambda (wm seat w to from) (move-window-to-cell wm seat w to from))
+                      (lambda (wm seat w to from)
+                        (move-items-to-cell wm seat (list w) to from))))
+    (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+      (let ((current (current-context wm))
+            (web (find-context wm "web")))
+        (tile-last far a)
+        (funcall move wm seat a (cell-of wm web "DP-1") far)
+        (is (equal '("DP-1") (holds-on wm current a)))
+        (is (equal (list a) (tree-windows (cell-tree near))))
+        (is (equal '("DP-1") (holds-on wm web a)))))))
+
+(test detach-held-detaches-from-the-source-cell-alone
+  (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore seat))
+    (let ((web (find-context wm "web")))
+      (tile-last far a)
+      (tile-last (cell-of wm web "DP-1") a)
+      (detach-held wm (list a) (cell-of wm web "DP-1") far)
+      (is (equal '("DP-1") (holds-on wm (current-context wm) a)))
+      (is (equal (list a) (tree-windows (cell-tree near)))))))
+
+(test a-move-to-a-cell-of-no-context-is-an-error
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (declare (ignore far))
+    (signals error (move-window-to-cell wm seat a (make-cell :minter (counting-minter)) near))
+    (is (equal (list a) (tree-windows (cell-tree near))))))
+
+(test detaching-from-a-context-takes-the-window-from-every-cell-and-warns-once
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (declare (ignore seat near))
+    (tile-last far a)
+    (let ((warnings (warnings-from
+                     (lambda () (detach-from-context wm (list a) (current-context wm))))))
+      (is (= 1 (length warnings)))
+      (is (search "1 window now" (first warnings)) "the window is counted once: ~S" warnings))
+    (is (null (holds-on wm (current-context wm) a)))))
+
+;;; An overlay has a window in one of its cells at most
+
+(defun pinned-near-wm ()
+  "A TWO-DISPLAY-WM whose window :F is pinned on DP-1, with the pins' cells and :F:
+\(values WM SEAT NEAR FAR PINS PIN-NEAR PIN-FAR F)."
+  (multiple-value-bind (wm seat near far) (two-display-wm)
+    (let ((pins (pinned-context wm))
+          (f (first (adopted-windows :f))))
+      (register-also wm f)
+      (add-floats (cell-of wm pins "DP-1") (floats-in-box f))
+      (values wm seat near far pins (cell-of wm pins "DP-1") (cell-of wm pins "DP-2") f))))
+
+(test a-float-pinned-again-on-another-display-is-pinned-there-alone
+  (multiple-value-bind (wm seat near far pins pin-near pin-far f) (pinned-near-wm)
+    (declare (ignore far pins pin-near))
+    (add-floats near (floats-in-box f))
+    (is (eq :moved (move-float-to-cell wm seat f pin-far near)))
+    (is (equal '("DP-2") (holds-on wm (pinned-context wm) f)))
+    (is (null (holds-on wm (current-context wm) f)))))
+
+(test a-tile-of-a-floating-container-pinned-again-is-pinned-there-alone
+  (multiple-value-bind (wm seat near far pins pin-near pin-far f) (pinned-near-wm)
+    (declare (ignore far pins pin-near))
+    (let ((g (first (adopted-windows :g))))
+      (register-also wm g)
+      (arranged wm)
+      (add-floats near (list (list (list 'share-h nil f g) '(10 10 50 50))))
+      (arranged wm)
+      (is (eq :moved (move-window-to-cell wm seat f pin-far near)))
+      (is (equal '("DP-2") (holds-on wm (pinned-context wm) f))))))
+
+(test a-pin-moves-from-one-display-to-another
+  (multiple-value-bind (wm seat near far pins pin-near pin-far f) (pinned-near-wm)
+    (declare (ignore near far pins))
+    (is (eq :moved (move-window-to-cell wm seat f pin-far pin-near)))
+    (is (equal '("DP-2") (holds-on wm (pinned-context wm) f)))))
+
+(test a-window-pasted-into-the-pins-of-another-display-leaves-the-first
+  (multiple-value-bind (wm seat near far pins pin-near pin-far f) (pinned-near-wm)
+    (declare (ignore near far pins pin-near))
+    (let ((g (first (adopted-windows :g)))
+          (h (first (adopted-windows :h))))
+      (register-also wm g h)
+      (add-floats pin-far (list (list (list 'share-h nil g h) '(10 10 50 50))))
+      (focus-in-order seat pin-far (list g) wm)
+      (is-true (attach-to-cell wm seat (list f) pin-far :follow t))
+      (is (equal '("DP-2") (holds-on wm (pinned-context wm) f))))))
+
+(test a-window-of-the-sequence-pasted-on-another-display-is-in-both-cells
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (declare (ignore near))
+    (is-true (attach-to-cell wm seat (list a) far))
+    (is (equal '("DP-1" "DP-2") (holds-on wm (current-context wm) a)))))
+
+(test attaching-to-a-context-leaves-alone-a-window-another-of-its-cells-holds
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore near))
+    (let ((w (first (adopted-windows :w))))
+      (register-also wm w)
+      (attach-to-context wm seat (list b w) (current-context wm))
+      (is (equal '("DP-2") (holds-on wm (current-context wm) b)))
+      (is (equal '("DP-1") (holds-on wm (current-context wm) w)))
+      (is (equal (list b) (tree-windows (cell-tree far))))
+      (is (= 1 (count a (context-windows (current-context wm))))))))
+
+;;; Where a window can be drawn
+
+(test a-context-is-reached-in-a-cell-whose-display-is-not-held-elsewhere
+  (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore seat near far))
+    (let ((web (find-context wm "web")))
+      (tile-last (cell-of wm web "DP-1") a)
+      (tile-last (cell-of wm web "DP-2") a)
+      (is (eq (cell-of wm web "DP-1") (cell-with-window wm web a)) "the focused one")
+      (setf (monitor-held-context (monitor-on wm "DP-1")) (current-context wm))
+      (is (eq (cell-of wm web "DP-2") (cell-with-window wm web a)) "over the focused one")
+      (setf (monitor-held-context (monitor-on wm "DP-2")) (current-context wm))
+      (is (eq (cell-of wm web "DP-1") (cell-with-window wm web a)) "all held"))))
+
+(test an-overlay-is-reached-only-where-it-floats-the-window
+  (multiple-value-bind (wm seat near far pins pin-near pin-far f) (pinned-near-wm)
+    (declare (ignore seat near far pin-far))
+    (is (eq pin-near (cell-with-window wm pins f)))
+    (let ((g (first (adopted-windows :g))))
+      (register-also wm g)
+      (tile-last pin-near g)
+      (is (null (cell-with-window wm pins g)) "a tile of the pins is not drawn"))))
+
+;;; A jump to another display
+
+(test a-window-two-displays-show-is-focused-on-the-one-named
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (tile-last far a)
+    (focus-in-order seat near (list a) wm)
+    (take-focus seat a wm (monitor-on wm "DP-2"))
+    (is (equal (list a far) (multiple-value-list (keyboard-focus seat wm))))
+    (is (eq (monitor-on wm "DP-2") (focused-monitor wm)))
+    (user-focus seat a wm (monitor-on wm "DP-1"))
+    (is (equal (list a near) (multiple-value-list (keyboard-focus seat wm))))))

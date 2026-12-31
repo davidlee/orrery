@@ -118,8 +118,8 @@ current cell places it, once arranged."
     (let ((wm (split-strip-wm))
           (*new-window-policy* :after-focused))
       (run-command wm #'split-right)
-      (run-command wm #'place-in-context wm (wm-seat wm) (adopted-windows :n)
-                   (current-context wm) :follow t)
+      (run-command wm #'place-in-cell wm (wm-seat wm) (adopted-windows :n)
+                   (cell-of wm) :follow t)
       (is (null (split-strips wm))))))
 
 (test a-split-strip-is-hidden-while-a-pin-has-the-keyboard
@@ -206,11 +206,11 @@ current cell places it, once arranged."
                                               :focus (windows-named ct-focus
                                                                     by-name))))))
                  (register-windows wm a b x))))
-        ;; a new window, through place-in-context as adoption does
+        ;; a new window, through place-in-cell as adoption does
         (let ((wm (arrival-wm)))
           (run-command wm #'split-down)
-          (run-command wm #'place-in-context wm (wm-seat wm) (list x)
-                       (current-context wm) :follow t)
+          (run-command wm #'place-in-cell wm (wm-seat wm) (list x)
+                       (cell-of wm) :follow t)
           (is (equal expected
                      (named-by-proxy (list a b x) (cell-form wm)))))
         ;; a paste after cut-windows and after copy-windows

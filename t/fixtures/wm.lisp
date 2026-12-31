@@ -1063,9 +1063,9 @@ destination."
 (defun move-items (wm items &key (seat (current-seat wm))
                           (destination (destination-context wm))
                           (source (current-context wm)))
-  "MOVE-ITEMS-TO-CONTEXT of ITEMS in WM: by default for the commanding SEAT,
+  "MOVE-ITEMS-TO-CELL of ITEMS in WM: by default for the commanding SEAT,
 the primary seat, from the current context to the destination."
-  (move-items-to-context wm seat items destination source))
+  (move-items-to-cell wm seat items (cell-of wm destination) (cell-of wm source)))
 
 (defun tree-container-ids (tree)
   "The id of TREE's root and of every container below it."

@@ -111,25 +111,25 @@ WINDOWS), WINDOWS those the tier owns (OWNED-TIERS), so TIERS are a whole displa
 render now would record."
   (layer-records (display-tiers wm :plans nil)))
 
-(defun showing-cell (window &optional (wm *wm*))
-  "The first of the shown cells, top down, whose tiers hold WINDOW, or NIL when
-no shown cell holds it. A cell holds a window when one of its tiers does: for a
-context outside the sequence, floating in it (HELD-WINDOWS). Reads no plan: what
-a cell holds now, never the stored plan, which lags a drain. A NIL window
+(defun showing-cell (window &optional (wm *wm*) top)
+  "The first of the shown cells, top down and TOP, a monitor, on top (SHOWN-CELLS), whose
+tiers hold WINDOW, or NIL when no shown cell holds it. A cell holds a window when one of
+its tiers does: for a context outside the sequence, floating in it (HELD-WINDOWS). Reads no
+plan: what a cell holds now, never the stored plan, which lags a drain. A NIL window
 answers NIL. NIL means the caller does nothing. Called on another thread while
 the WM runs, it signals the error PRESENTED-CELL raises — the same guard, taken
 before the membership test — and names CALL-IN-WM."
-  (let ((cells (reverse (shown-cells wm))))
+  (let ((cells (reverse (shown-cells wm top))))
     (when window
       (find-if (lambda (cell)
                  (member window (held-windows wm cell) :test #'eq))
                cells))))
 
-(defun focusable-cell (window &optional (wm *wm*))
+(defun focusable-cell (window &optional (wm *wm*) top)
   "The cell where WINDOW may take the focus: the one that shows it (SHOWING-CELL),
 unless WINDOW is suppressed there, when there is none, even if a cell beneath holds
 it open."
-  (let ((cell (showing-cell window wm)))
+  (let ((cell (showing-cell window wm top)))
     (and cell (not (suppressed-in-p window cell wm)) cell)))
 
 (defun suppressed-in-p (window cell &optional (wm *wm*))

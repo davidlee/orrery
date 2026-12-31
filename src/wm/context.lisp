@@ -146,15 +146,19 @@ SHOWING-CELL — and not the cell the last render drew — that is WM-RENDERED-L
 WM thread only."
   (context-cell (monitor-context monitor wm) monitor))
 
+(defun would-show-p (monitor context)
+  "True when MONITOR would show CONTEXT: one that holds none, or that one; any for an
+overlay."
+  (or (overlay-context-p context)
+      (member (monitor-held-context monitor) (list nil context))))
+
 (defun landing-monitor (context from &optional (wm *wm*))
   "The monitor of WM whose cell of CONTEXT a window that comes from the monitor FROM enters:
 the first of FROM, CONTEXT's last-monitor and WM's in order of use that is connected and
 would show CONTEXT, as one that holds none or that one would, and as any would an overlay.
 FROM when none would."
   (or (preferred-monitor wm
-                         (lambda (monitor)
-                           (or (overlay-context-p context)
-                               (member (monitor-held-context monitor) (list nil context))))
+                         (lambda (monitor) (would-show-p monitor context))
                          from (context-last-monitor context))
       from))
 
@@ -220,10 +224,18 @@ with EQUAL, DEC-090), or NIL."
                  (all-contexts wm)))
 
 (defun cell-with-window (wm context window)
-  "The cell of CONTEXT that holds WINDOW: the one for WM's focused monitor when that does,
-else the first that does; NIL when none does."
-  (find-if (lambda (cell) (cell-holds-window-p cell window))
-           (cons (context-cell context (focused-monitor wm)) (cells-of context))))
+  "The cell of CONTEXT where WINDOW can be drawn: tiled or floating in a context of the
+sequence, floating in one outside it, which draws no tiles. Preferred is one whose monitor
+would show CONTEXT (WOULD-SHOW-P), and among those the focused monitor's. NIL when there is
+none."
+  (let ((cells (remove-if-not
+                (lambda (cell)
+                  (if (member :tiled (context-layers context))
+                      (cell-holds-window-p cell window)
+                      (holding-entry (cell-floating cell) window)))
+                (cons (context-cell context (focused-monitor wm)) (cells-of context)))))
+    (or (find-if (lambda (cell) (would-show-p (cell-monitor wm cell) context)) cells)
+        (first cells))))
 
 (defun window-cells (wm window)
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used
@@ -249,6 +261,11 @@ hold a window."
 for a cell no context of WM holds."
   (let ((context (cell-context wm cell)))
     (if context (context-style context) *style*)))
+
+(defun check-cell (wm cell)
+  "The context of WM that CELL is a cell of. Signals an error for a cell none has."
+  (or (cell-context wm cell)
+      (error "orrery: ~A is not a cell of this WM." cell)))
 
 (defun attachable-p (wm window)
   "True when WINDOW may take part in an operation on WM: one of its windows,
@@ -482,23 +499,27 @@ monitor that holds none."
                                monitor (context-last-monitor context))
             focused))))
 
+(defun check-switch (wm)
+  "True when a switch can show a context on a monitor of WM: the focused one holds none, or
+a connected one holds none. Otherwise refuse and return NIL, so the caller changes nothing."
+  (or (not (monitor-held-context (focused-monitor wm)))
+      (and (preferred-monitor wm (complement #'monitor-held-context)) t)
+      (refuse "orrery: All outputs held; nothing changed.")))
+
 (defun switch-to-context (wm context &key monitor)
   "Make CONTEXT the shared one and focus a monitor that shows it (SWITCH-TARGET), MONITOR
 being the one the caller's window is on, then tidy; nothing to do when it is shared and
-that monitor is the focused one. Refused, changing nothing, when the focused monitor and
-every connected one holds a context. True unless refused. Sends no request and touches no
+that monitor is the focused one. Refused, changing nothing, as CHECK-SWITCH says. True
+unless refused. Sends no request and touches no
 window: the next manage sequence plans the incoming cell and the next render shows and
 hides windows."
   (check-sequence-member wm context)
-  (let ((focused (focused-monitor wm)))
-    (if (and (monitor-held-context focused)
-             (not (preferred-monitor wm (complement #'monitor-held-context))))
-        (refuse "orrery: All outputs held; nothing changed.")
-        (let ((target (switch-target wm context monitor)))
-          (unless (and (eq context (shared-context wm)) (eq target focused))
-            (enter-context wm context target)
-            (tidy-contexts wm))
-          t))))
+  (when (check-switch wm)
+    (let ((target (switch-target wm context monitor)))
+      (unless (and (eq context (shared-context wm)) (eq target (focused-monitor wm)))
+        (enter-context wm context target)
+        (tidy-contexts wm))
+      t)))
 
 (defun name-context (wm context name)
   "Name CONTEXT NAME, a non-empty string, or remove its name with NIL, then

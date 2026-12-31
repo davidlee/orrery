@@ -480,7 +480,7 @@ send is not repeated."
 (declaim (ftype (function (t t) t) sweep-window-claims))
 (declaim (ftype (function (t t) t) release-held-windows))
 (declaim (ftype (function (t t t) t) place-new-window))
-(declaim (ftype (function (t t) t) arrival-context))
+(declaim (ftype (function (t t) t) arrival-cell))
 (declaim (ftype (function (t t t) t) hold-window))
 (declaim (ftype (function (t t) t) pending-hold-p))
 (declaim (ftype (function (t) t) settle-adopted-claims))
@@ -811,8 +811,8 @@ has not said one yet."
        (zerop (window-width window))))
 
 (defun place-adopted (wm window &optional claimed)
-  "Place WINDOW, in no context, as an adoption does: in the context CLAIMED for it, or
-with none in the current one, or in the overlay whose float it joins (ARRIVAL-CONTEXT).
+  "Place WINDOW, in no context, as an adoption does: in the cell CLAIMED for it, or with
+none where ARRIVAL-CELL says, a dialog in the current context's LANDING-CELL.
 It has its ADOPTION-MARKS, and enters as a dialog when it is to float
 \(NEW-WINDOW-FLOATS-P), which joins no float, else following the focus there. It takes the
 focus only where ARRIVAL-FOCUSED-P allows, when the window has no marks and the adoption is
@@ -822,12 +822,12 @@ return NIL for one that is to float and must wait for its size (SIZE-AWAITED-P).
          (seat (primary-seat wm))
          (focus (not (or (wm-quiet-adoption-p wm) marks))))
     (cond ((not (new-window-floats-p window))
-           (place-in-context wm seat (list window) (or claimed (arrival-context wm seat))
-                             :focus focus :marks marks :follow t)
+           (place-in-cell wm seat (list window) (or claimed (arrival-cell wm seat))
+                          :focus focus :marks marks :follow t)
            t)
           ((size-awaited-p window) nil)
           (t
-           (open-dialog wm seat window (or claimed (current-context wm))
+           (open-dialog wm seat window (or claimed (landing-cell wm (current-context wm)))
                         :focus focus :marks marks)
            t))))
 

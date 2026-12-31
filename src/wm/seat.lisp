@@ -426,27 +426,28 @@ is pending, SEAT-FOCUS still reads its candidate. Returns WINDOW."
   (store-active-cell seat cell wm)
   window)
 
-(defun take-focus (seat window &optional (wm *wm*))
+(defun take-focus (seat window &optional (wm *wm*) top)
   "Focus WINDOW for SEAT as the user asked, in the cell of WM that shows it
-\(FOCUSABLE-CELL): (SETF SEAT-FOCUS), then FORGET-SENT-FOCUS, so SEND-FOCUS sends
-it even when it is unchanged. A window no shown cell holds, and one suppressed
-where it is shown, change nothing: the window is not restored.
+\(FOCUSABLE-CELL, with the monitor TOP reckoned on top): (SETF SEAT-FOCUS), then
+FORGET-SENT-FOCUS, so SEND-FOCUS sends it even when it is unchanged. A window no shown
+cell holds, and one suppressed where it is shown, change nothing: the window is not
+restored.
 Moving the keyboard to a cell other than SEAT's ACTIVE-CELL ends its gesture, a
 pending switch or a span being selected, as switching context does."
-  (let ((cell (and wm window (focusable-cell window wm))))
+  (let ((cell (and wm window (focusable-cell window wm top))))
     (when cell
       (unless (eq cell (active-cell seat wm))
         (end-gesture seat))
       (setf (seat-focus seat cell wm) window)
       (forget-sent-focus seat))))
 
-(defun user-focus (seat window &optional (wm *wm*))
+(defun user-focus (seat window &optional (wm *wm*) top)
   "Focus WINDOW for SEAT as the user chose it directly: END-GESTURE, then
-TAKE-FOCUS in WM's display. A window TAKE-FOCUS refuses changes nothing, the
-gesture included (design § Focus)."
-  (when (and wm window (focusable-cell window wm))
+TAKE-FOCUS in WM's display, TOP as it takes it. A window TAKE-FOCUS refuses changes
+nothing, the gesture included (design § Focus)."
+  (when (and wm window (focusable-cell window wm top))
     (end-gesture seat)
-    (take-focus seat window wm)))
+    (take-focus seat window wm top)))
 
 (defun click-focus (seat window &optional (wm *wm*))
   "Focus WINDOW for SEAT when a shown cell of WM holds it, tiled or floating, by

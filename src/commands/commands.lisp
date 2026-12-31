@@ -506,16 +506,16 @@ tile or its box."
 of TOGGLE-FLOATING, to bind where the floats are to stay as they are. A change ends
 selection-mode. One window of an embed floats in the current context and stays in its
 home (FLOAT-FROM-EMBED); more than one is refused. An overlay's press moves its window into the current context, open
-there (MOVE-WINDOW-TO-CONTEXT), tiles it and focuses it (DEC-278): a pad's window as a pin's.
+there (MOVE-WINDOW-TO-CELL), tiles it and focuses it (DEC-278): a pad's window as a pin's.
 A window another overlay also holds is refused, naming that overlay, and nothing
 changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
   (if (not (keyboard-on-overlay-p))
       (let ((seat (current-seat))
             (items (selected-run)))
         (when (cond ((not (focused-embed))
-                     (toggle-floating-in-context *wm* seat items (current-context)))
+                     (toggle-floating-in-cell *wm* seat items (presented-cell)))
                     ((one-window-p items)
-                     (float-from-embed *wm* seat (first items) (current-context)))
+                     (float-from-embed *wm* seat (first items) (presented-cell)))
                     (t (refuse "orrery: an embed's windows float one at a time; nothing changed.")))
           (when seat (end-gesture seat))
           t))
@@ -530,7 +530,7 @@ changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else."
                (when (floating-entry
                       (cell-floating (context-cell current (focused-monitor)))
                       window)
-                 (toggle-floating-in-context *wm* seat (list window) current))
+                 (toggle-floating-in-cell *wm* seat (list window) (presented-cell)))
                (take-focus seat window))))))
 
 (defcommand toggle-floating ()
@@ -1327,8 +1327,8 @@ the copy is dropped. With nothing to paste, runs PICK-WINDOW-PANEL."
                                 (wm-copied-windows *wm*))))
     (setf (wm-copied-windows *wm*) '())
     (cond (windows
-           (attach-to-context *wm* (current-seat) windows
-                              (arrival-context *wm* (current-seat)) :follow t)
+           (attach-to-cell *wm* (current-seat) windows
+                           (arrival-cell *wm* (current-seat)) :follow t)
            (focus-window (first windows)))
           (t (pick-window-panel)))))
 
@@ -1350,11 +1350,13 @@ Unbound by default."
 
 (defun transfer-window (window destination source)
   "Move WINDOW from the context SOURCE to the context DESTINATION and show no tier:
-the first call of MOVE-WINDOW. Answers what MOVE-WINDOW-TO-CONTEXT did. An overlay keeps
+the first call of MOVE-WINDOW. Answers what MOVE-WINDOW-TO-CELL did. An overlay keeps
 the keyboard when it still shows the window, and the keyboard follows the window
 out into the base when the overlay no longer does."
   (with-overlay-focus
-    (move-window-to-context *wm* (current-seat) window destination source)))
+    (move-window-to-cell *wm* (current-seat) window
+                         (context-cell destination (focused-monitor))
+                         (context-cell source (focused-monitor)))))
 
 (defcommand move-window (&optional (window window (focused-window))
                                    (destination context (current-context))
@@ -1387,14 +1389,6 @@ refused changes no mark."
     (restore-item cell window)
     (user-focus seat window)))
 
-(defun placed-in-p (window context)
-  "True when a cell of CONTEXT holds WINDOW where it can be drawn: tiled or floating
-in a context of the sequence, floating in one outside it, which draws no tiles."
-  (if (sequence-context-p *wm* context)
-      (context-holds-window-p context window)
-      (some (lambda (cell) (and (holding-entry (cell-floating cell) window) t))
-            (cells-of context))))
-
 (defun window-place (window)
   "Where WINDOW would be focused: :SHOWN when a shown cell shows it, else the
 context to show first. That is the most recently used context of the sequence that
@@ -1402,7 +1396,7 @@ holds it, else the pinned context when that floats it, else a pad that does. NIL
 when there is none."
   (if (showing-cell window)
       :shown
-      (let ((places (remove-if-not (lambda (context) (placed-in-p window context))
+      (let ((places (remove-if-not (lambda (context) (cell-with-window *wm* context window))
                                    (window-contexts *wm* window))))
         (some (lambda (role) (find role places :key #'context-role))
               '(:sequence :pinned :pad)))))
@@ -1433,7 +1427,7 @@ switch, as a click does."
          (refuse "orrery: window ~A has closed." (window-id window)))
         (context
          (with-contexts ((target context))
-           (if (placed-in-p window target)
+           (if (cell-with-window *wm* target window)
                (focus-at window target)
                (refuse "orrery: that context does not hold window ~A; nothing changed."
                        (window-id window)))))
@@ -1448,9 +1442,9 @@ switch, as a click does."
                  (t (focus-at window place)))))))
 
 (defun focus-at (window context)
-  "Show CONTEXT, which holds WINDOW (PLACED-IN-P), then open and focus WINDOW: a
-context of the sequence becomes current (FOCUS-IN-CONTEXT), the pins are shown, and
-a pad is summoned. Without a seat it does nothing."
+  "Show CONTEXT, which holds WINDOW where it can be drawn (CELL-WITH-WINDOW), then open
+and focus WINDOW: a context of the sequence becomes current (FOCUS-IN-CONTEXT), the pins
+are shown, and a pad is summoned. Without a seat it does nothing."
   (when-let ((seat (current-seat)))
     (ecase (context-role context)
       (:sequence (focus-in-context window context))
@@ -1598,7 +1592,7 @@ CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
   "Move ITEMS, one window of SOURCE or siblings floating there, to DESTINATION:
 one window by MOVE-WINDOW, a whole float whole, and any other part of a float only
 out of SOURCE, when DESTINATION holds it all; otherwise it is refused. The outcome
-and what arrived, as MOVE-FLOAT-TO-CONTEXT answers. The current context's floats are
+and what arrived, as MOVE-FLOAT-TO-CELL answers. The current context's floats are
 shown when some went there, and the keyboard follows them out of an overlay."
   (if (one-window-p items)
       (move-window (first items) destination source)
@@ -1609,10 +1603,13 @@ shown when some went there, and the keyboard follows them out of an overlay."
                   (t (let ((whole (whole-float-of (context-cell source (focused-monitor))
                                                   items)))
                        (if whole
-                           (move-float-to-context *wm* (current-seat) whole
-                                                  destination source)
+                           (move-float-to-cell
+                            *wm* (current-seat) whole
+                            (context-cell destination (focused-monitor))
+                            (context-cell source (focused-monitor)))
                            (detach-held *wm* (items-windows items)
-                                        destination source)))))
+                                        (context-cell destination (focused-monitor))
+                                        (context-cell source (focused-monitor)))))))
           (when (and (member outcome '(:moved :detached))
                      (eq destination (current-context)))
             (some #'reveal-float (items-windows items)))
@@ -1621,7 +1618,7 @@ shown when some went there, and the keyboard follows them out of an overlay."
 (defun move-items (items context)
   "Move ITEMS, siblings, from the context whose cell the keyboard is in to
 CONTEXT: one window, which may float, by MOVE-WINDOW; floating items by
-MOVE-FLOATING-ITEMS; anything else by MOVE-ITEMS-TO-CONTEXT. Answers the windows
+MOVE-FLOATING-ITEMS; anything else by MOVE-ITEMS-TO-CELL. Answers the windows
 that arrived."
   (cond ((one-window-p items)
          (when (eq :moved (move-window (first items) context))
@@ -1633,7 +1630,9 @@ that arrived."
                (multiple-value-bind (outcome arrived)
                    (move-floating-items items context source)
                  (and (eq outcome :moved) (item-windows arrived)))
-               (move-items-to-context *wm* (current-seat) items context source))))))
+               (move-items-to-cell *wm* (current-seat) items
+                                   (context-cell context (focused-monitor))
+                                   (context-cell source (focused-monitor))))))))
 
 (defun carry-items (items context)
   "Move ITEMS to CONTEXT from the cell that holds the focus, follow them there

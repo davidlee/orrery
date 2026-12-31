@@ -74,7 +74,7 @@ home. No client is closed, and the pins, the pads and other contexts keep theirs
         with held = (mapcar (lambda (window) (cons (holding-cell cell window) window))
                             (restorable-windows cell))
         for holder in (remove-duplicates (mapcar #'car held))
-        do (detach-from-context *wm*
-                                (loop for (cell . window) in held
-                                      when (eq cell holder) collect window)
-                                (cell-context *wm* holder))))
+        do (detach-from-cells *wm*
+                              (loop for (cell . window) in held
+                                    when (eq cell holder) collect window)
+                              (list holder))))

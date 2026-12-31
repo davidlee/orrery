@@ -459,7 +459,7 @@ the WM itself uses. Steps name windows by their index among the tree's (see
 NTH-WINDOW), drawn when taken.
   (:focus :nth INDEX)    FOCUS-WINDOW on the current seat; nothing without one
   (:split SIDE)          the SPLIT command: a hint beside the focused window
-  (:adopt WINDOW POLICY) PLACE-IN-CONTEXT, with *NEW-WINDOW-POLICY* bound to
+  (:adopt WINDOW POLICY) PLACE-IN-CELL, with *NEW-WINDOW-POLICY* bound to
                          POLICY
   (:remove WINDOWS)      CELL-REMOVE-WINDOWS, then FORGET-OCCURRENCES of
                          them, in REAP-CLOSED-WINDOWS's order (DEC-075)
@@ -472,8 +472,8 @@ Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
       (:split (run-command wm #'split (second edit)))
       (:adopt (destructuring-bind (window policy) (rest edit)
                 (let ((*new-window-policy* policy))
-                  (place-in-context wm (current-seat wm) (list window)
-                                    (current-context wm)))))
+                  (place-in-cell wm (current-seat wm) (list window)
+                                    (cell-of wm)))))
       (:remove (cell-remove-windows cell (second edit))
        (forget-windows wm (second edit)))
       (t (edit-tree cell (lambda (tree) (apply-edit tree edit)))))))

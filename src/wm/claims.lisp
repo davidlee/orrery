@@ -14,7 +14,7 @@
   "A pending admission of one new window."
   (key nil :read-only t)          ; identifies the claim; one claim per key
   (predicate nil :read-only t)    ; (window) -> true when the window is the one claimed
-  (context nil :read-only t)      ; where the window goes
+  (context nil :read-only t)      ; where the window goes (CLAIM-CELL)
   (box nil :read-only t)          ; a rect of fractions of the padded area: float the
                                   ; window there; NIL: place it normally
   (attributes nil :read-only t)   ; an attribute patch, written at match, or NIL
@@ -26,23 +26,25 @@
   (callback nil :read-only t)     ; (window) -> anything, once, after adoption; or NIL
   (deadline nil :read-only t)     ; internal real time after which an unmatched claim
                                   ; expires
-  (window nil))                   ; the window it matched, once matched
+  (window nil)                    ; the window it matched, once matched
+  (monitor nil))                  ; the monitor whose cell the window enters, or nil
 
 (define-owned-slots window-claim
-  :owned (window))
+  :owned (window monitor))
 
 (defun window-claim-by-key (key &optional (wm *wm*))
   "The claim of WM under KEY, compared with EQUAL, or NIL."
   (find key (wm-window-claims wm) :key #'window-claim-key :test #'equal))
 
 (defun add-window-claim (key predicate context
-                         &key box attributes token token-expiry hold-app-ids
+                         &key monitor box attributes token token-expiry hold-app-ids
                               callback (lifetime 10) (wm *wm*))
   "Claim the next new window PREDICATE accepts for CONTEXT, replacing any claim
 under KEY; it expires LIFETIME seconds from now if no window matches. With BOX,
 \(x y width height) of fractions of the padded area, the window floats there, and
 the claim stores it as the rect it becomes, as every writer of a window's
-floating box does (F-1); with none it is placed normally in CONTEXT. ATTRIBUTES,
+floating box does (F-1); with none it is placed normally. It enters CONTEXT's cell for
+MONITOR, or with none its landing one (CLAIM-CELL). ATTRIBUTES,
 an alist of key to a string, a list of strings, or NIL to delete the key, is
 written to the window before it is placed. TOKEN, TOKEN-EXPIRY and HOLD-APP-IDS
 are stored for holding windows. The claim keeps copies of ATTRIBUTES and
@@ -60,7 +62,7 @@ claim."
       (error "orrery: a window claim's attributes cannot be written: ~A."
              problem)))
   (let ((claim (make-window-claim
-                :key key :predicate predicate :context context
+                :key key :predicate predicate :context context :monitor monitor
                 :box (and box (apply #'rect box))
                 :attributes (copy-attribute-record attributes)
                 :token token :token-expiry token-expiry
@@ -339,19 +341,27 @@ room for is warned of, naming both, and the record is left as it was."
               (context-name (window-claim-context claim)) problem)
         (setf (window-attributes window) attributes))))
 
+(defun claim-cell (wm claim)
+  "The cell of WM that CLAIM's window enters: its context's for the claim's monitor, else
+the LANDING-CELL."
+  (let ((context (window-claim-context claim))
+        (monitor (window-claim-monitor claim)))
+    (if monitor
+        (context-cell context monitor)
+        (landing-cell wm context))))
+
 (defun admit-claimed-window (wm claim window)
-  "Admit WINDOW to CLAIM's context, in its LANDING-CELL, the placement an adoption with a
+  "Admit WINDOW to CLAIM's context, in its CLAIM-CELL, the placement an adoption with a
 claim makes: write CLAIM's attributes, then float WINDOW at the claim's box, with no seat,
 no focus, no WINDOW-ARRIVED, no tree edit and no hint taken, or, with no box, place it as
 PLACE-ADOPTED does, whose answer this returns (design § Adoption with claims)."
   (tag-claimed-window claim window)
-  (let ((context (window-claim-context claim))
+  (let ((cell (claim-cell wm claim))
         (box (window-claim-box claim)))
     (cond (box
-           (add-floating (landing-cell wm context)
-                         (child window 1 (adoption-marks window) nil box))
+           (add-floating cell (child window 1 (adoption-marks window) nil box))
            t)
-          (t (place-adopted wm window context)))))
+          (t (place-adopted wm window cell)))))
 
 (defun place-new-window (wm window now)
   "Place WINDOW, new and in no context, by the claim that names it, else where the

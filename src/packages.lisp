@@ -444,7 +444,7 @@ mailbox and gate locks."))
    ;; monitors: the displays, last used first
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
    #:monitor-held-context #:monitor-host #:wm-monitors #:add-monitor #:use-monitor
-   #:landing-monitor #:cell-with-window
+   #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
@@ -467,13 +467,13 @@ mailbox and gate locks."))
    #:window-contexts #:window-cells #:cell-context #:cell-monitor
    #:attachable-p #:check-attachable
    #:orphans
-   #:arrival-context #:attach-to-context #:cell-tile-p
-   #:detach-from-context #:move-window-to-context #:move-items-to-context
-   #:move-float-to-context #:detach-held #:leaving-box #:moved-container-selection
-   #:lift-box #:toggle-floating-in-context #:float-from-embed
+   #:arrival-cell #:attach-to-context #:attach-to-cell #:cell-tile-p
+   #:detach-from-context #:detach-from-cells #:move-window-to-cell #:move-items-to-cell
+   #:move-float-to-cell #:detach-held #:leaving-box #:moved-container-selection
+   #:lift-box #:toggle-floating-in-cell #:float-from-embed
    #:attach-embed #:detach-embed
    #:last-visited-context
-   #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
+   #:tidy-contexts #:check-switch #:switch-to-context #:name-context #:swap-contexts
    #:remove-context
    ;; the style evaluations read
    #:*style* #:default-style
@@ -548,7 +548,7 @@ mailbox and gate locks."))
    #:reconcile-idle-notifications #:record-idleness #:idle-notification-timeout
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
-   #:place-in-context #:entry-position #:window-arrived #:add-context
+   #:place-in-cell #:entry-position #:window-arrived #:add-context
    #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs #:cell-forest
    #:suppressed-in-p
    #:wm-drawn-strips #:wm-tile-drag-since-render-p #:cell-offset

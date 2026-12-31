@@ -2704,8 +2704,8 @@ gives a the keyboard."
     (destructuring-bind (home other) (subseq (context-sequence wm) 0 2)
       (let ((seat (first (wm-seats wm)))
             (f (called wm 'f)))
-        (move-window-to-context wm seat f other home)
-        (move-window-to-context wm seat f home other)
+        (move-window-to-cell wm seat f (cell-of wm other) (cell-of wm home))
+        (move-window-to-cell wm seat f (cell-of wm home) (cell-of wm other))
         (user-focus seat (called wm 'a) wm)))))
 
 (test a-release-after-the-float-was-replaced-by-an-open-one-does-nothing

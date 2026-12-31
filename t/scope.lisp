@@ -231,7 +231,8 @@ the same WRITE in a unit that commits changes it (the control)."
          (dp-1 (monitor-on wm "DP-1"))
          (dp-2 (monitor-on wm "DP-2"))
          (other (find-context wm "other"))
-         (far (cell-of wm other "DP-2")))
+         (far (cell-of wm other "DP-2"))
+         (claim (add-window-claim :notes (constantly t) other :wm wm)))
     (flet ((facts ()
              (list (cons "the order of the monitors" (copy-list (wm-monitors wm)))
                    (cons "output" (monitor-output dp-2))
@@ -242,7 +243,8 @@ the same WRITE in a unit that commits changes it (the control)."
                    (cons "a hidden context's cells" (copy-alist (orrery.wm::context-cells other)))
                    (cons "last-monitor" (orrery.wm::context-last-monitor other))
                    (cons "a hidden cell's tree" (cell-tree far))
-                   (cons "a hidden cell's floats" (cell-floating far)))))
+                   (cons "a hidden cell's floats" (cell-floating far))
+                   (cons "a claim's monitor" (orrery.wm::window-claim-monitor claim)))))
       (let ((before (facts))
             (changed nil))
         (ignore-errors
@@ -255,7 +257,8 @@ the same WRITE in a unit that commits changes it (the control)."
                   (monitor-connector dp-2) "DP-3"
                   (monitor-held-context dp-2) other
                   (monitor-host dp-2) dp-1
-                  (orrery.wm::context-last-monitor other) dp-2)
+                  (orrery.wm::context-last-monitor other) dp-2
+                  (orrery.wm::window-claim-monitor claim) dp-2)
             (tile-last far 'a)
             (add-floats far (floats-in-box 'b))
             (setf changed (facts))

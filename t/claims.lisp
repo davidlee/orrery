@@ -108,7 +108,7 @@
   ;; Each placement is watched as it runs: a float at the claim's box, and a
   ;; normal placement in the claim's context.
   (loop for (box placement) in (list (list *float-box* 'orrery.wm::add-floating)
-                                     (list nil 'orrery.wm::place-in-context))
+                                     (list nil 'orrery.wm::place-in-cell))
         do (let* ((wm (claim-wm))
                   (pad (find-context wm "pad"))
                   (window nil)
@@ -811,7 +811,7 @@ was still waiting then."
     (send-activation wm window)
     (let ((seen '()))
       (call-with-definitions
-       (list (cons 'orrery.wm::place-in-context
+       (list (cons 'orrery.wm::place-in-cell
                    (lambda (place &rest arguments)
                      (push (window-attributes window) seen)
                      (apply place arguments))))
@@ -976,3 +976,19 @@ was still waiting then."
                             "~A, box ~S: not in ~A's cell" label box connector)
                         (is (eq focus (primary-focus wm))
                             "~A, box ~S: it took the focus" label box))))))
+
+;;; A claim that names a monitor
+
+(test a-claim-with-a-monitor-puts-its-window-in-that-monitors-cell
+  (dolist (box '(nil (0 0 1/2 1/2)))
+    (loop for (connector expected) in '(("DP-2" "DP-2") (nil "DP-1"))
+          do (with-manage-config
+               (let* ((wm (two-monitor-wm))
+                      (window (arriving-window wm "foot")))
+                 (add-window-claim :notes (constantly t) (current-context wm)
+                                   :box box :wm wm
+                                   :monitor (and connector (monitor-on wm connector)))
+                 (adopt-windows wm)
+                 (is (equal (list window)
+                            (cell-windows (cell-of wm (current-context wm) expected)))
+                     "box ~S, monitor ~S" box connector))))))
