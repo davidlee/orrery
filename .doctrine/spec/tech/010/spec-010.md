@@ -130,7 +130,8 @@ while one of them is zoomed, nor by its floats while anything in the tier is.
 ### Orrery's own message
 
 One line of text that orrery shows itself, for what nothing else can say: a report when
-noctalia cannot show it as a notification, and what became of a lock (DEC-514).
+noctalia cannot show it as a notification, a context's name when noctalia cannot show
+that (SPEC-001 § What the user is told, and the lock), and what became of a lock (DEC-514).
 `show-message` sets it, in place of any before it, for `*message-seconds*`.
 
 - **It is no tier's chrome.** `message-item` derives it from the text, the clock and the

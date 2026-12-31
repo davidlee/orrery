@@ -4,19 +4,21 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-## Sketch (proposed, not yet agreed)
+## As built (agreed 2026-12-31)
 
-- Option: `*context-message-seconds*`, `nil` (off, the default) or how long the
-  name stays on screen.
-- Trigger: a state subscriber (`add-state-subscriber`) that shows a message when
-  `context-switched-events` is not empty. One place covers every route to a
-  context: keys, picker, bar, project visit. An undone command shows nothing, and
-  neither does startup, whose first publish has no old state.
-- Text: the context's name, else its 1-based position, as the bar has it
-  (`desired-workspaces`).
-- Display: always orrery's own message (`show-message`), not `report-to-user`.
-  It appears at the next render, and each switch replaces the last one's text.
-  Noctalia would cost a process per switch, and `report-to-user` also writes each
-  message to stderr.
-- Known limit: a switch replaces any other orrery message on screen, such as
-  "Lock unconfirmed".
+- Option: `*show-context-name*`, `nil` by default.
+- Trigger: a state subscriber that `start` adds (`context-name-subscriber`), so one
+  place covers every route to a context: keys, picker, bar, project visit. A first
+  state and an undone command show nothing.
+- Text: the context's name, else its 1-based position, as the bar has it. Both use
+  `context-label`.
+- Display: noctalia's on-screen display (`noctalia msg osd-show`), and orrery's own
+  message when noctalia cannot show it. `show-to-user` holds that rule for this and
+  for `report-to-user`.
+
+The first sketch used orrery's own message alone, to avoid a stack of
+notifications. The user asked for noctalia, for a consistent look. The on-screen
+display replaces its content in place, so nothing stacks.
+
+Limits: noctalia sets how long its display stays. Each switch starts one short
+process. In the fallback, the name replaces any other orrery message on screen.

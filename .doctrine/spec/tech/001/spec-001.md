@@ -234,6 +234,12 @@ missing, fails or does not answer within 1 s, it is orrery's own message (SPEC-0
 § Orrery's own message). It waits for nothing and signals nothing. A unit that fails
 after it does not take it back (ADR-006).
 
+**The context's name.** With `*show-context-name*` set (it is `nil` by default), each
+switch of the current context shows the context's name, or its position when it has none:
+in noctalia's on-screen display, or as orrery's own message under the same conditions as
+a report. `start` adds the state subscriber that does it (`context-name-subscriber`), so
+every route to a context is covered, and a first state or an undone command shows nothing.
+
 **The lock.** Orrery asks another program to lock the session, and only river's
 `session_locked` says that it is locked. A locker's own success proves nothing. One
 attempt at most is pending, and it has up to two phases of 2 s each (DEC-514):
