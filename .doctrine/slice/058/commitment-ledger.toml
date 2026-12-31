@@ -92,7 +92,7 @@ kind = "implicit"
 source = { section = "sec-1-what-changes", heading = "What changes" }
 quote = '''
 With one display, the user sees nothing new but the commands.'''
-satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-03/EX-9", "PHASE-04/EX-8", "PHASE-05/EX-11", "PHASE-06/EX-8", "PHASE-07/EX-8", "PHASE-08/EX-8", "PHASE-09/EX-6", "PHASE-10/EX-6", "PHASE-11/EX-7", "PHASE-12/EX-10", "PHASE-13/EX-9", "PHASE-14/EX-10", "PHASE-16/EX-8"]
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-03/EX-9", "PHASE-04/EX-8", "PHASE-05/EX-11", "PHASE-06/EX-8", "PHASE-07/EX-8", "PHASE-08/EX-8", "PHASE-09/EX-6", "PHASE-18/EX-5", "PHASE-10/EX-5", "PHASE-11/EX-7", "PHASE-12/EX-10", "PHASE-13/EX-9", "PHASE-14/EX-10", "PHASE-16/EX-8", "PHASE-19/EX-4"]
 how = "each phase ends with nothing changed on one display"
 verdict = "proportionate"
 note = ""
@@ -172,7 +172,7 @@ quote = '''
 `output` keeps what it has today: river's proxy and geometry. It is made and dropped by river's
   events.'''
 satisfied_by = ["PHASE-03/EX-1"]
-how = "the criterion says output keeps proxy and geometry and follows river's events"
+how = "the criterion says output keeps river's proxy and geometry and follows its events"
 verdict = "proportionate"
 note = ""
 
@@ -243,7 +243,7 @@ source = { section = "sec-2-model", heading = "Rules that always hold" }
 quote = '''
 So a WM with no display, and a restart file from before this slice, need no case of their own
    (DEC-528).'''
-satisfied_by = ["PHASE-03/EX-1", "PHASE-10/EX-3"]
+satisfied_by = ["PHASE-03/EX-1", "PHASE-18/EX-3"]
 how = "monitor exists from start; old file gets monitor m"
 verdict = "proportionate"
 note = ""
@@ -1383,7 +1383,7 @@ quote = '''
 River ends it when an output goes. `record-lost-fullscreen` compares with the
   output each window was told of, which `window-informed-zoom` now names.'''
 satisfied_by = ["PHASE-04/EX-6", "PHASE-12/EX-7"]
-how = "compare with output told"
+how = "4.6 compares with told output; 12.7 re-enters"
 verdict = "proportionate"
 note = ""
 
@@ -2029,8 +2029,8 @@ quote = '''
 when a pin or a pad gives up the keyboard, it returns to the same display's base.'''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "seat cell on focused monitor"
-verdict = "proportionate"
-note = ""
+verdict = "weak"
+note = "'Returns to the same display's base' is not worded."
 needs = ["C-248"]
 
 [[commitment]]
@@ -3187,7 +3187,8 @@ An embed and the display that shows its home may both be in sight. A window is s
 the monitor used last (DEC-522): focusing the other display takes the windows out of the embed, and
 coming back returns them.'''
 satisfied_by = ["PHASE-08/EX-3"]
-how = "the criterion says a window is drawn once, on the monitor used last"
+how = "drawn once, on the monitor used last"
+gated_by = ["PHASE-08/EN-1"]
 verdict = "proportionate"
 note = ""
 needs = ["C-202", "C-334"]
@@ -3660,7 +3661,7 @@ quote = '''
 Orrery saves its state to a file as it changes, and reads it back when it starts again (SPEC-004). A
 restart brings back what each display showed, which of them was held, and what an unplug has moved
 (DEC-530).'''
-satisfied_by = ["PHASE-10/EX-1", "PHASE-13/EX-6"]
+satisfied_by = ["PHASE-18/EX-1", "PHASE-10/EX-1", "PHASE-13/EX-6"]
 how = "format holds shown, held, displaced"
 verdict = "proportionate"
 note = ""
@@ -3672,7 +3673,7 @@ source = { section = "sec-8-restart", heading = "Restart" }
 quote = '''
 The file gets the monitors, and a tree and floating list for each cell. It is format 15.
 Formats 8 to 14 are still read. An older build does not read 15, and starts fresh.'''
-satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-1", "PHASE-18/EX-3", "PHASE-10/EX-1"]
 how = "body per section 8; old formats read"
 verdict = "proportionate"
 note = ""
@@ -3683,7 +3684,7 @@ kind = "explicit"
 source = { section = "sec-8-restart", heading = "The file" }
 quote = '''
 The body gains `:monitors` and loses `:pad`, which each monitor now has for itself:'''
-satisfied_by = ["PHASE-10/EX-1"]
+satisfied_by = ["PHASE-18/EX-1"]
 how = "section 8 body"
 verdict = "proportionate"
 note = ""
@@ -3696,7 +3697,7 @@ quote = '''
 MONITOR   (:id :description :connector :held :host :pad)     used last first
           :held is a context's id or nil, :host a monitor's id or nil
           :pad is as today: (:id :shown :keyboard) or nil'''
-satisfied_by = ["PHASE-10/EX-1"]
+satisfied_by = ["PHASE-18/EX-1"]
 how = "section 8 body"
 verdict = "proportionate"
 note = ""
@@ -3708,7 +3709,7 @@ source = { section = "sec-8-restart", heading = "The file" }
 quote = '''
 CONTEXT   what it has today, less :tree and :floating, and with :last-monitor and :cells
 CELL      (:monitor MONITOR-ID :tree TREE :floating FLOATING :guests (GUEST ...) :displaced DISPLACED)'''
-satisfied_by = ["PHASE-10/EX-1"]
+satisfied_by = ["PHASE-18/EX-1"]
 how = "section 8 body"
 verdict = "proportionate"
 note = ""
@@ -3720,7 +3721,7 @@ source = { section = "sec-8-restart", heading = "The file" }
 quote = '''
 GUEST     (ITEM MONITOR-ID ...)     a window or an embed, and what it is owed to
 DISPLACED (:tree TREE :floating FLOATING) or nil'''
-satisfied_by = ["PHASE-10/EX-1"]
+satisfied_by = ["PHASE-18/EX-1"]
 how = "section 8 body"
 verdict = "proportionate"
 note = ""
@@ -3731,7 +3732,7 @@ kind = "explicit"
 source = { section = "sec-8-restart", heading = "The file" }
 quote = '''
 ITEM      as today, but an embed is (:embed CONTEXT-ID MONITOR-ID)'''
-satisfied_by = ["PHASE-10/EX-1"]
+satisfied_by = ["PHASE-18/EX-1"]
 how = "section 8 body"
 verdict = "proportionate"
 note = ""
@@ -3755,7 +3756,7 @@ source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 As today, one fault in the file's own structure refuses the whole file, and a reference that leads nowhere
 costs only itself.'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "What is checked"
 verdict = "proportionate"
 note = ""
@@ -3766,7 +3767,7 @@ kind = "explicit"
 source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 - **Refused**: no monitor; a context whose cells are not exactly one for each monitor; an id used twice;'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "What is checked"
 verdict = "proportionate"
 note = ""
@@ -3778,7 +3779,7 @@ source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 a
   chain of hosts that does not end at a monitor of the file with no host, as one that goes round would not;'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "What is checked"
 verdict = "proportionate"
 note = ""
@@ -3789,7 +3790,7 @@ kind = "explicit"
 source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 a leaf in a live cell of a monitor that has a host (section 3), since its return would overwrite it;'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "What is checked"
 verdict = "proportionate"
 note = ""
@@ -3801,7 +3802,7 @@ source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 a window held twice in one cell, or in two cells of the pins or of one pad (section 6). A window can be
   in several cells of a sequence context.'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "What is checked"
 verdict = "proportionate"
 note = ""
@@ -3813,7 +3814,7 @@ source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 - **Dropped**: a held context, last monitor, shown pad, embed, focus entry or what a guest is owed to, whose
   context or monitor is not in the file.'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "What is checked"
 verdict = "proportionate"
 note = ""
@@ -3825,7 +3826,7 @@ source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 `last-monitor` can do this in a sound file, when its monitor was
   forgotten.'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "dropped"
 verdict = "proportionate"
 note = ""
@@ -3836,7 +3837,7 @@ kind = "explicit"
 source = { section = "sec-8-restart", heading = "What is checked" }
 quote = '''
 So a restore makes every cell the model needs from one the file has, and fills in none.'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "cells exactly one per monitor"
 verdict = "proportionate"
 note = ""
@@ -3849,7 +3850,7 @@ quote = '''
 A window or a container can be both in a displacement and in a live cell, as `w1` and `"cc"` are above. A
 displacement is a record, not a membership (section 3). So it has a table of ids of its own, and the
 rules on a window held twice do not count it with the live cells.'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "own id table"
 verdict = "proportionate"
 note = ""
@@ -3873,8 +3874,8 @@ source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
 quote = '''
 The header's format decides, and `decode-restart-state` is now given it. A body of format 8 to 14 goes
 through `upgraded-body`, a pure function that answers the new shape or a problem.'''
-satisfied_by = ["PHASE-10/EX-3"]
-how = "given header format"
+satisfied_by = ["PHASE-10/EX-1"]
+how = "both readers give the header format"
 verdict = "proportionate"
 note = ""
 
@@ -3886,7 +3887,7 @@ quote = '''
 It first checks what it is
 about to rewrite, by the old rules: the keys of the body and of each context, and that each focus entry is a
 pair. So a key that is missing or given twice still refuses the file, and is not lost in the rewriting.'''
-satisfied_by = ["PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-3"]
 how = "old rules first"
 verdict = "proportionate"
 note = ""
@@ -3900,7 +3901,7 @@ quote = '''
 Then it makes one monitor with no description and no connector, one cell in each context, from its tree and
 floating list, and moves the pad and the focus entries onto that monitor. The first display to be identified
 takes it (section 2, rule 1).'''
-satisfied_by = ["PHASE-01/EX-2", "PHASE-10/EX-3"]
+satisfied_by = ["PHASE-01/EX-2", "PHASE-18/EX-3"]
 how = "monitor m; first identified takes it"
 verdict = "proportionate"
 note = ""
@@ -3913,7 +3914,7 @@ source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
 quote = '''
 Everything it carries over unread, such as a tree, is checked after, with the
 new shape. So the other checks and the restore know one shape only.'''
-satisfied_by = ["PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-3"]
 how = "converts then new-shape checks"
 verdict = "proportionate"
 note = ""
@@ -3925,7 +3926,7 @@ source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
 quote = '''
 A body of format 15 must have
 `:monitors`, and no old key.'''
-satisfied_by = ["PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-3"]
 how = ":monitors and no old key"
 verdict = "proportionate"
 note = ""
@@ -3938,7 +3939,7 @@ quote = '''
 That monitor needs an id that is not in the file. It gets a constant of one letter, `"m"`. Orrery has only
 ever written ids of seven. The reader accepts a shorter one, so a file made by hand could hold `"m"`, and
 would be refused for an id used twice.'''
-satisfied_by = ["PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-3"]
 how = "constant m"
 verdict = "proportionate"
 note = ""
@@ -3950,7 +3951,7 @@ source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
 quote = '''
 An embed with no monitor id reads as one of that monitor, in any
 format, as other fields left out do. So no old tree is rewritten.'''
-satisfied_by = ["PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-3"]
 how = "embed default; 'any format' not worded"
 verdict = "proportionate"
 note = ""
@@ -4012,7 +4013,7 @@ source = { section = "sec-8-restart", heading = "Applying it" }
 quote = '''
 `build-restore` makes the monitors first, then the contexts with their cells, then sets what refers to
 either. `install-restore` puts the built monitors in place of the one made with the WM.'''
-satisfied_by = ["PHASE-10/EX-4"]
+satisfied_by = ["PHASE-10/EX-3"]
 how = "build order and install"
 verdict = "proportionate"
 note = ""
@@ -4024,7 +4025,7 @@ source = { section = "sec-8-restart", heading = "Applying it" }
 quote = '''
 Each gets its own pad
 back, shown or not, and the seat's history is resolved by context and monitor.'''
-satisfied_by = ["PHASE-10/EX-4"]
+satisfied_by = ["PHASE-10/EX-3"]
 how = "pads and history"
 verdict = "proportionate"
 note = ""
@@ -4038,7 +4039,7 @@ None of the monitors has an
 output yet, so the focused one is the first with no host. The keyboard goes to the pad shown there if it was
 in it, as today. That is right also when the first of all was unplugged before the restart, and its windows
 and the keyboard were on another.'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-10/EX-4"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-10/EX-3"]
 how = "keyboard to pad"
 verdict = "proportionate"
 note = ""
@@ -4092,7 +4093,7 @@ source = { section = "sec-8-restart", heading = "Applying it" }
 quote = '''
 The camera is not saved (DEC-220). Each cell's starts at the origin and follows the window used last there,
 also on a display that does not have the keyboard.'''
-satisfied_by = ["PHASE-10/EX-4"]
+satisfied_by = ["PHASE-10/EX-3"]
 how = "camera origin, follows used last"
 verdict = "proportionate"
 note = ""
@@ -4132,7 +4133,7 @@ lost is the one the window was on, and the default for panels follows the focuse
 satisfied_by = ["PHASE-04/EX-9", "PHASE-13/EX-5"]
 how = "zoom test rewritten; default follows focus"
 verdict = "weak"
-note = "The layer-shell test rewrite is worded only in PHASE-13/VT-6."
+note = "The layer-shell test rewrite is worded only in PHASE-13/VT-5."
 
 [[commitment]]
 id = "C-467"
@@ -4255,7 +4256,7 @@ kind = "explicit"
 source = { section = "sec-9-tests", heading = "Pure functions" }
 quote = '''
 | `upgraded-body` | formats 8 and 14; a missing key, a key given twice, a focus entry that is not a pair: all refused, and so is an old body under a header of format 15 |'''
-satisfied_by = ["PHASE-10/EX-3"]
+satisfied_by = ["PHASE-18/EX-3"]
 how = "refusals; PHASE-10/VT-2"
 verdict = "proportionate"
 note = ""
@@ -4266,7 +4267,7 @@ kind = "explicit"
 source = { section = "sec-9-tests", heading = "Pure functions" }
 quote = '''
 | the reader of format 15 | every fault of "What is checked" in section 8, refused or dropped as it says |'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-18/EX-2"]
 how = "every fault"
 verdict = "proportionate"
 note = ""
@@ -4437,8 +4438,8 @@ source = { section = "sec-9-tests", heading = "Displays that come and go" }
 quote = '''
 - a window in one context on both A and B is on both again after A returns, with a restart between; when the user
   removed it on B meanwhile, on neither, though C still has it;'''
-satisfied_by = ["PHASE-08/EX-6", "PHASE-12/EX-3"]
-how = "one leaf kept once; removed one returns to neither"
+satisfied_by = ["PHASE-08/EX-6", "PHASE-12/EX-3", "PHASE-13/EX-14"]
+how = "13.14 both again after restart; 12.3 removed one"
 verdict = "proportionate"
 note = ""
 
@@ -4461,9 +4462,9 @@ quote = '''
 One test carries a whole file of format 14 through the header, the conversion and the restore, then a display
 that is identified late, a save and a second read. The file has a tile, a float, an embed and a shown pad with the
 keyboard, and all are where they were.'''
-satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5"]
-how = "PHASE-10/VT-3"
-gated_by = ["PHASE-10/EN-1", "PHASE-10/EN-2"]
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-13/EX-13"]
+how = "PHASE-10/VT-1, then late identity in 13.13"
+gated_by = ["PHASE-10/EN-1", "PHASE-13/EN-3"]
 verdict = "proportionate"
 note = ""
 needs = ["C-448"]
@@ -4488,7 +4489,7 @@ quote = '''
 One **property test** covers the combinations no list would. It makes a random run of steps: unplug, plug, open,
 close, move, float, send to a display or context, switch, hold, summon a pad, and save and restore. Beside the WM
 it keeps its own record: for each window and context, its **homes**, the displays it belongs to:'''
-satisfied_by = ["PHASE-14/EX-8", "PHASE-15/EX-6"]
+satisfied_by = ["PHASE-14/EX-8", "PHASE-15/EX-6", "PHASE-19/EX-1"]
 how = "every step the design lists"
 verdict = "proportionate"
 note = ""
@@ -4503,7 +4504,7 @@ quote = '''
 | send it to a cell that holds it already | those that stand on the display it left go, and none is added (DEC-255) |
 | summon a pad that travels | one: the display it is summoned on, also when its float was there already |
 | summon any other pad; move within a layout, float or tile | no change |'''
-satisfied_by = ["PHASE-12/EX-12"]
+satisfied_by = ["PHASE-19/EX-1"]
 how = "property test record, checks and start"
 verdict = "proportionate"
 note = ""
@@ -4520,7 +4521,7 @@ quote = '''
 4. no container id is live twice;
 5. the primary seat's cell, when it has one, is on the focused monitor, unless an output waits for its identity;
 6. the saved state reads back, and equals what was saved.'''
-satisfied_by = ["PHASE-12/EX-12"]
+satisfied_by = ["PHASE-19/EX-1"]
 how = "property test record, checks and start"
 verdict = "proportionate"
 note = ""
@@ -4531,7 +4532,7 @@ kind = "explicit"
 source = { section = "sec-9-tests", heading = "Displays that come and go" }
 quote = '''
 The runs start with windows that have two and three homes in a context, as in the table of section 3.'''
-satisfied_by = ["PHASE-12/EX-12"]
+satisfied_by = ["PHASE-19/EX-1"]
 how = "property test record, checks and start"
 verdict = "proportionate"
 note = ""
@@ -4543,7 +4544,7 @@ source = { section = "sec-9-tests", heading = "Displays that come and go" }
 quote = '''
 A second one uses only unplugging, plugging and restoring, in any order, and ends with all displays connected:
 the trees, floats, holds and pads are those it began with. No guest is left.'''
-satisfied_by = ["PHASE-13/EX-10"]
+satisfied_by = ["PHASE-19/EX-2"]
 how = "second property test"
 verdict = "proportionate"
 note = ""
@@ -4889,8 +4890,8 @@ quote = '''
 Which monitor has an output is orrery's own decision, so it goes back with the host and the trees. After a
 failure no monitor has an output that was matched in the unit, and the next manage sequence matches it again and
 takes its windows back.'''
-satisfied_by = ["PHASE-12/EX-9"]
-how = "match undone and redone"
+satisfied_by = ["PHASE-12/EX-9", "PHASE-13/EX-12"]
+how = "match undone; orrery asks for the retry"
 verdict = "proportionate"
 note = ""
 
@@ -4955,6 +4956,17 @@ how = "list for reconcile"
 verdict = "deferred"
 note = "Amended at reconcile."
 
+[[commitment]]
+id = "C-600"
+kind = "implicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+With one display, the user sees nothing new but the commands.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "a dialog opens in its parent cell, as today"
+verdict = "proportionate"
+note = "RV-327 F-7"
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-2"]
@@ -4973,6 +4985,10 @@ proves = ["PHASE-01/EX-4", "PHASE-01/EX-6"]
 
 [[proof]]
 criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-6"
 proves = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
 
 [[proof]]
@@ -5005,7 +5021,11 @@ proves = ["PHASE-03/EX-7"]
 
 [[proof]]
 criterion = "PHASE-03/VT-4"
-proves = ["PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-8", "PHASE-03/EX-1"]
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-6"]
 
 [[proof]]
 criterion = "PHASE-03/VA-1"
@@ -5036,6 +5056,14 @@ criterion = "PHASE-04/VT-5"
 proves = ["PHASE-04/EX-4", "PHASE-04/EX-7"]
 
 [[proof]]
+criterion = "PHASE-04/VT-6"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-7"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
 criterion = "PHASE-04/VA-1"
 proves = ["PHASE-04/EX-8"]
 
@@ -5053,7 +5081,7 @@ proves = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VT-4"
-proves = ["PHASE-05/EX-1", "PHASE-05/EX-12", "PHASE-05/EX-2"]
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-12"]
 
 [[proof]]
 criterion = "PHASE-05/VA-1"
@@ -5096,6 +5124,10 @@ criterion = "PHASE-07/VT-3"
 proves = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
 
 [[proof]]
+criterion = "PHASE-07/VT-4"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
 criterion = "PHASE-07/VA-1"
 proves = ["PHASE-07/EX-8"]
 
@@ -5109,7 +5141,11 @@ proves = ["PHASE-08/EX-6", "PHASE-08/EX-7"]
 
 [[proof]]
 criterion = "PHASE-08/VT-3"
-proves = ["PHASE-08/EX-5"]
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VT-4"
+proves = ["PHASE-08/EX-9"]
 
 [[proof]]
 criterion = "PHASE-08/VA-1"
@@ -5128,32 +5164,44 @@ criterion = "PHASE-09/VT-3"
 proves = ["PHASE-09/EX-3", "PHASE-09/EX-5"]
 
 [[proof]]
+criterion = "PHASE-09/VT-4"
+proves = ["PHASE-09/EX-7"]
+
+[[proof]]
 criterion = "PHASE-09/VA-1"
 proves = ["PHASE-09/EX-6"]
 
 [[proof]]
+criterion = "PHASE-18/VT-1"
+proves = ["PHASE-18/EX-1", "PHASE-18/EX-2"]
+
+[[proof]]
+criterion = "PHASE-18/VT-2"
+proves = ["PHASE-18/EX-3"]
+
+[[proof]]
+criterion = "PHASE-18/VA-1"
+proves = ["PHASE-18/EX-4"]
+
+[[proof]]
+criterion = "PHASE-18/VA-2"
+proves = ["PHASE-18/EX-5"]
+
+[[proof]]
 criterion = "PHASE-10/VT-1"
-proves = ["PHASE-10/EX-1", "PHASE-10/EX-2"]
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-3", "PHASE-10/EX-4"]
 
 [[proof]]
 criterion = "PHASE-10/VT-2"
-proves = ["PHASE-10/EX-3"]
-
-[[proof]]
-criterion = "PHASE-10/VT-3"
-proves = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5"]
-
-[[proof]]
-criterion = "PHASE-10/VT-4"
 proves = ["PHASE-10/EX-1"]
 
 [[proof]]
-criterion = "PHASE-10/VT-5"
-proves = ["PHASE-10/EX-2", "PHASE-10/EX-4", "PHASE-10/EX-5"]
+criterion = "PHASE-10/VT-3"
+proves = ["PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-4"]
 
 [[proof]]
 criterion = "PHASE-10/VA-1"
-proves = ["PHASE-10/EX-6"]
+proves = ["PHASE-10/EX-5"]
 
 [[proof]]
 criterion = "PHASE-11/VT-1"
@@ -5181,7 +5229,7 @@ proves = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-8", "P
 
 [[proof]]
 criterion = "PHASE-12/VT-2"
-proves = ["PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-4", "PHASE-12/EX-5", "PHASE-12/EX-6", "PHASE-12/EX-11"]
+proves = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-4", "PHASE-12/EX-5", "PHASE-12/EX-6", "PHASE-12/EX-11"]
 
 [[proof]]
 criterion = "PHASE-12/VT-3"
@@ -5189,10 +5237,6 @@ proves = ["PHASE-12/EX-9"]
 
 [[proof]]
 criterion = "PHASE-12/VT-4"
-proves = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-12"]
-
-[[proof]]
-criterion = "PHASE-12/VT-5"
 proves = ["PHASE-12/EX-1", "PHASE-12/EX-5", "PHASE-12/EX-7"]
 
 [[proof]]
@@ -5200,28 +5244,44 @@ criterion = "PHASE-12/VA-1"
 proves = ["PHASE-12/EX-10"]
 
 [[proof]]
+criterion = "PHASE-19/VT-1"
+proves = ["PHASE-19/EX-1"]
+
+[[proof]]
+criterion = "PHASE-19/VT-2"
+proves = ["PHASE-19/EX-2"]
+
+[[proof]]
+criterion = "PHASE-19/VA-1"
+proves = ["PHASE-19/EX-1", "PHASE-19/EX-2", "PHASE-19/EX-3"]
+
+[[proof]]
+criterion = "PHASE-19/VA-2"
+proves = ["PHASE-19/EX-4"]
+
+[[proof]]
 criterion = "PHASE-13/VT-1"
-proves = ["PHASE-13/EX-7"]
+proves = ["PHASE-13/EX-7", "PHASE-13/EX-12"]
 
 [[proof]]
 criterion = "PHASE-13/VT-2"
-proves = ["PHASE-13/EX-1", "PHASE-13/EX-4", "PHASE-13/EX-6"]
+proves = ["PHASE-13/EX-1", "PHASE-13/EX-4", "PHASE-13/EX-6", "PHASE-13/EX-14"]
 
 [[proof]]
 criterion = "PHASE-13/VT-3"
-proves = ["PHASE-13/EX-10"]
-
-[[proof]]
-criterion = "PHASE-13/VT-4"
 proves = ["PHASE-13/EX-2", "PHASE-13/EX-3", "PHASE-13/EX-11"]
 
 [[proof]]
-criterion = "PHASE-13/VT-5"
+criterion = "PHASE-13/VT-4"
 proves = ["PHASE-11/EX-2", "PHASE-11/EX-6", "PHASE-13/EX-3", "PHASE-13/EX-11"]
 
 [[proof]]
-criterion = "PHASE-13/VT-6"
+criterion = "PHASE-13/VT-5"
 proves = ["PHASE-13/EX-5"]
+
+[[proof]]
+criterion = "PHASE-13/VT-6"
+proves = ["PHASE-13/EX-12", "PHASE-13/EX-13"]
 
 [[proof]]
 criterion = "PHASE-13/VA-1"
