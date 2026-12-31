@@ -50,16 +50,6 @@ IDS-OF answers for it: none for a leaf owed to no other monitor."
         when (remove id ids :test #'equal)
           collect (guest leaf ids)))
 
-(defun without-ids (child)
-  "CHILD with no id on its container or on any inside it."
-  (let ((item (child-item child)))
-    (if (container-p item)
-        (reitem child (rebuild-container
-                       item
-                       :id nil
-                       :children (mapcar #'without-ids (container-children item))))
-        child)))
-
 (defun tree-with-group (tree going)
   "TREE with the children of GOING, another tree, last in its root in one container, as
 they were arranged there (RUN-CONTAINER), without ids; TREE itself when there are none."

@@ -875,6 +875,50 @@ selected."
       (is (equal '(share-h () a :embed :embed) (host-form wm)))
       (is (equal '(share-h () z b) (home-form wm "second"))))))
 
+(defun embed-in-container-wm (&rest items)
+  "A WM restored from a file, with the focus on a: the current context tiles b beside a
+tabbed container, ktb, that holds a, ITEMS (see CHILDREN-NAMED) and an embed of the context
+\"home\", which tiles x; and the context \"there\" tiles y."
+  (values
+   (restored-wm
+    (saved-state-named
+     (list (context-literal
+            :id "cxa" :ordinal 1
+            :tree (container-literal
+                   "ka2" (list "b" (container-literal
+                                    "ktb" `("a" ,@items ((:embed "cxh")))
+                                    :rule '("ORRERY.MODEL" "TABBED")))))
+           (context-literal :id "cxh" :ordinal 2 :name "home"
+                            :tree (container-literal "kb2" '("x")))
+           (context-literal :id "cxt" :ordinal 3 :name "there"
+                            :tree (container-literal "kc2" '("y"))))
+     '("a" "b" "c" "d" "x" "y") :focus '(("cxa" . "a")))
+    '("a" "b" "c" "d" "x" "y"))))
+
+(test a-container-that-changes-context-without-its-embed-outlives-a-restart
+  "Every window and the embed are where they were left (ISS-092)."
+  (with-manage-config
+    (let* ((wm (select-up (embed-in-container-wm "c" "d") 1))
+           (host (presented-cell wm)))
+      (is (null (command-warnings wm #'move-to-context "there")))
+      (is (= 1 (length (cell-windows host))))
+      (is (= 1 (length (tree-embeds (cell-tree host)))))
+      (is (= 4 (length (cell-windows (home-cell wm "there")))))
+      (is (null (nth-value 2 (round-trip (state-snapshot wm)))) "the file is refused")
+      (multiple-value-bind (again windows) (restarted wm)
+        (is (equal (cell-forms wm (wm-windows wm)) (cell-forms again windows)))))))
+
+(test what-moves-without-its-embed-has-a-new-id-and-what-it-holds-whole-keeps-its-own
+  (with-manage-config
+    (let ((wm (select-up (embed-in-container-wm (container-literal "kcd" '("c" "d"))) 1)))
+      (flet ((ids (cell)
+               (mapcar #'container-id (tree-containers (cell-tree cell)))))
+        (run-command wm #'move-to-context "there")
+        (is (equal '("ka2" "ktb") (ids (presented-cell wm))))
+        (destructuring-bind (root moved inner) (ids (home-cell wm "there"))
+          (is (equal '("kc2" "kcd") (list root inner)))
+          (is (not (equal "ktb" moved))))))))
+
 (test a-pinned-window-of-an-embed-leaves-the-home
   (with-drag-session
     (let ((wm (drawn-host-wm :focus '(a y))))

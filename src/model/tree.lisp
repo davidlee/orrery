@@ -629,6 +629,20 @@ itself when no container lacks an id."
         (reitem child (stamp-ids item mint))
         child)))
 
+(defun without-ids (child &optional (lost-p (constantly t)))
+  "CHILD with no id on its container or on any inside it, of the ids LOST-P accepts: by
+default none at all. CHILD itself when it has none of those."
+  (let ((item (child-item child)))
+    (if (container-p item)
+        (let ((id (container-id item)))
+          (reitem child
+                  (rebuild-container
+                   (replace-children item
+                                     (mapcar (lambda (child) (without-ids child lost-p))
+                                             (container-children item)))
+                   :id (and id (not (funcall lost-p id)) id))))
+        child)))
+
 (defun edit-container (tree target fn)
   "TREE, normalised, with FN (container to container) applied to the container
 TARGET names (see TREE-CONTAINER-OF). TREE itself, not normalised, when TARGET

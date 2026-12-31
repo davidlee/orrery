@@ -106,6 +106,7 @@ caller-owned memory, shared memory, and statx."))
    #:embedded-p #:embedded-context-id #:embedded-monitor-id
    #:tree-windows #:inside-p #:tree-container-of
    #:find-container #:forest-container #:same-item-p #:item-in-tree #:resolved-item #:stamp-ids
+   #:without-ids
    #:policy-position #:entry-site #:lifted-entry #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items

@@ -589,7 +589,8 @@ them to the cell DESTINATION. Returns the windows that arrived there.
 
 The arrivals enter DESTINATION's tree together, in their order, through
 TREE-INSERT-RUN, so their zoom marks survive, each at weight 1 and with nothing
-in it minimised (OPENED-CHILD); a window DESTINATION already holds stays where it
+in it minimised (OPENED-CHILD), a container under its own id unless a part of it, with an
+embed, stays in SOURCE; a window DESTINATION already holds stays where it
 is, and opens there (RESTORE-ITEM) unless its own occurrence in SOURCE is marked
 minimised (DEC-210). SEAT is the commanding seat, or NIL; only its focus history gains the arrivals, and every seat loses its occurrences of the
 moved windows in SOURCE. The destination's tree is stored, and the arrivals
@@ -615,22 +616,27 @@ return NIL, the last with a refusal."
              (opening (remove-if (lambda (window)
                                    (marked-minimised-p (tree-child source-tree window)))
                                  held))
-             ;; the children SOURCE holds for ITEMS, less the windows
-             ;; DESTINATION keeps and the embeds, which stay in SOURCE, opened: an
-             ;; OVERLAY, which NORMALISE keeps whole
-             (children (container-children
-                        (tree-remove-windows
-                         (container 'overlay
-                                    :children (mapcar (lambda (item)
-                                                        (opened-child
-                                                         (tree-child source-tree item)))
-                                                      items))
-                         (append held (mapcan #'item-embeds items)))))
              (ordered (departure-order wm seat source arriving))
              (departing (edited-tree
                          source
                          (lambda (tree)
                            (tree-remove-windows tree windows))))
+             ;; the children SOURCE holds for ITEMS, less the windows
+             ;; DESTINATION keeps and the embeds, which stay in SOURCE, opened: an
+             ;; OVERLAY, which NORMALISE keeps whole. A container that stays there too,
+             ;; for an embed in it, keeps the id, and what arrives takes a new one.
+             (children (mapcar
+                        (lambda (child)
+                          (without-ids child
+                                       (lambda (id) (find-container departing id))))
+                        (container-children
+                         (tree-remove-windows
+                          (container 'overlay
+                                     :children (mapcar (lambda (item)
+                                                         (opened-child
+                                                          (tree-child source-tree item)))
+                                                       items))
+                          (append held (mapcan #'item-embeds items))))))
              (destination-tree
                (if children
                    (let ((position (entry-position context destination seat wm)))
