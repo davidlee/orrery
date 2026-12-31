@@ -302,6 +302,7 @@ exit_criteria = [
   { id = "EX-3", text = "build-restore makes monitors, then contexts with their cells, then what refers to either; install-restore puts them in place of the first monitor. Each gets its own pad back. The seat's history is resolved by context and monitor. The keyboard goes to the pad shown on the focused monitor if it was in it. A cell's camera starts at the origin and follows the window used last there, also without the keyboard." },
   { id = "EX-4", text = "An installed monitor has no output until PHASE-13 matches it; the interim function of PHASE-03 draws the focused one on the first sized output, so a restart with one display is as today." },
   { id = "EX-5", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-6", text = "state-snapshot fills in each context's last-monitor, with the writer that saves it. build-restore runs settled-references first and reports its notes, and finds a cell by its monitor's id, never by its place." },
 ]
 verification = [
   { id = "VT-1", expects = "the literal format 14 file goes through the header, the conversion and the restore, a save and a second read: tile, float, embed and pad with the keyboard are where they were.", test_file = "t/restore.lisp", keywords = ["format 14", "upgraded"], waived = false },
@@ -354,6 +355,7 @@ exit_criteria = [
   { id = "EX-9", text = "After a unit that fails in settle-monitors, no monitor has an output matched in it, on a monitor with a host too, and the next run matches it and takes its windows back." },
   { id = "EX-10", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
   { id = "EX-11", text = "The worked table of section 3 is a test as it stands, and each point of section 9's list that needs no restart has a test of its own. None of them asserts an interaction rule of sections 2, 5 or 6." },
+  { id = "EX-12", text = "What take-back puts back can always be saved again: no container id that is live elsewhere comes back with a displaced tree, and a window of the pins or of a pad that is owed to two monitors ends in one of its cells only. Only a monitor with a host takes back." },
 ]
 verification = [
   { id = "VT-1", expects = "the worked table of section 3 with A, B and C as it stands: each row an event, each cell an assertion.", test_file = "t/displacement.lisp", keywords = ["unplug", "plug", "worked table"], waived = false },

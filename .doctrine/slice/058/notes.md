@@ -311,6 +311,25 @@ An Opus reader who wrote none of it read the diff against sections 2, 7 and 8 an
 and every line of the feed, about 804,000 events. 6,000 sessions with two and three displays broke no rule: the snapshot's current context and tiers are the WM's, its window items are the query's, and marks follow cells. Of its 47 mutations five that mattered, and one older, have a test now.
 The harness has a `p09/` directory, which compares the feed too. That of PHASE-08 restarted with a minter that did not know the file's ids; `p09/` does not.
 
+### PHASE-18, done (2027-01-01)
+
+Commit 358b3d4b. At it `nix develop -c just gate` green from an empty cache: 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.8 s. The `verify-vt` rows of the phase pass. The byte test of format 14 and the saver's tests are unchanged.
+
+For later phases:
+
+- src/model/restart-state.lisp, called by tests only: `(monitors-body snapshot)` answers (values body notes) and prints nothing (`print-restart-form` prints); `(decode-monitors-body body format)` answers (values saved-state problem) and upgrades a body of a format under `+monitors-format+` (15) itself, by `upgraded-body`;
+  `(settled-references saved)` answers (values saved-state notes), every reference that leads nowhere dropped; `(saved-embed-monitor embed)` reads a missing monitor id as `+upgraded-monitor-id+`, "m".
+- PHASE-10: `+restart-state-format+` becomes 15 and `+monitors-format+` stays. The writer prints `monitors-body`; `decode-restart-state` takes the header's format. Then `single-monitor-body`, `encode-context`, `decode-body-form` and `:embed-monitor` of `tree-from-saved` go; an embed is then made with `saved-embed-monitor`.
+  A saved state of format 15 has focus entries of three; `built-focus` still reads pairs. `build-restore` runs `settled-references`, then `partitioned-contexts` on its answer; an embed that leads nowhere is `:gone` in it, so `drop-homeless-embeds` is not needed there.
+- PHASE-10: a snapshot's focus entries are `(context-id monitor-id window)` now, but **a context's `last-monitor` is not captured by `state-snapshot`**: with the writer of format 14 a change to it would write the same bytes again. PHASE-10/EX-6 is appended for it.
+- PHASE-12: two contradictory files that decode soundly could, after displays return, leave a state that no longer saves: a displaced container whose id is live in another cell, and a pad's window owed to two monitors that both displaced it. PHASE-12/EX-12 is appended. A displacement on a monitor with no host is accepted: only one with a host takes back.
+- PHASE-12: all displacements of a file share one table of container ids, so an id may be in one displacement and in one live cell, never in two displacements. In 121,000 random snapshots of the model none broke that; the settling must not either.
+- A test that writes a restart file by hand spells `COMMON-LISP:T` and `COMMON-LISP:NIL`. Fixtures: `monitors-body-literal`, `monitor-literal`, `hosted-monitor-literal`, `cell-literal`, `hosted-cell-literal`, `displaced-literal`, `read-fixture-body`; the old files are t/fixtures/format-14.restart and format-8.restart.
+
+An Opus reader who wrote none of it attacked the decoder. About 3.7 million mutated bodies: a key that is NIL made it signal, repaired; nothing else did, and a check written apart from the source found nothing accepted that section 8 refuses. 205,000 more on the final source were clean. 75,000 random snapshots of one to three displays, with unplugs, returns and closed windows, came back equal on the
+final source (46,000 before it); none was refused. The old and the new live reader answered the same on 246,000 old bodies but for embeds that name a monitor (before the repair for a NIL key, now refused). 12,020 random sessions with one display ran the same, 1,500 of them on the final source: the file's bytes, what subscribers got and the feed. Of its 99 mutations 12 survived; those that mattered have a test. The harness has a `p18/` directory.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -384,6 +403,16 @@ The harness has a `p09/` directory, which compares the feed too. That of PHASE-0
 - PHASE-09, deferred, for the seat to mint: *Moving a float by key with no display signals an error.* `move-left` and its like, and `join-`, on a whole float call `nudge-float`, which passes `nudged-box` the area of the cell's display; with no output sized that is NIL, and the command ends with "NIL is not of type RECT".
   The error is contained. Older than the slice, and with one display it needs every output gone. Repair: `edit-float-box` changes nothing without an area; `stretch-float` goes through it too. Reproduction: `nofloat.lisp` in the harness's `p09/`.
 - Minted by the seat, from PHASE-09: ISS-095, moving a float by key with no display signals an error.
+- PHASE-18, decided (sub-orchestrator): references are dropped by a pure function of a decoded state, `settled-references`, that the restore calls, and not by the decoder, which goes on repairing nothing. Only a dropped pad has a note, as today.
+- PHASE-18, decided (sub-orchestrator): all displacements of a file share one table of ids; section 8 can be read as one table each. A container id in two displacements would be live twice once both displays return, and every later save would be refused. No real file has it.
+- PHASE-18, decided (sub-orchestrator): a displaced container with the id of a context, a window or a monitor is refused; with a live container's it is not, as section 8 says.
+- PHASE-18, decided (sub-orchestrator): a context of an old file gets `:last-monitor "m"`, since its windows are there. The design does not say.
+- PHASE-18, decided (sub-orchestrator): a hold must name a context of the sequence as the restore leaves it (section 2, rule 4), else it is dropped. An embed of the context it stands in is dropped too, as today.
+- PHASE-18, accepted (sub-orchestrator): the live reader of format 14 changed in two ways that no written file meets: it refuses a key that is NIL, which it took in silence, and it takes an embed that names a monitor, and ignores that.
+- PHASE-18, decided (sub-orchestrator): criteria appended, PHASE-10/EX-6 and PHASE-12/EX-12.
+- PHASE-18, decided (sub-orchestrator), changed tests: focus entries of a snapshot are triples in two tests of t/restore.lisp, one of t/events.lisp and one of t/restart-state.lisp. Each asserts the monitor as well.
+- PHASE-18, deferred, for the seat to mint: *A restart file nested thousands deep can end orrery at start.* `restart-datum-p` recurses over a param or header with no depth bound: 7,000 deep signals, which the read contains, and at 10,000 SBCL itself died ("exhausted while pseudo-atomic") in a test process.
+  Older than the slice; no writer makes one (trees are bounded at 64). Repair: a depth bound in `restart-datum-p`, or a count of open parentheses before the read.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 

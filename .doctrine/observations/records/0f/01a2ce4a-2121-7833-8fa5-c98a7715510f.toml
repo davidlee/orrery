@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2ce4a-2121-7833-8fa5-c98a7715510f"
+recorded_at = "2026-12-31T22:48:14.369591697Z"
+kind = "friction"
+summary = "Test package is flat: a new fixture name can redefine another file's"
+detail = "PHASE-18 of SL-058: helpers named settled, holding and is-refused silently redefined fixtures of other test files; about 200 unrelated tests failed, seen only by the full gate."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
