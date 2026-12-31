@@ -11,10 +11,9 @@ fresh-as-of: 2026-12-31 · design, drafting, run revision 111
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: all ten sections drafted, and the selectors recorded. The user agreed 6, 7 and, on the
-  reviewer's acceptance, 8. Not yet agreed: 9 (tests), 10 (code impact), and what RV-325 changed in 3, 4, 6
-  and 8. Of that the user knows the choice behind it: a window moved only within the host's layout goes home
-  on replug (DEC-531 rule 3, amended)
+- design.md: all ten sections drafted, and the selectors recorded. The user agreed 6, 7 and 8, and on
+  2026-12-31 also 9, 10 and what RV-325 changed in 3, 4, 6 and 8, with the word to check with the reviewer
+  ("check with the reviewer, works for me"). Next: orrery.9's look at the whole, then the reviewing stage
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
   RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, all
   answered; F-8 settled by the user (DEC-526 amended: a pad's summoner is not saved)
