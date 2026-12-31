@@ -69,6 +69,10 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
   - Two test edits that auto mode had denied are allowed, as separate edits: `proxied-output` moves from
     `t/layer-shell.lisp` to `t/fixtures/wm.lisp`, and the two `bind-named` tests in `t/session.lisp` share their
     assertions (PHASE-05, first commit).
+- **User rulings, 2027-01-01, on questions from PHASE-07 and PHASE-08:**
+  - ISS-092 is repaired in this run, before PHASE-10's own work, in a commit of its own.
+  - `move-to-context` with the name of a pad that travels, and `move-window` and `attach-window` likewise, go to where the
+    pad is, as `send-to-pad` does. This overrides section 5's table, for audit and reconcile (PHASE-14).
 - **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
   shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
   sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
@@ -413,6 +417,7 @@ final source (46,000 before it); none was refused. The old and the new live read
 - PHASE-18, decided (sub-orchestrator), changed tests: focus entries of a snapshot are triples in two tests of t/restore.lisp, one of t/events.lisp and one of t/restart-state.lisp. Each asserts the monitor as well.
 - PHASE-18, deferred, for the seat to mint: *A restart file nested thousands deep can end orrery at start.* `restart-datum-p` recurses over a param or header with no depth bound: 7,000 deep signals, which the read contains, and at 10,000 SBCL itself died ("exhausted while pseudo-atomic") in a test process.
   Older than the slice; no writer makes one (trees are bounded at 64). Repair: a depth bound in `restart-datum-p`, or a count of open parentheses before the read.
+- Minted by the seat, from PHASE-18: ISS-096, a restart file nested thousands deep can end orrery at start.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
