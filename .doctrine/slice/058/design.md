@@ -88,7 +88,7 @@ classDiagram
 
 | question | answer |
 |---|---|
-| `focused-monitor` | the first connected monitor of `wm-monitors`; the first of all when none is |
+| `focused-monitor` | the first connected monitor of `wm-monitors`; when none is, the first with no host |
 | `shared-context` | the first of `wm-contexts` |
 | `monitor-context` | the monitor's held context, else the shared one |
 | `current-context` | the context of the focused monitor |
@@ -202,18 +202,25 @@ and does not ask which event came:
 1. Match the newly identified outputs to monitors.
 2. Each monitor that has just gained its output **takes back** its windows, and has a host no more.
 3. If any monitor is connected, and no announced output still waits for its identity, each one that is
-   neither connected nor has a **host** is given one: the connected monitor used last. Then each one that
-   is not connected, and still has a leaf in its cells, is **displaced**: its leaves move to the host, or,
-   when that has gone too, to the host's own host, and so on.
+   neither connected nor has a **host** is given one, the connected monitor used last, and is
+   **displaced**: the leaves in its cells move to the host.
 4. Drop each displacement (below) of which no leaf would return any more, since each was closed or moved
    by the user. Then forget the monitors that rule 3 of the model allows.
+5. A seat whose cell is not on the focused monitor gives it up, with the same wait as step 3. The
+   keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).
 
 Step 3 waits for identities because of a restart. River announces both displays, and one can be
 identified before the other. Without the wait, the windows of the second would move to the first and back,
 and be resized twice. If an identity never came, the windows of an unplugged display would stay hidden.
 The run on a headless river saw it come within milliseconds.
 
-With nothing connected, step 3 does nothing, so nothing moves (DEC-528). When one display returns
+With nothing connected, step 3 does nothing, so nothing moves (DEC-528). The focused monitor is then the
+one used last of those with no host: the display that went last, where the windows of the others are. New
+windows open there. **So a monitor with a host has no leaf in its cells**, and what it takes back can
+overwrite nothing: whatever puts a window or an embed in a cell takes a connected monitor, or the cell the
+window is in, or the focused one.
+
+When one display returns
 and others do not, steps 2 and 3 give it its own windows and then theirs.
 
 ### Displacing a cell
@@ -222,11 +229,13 @@ A *leaf* is a window or an embed (a tile that shows another context's cell). Bot
 return by the same rules. A cell with only an embed in it is displaced too.
 
 For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
-in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which
+in its root, so their arrangement is kept inside it. Its rule is what `run-rule` answers for the root, as
+for any tiles grouped below one: a strip can only be a root, so its columns become a row of shares. The
+strip itself stays in the displaced tree and comes back with it. Floats are appended with their boxes, which
 are fractions of the area and so need no conversion. Every container that moves gets a new id: the old
 one stays in the displaced tree, and both can be live after a return. The seats' focus history follows.
 
-The keyboard goes to the focused monitor's own context, as when a pad closes (section 5): to the window
+The keyboard goes to the focused monitor's own context, by step 5 above: to the window
 the seat used last in the cell shown there, else the one its layout shows. That is the window that had it
 when the focused monitor shows the cell the window went to. When it shows another, because either display
 was held, or when the window was in a pad or was a pin, the keyboard goes to another window. It never
@@ -744,7 +753,7 @@ first context of the sequence is the current one. Neither holds any more:
 - A snapshot gains `monitors`, a `live-monitor` for each, used last first: its saved facts (next section),
   and, for the feed only, its rect and whether it is connected. The snapshot's one `pad` moves into it.
 - `current-context` of a snapshot is worked out from those, by the same rule as in the running WM: the
-  context of the focused monitor (section 2), which is the first of all when none is connected. The rule is
+  context of the focused monitor (section 2), also when none is connected. The rule is
   one pure function that both call, and `tiers` asks it too. So unplugging the only display, held or not,
   changes neither.
 - A window's facts gain `output`, as in the `windows` query. `state-snapshot` fills it in one pass over the
@@ -833,25 +842,36 @@ says again; `pad-summoner`; claims, with the monitor they name; and copied windo
 As today, one fault in the file's own structure refuses the whole file, and a reference that leads nowhere
 costs only itself.
 
-- **Refused**: no monitor; a context whose cells are not exactly one for each monitor; an id used twice.
-  So a restore makes every cell the model needs from one the file has, and fills in none.
-- **Dropped**: a held context, host, last monitor, shown pad, origin, embed or focus entry whose context or
+- **Refused**: no monitor; a context whose cells are not exactly one for each monitor; an id used twice; a
+  chain of hosts that does not end at a monitor of the file with no host, as one that goes round would not;
+  a window held twice in one cell, or in two cells of the pins or of one pad (section 6). A window can be
+  in several cells of a sequence context.
+- **Dropped**: a held context, last monitor, shown pad, origin, embed or focus entry whose context or
   monitor is not in the file. `last-monitor` can do this in a sound file, when its monitor was forgotten.
+
+So a restore makes every cell the model needs from one the file has, and fills in none.
 
 A window or a container can be both in a displacement and in a live cell, as `w1` and `"cc"` are above. A
 displacement is a record, not a membership (section 3). So it has a table of ids of its own, and the
-rule that a context holds a window once does not count it. The minter is given its ids with all the
+rules on a window held twice do not count it with the live cells. The minter is given its ids with all the
 others, and those of the monitors.
 
 ### Reading formats 8 to 14
 
-A body with no `:monitors` is an old one. `upgraded-body`, a pure function, turns it into the new shape
-before anything is checked: one monitor with no description and no connector, one cell in each context, from
-its tree and floating list, and the pad and the focus entries moved onto that monitor. The first display to
-be identified then takes it (section 2, rule 1). So the checks and the restore know one shape only.
+The header's format decides, and `decode-restart-state` is now given it. A body of format 8 to 14 goes
+through `upgraded-body`, a pure function that answers the new shape or a problem. It first checks what it is
+about to rewrite, by the old rules: the keys of the body and of each context, and that each focus entry is a
+pair. So a key that is missing or given twice still refuses the file, and is not lost in the rewriting.
+Then it makes one monitor with no description and no connector, one cell in each context, from its tree and
+floating list, and moves the pad and the focus entries onto that monitor. The first display to be identified
+takes it (section 2, rule 1). Everything it carries over unread, such as a tree, is checked after, with the
+new shape. So the other checks and the restore know one shape only. A body of format 15 must have
+`:monitors`, and no old key.
 
-That monitor needs an id that is not in the file. It gets a constant of one letter, `"m"`, and minted ids
-have seven. An embed with no monitor id reads as one of that monitor, so no old tree is rewritten.
+That monitor needs an id that is not in the file. It gets a constant of one letter, `"m"`. Orrery has only
+ever written ids of seven. The reader accepts a shorter one, so a file made by hand could hold `"m"`, and
+would be refused for an id used twice. An embed with no monitor id reads as one of that monitor, in any
+format, as other fields left out do. So no old tree is rewritten.
 
 ### Shapes in the code
 
@@ -867,9 +887,11 @@ compared only in `snapshot-equal`, so a display that moves publishes a state and
 ### Applying it
 
 `build-restore` makes the monitors first, then the contexts with their cells, then sets what refers to
-either. `install-restore` puts the built monitors in place of the one made with the WM. None of them has an
-output yet, and the seat's history, the shown pad and the keyboard are put back as today, on the first of
-them.
+either. `install-restore` puts the built monitors in place of the one made with the WM. Each gets its own pad
+back, shown or not, and the seat's history is resolved by context and monitor. None of the monitors has an
+output yet, so the focused one is the first with no host. The keyboard goes to the pad shown there if it was
+in it, as today. That is right also when the first of all was unplugged before the restart, and its windows
+and the keyboard were on another.
 
 Then `settle-monitors` runs. An output is to be matched when it has an identity and no monitor has
 it, and after an install that is every output. `manage` runs it right after `settle-restore`. So does
