@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-09, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-18, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -289,6 +289,28 @@ For later phases:
 An Opus reader who wrote none of it read the diff against sections 3, 4, 5 and 6. 29,680 random sessions with one display, embeds weighted, restarts among them and the restart file's bytes compared, ran the same through 8d629094 (before PHASE-07) and 84e33aab; 19,200 more after the last repair, also with titles and
 framed embeds: no difference. 28,000 runs of the pure model against section 9's homes, with edits by the user, broke no rule. It found one fault with two displays, repaired, and two older ones (the Autonomy log, "deferred"). Of its 57 mutations, two that mattered have a test now.
 
+### PHASE-09, done (2027-01-01)
+
+Commits dff66102 (snapshots hold every cell and monitor), c6939585 (tests the review asked for; no source). At the last of them `nix develop -c just gate` green from an empty cache: 0 failed, lint 0 warnings;
+the build warns only of the vendored `destroy-proxy` and of a deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 21.0 s. The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- src/model/restart-state.lisp: `cell-facts` (monitor id, tree, floating, guests, displacement), `monitor-facts` (id, description, connector, held, host, pad; held and host are ids), `live-monitor` (adds rect, connected-p). `context-facts-cells`, `snapshot-monitors`,
+  `saved-state-monitors`. `snapshot-pad` and `saved-state-pad` are gone. `snapshot-focused-monitor` and `current-context` (events.lisp) call `focused-among` and `shown-context`, as the running WM does.
+- PHASE-18: the decoder of format 14 already answers one `monitor-facts` with the pad and one `cell-facts` for each context, all with a NIL monitor id: "m" goes there. `saved-state-ids` reads the cells, but neither displacements nor monitors.
+  **A context's `last-monitor` is in no snapshot and no saved shape yet**: the section "Shapes in the code" does not name it, but the file has it. It goes into `context-facts` and `context-facts-equal-p` with the new format; `focus` is still pairs in both shapes.
+- PHASE-10: the guard is in `encode-context`; the restore reads `(first (saved-context-cells …))` and the first monitor's pad. A file in which no monitor is without a host must be refused: with none connected, `focused-among` then answers NIL and both `current-context`s signal.
+- PHASE-16: `paired-cells` pairs the cells of a context by monitor id; minimised, restored, zoomed and layout_changed are already sent once for each cell that changed, so with two displays two equal lines can come until `output` tells them apart. `live-monitor-rect` is the whole output, not the area.
+  `cell-facts-zoom` and `cell-facts-suppressed-windows` answer for one cell.
+- A running orrery's snapshot has the rect of the output it is drawn on, and `connected-p` false, until PHASE-13.
+- Fixtures: `snapshot-of` takes `:monitors` and contexts take `:cells`, with `:pad`, `:tree` and `:floating` still there for one display; `two-monitor-snapshot`, `with-monitor`, `with-cell`, `monitor-cell`, `only-tree`, `only-floating`, `only-pad`.
+
+An Opus reader who wrote none of it read the diff against sections 2, 7 and 8 and found no fault in the source. 15,000 random sessions with one display (629,985 steps, 2,776 restarts) ran the same through 75bd3d48 and dff66102, the last source change: the file's bytes, what each subscriber was given, whether the saver would write,
+and every line of the feed, about 804,000 events. 6,000 sessions with two and three displays broke no rule: the snapshot's current context and tiers are the WM's, its window items are the query's, and marks follow cells. Of its 47 mutations five that mattered, and one older, have a test now.
+The harness has a `p09/` directory, which compares the feed too. That of PHASE-08 restarted with a minter that did not know the file's ids; `p09/` does not.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -355,6 +377,12 @@ framed embeds: no difference. 28,000 runs of the pure model against section 9's 
   while it is connected"), which section 3 cites for this, strands windows when two displays return in one step (reproduced twice in
   PHASE-08). The slice's rule that an unplug loses no window decides it. PHASE-12/EX-5's wording stays for an embed's home, its title and a
   pad's waiting claim. No decision changes.
+- PHASE-09, decided (sub-orchestrator): VT-4's "a float changed on the second monitor gives a layout_changed" is tested with a tile that is floated there. A float that only moves gives no layout_changed today, and that may not change with one display; it is published, and gives no event.
+- PHASE-09, decided (sub-orchestrator): a saved state has a list of monitor-facts already, as section 8 says, in place of its pad; EX-1 names only the snapshot's. `last-monitor` waits for PHASE-18, which has the file's field.
+- PHASE-09, decided (sub-orchestrator), a changed test: t/scope.lisp's `a-window-only-in-a-displacement-is-held-by-no-cell` asserted that a snapshot does not change with a displacement. EX-1 and EX-4 now want it to. It asserts that the snapshot holds the displacement and that nothing else of it differs.
+- PHASE-09, accepted (sub-orchestrator): with one display, a change of the output's size or place alone now publishes a state. No event and no save follow; only a Lisp state subscriber of a config can notice, and the user's config has none. Section 7 asks for it.
+- PHASE-09, deferred, for the seat to mint: *Moving a float by key with no display signals an error.* `move-left` and its like, and `join-`, on a whole float call `nudge-float`, which passes `nudged-box` the area of the cell's display; with no output sized that is NIL, and the command ends with "NIL is not of type RECT".
+  The error is contained. Older than the slice, and with one display it needs every output gone. Repair: `edit-float-box` changes nothing without an area; `stretch-float` goes through it too. Reproduction: `nofloat.lisp` in the harness's `p09/`.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
