@@ -75,7 +75,50 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
 - **Needs the user:** PHASE-17/VH-1, two real displays. Leave it open; never record it as accepted.
 - orrery.9 is not asked for a code review unless the user says so.
 
+### PHASE-01, done (2026-12-31)
+
+Commit 73870f48. `nix develop -c just gate` green (lint 0 warnings); `nix develop -c just integration` green three times:
+248 tests, 0 failed, 25.5 to 27.5 s (budget 25 s, over before the slice too). The number of checks varies from run to run
+(2108, 2109, 2141), so compare tests, not checks.
+
+For later phases:
+
+- `src/model/monitor.lisp` takes plain data: `matched-monitors` takes and gives `(subject . identity)` lists, the monitors most recently used
+  first; `focused-among` and `shown-context` are the rules under PHASE-03's `focused-monitor` and `monitor-context`.
+  A matched monitor takes the identity of its output: that is the caller's act (PHASE-12).
+- `crossing` answers `(values origin stops)`, for `step-towards` with style NIL. `monitor-towards` falls back, as `step-towards` does, to a
+  display that lies diagonally when none is level.
+- An output has `output-wl-output` and `output-identity`; the binder is `wm-global-binder`, of a name and a class.
+- `rect-intersection` is in `geometry.lisp`: PHASE-11's cut can use it.
+- River tests: `(with-headless-river (display :outputs 2) …)`, `(switch-output display name on-p)`, `identified-outputs`.
+- t/output-identity.lisp's last test says only the first sized output is laid out: PHASE-13 changes it.
+
+### PHASE-02, done (2026-12-31)
+
+Commit 5522a87c. `nix develop -c just gate` green: unit 5164 tests (one new), 0 failed, lint 0 warnings. `nix develop -c just integration`
+green twice: 248 tests, 0 failed. A comparison of the tests' tokens before and after shows only the substitution.
+
+| in `t/`, by grep | before | after |
+|---|---|---|
+| calls `(context-cell …)` | 216 | 1, inside `cell-of` |
+| `#'context-cell` | 3 | 0 |
+| `context-cells` | 38 (and 5 in `src`) | 0 (0 in `src`) |
+
+For PHASE-03:
+
+- `(cell-of wm &optional context connector)` in t/fixtures/wm.lisp is the one place in `t/` to give `context-cell` its monitor. The context may be a
+  designator: `(cell-of wm 2)`, `(cell-of wm "web")`. A connector is checked against the identified outputs and chooses nothing yet.
+- `cell-of` takes the WM the context came from. A probe of the unit suite found no call that passes another WM's context.
+- The name `context-cells` is free. `wm-cells` is every cell of the WM.
+
 ## Autonomy log
+
+- PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
+- PHASE-01, left undone: auto mode denied the worker one combined edit script that moved and replaced existing test code. So
+  `proxied-output` stays in t/layer-shell.lisp though t/output-identity.lisp uses it too (STD-003 wants it in t/fixtures/wm.lisp), and the
+  `bind-named` tests of the two classes share no assertions (t/session.lisp). No criterion depends on either. For the user to allow or leave.
+- PHASE-02, decided: `cell-of` takes the WM first, and a designator as well as a context (sub-orchestrator); four test helpers
+  (`floating-in-p`, `floating-box-form`, `placed-in-p`, `minimised-in-p`) take the WM too (worker).
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
