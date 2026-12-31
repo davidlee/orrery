@@ -107,3 +107,8 @@ half: move, swap, promote, demote, grow and shrink act on the outlined
 container (DEC-158, DEC-177). What remains is the directional swap of the
 selection with a container elsewhere, which needs a container-level neighbour
 in the published plan (`plan-neighbour` is window-addressed).
+
+## The user's trial so far (2026-12-31)
+
+"Current keys seem ok. Not 100% yet, don't use much." Not yet a verdict: the prototype stays
+in the config.

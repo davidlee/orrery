@@ -36,12 +36,15 @@ What the code does today (read 2026-12-31):
 ### Ruled by the user, 2026-12-31
 
 - One current context across every output is the default.
-- The design leaves room to depart from that. Which departures is open (OQ-1).
+- The design leaves room to depart from that.
+- The first departure is **hold**: a toggle on one output, which then keeps its context
+  while the others switch, until it is released (OQ-1).
+- Orrery handles river's `wl_output` event, to give each output an identity.
 
 ## Scope & Objectives
 
 1. **Output identity.** A key for each output that survives an unplug and a
-   replug.
+   replug, from the `wl_output` that river names for it.
 2. **A cell for each context and output.** A context holds its cells by output
    key, and remembers its focused output (ADR-005, DEC-093).
 3. **Every output is laid out and drawn**, each in the area its panels leave
@@ -65,14 +68,15 @@ What the code does today (read 2026-12-31):
 - Drawing chrome at scale 2 or a fractional scale (IMP-219).
 - Reading an output's refresh rate for animation (IMP-169).
 - History commands for each output (IMP-049). The history keeps what they need.
-- Dragging a window onto another output, which is refused today. Listed so that
-  the omission is a choice; the design may propose it if it proves small.
+- Dragging a window onto another output, which is refused today. Later, as
+  IMP-276 (user, 2026-12-31).
 
 ## Open questions
 
-- **OQ-1. Departures from one current context.** Which does the user want? One
-  was offered and not ruled on: a toggle that keeps one output as it is while
-  the context changes. To ask before the cell model is designed.
+- **OQ-1. Departures from one current context.** Hold comes first (user,
+  2026-12-31). Two others were offered and are not planned: a switch of the
+  focused output alone, and outputs that always switch independently. Open: what
+  a context switch does while the keyboard is on a held output.
 - **OQ-2. Where a pad shows.** IMP-004 leans to one output at a time: toggling
   the pad on another output moves it there.
 - **OQ-3. Directional focus across outputs.** REQ-014 does not say. The plans of

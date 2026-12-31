@@ -64,3 +64,29 @@ IMP-034's items 6–8 all direct the reader to "record the evidence with
 `doctrine coverage`" and then set status. Following that produces a corpus
 of cells that all read `stale`, i.e. evidence that cannot be told apart from
 no evidence. Do not bulk-record until this is settled.
+
+## Cause of defect 1 (2026-12-31, doctrine 0.49.0)
+
+A missing input to `coverage record`. The verification mode makes no difference: a passing
+`VT` reads `stale` too.
+
+- An entry is fresh when no commit since its `git_anchor` touches its `touched_paths`. With
+  no paths the answer is "unknown" (`commits_touching`, doctrine's `src/git.rs:2648`), and
+  `coverage show` prints unknown as `stale`.
+- `coverage record` always stores an empty list, and has no option to set one
+  (doctrine's `src/coverage_store.rs:381`). So no entry it records can read as verified.
+- Doctrine met this in its own SL-265 (`notes.md:227`) and names the same workaround. No
+  item in its backlog was found for it.
+
+Run in a scratch clone of this repository, on REQ-033:
+
+| step | `observed` |
+|---|---|
+| `record`, then `verify` | `stale` |
+| `touched_paths = ["src/wm/wm.lisp"]` added to the entry by hand | `verified` |
+| a commit that touches that file | `stale` |
+| `verify` again | `verified` |
+
+So expiry and repeating work as intended once an entry has paths. IMP-034 can go on with
+hand-added paths, or wait for an option on `record`. Defect 2 is unchanged; doctrine's IDE-014
+asks what a requirement's criteria are for.

@@ -22,3 +22,5 @@ display replaces its content in place, so nothing stacks.
 
 Limits: noctalia sets how long its display stays. Each switch starts one short
 process. In the fallback, the name replaces any other orrery message on screen.
+
+Checked by the user on the real display, 2026-12-31: works as expected.

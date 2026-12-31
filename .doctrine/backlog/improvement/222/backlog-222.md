@@ -117,3 +117,8 @@ Exported by its layer, but not by the `orrery` facade: `context-id`, `context-ce
 - A return reopens an embed minimised in the host (user, 2026-12-30: "yeah i think so",
   before the trial).
 - Retire the config's copy and its two rows.
+
+### The user's trial so far (2026-12-31)
+
+On the keys: "don't have anything better in mind but again, not wedded to them as is". Not yet
+a verdict: the prototype stays in the config.
