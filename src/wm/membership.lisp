@@ -474,12 +474,11 @@ elsewhere: the one it occupies in a fresh plan, or NIL (PLACEMENT-TILE-BOX)."
   (placement-tile-box (fresh-plan wm cell) window))
 
 (defun detach-held (wm windows destination source)
-  "Detach WINDOWS, all of which the cell DESTINATION holds, from the cell SOURCE, and the
-other cells of an overlay's DESTINATION (DEPARTURE-CELLS), in one pass, and
+  "Detach WINDOWS, all of which the cell DESTINATION holds, from the cell SOURCE, and
 open each in DESTINATION (RESTORE-ITEM, DEC-399). Runs in WITH-OVERLAY-DEPARTURES
 itself, so a caller adds none. Answers :DETACHED."
   (with-overlay-departures (wm destination source)
-    (detach-from-cells wm windows (departure-cells wm destination source))
+    (detach-from-cells wm windows (list source))
     (dolist (window windows)
       (restore-item destination window wm))
     :detached))

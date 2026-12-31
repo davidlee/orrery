@@ -100,7 +100,7 @@ To do the same and leave the tier hidden, bind the first half of the command:
 |---|---|
 | `(orrery:pin-window [window])` | `pin` for one window, by default the focused one, without showing the pins |
 | `(orrery:toggle-selection-floating)` | `toggle-floating`, without showing the floats |
-| `(orrery:transfer-window window destination source)` | `move-window`, without showing the floats; it takes two cells, a context's on one display, not contexts |
+| `(orrery:transfer-window window destination source)` | `move-window`, without showing the floats; it takes contexts themselves, not names or positions |
 
 ```lisp
 (orrery:bind "Super+v" 'orrery:toggle-selection-floating)

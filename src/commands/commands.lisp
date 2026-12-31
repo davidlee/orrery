@@ -552,7 +552,7 @@ and nothing changes (OTHER-OVERLAY-HOLDING). A refused move changes nothing else
         (cond (also
                (refuse "orrery: window ~A is also in ~A; nothing changed."
                        (window-id window) (overlay-description also)))
-              ((transfer-window window current (shown-holder window))
+              ((transfer-between window current (shown-holder window))
                (when (floating-entry (cell-floating current) window)
                  (toggle-floating-in-cell *wm* seat (list window) current))
                (take-focus seat window))))))
@@ -1373,23 +1373,37 @@ Unbound by default."
         (attach-embed *wm* (current-seat) home (current-context))
         (refuse "orrery: no context is copied: select its root, then copy-windows."))))
 
-(defun transfer-window (window destination source)
-  "Move WINDOW from the cell SOURCE to the cell DESTINATION and show no tier:
-the first call of MOVE-WINDOW. Answers what MOVE-WINDOW-TO-CELL did. An overlay keeps
-the keyboard when it still shows the window, and the keyboard follows the window
-out into the base when the overlay no longer does (WITH-OVERLAY-FOCUS)."
+(defun transfer-between (window destination source)
+  "Move WINDOW from the cell SOURCE to the cell DESTINATION and show no tier. Answers
+what MOVE-WINDOW-TO-CELL did. An overlay keeps the keyboard when it still shows the
+window, and the keyboard follows the window out into the base when the overlay no longer
+does (WITH-OVERLAY-FOCUS)."
   (with-overlay-focus
     (move-window-to-cell *wm* (current-seat) window destination source)))
 
+(defun call-with-move-cells (function window destination source)
+  "Call FUNCTION on WINDOW and the two cells a move of it from the context SOURCE to the
+context DESTINATION is between: the one it enters, on its landing display from the one it
+leaves (LANDING-CELL), and that one (SOURCE-CELL)."
+  (let ((from (source-cell window source)))
+    (funcall function window
+             (landing-cell *wm* destination (cell-monitor *wm* from))
+             from)))
+
+(defun transfer-window (window destination source)
+  "Move WINDOW from the context SOURCE to the context DESTINATION and show no tier:
+the first call of MOVE-WINDOW. Answers and leaves the keyboard as TRANSFER-BETWEEN does."
+  (call-with-move-cells #'transfer-between window destination source))
+
 (defun move-window-to (window destination source)
-  "TRANSFER-WINDOW WINDOW from the cell SOURCE to the cell DESTINATION, and bring into
-view a float that the presented cell then has, or already had (REVEAL-FLOAT). Answers as
-TRANSFER-WINDOW does."
-  ;; TRANSFER-WINDOW looks for the keyboard's window before the floats are
+  "Move WINDOW from the cell SOURCE to the cell DESTINATION (TRANSFER-BETWEEN), and bring
+into view a float that a cell of the current context then has, or already had
+\(REVEAL-FLOAT). Answers as TRANSFER-BETWEEN does."
+  ;; TRANSFER-BETWEEN looks for the keyboard's window before the floats are
   ;; shown; this one looks after.
   (with-overlay-focus
-    (multiple-value-bind (outcome arrived) (transfer-window window destination source)
-      (when (and outcome (eq destination (presented-cell)))
+    (multiple-value-bind (outcome arrived) (transfer-between window destination source)
+      (when (and outcome (eq (cell-context *wm* destination) (current-context)))
         (reveal-float window *wm* destination))
       (values outcome arrived))))
 
@@ -1402,12 +1416,13 @@ TRANSFER-WINDOW does."
 the focused window, out of the context that shows it, into the current one; a
 window no shown cell holds falls back to the current context, which then refuses
 it. It leaves the cell of SOURCE that shows it, or holds it (SOURCE-CELL), and enters
-DESTINATION's on its landing display (LANDING-CELL). A float that moves into the current
-context, or that it already held, is brought into view: its floats are shown
-\(REVEAL-FLOAT). Answers what TRANSFER-WINDOW did, and leaves the keyboard as it does."
+DESTINATION's on its landing display, reckoned from the display it leaves (LANDING-CELL).
+A float that moves into the current context, or that it already held, is brought into
+view: its floats are shown (REVEAL-FLOAT). Answers what TRANSFER-WINDOW did, and leaves the
+keyboard as it does."
   (when window
     (with-contexts ((to destination) (from source))
-      (move-window-to window (landing-cell *wm* to) (source-cell window from)))))
+      (call-with-move-cells #'move-window-to window to from))))
 
 (defun open-and-focus (window &optional top)
   "Open WINDOW, with each container it is in, in the cell that shows it, the monitor TOP
@@ -1447,7 +1462,8 @@ is none."
   "Show CELL, which holds WINDOW, for a jump there, and the floats WINDOW is among in it;
 true unless refused, when nothing is written. A cell of the sequence that is not on display
 has its context switched to on its monitor, the pins are shown when hidden, and a pad is
-summoned."
+summoned. A cell behind a display's hold is not shown yet: the switch then goes to
+another display."
   (let ((context (cell-context *wm* cell)))
     (when (ecase (context-role context)
             (:sequence (or (on-display-p cell)
@@ -1737,7 +1753,8 @@ can show it (CHECK-SWITCH). A pad and the pins are refused."
 no context has makes a new context of that name, as SWITCH-CONTEXT does.
 
 It is the run, else the outlined container, else the focused window. A pin
-unpins when it moves out. Nothing happens when the selection is already there."
+unpins when it moves out. Nothing happens when the selection is already in the cell it
+would land in."
   (run-to-context designator #'move-items))
 
 (defcommand carry-to-context ((designator context))
@@ -1745,8 +1762,9 @@ unpins when it moves out. Nothing happens when the selection is already there."
 A string no context has makes a new context of that name, as SWITCH-CONTEXT
 does.
 
-It is the run, else the outlined container, else the focused window. Nothing
-happens when the selection is already there. A pad and the pins are refused."
+It is the run, else the outlined container, else the focused window. Nothing happens
+when the selection is already in the cell it would land in. A pad and the pins are
+refused."
   (run-to-context designator #'carry-items #'check-carry-destination))
 
 (define-command-family (direction (carry-to-previous-context :previous)

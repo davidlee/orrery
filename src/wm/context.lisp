@@ -162,10 +162,10 @@ FROM when none would."
                          from (context-last-monitor context))
       from))
 
-(defun landing-cell (wm context)
-  "The cell of CONTEXT that a window arriving from WM's focused monitor enters
-\(LANDING-MONITOR)."
-  (context-cell context (landing-monitor context (focused-monitor wm) wm)))
+(defun landing-cell (wm context &optional (from (focused-monitor wm)))
+  "The cell of CONTEXT that a window arriving from the monitor FROM, WM's focused one by
+default, enters (LANDING-MONITOR)."
+  (context-cell context (landing-monitor context from wm)))
 
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps

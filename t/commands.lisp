@@ -3903,13 +3903,12 @@ lines of the windows in a minimised container."
                     ,(lambda (x other) (declare (ignore x other)) (toggle-selection-floating)))
                    ("move-window" (:other-float) nil :floats ,#'current-context
                     ,(lambda (x other) (move-window x (current-context) other))
-                    ,(lambda (x other) (transfer-window x (presented-cell) (cell-of *wm* other))))
+                    ,(lambda (x other) (transfer-window x (current-context) other)))
                    ("unpin" (:pin) t :floats ,#'current-context
                     ,(lambda (x other) (declare (ignore x other)) (unpin))
                     ,(lambda (x other)
                        (declare (ignore other))
-                       (transfer-window x (presented-cell)
-                                        (cell-of *wm* (pinned-context)))))))
+                       (transfer-window x (current-context) (pinned-context))))))
       (destructuring-bind (name places focused-p tier context command first-call) row
         (flet ((outcome-of (call shown-p)
                  (multiple-value-bind (wm a x other)
@@ -3937,22 +3936,21 @@ lines of the windows in a minimised container."
         do (multiple-value-bind (wm a x other) (placed-window-wm places)
              (declare (ignore a))
              (let ((home (current-context wm)))
-               (is (eq outcome (run-command wm #'transfer-window x (cell-of wm home)
-                                            (cell-of wm (if (eq source :other) other home))))
+               (is (eq outcome (run-command wm #'transfer-window x home
+                                            (if (eq source :other) other home)))
                    "~A: wrong answer" outcome)
                (is (equal (list home) (window-contexts wm x)) "~A: contexts" outcome))))
   (multiple-value-bind (wm a x other) (placed-window-wm '(:tile))
     (declare (ignore a))
     (is-refused-unchanged wm "not in the source" #'transfer-window x
-                          (presented-cell wm) (cell-of wm other))))
+                          (current-context wm) other)))
 
 (test transferring-a-window-out-of-an-overlay-takes-the-keyboard-along
   ;; Into the base, and where the base already tiles it, which takes no focus.
   (dolist (places '((:pin) (:pad) (:pin :tile) (:pad :tile)))
     (multiple-value-bind (wm a x) (placed-window-wm places :focused-p t)
       (declare (ignore a))
-      (run-command wm #'transfer-window x (presented-cell wm)
-                   (cell-of wm (keyboard-context wm)))
+      (run-command wm #'transfer-window x (current-context wm) (keyboard-context wm))
       (is (equal (list x (presented-cell wm))
                  (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
           "~A: the keyboard did not follow" places))))
@@ -5641,14 +5639,21 @@ it in CELL and focus FOCUSED."
             "~A" zoom)))))
 
 (test a-window-is-taken-from-the-cell-that-shows-it
-  ;; DP-1 has the keyboard, and :B is on DP-2.
+  ;; DP-1 has the keyboard, and :B is on DP-2, where it lands too.
   (with-manage-config
     (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "web")))
       (declare (ignore far))
       (focus-in-order seat near (list a) wm)
       (is (null (command-warnings wm #'move-window b (find-context wm "web"))))
-      (is (equal '("DP-1") (holds-on wm "web" b)))
+      (is (equal '("DP-2") (holds-on wm "web" b)))
       (is (null (holds-on wm (current-context wm) b))))
+    (dolist (move (list #'move-window
+                        (lambda (b) (transfer-window b (current-context) (current-context)))))
+      (multiple-value-bind (wm seat near far a b) (two-display-wm)
+        (declare (ignore far))
+        (focus-in-order seat near (list a) wm)
+        (is (eq :unchanged (run-command wm move b)))
+        (is (equal '("DP-2") (holds-on wm (current-context wm) b)))))
     (multiple-value-bind (wm seat near far a b) (two-display-wm)
       (declare (ignore far))
       (focus-in-order seat near (list a) wm)
@@ -5656,8 +5661,22 @@ it in CELL and focus FOCUSED."
       (is (equal '("DP-1") (holds-on wm (pinned-context wm) b)))
       (is (null (holds-on wm (current-context wm) b))))))
 
+(test a-float-moved-into-the-current-context-on-the-other-display-is-shown
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+      (declare (ignore far))
+      (focus-in-order seat near (list a) wm)
+      (let ((x (first (adopted-windows :x)))
+            (current (current-context wm)))
+        (register-also wm x)
+        (add-floating (cell-of wm "web" "DP-2") (child x 1 '() nil (rect 0 0 1/2 1/2)))
+        (setf (context-floats-shown-p current) nil)
+        (run-command wm #'move-window x current (find-context wm "web"))
+        (is (equal '("DP-2") (holds-on wm current x)))
+        (is (context-floats-shown-p current))))))
+
 (test a-window-is-taken-from-a-named-context-wherever-that-holds-it
-  ;; "web" holds :X on DP-2 alone, and no display shows it.
+  ;; "web" holds :X on DP-2 alone, and no display shows it. :X lands on DP-2, which it leaves.
   (with-manage-config
     (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
       (declare (ignore far))
@@ -5667,7 +5686,7 @@ it in CELL and focus FOCUSED."
         (tile-last (cell-of wm "web" "DP-2") x)
         (is (null (command-warnings wm #'move-window x (current-context wm)
                                     (find-context wm "web"))))
-        (is (equal '("DP-1") (holds-on wm (current-context wm) x)))
+        (is (equal '("DP-2") (holds-on wm (current-context wm) x)))
         (is (null (holds-on wm "web" x)))))))
 
 (test a-named-source-that-two-displays-hold-gives-up-the-cell-on-display
@@ -5762,6 +5781,38 @@ it in CELL and focus FOCUSED."
         (is (floating-entry (cell-floating near) e))
         (is (null (cell-floating far)))
         (is (equal '("DP-1") (holds-on wm web e)))))))
+
+(test an-embeds-window-floats-on-whichever-display-shows-the-embed
+  (with-manage-config
+    (dolist (connector '("DP-1" "DP-2"))
+      (multiple-value-bind (wm seat near far) (two-display-wm :contexts '((:name "web")))
+        (let ((e (first (adopted-windows :e)))
+              (web (find-context wm "web"))
+              (cell (if (equal connector "DP-1") near far)))
+          (register-also wm e)
+          (tile-last (cell-of wm web connector) e)
+          (focus-in-order seat cell (tree-windows (cell-tree cell)) wm)
+          (attach-embed wm seat web (current-context wm))
+          (focus-in-order seat cell (list e) wm)
+          (command-warnings wm #'toggle-floating)
+          (is (floating-entry (cell-floating cell) e) "~A: not floated there" connector)
+          (is (null (cell-floating (if (eq cell near) far near)))
+              "~A: floated on the other display" connector))))))
+
+(test a-move-to-a-context-the-keyboards-display-only-embeds-lands-where-it-is-shown
+  ;; DP-1 holds the current context, which embeds "web": web's window there goes to web's
+  ;; cell on DP-2, another cell of the context it is in already.
+  (with-manage-config
+    (multiple-value-bind (wm seat near) (two-display-wm :contexts '((:name "web")))
+      (let ((e (first (adopted-windows :e)))
+            (web (find-context wm "web")))
+        (register-also wm e)
+        (tile-last (cell-of wm web "DP-1") e)
+        (attach-embed wm seat web (current-context wm))
+        (hold wm (current-context wm) "DP-1")
+        (focus-in-order seat near (list e) wm)
+        (command-warnings wm #'move-to-context "web")
+        (is (equal '("DP-2") (holds-on wm web e)))))))
 
 (test detach-minimised-takes-a-window-out-of-the-cell-it-is-minimised-in
   (with-manage-config
@@ -6078,6 +6129,26 @@ the app \"app\" that no cell holds yet: (values WM SEAT NEAR X)."
         (is-jumped-to wm "DP-2" web x)
         (is (eq home (shared-context wm)))
         (is (equal (remove web recency) (remove web (recent-contexts wm))))))))
+
+(test a-jump-opens-the-window-in-the-cell-named-whatever-the-other-display-shows
+  ;; :X is in the current context on DP-1 and in "web", which DP-2 holds; MINIMISED names
+  ;; the display whose cell has it minimised.
+  (dolist (minimised '("DP-2" "DP-1"))
+    (multiple-value-bind (wm seat near x) (app-jump-wm)
+      (declare (ignore seat))
+      (let ((web (find-context wm "web")))
+        (tile-last near x)
+        (tile-last (cell-of wm web "DP-2") x)
+        (hold wm web "DP-2")
+        (minimise-item wm (if (equal minimised "DP-1") near (cell-of wm web "DP-2")) x)
+        (with-manage-config
+          (run-command wm #'focus-window x web))
+        (is-jumped-to wm "DP-2" web x minimised)
+        (is (equal (and (equal minimised "DP-1") (list x))
+                   (cell-suppressed-windows near))
+            "~A: DP-1's mark" minimised)
+        (is (null (cell-suppressed-windows (cell-of wm web "DP-2")))
+            "~A: DP-2's mark" minimised)))))
 
 (test a-jump-to-a-hidden-float-on-display-needs-no-switch
   ;; Both displays hold, DP-2 "web", whose floats are hidden: :X has a place, which is

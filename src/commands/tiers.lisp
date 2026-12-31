@@ -148,14 +148,10 @@ moved, or that the current context held it already, and answers the outcome of t
 move. Nothing without a focused window; a selection that is not pinned is refused.
 Unbound by default."
   (when-let ((items (movable-run)))
-    (let* ((pins (pinned-context *wm*))
-           (there (eq (focused-context) pins)))
-      (if (or there (one-window-p items))
+    (let ((pins (pinned-context *wm*)))
+      (if (or (eq (focused-context) pins) (one-window-p items))
           (multiple-value-bind (outcome arrived)
-              (move-floating-items items (presented-cell)
-                                   (if there
-                                       (focus-holder)
-                                       (source-cell (first items) pins)))
+              (move-floating-items items (presented-cell) (source-cell (first items) pins))
             (warn-move-outcome outcome "unpin" (items-windows items) arrived
                                "the current context" "unpinned"))
           (refuse "orrery: the selection is not pinned; nothing moved.")))))
