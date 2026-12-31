@@ -70,7 +70,7 @@ note = "The travelling key is the pad throughout lookup, retarget and settlement
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A duplicate or a wrong destination can pass all six checks after the user edits"
 detail = "§9 first property checks context membership, never how many live cells of that context hold the occurrence or which cell was edited. Start with W only on A, unplug A into B, explicitly send W to C within X, restart and plug A. A stale origin can return W to A or leave W on both A and C. The set remains {X}, ids can be unique, hosts empty and the wrong layout round-trips. The second property excludes the move. Keep the checks but track occurrence counts and destination for that edit. Include a group with one added leaf that must stay, a duplicate already on the host, and an overlay leaf that must stay single. Use the actual restore at least once in this run."
@@ -108,6 +108,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Repaired in section 9: a table says what each step does to the homes. A send to a cell that already holds the window takes away the homes that stand on the display it left, and adds none (DEC-255). Only a pad that travels has its home rewritten by a summon, also when its float was there already; any other summon changes none. Both are also tests of their own in the list above it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 110 §9 now distinguishes a send from detach-only. Starting with homes A and C, C hosted by B and sending A to already occupied B removes A alone. C returns with W and B empties. A travelling summon in place replaces A with B, a local summon keeps A, and local tiling retains A under amended DEC-531. Both new witnesses are named and the independent check waits for identification."
 
 [[finding]]
 id = "F-4"
@@ -231,7 +236,7 @@ note = "The crop affects the painter before rotation and invalidates the input r
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A shared leaf has no group to keep its return record alive"
 detail = "§3 step 4 drops a displacement with no returning leaf. Taking back requires an origin, but the shared-leaf exception never adds an existing host leaf to the group. Put just W in X on A and the same W on B, unplug A. There is no tagged W in B so an origins-only liveness check drops A’s displacement and can forget A. With W also in X on C, the test that the context still holds W is insufficient if the user removes B’s occurrence. State how a pre-existing host occurrence counts for pruning and return. Exercise the duplicate alone through restart and return, then a separate case detaching the host occurrence while C still holds W. Keep one live W during displacement, with the original arrangement on both displays on return in the untouched case."
@@ -269,6 +274,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Repaired in section 3, step 4 of settle-monitors: an entry that names no monitor but the cell's own is dropped, with the entries of leaves no longer held. An entry that names another monitor stays, so A passing through B is unchanged. The second property test of section 9 (unplug, plug and restore in any order) ends with no guest left, and covers both orders."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 110 §3 step 4 clears the remaining self-only entry on B after {A,B} splits, while preserving {A} on B when B returns before A in the chained case. The transit displacement survives for that debt. With homes A and C the split leaves C local and returns A via B or directly. With all three homes either order ends with one occurrence each and no guest. Travelling bring clears the debt before pruning. The saved layout remains available for every surviving transit obligation in the replay."
 
 [[finding]]
 id = "F-10"
