@@ -206,8 +206,9 @@ and does not ask which event came:
    **displaced**: the leaves in its cells move to the host.
 4. Drop each displacement (below) of which no leaf would return any more, since each was closed or moved
    by the user. Then forget the monitors that rule 3 of the model allows.
-5. A seat whose cell is not on the focused monitor gives it up, with the same wait as step 3. The
-   keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).
+5. With the same wait as step 3, the primary seat gives up its cell when that is not on the focused
+   monitor. Its keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).
+   Any other seat gives up its cell when the cell's monitor is not connected and another is.
 
 Step 3 waits for identities because of a restart. River announces both displays, and one can be
 identified before the other. Without the wait, the windows of the second would move to the first and back,
@@ -844,6 +845,7 @@ costs only itself.
 
 - **Refused**: no monitor; a context whose cells are not exactly one for each monitor; an id used twice; a
   chain of hosts that does not end at a monitor of the file with no host, as one that goes round would not;
+  a leaf in a live cell of a monitor that has a host (section 3), since its return would overwrite it;
   a window held twice in one cell, or in two cells of the pins or of one pad (section 6). A window can be
   in several cells of a sequence context.
 - **Dropped**: a held context, last monitor, shown pad, origin, embed or focus entry whose context or

@@ -70,12 +70,12 @@ note = "With A hosted by B and MRU A B, B is selected headless. Each pad is rest
 
 [[finding]]
 id = "F-3"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "Taking back a layout can overwrite windows opened while all displays slept"
 detail = "§3 and §8 table. A was focused, unplug A into B then unplug B last. MRU still starts with A. DEC-528 directs new windows and commands to A while headless. A now has both a displacement for W on B and a live new N in the empty root. Save and restart, then reconnect A first. Replacing the live tree by the displaced tree minus missing leaves loses N. Displacing A to another returning display first can also replace the sole saved displacement. State how to keep the live additions alongside the returning tree and floats, or prevent that second record with one consistent headless target. Exercise A first and another survivor first, with N in an edited group."
 disposition = "design-wrong"
-response = "Repaired by the consistent headless target you name: the first monitor with no host (section 2). After A then B are unplugged, that is B, so N opens on B and A stays empty. Section 3 now states the invariant that a monitor with a host has no leaf in its cells, so taking back overwrites nothing and a displacement is made only when a host is given."
+response = "Section 8, What is checked, now refuses a leaf, so a window or an embed, tiled or floating, in a live cell of a monitor that has a host. Displacements, and the cells of a monitor with no host, are not touched by it. Section 3, step 5 is now about the primary seat; any other seat gives up its cell only when that cell's monitor is not connected and another is."
 
 [[finding.turn]]
 act = "raise"
@@ -91,6 +91,12 @@ response = "Repaired by the consistent headless target you name: the first monit
 act = "contest"
 role = "raiser"
 note = "The original headless A then B case now passes. Moves use connected targets or the source, claims and embed homes follow standing monitors, and a paste starts from the focused hostless cell. But build-restore also puts leaves in cells. In a format 15 file with A.host=B and B.host=nil give A a displacement for W with a tagged copy on B, and put a distinct live N in A’s tree. All §8 checks pass. Reconnect A first and step 2 overwrites N. Enforce the §3 invariant as a structural check before install: a monitor with a host must have no live leaf in any cell, including floats and embeds. Keep saved records and headless hostless cells legal."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Section 8, What is checked, now refuses a leaf, so a window or an embed, tiled or floating, in a live cell of a monitor that has a host. Displacements, and the cells of a monitor with no host, are not touched by it. Section 3, step 5 is now about the primary seat; any other seat gives up its cell only when that cell's monitor is not connected and another is."
 
 [[finding]]
 id = "F-4"
