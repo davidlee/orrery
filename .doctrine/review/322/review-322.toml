@@ -22,7 +22,7 @@ ref   = "SL-058"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A pending switch can put the keyboard on B while commands still act on A"
 detail = "§5 lines 386–399 and §2 lines 100–109 tie use-monitor to stored focus. Start a switch on following A and preview an unsuppressed candidate on B held on a different context. switch-occurrences includes both, active-cell uses B before commit and send-focus sends B, while current-context and new arrivals still use A (src/wm/seat.lisp:154,295,675). Suppressed preview and cancel differ from commit at :199. Decide whether previews stay local or explicitly distinguish transient keyboard from committed command target. Check an arrival during preview, cancel, commit and unplug B mid-preview."
@@ -39,9 +39,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. Section 5 now says a pending switch moves only the keyboard. The focused monitor, the current context and arrivals stay those of the stored cell until the commit stores the candidate's; an arrival joins a previewed overlay only on the focused monitor. Cancel restores nothing. settle-monitors runs in with-departures, so losing the previewed display ends the switch (section 3)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Preview on held B leaves arrivals and current context on A. Commit alone raises B, cancellation and departure discard the preview."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "contested"
 severity = "major"
 title = "Clearing a stored cell loses the display the keyboard must return to"
 detail = "§5 lines 386–396 derives the base from the stored cell. On B focus a pad then close its last window. forget-occurrences clears the pointer, as does settle-departures on hiding a pad (src/wm/seat.lisp:568,600 and src/wm/departures.lisp:54). There is now no cell to ask. Unplugging focused B also leaves a choice between MRU survivor and the host of its graft if they show different contexts. Specify the fallback before clearing or collecting the cell. Exercise a held B returning to its own base and loss of B with A surviving. Reuse focused-monitor for the primary seat where possible."
@@ -58,9 +63,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. The base for the primary seat is the presented cell of the focused monitor, which the monitor order holds, so clearing the stored cell loses nothing. Another seat uses its own cell's monitor, else the focused one. Section 3 says where the keyboard goes when a held display is unplugged, and that an unplug does not write the order, so a display that returns before any other focus is the focused one again."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "B follows shared X with keyboard on W. A is held on Y and is the only survivor. Unplug B. Section 3 moves W to X on A, which shows Y. Its exception only tests whether B was held, so it promises W keeps the keyboard even though A hides W. Reverse the holds as a second check. The pad close case passes. Base the exception on whether the surviving focused display actually shows the returning occurrence and use its own fallback otherwise."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A jump behind a hold can land on an unplugged display"
 detail = "§5 :bring at lines 430–438 uses §2 landing-monitor. Put W in X on held A behind Y. X was last used on following B, now unplugged but retained by a displacement in a different context. C follows and is connected. The second candidate B has no connected test and follows the shared context by §2, so it can win before C. Moving W there after settlement leaves it unreachable when the switch focuses C (step 3 explicitly skips B). Require connected candidates while any output exists, including last-monitor. Check :bring ends with W focused on C and no move into B. DEC-532, DEC-528."
@@ -77,9 +87,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. landing-monitor (section 2) takes only connected candidates. Sibling found: carry-to-context could land a window on one display while the switch's step 3 focused another. A caller with a window to focus now names its monitor in place of step 3. The default monitor of a new embed (section 6) must be connected too."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The disconnected last monitor is excluded before choosing C. A carry names its destination at switch step 3."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A monitor can gain a visible window after focus has already selected none"
 detail = "§4 lines 290–293 and §5 lines 393–399. W is the only unsuppressed member of B and also held on focused A. Before focus-output B, monitor-focus filtering by current ownership finds nothing on B. Focusing empty B raises it and transfers W there (DEC-522). Clearing the keyboard now leaves a visible W without focus. seat-owned-history and cell-window both filter by ownership (src/wm/seat.lisp:254, src/model/display.lisp:222). Resolve the target under the destination order and include the existing layout fallback for a cell with no remembered window. Check both focus-output and directional entry into B."
@@ -96,9 +111,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. monitor-focus reckons ownership as if the destination were already used last, and falls back to the window its layout shows (cell-window). Directional entry with nothing in sight uses the same function."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Destination-first ownership gives B the shared W before choosing focus, with layout fallback for empty history."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The global tier cycle makes focus-other-layer switch displays"
 detail = "§4 lines 276–304 omits src/commands/commands.lisp:455. With one tiled window each on A and B, no floats, pads or pins, next-tier-window wraps from A into B (src/model/display.lisp:206). That also changes the current context if B is held. Scope the cycle to the focused monitor after computing ownership globally. Filtering before composition would offer windows owned elsewhere. Check A alone in its stack, then with a local float."
@@ -115,9 +135,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. next-tier-window goes round the tiers of the window's monitor. Section 4 says ownership is worked out over all monitors first and grouped after."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Global ownership followed by local cycling skips the other monitor and retains local floats."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A clipped strip can put the directional origin beyond the next display"
 detail = "§4 line 344 leaves cut-away columns in the plan for local focus. §5 lines 466–470 reuses step-towards for crossing. With A at x=0..999, B at 1000..1999, a final strip column on A centred at 1600 during scrolling and B’s only window centred at 1200, right has no target by beyond-p (src/model/neighbour.lisp:24,71). From an empty monitor there is no window origin either (src/commands/commands.lisp:872). Define the cross-monitor origin at the entry edge with a fallback for an empty source. Keep offscreen columns eligible locally and exclude cut-away destination columns."
@@ -134,9 +159,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. A pure function, crossing, gives the start as a zero-depth rect on the edge being left, as long as the source window's extent within the output, or the whole edge without one; and the landing places as the next monitor's windows cut to its output. Off-screen columns stay eligible locally only. step-towards is called with no overlap allowance, which would invert a rect with no depth."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The output edge at 1000 puts the stop at 1200 ahead despite the column at 1600. Empty source and fully clipped targets are covered."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Pressing a shared tab on B can focus its other occurrence on A"
 detail = "§4 Keys of chrome and §5 focus by pointer. A used last owns W. B has a shared tab bar with local V and a tab for W, e.g. via an embed. plan-without removes individual window bars but keeps container tabs (src/model/display.lisp:36). bar-tab-steps and bar-press-regions enumerate all children (src/model/chrome.lisp:875,1282). press-chrome checks membership, bar-focus accepts a window subject directly, and click-focus resolves the global owner A before B has been raised (src/wm/seat.lisp:441,497,504,370 and src/model/neighbour.lisp:93). The click on B thus focuses A. Specify how an actual bar press uses its recorded cell to take ownership before resolving the target, or make non-owned tabs inert explicitly. Test the same click after cutting away the left half of a bar and reverse the monitor order."
@@ -153,9 +183,14 @@ role = "responder"
 disposition = "design-wrong"
 response = "Correct. A press on a bar first focuses the monitor of the bar's cell (monitor-focus), then resolves as today, so a shared tab brings its window to the display pressed. It uses the region's recorded cell, so cutting the bar does not matter."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The recorded bar cell activates B before click resolution and the tab keeps its uncut coordinates."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Hit testing after monitor reordering can start a drag on a different window"
 detail = "§4 lines 302–307. A owns shared float W over V on B’s stack, so the rendered picture on B shows V. Focus B by command then start a modifier drag before the next render. B’s cell/layer pairs have not changed. With W held on both displays, fresh composition of the stored plans now gives B the float. A newly attached W without B history can leave the plan inputs unchanged. display-as-rendered-p and tiers-current-to-p then pass while press-site hits W instead of the V that river drew. See src/wm/drag.lisp:86–146, src/model/plan.lisp:1661 and src/model/display.lisp:94. Keep the local layer comparison but compare rendered versus current ownership on that output too, or use the actual rendered pick for the initiating press. Test a plain reorder with disjoint windows still starts the drag."
@@ -171,6 +206,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Correct. wm-rendered-layers records the windows each layer owned when drawn, and display-as-rendered-p compares layers and windows of the pointer's monitor. A reorder with disjoint windows changes neither, so the drag starts."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rendered membership differs when W changes owner but stays equal for a disjoint reorder."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
