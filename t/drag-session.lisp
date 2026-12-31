@@ -1685,8 +1685,13 @@ third, the tile being (250 150 500 300)."
       ;; A layer RENDER did not draw, though it drew every shown cell.
       (let* ((wm (pinned-grab-wm))
              (seat (first (wm-seats wm))))
-        (setf (wm-rendered-layers wm) (remove (cons (presented-cell wm) :floating)
-                                              (shown-layers wm) :test #'equal))
+        (setf (wm-rendered-layers wm)
+              (remove-if (lambda (record)
+                           (and (eq (presented-cell wm) (first record))
+                                (eq :floating (second record))))
+                         (shown-layers wm)))
+        (is (< (length (wm-rendered-layers wm)) (length (shown-layers wm)))
+            "fixture: no layer was left out")
         (is (null (calls-named :op-start-pointer (grab-sent wm seat)))
             "a press started on a display render did not draw")
         (is (null (seat-drag seat))))
@@ -3758,3 +3763,80 @@ name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
         (is (eq :move (drag-kind drag)) "fixture: the carry is not a :move")
         (is (eq drag (orrery.wm::running-carry wm))
             "a running :move is not the running carry")))))
+
+;;; Two displays (SL-058 PHASE-04): a press and a drop ask of the pointer's own.
+
+(test a-press-starts-a-drag-on-either-display-after-only-their-order-changes
+  (with-drag-session
+    (dolist (point (list *on-dp-2* *grab-point*))
+      (let ((wm (two-display-grab-wm)))
+        (use-other-display wm)
+        (is (drag-pressed-at wm point) "a press at ~S started no drag" point)))))
+
+(test a-window-that-moved-displays-is-not-grabbed-until-it-is-drawn-there
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm :far '(a)))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (use-other-display wm)
+      (arranged wm)
+      (is-true (orrery.wm::cell-plan-current-p wm far)
+               "fixture: DP-2's plan does not have the window yet")
+      (dolist (point (list *on-dp-2* *over-b*))
+        (is-false (orrery.wm::display-as-rendered-p wm point)
+                  "the display at ~S passes for drawn" point)
+        (is (null (drag-pressed-at wm point))
+            "a press at ~S started a drag before the render" point))
+      (rendered wm)
+      (is (drag-pressed-at wm *on-dp-2*) "the render did not let the press start")))
+  ;; A window that joins a layer is as much undrawn as one that moved displays.
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm :far '(c)))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far (called wm 'd))
+      (arranged wm)
+      (is (null (drag-pressed-at wm *on-dp-2*))
+          "a press started on a layer that gained a window since the render"))))
+
+(test a-layer-drawn-and-since-removed-still-counts-as-drawn
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm))
+           (pad (ensure-pad "pad" wm)))
+      (summon-pad pad (first (wm-seats wm)) wm)
+      (arranged wm)
+      (rendered wm)
+      (is-true (orrery.wm::display-as-rendered-p wm *grab-point*) "fixture: not drawn")
+      (setf (wm-pad-shown-p wm) nil
+            (wm-current-pad wm) nil
+            (wm-overlays wm) (remove pad (wm-overlays wm)))
+      (is-false (orrery.wm::display-as-rendered-p wm *grab-point*)
+                "the removed pad's layer no longer counts as drawn"))))
+
+(test a-tile-dropped-on-another-display-goes-nowhere
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm))
+           (seat (first (wm-seats wm)))
+           (far (cell-of wm (current-context wm) "DP-2"))
+           (far-windows (cell-windows far)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (dolist (point (list *on-dp-2* '(1002 . 300) '(1998 . 598)))
+        (moved-sent wm seat point)
+        (is (null (drag-proposal (seat-drag seat)))
+            "a drop at ~S was proposed" point))
+      (drop-sent wm seat *on-dp-2*)
+      (is (equal '(share-h () a b) (proxy-form wm)))
+      (is (equal far-windows (cell-windows far))))))
+
+(test a-live-box-dragged-over-another-display-goes-on
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (f (window-in wm 'f)))
+      (set-up-monitor wm "DP-2" :area '(1000 0 1000 600))
+      (arranged wm)
+      (rendered wm)
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+      (let ((start (floating-box (presented-cell wm) f)))
+        (moved-sent wm seat *on-dp-2*)
+        (is-proposal (drag-proposal (seat-drag seat)) :box nil nil nil)
+        (is (not (equalp start (floating-box (presented-cell wm) f)))
+            "the box did not follow the pointer")))))

@@ -100,12 +100,16 @@ last."
                              monitors))
         append (display-cells wm monitor)))
 
+(defun layer-records (tiers)
+  "TIERS, bottom to top, each as its layer is recorded: (CELL LAYER MONITOR .
+WINDOWS), WINDOWS those the tier owns (OWNED-TIERS), so TIERS are a whole display's."
+  (loop for (tier . owned) in (owned-tiers tiers)
+        collect (list* (tier-cell tier) (tier-layer tier) (tier-monitor tier) owned)))
+
 (defun shown-layers (&optional (wm *wm*))
-  "The layers on display, bottom to top, as (CELL . LAYER) pairs: each of the
-SHOWN-CELLS with each of its CELL-LAYERS."
-  (loop for cell in (shown-cells wm)
-        append (loop for layer in (cell-layers wm cell)
-                     collect (cons cell layer))))
+  "The layers on display, bottom to top, each as LAYER-RECORDS gives it: what a
+render now would record."
+  (layer-records (display-tiers wm :plans nil)))
 
 (defun showing-cell (window &optional (wm *wm*))
   "The first of the shown cells, top down, whose tiers hold WINDOW, or NIL when

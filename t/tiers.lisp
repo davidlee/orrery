@@ -638,11 +638,12 @@
 (test render-records-the-layers-it-drew
   (let ((wm (make-pinned-wm)))
     (rendered wm)
-    (is (equal (list (cons (presented-cell wm) :tiled)
-                     (cons (presented-cell wm) :floating)
-                     (cons (pinned-cell wm) :floating))
-               (wm-rendered-layers wm))
-        "render recorded something other than the layers shown")))
+    (let ((monitor (focused-monitor wm)))
+      (is (equal (list (list (presented-cell wm) :tiled monitor)
+                       (list (presented-cell wm) :floating monitor)
+                       (list (pinned-cell wm) :floating monitor (pinned-window wm)))
+                 (wm-rendered-layers wm))
+          "render recorded something other than the layers shown"))))
 
 (test wm-tiers-composes-a-cells-plan-when-read
   (with-zero-style
@@ -1154,3 +1155,42 @@ monitor on CONNECTOR, bottom to top."
         (rendered wm)
         (is (eq :maximized (plan-zoom-of (cell-plan far) f)) "fixture: f is not zoomed")
         (is (eq :running (drag-after wm 'drag-resize (constantly nil))))))))
+
+;;; What the pointer meets, over two displays
+
+(test the-pointer-meets-only-its-own-displays-tiers
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a b))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far b)
+      ;; a, of DP-1, overhangs DP-2.
+      (planned (cell-of wm) (list (list a 0 0 200 100)))
+      (planned far (list (list b 200 0 100 100)))
+      (flet ((met (point)
+               (remove-duplicates
+                (loop for tier in (orrery.wm::pointer-tiers wm point)
+                      append (mapcar #'car (plan-windows (tier-plan tier))))))
+             (on (point)
+               (remove-duplicates
+                (mapcar #'tier-monitor (orrery.wm::pointer-tiers wm point)))))
+        (is (equal (list a) (met '(50 . 50))))
+        (is (equal (list b) (met '(150 . 50))) "a press on DP-2 meets DP-1's window")
+        ;; No output under the point, and no point: the focused display's.
+        (dolist (point (list '(5000 . 50) nil))
+          (is (equal (list (focused-monitor wm)) (on point))
+              "~S is not on the focused display" point))
+        (use-other-display wm)
+        (is (equal (list (monitor-on wm "DP-2")) (on '(5000 . 50))))))))
+
+(test a-fullscreen-window-refuses-a-drag-on-its-own-display-only
+  (with-drag-session
+    (let* ((wm (two-display-grab-wm))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (mark-in-cell far (called wm 'c) :fullscreen :on)
+      (arranged wm)
+      (rendered wm)
+      (is-true (plan-fullscreen-p (cell-plan far)) "fixture: nothing is fullscreen")
+      (is (drag-pressed-at wm *grab-point*)
+          "a fullscreen on DP-2 refused a drag on DP-1")
+      (is (null (drag-pressed-at wm *on-dp-2*))
+          "a drag started over a fullscreen"))))

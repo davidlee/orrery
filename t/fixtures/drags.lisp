@@ -408,3 +408,39 @@ of the render after it."
 (defun group-of (wm name)
   "The container that holds the window NAME in WM's current cell."
   (tree-container-of (cell-tree (presented-cell wm)) (called wm name)))
+
+;;; Two displays under the pointer (SL-058 PHASE-04)
+
+(defparameter *on-dp-2* '(1100 . 300)
+  "A point of DP-2 of TWO-DISPLAY-GRAB-WM, in its first tile.")
+
+(defun two-display-grab-wm (&key (far '(c d)))
+  "GRAB-READY-WM's share-h of a and b on DP-1, and beside it DP-2, as large, whose
+cell tiles the windows FAR names, of a, b, c and d: a or b there is held by both.
+DP-1 has the focus and the seat points at *GRAB-POINT*. Its plans are stored by one
+MANAGE and drawn by one RENDER. Run under WITH-DRAG-SESSION."
+  (let* ((windows (windows-by-name 'a 'b 'c 'd))
+         (wm (make-test-wm :outputs '(("DP-1" (0 0 1000 600))
+                                      ("DP-2" (1000 0 1000 600)))
+                           :tree (sublis windows '(share-h () a b))
+                           :focus (sublis windows '(a)))))
+    (apply #'register-windows wm (mapcar #'cdr windows))
+    (apply #'tile-last (cell-of wm (current-context wm) "DP-2") (sublis windows far))
+    (setf (seat-pointer-position (first (wm-seats wm))) *grab-point*)
+    (let ((*wm* wm))
+      (manage-sent wm)
+      (rendered wm))
+    wm))
+
+(defun use-other-display (wm)
+  "Reverse the order of use of WM's displays, and change nothing else."
+  (setf (wm-monitors wm) (reverse (wm-monitors wm))))
+
+(defun drag-pressed-at (wm point)
+  "The drag WM's first seat has after it presses at POINT, (x . y), to swap, or
+NIL; a drag it started is finished, so that the next press is free."
+  (let ((seat (first (wm-seats wm))))
+    (manage-after-posting wm (pressing seat point))
+    (prog1 (and (drag-p (seat-drag seat)) (seat-drag seat))
+      (manage-after-posting wm (lambda () (drag-finish seat)))
+      (manage-sent wm))))

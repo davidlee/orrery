@@ -745,7 +745,8 @@ of this file uses symbols: arranging records each window's informed zoom."
   (let ((wm (make-test-wm :tree '(master-stack () a b))))
     (is (null (wm-rendered-layers wm)) "nothing has been drawn yet")
     (render wm)
-    (is (equal (cons (presented-cell wm) :tiled) (first (wm-rendered-layers wm))))))
+    (is (equal (list (presented-cell wm) :tiled (focused-monitor wm) 'a 'b)
+               (first (wm-rendered-layers wm))))))
 
 ;;; The appliers: the river requests arrange and render send
 

@@ -304,8 +304,9 @@ chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
              :documentation "Chrome-surfaces taken off screen by a synced null
 attach, destroyed at the start of the next render sequence's chrome step.")
    (rendered-layers :initform nil :accessor wm-rendered-layers
-                    :documentation "The layers RENDER last drew, bottom to top:
-the SHOWN-LAYERS of that render, or NIL before the first. Only RENDER
+                    :documentation "The layers RENDER last drew, bottom to top,
+as LAYER-RECORDS gives them: each with its cell, layer, monitor and the windows
+it owned then. NIL before the first render. Only RENDER
 writes it: pointer input reaches only a layout the user sees (design § The
 pointer target).")
    (drawn-strips :initform '() :accessor wm-drawn-strips
@@ -1399,7 +1400,7 @@ Records the layers drawn in RENDERED-LAYERS."
     (multiple-value-bind (window cell) (shown-focus seat wm)
       (send-operations wm (display-render-operations tiers (live-windows wm)
                                                      #'window-size))
-      (setf (wm-rendered-layers wm) (shown-layers wm))
+      (setf (wm-rendered-layers wm) (layer-records tiers))
       (destroy-unmapped-chrome wm)
       (let* ((parts (tier-chrome wm tiers window cell))
              (message (message-chrome wm))

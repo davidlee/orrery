@@ -38,7 +38,8 @@ caller-owned memory, shared memory, and statx."))
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:inset-rect #:rect-union #:rect-intersection #:scale-rect #:rect-moved #:rect-fraction
+   #:inset-rect #:rect-holds-point-p #:rect-union #:rect-intersection #:scale-rect #:rect-moved
+   #:rect-fraction
    #:rect-extent #:rect-slice
    #:clamp-offset
    ;; displays

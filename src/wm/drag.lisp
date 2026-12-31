@@ -87,10 +87,39 @@ HELD-DRAG)."
 the inputs PLAN-INPUTS answers for CELL."
   (plan-current-p (cell-plan cell) (plan-inputs wm cell)))
 
-(defun display-as-rendered-p (wm)
-  "True when the layers shown are those the last render drew: WM-RENDERED-LAYERS
-EQUAL to SHOWN-LAYERS. A summon or a hide since then makes it false."
-  (equal (wm-rendered-layers wm) (shown-layers wm)))
+(defun pointer-monitor (wm point)
+  "The monitor of WM that the pointer at POINT, (x . y) or NIL, is on: the shown
+one whose output's whole rect holds POINT, else the focused one, which is also the
+answer without a point and without a sized output."
+  (or (and point
+           (find-if (lambda (monitor)
+                      (let ((rect (monitor-rect monitor wm)))
+                        (and rect (rect-holds-point-p rect point))))
+                    (shown-monitors wm) :from-end t))
+      (focused-monitor wm)))
+
+(defun display-as-rendered-p (wm point)
+  "True when the display under the pointer at POINT (POINTER-MONITOR) is as the
+last render drew it: of that monitor, WM-RENDERED-LAYERS and SHOWN-LAYERS name the
+same layers in the same order, each with the same open windows. A summon or a
+hide since then makes it false, and so does a window that has come to or left a
+layer, as one that moved between displays has. A window that closed does not (the
+pointer goes through it, OPEN-PLAN), nor does a change in the order of the
+monitors alone."
+  (let ((monitor (pointer-monitor wm point)))
+    (flet ((its (records)
+             (remove monitor records :key #'third :test-not #'eq))
+           (agree-p (drawn shown)
+             (destructuring-bind (cell layer drawn-on . windows) drawn
+               (declare (ignore drawn-on))
+               (and (eq cell (first shown))
+                    (eq layer (second shown))
+                    (null (remove-if #'window-closed-p
+                                     (set-exclusive-or windows (cdddr shown))))))))
+      (let ((drawn (its (wm-rendered-layers wm)))
+            (shown (its (shown-layers wm))))
+        (and (= (length drawn) (length shown))
+             (every #'agree-p drawn shown))))))
 
 (defun open-plan (plan)
   "PLAN less its closed windows (PLAN-WITHOUT). A stored plan keeps a window that
@@ -99,30 +128,33 @@ manage sequence."
   (plan-without plan (remove-if-not #'window-closed-p
                                     (mapcar #'car (plan-windows plan)))))
 
-(defun pointer-tiers (wm)
-  "WM's tiers as the pointer hits them: each with its OPEN-PLAN, so that a press or
-a drop goes through a closed window to the open one beneath."
-  (loop for tier in (wm-tiers wm)
+(defun pointer-tiers (wm point)
+  "The tiers of the monitor the pointer at POINT is on (POINTER-MONITOR), as it
+hits them: WM-TIERS', whose ownership is worked out over all monitors, each with
+its OPEN-PLAN, so that a press or a drop goes through a closed window to the open
+one beneath."
+  (loop for tier in (monitor-tiers (wm-tiers wm) (pointer-monitor wm point))
         collect (tier-with-plan tier (open-plan (tier-plan tier)))))
 
 (defun drag-start-guards-p (wm seat)
   "True when SEAT may start a drag in WM: WM is unlocked, SEAT's slot is NIL,
-no seat holds a running drag, SEAT has a pointer position, the display is as the
-last render drew it (DISPLAY-AS-RENDERED-P), and no shown cell's stored plan
-shows a fullscreen window."
-  (and (not (wm-locked-p wm))
-       (null (seat-drag seat))
-       (null (running-drags wm))
-       (not (null (seat-pointer-position seat)))
-       (display-as-rendered-p wm)
-       (notany (lambda (cell) (plan-fullscreen-p (cell-plan cell)))
-               (shown-cells wm))))
+no seat holds a running drag, SEAT has a pointer position, the display there is as
+the last render drew it (DISPLAY-AS-RENDERED-P), and no shown cell of the
+pointer's monitor has a stored plan that shows a fullscreen window."
+  (let ((point (seat-pointer-position seat)))
+    (and (not (wm-locked-p wm))
+         (null (seat-drag seat))
+         (null (running-drags wm))
+         (not (null point))
+         (display-as-rendered-p wm point)
+         (notany (lambda (cell) (plan-fullscreen-p (cell-plan cell)))
+                 (display-cells wm (pointer-monitor wm point))))))
 
-(defun tiers-current-to-p (wm cell layer)
-  "True when every tier of WM from the top of the display down to and including
-the tier of CELL and LAYER has a current stored plan (CELL-PLAN-CURRENT-P); NIL
-when a tier passed is stale or there is no such tier."
-  (loop for tier in (reverse (pointer-tiers wm))
+(defun tiers-current-to-p (wm point cell layer)
+  "True when every tier under the pointer at POINT (POINTER-TIERS), from the top
+down to and including the tier of CELL and LAYER, has a current stored plan
+(CELL-PLAN-CURRENT-P); NIL when a tier passed is stale or there is no such tier."
+  (loop for tier in (reverse (pointer-tiers wm point))
         do (unless (cell-plan-current-p wm (tier-cell tier))
              (return nil))
            (when (and (eq cell (tier-cell tier))
@@ -132,21 +164,21 @@ when a tier passed is stale or there is no such tier."
 
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
-POSITION STRIP) of the topmost tier of the display whose plan's PRESS-SITE
-answers a window at SEAT's pointer, walking WM's POINTER-TIERS top down; STRIP
+POSITION STRIP) of the topmost tier under SEAT's pointer whose plan's PRESS-SITE
+answers a window there, walking WM's POINTER-TIERS top down; STRIP
 is PRESS-SITE's. NIL when DRAG-START-GUARDS-P is false; when a tier from the top
 down to the hit tier has a stale stored plan (TIERS-CURRENT-TO-P); when the cell
 whose tier was hit shows a zoom of an open window (QUE-009: no drag under a
 zoom); or when no tier answers a window."
   (when (drag-start-guards-p wm seat)
     (let ((position (seat-pointer-position seat)))
-      (loop for tier in (reverse (pointer-tiers wm))
+      (loop for tier in (reverse (pointer-tiers wm position))
             for cell = (tier-cell tier)
             for plan = (tier-plan tier)
             do (multiple-value-bind (window strip) (press-site plan position)
                  (when window
                    (return
-                     (when (and (tiers-current-to-p wm cell (tier-layer tier))
+                     (when (and (tiers-current-to-p wm position cell (tier-layer tier))
                                 (not (plan-zooms (open-plan (cell-plan cell)))))
                        (values window cell plan position strip)))))))))
 
@@ -286,7 +318,7 @@ and sends river op_start_pointer (INSTALL-DRAG, NIL when the focus zooms it)."
          (window (press-region-window region)))
     (when (drag-start-guards-p wm seat)
       (let ((layer (plan-layer (cell-plan cell) window)))
-        (when (and (tiers-current-to-p wm cell layer)
+        (when (and (tiers-current-to-p wm (seat-pointer-position seat) cell layer)
                    (not (plan-zooms (cell-plan cell)))
                    (or (not (eq :tiled layer))
                        (zerop (cell-offset wm cell))))
@@ -522,7 +554,7 @@ or box write, as DRAG-FINISH describes. Run as one unit."
          (when (and (not (multiple-value-call #'placing-p (held-drag seat)))
                     (drag-live-in-p *wm* drag))
            (write-carried-box *wm* seat drag)))
-        ((and (display-as-rendered-p *wm*)
+        ((and (display-as-rendered-p *wm* (drag-point drag))
               (cell-plan-current-p *wm* cell)
               (drag-live-in-p *wm* drag)
               (release-windows-open-p drag proposal))
@@ -534,7 +566,7 @@ drag still a click (CLICK-OF-DRAG-P) acts as one first (FINISH-CLICK), but not
 without an INSTANT. Past its threshold a :move is decided by its stored
 proposal: NIL ends; :box writes its whole float's box from the total motion when
 it is still the live box and live; a placing proposal stores its DROP-EDITS (STORE-DROP) when the
-release guards hold (DISPLAY-AS-RENDERED-P, CELL-PLAN-CURRENT-P of the drag's cell,
+release guards hold (DISPLAY-AS-RENDERED-P at the drag's point, CELL-PLAN-CURRENT-P of the drag's cell,
 DRAG-LIVE-IN-P, and no closed window among the proposal's dependency windows or
 ITEM's current windows). A drop leaves the focus and selection where they were.
 The click and drop edit are one CALL-UNIT; every path retires the seat's
@@ -587,12 +619,13 @@ after the DROP-EDITS, or NIL without any."
 
 (defun placing-proposal (wm drag alt-p)
   "(values proposal hint) of DRAG, a placing :move past its threshold, with Alt
-ALT-P: DROP-PROPOSAL over DROP-PLAN, with ABOVE the tiers over the cell's topmost
-drawn layer, then HINT-BOX over what CELL would show after its DROP-EDITS and the inputs
+ALT-P: DROP-PROPOSAL over DROP-PLAN, with ABOVE the tiers of the pointer's display
+over the cell's topmost drawn layer, then HINT-BOX over what CELL would show after its DROP-EDITS and the inputs
 SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
   (let* ((cell (drag-cell drag))
          (drawn (drawn-layers wm cell))
-         (above (tiers-above (pointer-tiers wm) cell (car (last drawn))))
+         (above (tiers-above (pointer-tiers wm (drag-point drag)) cell
+                             (car (last drawn))))
          (proposal (drop-proposal drag (drop-plan cell drawn above) above alt-p
                                   :remembered (window-remembered-box
                                                (drag-window drag))
@@ -604,14 +637,18 @@ SHOWN-PLAN-INPUTS gathers; NIL NIL when any of the three is NIL."
   "(values proposal hint) one frame stores for DRAG, a running :move, with Alt
 ALT-P: (proposal :box) and no hint for a hold below the threshold that would be
 a live box, and for a live box (PLACING-P false); nothing for any other hold, or
-for a placing carry while a zoomed float is drawn over the tiles; else
-PLACING-PROPOSAL."
+for a placing carry while the pointer's monitor is not that of the drag's cell (a
+drop onto another output is refused) or a zoomed float is drawn over the tiles;
+else PLACING-PROPOSAL."
   (cond ((not (drag-past-threshold-p drag))
          (values (and (carries-whole-float-p drag) (drag-floating-p drag) (not alt-p)
                       (proposal :box))
                  nil))
         ((not (placing-p drag alt-p)) (values (proposal :box) nil))
-        ((zoomed-float-drawn-p (cell-stack wm (drag-cell drag))) (values nil nil))
+        ((or (not (eq (cell-monitor wm (drag-cell drag))
+                      (pointer-monitor wm (drag-point drag))))
+             (zoomed-float-drawn-p (cell-stack wm (drag-cell drag))))
+         (values nil nil))
         (t (placing-proposal wm drag alt-p))))
 
 (defun propose-drops (wm)
