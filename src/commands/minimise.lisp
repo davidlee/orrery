@@ -41,8 +41,8 @@ hidden layer count in the current context's cell alone."
         (owned-only windows (held-windows *wm* cell)))))
 
 (defun restorable-occurrences ()
-  "The occurrences of the RESTORABLE-WINDOWS of each shown cell, bottom to top: the
-current context's, the pins' and the shown pad's."
+  "The occurrences of the RESTORABLE-WINDOWS of each shown cell, bottom to top: each
+display's context's, pins' and shown pad's."
   (loop for cell in (shown-cells)
         append (loop for window in (restorable-windows cell)
                      collect (occurrence cell window))))

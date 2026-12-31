@@ -213,6 +213,11 @@ hold a window."
   (find-if (lambda (context) (rassoc cell (context-cells context) :test #'eq))
            (all-contexts wm)))
 
+(defun cell-monitor (wm cell)
+  "The monitor of WM that CELL is for, or NIL for a cell no context of WM has."
+  (let ((context (cell-context wm cell)))
+    (and context (car (rassoc cell (context-cells context) :test #'eq)))))
+
 (defun cell-style (wm cell)
   "The style a plan of CELL in WM reads: its context's (CONTEXT-STYLE), or *STYLE*
 for a cell no context of WM holds."

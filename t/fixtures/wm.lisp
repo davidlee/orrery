@@ -6,13 +6,18 @@
   "A river-layer-shell-seat-v1 object that is connected to nothing."
   (make-instance 'layer-shell:river-layer-shell-seat-v1))
 
-(defun sized-output (width height &key (x 0) (y 0))
-  "An output with no proxy that river has sized WIDTH by HEIGHT at (X Y)."
+(defun sized-output (width height &key (x 0) (y 0) connector monitor)
+  "An output with no proxy that river has sized WIDTH by HEIGHT at (X Y). With CONNECTOR
+it has that display's identity; with MONITOR it is the output MONITOR is connected by."
   (let ((output (make-output nil)))
     (setf (output-x output) x
           (output-y output) y
           (output-width output) width
           (output-height output) height)
+    (when connector
+      (setf (output-identity output) (display-identity connector "")))
+    (when monitor
+      (setf (monitor-output monitor) output))
     output))
 
 (defclass versioned-proxy ()
@@ -125,7 +130,7 @@ to the tests' own values: WITH-MANAGE-RULES' and the style a plan is evaluated i
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager (river-manager)) (xkb-bindings :xkb-bindings)
-                       axis-bindings activation-manager layer-shell
+                       outputs axis-bindings activation-manager layer-shell
                        workspace-manager contexts minter floating global-binder
                        subscribers pending-restore held-p on-restore-failed on-ready
                        idle-notifier river-session)
@@ -133,8 +138,10 @@ to the tests' own values: WITH-MANAGE-RULES' and the style a plan is evaluated i
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
 windows the first seat focuses in that cell, in focus order, the most recent last;
-AREA (x y width height) an output river has sized. FLOATING, a list of (WINDOW BOX
-[MARKS]) as for ADD-FLOATS, is what the current context's cell floats, seeded
+AREA (x y width height) the one connected display, of no connector. OUTPUTS, a list of
+\(CONNECTOR (x y width height)), is the connected displays instead: the WM's monitor, which
+keeps the focus, becomes the first, and a new monitor each other. FLOATING, a list of
+\(WINDOW BOX [MARKS]) as for ADD-FLOATS, is what the current context's cell floats, seeded
 after the further contexts and the sequence rules, so FOCUS may name those
 windows. CONTEXTS describes the further
 contexts, most recently used first after the first: a list of plists, one per
@@ -186,9 +193,9 @@ plan from that, never from the literal."
         (when contexts
           (tidy-contexts wm))
         (add-floats (presented-cell wm) floating)
-        (when area
-          (destructuring-bind (x y width height) area
-            (push (sized-output width height :x x :y y) (wm-outputs wm))))
+        (loop for (connector rect) in (if area (list (list nil area)) outputs)
+              for monitor = (focused-monitor wm) then (add-monitor wm)
+              do (set-up-monitor wm connector :area rect :monitor monitor))
         wm))))
 
 (defun contexts-wm (home-windows &rest other-contexts)
@@ -220,20 +227,20 @@ them; every window is registered once. Each window is an adopted one."
   (setf (monitor-connector monitor) connector)
   (when area
     (destructuring-bind (x y width height) area
-      (let ((output (sized-output width height :x x :y y)))
-        (setf (output-identity output) (display-identity connector "")
-              (wm-outputs wm) (append (wm-outputs wm) (list output))
-              (monitor-output monitor) output))))
+      (setf (wm-outputs wm)
+            (append (wm-outputs wm)
+                    (list (sized-output width height :x x :y y
+                                                     :connector connector
+                                                     :monitor monitor))))))
   monitor)
 
 (defun two-monitor-wm (&rest arguments)
   "A WM as MAKE-TEST-WM builds it from ARGUMENTS, on two connected displays side by side:
 DP-1, 100 by 100, which its one monitor becomes and which has the focus, and DP-2, 200 by
 100, whose cells are blank."
-  (let ((wm (apply #'make-test-wm arguments)))
-    (set-up-monitor wm "DP-1" :area '(0 0 100 100) :monitor (focused-monitor wm))
-    (set-up-monitor wm "DP-2" :area '(100 0 200 100))
-    wm))
+  (apply #'make-test-wm
+         :outputs '(("DP-1" (0 0 100 100)) ("DP-2" (100 0 200 100)))
+         arguments))
 
 (defun tile-last (cell &rest items)
   "Put ITEMS, windows or embeds, last in the root of CELL's tree, in order."

@@ -446,9 +446,9 @@ The windows go from the most recently used to the least: the next is older."
 
 (defcommand focus-other-layer ()
   "Focus the window the next tier of the display answers, going round the tiers
-of the shown cells, bottom to top: each its most recent window of the focus
-history, else the window its layout shows, the tiles' active leaf or the topmost
-uncovered float. Nothing without a focus, or when no other tier has a window.
+of the shown cells on the focused window's display, bottom to top: each its most
+recent window of the focus history, else the window its layout shows, the tiles'
+active leaf or the topmost uncovered float. Nothing without a focus, or when no other tier has a window.
 Ends a pending switch or step first (FOCUSING-SEAT). Selection-mode stays up within the
 focus's cell; crossing to another cell ends it, as TAKE-FOCUS does."
   (when-let* ((seat (focusing-seat))

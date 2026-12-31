@@ -55,6 +55,7 @@ windows."
         for layer in (cell-layers wm cell)
         for windows = (cell-layer-windows wm cell layer)
         collect (make-tier :cell cell
+                           :monitor (cell-monitor wm cell)
                            :layer layer
                            :plan (and plans
                                       (layer-plan (funcall plans wm cell) layer))
@@ -71,19 +72,33 @@ is not held, nor is a float of a hidden tier (CONTEXT-SHOWN-LAYERS)."
 
 ;;; The cells on display
 
-(defun display-cells (wm &key (presented (presented-cell wm))
+(defun shown-monitors (wm &optional also)
+  "The monitors whose stacks make WM's display, least recently used first: the connected
+ones, or the focused one when none is, and ALSO, a monitor, at its place in the order."
+  (let ((standing (or (remove-if-not #'monitor-output (wm-monitors wm))
+                      (list (focused-monitor wm)))))
+    (remove-if-not (lambda (monitor)
+                     (or (eq monitor also) (member monitor standing :test #'eq)))
+                   (reverse (wm-monitors wm)))))
+
+(defun display-cells (wm monitor &key (presented (presented-cell wm monitor))
                               (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
-  "The cells WM's display stacks, bottom to top: PRESENTED, the pinned
-context's cell, then PAD's cell when PAD is given, both for the focused monitor. The
+  "The cells MONITOR's stack of WM's display holds, bottom to top: PRESENTED, the
+pinned context's cell, then PAD's cell when PAD is given, all for MONITOR. The
 pinned cell is there while the pins are hidden too, giving no tier: left out, it would be
 reckoned in the presented position and own its windows (OWNED-WINDOWS)."
-  (let ((monitor (focused-monitor wm)))
-    (append (list presented (context-cell (pinned-context wm) monitor))
-            (and pad (list (context-cell pad monitor))))))
+  (append (list presented (context-cell (pinned-context wm) monitor))
+          (and pad (list (context-cell pad monitor)))))
 
-(defun shown-cells (&optional (wm *wm*))
-  "The cells on display, bottom to top: DISPLAY-CELLS of WM as it stands."
-  (display-cells wm))
+(defun shown-cells (&optional (wm *wm*) top)
+  "The cells on display, bottom to top: the stack (DISPLAY-CELLS) of each of
+SHOWN-MONITORS, the one used last on top; TOP, a monitor, goes on top as if it were used
+last."
+  (loop for monitor in (let ((monitors (shown-monitors wm top)))
+                         (if top
+                             (append (remove top monitors) (list top))
+                             monitors))
+        append (display-cells wm monitor)))
 
 (defun shown-layers (&optional (wm *wm*))
   "The layers on display, bottom to top, as (CELL . LAYER) pairs: each of the
@@ -138,12 +153,25 @@ ARRANGE proposes sizes from, and what the step that works out the strips' offset
 reads (ADVANCE-STRIPS)."
   (compose-display (display-tiers wm :plans #'cell-target-plan)))
 
+(defun cells-with (wm cell)
+  "SHOWN-CELLS of WM as they would be with CELL, which they lack, among them: CELL takes
+its place in its own monitor's stack, the pad position for a pad's cell and the presented
+one for any other, and the other stacks stand as they are."
+  (let ((context (cell-context wm cell))
+        (its-own (or (cell-monitor wm cell) (focused-monitor wm))))
+    (loop for monitor in (shown-monitors wm its-own)
+          append (cond ((not (eq monitor its-own)) (display-cells wm monitor))
+                       ((pad-context-p wm context)
+                        (display-cells wm monitor :pad context))
+                       (t (display-cells wm monitor :presented cell))))))
+
 (defun owned-windows (wm cell)
   "The windows CELL owns on WM's display: those its tiers hold less those the
 tiers of every cell above it hold (OWNED-TIERS), the calculation composition
-makes (COVERING-WINDOWS). A cell the display does not show is reckoned where it
-would sit: a pad's cell in the pad position, in place of any shown pad, and any
-other cell in the presented position, below the pinned cell. Builds
+makes (COVERING-WINDOWS), over the stacks of all monitors. A cell the display does not
+show is reckoned where it would sit (CELLS-WITH): in its own monitor's stack, a pad's
+cell in the pad position, in place of any shown pad, and any other cell in the
+presented position, below the pinned cell. Builds
 membership-only tiers and reads no
 plan, so a higher tier whose plan is empty still wins the windows it holds: the
 one rule ARRANGE gives REPLAN as :OWNED, so SHOW-ZOOM shows no zoom for a window
@@ -151,11 +179,7 @@ a higher tier holds, and SEAT-OWNED-HISTORY reads to leave out a window CELL
 does not own. A suppressed window is owned like any other: CELL draws its bar and
 takes the presses on it. FOCUSABLE-WINDOWS leaves it out."
   (let* ((shown (shown-cells wm))
-         (context (cell-context wm cell))
-         (cells (cond ((member cell shown :test #'eq) shown)
-                      ((pad-context-p wm context)
-                       (display-cells wm :pad context))
-                      (t (display-cells wm :presented cell))))
+         (cells (if (member cell shown :test #'eq) shown (cells-with wm cell)))
          (tiers (display-tiers wm :cells cells :plans nil)))
     (loop for (tier . owned) in (owned-tiers tiers)
           when (eq cell (tier-cell tier))

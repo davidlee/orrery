@@ -11,24 +11,25 @@
 (test display-cells-states-the-current-cell-the-pinned-cell-and-a-shown-pad
   ;; EX-7: one function states the stack, and the pad is its third cell.
   (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
+         (monitor (focused-monitor wm))
          (home (presented-cell wm))
          (pinned (pinned-cell wm)))
-    (is (equal (list home pinned) (display-cells wm))
+    (is (equal (list home pinned) (display-cells wm monitor))
         "display-cells is not the current cell then the pinned cell")
-    (is (equal (display-cells wm) (shown-cells wm))
+    (is (equal (display-cells wm monitor) (shown-cells wm))
         "shown-cells is not display-cells with no pad shown")
     (switch-to-context wm (find-context wm "web"))
-    (is (equal (list (presented-cell wm) pinned) (display-cells wm))
+    (is (equal (list (presented-cell wm) pinned) (display-cells wm monitor))
         "display-cells did not follow the context switch")
     (let* ((pad (ensure-pad "notes" wm))
            (cell (cell-of wm pad)))
       (summon-pad pad (first (wm-seats wm)) wm)
-      (is (equal (list (presented-cell wm) pinned cell) (display-cells wm))
+      (is (equal (list (presented-cell wm) pinned cell) (display-cells wm monitor))
           "display-cells does not stack a shown pad above the pinned cell")
-      (is (equal (display-cells wm) (shown-cells wm))
+      (is (equal (display-cells wm monitor) (shown-cells wm))
           "shown-cells is not display-cells with a pad shown")
       (setf (pad-shown-p wm) nil)
-      (is (equal (list (presented-cell wm) pinned) (display-cells wm))
+      (is (equal (list (presented-cell wm) pinned) (display-cells wm monitor))
           "display-cells keeps a hidden pad in the stack"))))
 
 (test a-sequence-cell-gives-tiles-and-floats-any-other-floats-only
@@ -966,3 +967,178 @@
             (is-true (shadow-keys-of all a) "the pin casts no shadow")
             (is (equal keys (remove-duplicates keys :test #'equal))
                 "a chrome key appears twice")))))))
+
+;;; A stack of tiers for each monitor (SL-058 PHASE-04): the stacks of the connected
+;;; monitors, the one used last on top. A TWO-MONITOR-WM focuses DP-1, so DP-2's
+;;; stack is the lower.
+
+(defun stack-of (wm connector &rest contexts)
+  "The cells of CONTEXTS, by default WM's current one and its pinned one, for the
+monitor on CONNECTOR, bottom to top."
+  (loop for context in (or contexts (list (current-context wm) (pinned-context wm)))
+        collect (cell-of wm context connector)))
+
+(defun planned (cell tiles &key zoom)
+  "Store in CELL a plan made by hand: TILED-PLAN of TILES and ZOOM."
+  (setf (orrery.wm::cell-%plan cell) (tiled-plan tiles :zoom zoom)))
+
+(test the-display-is-each-connected-monitors-stack-the-last-used-on-top
+  (let* ((wm (make-test-wm :outputs '(("DP-1" (0 0 100 100)) ("DP-2" (100 0 100 100)))))
+         (dp-1 (monitor-on wm "DP-1"))
+         (dp-2 (monitor-on wm "DP-2")))
+    (is (equal (append (stack-of wm "DP-2") (stack-of wm "DP-1")) (shown-cells wm)))
+    (is (equal (append (stack-of wm "DP-1") (stack-of wm "DP-2")) (shown-cells wm dp-2))
+        "the monitor asked for is not on top")
+    (is (equal (stack-of wm "DP-2") (display-cells wm dp-2)))
+    (is (every (lambda (cell) (eq dp-2 (cell-monitor wm cell))) (stack-of wm "DP-2")))
+    (is (null (cell-monitor wm (make-cell :minter (wm-minter wm))))
+        "a cell of no context has a monitor")
+    (setf (wm-monitors wm) (list dp-2 dp-1))
+    (is (equal (append (stack-of wm "DP-1") (stack-of wm "DP-2")) (shown-cells wm))
+        "the order of use did not order the stacks")
+    (let ((pad (ensure-pad "notes" wm)))
+      (summon-pad pad (first (wm-seats wm)) wm)
+      (is (equal (loop for connector in '("DP-1" "DP-2")
+                       append (stack-of wm connector (current-context wm)
+                                        (pinned-context wm) pad))
+                 (shown-cells wm))
+          "a stack lacks its own cell of the shown pad"))
+    (setf (pad-shown-p wm) nil
+          (monitor-output dp-2) nil)
+    (is (equal (stack-of wm "DP-1") (shown-cells wm))
+        "a monitor that is not connected is shown")))
+
+(test with-no-monitor-connected-the-display-is-the-focused-monitors-stack
+  (let ((wm (two-monitor-wm)))
+    (dolist (monitor (wm-monitors wm))
+      (setf (monitor-output monitor) nil))
+    (is (equal (display-cells wm (focused-monitor wm)) (shown-cells wm)))))
+
+(test a-fullscreen-window-hides-nothing-on-the-other-display
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a b))
+           (near (cell-of wm))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far b)
+      (planned near (list (list a 0 0 100 100)))
+      (planned far (list (list b 100 0 200 100)) :zoom (cons b :fullscreen))
+      (let ((drawn (mapcar #'tier-cell (drawn-tiers (wm-tiers wm)))))
+        (is (member near drawn) "a fullscreen on DP-2 hid DP-1's tiles")
+        (is (member far drawn) "the fullscreen tier is not drawn")
+        (is (not (member (cell-of wm (pinned-context wm) "DP-2") drawn))
+            "a tier above the fullscreen one is drawn")))))
+
+(test a-window-two-displays-hold-is-owned-by-the-one-used-last
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a))
+           (near (cell-of wm))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far a)
+      (flet ((is-owner (owner other)
+               (is (equal (list a) (owned-windows wm owner)))
+               (is (null (owned-windows wm other)))
+               (is (eq owner (showing-cell a wm)))))
+        (is-owner near far)
+        (setf (wm-monitors wm) (reverse (wm-monitors wm)))
+        (is-owner far near)))))
+
+(test a-cell-not-shown-is-reckoned-in-its-own-monitors-stack
+  (destructuring-bind (p q r) (adopted-windows :p :q :r)
+    (let* ((wm (register-windows (two-monitor-wm) p q r))
+           (hidden (add-context wm))
+           (pad (ensure-pad "pad" wm))
+           (cell (cell-of wm hidden "DP-2"))
+           (pad-cell (cell-of wm pad "DP-2")))
+      (tile-last cell p q r)
+      (add-floats (cell-of wm (pinned-context wm) "DP-2") (floats-in-box p))
+      (add-floats (cell-of wm (pinned-context wm) "DP-1") (floats-in-box q))
+      (add-floats pad-cell (floats-in-box q r))
+      (flet ((is-reckoned ()
+               (is (equal (list r) (owned-windows wm cell))
+                   "p is DP-2's pins', q is the display's above")
+               (is (equal (list r) (owned-windows wm pad-cell))
+                   "q is the display's above")))
+        (is-reckoned)
+        (setf (monitor-output (monitor-on wm "DP-2")) nil)
+        (is-reckoned)))))
+
+(test a-zoom-is-shown-by-the-display-that-owns-the-window
+  (with-manage-rules
+    (with-zero-style
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a b))
+               (far (cell-of wm (current-context wm) "DP-2")))
+          (tile-last far b a)
+          (mark-in-cell far a :maximized :on)
+          (mark-in-cell far b :maximized :on)
+          (arranged wm)
+          (is (null (plan-zoom-of (cell-plan far) a)) "DP-1 owns a")
+          (is (eq :maximized (plan-zoom-of (cell-plan far) b))))))))
+
+(test a-display-used-after-the-keyboards-still-shows-its-zoom
+  ;; DP-1's stack lies over DP-2's, but covers nothing of it.
+  (with-manage-rules
+    (with-zero-style
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a b))
+               (near (cell-of wm))
+               (far (cell-of wm (current-context wm) "DP-2")))
+          (tile-last far b)
+          (mark-in-cell near a :maximized :on)
+          (setf (seat-focus (wm-seat wm) far) b)
+          (arranged wm)
+          (is (eq far (nth-value 1 (shown-focus (wm-seat wm) wm)))
+              "fixture: the keyboard is not on DP-2")
+          (is (eq :maximized (plan-zoom-of (cell-plan near) a))))))))
+
+(test the-next-tier-is-one-of-the-windows-own-display
+  (destructuring-bind (a b g) (adopted-windows :a :b :g)
+    (let* ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a b g))
+           (far (cell-of wm (current-context wm) "DP-2")))
+      (tile-last far b)
+      (add-floats far (floats-in-box g))
+      (flet ((next (window) (next-tier-window (wm-tiers wm) '() window)))
+        (is (eq g (next b)))
+        (is (eq b (next g)))
+        (is (null (next a)) "DP-1 has one tier with a window")))))
+
+(test a-strip-slides-while-the-other-display-shows-a-fullscreen-window
+  (with-drag-session
+    (let* ((*style* (strip-style))
+           (names '(:a :b :c :d :e :f :g :h))
+           (windows (apply #'adopted-windows names)))
+      (dolist (full '("DP-1" "DP-2"))
+        (let* ((wm (apply #'register-windows
+                          (make-test-wm :outputs '(("DP-1" (0 0 1000 600))
+                                                   ("DP-2" (1000 0 1000 600)))
+                                        :tree (list* 'run-h (slide-params)
+                                                     (subseq windows 0 4)))
+                          windows))
+               (other (if (equal full "DP-1") "DP-2" "DP-1"))
+               (covered (cell-of wm (current-context wm) full))
+               (sliding (cell-of wm (current-context wm) other)))
+          (edit-tree (cell-of wm (current-context wm) "DP-2")
+                     (lambda (tree)
+                       (declare (ignore tree))
+                       (stamped (list* 'run-h (slide-params) (subseq windows 4)))))
+          (arranged wm)
+          (let ((window (first (cell-windows covered))))
+            (planned covered (list (list window 0 0 1000 600))
+                     :zoom (cons window :fullscreen)))
+          (orrery.wm::advance-strips wm 0)
+          (is-true (orrery.wm::cell-drawn-strip wm sliding)
+                   "a fullscreen on ~A stopped the strip on ~A" full other)
+          (is (null (orrery.wm::cell-drawn-strip wm covered))))))))
+
+(test a-zoomed-float-on-the-other-display-leaves-a-resize-running
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (f (adopted-window :f :f-node)))
+      (set-up-monitor wm "DP-2" :area '(1000 0 1000 600))
+      (register-windows wm (window-in wm 'a) (window-in wm 'b) f)
+      (let ((far (cell-of wm (current-context wm) "DP-2")))
+        (add-floats far (floats-in-box (list f :maximized :on)))
+        (arranged wm)
+        (rendered wm)
+        (is (eq :maximized (plan-zoom-of (cell-plan far) f)) "fixture: f is not zoomed")
+        (is (eq :running (drag-after wm 'drag-resize (constantly nil))))))))

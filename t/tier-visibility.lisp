@@ -1052,7 +1052,8 @@ one seat is on a, unless the :HISTORY option, a history of that seat, says other
 
 (defun without-area (wm)
   "WM, whose one output has no area, so that no box can be made."
-  (setf (wm-outputs wm) (list (sized-output 0 0)))
+  (setf (wm-outputs wm) (list (sized-output 0 0))
+        (monitor-output (focused-monitor wm)) nil)
   wm)
 
 (defun selected-names (wm)

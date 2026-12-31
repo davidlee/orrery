@@ -231,6 +231,24 @@
     (is (equal '(:base :middle) (mapcar #'tier-cell (drawn-tiers tiers)))
         "a maximised tier stopped the tiers above it")))
 
+(test drawn-tiers-stops-within-each-monitors-stack
+  (let* ((plain (tiled-plan '((a 0 0 10 10))))
+         (full (tiled-plan '((f 0 0 10 10)) :zoom (cons 'f :fullscreen)))
+         (tiers (list (a-tier full :cell :b1 :monitor :b)
+                      (a-tier plain :cell :b2 :monitor :b)
+                      (a-tier plain :cell :a1 :monitor :a)
+                      (a-tier full :cell :a2 :monitor :a)
+                      (a-tier plain :cell :a3 :monitor :a))))
+    (is (equal '(:b1 :a1 :a2) (mapcar #'tier-cell (drawn-tiers tiers))))))
+
+(test next-tier-window-goes-round-one-monitors-tiers
+  (let ((tiers (list (a-tier (tiled-plan '((b 0 0 10 10))) :cell :b1 :monitor :b)
+                     (a-tier (tiled-plan '((g 0 0 10 10))) :cell :b2 :monitor :b)
+                     (a-tier (tiled-plan '((a 0 0 10 10))) :cell :a1 :monitor :a))))
+    (is (eq 'g (next-tier-window tiers '() 'b)))
+    (is (eq 'b (next-tier-window tiers '() 'g)))
+    (is (null (next-tier-window tiers '() 'a)))))
+
 (test zoomed-float-drawn-p-answers-for-each-display
   ;; Each tier, bottom to top, is (LAYER ZOOM): one window, showing ZOOM.
   (loop for (name drawn-p . tiers)

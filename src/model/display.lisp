@@ -1,17 +1,18 @@
 (in-package #:orrery.model)
 
-;;;; The display: a stack of tiers, bottom to top, each pairing a cell with one
-;;;; of its layers and carrying the plan that layer draws and the windows it
-;;;; holds. A display is composed from the cells' stored plans whenever it is
-;;;; read; it is never stored. See design § The display.
+;;;; The display: a stack of tiers for each monitor, the stacks joined bottom to
+;;;; top, each tier pairing a cell with one of its layers and carrying the plan
+;;;; that layer draws and the windows it holds. A display is composed from the
+;;;; cells' stored plans whenever it is read; it is never stored. See design § The display.
 
 (defstruct tier
-  "One cell's layer on display: its CELL (opaque here, compared with EQ only),
-its LAYER (:TILED or :FLOATING), the PLAN that layer draws, the WINDOWS it
-holds, drawn or not, and the SUPPRESSED among them (SUPPRESSED-WINDOWS), which
+  "One cell's layer on display: its CELL and the MONITOR the cell is for (both opaque
+here, compared with EQ only), its LAYER (:TILED or :FLOATING), the PLAN that layer
+draws, the WINDOWS it holds, drawn or not, and the SUPPRESSED among them (SUPPRESSED-WINDOWS), which
 take no focus. A tier's plan is its cell's plan restricted to its layer
 (LAYER-PLAN) and, once composed, less the windows a higher tier holds."
   cell
+  monitor
   layer
   plan
   windows
@@ -107,19 +108,26 @@ such tier being left out; NIL when TIERS holds no tier of CELL and LAYER."
                           (eq layer (tier-layer tier))))
                    tiers)))
 
+(defun monitor-tiers (tiers monitor &key (key #'identity))
+  "The elements of TIERS whose tier, which KEY reads, is of MONITOR: its stack, in
+their order."
+  (remove-if-not (lambda (tier) (eq monitor (tier-monitor tier))) tiers :key key))
+
 (defun drawn-tiers (tiers)
-  "The tiers of TIERS, bottom to top, up to and including the first whose plan
-shows a fullscreen window (PLAN-FULLSCREEN-P), else all of them: river draws a
-fullscreen window over every other, so the chrome of a tier above it would stay
-on screen without it."
-  (let ((fullscreen (position-if (lambda (tier)
-                                   (plan-fullscreen-p (tier-plan tier)))
-                                 tiers)))
-    (if fullscreen (subseq tiers 0 (1+ fullscreen)) tiers)))
+  "The tiers of TIERS, bottom to top, each monitor's stack up to and including the
+first whose plan shows a fullscreen window (PLAN-FULLSCREEN-P), else all of it: river
+draws a fullscreen window over every other of its output, so the chrome of a tier
+above it would stay on screen without it."
+  (loop for monitor in (remove-duplicates (mapcar #'tier-monitor tiers) :from-end t)
+        append (let* ((stack (monitor-tiers tiers monitor))
+                      (fullscreen (position-if (lambda (tier)
+                                                 (plan-fullscreen-p (tier-plan tier)))
+                                               stack)))
+                 (if fullscreen (subseq stack 0 (1+ fullscreen)) stack))))
 
 (defun zoomed-float-drawn-p (tiers)
-  "True when a zoomed float of TIERS, bottom to top, is drawn over the tiles:
-the topmost fullscreen window is a float or, with none fullscreen, a float is
+  "True when a zoomed float of TIERS, one monitor's stack, bottom to top, is drawn
+over its tiles: the topmost fullscreen window is a float or, with none fullscreen, a float is
 maximised. River shows only the topmost fullscreen window, where DRAWN-TIERS
 stops at the lowest."
   (let ((fullscreen (find-if #'plan-fullscreen-p tiers
@@ -204,20 +212,21 @@ most recent window, else the one its layout shows."
       (layout-window (car pair) (cdr pair))))
 
 (defun next-tier-window (tiers history window)
-  "The window of the tier after WINDOW's, going round TIERS, bottom to top, and
-back to the first, the first such tier with a window answering: each
-TIER-WINDOW of HISTORY, most recent first, a suppressed window never one.
-WINDOW's own tier is left out. NIL without WINDOW, when no tier owns it, or when
+  "The window of the tier after WINDOW's, going round the tiers of TIERS, bottom to
+top, that are of its tier's monitor, and back to the first, the first such tier with a
+window answering: each TIER-WINDOW of HISTORY, most recent first, a suppressed window
+never one. WINDOW's own tier is left out. NIL without WINDOW, when no tier owns it, or when
 no other tier has a window."
   (let* ((owned (focusable-tiers tiers))
-         (start (and window
-                     (position-if (lambda (pair)
-                                    (member window (cdr pair) :test #'eq))
-                                  owned))))
-    (when start
-      (loop for step from 1 below (length owned)
-            for pair = (nth (mod (+ start step) (length owned)) owned)
-            thereis (tier-window pair history)))))
+         (own (and window
+                   (find-if (lambda (pair) (member window (cdr pair) :test #'eq))
+                            owned))))
+    (when own
+      (let* ((stack (monitor-tiers owned (tier-monitor (car own)) :key #'car))
+             (start (position own stack)))
+        (loop for step from 1 below (length stack)
+              for pair = (nth (mod (+ start step) (length stack)) stack)
+              thereis (tier-window pair history))))))
 
 (defun cell-window (tiers cell history)
   "The window of CELL among TIERS: the most recent owned window over all of

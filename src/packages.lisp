@@ -182,11 +182,12 @@ caller-owned memory, shared memory, and statx."))
    #:show-zoom #:shown-plan #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
-   #:tier #:make-tier #:tier-with-plan #:tier-cell #:tier-layer #:tier-plan #:tier-windows
-   #:tier-suppressed
+   #:tier #:make-tier #:tier-with-plan #:tier-cell #:tier-monitor #:tier-layer
+   #:tier-plan #:tier-windows #:tier-suppressed
    #:items-without #:plan-without #:owned-only #:owned-plan #:layer-plan
    #:compose-display
-   #:covering-windows #:tiers-above #:drawn-tiers #:zoomed-float-drawn-p
+   #:covering-windows #:tiers-above #:monitor-tiers #:drawn-tiers
+   #:zoomed-float-drawn-p
    #:tier-focus #:display-render-operations
    #:owned-tiers #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect
@@ -461,7 +462,8 @@ mailbox and gate locks."))
    #:focusable-windows #:minimise-item #:restore-item #:client-minimises
    #:overlay-context-p #:overlay-cell-p #:overlay-description
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
-   #:window-contexts #:window-cells #:cell-context #:attachable-p #:check-attachable
+   #:window-contexts #:window-cells #:cell-context #:cell-monitor
+   #:attachable-p #:check-attachable
    #:orphans
    #:arrival-context #:attach-to-context #:cell-tile-p
    #:detach-from-context #:move-window-to-context #:move-items-to-context

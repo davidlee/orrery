@@ -17,6 +17,10 @@
   (mapcar (lambda (grip) (cell-holding-tree (grip-cell grip) (grip-item grip) wm))
           (drag-grips drag)))
 
+(defun cell-stack (wm cell)
+  "The tiers of WM's display that are of CELL's monitor, bottom to top."
+  (monitor-tiers (wm-tiers wm) (cell-monitor wm cell)))
+
 (defun drawn-layers (wm cell)
   "The layers of CELL drawn now, bottom to top: the TIER-LAYERs of WM-TIERS'
 drawn tiers whose TIER-CELL is CELL. WM-TIERS composes CELL-LAYERS' tiers, so a
@@ -558,7 +562,8 @@ carry."
       (let ((drag (seat-drag seat)))
         (unless (and (drag-live-in-p wm drag)
                      (not (and (eq :resize (drag-kind drag))
-                               (zoomed-float-drawn-p (wm-tiers wm)))))
+                               (zoomed-float-drawn-p
+                                (cell-stack wm (drag-cell drag))))))
           (end-drag seat))))))
 
 (defun drop-plan (cell drawn above)
@@ -606,7 +611,7 @@ PLACING-PROPOSAL."
                       (proposal :box))
                  nil))
         ((not (placing-p drag alt-p)) (values (proposal :box) nil))
-        ((zoomed-float-drawn-p (wm-tiers wm)) (values nil nil))
+        ((zoomed-float-drawn-p (cell-stack wm (drag-cell drag))) (values nil nil))
         (t (placing-proposal wm drag alt-p))))
 
 (defun propose-drops (wm)

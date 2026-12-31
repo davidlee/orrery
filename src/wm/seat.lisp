@@ -332,10 +332,11 @@ candidate is previewed."
         (keyboard-focus seat wm))))
 
 (defun above-focus-p (cell seat &optional (wm *wm*))
-  "Whether CELL is shown above the cell of SEAT's SHOWN-FOCUS. False without a SEAT."
+  "Whether CELL is shown above the cell of SEAT's SHOWN-FOCUS, in the same monitor's
+stack: a cell of another monitor covers nothing of it. False without a SEAT."
   (let ((focused (nth-value 1 (shown-focus seat wm))))
     (and (member cell (rest (member focused (shown-cells wm) :test #'eq)) :test #'eq)
-         t)))
+         (eq (cell-monitor wm cell) (cell-monitor wm focused)))))
 
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:

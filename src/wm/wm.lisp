@@ -1283,9 +1283,9 @@ river announced since the last manage sequence is not adopted and is left out."
 (declaim (ftype (function (t) t) tile-drag-running-p))
 
 (defun easing-possible-p (wm tiers)
-  "True when WM can slide a strip of TIERS, its display: no tier shows a fullscreen
-window, which hides the strip, and the wakes are open. Closed, nothing asks for
-the frames that would finish a slide."
+  "True when WM can slide a strip of TIERS, one monitor's stack: no tier shows a
+fullscreen window, which hides the strip, and the wakes are open. Closed, nothing
+asks for the frames that would finish a slide."
   (not (or (some #'plan-fullscreen-p (mapcar #'tier-plan tiers))
            (wakes-closed-p (wm-wakes wm)))))
 
@@ -1380,11 +1380,12 @@ that the next scroll slides."
                  (when invalid-p (warn-of-motion-settings plan))
                  (cons cell strip)))))
       (setf (wm-drawn-strips wm)
-            (when (easing-possible-p wm tiers)
-              (loop for tier in tiers
-                    when (and (eq :tiled (tier-layer tier))
-                              (easing-strip-p (tier-plan tier)))
-                      collect (advanced tier)))
+            (loop for tier in tiers
+                  when (and (eq :tiled (tier-layer tier))
+                            (easing-strip-p (tier-plan tier))
+                            (easing-possible-p
+                             wm (monitor-tiers tiers (tier-monitor tier))))
+                    collect (advanced tier))
             (wm-tile-drag-since-render-p wm) (tile-drag-running-p wm)))))
 
 (defun advance-motion (wm)
