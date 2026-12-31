@@ -6,16 +6,17 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 67 (c697b6b0)
+fresh-as-of: 2026-12-31 · design, drafting, run revision 80 (33663ff9)
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: eight sections drafted. 8 (restart) and its two changes to section 3 (step 3 waits for
-  identities, step 4 drops a spent displacement) wait for the user, then for review. The user agreed 6 (pins, pads and embeds) and 7 (queries, the bar and
-  the state feed) on 2026-12-31. The rest are under "Left to draft", below
+- design.md: eight sections drafted. The user agreed 6 (pins, pads and embeds), 7 (queries, the bar and
+  the state feed) and, on the reviewer's acceptance, 8 (restart) with its changes to sections 2 and 3, all
+  on 2026-12-31. The rest are under "Left to draft", below
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
-  RV-323 on sections 6 and 7: eight findings each, repaired and verified
+  RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, seven verified; F-8
+  waits for the user (DEC-526 says the file keeps a pad's summoner, section 8 and SPEC-004 that it does not)
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
