@@ -133,7 +133,7 @@ keywords and the literals of their trees."
     wm))
 
 (defun home-cell (wm &optional (name "home"))
-  (context-cell (find-context wm name)))
+  (cell-of wm name))
 
 (defun shown-plan-windows (wm)
   "The windows WM's current cell would show now, visible or not, in plan order."
@@ -480,7 +480,7 @@ embedded root, recomposed whenever the host is."
         (run-command wm #'swap-context-next)
         (let ((next (first (last (context-sequence wm)))))
           (run-command wm #'attach-to-next-context)
-          (is (equal '(share-h () y z) (stored-form-by-name (context-cell next)))))))))
+          (is (equal '(share-h () y z) (stored-form-by-name (cell-of wm next)))))))))
 
 ;;; Edits (SL-043 step 3): the "In an embed" column of rfc-003-command-targets.md
 
@@ -846,7 +846,7 @@ selected."
       (is (not (eq host (current-context wm))))
       (is (equal '(y) (keyboards wm)))
       (is (equal '(tabbed () x) (home-form wm)))
-      (is (equal '(share-h () a b :embed) (stored-form-by-name (context-cell host)))))))
+      (is (equal '(share-h () a b :embed) (stored-form-by-name (cell-of wm host)))))))
 
 (test a-whole-embed-changes-no-context
   "As a context's root does not."
@@ -904,7 +904,8 @@ itself and the embed does not show; the host keeps its embed."
         (is (null warnings) "said ~S" warnings)
         (is (eq :moved answer) "answered ~S" answer))
       (is (equal '(((tabbed () x y))) (context-floats wm (pinned-context wm))))
-      (is (equal (rect-form box) (floating-box-form (pinned-context wm) (called wm 'x)))
+      (is (equal (rect-form box)
+                 (floating-box-form wm (pinned-context wm) (called wm 'x)))
           "the box is not the home's")
       (is (equal '(share-v () z) (home-form wm)))
       (is (equal '(share-h () a y :embed) (host-form wm)))
@@ -922,7 +923,8 @@ itself and the embed does not show; the host keeps its embed."
       (is (equal '(() :moved)
                  (multiple-value-list (warnings-from (lambda () (run-command wm #'pin))))))
       (is (equal '(((share-v () x y))) (context-floats wm (pinned-context wm))))
-      (is (equal (rect-form box) (floating-box-form (pinned-context wm) (called wm 'x)))
+      (is (equal (rect-form box)
+                 (floating-box-form wm (pinned-context wm) (called wm 'x)))
           "the box is not the home's")
       (is (equal '(share-v () z) (home-form wm)))
       (is (equal '(share-h () a b :embed) (host-form wm))))))
@@ -1457,7 +1459,7 @@ SAVED-STATE-NAMED takes them."
 (defun other-host-wm ()
   "A HOST-WM with a second host, the context \"other\", which is not current."
   (let ((wm (host-wm :contexts '((:tree (share-h () c) :name "other" :focus (c))))))
-    (edit-tree (context-cell (find-context wm "other"))
+    (edit-tree (cell-of wm "other")
                (lambda (tree)
                  (tree-insert tree (embed (context-id (find-context wm "home"))) :last)))
     wm))
@@ -1468,7 +1470,7 @@ SAVED-STATE-NAMED takes them."
         "its windows are in no context now")
     (is (equal '(share-h () a b) (host-form wm)))
     (is (equal '(share-h () c)
-               (stored-form-by-name (context-cell (find-context wm "other")))))))
+               (stored-form-by-name (cell-of wm "other"))))))
 
 (test closing-the-home-that-shows-the-focus-returns-it-to-the-host
   (with-drag-session
@@ -1493,7 +1495,7 @@ SAVED-STATE-NAMED takes them."
     (run-command wm #'orrery.wm::tidy-contexts wm)
     (is (equal '(share-h () a b) (host-form wm)))
     (is (equal '(share-h () c)
-               (stored-form-by-name (context-cell (find-context wm "other")))))))
+               (stored-form-by-name (cell-of wm "other"))))))
 
 (test a-host-that-held-only-an-embed-goes-with-the-home
   "Blank once the embed is gone, as when its last window closes."
@@ -1509,7 +1511,7 @@ SAVED-STATE-NAMED takes them."
   (let* ((wm (host-wm :tree '(share-h ()) :focus '()
                       :contexts '((:tree (share-h () c) :name "other" :focus (c)))))
          (host (current-context wm))
-         (cell (context-cell host)))
+         (cell (cell-of wm host)))
     (switch-to-context wm (find-context wm "other"))
     (run-command wm #'detach-embed wm cell (first (tree-embeds (cell-tree cell))))
     (is (not (member host (context-sequence wm))))

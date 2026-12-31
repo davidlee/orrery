@@ -1237,7 +1237,7 @@ verbatim key and a two-element list, \"b\" a one-element list."
 last; a window held open, or in no context, has an empty array."
   (let* ((wm (query-world))
          (window (window-by-id wm "x")))
-    (add-floats (context-cell (pinned-context wm)) (floats-in-box window))
+    (add-floats (pinned-cell wm) (floats-in-box window))
     (flet ((minimised (id &optional (query "windows"))
              (array-list (item-field (or (find id (served-items wm query)
                                                :key (lambda (item) (item-field item "id"))
@@ -1248,14 +1248,14 @@ last; a window held open, or in no context, has an empty array."
       (is (equal '() (minimised "o" "orphans")))
       (let ((holding (append (context-sequence wm) (wm-overlays wm))))
         (dolist (context (reverse holding))
-          (when (cell-holds-window-p (context-cell context) window)
-            (mark-in-cell (context-cell context) window :minimised :on)))
+          (when (cell-holds-window-p (cell-of wm context) window)
+            (mark-in-cell (cell-of wm context) window :minimised :on)))
         (is (equal (loop for context in holding
-                         when (cell-holds-window-p (context-cell context) window)
+                         when (cell-holds-window-p (cell-of wm context) window)
                            collect (context-id context))
                    (minimised "x"))))
       (is (= 3 (length (minimised "x"))))
-      (mark-in-cell (context-cell (current-context wm)) window :minimised nil)
+      (mark-in-cell (cell-of wm) window :minimised nil)
       (is (= 2 (length (minimised "x"))))
       (is (not (member (context-id (current-context wm)) (minimised "x")
                        :test #'string=)))
@@ -2037,7 +2037,7 @@ unnamed context."
              (list (list "output" nil 0 0 100 100 nil '())
                    (list "area" (context-id other) 0 0 100 100 nil '())
                    (list "container"
-                         (container-id (cell-tree (context-cell other)))
+                         (container-id (cell-tree (cell-of wm other)))
                          0 0 100 100 nil '("w1" "w2"))
                    (list "window" "w1" 0 0 50 100 "tile" '())
                    (list "window" "w2" 50 0 50 100 "tile" '())))
@@ -2262,7 +2262,7 @@ unnamed context."
                               collect (list (second form)
                                             (subseq form 2 6))))))))
         (check (presented-cell wm) '() current-expected)
-        (check (context-cell other) (list "other") other-expected)))))
+        (check (cell-of wm other) (list "other") other-expected)))))
 
 ;;; The launcher's stale socket (SL-049 PHASE-04)
 

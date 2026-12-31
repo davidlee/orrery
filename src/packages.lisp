@@ -437,7 +437,7 @@ mailbox and gate locks."))
    #:context-floats-shown-p #:context-style-changes #:context-style
    #:context-extension-record #:merge-context-attributes #:check-wm-thread
    #:current-context #:context-sequence #:recent-contexts #:trailing-context
-   #:context-cells
+   #:wm-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner #:wm-copied-windows

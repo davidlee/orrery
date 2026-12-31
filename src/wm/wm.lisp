@@ -759,7 +759,7 @@ proxies and drop it from the WM's list."
       ;; chrome goes before the objects it decorates.
       (dolist (window closed)
         (destroy-window-chrome wm window))
-      (dolist (cell (context-cells wm))
+      (dolist (cell (wm-cells wm))
         (cell-remove-windows cell closed))
       ;; The occurrences go before the proxies do, so no seat names a window
       ;; river no longer has; each falls back to the next window of its own.

@@ -3226,14 +3226,14 @@ stored plan of its cell."
 (defun observe-contexts (wm)
   "The observation of WM now, after a manage sequence and a render."
   (let* ((sequence (context-sequence wm))
-         (cells (context-cells wm))
+         (cells (wm-cells wm))
          (tiers (wm-tiers wm))
          (views (loop for tier in tiers
                       for above in (covering-windows tiers)
                       collect (tier-observation
                                tier above (cell-plan (tier-cell tier)))))
          (pinned (pinned-context wm))
-         (pinned-cell (context-cell pinned)))
+         (pinned-cell (cell-of wm pinned)))
     (multiple-value-bind (window cell) (focused wm)
       (make-observation
        :sequence sequence
@@ -3246,7 +3246,7 @@ stored plan of its cell."
                         append (window-contexts wm window)))
        ;; the sequence and its cells must agree on how many contexts there are;
        ;; the leaves take every cell, so the pinned one is checked too
-       :cells (mapcar #'context-cell sequence)
+       :cells (mapcar (lambda (context) (cell-of wm context)) sequence)
        :leaves (mapcar (lambda (cell) (cons cell (tree-windows (cell-tree cell))))
                        cells)
        :memberships (mapcar (lambda (cell) (cons cell (cell-windows cell))) cells)
@@ -4630,7 +4630,7 @@ are held to the marks of the forest their plan was evaluated from."
            append (loop for occurrence in (switch-occurrences seat wm)
                         collect (list :switcher (occurrence-cell occurrence)
                                       (occurrence-window occurrence)))
-           collect (list :summon (context-cell pad)
+           collect (list :summon (cell-of wm pad)
                          (orrery.wm::summon-target pad seat wm))
            append (loop for shown in (shown-cells wm)
                         collect (list :cell-window shown

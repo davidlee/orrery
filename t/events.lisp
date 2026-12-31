@@ -1220,9 +1220,9 @@ QUERY-WINDOWS, the windows query's."
         "the table's window fields ~S are not the query's ~S"
         window-fields query-fields)
     (let ((wm (query-world)))
-      (mark-in-cell (context-cell (current-context wm)) (window-by-id wm "x")
+      (mark-in-cell (cell-of wm) (window-by-id wm "x")
                     :minimised :on)
-      (mark-in-cell (context-cell (current-context wm)) (window-by-id wm "a")
+      (mark-in-cell (cell-of wm) (window-by-id wm "a")
                     :maximized :on)
       (setf (window-fullscreen-requested-p (window-by-id wm "x")) t)
       (dolist (window (wm-windows wm))

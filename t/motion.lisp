@@ -266,7 +266,7 @@ scroll. The strip slides again after that."
 (defun shown-in-pad (wm float)
   "Float FLOAT, a window, in WM's pad, and summon the pad; return FLOAT."
   (let ((pad (ensure-pad "pad" wm)))
-    (add-floats (context-cell pad) (floats-in-box float))
+    (add-floats (cell-of wm pad) (floats-in-box float))
     (summon-pad pad (primary-seat wm) wm)
     float))
 

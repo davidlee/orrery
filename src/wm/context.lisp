@@ -133,7 +133,7 @@ list, that has been visited, or NIL: where the command LAST-CONTEXT goes. A
 context the user never entered is not one, and a collected one is gone."
   (find-if #'context-visited-p (rest (wm-contexts wm))))
 
-(defun context-cells (wm)
+(defun wm-cells (wm)
   "The cell of each context of WM, the sequence's most recently used first,
 then the overlays', as a new list. There is no other list of cells."
   (mapcar #'context-cell (all-contexts wm)))
@@ -325,7 +325,7 @@ the init file has yet to load."
     (tidy-contexts wm)
     (add-overlay wm :pinned)
     (when (wm-held-p wm)
-      (mapc #'follow-default-rule (context-cells wm)))
+      (mapc #'follow-default-rule (wm-cells wm)))
     context))
 
 (defun drop-homeless-embeds (contexts)

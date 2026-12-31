@@ -155,7 +155,8 @@ overlay, the pin or a pad, is outside the sequence and not one."
             (named-by-identifier windows
                                  (list (detailed-tree-form (cell-tree cell))
                                        (floating-list-form (cell-floating cell)))))
-          (mapcar #'context-cell (orrery.wm::wm-contexts wm))))
+          (mapcar (lambda (context) (cell-of wm context))
+                  (orrery.wm::wm-contexts wm))))
 
 (defun focus-pairs (wm)
   "The primary seat's stored history as (context-id . identifier), most recent

@@ -1001,7 +1001,7 @@ posts its work, and one sequence runs it."
                                                    :focus (list c))))))
       (register-windows wm a b c)
       (focus-in-order (second seats) (presented-cell wm) (list b a))
-      (focus-in-order (second seats) (context-cell (find-context wm "web")) (list c))
+      (focus-in-order (second seats) (cell-of wm "web") (list c))
       (let ((output (sized-output 100 100)))
         (setf (output-proxy output) :output
               (wm-outputs wm) (list output)))
@@ -1182,7 +1182,7 @@ DEFKEYMAP does."
            ;; neither the launched process's window nor a stranger's waits
            (dolist (pid (list *launched-pid* nil))
              (let ((window (arrives-of-pid wm pid)))
-               (is-true (placed-in-p (current-context wm) window))
+               (is-true (placed-in-p wm (current-context wm) window))
                (is (null (orrery.wm::window-attributes window))))))))
      :wrapping t)))
 

@@ -1,7 +1,7 @@
 ;;;; Contexts: the WM's list of them, the sequence rules, and what a context
 ;;;; operation, reap and render do across several cells. Hand-built WMs, no
 ;;;; compositor. A test reads contexts through CURRENT-CONTEXT,
-;;;; CONTEXT-SEQUENCE, FIND-CONTEXT, CONTEXT-CELLS and CONTEXT-BLANK-P, never
+;;;; CONTEXT-SEQUENCE, FIND-CONTEXT, WM-CELLS and CONTEXT-BLANK-P, never
 ;;;; through a slot of one (STD-002). Expected values are written by hand.
 
 (in-package #:orrery/tests)
@@ -20,7 +20,7 @@ seat's history names it."
   (or (some (lambda (cell)
               (or (member window (tree-windows (cell-tree cell)))
                   (assoc window (plan-windows (cell-plan cell)))))
-            (context-cells wm))
+            (wm-cells wm))
       (some (lambda (seat)
               (find window (seat-history seat) :key #'occurrence-window))
             (wm-seats wm))))
@@ -38,7 +38,7 @@ seat's history names it."
                            :contexts '((:tree (share-v () c d) :focus (d) :name "web")
                                        (:name "mail"))))
          (sequence (context-sequence wm))
-         (cells (context-cells wm))
+         (cells (wm-cells wm))
          (seat (first (wm-seats wm))))
     (is (= 4 (length sequence)) "two given, one first, one trailing")
     (is (eq (current-context wm) (first sequence)))
@@ -78,9 +78,25 @@ seat's history names it."
         (add-context wm)
         (is (equal (list rule rule)
                    (mapcar (lambda (context)
-                             (container-rule (cell-tree (context-cell context))))
+                             (container-rule (cell-tree (cell-of wm context))))
                            (context-sequence wm)))
             "with ~S as the default" rule)))))
+
+(test cell-of-answers-the-cell-of-a-context-on-a-connected-display
+  (let* ((wm (make-test-wm :contexts '((:name "web")) :area '(0 0 100 100)))
+         (current (current-context wm))
+         (web (find-context wm "web"))
+         (cell (second (wm-cells wm))))
+    (is (eq (presented-cell wm) (cell-of wm)) "the current one by default")
+    (is (eq cell (cell-of wm web)) "a context")
+    (is (eq cell (cell-of wm "web")) "a name")
+    (is (eq cell (cell-of wm 2)) "a position")
+    (remove-context wm web)
+    (is (eq cell (cell-of wm web)) "a removed context")
+    (signals error (cell-of wm current "DP-1"))
+    (setf (output-identity (first (wm-outputs wm))) (display-identity "DP-1" ""))
+    (is (eq (presented-cell wm) (cell-of wm current "DP-1")) "its connector")
+    (signals error (cell-of wm current "DP-2"))))
 
 (test a-blank-context-left-behind-is-collected-and-a-named-empty-one-is-kept
   (let* ((wm (make-test-wm :contexts '((:name "web"))))
@@ -182,7 +198,7 @@ seat's history names it."
          (wm (make-test-wm :tree (list 'master-stack nil closed staying)
                            :seats seats
                            :contexts (list (list :tree (list 'master-stack nil closed other)))))
-         (cells (context-cells wm)))
+         (cells (wm-cells wm)))
     (dolist (seat seats)
       (focus-in-order seat (first cells) (list staying closed))
       (focus-in-order seat (second cells) (list other closed)))
@@ -221,7 +237,7 @@ seat's history names it."
       (setf (window-closed-p shared) t
             (wm-windows wm) (list shared other))
       (manage-sent wm)
-      (dolist (cell (context-cells wm))
+      (dolist (cell (wm-cells wm))
         (is (null (assoc shared (plan-windows (cell-plan cell))))
             "a stored plan still names the reaped window")))))
 
@@ -409,7 +425,7 @@ against the stored tree, so the copy does not void it."
                              :contexts (list (list :tree '(share-h () x y) :focus '(x y)))))
            (seat (current-seat wm))
            (other (find-context wm 2))
-           (cell (second (context-cells wm)))
+           (cell (second (wm-cells wm)))
            (*new-window-policy* :after-focused))
       (register-windows wm a w)
       (set-hint cell 'y :bottom)
@@ -427,7 +443,7 @@ against the stored tree, so the copy does not void it."
          (wm (make-test-wm :tree `(share-h () (,a 2 1/3))
                            :focus (list a)
                            :contexts '((:tree (share-h () (x 1 1/4)) :focus (x)))))
-         (cell (second (context-cells wm)))
+         (cell (second (wm-cells wm)))
          (*new-window-policy* :last))
     (register-windows wm a)
     (is (attach-to-context wm (current-seat wm) (list a) (find-context wm 2)))
@@ -463,7 +479,7 @@ against the stored tree, so the copy does not void it."
       (register-windows wm w)
       (setf (context-new-window-policy other) :first)
       (attach-to-context wm (current-seat wm) (list w) other)
-      (is (equal (list 'share-h nil w 'x 'y) (cell-tree-form (second (context-cells wm))))
+      (is (equal (list 'share-h nil w 'x 'y) (cell-tree-form (second (wm-cells wm))))
           "the default policy won over the context's own"))))
 
 (test an-attach-of-a-window-already-present-changes-nothing-and-keeps-the-hint
@@ -472,11 +488,11 @@ against the stored tree, so the copy does not void it."
                                                    :focus (list 'x)))))
            (other (find-context wm 2)))
       (register-windows wm w)
-      (set-hint (second (context-cells wm)) 'x :bottom)
+      (set-hint (second (wm-cells wm)) 'x :bottom)
       (let ((before (membership-state wm)))
         (is (null (attach-to-context wm (current-seat wm) (list w) other)))
         (is (equal before (membership-state wm)))
-        (is (equal '(x :bottom) (hint-data (cell-hint (second (context-cells wm))))))))))
+        (is (equal '(x :bottom) (hint-data (cell-hint (second (wm-cells wm))))))))))
 
 (test an-attach-to-the-current-context-focuses-the-window
   (destructuring-bind (a w) (adopted-windows :a :w)
@@ -500,7 +516,7 @@ against the stored tree, so the copy does not void it."
       (is (null (warnings-from (lambda () (detach-from-context wm (list b) (current-context wm))))))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq a (primary-focus wm)))
-      (is (eq b (seat-focus (current-seat wm) (second (context-cells wm))))
+      (is (eq b (seat-focus (current-seat wm) (second (wm-cells wm))))
           "the detach forgot the window's occurrence in the other context")
       (is (null (orphans wm)) "the other context still holds it"))))
 
@@ -547,7 +563,7 @@ against the stored tree, so the copy does not void it."
         (is (null warnings))
         (is (eq :detached outcome) "it says it detached rather than moved"))
       (is (equal (list 'share-h nil a) (cell-form wm)))
-      (is (equal (list 'share-h nil w 'x) (cell-tree-form (second (context-cells wm))))))))
+      (is (equal (list 'share-h nil w 'x) (cell-tree-form (second (wm-cells wm))))))))
 
 (test a-move-puts-the-window-in-the-destination-only-and-reports-moved
   (destructuring-bind (a w) (adopted-windows :a :w)
@@ -563,7 +579,7 @@ against the stored tree, so the copy does not void it."
         (is (eq :moved outcome)))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq a (primary-focus wm)))
-      (is (equal (list 'share-h nil 'x w) (cell-tree-form (second (context-cells wm)))))
+      (is (equal (list 'share-h nil 'x w) (cell-tree-form (second (wm-cells wm)))))
       (is (equal (list (find-context wm 2)) (window-contexts wm w))))))
 
 (test a-move-of-a-float-reports-moved
@@ -578,7 +594,7 @@ against the stored tree, so the copy does not void it."
                                                    (current-context wm))))
         (is (null warnings))
         (is (eq :moved outcome)))
-      (is (equal (list f) (mapcar #'car (floating-form (context-cell destination))))
+      (is (equal (list f) (mapcar #'car (floating-form (cell-of wm destination))))
           "it arrived floating, so the float path reports too"))))
 
 (test a-move-to-the-same-context-reports-unchanged-and-refuses-nothing
@@ -624,7 +640,7 @@ against the stored tree, so the copy does not void it."
                              :contexts '((:tree (share-h () x) :focus (x)))))
            (seat (current-seat wm))
            (destination (find-context wm 2))
-           (cell (second (context-cells wm))))
+           (cell (second (wm-cells wm))))
       (register-windows wm w)
       (setf (context-new-window-policy destination) :bogus)
       (signals error (move-window-to-context wm seat w destination (current-context wm)))
@@ -1245,7 +1261,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
           (is (= 1 (count :warning sent :key #'first)))
           (is (warning-names-p sent "not an adopted, open window"))
           (is (equal (list home) (window-contexts wm fresh)) "it is in the hidden one too")
-          (is (equal (list 'share-h nil b) (cell-tree-form (second (context-cells wm))))
+          (is (equal (list 'share-h nil b) (cell-tree-form (second (wm-cells wm))))
               "the hidden context gained it")
           (is (not (orrery.wm::window-new-p fresh))))))))
 
@@ -1379,13 +1395,13 @@ would report. Return the proposals and focus requests the manage sent, in order.
            (home (current-context wm))
            (other (find-context wm "other"))
            (before (cell-form wm))
-           (other-before (cell-tree-form (context-cell other)))
+           (other-before (cell-tree-form (cell-of wm other)))
            (focus (primary-focus wm)))
       (is (null (command-warnings wm #'attach-window w other)))
       (is (eq home (current-context wm)) "attaching into another context switched to it")
       (is (eq focus (primary-focus wm)) "attaching into another context moved the focus")
       (is (equal before (cell-form wm)) "the current context changed")
-      (is (equal other-before (cell-tree-form (context-cell other)))
+      (is (equal other-before (cell-tree-form (cell-of wm other)))
           "the other context's windows changed"))))
 
 ;;; focus-window: the current context when it holds the window, else the most
@@ -1618,7 +1634,7 @@ are its arguments after the command."
 entering its cell for the primary seat; the cell's hint is taken."
   (let ((context (current-context wm)))
     (setf (context-new-window-policy context) policy)
-    (entry-position context (context-cell context) (current-seat wm))))
+    (entry-position context (cell-of wm context) (current-seat wm))))
 
 (defun wm-focused-on-a-float (&key (focus '(b a f)))
   "A WM whose current cell tiles a and b and floats f, the primary seat's focus
@@ -1646,7 +1662,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
   (let* ((wm (wm-focused-on-a-float))
          (context (current-context wm)))
     (setf (context-new-window-policy context) :after-focused)
-    (is (eq :last (entry-position context (context-cell context) nil)))))
+    (is (eq :last (entry-position context (cell-of wm context) nil)))))
 
 (test entry-position-with-a-hint-on-the-focused-tile-splits-beside-it
   (multiple-value-bind (wm a) (wm-focused-on-a-float :focus '(b a))
@@ -1693,7 +1709,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
                              :contexts '((:tree (share-h () x) :focus (x)))))
            (seat (current-seat wm))
-           (cell (second (context-cells wm))))
+           (cell (second (wm-cells wm))))
       (register-windows wm a y)
       (window-arrived wm seat y (find-context wm 2))
       (is (equal (list 'x y) (seat-focus-history seat cell)))
@@ -1705,7 +1721,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (let* ((wm (make-test-wm :tree (list 'share-h nil a)))
            (trailing (trailing-context wm))
            (before (length (context-sequence wm))))
-      (edit-tree (context-cell trailing) (lambda (tree) (tree-insert tree a :last)))
+      (edit-tree (cell-of wm trailing) (lambda (tree) (tree-insert tree a :last)))
       (window-arrived wm (current-seat wm) a trailing)
       (is (= (1+ before) (length (context-sequence wm))))
       (is (context-blank-p (trailing-context wm)))
@@ -1719,7 +1735,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
                              :floating (floats-in-box (list f :maximized :on))
                              :contexts '((:tree (share-h () x) :focus (x)))))
            (source (presented-cell wm))
-           (cell (second (context-cells wm)))
+           (cell (second (wm-cells wm)))
            (seat (current-seat wm)))
       (register-windows wm a f)
       (is (null (warnings-from (lambda ()
@@ -1749,14 +1765,14 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is-marks '(:fullscreen :on) (cdr (first (floating-form cell))))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq f (primary-focus wm)))
-      (is (null (floating-form (context-cell other)))))))
+      (is (null (floating-form (cell-of wm other)))))))
 
 (test moving-a-float-to-a-context-that-holds-it-as-a-tile-leaves-the-tile-its-own-marks
   (destructuring-bind (a f) (adopted-windows :a :f)
     (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a f)
                              :floating (floats-in-box (list f :fullscreen :on))
                              :contexts (list (list :tree (list 'share-h nil f 'x) :focus '(x)))))
-           (cell (second (context-cells wm))))
+           (cell (second (wm-cells wm))))
       (register-windows wm a f)
       (mark-in-cell cell f :maximized :on)
       (move-window-to-context wm (current-seat wm) f (find-context wm 2) (current-context wm))
@@ -1780,7 +1796,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (null (floating-form (presented-cell wm))))
       (is (equal '(nil :on) (marks-in-cells wm f :maximized))
           "the new occurrence is marked, or the float elsewhere lost its marks")
-      (is (equal (list f) (mapcar #'car (floating-form (context-cell other))))
+      (is (equal (list f) (mapcar #'car (floating-form (cell-of wm other))))
           "the float elsewhere changed"))))
 
 (test a-move-of-a-float-whose-arrival-signals-leaves-the-window-in-the-source-only
@@ -1790,7 +1806,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
                              :contexts '((:tree (share-h () x) :focus (x)))))
            (seat (current-seat wm))
            (source (presented-cell wm))
-           (cell (second (context-cells wm))))
+           (cell (second (wm-cells wm))))
       (register-windows wm a f)
       ;; the box a float needs is gone, so entering a floating list signals
       (setf (floating-box source f) nil)
@@ -2048,7 +2064,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
          (trailing (trailing-context wm)))
     (setf (context-new-window-policy trailing) :last)
     (move-container wm :destination trailing)
-    (is (equal `(share-h () ,*moved-form*) (cell-proxy-form (context-cell trailing))))
+    (is (equal `(share-h () ,*moved-form*) (cell-proxy-form (cell-of wm trailing))))
     (is (= 4 (length (context-sequence wm))))
     (is (not (eq trailing (trailing-context wm))))
     (is (context-blank-p (trailing-context wm)))))
@@ -2102,15 +2118,15 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (is (null (minter-fault-call-of (lambda () (move-container (faulting-wm nil)))))
         "without the hint the move mints nothing")
     (let* ((wm (faulting-wm t))
-           (trees (mapcar #'cell-proxy-form (context-cells wm)))
+           (trees (mapcar #'cell-proxy-form (wm-cells wm)))
            (ids (mapcar (lambda (cell) (tree-container-ids (cell-tree cell)))
-                        (context-cells wm)))
+                        (wm-cells wm)))
            (histories (seat-histories wm))
            (contexts (context-sequence wm)))
       (is (eql 13 (minter-fault-call-of (lambda () (move-container wm)))))
-      (is (equal trees (mapcar #'cell-proxy-form (context-cells wm))))
+      (is (equal trees (mapcar #'cell-proxy-form (wm-cells wm))))
       (is (equal ids (mapcar (lambda (cell) (tree-container-ids (cell-tree cell)))
-                             (context-cells wm))))
+                             (wm-cells wm))))
       (is (equal histories (seat-histories wm)))
       (is (equal contexts (context-sequence wm))))))
 
@@ -2125,7 +2141,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
               :minter (signalling-minter (alphabet-minter) :on 13)))
          (source (presented-cell wm))
          (trailing (trailing-context wm))
-         (destination (context-cell trailing))
+         (destination (cell-of wm trailing))
          (moved-ids (tree-container-ids (moving-container wm))))
     (setf (context-new-window-policy trailing) :last)
     (focus-in-order (second (wm-seats wm)) source (registered-windows wm :c :a))
@@ -2142,7 +2158,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (equal '(:b :d :c :g) (seat-history-names (current-seat wm) destination))
           "recent first in the source, then the never-focused in tree order")
       (is (null (stale-history-entries wm)))
-      (let ((ids (loop for cell in (context-cells wm)
+      (let ((ids (loop for cell in (wm-cells wm)
                        append (tree-container-ids (cell-tree cell)))))
         (is (= (length ids) (length (remove-duplicates ids :test #'equal)))
             "no id is in two trees"))
@@ -2195,7 +2211,7 @@ outlined in its current cell, or NIL when none is."
     (is (equal moved-id (container-id (selected-container wm))))
     (command-warnings wm #'carry-to-next-context)
     (is (eq trailing (current-context wm)))
-    (is (equal `(share-h () ,*moved-form*) (cell-proxy-form (context-cell trailing))))
+    (is (equal `(share-h () ,*moved-form*) (cell-proxy-form (cell-of wm trailing))))
     (is (equal '(share-h () :x) (cell-proxy-form (destination-cell wm))))
     (is (equal *moved-form* (outlined-name-form wm)))))
 
@@ -2763,7 +2779,7 @@ order: a window as its proxy, a container built of its windows' proxies."
               "the restore left the overlays not exactly the pinned context")
           (is (equal '("k3m9q2x") (context-ids wm))
               "the restore added a context to the restored sequence")
-          (is (null (cell-windows (context-cell pinned)))
+          (is (null (cell-windows (cell-of wm pinned)))
               "the restored pinned cell is not empty")
           (is (not (member (orrery.wm::context-id pinned) (context-ids wm)
                            :test #'equal))
@@ -3052,7 +3068,7 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is (eq a (primary-focus wm)))
     (multiple-value-bind (window cell) (keyboard-focus (current-seat wm) wm)
       (is (eq a window))
-      (is (eq (context-cell pinned) cell)
+      (is (eq (cell-of wm pinned) cell)
           "the keyboard is not in the cell that shows the window"))))
 
 (test no-command-errors-on-the-pinned-context-or-a-pinned-window
@@ -3120,12 +3136,12 @@ order: a window as its proxy, a container built of its windows' proxies."
                               destination source))
           "fixture: the move did not carry both windows")
       (is (equal '(share-h () :b (share-v () :w1 :w2))
-                 (cell-proxy-form (context-cell destination)))
+                 (cell-proxy-form (cell-of wm destination)))
           "fixture: the container did not arrive whole in the destination")
       (is-true (seat-switch seat) "the move dropped the pending switch")
       (is (eq w1 (candidate-window seat))
           "the switch's candidate is no longer the moved window")
-      (is (eq (context-cell destination) (showing-cell w1 wm))
+      (is (eq (cell-of wm destination) (showing-cell w1 wm))
           "the candidate does not resolve in the destination that shows it")
       (is (member w1 (switch-offerings seat))
           "the switch dropped the moved window: ~S"
@@ -3197,7 +3213,7 @@ order: a window as its proxy, a container built of its windows' proxies."
     (move-items-to-context wm seat (list group) away home)
     (is (equal '(:c :b) (mapcar #'window-proxy
                                 (history-windows (seat-stored-history seat)
-                                                 (context-cell away)))))
+                                                 (cell-of wm away)))))
     (switch-to-context wm away)
     (is (equal '(:c nil) (keyboards wm)))))
 
@@ -3263,7 +3279,7 @@ order: a window as its proxy, a container built of its windows' proxies."
          (home (current-context wm)))
     (switch-to-context wm (trailing-context wm))
     (is (equal '(nil nil) (keyboards wm)) "fixture: a blank context")
-    (mark-in-cell (context-cell home) (called wm :c) :minimised :on)
+    (mark-in-cell (cell-of wm home) (called wm :c) :minimised :on)
     (switch-to-context wm home)
     (is (equal '(:b :a) (keyboards wm)))
     (is (equal '(:b :a)

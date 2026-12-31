@@ -1379,7 +1379,7 @@ top."
     (is (equal '() (places-minimised wm)))
     (switch-to-context wm (trailing-context wm))
     (act-on-minimise wm (called wm :b))
-    (is (equal '() (suppressed-names (context-cell home))) "another context's b")
+    (is (equal '() (suppressed-names (cell-of wm home))) "another context's b")
     (is (notany #'orrery.wm::window-minimize-requested-p (wm-windows wm)) "kept")))
 
 (test a-request-is-acted-on-after-the-commands-queued-before-it
@@ -1391,8 +1391,8 @@ top."
     (post (wm-mailbox wm) (lambda () (switch-to-context wm next)))
     (act-on-minimise wm (called wm :b))
     (is (eq next (current-context wm)) "fixture")
-    (is (equal '((:b) nil) (list (suppressed-names (context-cell next))
-                                 (suppressed-names (context-cell previous)))))))
+    (is (equal '((:b) nil) (list (suppressed-names (cell-of wm next))
+                                 (suppressed-names (cell-of wm previous)))))))
 
 (test an-early-request-marks-the-occurrence-before-its-first-size
   ;; placed by the rules, or claimed by the pad a seat has just summoned
@@ -1400,7 +1400,7 @@ top."
     (let* ((wm (seated-wm '(((:base :a)) ((:base :b :a)))))
            (seat (first (wm-seats wm)))
            (pad (find-context wm "pad"))
-           (cell (if claimed-p (context-cell pad) (presented-cell wm)))
+           (cell (if claimed-p (cell-of wm pad) (presented-cell wm)))
            (window (arriving-window wm "notes" :proxy :n))
            (history (seat-stored-history seat)))
       (when claimed-p
@@ -1422,7 +1422,7 @@ top."
       (restore-item cell window wm)
       (attach-to-context wm seat (list window) (trailing-context wm))
       (adopt-windows wm)
-      (is (equal '() (mapcan #'suppressed-names (context-cells wm)))
+      (is (equal '() (mapcan #'suppressed-names (wm-cells wm)))
           "~S: minimised again" claimed-p))))
 
 (test minimise-is-advertised-and-maximise-follows-its-variable

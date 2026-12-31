@@ -1191,7 +1191,7 @@ found by where the hint sits, or NIL."
     (loop for (name answer) in '((f :ended) (a :running))
           for wm = (grab-ready-wm :floating *middle-float*)
           for pad = (ensure-pad "pad" wm)
-          do (add-floats (context-cell pad) (floats-in-box (window-in wm name)))
+          do (add-floats (cell-of wm pad) (floats-in-box (window-in wm name)))
              (is (eq answer
                      (drag-after wm 'drag-under-pointer
                                  (lambda () (summon-pad pad (first (wm-seats wm)) wm))))
@@ -2740,7 +2740,7 @@ gives a the keyboard."
 (defun minimising-f-elsewhere (wm)
   "A message that has another context hold f as well, and opens and minimises it there."
   (lambda ()
-    (let ((cell (context-cell (second (context-sequence wm))))
+    (let ((cell (cell-of wm (second (context-sequence wm))))
           (f (called wm 'f)))
       (add-floats cell (floats-in-box f))
       (minimise-item wm cell f))))
@@ -2764,7 +2764,7 @@ gives a the keyboard."
 (defun covering (wm)
   "A message that pins f as well, over the cell where it is held."
   (lambda ()
-    (let ((pins (context-cell (pinned-context wm)))
+    (let ((pins (pinned-cell wm))
           (f (called wm 'f)))
       (add-floating pins (child f 1 '() nil (floating-box (presented-cell wm) f))))))
 
@@ -3662,7 +3662,7 @@ name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
                               :area '(0 0 1000 600)))
              (seat (wm-seat wm))
              (pad (find-context wm "pad"))
-             (pad-cell (context-cell pad)))
+             (pad-cell (cell-of wm pad)))
         (summon-pad pad seat wm)
         (let ((*wm* wm))
           (manage-sent wm)

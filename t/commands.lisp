@@ -2443,7 +2443,7 @@ so no presented cell shows it."
   ;; anywhere: design sec-04, "Resolve once, stop on NIL".
   (multiple-value-bind (wm f) (float-elsewhere-wm)
     (let* ((presented (presented-cell wm))
-           (elsewhere (second (context-cells wm)))
+           (elsewhere (second (wm-cells wm)))
            (seat (first (wm-seats wm)))
            (box (floating-box elsewhere f))
            (tree (cell-tree presented))
@@ -3405,11 +3405,11 @@ lines of the windows in a minimised container."
          (pinned (pinned-context wm)))
     (multiple-value-bind (window cell) (keyboard-focus (wm-seat wm) wm)
       (is (eq pin window) "fixture: the pin has the keyboard")
-      (is (eq (context-cell pinned) cell) "fixture: the keyboard is in the pinned cell"))
+      (is (eq (cell-of wm pinned) cell) "fixture: the keyboard is in the pinned cell"))
     (let ((*wm* wm))
       (is (eq pin (orrery.commands::focused-window))
           "focused-window did not answer the pin")
-      (is (eq (context-cell pinned) (orrery.commands::focused-cell))
+      (is (eq (cell-of wm pinned) (orrery.commands::focused-cell))
           "focused-cell did not answer the pinned cell the keyboard is in"))))
 
 (test a-focused-tile-is-the-focus-and-the-presented-cell-is-its-cell
@@ -3623,7 +3623,7 @@ lines of the windows in a minimised container."
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (is (null (command-warnings wm #'move-to-next-context)))
     (is (equal (list n) (window-contexts wm pin)) "the pin did not leave for n alone")
-    (is (floating-in-p n pin) "the pin did not arrive floating in n")
+    (is (floating-in-p wm n pin) "the pin did not arrive floating in n")
     (is (eq home (current-context wm)) "the user followed the window")
     (is (eq base (nth-value 1 (keyboard-focus seat wm)))
         "the keyboard is not in the base")))
@@ -3636,7 +3636,7 @@ lines of the windows in a minimised container."
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (is (null (command-warnings wm #'move-to-context 1)))
     (is (equal (list home) (window-contexts wm pin)))
-    (is (floating-in-p home pin) "the pin did not arrive floating")))
+    (is (floating-in-p wm home pin) "the pin did not arrive floating")))
 
 (test carry-to-next-context-unpins-the-pin-and-the-user-follows-it
   (let* ((wm (pin-next-wm))
@@ -3646,10 +3646,10 @@ lines of the windows in a minimised container."
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (is (null (command-warnings wm #'carry-to-next-context)))
     (is (equal (list n) (window-contexts wm pin)) "the pin did not leave for n alone")
-    (is (floating-in-p n pin) "the pin did not arrive floating in n")
+    (is (floating-in-p wm n pin) "the pin did not arrive floating in n")
     (is (eq n (current-context wm)) "the user did not follow the window")
     (is (eq pin (primary-focus wm)) "the keyboard is not on the window that moved")
-    (is (eq (context-cell n) (nth-value 1 (keyboard-focus seat wm)))
+    (is (eq (cell-of wm n) (nth-value 1 (keyboard-focus seat wm)))
         "the keyboard is not in the context the window arrived in")))
 
 (test attach-to-next-context-adds-the-pinned-window-to-the-next-context-and-leaves-it-pinned
@@ -3660,7 +3660,7 @@ lines of the windows in a minimised container."
          (seat (wm-seat wm)))
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (is (null (command-warnings wm #'attach-to-next-context)))
-    (is-true (tree-child (cell-tree (context-cell n)) pin)
+    (is-true (tree-child (cell-tree (cell-of wm n)) pin)
              "n does not tile the pin as well")
     (is (pinned-p wm pin) "the pin was unpinned")
     (is (eq pin (primary-focus wm)) "the keyboard left the window attached")
@@ -3697,7 +3697,7 @@ lines of the windows in a minimised container."
       (is (null warnings) "move-window on a pin warned: ~S" warnings)
       (is (eq :moved outcome) "move-window did not move the pin: ~S" outcome))
     (is (equal (list home) (window-contexts wm pin)) "the pin did not leave for the current context")
-    (is (floating-in-p home pin) "the pin does not float in the current context")
+    (is (floating-in-p wm home pin) "the pin does not float in the current context")
     (is (eq pin (primary-focus wm)) "the unpinned window lost the keyboard")
     (is (eq base (nth-value 1 (keyboard-focus seat wm)))
         "the keyboard is not in the base")))
@@ -3794,7 +3794,7 @@ lines of the windows in a minimised container."
       (is (not (pinned-p wm pin))
           "~A: fixture: the first press left the window pinned" state)
       (run-command wm #'toggle-floating)
-      (is (floating-in-p home pin)
+      (is (floating-in-p wm home pin)
           "~A: the second press did not float the window in the base" state)
       (is (not (pinned-p wm pin)) "~A: the second press pinned the window again" state)
       (is (eq pin (primary-focus wm)) "~A: the second press lost the focus" state))))
@@ -3816,7 +3816,7 @@ lines of the windows in a minimised container."
           "expected the move's refusal, got ~S" warnings))
     (is (eq tree (cell-tree base)) "the base's tree changed")
     (is (equalp floats (cell-floating base)) "the base's floats changed")
-    (is-true (floating-in-p (pinned-context wm) pin)
+    (is-true (floating-in-p wm (pinned-context wm) pin)
              "the refused move took the window out of the pinned cell")
     (is (eq pin (primary-focus wm)) "the refused move took the keyboard off the window")))
 
@@ -3828,10 +3828,10 @@ lines of the windows in a minimised container."
   (let* ((wm (pin-next-wm :floating (list (list 'f *float-box*))))
          (f (window-in wm 'f))
          (pinned (pinned-context wm)))
-    (is (floating-in-p (current-context wm) f) "fixture: f does not float in the base")
+    (is (floating-in-p wm (current-context wm) f) "fixture: f does not float in the base")
     (is (null (command-warnings wm #'move-window f pinned)))
     (is (equal (list pinned) (window-contexts wm f)) "f did not leave the base for the pinned context")
-    (is (floating-in-p pinned f) "f does not float in the pinned context")))
+    (is (floating-in-p wm pinned f) "f does not float in the pinned context")))
 
 (test move-window-given-a-tile-and-the-pinned-context-is-refused-and-changes-nothing
   (let* ((wm (pin-next-wm))
@@ -3845,7 +3845,7 @@ lines of the windows in a minimised container."
     (is (pinned-p wm pin) "fixture: the window is not pinned")
     (is (null (command-warnings wm #'move-window pin home (pinned-context wm))))
     (is (equal (list home) (window-contexts wm pin)) "the window is still in the pinned context")
-    (is (floating-in-p home pin) "the window does not float in the base")))
+    (is (floating-in-p wm home pin) "the window does not float in the base")))
 
 (test attach-window-given-a-tile-and-the-pinned-context-is-refused-and-changes-nothing
   (let* ((wm (pin-next-wm))
@@ -3885,7 +3885,7 @@ lines of the windows in a minimised container."
     (is (null (command-warnings wm #'move-to-next-context)))
     (is (equal (list n) (window-contexts wm a)) "a did not leave for the next context")
     (is (equal (list n) (window-contexts wm c)) "c did not leave for the next context")
-    (is (equal '(share-h () d a c) (cell-proxy-form (context-cell n)))
+    (is (equal '(share-h () d a c) (cell-proxy-form (cell-of wm n)))
         "the run did not arrive as one run in the next context")
     (is (eq home (current-context wm)) "the user followed the run")))
 
@@ -3918,10 +3918,11 @@ lines of the windows in a minimised container."
                        (warnings-from (lambda () (run-command wm call x other)))
                      (declare (ignore warnings))
                      (let ((arrival (funcall context wm)))
-                       (is-true (floating-in-p arrival x) "~A: no float where it goes" name)
+                       (is-true (floating-in-p wm arrival x)
+                                "~A: no float where it goes" name)
                        (is (eq shown-p (tier-shown-p tier wm))
                            "~A: tier shown is not ~A" name shown-p)
-                       (is (eq (and shown-p (context-cell arrival)) (showing-cell x wm))
+                       (is (eq (and shown-p (cell-of wm arrival)) (showing-cell x wm))
                            "~A: shown ~A, but the window is not as its tier" name shown-p))
                      outcome))))
           (let ((alone (outcome-of first-call nil)))
@@ -3986,7 +3987,7 @@ lines of the windows in a minimised container."
           (placed-window-wm '(:pin) :hidden hidden :focused-p t)
         (declare (ignore a))
         (is (null (command-warnings wm command x other)) "warned")
-        (is-true (floating-in-p other x) "not moved")
+        (is-true (floating-in-p wm other x) "not moved")
         (is (eq (null (member :floats hidden)) (tier-shown-p :floats wm))
             "~A: the current context's floats" hidden)
         (is (eq (null (member :other hidden)) (context-floats-shown-p other))
@@ -4069,7 +4070,7 @@ lines of the windows in a minimised container."
                (is (null (command-warnings wm #'focus-window x)) "~A ~A: warned" places hidden)
                (is (eq (getf contexts current) (current-context wm))
                    "~A ~A: current context" places hidden)
-               (is (equal (list x (context-cell (getf contexts keyboard)))
+               (is (equal (list x (cell-of wm (getf contexts keyboard)))
                           (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
                    "~A ~A: keyboard" places hidden)
                (is (equal shown
@@ -4161,11 +4162,11 @@ lines it spawned. Fails on a warning."
             (base-pad-wm (list a)
                          `(((share-h () ,used (:minimised ,(funcall wrap wanted)))))
                          :shown nil)
-          (focus-in-order seat (context-cell pad) (list used))
+          (focus-in-order seat (cell-of wm pad) (list used))
           (focus-in-order seat (presented-cell wm) (list a))
           (is (equal (list (list wanted t '())) (raise-trail wm 1 :show)))
-          (is (null (cell-suppressed-windows (context-cell pad))))
-          (is (equal (list seat wanted (context-cell pad))
+          (is (null (cell-suppressed-windows (cell-of wm pad))))
+          (is (equal (list seat wanted (cell-of wm pad))
                      (orrery.wm::wm-pad-summoner wm))))))))
 
 (test raise-or-run-cycles-out-of-a-pad-the-user-shows
@@ -4218,7 +4219,7 @@ lines it spawned. Fails on a warning."
                    "~A ~A: warned" places target)
                (is (eq (getf contexts current) (current-context wm))
                    "~A ~A: current context" places target)
-               (is (equal (list x (context-cell (getf contexts keyboard)))
+               (is (equal (list x (cell-of wm (getf contexts keyboard)))
                           (multiple-value-list (keyboard-focus (wm-seat wm) wm)))
                    "~A ~A: keyboard" places target)
                (is (null (set-exclusive-or members (window-contexts wm x)))
@@ -4233,7 +4234,7 @@ lines it spawned. Fails on a warning."
             (tier-shown-p :pinned wm) nil)
       (is (null (command-warnings wm #'focus-window (called wm :b) context)) "~A" place)
       (is (equal '(:b) (keyboards wm)) "~A: keyboard" place)
-      (is (null (cell-suppressed-windows (context-cell context))) "~A: minimised" place))))
+      (is (null (cell-suppressed-windows (cell-of wm context))) "~A: minimised" place))))
 
 (test focus-window-told-a-context-refuses-before-it-changes-anything
   (loop for (places target fragment) in
@@ -4260,7 +4261,7 @@ lines it spawned. Fails on a warning."
                  (swap-contexts wm (current-context wm) other))
                (is (null (command-warnings wm command)) "~A: warned" places)
                (is (eq other (current-context wm)) "~A: not carried" places)
-               (is-true (floating-in-p other x) "~A: no float there" places)
+               (is-true (floating-in-p wm other x) "~A: no float there" places)
                (is-true (tier-shown-p :floats wm) "~A: floats hidden" places)
                (is (eq x (primary-focus wm)) "~A: keyboard" places)))))
 

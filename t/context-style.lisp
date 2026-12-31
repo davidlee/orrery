@@ -9,7 +9,7 @@
 
 (defun planned-settings (wm &optional (context (current-context wm)))
   "STYLE-SETTINGS of the style a plan of CONTEXT's cell in WM reads."
-  (style-settings (plan-inputs-style (plan-inputs wm (context-cell context)))))
+  (style-settings (plan-inputs-style (plan-inputs wm (cell-of wm context)))))
 
 (defun gap-of-20-style (&rest changes)
   "A style with an inner gap of 20, none between nested children, and CHANGES."
@@ -105,17 +105,17 @@
          (pinned (pinned-context wm)))
     (flet ((bar-of (context)
              (style-bar-focused
-              (plan-inputs-style (plan-inputs wm (context-cell context))))))
+              (plan-inputs-style (plan-inputs wm (cell-of wm context))))))
       (is (equal '(5 6) (bar-of pinned)))
       (is (equal '(1 2) (bar-of (current-context wm))) "the sequence took the pin's look")
-      (is (eq (plan-inputs-style (plan-inputs wm (context-cell pinned)))
-              (plan-inputs-style (plan-inputs wm (context-cell pinned))))
+      (is (eq (plan-inputs-style (plan-inputs wm (cell-of wm pinned)))
+              (plan-inputs-style (plan-inputs wm (cell-of wm pinned))))
           "a second reading made a new style")
       (setf (context-style-changes pinned) '(:inner-gap 3))
       (is (equal '((5 6) 3) (list (bar-of pinned)
                                   (style-inner-gap
                                    (plan-inputs-style
-                                    (plan-inputs wm (context-cell pinned))))))
+                                    (plan-inputs wm (cell-of wm pinned))))))
           "the pin's own changes and its look did not combine")
       (is (equal '(:inner-gap 3)
                  (live-context-style-changes
@@ -149,7 +149,7 @@
     (setf (context-style-changes pinned) '(:inner-gap 3))
     (let* ((window (pinned-window wm))
            (plan (shown-plan
-                  (plan-inputs-with (plan-inputs wm (context-cell pinned))
+                  (plan-inputs-with (plan-inputs wm (cell-of wm pinned))
                                     :classifications
                                     (list (list window (cons "state" "blocked")))))))
       (is (eq (context-style pinned) (plan-style plan)))

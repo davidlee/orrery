@@ -119,7 +119,7 @@ FUNCTION left, can write in it."
 current one."
   (find-if (lambda (context)
              (and (null (orrery.wm::context-name context))
-                  (orrery.wm::cell-windows (context-cell context))))
+                  (orrery.wm::cell-windows (cell-of wm context))))
            (rest (context-sequence wm))))
 
 (defun project-world ()

@@ -59,9 +59,9 @@
                                  :lifetime 100 :wm wm)
     (let ((window (arriving-window wm "notes")))
       (adopt-windows wm)
-      (is (cell-holds-window-p (context-cell current) window)
+      (is (cell-holds-window-p (cell-of wm current) window)
           "the window is not in its claim's context")
-      (is (not (floating-in-p current window))
+      (is (not (floating-in-p wm current window))
           "a claim without a box floated its window")
       (is (eq window (primary-focus wm))
           "the window claimed for the current context did not take the focus"))))
@@ -99,7 +99,7 @@
              (let ((window (arriving-window wm "notes")))
                (funcall prepare wm window)
                (adopt-windows wm)
-               (is (cell-holds-window-p (context-cell current) window)
+               (is (cell-holds-window-p (cell-of wm current) window)
                    "~A: the window is not in its claim's context" label)
                (is (eq focus (primary-focus wm))
                    "~A: the window took the focus" label)))))
@@ -127,9 +127,9 @@
               :wrapping t)
              (is (equal '((("role" . "editor"))) seen)
                  "box ~S: placement saw ~S" box seen)
-             (is (equalp box (floating-box-form pad window))
+             (is (equalp box (floating-box-form wm pad window))
                  "box ~S: the window floats at ~S"
-                 box (floating-box-form pad window)))))
+                 box (floating-box-form wm pad window)))))
 
 (test attributes-that-no-longer-fit-are-warned-of-once-and-the-window-is-placed-untagged
   ;; The claim's patch fits a fresh window, but not the full record this one has
@@ -152,7 +152,7 @@
             "the warning names neither the window nor the claim: ~S" warnings))
       (is (equal full (window-attributes window))
           "the refused merge changed the record")
-      (is (cell-holds-window-p (context-cell web) window)
+      (is (cell-holds-window-p (cell-of wm web) window)
           "the window was not placed"))))
 
 ;;; Settlement
@@ -331,8 +331,8 @@ return the window. CALLBACK is the claim's."
 ;;; Held windows: waiting through adoption, and release. The wait is bound by
 ;;; each test (STD-001) and times are stated (STD-004).
 
-(defun minimised-in-p (context window)
-  (and (member window (cell-suppressed-windows (context-cell context))) t))
+(defun minimised-in-p (wm context window)
+  (and (member window (cell-suppressed-windows (cell-of wm context))) t))
 
 (test a-window-no-claim-accepts-waits-as-a-hidden-unfocused-orphan
   (with-held-window (wm window now requests) ()
@@ -351,7 +351,7 @@ return the window. CALLBACK is the claim's."
     (adopt-at wm now 9)
     (is-true (waiting-p wm window) "the hold ended before its deadline")
     (adopt-at wm now 10)
-    (is (placed-in-p (current-context wm) window)
+    (is (placed-in-p wm (current-context wm) window)
         "the released window is not in the current context")
     (is (eq window (primary-focus wm)) "the released window has not the focus")
     (is (null (orrery.wm::wm-holds wm)) "the entry outlived the release")
@@ -383,7 +383,7 @@ return the window. CALLBACK is the claim's."
           (remove-context wm web)
           (is-false (waits-at 5 wm window now)
                     "a claim whose context went still held the window")
-          (is (placed-in-p (current-context wm) window)
+          (is (placed-in-p wm (current-context wm) window)
               "the window was not placed normally"))))))
 
 (test a-claim-made-after-a-hold-started-does-not-extend-it
@@ -408,8 +408,8 @@ return the window. CALLBACK is the claim's."
       (let ((first (arriving-window wm "notes"))
             (second (arriving-window wm "notes")))
         (adopt-at wm now)
-        (is (placed-in-p web first) "the claim did not take the first window")
-        (is (placed-in-p (current-context wm) second)
+        (is (placed-in-p wm web first) "the claim did not take the first window")
+        (is (placed-in-p wm (current-context wm) second)
             "the second window was not placed as usual")))))
 
 (test a-hold-whose-greet-fails-leaves-no-entry-and-the-retry-holds-once
@@ -433,9 +433,9 @@ return the window. CALLBACK is the claim's."
       (act-on-minimise wm window)
       (let ((requests (adopt-at wm now)))
         (is (warning-names-p requests "cannot wait") "~S" requests))
-      (is (placed-in-p (current-context wm) window) "the window was not placed")
+      (is (placed-in-p wm (current-context wm) window) "the window was not placed")
       (is (null (orrery.wm::wm-holds wm)) "an entry exists without its wake")
-      (is-true (minimised-in-p (current-context wm) window)
+      (is-true (minimised-in-p wm (current-context wm) window)
                "the request to be minimised was not honoured")
       (is-false (orrery.wm::window-minimize-requested-p window)
                 "the request to be minimised was kept"))))
@@ -445,7 +445,7 @@ return the window. CALLBACK is the claim's."
   (with-held-window (wm window now) ()
     (close-wakes (wm-wakes wm))
     (adopt-at wm now 1)
-    (is (placed-in-p (current-context wm) window))))
+    (is (placed-in-p wm (current-context wm) window))))
 
 (test a-release-whose-placement-fails-keeps-the-entry-for-the-next-sequence
   (with-held-window (wm window now) ()
@@ -453,7 +453,7 @@ return the window. CALLBACK is the claim's."
       (is (calls-named :error (adopt-at wm now 10)) "fixture: no placement failed"))
     (is-true (waiting-p wm window) "a failed release dropped the entry")
     (adopt-at wm now 11)
-    (is (placed-in-p (current-context wm) window)
+    (is (placed-in-p wm (current-context wm) window)
         "the next sequence did not place the window")))
 
 (test a-held-window-asking-to-be-minimised-is-released-minimised
@@ -470,7 +470,7 @@ return the window. CALLBACK is the claim's."
         (is-true (orrery.wm::window-minimize-requested-p window)
                  "asked ~A the hold: the request was lost" when-asked)
         (adopt-at wm now 10)
-        (is-true (minimised-in-p (current-context wm) window)
+        (is-true (minimised-in-p wm (current-context wm) window)
                  "asked ~A the hold: released unminimised" when-asked)
         (is (eq focused (primary-focus wm))
             "asked ~A the hold: the minimised window took the focus" when-asked)
@@ -486,7 +486,7 @@ one a moment before does not."
       (adopt-at wm now (- wake 1/1000))
       (is-true (waiting-p wm window) "the wake is later than the hold's end")
       (adopt-at wm now wake)
-      (is (placed-in-p (current-context wm) window)
+      (is (placed-in-p wm (current-context wm) window)
           "the wake's sequence did not release the window"))))
 
 (test a-held-window-is-reached-by-its-id-and-its-attributes
@@ -504,11 +504,11 @@ one a moment before does not."
     (attach-to-context wm (wm-seat wm) (list window) (find-context wm "web"))
     (adopt-at wm now 1)
     (is (null (orrery.wm::wm-holds wm)) "an attached window is still listed")
-    (is (not (placed-in-p (current-context wm) window))
+    (is (not (placed-in-p wm (current-context wm) window))
         "an attached window was placed again")
     (let ((other (arriving-window wm "notes")))
       (adopt-at wm now 2)
-      (is (placed-in-p (current-context wm) other)
+      (is (placed-in-p wm (current-context wm) other)
           "the unbound claim did not take a later window")
       (is (null (orrery.wm::wm-window-claims wm))
           "the claim that took the later window did not settle")))
@@ -539,7 +539,7 @@ was still waiting then."
   (with-activated-held-window (wm window now ran)
     ;; past the deadline: the token processed in the same sequence still wins
     (adopt-at wm now 10)
-    (is (placed-in-p (find-context wm "web") window)
+    (is (placed-in-p wm (find-context wm "web") window)
         "the window is not in its claim's context")
     (is (equal (list (list window nil)) ran)
         "the callback did not run once, after the hold ended: ~S" ran)
@@ -554,7 +554,7 @@ was still waiting then."
     (is-true (orrery.wm::window-claim-pending-p :notes wm)
              "a bound claim stopped being pending before it settled")
     (adopt-at wm now 2)
-    (is (placed-in-p (find-context wm "web") window) "the retry did not admit")
+    (is (placed-in-p wm (find-context wm "web") window) "the retry did not admit")
     (is (= 1 (length ran)) "the callback ran ~D times" (length ran))))
 
 (test a-bound-window-a-command-attached-is-dropped-with-its-claim
@@ -566,7 +566,7 @@ was still waiting then."
     (is (null ran) "a dropped claim's callback ran")
     (is (null (orrery.wm::window-claim-by-key :notes wm))
         "the claim outlived the dropped window")
-    (is (placed-in-p (current-context wm) failing)
+    (is (placed-in-p wm (current-context wm) failing)
         "the other held window was not released")))
 
 (test a-bound-held-window-that-closes-is-swept-with-its-claim-without-the-callback
@@ -595,8 +595,8 @@ was still waiting then."
           (is (calls-named :error (adopt-at wm now 1))
               "fixture: no placement failed"))
         (adopt-at wm now 2)
-        (is (placed-in-p web first) "the first window was not placed on the retry")
-        (is (placed-in-p web second) "the second window lost its token")
+        (is (placed-in-p wm web first) "the first window was not placed on the retry")
+        (is (placed-in-p wm web second) "the second window lost its token")
         (is (equal '(("role" . "second")) (window-attributes second))
             "the second window went untagged: ~S" (window-attributes second))))))
 
@@ -613,7 +613,7 @@ was still waiting then."
         (adopt-at wm now)
         (send-activation wm window "b")
         (adopt-at wm now 1)
-        (is (placed-in-p pad window) "the token's claim did not take the window")
+        (is (placed-in-p wm pad window) "the token's claim did not take the window")
         (is-true (orrery.wm::window-claim-pending-p :first wm)
                  "a claim of another token was taken")))))
 
@@ -636,8 +636,8 @@ was still waiting then."
         (send-activation wm first)
         (send-activation wm second)
         (adopt-at wm now 1)
-        (is (placed-in-p web first) "the first sender was not admitted")
-        (is (not (placed-in-p web second)) "a bound claim took a second window")))))
+        (is (placed-in-p wm web first) "the first sender was not admitted")
+        (is (not (placed-in-p wm web second)) "a bound claim took a second window")))))
 
 (test two-activations-with-valid-tokens-for-one-window-bind-only-the-first-claim
   (with-claim-wm (wm now)
@@ -654,7 +654,7 @@ was still waiting then."
                    (orrery.wm::window-claim-by-key :second wm)))
             "the second token's claim was bound too")
         (adopt-at wm now 2)
-        (is (placed-in-p web window) "the first token's claim did not take it")))))
+        (is (placed-in-p wm web window) "the first token's claim did not take it")))))
 
 (test every-activation-is-dropped-by-the-release-step-matched-or-not
   (with-held-window (wm window now) ()
@@ -687,7 +687,7 @@ was still waiting then."
         (adopt-at wm now)
         (send-activation wm window)
         (adopt-at wm now 5)
-        (is (placed-in-p web window) "a live claim lost its token to the clock")))))
+        (is (placed-in-p wm web window) "a live claim lost its token to the clock")))))
 
 (test a-claim-that-expired-before-the-sequence-has-lost-its-token
   (with-claim-wm (wm now)
@@ -697,7 +697,7 @@ was still waiting then."
         (adopt-at wm now)
         (send-activation wm window)
         (adopt-at wm now 5)
-        (is (placed-in-p (current-context wm) window)
+        (is (placed-in-p wm (current-context wm) window)
             "an expired claim's token still counted")))))
 
 (test a-late-or-duplicate-activation-after-release-changes-nothing
@@ -710,8 +710,8 @@ was still waiting then."
         (adopt-at wm now 10)
         (send-activation wm late "a")
         (adopt-at wm now 11)
-        (is (placed-in-p (current-context wm) late) "the late window moved")
-        (is (not (placed-in-p web late)) "a late token tagged the window")
+        (is (placed-in-p wm (current-context wm) late) "the late window moved")
+        (is (not (placed-in-p wm web late)) "a late token tagged the window")
         (is-true (orrery.wm::window-claim-pending-p :late wm)
                  "a late token used up its claim"))
       (let ((twice (arriving-window wm "foot")))
@@ -721,7 +721,7 @@ was still waiting then."
         (held-window-claim wm :again :context web :token "b")
         (send-activation wm twice "b")
         (adopt-at wm now 13)
-        (is (not (placed-in-p web twice)) "a duplicate moved the released window")))))
+        (is (not (placed-in-p wm web twice)) "a duplicate moved the released window")))))
 
 (test a-claim-made-after-a-hold-started-takes-the-window-by-its-token
   (with-held-window (wm window now) ()
@@ -729,7 +729,7 @@ was still waiting then."
       (held-window-claim wm :later :context web :token "later")
       (send-activation wm window "later")
       (adopt-at wm now 1)
-      (is (placed-in-p web window) "the later claim did not take the window"))))
+      (is (placed-in-p wm web window) "the later claim did not take the window"))))
 
 (test releasing-one-held-window-leaves-the-other-waiting
   (dolist (sender '(:first :second))
@@ -746,7 +746,7 @@ was still waiting then."
         (is-true (waiting-p wm left)
                  "the ~A window's release ended the other's hold" sender)
         (adopt-at wm now 10)
-        (is (placed-in-p (current-context wm) left)
+        (is (placed-in-p wm (current-context wm) left)
             "after the ~A window's release the other was not placed" sender)))))
 
 (test a-bound-claim-does-not-expire-before-its-placement-is-retried
@@ -760,7 +760,7 @@ was still waiting then."
           (is (calls-named :error (adopt-at wm now 1))
               "fixture: no placement failed"))
         (adopt-at wm now 5)
-        (is (placed-in-p web window)
+        (is (placed-in-p wm web window)
             "the retry past the claim's deadline lost the claim")))))
 
 (test a-bound-window-whose-claims-context-goes-before-the-retry-is-released
@@ -775,7 +775,7 @@ was still waiting then."
               "fixture: no placement failed"))
         (remove-context wm web)
         (adopt-at wm now 10)
-        (is (placed-in-p (current-context wm) window)
+        (is (placed-in-p wm (current-context wm) window)
             "the window was not released to the current context")))))
 
 (test a-held-windows-token-outranks-a-new-window-the-claim-would-accept
@@ -783,9 +783,9 @@ was still waiting then."
     (send-activation wm window)
     (let ((new (arriving-window wm "notes")))
       (adopt-at wm now 1)
-      (is (placed-in-p (find-context wm "web") window)
+      (is (placed-in-p wm (find-context wm "web") window)
           "the token's window lost its claim")
-      (is (not (placed-in-p (find-context wm "web") new))
+      (is (not (placed-in-p wm (find-context wm "web") new))
           "the new window took the claim"))))
 
 ;;; A token release: ADMIT-CLAIMED-WINDOW places a window that was held.
@@ -800,7 +800,7 @@ was still waiting then."
           (adopt-at wm now)
           (send-activation wm window)
           (adopt-at wm now 1)
-          (is (placed-in-p context window) "~S: not in the claim's context" name)
+          (is (placed-in-p wm context window) "~S: not in the claim's context" name)
           (is (eq (if name focused window) (primary-focus wm))
               "~S: the focus is wrong" name))))))
 
@@ -833,7 +833,7 @@ was still waiting then."
           (act-on-minimise wm window))
         (send-activation wm window)
         (adopt-at wm now 1)
-        (is-true (minimised-in-p (current-context wm) window)
+        (is-true (minimised-in-p wm (current-context wm) window)
                  "asked ~A the hold: released unminimised" when-asked)
         (is (eq focused (primary-focus wm))
             "asked ~A the hold: the minimised window took the focus" when-asked)))))
@@ -847,7 +847,7 @@ was still waiting then."
                        (parse-attributes full)))
     (send-activation wm window)
     (let ((requests (adopt-at wm now 1)))
-      (is (placed-in-p (current-context wm) window) "the window was not placed")
+      (is (placed-in-p wm (current-context wm) window) "the window was not placed")
       (is (= +max-attribute-keys+ (length (window-attributes window)))
           "the refused merge changed the record")
       (is (= 1 (length (calls-named :warning requests)))

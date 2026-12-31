@@ -211,7 +211,7 @@ WINDOWS-BY-NAME gives for X and NAMES."
           (is (eq tiles (cell-tree (presented-cell wm))) "the tiles changed")
           (is (equal (list a) (mapcar #'child-item (cell-floating (presented-cell wm))))
               "the source float is not the plain float a")
-          (is (floating-in-p (pinned-context wm) b)
+          (is (floating-in-p wm (pinned-context wm) b)
               "b does not float in the pinned context")
           (is (equal (list (pinned-context wm)) (window-contexts wm b))
               "b is not only in the pinned context")
@@ -236,10 +236,10 @@ WINDOWS-BY-NAME gives for X and NAMES."
             (is (eq :moved outcome) "send-to-pad answered ~S, not :moved" outcome))
           (let ((pad (find-context wm "notes")))
             (is (not (null pad)) "send-to-pad made no pad")
-            (is (and pad (floating-in-p pad b)) "b does not float in the pad")
+            (is (and pad (floating-in-p wm pad b)) "b does not float in the pad")
             ;; The same right half of the container: 1/2 1/4 1/4 1/2.
             (is (equalp (rect 1/2 1/4 1/4 1/2)
-                        (and pad (floating-box (context-cell pad) b)))
+                        (and pad (floating-box (cell-of wm pad) b)))
                 "b did not arrive in the box it occupied"))
           (is (eq tiles (cell-tree (presented-cell wm))) "the tiles changed")
           (is (equal (list a) (mapcar #'child-item (cell-floating (presented-cell wm))))
@@ -258,7 +258,7 @@ WINDOWS-BY-NAME gives for X and NAMES."
         (is (equal '(((share-h () a c)))
                    (named-by-proxy (mapcar #'cdr by-name) (floats-form wm)))
             "the source float does not hold a and c")
-        (is (floating-in-p (pinned-context wm) b)
+        (is (floating-in-p wm (pinned-context wm) b)
             "b does not float in the pinned context")))))
 
 ;;; Floating and tiling
@@ -710,7 +710,7 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
 
 (test a-window-opened-with-the-keyboard-on-a-pin-floats-by-the-float-beneath
   (let* ((wm (float-tree-wm 'p '(p)))
-         (pins (context-cell (pinned-context wm))))
+         (pins (pinned-cell wm)))
     (add-floating pins (child 'k 1 '() nil (apply #'rect *float-box*)))
     (setf (seat-focus (wm-seat wm) pins) 'k)
     (is (eq 'k (keyboard-focus (wm-seat wm) wm)) "fixture: the pin has the keyboard")
@@ -789,16 +789,16 @@ FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
          (context (ecase role
                     (:pinned (pinned-context wm))
                     (:pad (ensure-pad "pad" wm)))))
-    (add-floats (context-cell context) (apply #'floats-in-box (mapcar #'list floats)))
+    (add-floats (cell-of wm context) (apply #'floats-in-box (mapcar #'list floats)))
     (when (eq role :pad)
       (summon-pad context seat wm))
-    (setf (seat-focus seat (context-cell context)) focus)
+    (setf (seat-focus seat (cell-of wm context)) focus)
     (is (eq focus (keyboard-focus seat wm)) "fixture: the ~(~A~) has no keyboard" role)
     (values wm context)))
 
 (defun overlay-floats (wm context)
   "The literal for the floats of CONTEXT, n in them for the window WM met last."
-  (subst 'n (first (wm-windows wm)) (floating-form (context-cell context))))
+  (subst 'n (first (wm-windows wm)) (floating-form (cell-of wm context))))
 
 (defparameter *base-as-built* '((share-h () x y) ((p)))
   "What ADOPTED-INTO answers of an OVERLAY-WM's base when no window entered it.")
@@ -823,7 +823,7 @@ FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
                             "~S ~S ~S" role command float)
                         (is (equal `((,expected)) (overlay-floats wm context))
                             "~S ~S ~S" role command float)
-                        (is (null (cell-hint (context-cell context)))
+                        (is (null (cell-hint (cell-of wm context)))
                             "~S ~S ~S" role command float))))))
 
 (test a-lone-float-of-an-overlay-takes-no-new-window-unless-split
@@ -877,13 +877,13 @@ FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
           (m (identified-window 'm)))
       (multiple-value-bind (wm context) (overlay-wm role 'j '(share-h () j k))
         (pasted-from wm n m)
-        (is (equal `(((share-h () j ,n ,m k))) (floating-form (context-cell context)))
+        (is (equal `(((share-h () j ,n ,m k))) (floating-form (cell-of wm context)))
             "~S" role)
         (is (equal *base-as-built* (list (cell-form wm) (floats-form wm))) "~S" role)
         (is (eq n (keyboard-focus (wm-seat wm) wm)) "~S" role))
       (multiple-value-bind (wm context) (overlay-wm role 'j 'j)
         (pasted-from wm n)
-        (is (equal '((j)) (floating-form (context-cell context))) "~S: lone" role)
+        (is (equal '((j)) (floating-form (cell-of wm context))) "~S: lone" role)
         (is (equal `((p) (,n)) (floats-form wm)) "~S: lone" role)))))
 
 (test following-into-an-overlay-that-would-tile-the-window-is-refused
@@ -894,7 +894,7 @@ FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
     (is (= 1 (length (warnings-from
                       (lambda ()
                         (attach-to-context wm (wm-seat wm) (list window) pins :follow t))))))
-    (is (null (cell-windows (context-cell pins))))))
+    (is (null (cell-windows (cell-of wm pins))))))
 
 ;;; A whole float moves to another context (SL-045). Windows, seats and places are
 ;;; SEATED-WM's; the first seat commands, and a second is watched.
@@ -927,7 +927,7 @@ WM's first seat."
 
 (defun context-floats (wm context)
   "The floating literal of CONTEXT's cell, windows by name."
-  (named-by-proxy (wm-windows wm) (floating-form (context-cell context))))
+  (named-by-proxy (wm-windows wm) (floating-form (cell-of wm context))))
 
 (defun floated-in (wm place)
   "The floating literal of WM's PLACE, windows by name."
@@ -941,7 +941,7 @@ WM's first seat."
   "All that a move, or the settling of a pad operation, may write in WM: what each cell
 stores, and each seat's history, pointer and switch. Compare with EQUAL."
   (list (mapcar (lambda (context)
-                  (let ((cell (context-cell context)))
+                  (let ((cell (cell-of wm context)))
                     (list (cell-tree cell) (cell-floating cell))))
                 (all-contexts wm))
         (mapcar (lambda (seat)
@@ -961,7 +961,7 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
         (is (eq (last-float wm to) arrived) "the move did not name what ~S stores" to)
         (is (equal id (container-id arrived)) "the group arrived in ~S under a new id" to))
       (is (equal `((,group)) (floated-in wm to)))
-      (is (equal *travel-box* (floating-box-form (place-context wm to) b))
+      (is (equal *travel-box* (floating-box-form wm (place-context wm to) b))
           "the group changed its box on the way to ~S" to)
       (is (equal '(:on) (marks-in-cells wm b :maximized)) "b lost its zoom mark in ~S" to)
       (is (null (floated-in wm :base)) "the source still floats the group"))))
@@ -992,7 +992,7 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
           do (is (equal (list :moved a)
                         (multiple-value-list (move-named wm from to :a))))
              (is (equal '((:a :maximized :on)) (floated-in wm to)))
-             (is (equal *travel-box* (floating-box-form (place-context wm to) a)))
+             (is (equal *travel-box* (floating-box-form wm (place-context wm to) a)))
              (is (null (floated-in wm from)))
              (is (equal history (place-history seat wm to))
                  "a took the wrong place in the focus history of ~S" to))))
@@ -1031,8 +1031,9 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
                "~S over ~S left ~S" from held (floated-in wm :there))
            (when to
              (is (equal *travel-box*
-                        (floating-box-form (place-context wm :there)
-                                           (first (item-windows (last-float wm :there)))))
+                        (floating-box-form
+                         wm (place-context wm :there)
+                         (first (item-windows (last-float wm :there)))))
                  "~S over ~S changed its box" from held))
            (is (null (floated-in wm :base)) "~S over ~S stayed in the source" from held)
            (is (equal `(share-h () :y ,@held) (cell-proxy-form (place-cell wm :there)))
@@ -1280,7 +1281,7 @@ keyboard of its one seat on a, by default."
                      "~S of a ~S warned" command how)
                  (is (equal (list group) (context-floats wm to)) "~S of a ~S" command how)
                  (is (null (context-floats wm from)) "~S of a ~S left it" command how)
-                 (is (equal *travel-box* (floating-box-form to (called wm :b)))
+                 (is (equal *travel-box* (floating-box-form wm to (called wm :b)))
                      "~S of a ~S changed the box" command how)
                  (is (eq (if carry-p to from) (current-context wm))
                      "~S of a ~S: the current context" command how))))))
@@ -1357,7 +1358,7 @@ keyboard of its one seat on a, by default."
                     (dolist (window (list (called wm :a) (called wm :b)))
                       (is (equal (list to) (window-contexts wm window))
                           "~S ~S: ~S" command name float))
-                    (is (null (cell-suppressed-windows (context-cell to)))
+                    (is (null (cell-suppressed-windows (cell-of wm to)))
                         "~S ~S opened nothing" command name)
                     (when (eq command 'carry-to-context)
                       (is (eq to (current-context wm)))
@@ -1433,7 +1434,7 @@ keyboard of its one seat on a, by default."
                (is-true (tier-shown-p :floats wm))
                (is (every (lambda (name) (fresh-visible-p wm (called wm name))) '(:a :b))
                    "the group a ~S carried is not in view" how)
-               (is (equal (list (called wm :a) (context-cell to))
+               (is (equal (list (called wm :a) (cell-of wm to))
                           (multiple-value-list (keyboard-focus (wm-seat wm) wm))))
                (is (eq (first-float wm) (selected-container wm))
                    "the group a ~S carried is not outlined" how)

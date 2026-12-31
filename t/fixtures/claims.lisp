@@ -68,8 +68,8 @@ CLAIM-ARGUMENTS as HELD-WINDOW-CLAIM takes them. REQUESTS are the adoption's."
 (defun waiting-p (wm window)
   (orrery.wm::pending-hold-p wm window))
 
-(defun placed-in-p (context window)
-  (cell-holds-window-p (context-cell context) window))
+(defun placed-in-p (wm context window)
+  (cell-holds-window-p (cell-of wm context) window))
 
 (defmacro with-failing-placement ((&key (call 1)) &body body)
   "Run BODY with the CALLth placement into a context signalling."

@@ -4022,7 +4022,7 @@ does."
           (arranged wm)
           (let* ((tiers (wm-tiers wm))
                  (chrome (tier-chromes-of wm))
-                 (pad-cell (context-cell pad))
+                 (pad-cell (cell-of wm pad))
                  (index (position pad-cell tiers :key #'tier-cell :test #'eq))
                  (output-rect (orrery.wm::output-rect (orrery.wm::laid-out-output wm))))
             (is (integerp index) "fixture: no tier for the pad's cell")
@@ -4063,7 +4063,7 @@ does."
         (declare (ignore seat))
         (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
         (arranged wm)
-        (is (null (plan-windows (cell-plan (context-cell pad))))
+        (is (null (plan-windows (cell-plan (cell-of wm pad))))
             "fixture: the empty pad places a window")
         (is (null (chrome-of-kind :pad-dim (apply #'append (tier-chromes-of wm))))
             "the empty shown pad asks for a pad dim")))))
@@ -4085,7 +4085,7 @@ does."
           (summon-pad pad seat wm)
           (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
           (arranged wm)
-          (let ((placement (plan-placement (cell-plan (context-cell pad)) p)))
+          (let ((placement (plan-placement (cell-plan (cell-of wm pad)) p)))
             (is (not (null placement))
                 "fixture: the pad's window is not in the pad's plan")
             (is (and placement (not (placement-visible-p placement)))
@@ -4114,7 +4114,7 @@ does."
                                         (and (eq base (tier-cell tier))
                                              (eq :tiled (tier-layer tier))))
                                       tiers))
-                 (pad-tier (find (context-cell pad) tiers
+                 (pad-tier (find (cell-of wm pad) tiers
                                  :key #'tier-cell :test #'eq)))
             (is-true base-tiles "fixture: the base has no tiles tier")
             (is-true pad-tier "fixture: no tier for the pad's cell")
@@ -4136,9 +4136,9 @@ does."
                                 :area '(0 0 1000 600)))
                (pad (find-context wm "pad")))
           (is (null (shown-pad wm)) "fixture: the pad is shown")
-          (is (floating-in-p pad p) "fixture: the pad does not hold its window")
+          (is (floating-in-p wm pad p) "fixture: the pad does not hold its window")
           (is-true (placement-visible-p
-                    (plan-placement (fresh-plan wm (context-cell pad)) p))
+                    (plan-placement (fresh-plan wm (cell-of wm pad)) p))
                    "fixture: the hidden pad's window is not visibly placed")
           (arranged wm)
           (is (null (chrome-of-kind :pad-dim

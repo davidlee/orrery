@@ -31,10 +31,11 @@ fresh plan under the current style gives each window it holds."
 in, and the windows it remembers in each context's cell, most recent first."
   (let ((window (keyboard-focus seat wm)))
     (list (and window (window-proxy window))
-          (position (active-cell seat wm) (all-contexts wm) :key #'context-cell)
+          (position (active-cell seat wm) (all-contexts wm)
+                    :key (lambda (context) (cell-of wm context)))
           (loop for context in (all-contexts wm)
                 collect (mapcar #'window-proxy
-                                (seat-focus-history seat (context-cell context) wm))))))
+                                (seat-focus-history seat (cell-of wm context) wm))))))
 
 (defun oracle-readings (wm)
   "What independent readers say of WM, comparable with EQUAL: the sequence of
@@ -43,7 +44,7 @@ SEAT-READINGS, both seats of a two-seat WM."
   (list (mapcar #'orrery.wm::context-name (all-contexts wm))
         (position (current-context wm) (all-contexts wm))
         (loop for context in (all-contexts wm)
-              collect (cell-readings wm (context-cell context)))
+              collect (cell-readings wm (cell-of wm context)))
         (loop for seat in (wm-seats wm)
               collect (seat-readings wm seat))))
 

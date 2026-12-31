@@ -211,12 +211,26 @@ them; every window is registered once. Each window is an adopted one."
       (apply #'register-windows wm (remove-duplicates (apply #'append groups)
                                                      :from-end t)))))
 
+;;; A context's cell. Tests reach one through CELL-OF, so that a change to what a
+;;; context holds is made here.
+
+(defun cell-of (wm &optional (context (current-context wm)) connector)
+  "The cell of CONTEXT, by default WM's current one: a context, even one WM no
+longer has, or a designator of one of WM's (FIND-CONTEXT). CONNECTOR, when given,
+must be that of an identified output of WM. A context has one cell today, so
+CONNECTOR does not choose between cells."
+  (when (and connector
+             (not (find connector (remove nil (mapcar #'output-identity (wm-outputs wm)))
+                        :key #'display-identity-connector :test #'equal)))
+    (error "No output of the WM is on ~A." connector))
+  (context-cell (if (typep context 'context) context (find-context wm context))))
+
 ;;; The pinned context (SL-029): every WM has one, outside the sequence, so a
 ;;; test that needs something in it builds its WM with MAKE-PINNED-WM.
 
 (defun pinned-cell (wm)
   "The cell of WM's pinned context: the one context outside the sequence."
-  (context-cell (pinned-context wm)))
+  (cell-of wm (pinned-context wm)))
 
 (defun make-pinned-wm (&rest arguments
                        &key (pinned (floats-in-box (boxed-window :p)))
@@ -244,7 +258,7 @@ PINNED-CELL."
 
 (defun move-float (wm context window &optional (box *moved-box*))
   "Move WINDOW's float in CONTEXT to BOX, a list of fractions, as a drag or a key does."
-  (write-float-box wm (context-cell context) window nil
+  (write-float-box wm (cell-of wm context) window nil
                    (constantly (apply #'rect box))))
 
 (defun pinned-p (wm window)
@@ -279,16 +293,16 @@ made yet. The output is 100 by 100. Return the WM."
 :PAD named PAD, a non-empty string, floats PADS, in the form MAKE-TEST-WM takes
 :FLOATING, by default one adopted float whose proxy is :PAD-FLOAT. ENSURE-PAD
 makes the pad, so it is one of the WM's overlays beside the pinned context; a
-test reads it back with (FIND-CONTEXT WM PAD) and its cell with CONTEXT-CELL.
+test reads it back with (FIND-CONTEXT WM PAD) and its cell with CELL-OF.
 Every window of every context of the WM is registered, once each."
   (let* ((wm (apply #'make-pinned-wm
                     (alexandria:remove-from-plist arguments :pad :pads)))
-         (cell (context-cell (ensure-pad pad wm))))
+         (cell (cell-of wm (ensure-pad pad wm))))
     (add-floats cell pads)
     (apply #'register-windows
            wm (remove-duplicates (append (wm-windows wm)
                                          (mapcan (lambda (context)
-                                                   (cell-windows (context-cell context)))
+                                                   (cell-windows (cell-of wm context)))
                                                  (all-contexts wm)))
                                  :test #'eq))))
 
@@ -355,9 +369,9 @@ seat's keyboard on the last of PAD, the pad's front float. The output is 100 by
         (take-focus seat (car (last pad)) wm)))
     (values wm context seat)))
 
-(defun floating-in-p (context window)
-  "True when WINDOW floats in CONTEXT's cell, rather than tiling there or absent."
-  (and (floating-entry (cell-floating (context-cell context)) window) t))
+(defun floating-in-p (wm context window)
+  "True when WINDOW floats in CONTEXT's cell in WM, rather than tiling there or absent."
+  (and (floating-entry (cell-floating (cell-of wm context)) window) t))
 
 (defun pinned-base-wm (&key (form '(share-h () a b c))
                             (pins (list (list 'p *float-box*)))
@@ -498,7 +512,7 @@ FOCUS-LAST takes B in the pin."
                 :pinned-focus (list p b)
                 :area '(0 0 100 100)))
            (seat (first (wm-seats wm)))
-           (web (context-cell (find-context wm "web"))))
+           (web (cell-of wm "web")))
       (register-also wm d)
       (focus-in-order seat web (list d))
       wm)))
@@ -735,7 +749,7 @@ focus history there and the cell's hint."
     (mapcar (lambda (cell)
               (list (cell-tree-form cell) (floating-form cell)
                     (seat-focus-history seat cell) (hint-data (cell-hint cell))))
-            (context-cells wm))))
+            (wm-cells wm))))
 
 (defun context-state (wm)
   "What a context command may change in WM, as data: the contexts in sequence and
@@ -976,7 +990,7 @@ is built with *DEFAULT-RULE* bound, so its blank cells read no shipped default."
 
 (defun destination-cell (wm)
   "The cell of WM's destination context."
-  (context-cell (destination-context wm)))
+  (cell-of wm (destination-context wm)))
 
 (defun moving-container (wm)
   "The container of WM's source tree that the tests move: the root's second child."
@@ -1020,7 +1034,7 @@ hold, as (SEAT-PROXY CELL WINDOW-PROXY) lists: none when every entry is held
 changed nothing leaves equal."
   (loop for seat in (wm-seats wm)
         collect (mapcar (lambda (cell) (seat-history-names seat cell))
-                        (context-cells wm))))
+                        (wm-cells wm))))
 
 (defun seat-history-names (seat cell)
   "The proxy of each window SEAT has focused in CELL, most recent first."
@@ -1083,7 +1097,7 @@ another."
   "Start a switch on WM's seat in its pad cell among WINDOWS, most recent last;
 return the switch. While the pad is hidden the switch previews nothing shown, so
 any departures end it."
-  (let ((cell (context-cell (find-context wm "pad")))
+  (let ((cell (cell-of wm "pad"))
         (seat (wm-seat wm)))
     (focus-in-order seat cell windows)
     (start-switching seat cell)
@@ -1123,12 +1137,12 @@ its next release step."
 string."
   (lambda (window) (equal app-id (orrery.wm::window-app-id window))))
 
-(defun floating-box-form (context window)
-  "WINDOW's floating box in CONTEXT's cell as (x y width height), or NIL when it
+(defun floating-box-form (wm context window)
+  "WINDOW's floating box in CONTEXT's cell in WM as (x y width height), or NIL when it
 does not float there. A box is a rect, as every other writer of a child's box stores
 (SL-030 F-1): a list is not a box, so reading one's slots here fails the test
 that stored it rather than passing the list through."
-  (let ((box (floating-box (context-cell context) window)))
+  (let ((box (floating-box (cell-of wm context) window)))
     (and box (rect-form box))))
 
 (defun pad-arrival-claim (pad wm
@@ -1185,7 +1199,7 @@ or :there, in the order the seat focuses them: its keyboard is on the last."
   (ecase place
     (:base (presented-cell wm))
     (:pins (pinned-cell wm))
-    ((:pad :there) (context-cell (find-context wm (string-downcase place))))))
+    ((:pad :there) (cell-of wm (string-downcase place)))))
 
 (defun called (wm name)
   "The window of WM whose proxy is NAME, in whatever cell."

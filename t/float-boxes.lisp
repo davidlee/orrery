@@ -8,7 +8,7 @@
 (defun float-again (wm window context)
   "Float WINDOW, a tile of CONTEXT, there; return its box as a list."
   (toggle-floating-in-context wm (current-seat wm) (list window) context)
-  (floating-box-form context window))
+  (floating-box-form wm context window))
 
 (defmacro with-two-contexts ((wm home other a f &rest arguments) &body body)
   "Run BODY with WM, whose current context HOME tiles the window A and whose context
@@ -34,19 +34,19 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
 (test a-window-floating-in-two-contexts-is-moved-in-one-and-stays-put-in-the-other
   (with-two-contexts (wm home other a f)
     (move-float wm home f)
-    (is (equal *moved-box* (floating-box-form home f)))
-    (is (equal *float-box* (floating-box-form other f)))))
+    (is (equal *moved-box* (floating-box-form wm home f)))
+    (is (equal *float-box* (floating-box-form wm other f)))))
 
 (test a-tile-has-no-box-though-its-window-floats-elsewhere
   (with-two-contexts (wm home other a f :other :tiles)
-    (is (equal *float-box* (floating-box-form home f)))
-    (is (null (floating-box-form other f)))))
+    (is (equal *float-box* (floating-box-form wm home f)))
+    (is (null (floating-box-form wm other f)))))
 
 (test a-float-tiled-and-floated-again-returns-to-the-box-it-was-moved-to
   (with-two-contexts (wm home other a f :other nil)
     (move-float wm home f)
     (toggle-floating-in-context wm (current-seat wm) (list f) home)
-    (is (null (floating-form (context-cell home))) "fixture: it was not tiled")
+    (is (null (floating-form (cell-of wm home))) "fixture: it was not tiled")
     (is (equal *moved-box* (float-again wm f home)))))
 
 (test a-first-float-in-a-second-context-starts-from-the-windows-last-box
@@ -68,11 +68,11 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
 (test a-first-float-while-the-window-still-floats-elsewhere-lifts-its-tile
   ;; no float of it has gone yet, so there is no box to remember
   (with-two-contexts (wm home other a f :other :tiles)
-    (let* ((plan (fresh-plan wm (context-cell other)))
+    (let* ((plan (fresh-plan wm (cell-of wm other)))
            (lifted (rect-form (lifted-box (plan-placement plan f) (plan-area plan)
                                           (plan-style plan)))))
       (is (equal lifted (float-again wm f other)))
-      (is (equal *float-box* (floating-box-form home f))))))
+      (is (equal *float-box* (floating-box-form wm home f))))))
 
 (test a-float-moves-between-contexts-with-its-own-box-not-the-remembered-one
   (with-two-contexts (wm home other a f :other nil)
@@ -80,18 +80,18 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
     (float-again wm f home)
     (move-float wm home f)
     (is (eq :moved (move-window-to-context wm (current-seat wm) f other home)))
-    (is (equal *moved-box* (floating-box-form other f)))))
+    (is (equal *moved-box* (floating-box-form wm other f)))))
 
 (test a-float-keeps-its-box-when-pinned-and-when-unpinned
   (with-two-contexts (wm home other a f :other nil)
     (move-float wm home f)
     (user-focus (current-seat wm) f wm)
     (run-command wm #'pin)
-    (is (equal *moved-box* (floating-box-form (pinned-context wm) f)))
+    (is (equal *moved-box* (floating-box-form wm (pinned-context wm) f)))
     (move-float wm (pinned-context wm) f '(0 0 1/2 1/2))
     (warnings-from (lambda ()
                      (run-command wm #'move-window f home (pinned-context wm))))
-    (is (equal '(0 0 1/2 1/2) (floating-box-form home f)))))
+    (is (equal '(0 0 1/2 1/2) (floating-box-form wm home f)))))
 
 (test a-float-keeps-its-box-when-sent-to-a-pad
   (with-two-contexts (wm home other a f :other nil)
@@ -99,7 +99,7 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
       (move-float wm home f)
       (user-focus (current-seat wm) f wm)
       (warnings-from (lambda () (run-command wm #'send-to-pad "notes")))
-      (is (equal *moved-box* (floating-box-form (find-context wm "notes") f))))))
+      (is (equal *moved-box* (floating-box-form wm (find-context wm "notes") f))))))
 
 (test each-box-of-a-window-survives-a-restart-and-so-does-the-remembered-one
   (let ((wm (restored-wm
@@ -122,8 +122,8 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
         (toggle-floating-in-context wm (current-seat wm) (list (named wm "g"))
                                     (find-context wm 2))
         (let ((after (restarted wm)))
-          (is (equal *moved-box* (floating-box-form (find-context after 1) (named after "f"))))
-          (is (equal *float-box* (floating-box-form (find-context after 2) (named after "f"))))
+          (is (equal *moved-box* (floating-box-form after 1 (named after "f"))))
+          (is (equal *float-box* (floating-box-form after 2 (named after "f"))))
           (is (equal *moved-box*
                      (float-again after (named after "g") (find-context after 2)))
               "the window forgot its last box"))))))
@@ -262,7 +262,7 @@ the adoption that follows. Second, the requests both adoptions sent."
       (act-on-minimise wm new)
       (size-reported wm new 200 100)
       (adopt-windows wm)
-      (is-true (minimised-in-p (current-context wm) new))
+      (is-true (minimised-in-p wm (current-context wm) new))
       (is (eq 'y (primary-focus wm))))))
 
 (test a-dialog-a-claim-names-waits-for-its-size-and-then-settles-the-claim
@@ -275,10 +275,10 @@ the adoption that follows. Second, the requests both adoptions sent."
                                      :callback (lambda (window) (push window ran)))
         (let ((new (arriving-dialog wm :parent :none)))
           (is (null ran))
-          (is-false (placed-in-p web new))
+          (is-false (placed-in-p wm web new))
           (size-reported wm new 200 100)
           (adopt-windows wm)
-          (is-true (placed-in-p web new))
+          (is-true (placed-in-p wm web new))
           (is (equal (list new) ran)))))))
 
 (test a-dialog-with-no-wake-for-its-token-still-waits-for-its-size

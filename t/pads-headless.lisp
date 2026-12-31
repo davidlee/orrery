@@ -20,7 +20,7 @@ is APP-ID, read on the WM thread, or NIL while it has not arrived."
                 (find-if (lambda (window)
                            (and (equal app-id (window-app-id window))
                                 (attachable-p *wm* window)
-                                (floating-in-p pad window)))
+                                (floating-in-p *wm* pad window)))
                          (wm-windows *wm*))))))
 
 (defun pad-drawn-p (name window)
@@ -29,7 +29,7 @@ the WM thread."
   (in-wm (let* ((pad (find-context *wm* name))
                 (placement (and pad
                                 (plan-placement
-                                 (fresh-plan *wm* (context-cell pad)) window))))
+                                 (fresh-plan *wm* (cell-of *wm* pad)) window))))
            (and placement (placement-visible-p placement) t))))
 
 (defun windows-with-app-id (app-id)
@@ -84,7 +84,7 @@ read on the WM thread, or NIL."
                       "the WM manages ~D windows of the pad" (windows-with-app-id app-id))
                   (is (eq window (in-wm (orrery.commands::focused-window)))
                       "the arrival is not the seat's keyboard focus")
-                  (is (equal box (in-wm (floating-box-form (find-context *wm* pad) window)))
+                  (is (equal box (in-wm (floating-box-form *wm* pad window)))
                       "the arrival did not take the definition's box")
                   (is (equal tree (in-wm (proxy-form *wm*)))
                       "the launch changed the workspace's tree")

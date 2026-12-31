@@ -138,7 +138,7 @@ container, the sixth minimised, an embed of \"code\", and the oldest focused. Le
   (spawn-windows 6)
   (in-wm
     (let* ((mail (current-context))
-           (windows (tree-windows (cell-tree (context-cell mail)))))
+           (windows (tree-windows (cell-tree (cell-of *wm* mail)))))
       (name-context *wm* mail "mail")
       (switch-context "code")
       (let ((code (current-context)))

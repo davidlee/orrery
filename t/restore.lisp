@@ -484,8 +484,8 @@ pad's P, then A in the base, then the pad's Q, which closes."
     (summon-pad pad seat wm)
     (dolist (name '("p" "q" "a"))
       (take-focus seat (funcall named name) wm))
-    (start-switching seat (context-cell pad))
-    (is (eq (context-cell pad) (active-cell seat wm))
+    (start-switching seat (cell-of wm pad))
+    (is (eq (cell-of wm pad) (active-cell seat wm))
         "fixture: the switch does not preview a pad window")
     (is (equal (pad-literal :id (context-id pad) :keyboard nil) (snapshotted-pad wm)))))
 
@@ -584,7 +584,7 @@ identifier river gives the window of that name."
         (destructuring-bind (a orphan held) windows
           (declare (ignore a))
           (with-manage-config (adopt-windows new))
-          (is (placed-in-p (current-context new) held)
+          (is (placed-in-p new (current-context new) held)
               "the held window was not adopted as new")
           (is (equal (list orphan) (orrery.wm::orphans new))
               "the deliberate orphan did not stay the only orphan"))))))
@@ -750,7 +750,7 @@ seat's keyboard stays in the first context."
          (other (find-context wm "other")))
     (place-in-context wm seat windows other :focus nil)
     (when focus
-      (setf (seat-focus seat (context-cell other)) focus))
+      (setf (seat-focus seat (cell-of wm other)) focus))
     (setf (seat-focus seat cell) kept)))
 
 (defun layer-events (wm &rest kinds)
@@ -1261,8 +1261,8 @@ those two sequences the focus requests are none when the row says
         (summon-pad pad seat wm)
         (dolist (name '("p" "q" "a"))
           (take-focus seat (funcall named name) wm))
-        (start-switching seat (context-cell pad))
-        (is (eq (context-cell pad) (active-cell seat wm))
+        (start-switching seat (cell-of wm pad))
+        (is (eq (cell-of wm pad) (active-cell seat wm))
             "fixture: the switch previews no pad window")
         (manage-recorded wm)
         (is (equal (keyboard-literal :window (funcall named "p")
@@ -1767,7 +1767,7 @@ of the failure and the keyword arguments for MANAGE-RECORDED that cause it."
 (test cell-context-is-the-context-whose-cell-it-is
   (with-saved-wm (wm a b calls)
     (dolist (context (orrery.wm::wm-contexts wm))
-      (is (eq context (cell-context wm (context-cell context)))))
+      (is (eq context (cell-context wm (cell-of wm context)))))
     (is (null (cell-context wm (make-cell :minter (counting-minter)))))))
 
 ;;; The identifier river sends
@@ -2095,8 +2095,8 @@ handles never gets here."
     (with-restore (wm (a b c d e f) calls) saved
       (manage-recorded wm)
       (let ((seat (first (wm-seats wm))))
-        (is (equal (list b a) (seat-focus-history seat (context-cell (context-by-id wm "cxa")))))
-        (is (equal (list e d) (seat-focus-history seat (context-cell (context-by-id wm "cxb")))))
+        (is (equal (list b a) (seat-focus-history seat (cell-of wm (context-by-id wm "cxa")))))
+        (is (equal (list e d) (seat-focus-history seat (cell-of wm (context-by-id wm "cxb")))))
         (is (eq b (primary-focus wm)))
         (is (eq b (orrery.wm::seat-sent-focus seat)) "the current focus was not sent")))))
 
@@ -2305,7 +2305,7 @@ that names no function, a macro, a special operator, and none at all."
                                                     (declare (ignore wm seat context keys))
                                                     (push windows placed))))
       (is (null placed) "a matched window was placed")
-      (is (equal (list a b) (tree-windows (cell-tree (context-cell (context-by-id wm "cxa"))))))
+      (is (equal (list a b) (tree-windows (cell-tree (cell-of wm (context-by-id wm "cxa"))))))
       (is (notany #'orrery.wm::window-new-p (list a b))))))
 
 (defun interruptions ()
@@ -2367,7 +2367,7 @@ function that returns the count: (values AROUND COUNT)."
 (defun every-id (wm)
   "Every id in WM: its contexts', its cells' containers' and its windows'."
   (append (mapcar #'context-id (orrery.wm::wm-contexts wm))
-          (loop for cell in (context-cells wm)
+          (loop for cell in (wm-cells wm)
                 for tree = (cell-tree cell)
                 collect (container-id tree)
                 append (loop for child in (tree-children tree)
@@ -2536,7 +2536,7 @@ function that returns the count: (values AROUND COUNT)."
             (is (equal (list home) (mapcar #'context-id (window-contexts wm new)))
                 "the window is not in the context it was saved in")
             (is (= 1 (count new (tree-windows
-                                 (cell-tree (context-cell (context-by-id wm home)))))))))))))
+                                 (cell-tree (cell-of wm (context-by-id wm home)))))))))))))
 
 ;;; The hold (SL-017 PHASE-08): main holds the WM from construction until the
 ;;; init file has loaded. A mailbox item calls RELEASE-RESTORE, as main posts it.
@@ -2554,7 +2554,7 @@ CALLS saw holds, sorted; NIL when it saw none."
 
 (defun in-some-cell-p (wm window)
   "True when some cell of a context of WM holds WINDOW."
-  (some (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
+  (some (lambda (cell) (cell-holds-window-p cell window)) (wm-cells wm)))
 
 (test a-wm-made-held-reports-the-hold-and-an-unsettled-restore
   (let ((held (make-test-wm :held-p t))
@@ -2776,13 +2776,13 @@ otherwise."
 (defun root-rules (wm)
   "The rule of each context's root: the sequence's, most recently used first, then
 the pinned one's."
-  (mapcar (lambda (cell) (container-rule (cell-tree cell))) (context-cells wm)))
+  (mapcar (lambda (cell) (container-rule (cell-tree cell))) (wm-cells wm)))
 
 (defun context-and-root-ids (wm)
   "The id of each of WM's contexts with that of its root."
   (mapcar (lambda (context)
             (list (context-id context)
-                  (container-id (cell-tree (context-cell context)))))
+                  (container-id (cell-tree (cell-of wm context)))))
           (orrery.wm::all-contexts wm)))
 
 (defun release-and-manage (wm &key fails)
@@ -2820,12 +2820,12 @@ FAILS."
                    (list "a param" (lambda () (set-root-param (presented-cell)))
                          '(share-h run-h))
                    (list "a param on the pinned root"
-                         (lambda () (set-root-param (context-cell (pinned-context))))
+                         (lambda () (set-root-param (pinned-cell *wm*)))
                          '(run-h share-h))
                    (list "a store of both, as a move makes"
                          (lambda ()
                            (let ((a (presented-cell))
-                                 (b (context-cell (pinned-context))))
+                                 (b (pinned-cell *wm*)))
                              (orrery.wm::store-edited-trees a (cell-tree a)
                                                             b (cell-tree b))))
                          '(share-h share-h))
@@ -2889,7 +2889,7 @@ share-h."
     (manage-recorded wm)
     (setf *default-rule* 'run-h)
     (release-and-manage wm)
-    (is (eq 'share-h (container-rule (cell-tree (context-cell (find-context wm "init-made")))))
+    (is (eq 'share-h (container-rule (cell-tree (cell-of wm "init-made"))))
         "a context made under the hold took a later default"))
   (dolist (held '(nil t))
     (with-restore (wm () calls :held-p held) nil
@@ -2968,7 +2968,7 @@ SAVED-STATE-NAMED."
           "the installed overlay is not the one the file saved")
       (is (null (orrery.wm::context-ordinal (pinned-context wm)))
           "the restored overlay took a place in the sequence")
-      (is (floating-in-p (pinned-context wm) p)
+      (is (floating-in-p wm (pinned-context wm) p)
           "the saved pin does not float in the pinned context")
       (is (equalp (apply #'rect '(1/4 1/4 1/2 1/2)) (floating-box (pinned-cell wm) p))
           "the pin did not take back its box")
@@ -3016,7 +3016,7 @@ SAVED-STATE-NAMED."
        '("a" "f"))
     (destructuring-bind (a f) windows
       (let* ((seat (first (wm-seats wm)))
-             (cell (context-cell (current-context wm))))
+             (cell (cell-of wm)))
         (is-false (tier-shown-p :floats wm) "fixture: the floats are shown")
         (is (eq a (primary-focus wm)) "the keyboard is not on the next shown window")
         (is-true (member f (history-windows (seat-stored-history seat) cell) :test #'eq)
@@ -3039,10 +3039,10 @@ SAVED-STATE-NAMED."
         (is (eq :sequence (context-role current))
             "the current context is not a sequence context")
         (is (null (context-name current)) "the current context has a name")
-        (is (null (cell-windows (context-cell current))) "the current context holds a window")
+        (is (null (cell-windows (cell-of wm current))) "the current context holds a window")
         (is (orrery.wm::context-visited-p current) "the current context is not visited")
         (is (eq :pinned (context-role (pinned-context wm))))
-        (is (floating-in-p (pinned-context wm) p)
+        (is (floating-in-p wm (pinned-context wm) p)
             "the pin was lost when the file had no sequence context")))))
 
 (test a-file-partitioned-contexts-repair-restores-with-a-note-each
@@ -3073,7 +3073,7 @@ SAVED-STATE-NAMED."
           "a demoted context did not keep its windows")
       (is (equal "cxp" (context-id (pinned-context wm)))
           "the overlay is not the first pinned context")
-      (is (floating-in-p (pinned-context wm) b)
+      (is (floating-in-p wm (pinned-context wm) b)
           "the first pinned context lost its window")
       (let ((lines (restart-lines report)))
         (is (= 2 (length lines)) "the report is not one line per note: ~S" report)
@@ -3109,13 +3109,13 @@ SAVED-STATE-NAMED."
             (notes (find-context wm "notes")))
         (is (eq :pinned (context-role pin)))
         (is (equal "cxp" (context-id pin)))
-        (is (floating-in-p pin p) "the pin did not keep its window")
+        (is (floating-in-p wm pin p) "the pin did not keep its window")
         (is (eq :pad (context-role term)) "the term pad is not a :pad context")
         (is (equal "cxt" (context-id term)))
-        (is (floating-in-p term w) "the term pad lost its window")
+        (is (floating-in-p wm term w) "the term pad lost its window")
         (is (eq :pad (context-role notes)) "the notes pad is not a :pad context")
         (is (equal "cxn" (context-id notes)))
-        (is (floating-in-p notes n) "the notes pad lost its window")
+        (is (floating-in-p wm notes n) "the notes pad lost its window")
         (is (equal '("cxp" "cxt" "cxn")
                    (mapcar #'context-id (orrery.wm::wm-overlays wm)))
             "the overlays are not the pin then the pads in file order")
@@ -3150,11 +3150,11 @@ SAVED-STATE-NAMED."
         (is (equal "cxp" (context-id pin))
             "the restored pin is not the :pinned context")
         (is (eq :pinned (context-role pin)))
-        (is (floating-in-p pin p) "the pin lost its window")
+        (is (floating-in-p wm pin p) "the pin lost its window")
         (is (eq :pad (context-role term))
             "the pad before the pin did not come back as a pad")
         (is (equal "cxt" (context-id term)))
-        (is (floating-in-p term w) "the pad lost its window")
+        (is (floating-in-p wm term w) "the pad lost its window")
         (is (member term (orrery.wm::wm-overlays wm) :test #'eq))
         (is (equal "cxa" (context-id (current-context wm))))))))
 
@@ -3177,7 +3177,7 @@ SAVED-STATE-NAMED."
           "the nameless pad did not join the sequence with a fresh ordinal")
       (is (eq :sequence (context-role (context-by-id wm "cxn")))
           "the nameless pad is not a workspace")
-      (is (cell-holds-window-p (context-cell (context-by-id wm "cxn")) n)
+      (is (cell-holds-window-p (cell-of wm (context-by-id wm "cxn")) n)
           "the nameless pad lost its window")
       (let ((lines (restart-lines report)))
         (is (= 1 (length lines))
@@ -3330,13 +3330,13 @@ current pad is PAD."
           (is (eq :pad (context-role pad))
               "fixture: the restored pad is not a pad")
           (when (eq :pad (context-role pad))
-            (is (floating-in-p pad p) "fixture: the pad does not float P")
-            (is (floating-in-p pad q) "fixture: the pad does not float Q")
+            (is (floating-in-p wm pad p) "fixture: the pad does not float P")
+            (is (floating-in-p wm pad q) "fixture: the pad does not float Q")
             (summon-pad pad seat wm)
             (multiple-value-bind (window cell) (keyboard-focus seat wm)
               (is (eq p window)
                   "the first summon did not focus the pad's most recent saved window")
-              (is (eq (context-cell pad) cell)
+              (is (eq (cell-of wm pad) cell)
                   "the first summon left the keyboard outside the pad"))))))))
 
 (test a-restored-pad-treeing-a-tile-is-reported-naming-the-pad
@@ -3389,7 +3389,7 @@ current pad is PAD."
             "the keyboard is not on the first window the base draws")
         (is (null (command-warnings wm #'detach-window p (pinned-context wm)))
             "detaching the pin from the pinned context warned")
-        (is (not (floating-in-p (pinned-context wm) p)) "the window is still pinned")
+        (is (not (floating-in-p wm (pinned-context wm) p)) "the window is still pinned")
         (is (equal '(("cxa" . "river-b") ("cxa" . "river-p") ("cxa" . "river-a"))
                    (focus-pairs wm))
             "the base's earlier occurrence of the window did not regain its place")))))
@@ -3432,7 +3432,7 @@ current pad is PAD."
           (multiple-value-bind (wm windows) (restored-wm saved '("a" "p"))
             (destructuring-bind (a p) windows
               (is (eq :pinned (context-role (pinned-context wm))))
-              (is (floating-in-p (pinned-context wm) p)
+              (is (floating-in-p wm (pinned-context wm) p)
                   "the restored file did not bring the pin back")
               (is (equal (list a)
                          (tree-windows (cell-tree (presented-cell wm))))))))))))
@@ -3516,7 +3516,7 @@ d, focused c, then b, then a."
   (with-restore (wm (a p q) calls)
       (pad-state :pad (pad-literal :id "cxt" :shown nil :keyboard nil) :floats '("p"))
     (settled wm)
-    (let ((pad (context-cell (find-context wm "term"))))
+    (let ((pad (cell-of wm "term")))
       (setf (orrery.wm::window-new-p q) nil)
       (add-floats pad (floats-in-box q))
       (is (equal (list p q) (cell-windows pad)) "fixture: p and q are not in the pad")

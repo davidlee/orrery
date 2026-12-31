@@ -145,7 +145,7 @@ current cell places it, once arranged."
                (context (ecase role
                           (:pinned (pinned-context wm))
                           (:pad (summon-pad (find-context wm "pad") seat wm)))))
-          (take-focus seat (first (cell-windows (context-cell context))) wm)
+          (take-focus seat (first (cell-windows (cell-of wm context))) wm)
           (run-command wm #'split-right)
           (is (equal '(:right) (mapcar #'first (split-strips wm))) "~S" role)
           (take-focus seat a wm)
@@ -227,7 +227,7 @@ current cell places it, once arranged."
             (is (equal expected
                        (named-by-proxy
                         (list a b x)
-                        (tree-form (cell-tree (context-cell dest))))))))
+                        (tree-form (cell-tree (cell-of wm dest))))))))
         ;; items sent from another context by move-to-context
         (let* ((wm (arrival-wm
                     :tree '(share-h () x) :focus '(x)
@@ -242,4 +242,4 @@ current cell places it, once arranged."
           (is (equal expected
                      (named-by-proxy
                       (list a b x)
-                      (tree-form (cell-tree (context-cell dest)))))))))))
+                      (tree-form (cell-tree (cell-of wm dest)))))))))))

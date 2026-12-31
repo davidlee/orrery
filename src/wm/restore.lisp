@@ -301,7 +301,7 @@ sequence's later steps, see the restored one."
     (setf (wm-held-p wm) nil)
     ;; contained: a default that is no rule must not hold up the restore
     (call-contained "giving the first contexts the default rule"
-                    (lambda () (mapc #'take-default-rule (context-cells wm))))
+                    (lambda () (mapc #'take-default-rule (wm-cells wm))))
     (settle-restore wm)))
 
 ;;; The publish point: MANAGE's cleanup hands the state subscribers what the
