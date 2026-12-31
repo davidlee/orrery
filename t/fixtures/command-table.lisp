@@ -102,11 +102,19 @@ table, so nothing resolves them), with *WM* bound to WM as on the WM thread."
          (*wm* wm))
     (perform-call (make-call :entry entry :arguments arguments) table)))
 
+(defun owned-state (wm)
+  "The value of every slot a rollback puts back, object by object (WM-IMAGE), as lists to
+compare with EQUAL: the order of the monitors, the selections, the claims and the pad among
+them."
+  (map 'list (lambda (entry) (cons (car entry) (coerce (cdr entry) 'list)))
+       (wm-image wm)))
+
 (defun is-refused-unchanged (wm fragment function &rest arguments)
   "Check that calling FUNCTION on ARGUMENTS through PERFORM-COMMAND is refused
-with exactly one text containing FRAGMENT, and that WM's CONTEXT-STATE is equal
-after to what it was before."
+with exactly one text containing FRAGMENT, and that WM's CONTEXT-STATE and OWNED-STATE
+are equal after to what they were before."
   (let* ((before (context-state wm))
+         (owned (owned-state wm))
          (outcome (apply #'perform-command wm function arguments)))
     (is (eq :refused (first outcome)) "~S was not refused: ~S" function outcome)
     (when (eq :refused (first outcome))
@@ -114,7 +122,9 @@ after to what it was before."
       (is (search fragment (first (second outcome)))
           "the refusal of ~S does not say ~S: ~S" function fragment (second outcome)))
     (is (equal before (context-state wm))
-        "~S changed the WM before it refused" function)))
+        "~S changed the WM before it refused" function)
+    (is (equal owned (owned-state wm))
+        "~S changed an owned slot before it refused" function)))
 
 (defun command-entry (name function &rest parameters)
   "A command entry called NAME that calls FUNCTION, over PARAMETERS."

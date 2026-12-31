@@ -112,18 +112,21 @@ next show launches again (DEC-287)."
 
 (defun send-selection-to-pad (name command)
   "Send the selection (MOVABLE-RUN) into the pad NAME, made when there is none, and say
-what happened as COMMAND. The outcome, what arrived and the pad; NIL after a refusal,
-which makes no pad, and without a selection."
+what happened as COMMAND. The outcome, what arrived, the pad and its cell that the
+selection went to; NIL after a refusal, which makes no pad, and without a selection."
   (when-let ((items (movable-run)))
-    (let ((source (focused-context)))
+    (let ((source (focus-holder)))
       ;; asked before ENSURE-PAD, so a refusal makes no pad
-      (when (and (check-pad-name *wm* name)
-                 (check-sendable items source (find-context *wm* name)))
-        (let ((pad (ensure-pad name)))
-          (multiple-value-bind (outcome arrived) (send-to-overlay items source pad)
-            (warn-move-outcome outcome command (items-windows items) arrived
-                               (format nil "pad ~S" name) "detached")
-            (values outcome arrived pad)))))))
+      (when (check-pad-name *wm* name)
+        (let* ((made (find-context *wm* name))
+               (cell (and made (landing-cell *wm* made))))
+          (when (check-sendable items source cell)
+            (let* ((pad (ensure-pad name))
+                   (cell (or cell (landing-cell *wm* pad))))
+              (multiple-value-bind (outcome arrived) (send-to-overlay items source cell)
+                (warn-move-outcome outcome command (items-windows items) arrived
+                                   (format nil "pad ~S" name) "detached")
+                (values outcome arrived pad cell)))))))))
 
 ;;; The commands. Each is unbound by default; a config binds a call:
 ;;; (bind "Super+t" '(toggle-show-pad "term")).
@@ -146,11 +149,12 @@ user follows, the keyboard on the window it was on and a container still selecte
 already. Answers what `send-to-pad` does. Unbound by default: bind a call,
 \(bind \"Super+Shift+n\" '(carry-to-pad \"notes\"))."
   (let ((focus (focused-window)))
-    (multiple-value-bind (outcome arrived pad) (send-selection-to-pad name "carry-to-pad")
+    (multiple-value-bind (outcome arrived pad cell)
+        (send-selection-to-pad name "carry-to-pad")
       (when (member outcome '(:moved :detached))
         (summon-pad pad (current-seat) *wm* focus)
         ;; after the summon: a change of focus ends a selection
-        (select-arrived (and (eq outcome :moved) (item-windows arrived)) focus pad))
+        (select-arrived (and (eq outcome :moved) (item-windows arrived)) focus cell))
       outcome)))
 
 (defcommand show-pad ((name string))

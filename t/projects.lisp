@@ -435,3 +435,16 @@ and, given ID, visit-project of it."
                  (is (equal project (held-project wm (current-context wm))) "~A" key)
                  (is (eq '*root-keymap* (seat-keymap (current-seat wm)))
                      "~A did not leave the mode" key))))))
+
+(test a-project-switch-that-every-display-is-held-against-changes-nothing
+  (with-project-world (wm)
+    (set-up-monitor wm "DP-1" :monitor (focused-monitor wm) :area '(0 0 100 100))
+    (set-up-monitor wm "DP-2" :area '(100 0 100 100))
+    (hold wm (current-context wm) "DP-1" "DP-2")
+    (let ((plain (format nil "@~A" (orrery.wm::context-id (find-context wm "plain")))))
+      (loop for (function . arguments)
+              in `((,#'setup-project-context "id-demo")
+                   (,#'create-project-context "id-demo" "new")
+                   (,#'visit-project-context "id-demo" "new")
+                   (,#'visit-project-context "id-demo" ,plain))
+            do (apply #'is-refused-unchanged wm "All outputs held" function arguments)))))

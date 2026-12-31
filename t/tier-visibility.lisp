@@ -1409,3 +1409,90 @@ hidden. SEATED-WM-OPTIONS are the base's :TREE and :FLOATS."
       (orrery.wm::open-dialog wm seat dialog (orrery.wm::landing-cell wm other))
       (is (not (context-floats-shown-p other)) "its floats were shown")
       (is (not (context-floats-shown-p current))))))
+
+;;; Pins on two displays
+
+(defun pinned-here-wm ()
+  "A TWO-DISPLAY-WM whose window :F floats in the pins of DP-1 and :G in those of DP-2,
+with the keyboard on :A on DP-1: (values WM SEAT NEAR FAR A F G)."
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (destructuring-bind (f g) (adopted-windows :f :g)
+      (register-also wm f g)
+      (add-floats (cell-of wm (pinned-context wm) "DP-1") (floats-in-box f))
+      (add-floats (cell-of wm (pinned-context wm) "DP-2") (floats-in-box g))
+      (focus-in-order seat near (list a) wm)
+      (values wm seat near far a f g))))
+
+(test a-window-pinned-again-on-the-other-display-is-pinned-there-alone
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a) (two-display-wm)
+      (let ((pins (pinned-context wm)))
+        (tile-last far a)
+        (focus-in-order seat near (list a) wm)
+        (command-warnings wm #'pin)
+        (is (equal '("DP-1") (holds-on wm pins a)))
+        (is (equal '("DP-2") (holds-on wm (current-context wm) a)))
+        (focus-in-order seat far (list a) wm)
+        (command-warnings wm #'pin)
+        (is (equal '("DP-2") (holds-on wm pins a)))))))
+
+(test a-paste-into-the-pins-takes-a-window-out-of-the-pins-of-the-other-display
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a f g) (pinned-here-wm)
+      (declare (ignore near far a g))
+      (destructuring-bind (h i) (adopted-windows :h :i)
+        (let ((cell (cell-of wm (pinned-context wm) "DP-2")))
+          (register-also wm h i)
+          (add-floats cell (list (list (list 'share-h nil h i) '(10 10 50 50))))
+          (focus-in-order seat cell (list h) wm))
+        (setf (wm-copied-windows wm) (list f))
+        (command-warnings wm #'paste-windows)
+        (is (equal '("DP-2") (holds-on wm (pinned-context wm) f)))))))
+
+(test a-window-of-the-context-is-pasted-to-both-displays-and-attach-window-focuses-it
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (declare (ignore far))
+      (focus-in-order seat near (list a) wm)
+      (setf (wm-copied-windows wm) (list b))
+      (command-warnings wm #'paste-windows)
+      (is (equal '("DP-1" "DP-2") (holds-on wm (current-context wm) b)))
+      (is (member a (tree-windows (cell-tree near)))))
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (focus-in-order seat near (list a) wm)
+      (command-warnings wm #'attach-window b)
+      (is (equal '("DP-2") (holds-on wm (current-context wm) b)))
+      (is (eq far (nth-value 1 (keyboard-focus seat wm)))))))
+
+(test the-pins-of-another-display-are-not-reached-and-hide-with-these
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a f g) (pinned-here-wm)
+      (declare (ignore far))
+      (command-warnings wm #'toggle-pinned-focus)
+      (is (eq f (keyboard-focus seat wm)))
+      (command-warnings wm #'toggle-pinned-focus)
+      (is (eq a (keyboard-focus seat wm)))
+      (command-warnings wm #'focus-other-layer)
+      (is (eq f (keyboard-focus seat wm)))
+      (command-warnings wm #'focus-other-layer)
+      (is (equal (list a near) (multiple-value-list (keyboard-focus seat wm))))
+      (is-true (showing-cell g wm))
+      (command-warnings wm #'hide-tier :pinned)
+      (is (null (showing-cell f wm)))
+      (is (null (showing-cell g wm))))))
+
+(test a-pin-moved-to-the-context-the-other-display-shows-leaves-the-keyboard-here
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+      (declare (ignore far))
+      (let ((f (first (adopted-windows :f)))
+            (pins (cell-of wm (pinned-context wm) "DP-1")))
+        (register-also wm f)
+        (add-floats pins (floats-in-box f))
+        (hold wm (current-context wm) "DP-1")
+        (hold wm "web" "DP-2")
+        (focus-in-order seat near (list a) wm)
+        (focus-in-order seat pins (list f) wm)
+        (command-warnings wm #'move-to-context "web")
+        (is (equal '("DP-2") (holds-on wm "web" f)))
+        (is (equal (list a near) (multiple-value-list (keyboard-focus seat wm))))))))

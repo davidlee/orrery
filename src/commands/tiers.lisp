@@ -32,75 +32,66 @@ whether TIER is shown."
 ;;; Nothing here shows a tier.
 
 (defun send-float-first-p (items source overlay)
-  "True when sending ITEMS must float them in SOURCE first: they tile there, and
-OVERLAY, NIL being a pad not yet made, is another context that lacks some
-window of theirs."
-  (and (cell-tile-p (context-cell source (focused-monitor)) (first items))
-       (not (context-holds-all-p overlay items))))
+  "True when sending ITEMS must float them in the cell SOURCE first: they tile there, and
+the cell OVERLAY, NIL being one of a pad not yet made, lacks some window of theirs."
+  (and (cell-tile-p source (first items))
+       (not (cell-holds-all-p overlay items))))
 
 (defun sendable-box (window source)
-  "The box WINDOW, which SOURCE holds, would float in elsewhere: its own for a
+  "The box WINDOW, which the cell SOURCE holds, would float in elsewhere: its own for a
 plain float, LIFT-BOX's for a tile, LEAVING-BOX's for a window in a floating
 container. NIL when there is none, as for one that is minimised."
-  (let* ((cell (context-cell source (focused-monitor)))
-         (own (floating-entry (cell-floating cell) window)))
+  (let ((own (floating-entry (cell-floating source) window)))
     (cond (own (child-box own))
-          ((cell-tile-p cell window)
-           (and (not (member window (cell-suppressed-windows cell)))
-                (lift-box *wm* cell (list window))))
-          (t (leaving-box *wm* cell window)))))
+          ((cell-tile-p source window)
+           (and (not (member window (cell-suppressed-windows source)))
+                (lift-box *wm* source (list window))))
+          (t (leaving-box *wm* source window)))))
 
 (defun check-sendable (items source overlay)
-  "True when ITEMS can go into OVERLAY whole; otherwise refuse, return NIL."
-  (let ((cell (and source (context-cell source (focused-monitor))))
-        (unattachable (find-if-not (lambda (window)
-                                     (and source (attachable-p *wm* window)))
+  "True when ITEMS, taken from the cell SOURCE, can go into the cell OVERLAY whole, NIL
+being one of a pad not yet made; otherwise refuse, return NIL."
+  (let ((unattachable (find-if-not (lambda (window) (attachable-p *wm* window))
                                    (items-windows items))))
     (cond (unattachable
            (refuse "orrery: window ~A cannot be sent now; nothing moved."
                    (window-id unattachable)))
-          ((context-holds-all-p overlay items) t)
+          ((cell-holds-all-p overlay items) t)
           ((one-window-p items)
            (or (and (sendable-box (first items) source) t)
                (refuse "orrery: window ~A could not be floated; nothing moved."
                        (window-id (first items)))))
-          ((not (cell-tile-p cell (first items)))
+          ((not (cell-tile-p source (first items)))
            (check-float-shape items source overlay))
           ((some #'item-embeds items)
            (refuse "orrery: a float shows no embed; nothing moved."))
           ((some (lambda (item)
-                   (subsetp (item-windows item) (cell-suppressed-windows cell) :test #'eq))
+                   (subsetp (item-windows item) (cell-suppressed-windows source)
+                            :test #'eq))
                  items)
            (refuse "orrery: a minimised item cannot float; nothing moved."))
-          ((null (lift-box *wm* cell items))
+          ((null (lift-box *wm* source items))
            (refuse "orrery: the selection could not be floated; nothing moved."))
           (t t))))
 
 (defun send-to-overlay (items source overlay)
-  "Send ITEMS into OVERLAY as one float. The outcome and what arrived, as
-MOVE-FLOAT-TO-CELL answers; NIL after a refusal."
+  "Send ITEMS from the cell SOURCE into the overlay's cell OVERLAY as one float. The
+outcome and what arrived, as MOVE-FLOAT-TO-CELL answers; NIL after a refusal."
   (when (check-sendable items source overlay)
     (let ((seat (current-seat)))
       (cond ((eq overlay source) :unchanged)
-            ((context-holds-all-p overlay items)
-             (detach-held *wm* (items-windows items)
-                          (context-cell overlay (focused-monitor))
-                          (context-cell source (focused-monitor))))
+            ((cell-holds-all-p overlay items)
+             (detach-held *wm* (items-windows items) overlay source))
             (t
              (when (send-float-first-p items source overlay)
-               (toggle-floating-in-cell *wm* seat items
-                                        (context-cell source (focused-monitor))))
+               (toggle-floating-in-cell *wm* seat items source))
              (if (one-window-p items)
-                 (move-window-to-cell *wm* seat (first items)
-                                      (context-cell overlay (focused-monitor))
-                                      (context-cell source (focused-monitor)))
+                 (move-window-to-cell *wm* seat (first items) overlay source)
                  (move-float-to-cell
                   *wm* seat
-                  (child-item (holding-entry
-                               (cell-floating (context-cell source (focused-monitor)))
-                               (first (items-windows items))))
-                  (context-cell overlay (focused-monitor))
-                  (context-cell source (focused-monitor)))))))))
+                  (child-item (holding-entry (cell-floating source)
+                                             (first (items-windows items))))
+                  overlay source)))))))
 
 ;;; pin and unpin (DEC-318)
 
@@ -110,8 +101,8 @@ first when it is a tile, and show no tier: the first call of PIN. Answers what
 SEND-TO-OVERLAY did, or NIL, silently, without a window or when no shown cell
 holds it."
   (when-let* ((window window)
-              (source (holding-context window)))
-    (send-to-overlay (list window) source (pinned-context *wm*))))
+              (source (shown-holder window)))
+    (send-to-overlay (list window) source (landing-cell *wm* (pinned-context *wm*)))))
 
 (defcommand pin ()
   "Pin the selection, so that it stays in view in every context, floating it as
@@ -121,7 +112,8 @@ It is the run, else the outlined container, else the focused window. Answers wha
 SEND-TO-OVERLAY did; after a refusal, or without a window, the pins stay as they
 were."
   (when-let ((items (movable-run)))
-    (let ((outcome (send-to-overlay items (focused-context) (pinned-context *wm*))))
+    (let ((outcome (send-to-overlay items (focus-holder)
+                                    (landing-cell *wm* (pinned-context *wm*)))))
       (when outcome
         (show-tier :pinned))
       outcome)))
@@ -156,11 +148,14 @@ moved, or that the current context held it already, and answers the outcome of t
 move. Nothing without a focused window; a selection that is not pinned is refused.
 Unbound by default."
   (when-let ((items (movable-run)))
-    (let ((source (pinned-context *wm*)))
-      (if (or (one-window-p items)
-              (eq (focused-context) source))
+    (let* ((pins (pinned-context *wm*))
+           (there (eq (focused-context) pins)))
+      (if (or there (one-window-p items))
           (multiple-value-bind (outcome arrived)
-              (move-floating-items items (current-context) source)
+              (move-floating-items items (presented-cell)
+                                   (if there
+                                       (focus-holder)
+                                       (source-cell (first items) pins)))
             (warn-move-outcome outcome "unpin" (items-windows items) arrived
                                "the current context" "unpinned"))
           (refuse "orrery: the selection is not pinned; nothing moved.")))))

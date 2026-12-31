@@ -281,6 +281,21 @@ monitor on CONNECTOR (MONITOR-ON), or without CONNECTOR for the focused monitor.
   (context-cell (if (typep context 'context) context (find-context wm context))
                 (if connector (monitor-on wm connector) (focused-monitor wm))))
 
+(defun hold (wm context &rest connectors)
+  "Make the monitors of WM on CONNECTORS hold CONTEXT, a designator, or nothing when NIL."
+  (dolist (connector connectors)
+    (setf (monitor-held-context (monitor-on wm connector))
+          (and context (find-context wm context)))))
+
+(defun holds-on (wm context window)
+  "The connectors of the displays on which the cell of CONTEXT, a context or a designator
+of one of WM's, holds WINDOW."
+  (loop for monitor in (wm-monitors wm)
+        for connector = (monitor-connector monitor)
+        when (cell-holds-window-p (cell-of wm context connector) window)
+          collect connector into connectors
+        finally (return (sort connectors #'string<))))
+
 ;;; The pinned context (SL-029): every WM has one, outside the sequence, so a
 ;;; test that needs something in it builds its WM with MAKE-PINNED-WM.
 

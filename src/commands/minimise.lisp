@@ -41,15 +41,16 @@ hidden layer count in the current context's cell alone."
         (owned-only windows (held-windows *wm* cell)))))
 
 (defun restorable-occurrences ()
-  "The occurrences of the RESTORABLE-WINDOWS of each shown cell, bottom to top: each
-display's context's, pins' and shown pad's."
-  (loop for cell in (shown-cells)
+  "The occurrences of the RESTORABLE-WINDOWS of each shown cell of the focused display,
+bottom to top: its context's, its pins' and its shown pad's."
+  (loop for cell in (remove (focused-monitor) (shown-cells)
+                            :key (lambda (cell) (cell-monitor *wm* cell)) :test-not #'eq)
         append (loop for window in (restorable-windows cell)
                      collect (occurrence cell window))))
 
 (defcommand restore-last ()
-  "Open the minimised window that was used last, of the current context, the shown
-pins and the shown pad, with each container it is in, and focus it, showing the
+  "Open the minimised window that was used last on the focused display, of the current
+context, the shown pins and the shown pad, with each container it is in, and focus it, showing the
 context's floats when it is one. The windows never used come last. Where a layer
 above holds it too, it stays covered, and is focused there if it is open there; a
 mark there stays."

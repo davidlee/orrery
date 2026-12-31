@@ -3840,12 +3840,6 @@ named \"web\" and \"other\"."
     (name-context wm (current-context wm) "here")
     wm))
 
-(defun hold (wm context &rest connectors)
-  "Make the monitors of WM on CONNECTORS hold CONTEXT, a designator, or nothing when NIL."
-  (dolist (connector connectors)
-    (setf (monitor-held-context (monitor-on wm connector))
-          (and context (find-context wm context)))))
-
 (defun last-used-on (wm context connector)
   "Say that CONTEXT, a designator of one of WM's, was last used on CONNECTOR."
   (setf (orrery.wm::context-last-monitor (find-context wm context)) (monitor-on wm connector)))
@@ -4197,13 +4191,6 @@ DP-3: (values WM SEAT WEB W)."
                (multiple-value-list (keyboard-focus seat wm))))))
 
 ;;; Moves name cells
-
-(defun holds-on (wm context window)
-  "The connectors of the displays on which CONTEXT's cell holds WINDOW."
-  (loop for monitor in (wm-monitors wm)
-        when (cell-holds-window-p (context-cell context monitor) window)
-          collect (monitor-connector monitor) into connectors
-        finally (return (sort connectors #'string<))))
 
 (test a-window-moves-between-two-cells-of-one-context
   (multiple-value-bind (wm seat near far a) (two-display-wm)

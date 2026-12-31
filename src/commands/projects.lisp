@@ -210,9 +210,11 @@ the orrery COMMAND, words. With none to choose, say why instead."
 
 (defun enter-project-context (context id &optional name)
   "Make ID CONTEXT's project, name it NAME when one is given, and switch to it.
-The record is written first: it alone can still refuse, and then nothing has
-changed. The caller has checked NAME."
-  (when (set-context-attributes context (project-patch id))
+Refused before anything when no display can show it (CHECK-SWITCH). Then the record is
+written: it alone can still refuse, and then nothing has changed. The caller has checked
+NAME."
+  (when (and (check-switch *wm*)
+             (set-context-attributes context (project-patch id)))
     (when name
       (name-context *wm* context name))
     (switch-context context)))
