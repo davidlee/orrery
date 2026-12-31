@@ -6,12 +6,12 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, drafting, run revision 60
+fresh-as-of: 2026-12-31 · design, drafting, run revision 64
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
-- design.md: seven sections drafted (6, pins, pads and embeds, is agreed by the user and in review; 7, queries, bar and feed, is not yet read); the rest are under "Left to draft", below
+- design.md: seven sections drafted (6, pins, pads and embeds, is agreed by the user; 7, queries, bar and feed, is not yet agreed; RV-323 on both: eight findings, repaired, not yet verified); the rest are under "Left to draft", below
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5: eight findings, repaired and verified
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010

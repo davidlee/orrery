@@ -98,7 +98,9 @@ classDiagram
 so the user's config and about 40 callers stand. Exactly one context is current.
 
 Focusing a held monitor does not raise its context in `wm-contexts`, since the first of that list is
-what the following monitors show.
+what the following monitors show. So `recent-contexts` answers the current context first and then the
+others in the list's order, and what ranks contexts by use, the `contexts` query and `last-context`, reads
+that. From a held display, `last-context` goes to the shared context.
 
 ### Used last
 
@@ -562,9 +564,11 @@ A window is pinned on the monitor where the user pins it, and shows there only (
 the selection to the pinned context's cell on the focused monitor. `toggle-pinned-focus` and
 `focus-other-layer` go between the tiers of the focused monitor's stack, and never to another display.
 
-`send-to-overlay`, which serves pins and pads, keeps one more rule: a window sent to a cell of an
-overlay leaves the other cells of that overlay. Without it, a window that is pinned on one display and
-focused in its own context on another could be pinned on both.
+One more rule holds for pins and pads: an overlay has a window in one of its cells at most. A window put
+in one leaves the others. The functions of `membership.lisp` that put a window orrery already has into a
+cell, the moves and `attach-to-context`, see to it, so `pin`, `send-to-pad` and a paste all keep it.
+Without it, a window that is pinned on one display and focused in its own context on another could be
+pinned on both. Contexts of the sequence have no such rule: a window can be in several of their cells.
 
 Whether pins show is a flag on the context, as for any floats, so hiding them hides them on every
 display (DEC-523).
@@ -594,19 +598,29 @@ so the window manager's own code still knows nothing of definitions (DEC-279).
 2. All the pad's floats lose their origins (section 3). The user has called the pad here, so
    replugging a display does not take it back.
 3. Every other monitor that has this pad as its current one, connected or not, stops showing it.
+4. A claim that waits for the pad's window, below, is moved to this monitor.
 
 A toggle asks only whether the focused monitor shows the pad. When another display shows it, the
 toggle brings it here, and a second one hides it.
 
 **Where a pad is.** `(pad-monitor pad)` answers the first of these: the focused monitor, if it shows
 the pad; the connected one used last that shows it; the one used last whose cell of it has a window;
-the focused monitor. A window that a pad's claim was waiting for lands there when it opens, not where
-the application was started. So if the user has summoned the pad on another display meanwhile, the
-window opens in front of them. `pad-arrival` then gives it the keyboard by today's test, made on that
-monitor's summoner.
+the focused monitor.
 
-`pad-empty-p`, which decides whether to start the application, asks about the cell just shown. A
-defined pad that does not travel so starts one instance for each display.
+**A window the pad waits for.** Showing an empty pad starts its application, and a claim waits for the
+window. `pad-empty-p` asks about the cell just shown, and the claim is of one pad on one monitor: its key
+is the two, and a new slot of the claim, `monitor`, says where the window goes. Any other claim has none
+there and asks `landing-monitor`.
+
+- A pad that does not travel can so wait on two displays at once, and starts an instance for each. The
+  claims match the same windows, so the first to open goes to the older claim, whichever display it was
+  started for.
+- A pad that travels has one claim, which `bring-pad` moves. The window opens where the pad was last
+  summoned, also when the pad has been hidden since.
+- If that display has gone, the window goes to its standing monitor (below).
+
+`pad-arrival` gives the window the keyboard by today's test, made on the monitor it landed on: the pad is
+still shown there, and the seat is where the summon left it. So a pad hidden meanwhile takes no keyboard.
 
 ### An embed names a cell
 
@@ -617,7 +631,9 @@ when the focus is in one, already asks it, and does not change.
 
 `embed-context` gains an optional output designator. Left out, the embed shows the monitor where that
 context was last used, its `last-monitor`, or the focused one when that is not connected. `paste-embed` embeds the cell whose
-root was copied, so `copied-context-id` gains a monitor id as well.
+root was copied, so `copied-context-id` gains a monitor id as well. When that monitor has been forgotten
+since, the paste chooses as `embed-context` does without an output. The cell was empty, or the monitor
+would have been kept.
 
 `attach-embed` refuses, as today, a context in itself, on whichever monitor. It refuses "already shown
 here" when an embed in the same cell has the same home. So one context can embed two cells of another.
@@ -692,7 +708,7 @@ The others change where they assumed one cell for each context:
 |---|---|
 | `tree`, `plan` | take an output designator after the context, by default the focused monitor (DEC-529), and answer for that one cell |
 | `contexts`, `pads` | `windows` and `embeds` join all the context's cells, each id once. A pad's `shown` is about the focused monitor |
-| `windows`, `orphans` | gain `output`: the connector of the monitor whose stack shows the window, else null |
+| `windows`, `orphans` | gain `output`, null for an orphan: the connector of the monitor whose stack shows the window, else null |
 | `tiers` | is about the focused monitor |
 
 In a window item, `contexts`, `minimised`, `fullscreen` and `maximised` list a context when any of its
@@ -715,13 +731,16 @@ The feed compares two snapshots, and a snapshot today assumes one tree for each 
 first context of the sequence is the current one. Neither holds any more:
 
 - A `live-context` has a list of cells, each with its monitor's id, its tree and its floating list, in
-  place of its one tree and list. `context-windows`, `context-suppressed-windows` and `context-zoom`
-  answer over all of them.
+  place of its one tree and list. `context-suppressed-windows` and `context-zoom`
+  answer for one cell, and what a window item lists joins them.
 - A snapshot gains `monitors`, a `live-monitor` for each, used last first: its saved facts (next section),
   and, for the feed only, its rect and whether it is connected. The snapshot's one `pad` moves into it.
 - `current-context` of a snapshot is worked out from those, by the same rule as in the running WM: the
-  first connected monitor's held context, else the first of the sequence. The rule is one pure function
-  that both call.
+  context of the focused monitor (section 2), which is the first of all when none is connected. The rule is
+  one pure function that both call, and `tiers` asks it too. So unplugging the only display, held or not,
+  changes neither.
+- A window's facts gain `output`, as in the `windows` query. `state-snapshot` fills it in one pass over the
+  shown cells.
 
 On the wire:
 
@@ -729,7 +748,10 @@ On the wire:
 |---|---|
 | `snapshot` | gains `outputs`, the items of the `outputs` query |
 | `outputs`, new | the whole list again, whenever any of it differs: a display comes or goes, moves, is held or released, shows another context or pad, or gets the focus |
+| a window item | gains `output` |
 | `layout_changed` | gains `output`, the connector. It is sent for each cell that changed |
+| `window_minimised`, `window_restored`, `window_zoomed` | gain `output` too, and are sent for each cell where the mark changed |
+| `window_changed` | is also sent when a window goes from one display to another |
 | `context_switched` | is sent when the current context differs, also because the focus went to a display held on another one |
 | `tier_changed` | is about the focused monitor, so it can follow a change of focus, as it can follow a switch today |
 
@@ -738,9 +760,14 @@ On the wire:
 One event with the whole list, not one for each kind of change, is what `keymap` does too. The list is
 short, and a client that draws it needs all of it.
 
-A window sent to another display within its context stays attached to that context, so it gives no
-`window_attached` or `window_detached`. The `layout_changed` of the two cells reports it when it was
-tiled. For a float, a client asks the `windows` query.
+Marks belong to a cell. A window can be fullscreen in a context on one display and maximised in the same
+context on another, and one value for the context could not say both. So marks are compared cell by cell,
+between cells that hold the window in both snapshots, and the order of the monitors plays no part.
+
+Membership belongs to the context. A window sent to another display within its context stays attached, so
+it gives no `window_attached` or `window_detached`. It gives a `window_changed`, tiled or floating, since
+its `output` differs. That event is sent only when both outputs are displays: a window that comes into
+sight or goes out of it, as many do at each switch of context, gives none, as today.
 
 Orrery's own message with the name of a context, shown when the current one changes, reads the same
 comparison. So it also names the context of a held display when the focus goes there.
