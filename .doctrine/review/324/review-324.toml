@@ -70,7 +70,7 @@ note = "With A hosted by B and MRU A B, B is selected headless. Each pad is rest
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Taking back a layout can overwrite windows opened while all displays slept"
 detail = "§3 and §8 table. A was focused, unplug A into B then unplug B last. MRU still starts with A. DEC-528 directs new windows and commands to A while headless. A now has both a displacement for W on B and a live new N in the empty root. Save and restart, then reconnect A first. Replacing the live tree by the displaced tree minus missing leaves loses N. Displacing A to another returning display first can also replace the sole saved displacement. State how to keep the live additions alongside the returning tree and floats, or prevent that second record with one consistent headless target. Exercise A first and another survivor first, with N in an edited group."
@@ -97,6 +97,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Section 8, What is checked, now refuses a leaf, so a window or an embed, tiled or floating, in a live cell of a monitor that has a host. Displacements, and the cells of a monitor with no host, are not touched by it. Section 3, step 5 is now about the primary seat; any other seat gives up its cell only when that cell's monitor is not connected and another is."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "cb82c771 §8 now rejects the hosted A with live N before install. The record W on A and its live copy on B remain valid, and headless additions to hostless B survive either reconnect order. Step 5 also preserves the independent secondary seat on a connected monitor."
 
 [[finding]]
 id = "F-4"
