@@ -195,42 +195,54 @@ and others do not, steps 2 and 3 give it its own windows and then theirs.
 
 ### Displacing a cell
 
-For each context, the tiles of the cell enter the host's cell as one container, last in its root, so
-their arrangement is kept inside it. Floats are appended with their boxes, which are fractions of the
-area and so need no conversion. The seats' focus history follows, so the window that had the keyboard
-still has it.
+For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
+in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which are
+fractions of the area and so need no conversion. The seats' focus history follows, so the window that
+had the keyboard still has it.
 
-The emptied cell keeps a **displacement**: the tree and floating list as they were, and for each
-window the monitor that hosts it. This is a record, not a membership. No reader that asks which
-cells hold a window sees it, and a window is never counted twice.
+Two things are recorded:
 
-When an automatic step moves windows from one monitor to another, it also rewrites the host in every
-displacement of that context that names the first for one of those windows. That is all a second
-unplug needs.
+- The emptied cell keeps a **displacement**: its tree and floating list as they were. This is a
+  record, not a membership. No reader that asks which cells hold a window sees it, so a window is
+  never counted twice.
+- The group's child, and each float's, gets an **origin**: the id of the monitor it came from. It is
+  a new slot of `child`, empty everywhere else.
+
+`normalise` dissolves a container left with one child. It leaves a child with an origin alone, so a
+group stays while it holds anything, even one window. An empty one goes, as any container does.
 
 ### Taking windows back
 
-A window returns when it is open and still in the cell of its recorded host. The saved tree and
-floats, less the windows that do not return, go back into the cell, and those that do return leave
-the host. The tree functions already close the gap a missing window leaves.
+A window returns when it is still under an item with this monitor's origin: in the group, or in a
+float that came with it. The saved tree and floats, less the windows that do not return, go back
+into the cell, and those that do return leave the host. The tree functions already close the gap a
+missing window leaves. What the user has added to the group stays, and the origin is cleared, so the
+group dissolves if one window is left.
 
-So a window has been *moved by the user* when it has left the cell the unplug put it in: sent to
-another display or context, or detached. Rearranging it inside that cell does not count, and it still
-goes home.
+So a window has been *moved by the user*, and stays, when it was:
+
+- moved out of the group into another container, or the group was unwrapped;
+- floated from the group, or tiled from a float;
+- sent to another display or context, or detached.
+
+Reordering and resizing inside the group do not count, and moving the group whole within its cell
+does not either. An origin does not cross with an item that the user sends to another cell.
 
 A window that both cells held already is not added to the host a second time. It returns to its place
 and stays in the host, if its context still holds it.
 
-Example, with displays A, B and C, and window `w` on A:
+A second unplug needs nothing more. The group is part of the host's tree, so it moves and returns
+inside the host's own group, with its origin. Example, with displays A, B and C, and window `w` on A:
 
-| event | where `w` is | A's displacement says |
-|---|---|---|
-| A unplugged, B used last | B | `w` hosted by B |
-| B unplugged | C | `w` hosted by C |
-| B returns | B | `w` hosted by B |
-| A returns | A | none |
+| event | where `w` is |
+|---|---|
+| A unplugged, B used last | on B, in the group from A |
+| B unplugged | on C, in the group from A, inside the group from B |
+| B returns | on B, in the group from A |
+| A returns | on A, in its old place |
 
-If the user sends `w` from B to C before A returns, its recorded host is still B, so it stays on C.
+If A returns before B, `w` goes home from C, and B's saved tree gives up its place for `w` when B
+returns.
 
 ### What else follows the monitor
 
