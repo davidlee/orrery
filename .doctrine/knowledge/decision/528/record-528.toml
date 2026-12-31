@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 528
+slug = "with-no-output-left-nothing-moves"
+title = "Windows of a disconnected output move only while another is connected; with none, nothing moves"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-005 grafts the layout of an output that goes into a surviving cell of its context, and DEC-518 returns it. Neither says what happens when no output is left, which is every time a single monitor is switched off. River still runs manage sequences then (run on a headless river, 2026-12-31)."
+choice = "While any output is connected, the windows of disconnected ones move to a connected one. While none is, nothing moves. An output that returns takes back its windows by DEC-518, and those of outputs still missing join it. With none connected, commands and new windows act on the output last used. At the first start, and for a restart file that names no output, the first output to appear takes the existing cells as its own."
+alternatives = ["graft into a placeholder output when the last one goes, as argen's haven does: moves windows that would only move back"]
+rationale = "One rule covers a monitor switched off, two that sleep in turn, and a different monitor plugged in."
+consequences = ["river announces an output, and runs a manage sequence, before it says which wl_output it is: an output is left out of the layout until its identity is known, or windows would join the wrong one"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
