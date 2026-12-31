@@ -13,10 +13,20 @@
   (connector nil)        ; the socket it is on, or was last, or nil
   (output nil)           ; its live OUTPUT while connected, or nil
   (held-context nil)     ; the context it keeps showing, or nil: it follows the shared one
-  (host nil))            ; the monitor that has its windows while it is not connected, or nil
+  (host nil)             ; the monitor that has its windows while it is not connected, or nil
+  ;; Its pad position (design § Pads), written only by pads.lisp and restore.
+  ;; The current pad: a context of role :PAD out of WM-OVERLAYS, or nil.
+  (current-pad nil)
+  ;; True while the current pad is drawn here (SHOWN-PAD). True only with one.
+  (pad-shown-p nil)
+  ;; The last summon here: (SEAT WINDOW CELL), the seat that asked and both values of
+  ;; KEYBOARD-FOCUS read after the summon settled, WINDOW nil while its keyboard is on
+  ;; none; nil before any summon and after a hide.
+  (pad-summoner nil))
 
 (define-owned-slots monitor
-  :owned (description connector output held-context host))
+  :owned (description connector output held-context host current-pad pad-shown-p
+          pad-summoner))
 
 (defmethod print-object ((monitor monitor) stream)
   ;; Short: a monitor and the context it holds each lead to the other.

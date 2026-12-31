@@ -215,19 +215,6 @@ context.lisp, REMOVE-CONTEXT and restore; built from the
 context and the pads among them: which contexts hold a given window includes
 these, and where the user can step excludes them. Written only by context.lisp
 and restore.")
-   (current-pad :initform nil :accessor wm-current-pad
-                :documentation "The pad in the display's pad position: a
-context of role :PAD out of WM-OVERLAYS, or NIL when no pad is current. Written
-only by pads.lisp and restore.")
-   (pad-shown-p :initform nil :accessor wm-pad-shown-p
-                :documentation "True while WM's current pad is drawn: the pad
-that is current and shown (SHOWN-PAD). True only with a CURRENT-PAD. Written
-only by pads.lisp and restore.")
-   (pad-summoner :initform nil :accessor wm-pad-summoner
-                 :documentation "The last summon: (SEAT WINDOW CELL), the seat
-that asked and both values of KEYBOARD-FOCUS read after the summon settled,
-WINDOW NIL while its keyboard is on none; NIL before any summon and after a
-hide. Written only by pads.lisp and restore.")
    (window-claims :initform '() :accessor wm-window-claims
                   :documentation "The pending window claims, oldest first
 \(design § The claim). Written only by claims.lisp.")
@@ -387,7 +374,7 @@ snapshot.")
 made. Only DERIVE-CLASSIFICATIONS writes it.")))
 
 (define-owned-slots wm
-  :owned (monitors contexts overlays current-pad pad-shown-p pad-summoner window-claims
+  :owned (monitors contexts overlays window-claims
           holds copied-windows copied-context-id tile-drag-since-render-p actors)
   :excluded ((display :e1) (display-name :e1) (manager :e1) (global-binder :e1)
              (xkb-bindings :e1) (axis-bindings :e1) (activation-manager :e1)
@@ -1213,7 +1200,7 @@ tiers of TIERS (DRAWN-TIERS) ask for anything: no tier above one whose plan show
 a fullscreen window does, since river draws that window over every other and its
 chrome would stay on screen without it.
 An undrawn tier's entry is NIL. A tier's container chrome is keyed by its monitor,
-and each monitor's tier of the shown pad also asks for the dim of that monitor, at
+and each monitor's tier of the pad it shows also asks for the dim of that monitor, at
 the front of its first part, while it is drawn and its plan places a visible window
 where the output and style are known. WINDOW and CELL are the pair the primary seat's
 SHOWN-FOCUS answers."
@@ -1222,8 +1209,7 @@ SHOWN-FOCUS answers."
          (carry (running-carry wm))
          (split (pending-split wm seat))
          (split-cell (nth-value 1 (keyboard-focus seat wm)))
-         (drawn (drawn-tiers tiers))
-         (pad (shown-pad wm)))
+         (drawn (drawn-tiers tiers)))
     (loop for tail on tiers
           for tier = (first tail)
           collect (when (member tier drawn :test #'eq)
@@ -1252,6 +1238,7 @@ SHOWN-FOCUS answers."
                                                       (shown-forest wm that-cell)
                                                     (carry-layer carry tree floating)))
                                               carry)))
+                           (pad (shown-pad wm monitor))
                            (dim (and pad
                                      (eq that-cell (context-cell pad monitor))
                                      (pad-dim-chrome plan (monitor-rect monitor wm)

@@ -409,29 +409,6 @@ changes just it: an alist of the name and a function of (WM A B)."
 
 ;;; The current pad, as a snapshot holds it (SL-032)
 
-(defun identified-pad-wm (base pad &key (seats (list (make-seat :seat))))
-  "A WM whose windows river has identified, so that a snapshot keeps them, and
-whose ids are valid minted ones. BASE and PAD are lists of window names: BASE
-tiles in the current context, its first window focused, and PAD floats in the
-pad \"term\", which is not summoned. (values WM PAD SEAT NAMED), NAMED a function
-from a name to its window."
-  (let* ((mint (alphabet-minter))
-         (windows (mapcar (lambda (name) (cons name (snapshot-window mint name)))
-                          (append base pad)))
-         (named (lambda (name) (cdr (assoc name windows :test #'equal))))
-         (tiles (mapcar named base))
-         (wm (make-pad-wm :minter mint :seats seats :area '(0 0 100 100)
-                          :tree (list* 'share-h nil tiles)
-                          :focus (and seats (list (first tiles)))
-                          :pinned '() :pad "term"
-                          :pads (apply #'floats-in-box (mapcar named pad)))))
-    (values wm (find-context wm "term") (wm-seat wm) named)))
-
-(defun close-and-reap (wm window)
-  "Close WINDOW as river reports it, and reap it from WM."
-  (setf (window-closed-p window) t)
-  (reap-sent wm))
-
 (defun snapshotted-pad (wm)
   "The current pad a snapshot of WM holds."
   (snapshot-pad (state-snapshot wm)))
@@ -3132,11 +3109,11 @@ SAVED-STATE-NAMED."
             "the overlays are not the pin then the pads in file order")
         (is (member term (orrery.wm::wm-overlays wm) :test #'eq))
         (is (member notes (orrery.wm::wm-overlays wm) :test #'eq))
-        (is (null (orrery.wm::wm-current-pad wm))
+        (is (null (current-pad-of wm))
             "a pad is current, though the file has none")
-        (is (null (orrery.wm::wm-pad-shown-p wm))
+        (is (null (pad-shown-flag-of wm))
             "a pad is shown, though the file has none")
-        (is (null (orrery.wm::wm-pad-summoner wm))
+        (is (null (summoner-of wm))
             "a pad summoner survived the restore")
         (is (null (shown-pad wm)) "shown-pad answered a pad, though the file has none")))))
 
@@ -3206,21 +3183,21 @@ SAVED-STATE-NAMED."
       (orrery.wm::add-window-claim :held (app-id-p "held") pad
                                    :box '(1/4 1/4 1/2 1/2)
                                    :lifetime 100 :wm wm)
-      (is (eq pad (orrery.wm::wm-current-pad wm))
+      (is (eq pad (current-pad-of wm))
           "fixture: the pad is not current before the release")
-      (is-true (orrery.wm::wm-pad-shown-p wm)
+      (is-true (pad-shown-flag-of wm)
                "fixture: the pad is not shown before the release")
-      (is (not (null (orrery.wm::wm-pad-summoner wm)))
+      (is (not (null (summoner-of wm)))
           "fixture: no pad summoner before the release")
       (is (= 1 (length (orrery.wm::wm-window-claims wm)))
           "fixture: the claim was not made before the release")
       (setf (wm-held-p wm) nil)
       (settled wm)
-      (is (null (orrery.wm::wm-current-pad wm))
+      (is (null (current-pad-of wm))
           "install-restore kept the current pad from the hold")
-      (is (null (orrery.wm::wm-pad-shown-p wm))
+      (is (null (pad-shown-flag-of wm))
           "install-restore kept the pad shown after the hold")
-      (is (null (orrery.wm::wm-pad-summoner wm))
+      (is (null (summoner-of wm))
           "install-restore kept the pad summoner from the hold")
       (is (null (orrery.wm::wm-window-claims wm))
           "install-restore kept a window claim made during the hold"))))
@@ -3251,18 +3228,18 @@ current pad is PAD."
                                                                 :keyboard nil))
                                    '("a" "p" "q")))
                   (pad (find-context wm "term")))
-             (is (eq pad (orrery.wm::wm-current-pad wm)) "~A: not current" description)
-             (is (eq shown (orrery.wm::wm-pad-shown-p wm)) "~A" description)
+             (is (eq pad (current-pad-of wm)) "~A: not current" description)
+             (is (eq shown (pad-shown-flag-of wm)) "~A" description)
              (is (eq (and shown pad) (shown-pad wm)) "~A" description)
-             (is (null (orrery.wm::wm-pad-summoner wm)) "~A: a summoner" description))))
+             (is (null (summoner-of wm)) "~A: a summoner" description))))
 
 (test a-saved-pad-that-is-not-restored-comes-back-as-none-with-a-note
   (loop for id in '("zzzzzzz" "cxa" "cxp")
         do (multiple-value-bind (wm windows report)
                (restored-wm (pad-state :pad (pad-literal :id id)) '("a" "p" "q"))
              (declare (ignore windows))
-             (is (null (orrery.wm::wm-current-pad wm)) "~A is the current pad" id)
-             (is (null (orrery.wm::wm-pad-shown-p wm)) "~A: a pad is shown" id)
+             (is (null (current-pad-of wm)) "~A is the current pad" id)
+             (is (null (pad-shown-flag-of wm)) "~A: a pad is shown" id)
              (is (equal '("river-a" "cxa") (keyboard-place (wm-seat wm) wm)) "~A" id)
              (let ((lines (restart-lines report)))
                (is (= 1 (length lines)) "~A: the report is ~S" id report)

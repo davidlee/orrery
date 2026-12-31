@@ -1000,12 +1000,14 @@ monitor on CONNECTOR, bottom to top."
         "the order of use did not order the stacks")
     (let ((pad (ensure-pad "notes" wm)))
       (summon-pad pad (first (wm-seats wm)) wm)
+      (summon-pad pad nil wm nil dp-1)
       (is (equal (loop for connector in '("DP-1" "DP-2")
                        append (stack-of wm connector (current-context wm)
                                         (pinned-context wm) pad))
                  (shown-cells wm))
           "a stack lacks its own cell of the shown pad"))
-    (setf (pad-shown-p wm) nil
+    (setf (pad-shown-p wm dp-1) nil
+          (pad-shown-p wm dp-2) nil
           (monitor-output dp-2) nil)
     (is (equal (stack-of wm "DP-1") (shown-cells wm))
         "a monitor that is not connected is shown")))

@@ -293,7 +293,7 @@ outside it: the shared precondition of every operation taking a context."
 
 (defun pad-context-p (wm context)
   "True when CONTEXT is one of WM's overlays and of role :PAD: the kind of
-context WM-CURRENT-PAD holds (design § The shown pad)."
+context a monitor's current pad is (design § Pads)."
   (and (member context (wm-overlays wm) :test #'eq)
        (eq :pad (context-role context))))
 

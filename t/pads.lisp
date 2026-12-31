@@ -153,33 +153,33 @@
   (let* ((wm (make-pad-wm))
          (pad (find-context wm "pad"))
          (seat (first (wm-seats wm))))
-    (is (null (wm-current-pad wm)) "fixture: a fresh WM has a current pad")
+    (is (null (current-pad-of wm)) "fixture: a fresh WM has a current pad")
     (is-false (pad-shown-p wm) "a pad is shown before any summon")
     (is (eq pad (summon-pad pad seat wm)) "summon-pad did not answer the pad")
-    (is (eq pad (wm-current-pad wm)) "the summoned pad is not the current pad")
-    (is-true (wm-pad-shown-p wm) "the summoned pad is not marked shown")
+    (is (eq pad (current-pad-of wm)) "the summoned pad is not the current pad")
+    (is-true (pad-shown-flag-of wm) "the summoned pad is not marked shown")
     (is-true (pad-shown-p wm) "the summoned pad does not answer pad-shown-p")
     (is (eq pad (shown-pad wm)) "shown-pad is not the pad summoned")))
 
 (test summon-pad-refuses-a-context-that-is-not-a-pad-and-changes-nothing
-  ;; F-7: WM-CURRENT-PAD is NIL or a :PAD member of WM-OVERLAYS, so a workspace
+  ;; F-7: a monitor's current pad is NIL or a :PAD member of WM-OVERLAYS, so a workspace
   ;; and NIL are both refused before any field is written.
   (destructuring-bind (a p) (adopted-windows :a :p)
     (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
       (let ((base (current-context wm))
             (cell (cell-of wm pad))
-            (summoner (wm-pad-summoner wm))
+            (summoner (summoner-of wm))
             (focus (multiple-value-list (keyboard-focus seat wm))))
         (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
         (is (equal (list seat p cell) summoner)
             "fixture: the summon recorded no summoner")
         (dolist (candidate (list base nil))
           (signals error (summon-pad candidate seat wm))
-          (is (eq pad (wm-current-pad wm))
+          (is (eq pad (current-pad-of wm))
               "a refused summon made ~S the current pad" candidate)
-          (is-true (wm-pad-shown-p wm)
+          (is-true (pad-shown-flag-of wm)
                    "a refused summon stopped showing the pad")
-          (is (equal summoner (wm-pad-summoner wm))
+          (is (equal summoner (summoner-of wm))
               "a refused summon changed the recorded summoner")
           (is (equal focus (multiple-value-list (keyboard-focus seat wm)))
               "a refused summon moved the keyboard"))))))
@@ -192,7 +192,7 @@
     (setf (pad-shown-p wm) nil)
     (is-false (pad-shown-p wm) "a hidden pad is still shown")
     (is (null (shown-pad wm)) "a hidden pad is the shown pad")
-    (is (eq pad (wm-current-pad wm)) "hiding lost the current pad")
+    (is (eq pad (current-pad-of wm)) "hiding lost the current pad")
     (is-true (setf (pad-shown-p wm) t) "showing the current pad answered false")
     (is-true (pad-shown-p wm) "the pad is not shown after being shown again")
     (is (eq pad (shown-pad wm)) "shown-pad is not the pad shown again")))
@@ -203,8 +203,8 @@
         (warnings-from (lambda () (setf (pad-shown-p wm) t)))
       (is (= 1 (length warnings)) "showing with no current pad was not refused")
       (is (null result) "showing with no current pad answered true"))
-    (is (null (wm-current-pad wm)) "a refused show made a pad current")
-    (is-false (wm-pad-shown-p wm) "a refused show marked a pad shown")
+    (is (null (current-pad-of wm)) "a refused show made a pad current")
+    (is-false (pad-shown-flag-of wm) "a refused show marked a pad shown")
     (is-false (pad-shown-p wm) "a refused show shows a pad")))
 
 (test an-empty-pad-is-shown-even-under-a-fullscreen-window
@@ -335,7 +335,7 @@
             "the summon focused the window the other seat previewed")
         (is (eq cell where)
             "the summon left the summoning seat's keyboard outside the pad"))
-      (is (equal (list b q cell) (wm-pad-summoner wm))
+      (is (equal (list b q cell) (summoner-of wm))
           "the summon recorded another window or cell for the summoner"))))
 
 (test with-overlay-departures-a-preview-whose-window-another-seat-sends-away-its-switch-is-discarded
@@ -546,20 +546,20 @@
            (base (current-context wm)))
       (is (eq :moved (move-window-to-cell wm seat f (cell-of wm pad) (cell-of wm base)))
           "fixture: the float did not move into the hidden pad")
-      (is (null (wm-current-pad wm)) "a move into a hidden pad made it current")
-      (is-false (wm-pad-shown-p wm) "a move into a hidden pad showed it")
+      (is (null (current-pad-of wm)) "a move into a hidden pad made it current")
+      (is-false (pad-shown-flag-of wm) "a move into a hidden pad showed it")
       (summon-pad pad seat wm)
       (is (eq :moved (move-window-to-cell wm seat g (cell-of wm pad) (cell-of wm base)))
           "fixture: the float did not move into the shown pad")
-      (is (eq pad (wm-current-pad wm))
+      (is (eq pad (current-pad-of wm))
           "a move into the shown pad changed the current pad")
-      (is-true (wm-pad-shown-p wm) "a move into the shown pad hid it"))))
+      (is-true (pad-shown-flag-of wm) "a move into the shown pad hid it"))))
 
 ;;; Summon focus (design § Focus)
 
 ;;; DEC-283: a summon focuses the summoning seat's most recently focused pad
 ;;; float, else the pad's front float, else nothing, and records the seat and
-;;; where its keyboard then was in WM-PAD-SUMMONER.
+;;; where its keyboard then was in the monitor's summoner.
 
 (test summon-focuses-the-most-recent-pad-float-in-the-summoning-seats-stored-history
   ;; The pad's front float, what the primary seat's history stacks on top, is Q;
@@ -669,7 +669,7 @@
       (multiple-value-bind (window where) (keyboard-focus seat wm)
         (is (eq q window) "the summon focused a float river already closed")
         (is (eq cell where) "the summon left the keyboard outside the pad"))
-      (is (equal (list seat q cell) (wm-pad-summoner wm))
+      (is (equal (list seat q cell) (summoner-of wm))
           "the summon recorded the closed float, not the live one"))))
 
 (test summon-of-a-pad-whose-floats-are-all-closed-requests-nothing
@@ -702,7 +702,7 @@
         (multiple-value-bind (window where) (keyboard-focus seat wm)
           (is (eq x window) "a summon with no live float moved the keyboard")
           (is (eq base where) "a summon with no live float moved its cell"))
-        (is (equal (list seat x base) (wm-pad-summoner wm))
+        (is (equal (list seat x base) (summoner-of wm))
             "the summon recorded a keyboard it did not leave")))))
 
 (test summon-of-an-empty-pad-requests-nothing-and-keeps-the-keyboard
@@ -787,21 +787,21 @@
         (is (eq history (seat-stored-history one))
             "the summon wrote the first seat's focus history")))))
 
-(test wm-pad-summoner-records-the-seat-and-where-the-summon-left-its-keyboard
+(test pad-summoner-records-the-seat-and-where-the-summon-left-its-keyboard
   (destructuring-bind (p) (adopted-windows :p)
     (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p)
                             :area '(0 0 100 100)))
            (pad (find-context wm "pad"))
            (seat (wm-seat wm)))
-      (is (null (wm-pad-summoner wm))
+      (is (null (summoner-of wm))
           "fixture: a WM with no summon records a summoner")
       (summon-pad pad seat wm)
       (multiple-value-bind (window where) (keyboard-focus seat wm)
         (is (equal (list seat window where)
-                   (wm-pad-summoner wm))
+                   (summoner-of wm))
             "the summon did not record the seat and where its keyboard was")))))
 
-(test wm-pad-summoner-records-the-keyboard-an-empty-pads-summon-left
+(test pad-summoner-records-the-keyboard-an-empty-pads-summon-left
   (destructuring-bind (a) (adopted-windows :a)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
                             :pinned '() :pads '() :area '(0 0 100 100)))
@@ -809,10 +809,10 @@
            (seat (wm-seat wm))
            (base (presented-cell wm)))
       (summon-pad pad seat wm)
-      (is (equal (list seat a base) (wm-pad-summoner wm))
+      (is (equal (list seat a base) (summoner-of wm))
           "an empty pad's summon did not record the keyboard where it stayed"))))
 
-(test wm-pad-summoner-is-replaced-by-the-next-summon
+(test pad-summoner-is-replaced-by-the-next-summon
   ;; One field holds one summon: the next summon, another seat's, replaces it.
   (destructuring-bind (a p) (adopted-windows :a :p)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
@@ -825,7 +825,7 @@
            (two (second (wm-seats wm)))
            (other (ensure-pad "other" wm)))
       (summon-pad pad one wm)
-      (is (equal (list one p cell) (wm-pad-summoner wm))
+      (is (equal (list one p cell) (summoner-of wm))
           "fixture: the first summon recorded no summoner")
       (is (null (cell-windows (cell-of wm other)))
           "fixture: the second pad holds a window")
@@ -833,36 +833,36 @@
       (summon-pad other two wm)
       (multiple-value-bind (window where) (keyboard-focus two wm)
         (is (eq a window) "fixture: the second seat is not in the base")
-        (is (equal (list two window where) (wm-pad-summoner wm))
+        (is (equal (list two window where) (summoner-of wm))
             "the field is not the second seat's summon: the first is still there")))))
 
-(test wm-pad-summoner-is-nil-after-a-hide-and-stays-nil-when-shown-again
+(test pad-summoner-is-nil-after-a-hide-and-stays-nil-when-shown-again
   (destructuring-bind (p) (adopted-windows :p)
     (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p)
                             :area '(0 0 100 100)))
            (pad (find-context wm "pad"))
            (seat (wm-seat wm)))
       (summon-pad pad seat wm)
-      (is-true (wm-pad-summoner wm)
+      (is-true (summoner-of wm)
                "fixture: the summon recorded no summoner")
       (setf (pad-shown-p wm) nil)
-      (is (null (wm-pad-summoner wm))
+      (is (null (summoner-of wm))
           "hiding the pad kept a summon for a late window to take the keyboard by")
       (setf (pad-shown-p wm) t)
-      (is (null (wm-pad-summoner wm))
+      (is (null (summoner-of wm))
           "showing the pad without a focus request revived the hidden summon"))))
 
-(test wm-pad-summoner-is-kept-by-a-show-while-the-pad-is-shown
+(test pad-summoner-is-kept-by-a-show-while-the-pad-is-shown
   (destructuring-bind (p) (adopted-windows :p)
     (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p)
                             :area '(0 0 100 100)))
            (pad (find-context wm "pad"))
            (seat (wm-seat wm)))
       (summon-pad pad seat wm)
-      (let ((summoner (wm-pad-summoner wm)))
+      (let ((summoner (summoner-of wm)))
         (is-true summoner "fixture: the summon recorded no summoner")
         (setf (pad-shown-p wm) t)
-        (is (equal summoner (wm-pad-summoner wm))
+        (is (equal summoner (summoner-of wm))
             "showing the pad while it is shown changed the recorded summon")))))
 
 ;;; A workspace switch keeps a pad's focus (DEC-253, design § Focus).
@@ -1222,7 +1222,7 @@
           (is (floating-in-p wm pad p)
               "the refusal took the window out of the hidden pad")
           (is (null (shown-pad wm)) "focus-window summoned the pad")
-          (is (null (wm-current-pad wm)) "focus-window made the pad current")
+          (is (null (current-pad-of wm)) "focus-window made the pad current")
           (multiple-value-bind (window where) (keyboard-focus seat wm)
             (is (eq a window) "focus-window moved the keyboard")
             (is (eq base where) "focus-window moved the keyboard's cell"))
@@ -1923,7 +1923,7 @@
            (seat (wm-seat wm))
            (cell (presented-cell wm)))
       (summon-pad pad seat wm)
-      (is (equal (list seat a cell) (wm-pad-summoner wm))
+      (is (equal (list seat a cell) (summoner-of wm))
           "fixture: the empty pad's summon recorded another keyboard")
       (take-focus seat b wm)
       (pad-arrival-claim pad wm)
@@ -1954,9 +1954,9 @@
       (focus-in-order two base (list a))
       (summon-pad pad one wm)
       (setf (pad-shown-p wm) nil)
-      (is (null (wm-pad-summoner wm)) "fixture: the hide kept the summon")
+      (is (null (summoner-of wm)) "fixture: the hide kept the summon")
       (summon-pad pad two wm)
-      (is (equal (list two a base) (wm-pad-summoner wm))
+      (is (equal (list two a base) (summoner-of wm))
           "fixture: the second summon recorded another keyboard")
       (pad-arrival-claim pad wm)
       (focus-sent wm)
@@ -1985,7 +1985,7 @@
       (summon-pad pad seat wm)
       (setf (pad-shown-p wm) nil)
       (is-true (setf (pad-shown-p wm) t) "fixture: the pad is not shown again")
-      (is (null (wm-pad-summoner wm))
+      (is (null (summoner-of wm))
           "fixture: a focus-free show revived a summon")
       (pad-arrival-claim pad wm)
       (focus-sent wm)
@@ -2050,7 +2050,7 @@
            (base (presented-cell wm)))
       (is (null (cell-windows (cell-of wm pad))) "fixture: the pad holds a window")
       (summon-pad pad seat wm)
-      (is (equal (list seat a base) (wm-pad-summoner wm))
+      (is (equal (list seat a base) (summoner-of wm))
           "fixture: the empty pad's summon moved the keyboard")
       (pad-arrival-claim pad wm)
       (focus-sent wm)
@@ -2083,7 +2083,7 @@
              (cell (presented-cell wm))
              (second-cell (cell-of wm "web")))
         (run-command wm #'show-pad "term")
-        (is (equal (list seat a cell) (wm-pad-summoner wm))
+        (is (equal (list seat a cell) (summoner-of wm))
             "fixture: the empty pad's summon recorded another keyboard")
         (switch-to-context wm (find-context wm "web"))
         (multiple-value-bind (focused where) (keyboard-focus seat wm)
@@ -2441,17 +2441,17 @@ name, in that pad, and that the summoner is recorded as so."
     (is (eq pad (shown-pad wm)) "~A: the pad is not shown" label)
     (is (equal (list window cell) (multiple-value-list (keyboard-focus seat wm)))
         "~A: the keyboard" label)
-    (is (equal (list seat window cell) (wm-pad-summoner wm)) "~A: the summoner" label)))
+    (is (equal (list seat window cell) (summoner-of wm)) "~A: the summoner" label)))
 
 (defun is-refused-to-pad (wm command name message label)
   "Check that COMMAND, given the pad NAME, refuses on WM with MESSAGE and changes nothing: it
 shows no pad, makes none called \"new\", and leaves the summoner as it was."
-  (let ((summoner (wm-pad-summoner wm))
+  (let ((summoner (summoner-of wm))
         (shown (shown-pad wm)))
     (is-refused-whole wm message (lambda () (run-command wm command name)) label)
     (is (null (find-context wm "new")) "~A: made a pad" label)
     (is (eq shown (shown-pad wm)) "~A: changed the shown pad" label)
-    (is (equal summoner (wm-pad-summoner wm)) "~A: the summoner" label)))
+    (is (equal summoner (summoner-of wm)) "~A: the summoner" label)))
 
 (defparameter *part-of-a-float-refusal*
   (concatenate 'string "orrery: only a whole floating container, or one window of it, can "
@@ -2552,12 +2552,12 @@ shows no pad, makes none called \"new\", and leaves the summoner as it was."
                      "fixture: ~A: the keyboard is not in the pad" label)
                  (is (eq (find-context wm "pad") (shown-pad wm)) "fixture: ~A: hidden" label)
                  (let ((before (list (stored-state wm) (context-state wm) (seat-selection seat)
-                                     (wm-pad-summoner wm))))
+                                     (summoner-of wm))))
                    (multiple-value-bind (warnings answer) (sent wm command "pad")
                      (is (null warnings) "~A: said ~S" label warnings)
                      (is (eq :unchanged answer) "~A: answered ~S" label answer))
                    (is-true (equal before (list (stored-state wm) (context-state wm)
-                                                (seat-selection seat) (wm-pad-summoner wm)))
+                                                (seat-selection seat) (summoner-of wm)))
                             "~A: changed something" label)))))))
 
 (test a-refused-send-to-pad-makes-no-pad
@@ -2854,7 +2854,7 @@ shows no pad, makes none called \"new\", and leaves the summoner as it was."
           (declare (ignore outcome))
           (is (null warnings) "hide-pad warned: ~S" warnings))
         (is (null (shown-pad wm)) "the pad is still shown")
-        (is (eq pad (wm-current-pad wm)) "the hidden pad is no longer current")
+        (is (eq pad (current-pad-of wm)) "the hidden pad is no longer current")
         (is (floating-in-p wm pad p) "hiding the pad took its window away")))))
 
 (test hide-pad-command-clears-the-seats-pad-pointer-and-the-summoner
@@ -2871,12 +2871,12 @@ shows no pad, makes none called \"new\", and leaves the summoner as it was."
         (take-focus seat p wm)
         (is (eq (cell-of wm pad) (seat-stored-cell seat))
             "fixture: the shown pad did not take the keyboard")
-        (is (equal (list seat p (cell-of wm pad)) (wm-pad-summoner wm))
+        (is (equal (list seat p (cell-of wm pad)) (summoner-of wm))
             "fixture: the summon recorded no summoner")
         (run-command wm #'hide-pad)
         (is (null (seat-stored-cell seat))
             "the hide command left the seat's pointer on the pad")
-        (is (null (wm-pad-summoner wm))
+        (is (null (summoner-of wm))
             "the hide command kept a summon for a late window")))))
 
 (test hide-pad-command-discards-a-seats-pad-preview
@@ -3253,7 +3253,7 @@ unwinds abnormally without signalling an error."))
               "the second launch left no claim pending"))))))
 
 (test toggle-show-pad-retry-records-the-summoners-keyboard-at-the-retry
-  ;; DEC-287: the retry goes through SHOW-PAD, which re-records WM-PAD-SUMMONER
+  ;; DEC-287: the retry goes through SHOW-PAD, which re-records the summoner
   ;; from the keyboard as it is at the retry, not as it was at the first press.
   (let ((*pads* '()))
     (destructuring-bind (a b) (adopted-windows :a :b)
@@ -3271,14 +3271,14 @@ unwinds abnormally without signalling an error."))
           (signals error (run-command wm #'toggle-show-pad "term"))
           (let ((pad (find-context wm "term")))
             (is (eq pad (shown-pad wm)) "the failed launch left the pad hidden")
-            (is (equal (list seat a base) (wm-pad-summoner wm))
+            (is (equal (list seat a base) (summoner-of wm))
                 "fixture: the first toggle did not record the keyboard it left")
             (take-focus seat b wm)
             (run-command wm #'toggle-show-pad "term")
             (is (eq pad (shown-pad wm)) "the retrying toggle hid the pad")
             (is (= 2 calls) "the retrying toggle did not launch again (calls: ~D)"
                 calls)
-            (is (equal (list seat b base) (wm-pad-summoner wm))
+            (is (equal (list seat b base) (summoner-of wm))
                 "the retry kept the first press's summoner instead of the retry's")))))))
 
 (test toggle-show-pad-after-an-expired-claim-launches-again
@@ -3356,7 +3356,7 @@ unwinds abnormally without signalling an error."))
          (seat (wm-seat wm)))
     (run-command wm #'show-pad "pad")
     (is (equal '(:x) (keyboards wm)))
-    (is (equal (list seat (called wm :x) (place-cell wm :base)) (wm-pad-summoner wm)))))
+    (is (equal (list seat (called wm :x) (place-cell wm :base)) (summoner-of wm)))))
 
 (test a-summon-focuses-the-target-it-is-given
   ;; The seat last used a there. A target the summon cannot focus, minimised or not in the
@@ -3368,5 +3368,144 @@ unwinds abnormally without signalling an error."))
         do (summon-pad (find-context wm "pad") seat wm (called wm target))
            (is (equal (list expected) (keyboards wm)) "asked for ~S" target)
            (is (equal (list seat (called wm expected) (place-cell wm :pad))
-                      (wm-pad-summoner wm))
+                      (summoner-of wm))
                "asked for ~S: the summoner" target)))
+
+;;; A pad by monitor: each monitor has its current pad, whether it shows it, and its
+;;; summoner (SL-058's design § Pads).
+
+(defun two-pad-wm ()
+  "A WM on two displays, DP-1 focused, whose pad \"notes\" floats :P on DP-1 and :Q on DP-2 and
+whose pad \"term\" floats :R on DP-2: (values WM SEAT)."
+  (destructuring-bind (p q r) (adopted-windows :p :q :r)
+    (let* ((wm (register-windows (two-monitor-wm) p q r))
+           (notes (ensure-pad "notes" wm))
+           (term (ensure-pad "term" wm)))
+      (add-floats (cell-of wm notes "DP-1") (floats-in-box p))
+      (add-floats (cell-of wm notes "DP-2") (floats-in-box q))
+      (add-floats (cell-of wm term "DP-2") (floats-in-box r))
+      (values wm (wm-seat wm)))))
+
+(defun summon-on (wm name connector &optional seat)
+  "Summon the pad NAME of WM on the monitor on CONNECTOR, for SEAT."
+  (summon-pad (find-context wm name) seat wm nil (monitor-on wm connector)))
+
+(defun pad-slots (wm connector)
+  "What the monitor of WM on CONNECTOR says of its pad: (CURRENT-PAD SHOWN SUMMONER)."
+  (list (current-pad-of wm connector)
+        (pad-shown-flag-of wm connector)
+        (summoner-of wm connector)))
+
+(defun stack-on (wm connector &optional pad)
+  "The cells of the stack of the monitor of WM on CONNECTOR: the current context's, the
+pinned one's and, with PAD, a name, that pad's."
+  (list* (cell-of wm (current-context wm) connector)
+         (cell-of wm (pinned-context wm) connector)
+         (and pad (list (cell-of wm pad connector)))))
+
+(defparameter *two-shown-pads* '(("a different pad on each" "term")
+                                 ("the same pad on both" "notes"))
+  "Rows (LABEL FAR): DP-1 shows \"notes\" and DP-2 the pad FAR.")
+
+(test two-displays-can-each-show-a-pad-or-both-the-same-one
+  (loop for (label far) in *two-shown-pads*
+        do (multiple-value-bind (wm) (two-pad-wm)
+             (summon-on wm far "DP-2")
+             (summon-on wm "notes" "DP-1")
+             (is (equal (append (stack-on wm "DP-2" far) (stack-on wm "DP-1" "notes"))
+                        (shown-cells wm))
+                 "~A: the shown cells" label))))
+
+(test hiding-a-pad-hides-it-on-the-focused-display-alone
+  (loop for (label far) in *two-shown-pads*
+        do (loop for (way hide) in (list (list "hide-pad"
+                                               (lambda (wm) (run-command wm #'hide-pad)))
+                                         (list "toggle-show-pad"
+                                               (lambda (wm)
+                                                 (run-command wm #'toggle-show-pad "notes")))
+                                         (list "the tier"
+                                               (lambda (wm)
+                                                 (setf (tier-shown-p :pad wm) nil))))
+                 do (multiple-value-bind (wm seat) (two-pad-wm)
+                      (summon-on wm far "DP-2" seat)
+                      (summon-on wm "notes" "DP-1" seat)
+                      (let ((near (pad-slots wm "DP-1"))
+                            (other (pad-slots wm "DP-2")))
+                        (is (eq (focused-monitor wm) (monitor-on wm "DP-1"))
+                            "fixture: DP-1 is not focused")
+                        (is (every #'identity (append near other)) "fixture: ~S ~S" near other)
+                        (funcall hide wm)
+                        (is (equal (list (first near) nil nil) (pad-slots wm "DP-1"))
+                            "~A, ~A: the focused display" label way)
+                        (is (equal other (pad-slots wm "DP-2"))
+                            "~A, ~A: the other display" label way))))))
+
+(test whether-the-pad-tier-is-shown-asks-the-focused-display-alone
+  (multiple-value-bind (wm) (two-pad-wm)
+    (summon-on wm "term" "DP-2")
+    (is-false (tier-shown-p :pad wm) "another display's pad counts as shown")
+    (summon-on wm "notes" "DP-1")
+    (is-true (tier-shown-p :pad wm))))
+
+(test a-toggle-of-the-pad-another-display-shows-shows-it-here
+  (multiple-value-bind (wm) (two-pad-wm)
+    (summon-on wm "term" "DP-2")
+    (let ((other (pad-slots wm "DP-2")))
+      (run-command wm #'toggle-show-pad "term")
+      (is (equal (list (find-context wm "term") t) (subseq (pad-slots wm "DP-1") 0 2)))
+      (is (equal other (pad-slots wm "DP-2"))))))
+
+(test the-pad-dim-is-drawn-only-on-a-display-that-shows-its-pad
+  (with-saved-style
+    (setf *style* (test-style :pad-dim #x11223344))
+    (loop for (connector x) in '(("DP-1" 0) ("DP-2" 100))
+          do (multiple-value-bind (wm) (two-pad-wm)
+               (summon-on wm "notes" connector)
+               (arranged wm)
+               (is (equal (list (list :screen x 0))
+                          (mapcar #'chrome-item-origin
+                                  (chrome-of-kind :pad-dim (desired-chrome-of wm))))
+                   "shown on ~A" connector)))))
+
+(test a-summon-on-a-display-that-is-not-focused-focuses-the-pads-window-there
+  ;; :q floats in DP-2's cell of the pad, and tiles on the focused display too.
+  (multiple-value-bind (wm seat) (two-pad-wm)
+    (tile-last (cell-of wm (current-context wm) "DP-1") (called wm :q))
+    (summon-on wm "notes" "DP-2" seat)
+    (let ((cell (cell-of wm "notes" "DP-2"))
+          (q (called wm :q)))
+      (is (equal (list q cell) (multiple-value-list (keyboard-focus seat wm))))
+      (is (equal (list seat q cell) (summoner-of wm "DP-2")))
+      (is (null (summoner-of wm "DP-1")) "the summoner is on the other display"))))
+
+(test a-summon-on-a-display-reads-the-pads-cell-of-that-display
+  ;; A target is taken from the cell there; one only the other cell holds is not.
+  (loop for (target expected) in '((:s :s) (:p :q))
+        do (multiple-value-bind (wm seat) (two-pad-wm)
+             (let ((s (first (adopted-windows :s))))
+               (apply #'register-windows wm s (wm-windows wm))
+               (add-floats (cell-of wm "notes" "DP-2") (floats-in-box s))
+               ;; :q on top of :s
+               (summon-on wm "notes" "DP-2" seat)
+               (take-focus seat (called wm :q) wm)
+               (is (eq (called wm :q) (keyboard-focus seat wm)) "fixture: not on :q")
+               (summon-pad (find-context wm "notes") seat wm (called wm target)
+                           (monitor-on wm "DP-2"))
+               (is (eq (called wm expected) (keyboard-focus seat wm))
+                   "asked for ~S" target)))))
+
+(test a-summon-of-no-pad-on-a-display-is-refused-and-writes-nothing
+  (multiple-value-bind (wm seat) (two-pad-wm)
+    (let ((owned (owned-state wm)))
+      (is (search "not a pad"
+                  (error-text #'summon-pad (current-context wm) seat wm nil
+                              (monitor-on wm "DP-2"))))
+      (is (equal owned (owned-state wm))))))
+
+(test a-restart-keeps-the-one-monitors-current-pad-and-forgets-its-pad-summoner
+  (multiple-value-bind (wm pad seat) (identified-pad-wm '("a") '("p"))
+    (summon-pad pad seat wm)
+    (is-true (summoner-of wm) "fixture: no summoner to forget")
+    (let ((new (restarted wm)))
+      (is (equal (list (find-context new "term") t nil)
+                 (list (current-pad-of new) (pad-shown-flag-of new) (summoner-of new)))))))

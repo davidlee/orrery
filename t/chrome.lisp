@@ -4068,6 +4068,7 @@ does."
           (add-floats (cell-of wm pad "DP-1") (floats-in-box p))
           (add-floats (cell-of wm pad "DP-2") (floats-in-box q))
           (summon-pad pad (first (wm-seats wm)) wm)
+          (summon-pad pad nil wm nil (monitor-on wm "DP-2"))
           (arranged wm)
           (let ((dims (chrome-of-kind :pad-dim (desired-chrome-of wm))))
             (is (equal '((:screen 0 0 100 100) (:screen 100 0 200 100))

@@ -82,9 +82,10 @@ ones, or the focused one when none is, and ALSO, a monitor, at its place in the 
                    (reverse (wm-monitors wm)))))
 
 (defun display-cells (wm monitor &key (presented (presented-cell wm monitor))
-                              (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
+                              (pad (shown-pad wm monitor)))
   "The cells MONITOR's stack of WM's display holds, bottom to top: PRESENTED, the
-pinned context's cell, then PAD's cell when PAD is given, all for MONITOR. The
+pinned context's cell, then the cell of PAD, by default the pad MONITOR shows, all for
+MONITOR. The
 pinned cell is there while the pins are hidden too, giving no tier: left out, it would be
 reckoned in the presented position and own its windows (OWNED-WINDOWS)."
   (append (list presented (context-cell (pinned-context wm) monitor))
@@ -174,7 +175,7 @@ one for any other, and the other stacks stand as they are."
 tiers of every cell above it hold (OWNED-TIERS), the calculation composition
 makes (COVERING-WINDOWS), over the stacks of all monitors. A cell the display does not
 show is reckoned where it would sit (CELLS-WITH): in its own monitor's stack, a pad's
-cell in the pad position, in place of any shown pad, and any other cell in the
+cell in the pad position, in place of any pad that monitor shows, and any other cell in the
 presented position, below the pinned cell. Builds
 membership-only tiers and reads no
 plan, so a higher tier whose plan is empty still wins the windows it holds: the

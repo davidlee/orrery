@@ -4167,7 +4167,7 @@ lines it spawned. Fails on a warning."
           (is (equal (list (list wanted t '())) (raise-trail wm 1 :show)))
           (is (null (cell-suppressed-windows (cell-of wm pad))))
           (is (equal (list seat wanted (cell-of wm pad))
-                     (wm-pad-summoner wm))))))))
+                     (summoner-of wm))))))))
 
 (test raise-or-run-cycles-out-of-a-pad-the-user-shows
   ;; Told to skip pads, the key leaves the user's pad up; its window is still in
@@ -6055,11 +6055,11 @@ the app \"app\" that no cell holds yet: (values WM SEAT NEAR X)."
   ;; The summon left the keyboard on :Q, the front float, and recorded it.
   (destructuring-bind (a p q) (adopted-windows :a :p :q)
     (let* ((wm (base-pad-wm (list a) (list p q)))
-           (summoner (wm-pad-summoner wm)))
+           (summoner (summoner-of wm)))
       (is (eq q (second summoner)) "fixture: the summon recorded another window")
       (run-command wm #'focus-window p)
       (is (eq p (primary-focus wm)))
-      (is (equal summoner (wm-pad-summoner wm))))))
+      (is (equal summoner (summoner-of wm))))))
 
 (test window-place-passes-over-a-cell-behind-a-hold
   (multiple-value-bind (wm seat near x) (app-jump-wm)
@@ -6178,7 +6178,7 @@ the app \"app\" that no cell holds yet: (values WM SEAT NEAR X)."
       (let ((wm (base-pad-wm (list a) (list padded) :shown nil)))
         (raise-trail wm 1 :show)
         (is (equal (list (wm-seat wm) padded (cell-of wm (find-context wm "pad")))
-                   (wm-pad-summoner wm)))))))
+                   (summoner-of wm)))))))
 
 (test raise-or-run-refused-a-switch-leaves-the-shown-pad
   ;; The keyboard is in the pad, the next window in a context no display can show.

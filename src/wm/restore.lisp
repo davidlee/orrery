@@ -195,7 +195,7 @@ once per overlay which windows it holds hidden."
              :pad-keyboard-p (getf pad :keyboard))))))))
 
 (defun resume-pad-focus (wm seat)
-  "Return SEAT's keyboard to WM's shown pad, leaving its history as restored;
+  "Return SEAT's keyboard to the focused monitor's shown pad, leaving its history as restored;
 change nothing when no pad is shown or SEAT has no focus there (DEC-296)."
   (let* ((pad (shown-pad wm))
          (cell (and pad (context-cell pad (focused-monitor wm)))))
@@ -229,15 +229,16 @@ leaves the restore :APPLYING for the rest of the process."
                      (window-height window) (window-facts-height facts))))
     ;; 6. the built contexts replace the constructed ones, which hold nothing:
     ;; nothing has been adopted. The overlays are the pin, the saved one or a
-    ;; fresh, empty one when the file had none, then the pads. The current pad
-    ;; and whether it is shown are the saved ones, written directly: no window
+    ;; fresh, empty one when the file had none, then the pads. The focused monitor's
+    ;; current pad and whether it is shown are the saved ones, written directly: no window
     ;; is adopted yet, so there is no departure to settle (DEC-295). No pad has
     ;; a summoner, and claims made during the hold are dropped.
     (setf (wm-contexts wm) (built-restore-contexts built)
-          (wm-overlays wm) (built-restore-overlays built)
-          (wm-current-pad wm) (built-restore-pad built)
-          (wm-pad-shown-p wm) (built-restore-pad-shown-p built)
-          (wm-pad-summoner wm) nil)
+          (wm-overlays wm) (built-restore-overlays built))
+    (let ((monitor (focused-monitor wm)))
+      (setf (monitor-current-pad monitor) (built-restore-pad built)
+            (monitor-pad-shown-p monitor) (built-restore-pad-shown-p built)
+            (monitor-pad-summoner monitor) nil))
     (drop-window-claims wm)
     ;; 7. the primary seat's history is the mapped focus, and its keyboard goes
     ;; back to the shown pad when it was there; with no live seat the mapped
@@ -421,13 +422,14 @@ and whether it has another cell; the saved facts of
 each window river has identified and not closed, with its title, app id and
 whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
-replaced by its context's id; the current pad, shown or not, with whether that
-seat's keyboard is in it; the keyboard fact of the primary seat among those
+replaced by its context's id; the focused monitor's current pad, shown or not, with
+whether that seat's keyboard is in it; the keyboard fact of the primary seat among those
 windows, its keymap fact and its idleness; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
-  (let ((windows (state-windows wm))
-        (monitor (focused-monitor wm)))
+  (let* ((windows (state-windows wm))
+         (monitor (focused-monitor wm))
+         (pad (monitor-current-pad monitor)))
     (make-snapshot
      :contexts (loop for context in (all-contexts wm)
                      for cell = (context-cell context monitor)
@@ -450,14 +452,13 @@ publish point)."
                   when context
                     collect (cons (context-id context)
                                   (occurrence-window occurrence)))
-     :pad (let ((pad (wm-current-pad wm)))
-            (and pad
-                 (list :id (context-id pad)
-                       :shown (wm-pad-shown-p wm)
-                       ;; not the history's head, which a close can leave in
-                       ;; another cell than the keyboard (DEC-296)
-                       :keyboard (eq (context-cell pad monitor)
-                                     (seat-stored-cell (primary-seat wm))))))
+     :pad (and pad
+               (list :id (context-id pad)
+                     :shown (monitor-pad-shown-p monitor)
+                     ;; not the history's head, which a close can leave in
+                     ;; another cell than the keyboard (DEC-296)
+                     :keyboard (eq (context-cell pad monitor)
+                                   (seat-stored-cell (primary-seat wm)))))
      :keyboard (state-keyboard wm windows)
      :keymap (state-keymap wm)
      :idleness (let ((seat (primary-seat wm))) (and seat (seat-idleness seat)))

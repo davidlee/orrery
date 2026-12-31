@@ -213,3 +213,26 @@ in the pinned cell's tree, undrawn: move-window is how it comes back."
                            :tree (container-literal "kb2" '("tile"))))
     '("a" "tile"))
    '("a" "tile")))
+
+(defun identified-pad-wm (base pad &key (seats (list (make-seat :seat))))
+  "A WM whose windows river has identified, so that a snapshot keeps them, and
+whose ids are valid minted ones. BASE and PAD are lists of window names: BASE
+tiles in the current context, its first window focused, and PAD floats in the
+pad \"term\", which is not summoned. (values WM PAD SEAT NAMED), NAMED a function
+from a name to its window."
+  (let* ((mint (alphabet-minter))
+         (windows (mapcar (lambda (name) (cons name (snapshot-window mint name)))
+                          (append base pad)))
+         (named (lambda (name) (cdr (assoc name windows :test #'equal))))
+         (tiles (mapcar named base))
+         (wm (make-pad-wm :minter mint :seats seats :area '(0 0 100 100)
+                          :tree (list* 'share-h nil tiles)
+                          :focus (and seats (list (first tiles)))
+                          :pinned '() :pad "term"
+                          :pads (apply #'floats-in-box (mapcar named pad)))))
+    (values wm (find-context wm "term") (wm-seat wm) named)))
+
+(defun close-and-reap (wm window)
+  "Close WINDOW as river reports it, and reap it from WM."
+  (setf (window-closed-p window) t)
+  (reap-sent wm))

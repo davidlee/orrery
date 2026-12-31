@@ -240,6 +240,12 @@ the same WRITE in a unit that commits changes it (the control)."
                    (cons "connector" (monitor-connector dp-2))
                    (cons "held-context" (monitor-held-context dp-2))
                    (cons "host" (monitor-host dp-2))
+                   (cons "current-pad" (list (monitor-current-pad dp-1)
+                                             (monitor-current-pad dp-2)))
+                   (cons "pad-shown-p" (list (monitor-pad-shown-p dp-1)
+                                             (monitor-pad-shown-p dp-2)))
+                   (cons "pad-summoner" (list (monitor-pad-summoner dp-1)
+                                              (monitor-pad-summoner dp-2)))
                    (cons "a hidden context's cells" (copy-alist (orrery.wm::context-cells other)))
                    (cons "last-monitor" (orrery.wm::context-last-monitor other))
                    (cons "a hidden cell's tree" (cell-tree far))
@@ -257,6 +263,12 @@ the same WRITE in a unit that commits changes it (the control)."
                   (monitor-connector dp-2) "DP-3"
                   (monitor-held-context dp-2) other
                   (monitor-host dp-2) dp-1
+                  (monitor-current-pad dp-1) other
+                  (monitor-current-pad dp-2) other
+                  (monitor-pad-shown-p dp-1) t
+                  (monitor-pad-shown-p dp-2) t
+                  (monitor-pad-summoner dp-1) (list 'seat nil nil)
+                  (monitor-pad-summoner dp-2) (list 'seat nil nil)
                   (orrery.wm::context-last-monitor other) dp-2
                   (orrery.wm::window-claim-monitor claim) dp-2)
             (tile-last far 'a)

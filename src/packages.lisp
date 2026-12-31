@@ -443,13 +443,13 @@ mailbox and gate locks."))
    #:wm-cells
    ;; monitors: the displays, last used first
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
-   #:monitor-held-context #:monitor-host #:wm-monitors #:add-monitor #:use-monitor
+   #:monitor-held-context #:monitor-host #:monitor-current-pad #:monitor-pad-shown-p
+   #:monitor-pad-summoner #:wm-monitors #:add-monitor #:use-monitor
    #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
-   #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner #:wm-copied-windows
-   #:wm-copied-context-id
+   #:wm-copied-windows #:wm-copied-context-id
    #:tier-shown-p #:reveal-float
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers

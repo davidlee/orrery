@@ -1,11 +1,11 @@
 (in-package #:orrery.wm)
 
 ;;; Showing and hiding a tier: the current context's floats, the pinned windows
-;;; or the current pad. Each write runs the departures (DEC-284).
+;;; or the focused monitor's current pad. Each write runs the departures (DEC-284).
 
 (defun tier-shown-p (tier-name &optional (wm *wm*))
   "True when WM shows the tier TIER-NAME names: :FLOATS, the current context's own
-floats, :PINNED, the pinned windows, or :PAD, the current pad (PAD-SHOWN-P). It
+floats, :PINNED, the pinned windows, or :PAD, the focused monitor's current pad (PAD-SHOWN-P). It
 takes a name, not a TIER value, which is one layer of one cell. Any other name is
 an error."
   (ecase tier-name

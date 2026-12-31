@@ -270,6 +270,10 @@ DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the tw
   (or (find connector (wm-monitors wm) :key #'monitor-connector :test #'equal)
       (error "No monitor of the WM is on ~A." connector)))
 
+(defun named-monitor (wm connector)
+  "MONITOR-ON CONNECTOR, or without one the focused monitor of WM."
+  (if connector (monitor-on wm connector) (focused-monitor wm)))
+
 (defun use-other-display (wm)
   "Reverse the order of use of WM's displays, and change nothing else."
   (setf (wm-monitors wm) (reverse (wm-monitors wm))))
@@ -279,7 +283,19 @@ DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the tw
 longer has, or a designator of one of WM's (FIND-CONTEXT). It is the one for the
 monitor on CONNECTOR (MONITOR-ON), or without CONNECTOR for the focused monitor."
   (context-cell (if (typep context 'context) context (find-context wm context))
-                (if connector (monitor-on wm connector) (focused-monitor wm))))
+                (named-monitor wm connector)))
+
+(defun current-pad-of (wm &optional connector)
+  "The current pad of the monitor of WM on CONNECTOR, or without one of the focused one."
+  (monitor-current-pad (named-monitor wm connector)))
+
+(defun pad-shown-flag-of (wm &optional connector)
+  "Whether that monitor (CURRENT-PAD-OF) is marked as showing its current pad."
+  (monitor-pad-shown-p (named-monitor wm connector)))
+
+(defun summoner-of (wm &optional connector)
+  "The summoner that monitor (CURRENT-PAD-OF) records, or NIL."
+  (monitor-pad-summoner (named-monitor wm connector)))
 
 (defun hold (wm context &rest connectors)
   "Make the monitors of WM on CONNECTORS hold CONTEXT, a designator, or nothing when NIL."

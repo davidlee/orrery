@@ -4637,7 +4637,7 @@ are held to the marks of the forest their plan was evaluated from."
                         collect (list :switcher (occurrence-cell occurrence)
                                       (occurrence-window occurrence)))
            collect (list :summon (cell-of wm pad)
-                         (orrery.wm::summon-target pad seat wm))
+                         (orrery.wm::summon-target (cell-of wm pad) seat wm))
            append (loop for shown in (shown-cells wm)
                         collect (list :cell-window shown
                                       (cell-window (wm-tiers wm) shown

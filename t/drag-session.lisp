@@ -3805,8 +3805,8 @@ name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
       (arranged wm)
       (rendered wm)
       (is-true (orrery.wm::display-as-rendered-p wm *grab-point*) "fixture: not drawn")
-      (setf (wm-pad-shown-p wm) nil
-            (wm-current-pad wm) nil
+      (setf (monitor-pad-shown-p (focused-monitor wm)) nil
+            (monitor-current-pad (focused-monitor wm)) nil
             (wm-overlays wm) (remove pad (wm-overlays wm)))
       (is-false (orrery.wm::display-as-rendered-p wm *grab-point*)
                 "the removed pad's layer no longer counts as drawn"))))
