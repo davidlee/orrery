@@ -153,15 +153,15 @@ focus: OWNED-TIERS less the suppressed."
         collect (cons tier (items-without owned (tier-suppressed tier)))))
 
 (defun recent-owned-window (owned history)
-  "The first window of HISTORY, most recent first, that OWNED, pairs of (TIER .
-WINDOWS), has in a tier's cell and lists; NIL when none does."
+  "(values window cell): the first occurrence of HISTORY, most recent first, whose window
+OWNED, pairs of (TIER . WINDOWS), lists for a tier of its cell; NIL when none does."
   (loop for occurrence in history
         for window = (occurrence-window occurrence)
         for cell = (occurrence-cell occurrence)
         when (loop for (tier . owned) in owned
                    thereis (and (eq cell (tier-cell tier))
                                 (member window owned :test #'eq)))
-          return window))
+          return (values window cell)))
 
 (defun active-item (item plan)
   "ITEM itself when it is a window; else what its active leaf in PLAN holds, or

@@ -377,14 +377,18 @@ left chrome press at :SURFACE at POINT comes first, and its release when RELEASE
 
 ;;; A press on a bar WM draws (SL-036 PHASE-10), with its instant.
 
-(defun bar-press (wm subject instant &key (mouse t) released)
+(defun bar-press (wm subject instant &key (mouse t) released cell)
   "A mailbox message in which river reports that WM's first seat pressed, at INSTANT,
 the middle of what WM's chrome draws for SUBJECT, a window or a container: its title,
-its strip or its tab. The seat's pointer goes there now. With MOUSE (the default) a
+its strip or its tab, in CELL when CELL is given. The seat's pointer goes there now. With
+MOUSE (the default) a
 left chrome press at :SURFACE at that position comes first, and its release when
 RELEASED."
   (flet ((region-in (item)
-           (find subject (chrome-item-press-regions item) :key #'press-region-subject)))
+           (find-if (lambda (region)
+                      (and (eq subject (press-region-subject region))
+                           (or (null cell) (eq cell (press-region-cell region)))))
+                    (chrome-item-press-regions item))))
     (let* ((seat (first (wm-seats wm)))
            (item (find-if #'region-in (desired-chrome-of wm)))
            (key (chrome-item-key item)))
@@ -398,11 +402,12 @@ RELEASED."
             (when mouse (left-chrome-press seat position instant released))
             (record-press seat key instant)))))))
 
-(defun press-bar (wm subject instant &key (mouse t) released)
+(defun press-bar (wm subject instant &key (mouse t) released cell)
   "The requests of WM's next manage sequence, in which BAR-PRESS's message runs, and
 of the render after it."
   (let ((managed (manage-after-posting
-                  wm (bar-press wm subject instant :mouse mouse :released released))))
+                  wm (bar-press wm subject instant :mouse mouse :released released
+                                                    :cell cell))))
     (append managed (let ((*wm* wm)) (rendered wm)))))
 
 (defun group-of (wm name)

@@ -62,11 +62,12 @@ sends. A test of a gate passes the version the gate turns on."
 (defparameter *bare-cell* :bare-cell
   "The cell a test passes to a seat that has no WM: a seat does not read it.")
 
-(defun focus-in-order (seat cell windows)
+(defun focus-in-order (seat cell windows &optional (wm *wm*))
   "Focus each of WINDOWS on SEAT in CELL in turn, the first of them first, so
-that the last ends as the most recent; return SEAT."
+that the last ends as the most recent; return SEAT. With WM, the primary seat's focus
+moves the focused monitor to CELL's."
   (dolist (window windows seat)
-    (setf (seat-focus seat cell) window)))
+    (setf (seat-focus seat cell wm) window)))
 
 (defun window-occurrences (windows &optional (cell *bare-cell*))
   "One occurrence of each of WINDOWS in CELL, most recent first."

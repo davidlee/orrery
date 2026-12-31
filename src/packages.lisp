@@ -190,7 +190,7 @@ caller-owned memory, shared memory, and statx."))
    #:covering-windows #:tiers-above #:monitor-tiers #:drawn-tiers
    #:zoomed-float-drawn-p
    #:tier-focus #:display-render-operations
-   #:owned-tiers #:next-tier-window #:cell-window
+   #:owned-tiers #:focusable-tiers #:recent-owned-window #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-content #:container-entry-outline
    #:container-entry-visible-p
@@ -501,6 +501,7 @@ mailbox and gate locks."))
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:switch-occurrences #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
+   #:monitor-focus #:focus-monitor
    #:active-cell #:keyboard-focus #:shown-focus #:commit-pending #:primary-seat
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close

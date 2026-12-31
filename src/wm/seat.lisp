@@ -340,11 +340,42 @@ candidate is previewed."
         (keyboard-focus seat wm))))
 
 (defun above-focus-p (cell seat &optional (wm *wm*))
-  "Whether CELL is shown above the cell of SEAT's SHOWN-FOCUS, in the same monitor's
-stack: a cell of another monitor covers nothing of it. False without a SEAT."
-  (let ((focused (nth-value 1 (shown-focus seat wm))))
-    (and (member cell (rest (member focused (shown-cells wm) :test #'eq)) :test #'eq)
-         (eq (cell-monitor wm cell) (cell-monitor wm focused)))))
+  "Whether CELL is shown above the cell SEAT has in focus on CELL's monitor: that of its
+SHOWN-FOCUS when it is on that monitor, else the one MONITOR-FOCUS answers there. False
+without a SEAT."
+  (when seat
+    (let* ((monitor (cell-display-monitor wm cell))
+           (focused (nth-value 1 (shown-focus seat wm)))
+           (base (if (eq monitor (cell-monitor wm focused))
+                     focused
+                     (nth-value 1 (monitor-focus seat monitor wm)))))
+      (member cell (rest (member base (display-cells wm monitor) :test #'eq)) :test #'eq))))
+
+(defun monitor-focus (seat monitor &optional (wm *wm*))
+  "(values window cell) SEAT gets when MONITOR of WM is focused: the window it used last
+there, by its stored history, in whichever cell of MONITOR's stack that was; else the one
+the layout of the presented cell shows (CELL-WINDOW), and that cell, the window NIL when it
+shows none. Ownership is reckoned with MONITOR on top, as once focused: its own stack alone
+decides it."
+  (let ((tiers (display-tiers wm :cells (display-cells wm monitor)))
+        (history (seat-stored-history seat)))
+    (multiple-value-bind (window cell)
+        (recent-owned-window (focusable-tiers tiers) history)
+      (if window
+          (values window cell)
+          (let ((presented (presented-cell wm monitor)))
+            (values (cell-window tiers presented history) presented))))))
+
+(defun focus-monitor (seat monitor &optional (wm *wm*))
+  "Give SEAT the keyboard on MONITOR of WM, on what MONITOR-FOCUS answers: end its
+gesture, store the focus, or the cell alone where there is no window, and forget the focus
+last sent (FORGET-SENT-FOCUS)."
+  (end-gesture seat)
+  (multiple-value-bind (window cell) (monitor-focus seat monitor wm)
+    (if window
+        (setf (seat-focus seat cell wm) window)
+        (setf (seat-stored-cell seat wm) cell)))
+  (forget-sent-focus seat))
 
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:
@@ -527,7 +558,8 @@ here."
 holds the pointer (PRESSED-REGION), by PRESS-BAR-REGION, passing the chrome
 surface the region lies on. A press in no region, one whose cell is not one of
 SHOWN-CELLS or no longer draws its window (HELD-WINDOWS), and one that no longer
-holds its window do nothing."
+holds its window do nothing. A press acted on, on a monitor the seat is not on, focuses that
+monitor first (FOCUS-MONITOR)."
   (let* ((chrome-surface (named-chrome-surface wm role))
          (region (and chrome-surface
                       (pressed-region (chrome-surface-item chrome-surface)
@@ -537,6 +569,9 @@ holds its window do nothing."
                (member (press-region-window region)
                        (held-windows wm (press-region-cell region)) :test #'eq)
                (press-region-holds-p wm region))
+      (let ((monitor (cell-monitor wm (press-region-cell region))))
+        (unless (eq monitor (seat-monitor seat wm))
+          (focus-monitor seat monitor wm)))
       (press-bar-region wm seat region instant (chrome-surface-surface chrome-surface)))))
 
 (defun act-on-presses (wm)

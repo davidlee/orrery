@@ -1029,7 +1029,7 @@ STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
   "What the zoom of CELL's plan is resolved from in WM: a ZOOM-INPUTS of
 WINDOW-ZOOM-REQUESTED-P, the whole rect of CELL's monitor (MONITOR-RECT) and the windows
 CELL's tiers own (OWNED-WINDOWS), or NIL while that monitor has no output. A CELL above the
-focus's shows no zoom, which would cover the focused window (ABOVE-FOCUS-P)."
+one in focus on its monitor shows no zoom, which would cover that window (ABOVE-FOCUS-P)."
   (let ((rect (monitor-rect (cell-display-monitor wm cell) wm))
         (owned (unless (above-focus-p cell (primary-seat wm) wm)
                  (owned-windows wm cell))))
