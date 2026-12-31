@@ -54,8 +54,8 @@ What the code does today (read 2026-12-31):
 4. **Focus across outputs**, by command, and by pointer as focus works today.
 5. **Windows across outputs**, by command.
 6. **Outputs come and go.** On removal the cell's windows join a surviving cell
-   of the same context. On return the arrangement can be restored. With no
-   output left, no window is lost.
+   of the same context. On return, the windows not moved since go back to their
+   old places (DEC-518). With no output left, no window is lost.
 7. **Restart.** Restart state keeps each cell with its output key, and the
    state file of the build before this one can still be read.
 8. **What reads the one output today**: queries, the state feed, pads, the
@@ -83,8 +83,10 @@ What the code does today (read 2026-12-31):
   changes nothing elsewhere, and a window opened there joins the context it shows.
 - **OQ-2. Where a pad shows.** IMP-004 leans to one output at a time: toggling
   the pad on another output moves it there.
-- **OQ-3. Directional focus across outputs.** REQ-014 does not say. The plans of
-  all outputs already share one coordinate space.
+- **OQ-3. Directional focus across outputs.** REQ-014 does not say. Starting
+  default: focus crosses, by where the outputs sit. River sends each output's
+  position, which an output manager such as kanshi sets, and otherwise puts new
+  outputs in a row to the right. Orrery reads it and keeps no setting of its own.
 - **OQ-4. IMP-102, off-strip windows bleed onto the next output.** Proposed: in
   scope. It appears as soon as two outputs sit side by side with a scrolling
   layout, and DEC-226's content clip already stops both paint and presses. What

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 518
+slug = "a-replugged-output-gets-back-unmoved-windows"
+title = "A replugged output gets back the windows still where its unplug left them"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "ADR-005 grafts the layout of an output that goes into a surviving cell of the same context, and says it can be restored when the output returns. It does not say what returns after the user has worked in between."
+choice       = "In each context, the windows still where the unplug left them return to their old places on the output. A window the user has moved since stays where it is, and a closed one leaves no gap."
+alternatives = ["every window that came from the output returns, even one moved since: undoes what the user did", "nothing returns: the output comes back empty, and the user moves windows by hand; the cheapest"]
+rationale    = "The common case is an output that sleeps or a loose cable, where everything should be as it was. A move made on purpose is never undone."
+consequences = ["orrery remembers the layout the output had and which windows its unplug moved, across a restart too", "the output is recognised by its key, so the key must survive a replug"]
+decided_by   = "user"
+decided_on   = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
