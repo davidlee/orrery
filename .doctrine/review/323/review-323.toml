@@ -46,7 +46,7 @@ note = "Two local claims can coexist. Predicate-only launches have no distinguis
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A travelling pad can lose its pending destination when hidden"
 detail = "§6 Where a pad is. Launch an empty travelling P on A, summon it on B before its window opens, hide P there, and return focus to A. Neither shows it or holds a window, so pad-monitor picks A. Reopening on B now has to fetch it from A. A second case is a hidden nonempty P on B unplugged to C. The last-used monitor with a window is now C. Distinguish the promised last summon destination from the focused fallback for an empty hidden pad, or explicitly choose focus for hidden arrivals. Ensure admission and pad-arrival use the same resolved cell, without stealing focus after hide (src/wm/pads.lisp:111, src/wm/claims.lisp:342)."
@@ -73,6 +73,11 @@ act = "dispose"
 role = "responder"
 disposition = "design-wrong"
 response = "Correct. Rule 3 of section 2 now also keeps a monitor while a pad's claim waits for a window there, until the claim settles, expires or is moved. Its host is kept as any host is, so standing-monitor reaches a live display. A display that returns before the window opens is matched to the same monitor and gets the window."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 67 rule 3 retains A while its pad claim waits. After A then B disconnect, B remains as host of A and resolves through C. Reconnecting A before admission clears its host and restores the original target. Hidden pad focus stays guarded under section 6."
 
 [[finding]]
 id = "F-3"
