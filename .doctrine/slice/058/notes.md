@@ -242,6 +242,27 @@ minimising. One difference only: `focus-window` given a pad, and `raise-or-run .
 It found one regression, repaired: `transfer-window`, exported for a config, had stopped taking contexts. And one departure from the design, repaired: `move-window` reckoned where a window lands from the focused display, not from the one it leaves.
 Of its 41 one-line mutations four showed a missing test; all four have one now.
 
+### PHASE-07, done (2027-01-01)
+
+Commits 42797e36 (the pad slots move to the monitor), 695fd22b (travelling), 31ee2430 (tests the review asked for; a warning only a cold build shows). At the last of them
+`nix develop -c just gate` green: 0 failed, lint 0 warnings, and a build from an empty cache has only the vendored `destroy-proxy` warnings.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.9 s. The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `monitor-current-pad`, `monitor-pad-shown-p`, `monitor-pad-summoner`; `(shown-pad wm monitor)`, `(pad-shown-p wm monitor)`, `(summon-pad pad seat wm target monitor travel)`, positional: callers use its optionals, and SBCL warns of &optional with &key.
+- `bring-pad` (pads.lisp) is the one place a pad travels; a comment marks where PHASE-12 drops the guest entries. `move-occurrences` (seat.lisp) turns what every seat remembers in one cell into another cell's.
+- `show-cell` answers the cell where the window then is: a pad that travels may have moved.
+- PHASE-10: the restore and the snapshot read and write the focused monitor's three slots.
+- PHASE-12, PHASE-13: a jump to a pad that does not travel, whose cell is on a display that is not connected, summons it there, out of sight, and the seat's cell is then off the focused monitor. A context of the sequence does the same.
+  Settling must leave no window in such a cell, or `show-cell` must ask for the standing monitor.
+- PHASE-16: the `pads` query lists the windows of all of a pad's cells, though its docstring says "its cell".
+- **The comparison harness is kept** in `.doctrine/state/slice/058/harness/` (gitignored): random sessions on two versions, the rules on two and three displays, and mutants. The head of `cmp.sh` says how to run it. Set `R` in its scripts to its new place.
+- `lint` still does not see a warning that only a cold build shows (ISS-040): build from an empty `XDG_CACHE_HOME` at each phase's end and read the log, not lint's count. The one found here was from an earlier phase.
+
+An Opus reader who wrote none of it read the diff against sections 5 and 6 and found no fault. 30,800 random sessions with one display, two seats in a third of them, ran the same through 8d629094 and 695fd22b. With two and three displays no rule of the phase broke
+in about 38,000 sessions. Sixteen of its 53 one-line mutations survived the tests; the seven that mattered have a test now. What came after its runs is tests, a docstring and a `notinline` declaration.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -283,6 +304,12 @@ Of its 41 one-line mutations four showed a missing test; all four have one now.
 - PHASE-06, deferred, for the seat to mint: *A refusal that names a window or a context prints the whole struct.* `move-window-to-cell`, `move-float-to-cell`, `check-attachable` and others format it with `~A`, and `window` and `context` have no `print-object`.
   So the user's notification has pages of slots. `monitor` has one to copy. Older than the slice.
 - Minted by the seat: ISS-091, a refusal that names a window or a context prints the whole struct (from PHASE-06).
+- PHASE-07, decided (sub-orchestrator): a jump to a window that is in sight focuses it where it is, also in a travelling pad on another display (section 5's first question). The pads table ("summons it here") is about a pad out of sight.
+- PHASE-07, decided (sub-orchestrator): `show-tier pad` and `toggle-show-tier pad`, which the user's config binds, bring a current pad that travels. Else a display would show a pad whose windows are on another.
+- PHASE-07, decided (sub-orchestrator): `:travel` of `summon-pad` is a positional argument, so that its callers and any config keep the arguments they give.
+- PHASE-07, open, for a ruling: `move-to-context` with a pad's name (and `move-window`, `attach-window`) sends to the pad's cell on the landing monitor, as section 5's table says, and so can part a travelling pad's windows until its next summon.
+  `send-to-pad` sends to where the pad is. DEC-526 says sending to a travelling pad goes to where its windows are. Left as section 5 has it.
+- PHASE-07, accepted (sub-orchestrator): changing a definition's `:travels` while its claim waits (10 seconds) changes the claim's key, so the next toggle starts a second instance.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
