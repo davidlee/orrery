@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 531
+slug = "output-defaults"
+title = "What outputs do where no other rule says: six defaults"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The inquiry of SL-058 left six cases that no decision covered. Each was put to the user with a default, and the user agreed to all of them."
+choice = "See the body: a switch while every output is held; a window sent to a held output; what counts as moved for DEC-518; where messages and panels go; the bar's context list; an output with no windows."
+alternatives = []
+rationale = "A hold lasts until the user releases it, only the user's own act counts as a move, and what names no output goes where the user is."
+consequences = ["provisional: each rule sits in one place and is cheap to change"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

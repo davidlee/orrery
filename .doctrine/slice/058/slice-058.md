@@ -93,7 +93,8 @@ What the code does today (read 2026-12-31):
 - **OQ-5. Where a pinned window shows.** On the output where it was pinned (DEC-521).
 - **OQ-6. Which cell an embed shows.** One output's, fixed when it is made (DEC-519).
 
-Also: a window that two shown cells hold (DEC-522), and hiding floats (DEC-523).
+Also: a window that two shown cells hold (DEC-522), hiding floats (DEC-523), and six defaults,
+among them a switch while every output is held (DEC-531).
 
 ## Risks and assumptions
 

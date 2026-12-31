@@ -6,33 +6,24 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design, inquiring, run revision 26 (799b2bb8)
+fresh-as-of: 2026-12-31 · design, drafting
 
 ### Produced
-- DEC-517 to DEC-530: all 15 questions settled; slice-058.md matches them
+- DEC-517 to DEC-531: all 15 questions settled, and six defaults; slice-058.md matches them
 - research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
 - minted: IMP-276; cause narrowed: ISS-010
 
 ### Learned
 - "Run on a headless river", below: what river does as outputs come and go
-- research.md § River and argen: what each clip box cuts
+- "Clip box, run", below: river cuts content and shadows, not rings
 
 ### Open
-- Sufficiency is asked and not answered: see "Asked, not yet agreed"
+- `WLR_WL_OUTPUTS=2` for `just nested` is untried
 - ASM-004: this slice ends it
 
-## Asked, not yet agreed (2026-12-31)
+## Sufficiency, accepted by the user 2026-12-31
 
-Whether the inquiry is enough to start drafting (`sufficiency-accepted`). The question named
-these cases, which nobody had asked about, each with a default. None is recorded as a decision.
-
-- A context switch while every output is held: refused, with a message.
-- Orrery's own message: on the focused output.
-- Panels and launchers that name no output: the focused output.
-- The bar's context list: one for all outputs, as now, marking the current context.
-- An output with no windows can be focused, and new windows open there.
-
-`set_clip_box` has been tried since: see "Clip box, run", below.
+The six cases nobody had asked about are settled in DEC-531.
 
 ## Governing rules, confirmed by the user 2026-12-31
 
