@@ -282,6 +282,7 @@ Of its 41 one-line mutations four showed a missing test; all four have one now.
 - PHASE-06, decided (sub-orchestrator): two assertions changed. `window-place` answers a cell (EX-7), so t/monitor.lisp expects the pad's cell and not the pad. Where `move-window` lands was asserted wrongly by this phase's own new tests; corrected to the design.
 - PHASE-06, deferred, for the seat to mint: *A refusal that names a window or a context prints the whole struct.* `move-window-to-cell`, `move-float-to-cell`, `check-attachable` and others format it with `~A`, and `window` and `context` have no `print-object`.
   So the user's notification has pages of slots. `monitor` has one to copy. Older than the slice.
+- Minted by the seat: ISS-091, a refusal that names a window or a context prints the whole struct (from PHASE-06).
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
