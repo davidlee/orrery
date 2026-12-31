@@ -334,6 +334,15 @@ For later phases:
 An Opus reader who wrote none of it attacked the decoder. About 3.7 million mutated bodies: a key that is NIL made it signal, repaired; nothing else did, and a check written apart from the source found nothing accepted that section 8 refuses. 205,000 more on the final source were clean. 75,000 random snapshots of one to three displays, with unplugs, returns and closed windows, came back equal on the
 final source (46,000 before it); none was refused. The old and the new live reader answered the same on 246,000 old bodies but for embeds that name a monitor (before the repair for a NIL key, now refused). 12,020 random sessions with one display ran the same, 1,500 of them on the final source: the file's bytes, what subscribers got and the feed. Of its 99 mutations 12 survived; those that mattered have a test. The harness has a `p18/` directory.
 
+### ISS-092, repaired (2027-01-01), before PHASE-10
+
+Commit fcdf8e5f, on the build that writes format 14. At it `nix develop -c just gate` green, also from an empty cache: 5476 unit tests, 0 failed, lint 0 warnings.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.9 s. No spec listed the fault.
+
+A container that moves by `move-items-to-cell` and leaves an embed behind arrives under a new id wherever its old id still stands in the source; the part that stays keeps it. `without-ids` is in src/model/tree.lisp now, with an optional
+predicate on the ids to lose. No other path leaves a part of a container behind: an Opus worker read each and ran 14,000 random sessions, half with two displays, with an id check after every step: no id was live twice (39 times in 160 sessions before).
+Its scripts, which put embeds in containers and move them, are in the harness's `p10/`; those of `p18/` hardly reach the fault.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
