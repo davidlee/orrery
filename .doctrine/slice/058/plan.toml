@@ -1,0 +1,463 @@
+# Implementation plan for SL-058 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-058"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Ids are immutable: edits append, never renumber. Name a criterion of another
+# phase with its phase (PHASE-03/EX-8).
+[[phase]]
+id        = "PHASE-01"
+name      = "The pure monitor model, and an output's identity"
+objective = "The decisions about displays that need no window manager exist and are tested, and orrery learns which display each output is. Nothing uses either yet. Design sec-3 (From an output to a monitor; Matching), sec-5 (Direction, the pure parts), sec-9 (Fixtures, on river)."
+entrance_criteria = [
+  { id = "EN-1", text = "nix develop -c just gate and nix develop -c just integration are green before any SL-058 code, or each failure is filed and shown to predate it (notes.md)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/monitor.lisp holds, pure: matched-monitors, monitor-towards, crossing, the order next and previous follow (left to right, then top to bottom), and the one rule that says which monitor is focused (the first connected; when none is, the first with no host) and which context a monitor shows (its held one, else the shared one)." },
+  { id = "EX-2", text = "matched-monitors sorts the outputs by connector, then makes the design's four passes over them all, so the order given does not matter. The description is compared without the connector that ends it. An output with no description is matched by its connector alone. Of several monitors with one description, the one used last is taken, and it takes the new connector." },
+  { id = "EX-3", text = "monitor-towards gives the outputs' rects to step-towards. crossing answers where the step starts (the edge of the output being left, on the side of the step, with no depth, as long as the focused window's extent along that edge within the output, or as the whole edge when there is no window or none of it is within) and where it can land (the next monitor's windows, each cut to its output's rect, less those wholly outside)." },
+  { id = "EX-4", text = "Orrery handles river's wl_output event for an output, binds that wl_output, and records its name and description on the output at done. The session's seat binder becomes one binder that takes the class, and serves both. The identity is recorded and nothing reads it: the first sized output is laid out as today." },
+  { id = "EX-5", text = "When an identity arrives, orrery asks for a manage sequence (manage_dirty)." },
+  { id = "EX-6", text = "with-headless-river takes :outputs, a count, 1 by default, and sets WLR_HEADLESS_OUTPUTS. (switch-output display name on-p) runs wlr-randr, which joins tools in flake.nix." },
+  { id = "EX-7", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "matched-monitors: the design's table, a row each: the same display on its socket; on another; two alike on their sockets; two alike, one moved; no description; the first monitor with no identity; a new display; the outputs in either order.", test_file = "t/monitor-model.lisp", keywords = ["matched-monitors", "description", "connector"], waived = false },
+  { id = "VT-2", expects = "monitor-towards: two in a row, two stacked, a gap, none on that side. crossing with step-towards: an off-screen column of a strip; a focused window that hangs over the edge; displays of unequal height; nothing on the next display.", test_file = "t/monitor-model.lisp", keywords = ["monitor-towards", "crossing", "step-towards"], waived = false },
+  { id = "VT-3", expects = "the focused monitor and the context each shows, over connected, hosted and held monitors, none connected among them; the order next follows.", test_file = "t/monitor-model.lisp", keywords = ["focused", "held"], waived = false },
+  { id = "VT-4", expects = "on river with two headless outputs, both identities arrive; one switched off is removed and switched on is announced again.", test_file = "t/outputs-headless.lisp", keywords = ["switch-output", ":outputs"], waived = false },
+  { id = "VT-5", expects = "the arrival of an identity asks for a manage sequence, and with two outputs only the first is laid out.", test_file = "t/session.lisp", keywords = ["manage_dirty"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Clear the way: a cell in one place, and a free name"
+objective = "Tests stop calling context-cell directly, and the name context-cells is freed for a context's own cells. No behaviour changes. Preparation for PHASE-03, so that its change is about the model only."
+entrance_criteria = [
+  { id = "EN-1", text = "The baseline of PHASE-01/EN-1 is green. This phase needs nothing else of PHASE-01; PHASE-03 does." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A fixture cell-of answers the cell of a context, by default the current one, on a connector that may be left out. Tests that called context-cell reach cells through it, but for tests of context-cell itself." },
+  { id = "EX-2", text = "The function that lists every cell of the window manager, today context-cells, has a name that says so, such as wm-cells, in src, tests and exports. No alias is left." },
+  { id = "EX-3", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "cell-of is defined once, in the shared fixtures (STD-003).", test_file = "t/fixtures/wm.lisp", keywords = ["(defun cell-of"], waived = false },
+  { id = "VA-1", expects = "A grep shows no direct call of context-cell left in t/ but the ones that test it, and no use of the old context-cells. The count before and after is in notes.md." },
+  { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Contexts hold a cell for each monitor, with one monitor"
+objective = "The model of the design is in place with exactly one monitor, and every caller of context-cell says which cell it means. Design sec-2, sec-10 (What a rollback puts back). Until PHASE-13 a running orrery has exactly one monitor; only fixtures build two."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: cell-of is in use and the name context-cells is free." },
+  { id = "EN-2", text = "PHASE-01 complete: its rule says which monitor is focused and what each shows." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/monitor.lisp defines monitor with id, description, connector, output, held-context and host. The WM holds monitors, used last first, and has at least one from the start, with no identity. output keeps river's proxy and geometry, and is made and dropped by river's events." },
+  { id = "EX-2", text = "A context has cells, one for each monitor, and last-monitor. Adding a monitor adds a cell to every context, the pins and the pads included; adding a context makes one for every monitor. (context-cell context monitor) takes the monitor as a required argument, with no default, and always answers a cell. cells-of answers all of a context's cells." },
+  { id = "EX-3", text = "Each caller of context-cell is one of the design's four kinds. The questions about a whole context (is it blank, does it hold the window, which windows has it, may it be dropped) ask every cell. notes.md lists the callers by kind." },
+  { id = "EX-4", text = "focused-monitor, shared-context, monitor-context, current-context and presented-cell are worked out, never stored, by the rule of PHASE-01. current-context and presented-cell keep their names and meaning." },
+  { id = "EX-5", text = "monitors and cells are lists replaced whole, never modified. image-objects lists every monitor and every cell of every context; each new slot of the WM, monitor and context is classified as the design's rollback table says." },
+  { id = "EX-6", text = "(monitor-area monitor) answers the free area of the monitor's output, or nil when it is not connected. Until PHASE-13, in place of nil, it falls back to the first sized output. The fallback is in one function, marked with the phase that removes it." },
+  { id = "EX-7", text = "The restart file stays format 14 and loses nothing: the encoder writes the one cell, and signals if a context has a second." },
+  { id = "EX-8", text = "A minted monitor id is seven characters, as others are. Tests that count mints are adjusted, not the minter." },
+  { id = "EX-9", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "a context made after a monitor, and a monitor added after a context, both have exactly one cell for each other, pins and pads included; a context whose only window is on the second monitor is not blank and is not dropped.", test_file = "t/monitor.lisp", keywords = ["cells-of", "context-cell", "add-monitor"], waived = false },
+  { id = "VT-2", expects = "monitor is in the list of types whose slots must be classified. A command that changes, then fails, finds as they were: the order of two monitors, the cells of a context not shown, and that cell's tree.", test_file = "t/scope.lisp", keywords = ["monitor", "held-context", "last-monitor"], waived = false },
+  { id = "VT-3", expects = "the encoder refuses a second cell, and the format is still 14.", test_file = "t/restart-state.lisp", keywords = ["second cell"], waived = false },
+  { id = "VA-1", expects = "The callers of context-cell by kind, reviewed one by one against section 2's table, are in notes.md." },
+  { id = "VT-4", expects = "a new WM has one monitor, with no identity; the focused monitor, the shared and the current context and the presented cell over two monitors, one held; monitor-area with an output, and with none; an id of seven characters.", test_file = "t/monitor.lisp", keywords = ["shared-context", "monitor-area", "presented-cell"], waived = false },
+  { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "A stack of tiers for each monitor"
+objective = "What is shown, what is zoomed, what the pointer meets and how chrome is named are asked of one monitor's stack. Design sec-4 (One display becomes a stack for each monitor; The area of a cell; Keys of chrome; Orrery's message)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete: a fixture can build a WM with two monitors, each with its cells." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "make-test-wm takes :outputs, connector names with rects, and keeps :area for one connected display. sized-output gives an output its identity and its monitor." },
+  { id = "EX-2", text = "display-cells takes a monitor; shown-cells joins the stacks of all of them, the monitor used last on top, and can take the monitor to put on top. A tier has a monitor slot, compared with eq only." },
+  { id = "EX-3", text = "Which windows a tier owns is worked out over the stacks of all monitors, and grouped by monitor after. A window two shown cells hold is shown by the output used last (DEC-522)." },
+  { id = "EX-4", text = "Each row of the design's table of functions holds: drawn-tiers, zoomed-float-drawn-p, easing-possible-p, owned-windows, pointer-tiers, drag-start-guards-p, next-tier-window and display-as-rendered-p ask of the one stack the table names." },
+  { id = "EX-5", text = "wm-rendered-layers records the windows each layer owned when drawn. A press on another display can start a drag after the order of monitors changes, and cannot when a window has moved between displays and is not yet drawn there." },
+  { id = "EX-6", text = "plan-inputs takes the area from the monitor of its cell. wm-area is gone. Zoom is resolved for each cell from its own output's rect; a cell above the keyboard's shows none, tested on the keyboard's own monitor (the other monitors follow in PHASE-05, which has monitor-focus). Plans stay in river's coordinates. window-informed-zoom records the output with a fullscreen, and a window whose monitor changes while fullscreen is told again." },
+  { id = "EX-7", text = "The keys of the pad dim, and of a container's bar, border and frame, have the monitor's id. The other keys do not change. The message is drawn over the focused monitor's area." },
+  { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-9", text = "The tests of today that build two outputs and expect one to be ignored, in t/zoom.lisp, are rewritten to expect both." },
+]
+verification = [
+  { id = "VT-1", expects = "two monitors: drawn tiers, ownership of a window both hold, zoom and cycling are each worked out in their own stack; a fullscreen on one hides nothing on the other.", test_file = "t/tiers.lisp", keywords = [":outputs", "shown-cells"], waived = false },
+  { id = "VT-2", expects = "fullscreen: resolved from the monitor's own output; told again when the window's monitor changes. The two-output test that expected one to be ignored is rewritten.", test_file = "t/zoom.lisp", keywords = [":outputs", "informed-zoom"], waived = false },
+  { id = "VT-3", expects = "display-as-rendered-p over a change of order alone, and over a window that moved displays before a render.", test_file = "t/drag-session.lisp", keywords = ["display-as-rendered-p"], waived = false },
+  { id = "VT-4", expects = "two monitors that each show a pad, and a container drawn both by its context and by an embed on another monitor, have distinct chrome keys.", test_file = "t/chrome.lisp", keywords = [":outputs", "pad-dim"], waived = false },
+  { id = "VT-5", expects = "the pointer meets only its monitor's tiers; a fullscreen on the other display refuses no drag; easing is asked of one stack; the message lies in the focused monitor's area.", test_file = "t/tiers.lisp", keywords = ["pointer-tiers", "easing-possible-p", "message"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The focused monitor"
+objective = "One fact, the order of the monitors, says which display has the keyboard, and a switch of context and a new window obey it. Design sec-2 (Used last; Where a window lands; rules 4 and 5), sec-5 (The focused monitor; Switching context)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete: shown-cells takes the monitor to put on top." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "use-monitor alone writes the order of wm-monitors, and the current context's last-monitor. It is called when the primary seat takes the focus on a monitor, and when a command focuses a monitor with no windows; no other seat moves the order. One function stores a seat's cell, for (setf seat-focus), commit-pending and (setf seat-stored-cell), and calls it for the primary seat. Clearing a seat's cell leaves the order alone." },
+  { id = "EX-2", text = "The cell the primary seat last took the focus in, when it has one, is on the focused monitor. A seat that is not the primary uses the monitor of its own cell, else the focused one." },
+  { id = "EX-3", text = "While a switch is pending, only the keyboard moves: the focused monitor, the current context, the message and where a new window opens are those of the stored cell. The commit moves the focused monitor; a cancel puts nothing back. A new window joins an overlay the keyboard is in only when that overlay is the focused monitor's." },
+  { id = "EX-4", text = "monitor-focus answers the window and cell that get the keyboard when a monitor is focused: the one the seat used last there, from the stored history, else the one its layout shows (cell-window), reckoning ownership as if it were already used last. A monitor with no window can be focused: river is told to clear the focus, and new windows open there. When the last window on a display closes, the keyboard stays there." },
+  { id = "EX-5", text = "A press on a bar of another monitor focuses that monitor first, then does what it does today, so a shared bar's tab brings its window to the display that was pressed." },
+  { id = "EX-6", text = "landing-monitor answers the first of the design's three that is connected and shows the context or would after a switch, else the monitor the window comes from. New windows and window claims ask it." },
+  { id = "EX-7", text = "switch-to-context follows the design's three steps in order. It is refused with \"All outputs held\" when the monitor that would act and every connected one is held, also when the context asked for is already the shared one. From a held monitor, asking for the shared context focuses only. When the focused monitor follows and the keyboard is on a pin there, it stays on the pin. A caller with a window to focus names that window's monitor." },
+  { id = "EX-8", text = "recent-contexts answers the current context first, then the others in order; the contexts query's order and last-context read it, so from a held display last-context goes to the shared context. Focusing a held monitor does not raise its context." },
+  { id = "EX-9", text = "A blank context is kept while it is shared, held by a monitor, or last in the sequence. Removing a held context releases the hold." },
+  { id = "EX-10", text = "The context property tests stop assuming that the first context is the current one." },
+  { id = "EX-11", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-12", text = "On a monitor without the keyboard, a zoom is resolved against the cell monitor-focus answers, so a fullscreen on one display stays while the user works on the other." },
+]
+verification = [
+  { id = "VT-1", expects = "a table for landing-monitor, a row for each case; use-monitor writes the order and last-monitor.", test_file = "t/monitor.lisp", keywords = ["landing-monitor", "use-monitor"], waived = false },
+  { id = "VT-2", expects = "each row of the switch: what it focuses with the last monitor held, unplugged or following; refused with every one held, the shared context included; a pin keeps the keyboard; last-context from a held display; a blank shared context survives while the user is on a held monitor; removing a held context releases the hold.", test_file = "t/context.lisp", keywords = ["All outputs held", "recent-contexts", ":outputs"], waived = false },
+  { id = "VT-3", expects = "a preview on another display moves no focus until it is committed, and none when cancelled; an empty monitor can be focused; a window both displays hold comes over with the keyboard; a tab pressed on the other display brings its window.", test_file = "t/seat.lisp", keywords = ["monitor-focus", ":outputs"], waived = false },
+  { id = "VT-4", expects = "a second seat that takes the focus moves no order; the primary seat's cell is on the focused monitor, and another seat uses its own cell's; the keyboard stays when the last window of a display closes; a new window joins an overlay only on the focused monitor; a fullscreen film on one display stays while the other is used.", test_file = "t/seat.lisp", keywords = ["second seat", "fullscreen"], waived = false },
+  { id = "VA-1", expects = "The context invariants of t/properties.lisp hold with current-context worked out, not first; reviewed." },
+  { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Moves name cells"
+objective = "Every move, claim and jump says which cell a window leaves and which it enters. Design sec-5 (Moves name cells; Reaching a window that is not shown, without the hold), sec-6 (Pins)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete: landing-monitor and monitor-focus answer for two monitors." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The four functions move-window-to-context, move-float-to-context, move-items-to-context and detach-held take a source and a destination cell and lose \"context\" from their names. Their checks, marks and history are as they were. \"The same context\" becomes \"the same cell\". No old name is left." },
+  { id = "EX-2", text = "A window leaves the cell it was sent from and no other. detach-window removes the window from all of the context's cells." },
+  { id = "EX-3", text = "move-to-context and carry-to-context use the context's cell on its landing monitor. carry-to-context focuses the display its window is on, and is refused before anything moves when the switch it needs would be." },
+  { id = "EX-4", text = "pin sends the selection to the pinned context's cell on the focused monitor. toggle-pinned-focus and focus-other-layer stay within the focused monitor's stack. Hiding the pins hides them on every display (DEC-523)." },
+  { id = "EX-5", text = "An overlay has a window in one of its cells at most. The functions of membership.lisp that put a window orrery already has into a cell see to it, attach-to-context among them, so pin, send-to-pad and a paste keep it. Contexts of the sequence have no such rule." },
+  { id = "EX-6", text = "A window claim has a monitor slot, classified for rollback; nil means landing-monitor decides." },
+  { id = "EX-7", text = "window-place answers a cell, and among a context's cells that hold the window prefers one whose monitor is not held elsewhere. Every jump (focus-window, the pickers, raise-or-run) goes through show-cell. Its branch for a hold comes in PHASE-15; no command can hold a monitor before that." },
+  { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "with two monitors, which cell each move reaches and which it leaves; a window in two cells of a context leaves only the one it was sent from; detach leaves neither; a refused carry moves nothing.", test_file = "t/commands.lisp", keywords = [":outputs", "carry-to-context", "detach-window"], waived = false },
+  { id = "VT-2", expects = "a window pinned on one display and pinned again on another is in one cell of the pins; the same for a paste into an overlay; pins cycle within their own stack; hiding them hides them on both.", test_file = "t/tier-visibility.lisp", keywords = [":outputs", "pin"], waived = false },
+  { id = "VT-3", expects = "a claim's monitor goes back after a failed command.", test_file = "t/scope.lisp", keywords = ["claim-monitor"], waived = false },
+  { id = "VT-4", expects = "window-place prefers a cell whose monitor is not held; every kind of jump goes through show-cell.", test_file = "t/commands.lisp", keywords = ["window-place", "show-cell"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Pads by monitor"
+objective = "Each monitor has its own pad, and an application's pad travels to the display that summons it. Design sec-6 (Pads); DEC-526."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 complete: moves name cells, and a claim has a monitor." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "current-pad, pad-shown-p and pad-summoner are slots of the monitor, classified for rollback, and gone from the WM. shown-pad, (setf pad-shown-p) and summon-pad take a monitor, by default the focused one. Two displays can each show a pad, or the same one." },
+  { id = "EX-2", text = "define-pad takes travels, true by default; a pad with no definition does not travel. summon-pad takes :travel, which the commands fill, so the window manager's code knows nothing of definitions (DEC-279)." },
+  { id = "EX-3", text = "bring-pad does the design's steps in one place: every float in the pad's other cells moves here with its box as it was; every other monitor with the pad as its current one, connected or not, stops showing it; a waiting claim moves here. (Dropping guests, its step 2, comes in PHASE-12 with the guests.)" },
+  { id = "EX-4", text = "pad-monitor answers the design's four, in order. send-to-pad, a toggle, a summon and a jump each do what the design's table says for a pad that travels and one that does not. A toggle asks only whether the focused monitor shows the pad." },
+  { id = "EX-5", text = "A claim's key is the pad when it travels, and the pad and the monitor when it does not. bring-pad changes only the claim's monitor, so the claim keeps its key, its place and its token, and the window opens where the pad was last summoned, also when hidden since. Showing an empty pad starts its application, and pad-empty-p asks about the cell just shown. So a second summon from another display starts no other instance when the pad travels, and starts one when it does not." },
+  { id = "EX-6", text = "pad-arrival gives the window the keyboard only when the pad is still shown on the monitor the window landed on and the seat is where the summon left it." },
+  { id = "EX-7", text = "The restart file still saves the one monitor's pad, in format 14." },
+  { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "a table: summon, toggle, send and jump, for a pad that travels and one that does not, with two monitors; pad-monitor's order.", test_file = "t/pads.lisp", keywords = ["bring-pad", "pad-monitor", "travels", ":outputs"], waived = false },
+  { id = "VT-2", expects = "a second summon from another display while the application starts: one claim when the pad travels, two when it does not; the window opens where the pad was last summoned, also when hidden since, and then takes no keyboard.", test_file = "t/pads.lisp", keywords = ["second summon", "pad-arrival"], waived = false },
+  { id = "VT-3", expects = "two monitors that each show a pad: what each slot says after a hide on one; the one monitor's pad is saved and restored in format 14.", test_file = "t/pads.lisp", keywords = ["current-pad", "pad-summoner"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Embeds name a cell, and the model of a displaced cell"
+objective = "An embed says which display's cell it shows, and the pure half of moving a display's windows away and back is decided and tested. Design sec-6 (An embed names a cell), sec-3 (Displacing a cell; Taking windows back), as pure functions."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 complete: moves name cells." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "embed and embedded have monitor-id beside context-id, fixed when the embed is made. embed-home alone turns them into a cell." },
+  { id = "EX-2", text = "embed-context shows the monitor where that context was last used, or the focused one when that is not connected. paste-embed embeds the cell whose root was copied; the copied monitor's id is kept beside copied-context-id and classified for rollback. When that monitor is gone, the paste chooses as embed-context does. (The output argument comes in PHASE-14.)" },
+  { id = "EX-3", text = "attach-embed refuses a context in itself, on whichever monitor, and \"already shown here\" only for the same home in the same cell. One context can embed two cells of another. When an embed and the display that shows its home are both in sight, a window is drawn once, on the monitor used last." },
+  { id = "EX-4", text = "The title is the context's name, with the connector of the embed's monitor when more than one output is connected. item-caption alone decides it. (From PHASE-12 it is the standing monitor's.)" },
+  { id = "EX-5", text = "A cell has guests and a displacement, both empty in every running orrery until PHASE-13, both classified for rollback. guests is a list of a leaf and the ids of the monitors it is owed to. A displacement is the tree and the floating list as they were, a strip included. It is a record: no reader that asks which cells hold a window sees it." },
+  { id = "EX-6", text = "src/model/displacement.lisp holds, pure: the group made from a tree, one container last in the host's root (its rule is what run-rule answers for the root, a strip's columns become a row of shares, every container gets a new id), the floats appended with their boxes, the guest entries (a cell that goes can have guests: each leaf takes what it is owed to with it, added to what the same leaf in the next host is owed to), one leaf in both cells kept once with the host named in its entry, and what returns and what stays when a monitor comes back: what was owed to it moves with the leaf, and the leaf stays in the host while anything is left." },
+  { id = "EX-7", text = "A leaf is a window or an embed; two embeds are the same leaf when their two ids are the same." },
+  { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "embeds: two cells of one context embedded in another; the refusals; the title with one and with two outputs; a paste whose monitor is gone; a window leaves the embed when the display of its home is focused, and comes back.", test_file = "t/embeds.lisp", keywords = ["monitor-id", ":outputs", "already shown here"], waived = false },
+  { id = "VT-2", expects = "the worked table of section 3 on trees alone, each row an event; a strip away and back; a leaf owed to two; a cell with only an embed; what a missing leaf leaves behind.", test_file = "t/displacement-model.lisp", keywords = ["guest", "displace", "embed", "strip"], waived = false },
+  { id = "VT-3", expects = "a guest list and a displacement go back after a failed command, and a window only in a displacement is held by no cell.", test_file = "t/scope.lisp", keywords = ["guests", "displacement"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Snapshots hold cells and monitors"
+objective = "The state feed and the saver see every cell and every monitor, while the file stays format 14. Design sec-7 (The state feed, its shapes), sec-8 (Shapes in the code)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 and PHASE-08 complete: a monitor has its pad, and a cell its guests and displacement." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "cell-facts holds a monitor's id, a tree, a floating list, guests and a displacement; monitor-facts holds what the file will say of a monitor; live-monitor includes it and adds the rect and the connection. Live and saved contexts both have a list of cell-facts. A snapshot has monitors, used last first, and its one pad is gone into them." },
+  { id = "EX-2", text = "The current context of a snapshot is worked out by the function of PHASE-01 that the running WM uses, also when no monitor is connected." },
+  { id = "EX-3", text = "What the feed and the queries say of a context's windows, embeds, zoom and suppressed windows joins its cells, each id once." },
+  { id = "EX-4", text = "same-saved-state-p compares monitors by value and in order, and each cell's tree, floating list, guests and displacement by eq. The rect and the connection count only in snapshot-equal." },
+  { id = "EX-5", text = "The file written is format 14 and reads as before. The encoder still signals on a second cell, so no build before PHASE-10 can write a file that loses one." },
+  { id = "EX-6", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "same-saved-state-p: a change of one field of a monitor, or of one tree, floating list, list of guests or displacement in a cell not shown, each alone, differs; a rect or a connection does not.", test_file = "t/saver.lisp", keywords = ["same-saved-state-p", "displacement", "guests"], waived = false },
+  { id = "VT-2", expects = "a snapshot of two monitors: the current context follows the focused monitor; unplugging the only display, held or not, changes neither.", test_file = "t/events.lisp", keywords = ["live-monitor", ":outputs"], waived = false },
+  { id = "VT-3", expects = "a context's windows and embeds joined over two cells, each id once; the encoder still writes 14 and signals on a second cell.", test_file = "t/restart-state.lisp", keywords = ["joined", "second cell"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-10"
+name      = "Restart file format 15"
+objective = "The file says what each display showed, which was held and what an unplug has moved, and the files of today still load. Design sec-8, to the end of Applying it, but for settling. The whole format lands here at once, so that no two builds write different files called 15."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-09 complete: the shapes of the file exist in the code and are compared." },
+  { id = "EN-2", text = "A literal format 14 file, written by the build before this phase, is kept as a fixture: a tile, a float, an embed and a shown pad with the keyboard." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The body is as section 8 gives it: monitors used last first with held, host and pad; contexts with last-monitor and cells; each cell with tree, floating, guests and displaced; an embed with its monitor's id; focus entries of three. What the design lists as not saved is not saved." },
+  { id = "EX-2", text = "Every fault of \"What is checked\" is refused or dropped as it says. A displacement has a table of ids of its own; the minter is given all ids, those of displacements and monitors included." },
+  { id = "EX-3", text = "decode-restart-state is given the header's format. upgraded-body, pure, checks a body of format 8 to 14 by the old rules, then answers the new shape, with one monitor \"m\" with no identity that has the pad and the focus entries. An embed with no monitor id reads as one of that monitor. A body of format 15 must have :monitors and no old key." },
+  { id = "EX-4", text = "build-restore makes monitors, then contexts with their cells, then what refers to either; install-restore puts them in place of the first monitor. Each gets its own pad back. The seat's history is resolved by context and monitor. The keyboard goes to the pad shown on the focused monitor if it was in it. A cell's camera starts at the origin and follows the window used last there, also without the keyboard." },
+  { id = "EX-5", text = "An installed monitor has no output until PHASE-13 matches it; the interim fallback of PHASE-03 lays the focused one out, so a restart with one display is as today." },
+  { id = "EX-6", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "format 15: a round trip of two monitors with a host, a hold, guests, a displacement and a pad on each; every fault of section 8's list, a row each.", test_file = "t/restart-state.lisp", keywords = [":displaced", ":guests", "upgraded-body"], waived = false },
+  { id = "VT-2", expects = "upgraded-body: formats 8 and 14 read; a missing key, a key given twice, a focus entry that is not a pair, and an old body under a header of 15 are refused; the constant monitor id in an old file.", test_file = "t/restart-state.lisp", keywords = ["upgraded-body", ":monitors"], waived = false },
+  { id = "VT-3", expects = "the literal format 14 file goes through the header, the conversion and the restore, a save and a second read: tile, float, embed and pad with the keyboard are where they were.", test_file = "t/restore.lisp", keywords = ["format 14", "upgraded"], waived = false },
+  { id = "VT-4", expects = "a change to a float on a display without the focus is in the file the saver writes.", test_file = "t/saver.lisp", keywords = ["without the focus"], waived = false },
+  { id = "VT-5", expects = "after a restore a new id differs from every id of a displacement and a monitor; each cell's camera follows its own last-used window; a one-display restart is laid out.", test_file = "t/restore.lisp", keywords = ["minter", "camera"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-11"
+name      = "What a monitor shows is cut at its edge"
+objective = "With two outputs connected nothing drawn for one shows on the other; with one, exactly today's requests are sent. Design sec-4 (Cutting at the edge; Showing part of a chrome item); DEC-527, IMP-102."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete: a cell is drawn for a monitor." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "(cut-rect monitor) alone decides whether to cut: the output's rect, or nil when no other output is connected." },
+  { id = "EX-2", text = "A window's content and shadow are cut by set_clip_box in the window's own frame, sent with each position; it is sent once more with no size when a cut stops, and the window records that it has one. Today's content clip stays." },
+  { id = "EX-3", text = "A window wholly outside the cut rect is hidden, and stays visible in its plan, so direction reaches it and the camera brings it back. Popups are not cut." },
+  { id = "EX-4", text = "cut-chrome, pure, gives each item inside the rect back as it is, leaves out one outside, gives one across the edge its shown box, and passes shadows over." },
+  { id = "EX-5", text = "Only the applier reads shown: the buffer has that size, and the painter's origin, the surface and the input region move with it. A vertical bar is turned about the whole item's height. The input region is set again when shown changes, also when the press boxes do not. The item keeps its full size, picture and origin; pressed-region is unchanged. same-chrome-content-p compares shown." },
+  { id = "EX-6", text = "grim joins tools in flake.nix, for the capture test of PHASE-13." },
+  { id = "EX-7", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "cut-chrome: inside, outside, across each edge, a shadow, no rect.", test_file = "t/chrome.lisp", keywords = ["cut-chrome"], waived = false },
+  { id = "VT-2", expects = "the painter and applier with a cut item: a vertical bar cut at the top shows the right pixels; a cut that moves while the press boxes stay sets the input region again; an item that does not cross is not drawn again.", test_file = "t/chrome-applier.lisp", keywords = ["shown", "input region"], waived = false },
+  { id = "VT-3", expects = "the clip requests: none with one output; one for each position with two; a last one with no size when the other goes.", test_file = "t/motion.lisp", keywords = ["clip-box", ":outputs"], waived = false },
+  { id = "VT-4", expects = "a window wholly outside is hidden, is still in the plan, is reached by direction and brought back; no request cuts a popup.", test_file = "t/motion.lisp", keywords = ["wholly outside", "popup"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-12"
+name      = "Displays that come and go, in fixtures"
+objective = "settle-monitors does everything the design says as displays come and go, driven by fixtures. manage does not call it yet, so a running orrery still has one monitor. Design sec-3, sec-6 (An embed whose home is displaced), sec-9 (Displays that come and go)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 to PHASE-08 and PHASE-10 complete: focus, moves, pads, embeds, the pure displacement and the file all name monitors." },
+  { id = "EN-2", text = "PHASE-01 complete: matched-monitors passes its table." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "settle-monitors compares what is with what should be, in the design's five steps, and does not ask which event came. It runs in a unit of its own and inside with-departures. With nothing connected nothing moves." },
+  { id = "EX-2", text = "Steps 3 and 5 wait while an announced output has no identity. A monitor that is neither connected nor hosted gets the connected monitor used last as host, and its leaves move there by the pure functions of PHASE-08. A monitor with a host has no leaf in its cells." },
+  { id = "EX-3", text = "A returning monitor takes back what is owed to it or to a monitor that now stands on it. A window the user added to the group stays and has no entry; one sent to a cell where it is a guest already still goes home; one removed from the host meanwhile returns to neither, though a third display still has it. A match made is not undone. Entries and displacements that nothing needs are dropped, and monitors are forgotten by rule 3 of the model, with its exceptions; the one used last never is." },
+  { id = "EX-4", text = "The keyboard goes to the base of the focused monitor as step 5 says. An unplug does not write the order of monitors, so a display that returns before anything else is focused is the focused one again. The seats' focus history follows the containers." },
+  { id = "EX-5", text = "standing-monitor answers the monitor itself while connected or unhosted, else its host's. embed-home, an embed's title and a pad's waiting claim use it. An embed whose home is displaced shows the whole cell on the host; two embeds that then have one home, and one that would show its own cell, show as today." },
+  { id = "EX-6", text = "bring-pad drops the guest entries of the pad's cells, its step 2. A hold and a shown pad stay recorded on an unplugged monitor." },
+  { id = "EX-7", text = "record-lost-fullscreen compares with the output each window was told of." },
+  { id = "EX-8", text = "unplug and plug (announce, then identify) do to the WM what river's events do, then run settle-monitors. The existing fixture named identify in t/restore.lisp gives up the name." },
+  { id = "EX-9", text = "After a unit that fails in settle-monitors, no monitor has an output matched in it, on a monitor with a host too, and the next run matches it and takes its windows back." },
+  { id = "EX-10", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-11", text = "The worked table of section 3 is a test as it stands, and each point of section 9's list that needs no restart has a test of its own. None of them asserts an interaction rule of sections 2, 5 or 6." },
+  { id = "EX-12", text = "The first property test keeps its own record of homes by section 9's table, checks all six of its properties after each step, and starts with windows that have two and three homes." },
+]
+verification = [
+  { id = "VT-1", expects = "the worked table of section 3 with A, B and C as it stands: each row an event, each cell an assertion.", test_file = "t/displacement.lisp", keywords = ["unplug", "plug", "worked table"], waived = false },
+  { id = "VT-2", expects = "one test for each point of section 9's list that needs no restart: sent away or detached stays, moved within the host goes home; a strip; every display gone; the focused display returns; a preview; hold, pad and embed return; a pad that travels; sent to a cell where it is a guest; an embed followed to B and C, its title too; an embed removed meanwhile; a window added to the group; the focus history after a return; a match not undone by a later one; a display forgotten, and kept while an embed shows its cell or a claim waits for it.", test_file = "t/displacement.lisp", keywords = ["standing-monitor", "bring-pad", "detach", "forgotten"], waived = false },
+  { id = "VT-3", expects = "a failed match on a monitor that has a host leaves no output matched, and the next run succeeds.", test_file = "t/scope.lisp", keywords = ["settle-monitors", "host"], waived = false },
+  { id = "VT-4", expects = "the first property test, with its record of homes and its six checks after each step, over unplug, plug, open, close, move, float, send to a display or context through the functions of PHASE-06, switch, summon, and save and restore. It starts with windows that have two and three homes.", test_file = "t/properties.lisp", keywords = ["settle-monitors", "homes", "standing-monitor"], waived = false },
+  { id = "VT-5", expects = "a lost fullscreen on one output is recorded and one on the other is not; a second seat gives up its cell; a claim whose monitor is unplugged; two embeds with one home, and one that would show its own cell.", test_file = "t/displacement.lisp", keywords = ["record-lost-fullscreen", "second seat", "claim", "one home"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-13"
+name      = "The second display goes live"
+objective = "A running orrery lays out every connected display, survives a cable, and restarts with both. Design sec-3 (One step settles everything), sec-8 (Applying it), sec-9 (On river)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete: outputs have identities." },
+  { id = "EN-2", text = "PHASE-11 complete: what a display shows is cut at its edge." },
+  { id = "EN-3", text = "PHASE-12 complete: settling passes its tests and the property test in fixtures." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "manage runs settle-monitors right after settle-restore and before the mailbox is drained. release-restore runs it too, so the messages behind it see the displays matched. manage keeps its order otherwise." },
+  { id = "EX-2", text = "An output takes no part in the layout until it has an identity and a size. The interim fallback of PHASE-03 and laid-out-output are gone, and monitor-area answers nil for a monitor that is not connected." },
+  { id = "EX-3", text = "Every connected output is laid out and drawn, each in the area its panels leave free." },
+  { id = "EX-4", text = "No window of a display that is announced and not yet identified is moved or told a size until the display is identified or removed." },
+  { id = "EX-5", text = "reconcile-layer-outputs makes the focused monitor's output river's default for panels that name none, and sends it only on a change. The workspace group holds every output; reconcile-workspaces does not change." },
+  { id = "EX-6", text = "Each row of section 8's table of what happened while no orrery ran holds, with no code of its own." },
+  { id = "EX-7", text = "Combined, as RV-326's reviewer asked (notes.md, \"A further review pass\"): with a saved chain of hosts A to B to C and a shared window, the outputs identified in both orders, and a match interrupted before commit, the retry keeps each window's homes and tells no client a size of the wrong display." },
+  { id = "EX-8", text = "just nested with WLR_WL_OUTPUTS=2 is tried, and what it does is recorded in notes.md, with the recipe changed if it helps." },
+  { id = "EX-9", text = "nix develop -c just gate and nix develop -c just integration are green. With one display nothing the user sees has changed." },
+  { id = "EX-10", text = "The second property test (only unplugging, plugging and restoring) ends with the trees, floats, holds and pads it began with, and no guest." },
+  { id = "EX-11", text = "The river tests of section 9 that need no command exist, each on two headless outputs: laid out from the start; one off and back; both off and back; a restart with both, of different sizes; over the edge, in a capture; fullscreen on one while the other is used." },
+]
+verification = [
+  { id = "VT-1", expects = "the combined case of EX-7, both orders, once with the restore applied by manage and once by release-restore.", test_file = "t/displacement.lisp", keywords = ["host chain", "interrupted", "release-restore"], waived = false },
+  { id = "VT-2", expects = "a restart with A and B announced and only A identified: nothing moves and no window of B is told a size, until B is identified, or removed; by both restore paths. A window in one context on both, with a restart between.", test_file = "t/displacement.lisp", keywords = ["release-restore", "identified"], waived = false },
+  { id = "VT-3", expects = "the second property test: only unplugging, plugging and restoring, ending with all connected: trees, floats, holds and pads are those it began with, and no guest is left.", test_file = "t/properties.lisp", keywords = ["no guest"], waived = false },
+  { id = "VT-4", expects = "on river, two outputs: laid out from the start; one off and on, with the sizes clients are told; both off and on; a restart with both, of different sizes; fullscreen on one while the other is used.", test_file = "t/outputs-headless.lisp", keywords = ["switch-output", "restart", "fullscreen"], waived = false },
+  { id = "VT-5", expects = "on river, a window over the edge: content, shadow and ring are cut, counted in pixels of a capture.", test_file = "t/outputs-headless.lisp", keywords = ["grim"], waived = false },
+  { id = "VT-6", expects = "the default for panels follows the focused monitor, and the workspace group holds both outputs; the test that expected one output to be ignored is rewritten.", test_file = "t/layer-shell.lisp", keywords = ["focused"], waived = false },
+  { id = "VA-1", expects = "What just nested did with WLR_WL_OUTPUTS=2 is in notes.md." },
+  { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-14"
+name      = "Commands and direction across displays"
+objective = "The user can reach the other display and send windows there, by command, by key and by direction. Design sec-5 (Direction; Commands; Moves), DEC-520, DEC-529, DEC-531. A candidate for promotion: see EX-9."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-13 complete: a running orrery has a monitor for each display." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "An output designator is next, previous, a side or a connector name, resolved by one parameter type, so the control socket takes what the keys do. One that names no connected output is refused with a message; with one display, next does nothing." },
+  { id = "EX-2", text = "focus-output, move-to-output and carry-to-output are in src/commands/outputs.lisp and exported from the facade. Their destination is the presented cell of that monitor, held or not. A window sent from a pad so goes to that presented cell; a pin sent to another output becomes a pin there. move-to-output leaves the keyboard; carry-to-output takes it." },
+  { id = "EX-3", text = "focus looks in the focused cell first, and crosses only when nothing lies on that side, or the monitor has no window. A strip's off-screen columns come before the next display. It lands on the window nearest the edge, level with the one it left; with nowhere to land it focuses the monitor." },
+  { id = "EX-4", text = "A move by direction crosses only where today it stops: at the end of a root that runs that way, for the only window, and in a strip. The selection enters the root of the next monitor's presented cell, first from the left or above, last otherwise, and the keyboard follows. With no monitor there the stop is what it was. The stop at an embed's edge still takes the selection out of the embed." },
+  { id = "EX-5", text = "A float moved by direction shifts and does not cross. reach, join, split and group stay within their cell." },
+  { id = "EX-6", text = "embed-context takes an optional output designator." },
+  { id = "EX-7", text = "Super+u is focus-output next, Super+Shift+u carry-to-output next, Super+Ctrl+Shift+u move-to-output next (DEC-529), each with its row in scripts/perturb-defaults.lisp and in docs/keys.md. They are bound at the root; shell-mode's own Super+u stays." },
+  { id = "EX-8", text = "The first property test sends by these commands too." },
+  { id = "EX-9", text = "The build is fit to promote, should the user wish to use two displays before the slice ends: notes.md says what is missing (hold, the queries and events about outputs), that an older build cannot read its state file and starts fresh, and that ~/.config/orrery/commands.lisp needs its one call of context-cell changed at that promotion. Neither the promotion nor that change is part of the phase." },
+  { id = "EX-10", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "the designator: each kind, an unknown name, one display; through the control socket too.", test_file = "t/outputs.lisp", keywords = ["focus-output", "move-to-output", "carry-to-output", "previous"], waived = false },
+  { id = "VT-2", expects = "which cell each move reaches, a held display, a pin and a window from a pad among them; where the keyboard is after.", test_file = "t/outputs.lisp", keywords = ["held", "pin", "pad"], waived = false },
+  { id = "VT-3", expects = "direction: focus across from a strip and from an empty display, by nearness and level; a move at each kind of stop, into the first or last place; an embed's edge; a float.", test_file = "t/direction.lisp", keywords = [":outputs", "crossing"], waived = false },
+  { id = "VT-4", expects = "on river, a client sent by move-to-output to a display of another size is told its size while the keyboard stays; after focus-output there, wtype reaches it.", test_file = "t/outputs-headless.lisp", keywords = ["move-to-output", "wtype"], waived = false },
+  { id = "VA-1", expects = "nix develop -c just perturb is green at this point, or its failures are fixed. Result in notes.md." },
+  { id = "VT-5", expects = "embed-context with an output named; the new keys are perturbed.", test_file = "t/embeds.lisp", keywords = ["embed-context", ":output"], waived = false },
+  { id = "VA-2", expects = "notes.md has the state of the build for a promotion, as EX-9 lists it, and the property test's steps include the two commands that send." },
+  { id = "VA-3", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-15"
+name      = "Hold, and a jump behind it"
+objective = "A display can keep its context while the others switch, and a jump to a window behind a hold does what the option says. Design sec-2, sec-5 (Switching context; Reaching a window that is not shown); DEC-517, DEC-525, DEC-532."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-14 complete: outputs.lisp and its designator exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "toggle-hold sets the focused monitor's held context to the one it shows, or clears it; cleared, it shows the shared context at once. It is on Super+Ctrl+u, with its row in scripts/perturb-defaults.lisp and in docs/keys.md." },
+  { id = "EX-2", text = "show-cell alone reads *jump-behind-hold*, :release by default. :release clears the hold and switches, also when every output is held. :bring moves the window to the context's cell on the landing monitor and switches; with every monitor held it is refused as a switch is, by a check of its own, since landing-monitor always answers. :refuse changes nothing and says NAME is held on CONTEXT." },
+  { id = "EX-3", text = "A window that a shown cell also holds is focused there, and the option does not apply. A hold is released only when no other cell of the context that holds the window will do." },
+  { id = "EX-4", text = "*jump-behind-hold* is exported, documented where the other options are, and has its row in scripts/perturb-defaults.lisp. Tests bind it themselves (STD-001)." },
+  { id = "EX-5", text = "A held display that is unplugged shows its context again on return, and its windows meanwhile are in the host's cells of their own contexts." },
+  { id = "EX-6", text = "The first property test holds and releases too, and now has every step the design lists." },
+  { id = "EX-7", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "toggle-hold and a switch with one, and with every, display held; a jump under each of the three values, with a following display, with every one held, and with the window also in a shown cell.", test_file = "t/outputs.lisp", keywords = ["toggle-hold", "*jump-behind-hold*", ":bring", ":refuse", ":release"], waived = false },
+  { id = "VT-2", expects = "the property test's steps include a hold.", test_file = "t/properties.lisp", keywords = ["toggle-hold"], waived = false },
+  { id = "VT-3", expects = "the option and the four keys are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["*jump-behind-hold*", "toggle-hold"], waived = false },
+  { id = "VT-4", expects = "a held display unplugged and returned shows its context, and its windows were meanwhile in that context's cell on the host.", test_file = "t/displacement.lisp", keywords = ["toggle-hold"], waived = false },
+  { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-16"
+name      = "Queries, the feed and the picker"
+objective = "Other programs can tell which displays there are and what each shows, and a client that ignores that notices nothing with one display. Design sec-7."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-15 complete: every fact the queries report can change." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The outputs query serves an item for each connected monitor, in the order next follows, with the design's fields, the connector last on the line." },
+  { id = "EX-2", text = "tree and plan take an output designator after the context, the focused monitor by default, and answer for that one cell. tree names an embed by its title, and the output in its first line when several are connected. plan has no items for a monitor that is not connected." },
+  { id = "EX-3", text = "contexts, pads, windows, orphans and tiers change as the design's table says. In a window item, contexts, minimised, fullscreen and maximised list a context when any of its cells answers yes." },
+  { id = "EX-4", text = "The feed's wire table holds, a row each: outputs in the snapshot; the outputs event with the whole list, before context_switched; output in a window item, in layout_changed and in the three mark events, which are sent for each cell that changed; window_changed when a window goes between two displays, and none when it only comes into or out of sight; context_switched also when the focus goes to a display held on another context; tier_changed about the focused monitor." },
+  { id = "EX-5", text = "Marks are compared cell by cell, between cells that hold the window in both snapshots. A window sent to another display within its context gives no window_attached or window_detached." },
+  { id = "EX-6", text = "The context message is shown by the same comparison, so it names a held display's context when the focus goes there. A bar's request to switch is refused with the same message when every output is held." },
+  { id = "EX-7", text = "contrib/noctalia/picker asks for plan once for each output to preview a context." },
+  { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+]
+verification = [
+  { id = "VT-1", expects = "outputs, and tree and plan with and without an output; what the other queries join; the first line of tree with one and two outputs.", test_file = "t/control.lisp", keywords = [":outputs", "outputs", "description"], waived = false },
+  { id = "VT-2", expects = "events between two snapshots, one row for each row of the wire table, and the two that must give none.", test_file = "t/events.lisp", keywords = ["outputs", "layout_changed", "window_changed", "context_switched"], waived = false },
+  { id = "VT-3", expects = "the feed on the wire from a real session with two outputs.", test_file = "t/control-headless.lisp", keywords = [":outputs", "outputs"], waived = false },
+  { id = "VA-1", expects = "The picker's Luau tests pass and its preview is run once against a two-output session; result in notes.md." },
+  { id = "VT-4", expects = "the message names the held context when the focus goes there; a bar's request with every output held is refused with the switch's message.", test_file = "t/workspaces.lisp", keywords = ["All outputs held"], waived = false },
+  { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+]
+
+[[phase]]
+id        = "PHASE-17"
+name      = "Evidence, documents and the last run"
+objective = "The slice is shown to do what it says, the user's documents describe it, and no test depends on a shipped default. Design sec-9, sec-10; POL-002."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-16 complete: no feature work is left." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "docs/outputs.md tells the user about several displays, hold, unplugging and the commands. contexts, control-socket, session, architecture and configuration say what is now true of displays, cells, queries, the feed and the format." },
+  { id = "EX-2", text = "Every criterion of REQ-018 and REQ-008 names a test that shows it, in notes.md. Every commitment in commitment-ledger.toml has its proof, or a variance." },
+  { id = "EX-3", text = "notes.md lists for reconcile what each governing text must say: ADR-005 and PRD-001 for hold; SPEC-001, SPEC-003, SPEC-004 and SPEC-010; DEC-093, DEC-288, DEC-317; ASM-004, which this slice ends; IMP-102, which it resolves." },
+  { id = "EX-4", text = "notes.md has the change ~/.config/orrery/commands.lisp needs at promotion, as a diff. The file itself is not edited: the user has uncommitted work there." },
+  { id = "EX-5", text = "nix develop -c just gate, integration and perturb are green, the gate with a cold cache (POL-001, POL-002)." },
+  { id = "EX-6", text = "Each row of the tables in sections 2, 5 and 6 has a unit test of its own, so that a change of one interaction rule changes one test. notes.md maps rows to tests." },
+  { id = "EX-7", text = "The tests with one display that existed before the slice are as they were but for names, arguments and the shapes the design changes. notes.md lists every one whose assertion changed, and why." },
+  { id = "EX-8", text = "The user has tried the built session on two real displays, and what they found is dealt with or filed. Orrery sets nothing about an output but what the design says: no mode, position, scale or power." },
+]
+verification = [
+  { id = "VT-1", expects = "REQ-008: changing a container's layout on one output leaves the other as it was, and leaving a context and returning restores each output's arrangement.", test_file = "t/outputs.lisp", keywords = ["REQ-008"], waived = false },
+  { id = "VT-2", expects = "REQ-018: removing an output moves its windows to the remaining one in the same context; adding one gives it an empty cell in each.", test_file = "t/displacement.lisp", keywords = ["REQ-018"], waived = false },
+  { id = "VA-1", expects = "The perturbation run, the cold-cache lint and the two suites are recorded in notes.md with their commands." },
+  { id = "VA-2", expects = "docs/outputs.md and the five changed documents are checked against the built commands, each run once in a two-output session." },
+  { id = "VA-3", expects = "notes.md has the list for reconcile, the config diff, the map from table rows to tests and the list of changed assertions; each is checked against the design." },
+  { id = "VH-1", expects = "The user, on two real displays with the built session: unplug and replug, sleep and wake, a restart with one unplugged, and a day's use. This can follow promotion; it comes before the slice closes." },
+]

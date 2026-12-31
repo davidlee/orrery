@@ -6,11 +6,12 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design locked (run revision 119), slice at plan, no plan yet
+fresh-as-of: 2026-12-31 · design locked (run revision 119), plan drafted, not yet reviewed or approved
 
 ### Produced
 - DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
 - slice-058.md matches them
+- plan.toml, plan.md: 17 phases. commitment-ledger.toml: 398 commitments, cross-checked against the plan
 - design.md: locked. The user accepted all ten sections and the design (2026-12-31); the selectors match section 10
 - RV-326, the pass on the whole: concluded, nothing open. The reviewer is orrery.9
 - RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
@@ -28,10 +29,11 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), slice at plan, no p
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- `/plan` carries one combined test: see "A further review pass", below
+- the plan awaits the user: whether the slice splits after PHASE-14 (plan.md, "A useful stopping point"), and a review
+- the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
   promoted, not before (section 10)
-- `WLR_WL_OUTPUTS=2` for `just nested` is untried
+- `WLR_WL_OUTPUTS=2` for `just nested` is untried: PHASE-13/EX-8
 - ASM-004: this slice ends it
 
 ## A further review pass: none proposed before planning, 2026-12-31

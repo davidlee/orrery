@@ -1,0 +1,5332 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1-what-changes"
+fingerprint = "02310382dfe8"
+
+[[extracted]]
+section = "sec-2-model"
+fingerprint = "88dacd9296a8"
+
+[[extracted]]
+section = "sec-3-come-and-go"
+fingerprint = "bd5d994c0c16"
+
+[[extracted]]
+section = "sec-4-draw"
+fingerprint = "80b002ae7efd"
+
+[[extracted]]
+section = "sec-5-focus-and-moves"
+fingerprint = "84cb04746dc3"
+
+[[extracted]]
+section = "sec-6-pins-pads-embeds"
+fingerprint = "1c1ff76030d4"
+
+[[extracted]]
+section = "sec-7-queries-bar-feed"
+fingerprint = "99bf88605550"
+
+[[extracted]]
+section = "sec-8-restart"
+fingerprint = "f873e41e3c82"
+
+[[extracted]]
+section = "sec-9-tests"
+fingerprint = "de2b94a7e13a"
+
+[[extracted]]
+section = "sec-10-code-impact"
+fingerprint = "4f7fc310fd5b"
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+After this slice every connected display shows a layout.'''
+satisfied_by = ["PHASE-13/EX-3"]
+how = "13.3 lays out and draws every connected output"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+A context (a named place for one
+task's windows) keeps a separate arrangement on each display, and a switch of context changes all of
+them, except a display the user has put on hold.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-7", "PHASE-15/EX-1"]
+how = "cells per monitor; switch steps; the hold"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+Focus and windows cross between displays.'''
+satisfied_by = ["PHASE-14/EX-2", "PHASE-14/EX-3", "PHASE-14/EX-4"]
+how = "output commands, focus and move across"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+Unplugging one moves its windows to another display, and plugging it back returns them.'''
+satisfied_by = ["PHASE-12/EX-2", "PHASE-12/EX-3"]
+how = "host takes leaves; return takes them back"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-005"
+kind = "implicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+With one display, the user sees nothing new but the commands.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-03/EX-9", "PHASE-04/EX-8", "PHASE-05/EX-11", "PHASE-06/EX-8", "PHASE-07/EX-8", "PHASE-08/EX-8", "PHASE-09/EX-6", "PHASE-10/EX-6", "PHASE-11/EX-7", "PHASE-12/EX-10", "PHASE-13/EX-9", "PHASE-14/EX-10", "PHASE-16/EX-8"]
+how = "each phase ends with nothing changed on one display"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-006"
+kind = "implicit"
+source = { section = "sec-1-what-changes", heading = "What changes" }
+quote = '''
+River still owns the displays themselves: which exist, their size, position, scale and power. Orrery
+reads those facts and never sets them.'''
+satisfied_by = ["PHASE-17/EX-8"]
+how = "no mode, position, scale or power set"
+verdict = "weak"
+note = "VH-1 does not check what orrery sets."
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+A cell is reached only through its context and a monitor.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "context-cell takes context and monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+    monitors : last used first
+    contexts : last used first'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "WM holds monitors used last first"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+  class Monitor {
+    id
+    description, connector
+    output : live output or nil
+    held-context : context or nil
+    host : monitor or nil
+    current-pad, pad-shown-p, pad-summoner
+  }'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-07/EX-1"]
+how = "3.1 names six slots, 7.1 the three pad slots"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+  class Context {
+    cells : one for each monitor
+    last-monitor
+  }'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "cells per monitor and last-monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-011"
+kind = "implicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+`output` keeps what it has today: river's proxy and geometry. It is made and dropped by river's
+  events.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "the criterion says output keeps proxy and geometry and follows river's events"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+`monitor` is a new structure in a new file, `src/wm/monitor.lisp`. Everything that must outlive a
+  cable is here.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "defines monitor in src/wm/monitor.lisp"
+verdict = "proportionate"
+note = ""
+needs = ["C-009"]
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+The three pad slots move to it from the WM (DEC-526).'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "pad slots move, gone from the WM"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Shape" }
+quote = '''
+`held-context` is the hold. A monitor with none follows. There is no separate mode slot that could
+  disagree with it.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-1"]
+how = "held slot; 1.1 held else shared. 'No separate mode slot' is not worded."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+The WM has at least one monitor. The first is made with the WM and has no identity yet: no
+   description and no connector.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "at least one monitor, no identity"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+The first output to be identified takes it, and its cells with it.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "third of the design's four passes"
+verdict = "proportionate"
+note = ""
+needs = ["C-015"]
+
+[[commitment]]
+id = "C-017"
+kind = "implicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+So a WM with no display, and a restart file from before this slice, need no case of their own
+   (DEC-528).'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-10/EX-3"]
+how = "monitor exists from start; old file gets monitor m"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+Every context, the pins and the pads included, has exactly one cell for each monitor. Adding a
+   monitor adds a cell to every context; adding a context makes one for every monitor.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "one cell each, both directions"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+So
+   `(context-cell context monitor)` always answers a cell, and no caller handles its absence.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "always answers a cell"
+verdict = "proportionate"
+note = ""
+needs = ["C-018"]
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed) and have no
+   displacement (below), is forgotten with those cells,'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "forgotten by rule 3 with its exceptions"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+unless an embed shows a cell of it,'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "rule 3 exception"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+a pad's claim
+   waits for a window there (section 6),'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "rule 3 exception"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+or it is another monitor's host.'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "rule 3 exception"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+The monitor used last (below) is never forgotten, so one always remains, and an empty display that had the focus
+   has it again on return.'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "the one used last never is"
+verdict = "proportionate"
+note = ""
+needs = ["C-020"]
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+A held context is one of the sequence. Removing it releases the hold.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "removing a held context releases the hold"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Rules that always hold" }
+quote = '''
+A blank context is kept while it is the shared context, a monitor holds it, or it is last in the
+   sequence.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "shared, held, or last"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+| `focused-monitor` | the first connected monitor of `wm-monitors`; when none is, the first with no host |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-4"]
+how = "focused rule worded in 1.1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+| `shared-context` | the first of `wm-contexts` |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "3.4 names shared-context as worked out"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+| `monitor-context` | the monitor's held context, else the shared one |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-4"]
+how = "held else shared"
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+needs = ["C-028", "C-014"]
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+| `current-context` | the context of the focused monitor |'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-09/EX-2"]
+how = "worked out; same function for snapshots"
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+needs = ["C-027"]
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+| `presented-cell` of a monitor | the cell of its context there; of the focused monitor by default |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "presented-cell worked out"
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+needs = ["C-027"]
+
+[[commitment]]
+id = "C-032"
+kind = "implicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+`current-context` and `presented-cell` keep their names and their meaning for the one-display case,
+so the user's config and about 40 callers stand.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "names and meaning kept"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-033"
+kind = "implicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+Exactly one context is current.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "current-context worked out"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+Focusing a held monitor does not raise its context in `wm-contexts`, since the first of that list is
+what the following monitors show.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "held focus does not raise context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+So `recent-contexts` answers the current context first and then the
+others in the list's order, and what ranks contexts by use, the `contexts` query and `last-context`, reads
+that.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "recent-contexts read by query and last-context"
+verdict = "proportionate"
+note = ""
+needs = ["C-034"]
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "What is worked out, never stored" }
+quote = '''
+From a held display, `last-context` goes to the shared context.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "from a held display last-context goes to shared"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Used last" }
+quote = '''
+`wm-monitors` is kept most recently used first, as `wm-contexts` is, and by the same `mru-raise`.
+One function, `use-monitor`, writes it.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-05/EX-1"]
+how = "use-monitor alone writes; mru-raise not required"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Used last" }
+quote = '''
+It is called when the primary seat takes the focus on a
+monitor, and when a command focuses a monitor with no windows.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "primary seat and empty-monitor focus"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-037"]
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Used last" }
+quote = '''
+It also writes the current context's
+`last-monitor`.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "writes last-monitor"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-037"]
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Used last" }
+quote = '''
+The order answers four questions with one fact: which monitor has the focus, which shows a window
+that two shown cells hold (DEC-522), which one acts when none is connected (DEC-528), and which cell
+a new embed shows (DEC-519).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-3", "PHASE-08/EX-2"]
+how = "focus, double-held window, none connected, new embed"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-037"]
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Two arguments on purpose" }
+quote = '''
+`context-cell` takes the monitor as a required argument, with no default.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "required, no default"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Two arguments on purpose" }
+quote = '''
+| the cell where the user is | `(context-cell context (focused-monitor))`, or `presented-cell` |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "design's four kinds"
+verdict = "proportionate"
+note = ""
+needs = ["C-041"]
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Two arguments on purpose" }
+quote = '''
+| the cell that holds this window or item | the cell is passed in, not looked up from a context |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "design's four kinds"
+verdict = "proportionate"
+note = ""
+needs = ["C-041"]
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Two arguments on purpose" }
+quote = '''
+| every cell of the context | `(cells-of context)` |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "cells-of"
+verdict = "proportionate"
+note = ""
+needs = ["C-041"]
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Two arguments on purpose" }
+quote = '''
+| the cell where something arrives | `(landing-monitor context from)`, below |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "design's four kinds"
+verdict = "proportionate"
+note = ""
+needs = ["C-041"]
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Two arguments on purpose" }
+quote = '''
+"Is this context blank?" and "does this context hold the window?" must
+ask all of its cells, or a context whose windows are on the other display would be dropped as empty.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "whole-context questions ask every cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Where a window lands" }
+quote = '''
+`landing-monitor` answers, for a context and the monitor a window comes from, the monitor whose cell
+it enters. It is the first of these that is connected, and shows the context or would after a switch
+to it:'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "landing-monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Where a window lands" }
+quote = '''
+1. the monitor it comes from;
+2. the context's `last-monitor`;
+3. the connected monitor used last.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "design's three"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Where a window lands" }
+quote = '''
+When none qualifies, it is the monitor the window comes from.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "else the monitor it comes from"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-2-model", heading = "Where a window lands" }
+quote = '''
+`move-to-context`, `carry-to-context`, new windows and window claims all ask this one function.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-06/EX-3"]
+how = "new windows, claims; move and carry"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-047"]
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "From an output to a monitor" }
+quote = '''
+Note over O: not identified: not laid out'''
+satisfied_by = ["PHASE-13/EX-2"]
+how = "no part until identified"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "From an output to a monitor" }
+quote = '''
+O->>R: bind that wl_output
+  R->>O: name, description, done
+  Note over O: identity known
+  O->>R: manage_dirty
+  R->>O: manage sequence
+  Note over O: settle-monitors matches it, then lays it out'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-13/EX-1"]
+how = "bind, record, manage_dirty, settle"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "From an output to a monitor" }
+quote = '''
+The session already gives the WM a function that binds a `wl_seat` by its global name
+(`wm-seat-binder`). It becomes one binder that takes the class too, and serves both.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "one binder takes the class"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "From an output to a monitor" }
+quote = '''
+An output is **connected**, for the rest of this document, when it has an identity and a size.'''
+satisfied_by = ["PHASE-13/EX-2"]
+how = "identity and size"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+`matched-monitors` is a pure function in `src/model/monitor.lisp`. It takes the identities of the
+outputs that have just been identified and those of the monitors with no output, and answers which
+goes with which.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "pure matched-monitors"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+It first sorts the outputs by connector, then makes four passes over them all, so the
+order in which they are given does not matter:'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "sort by connector, four passes"
+verdict = "proportionate"
+note = ""
+needs = ["C-055"]
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+1. description and connector are both the same;'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "design's four passes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+2. the description is the same: the monitor takes the new connector. Of several, the one used last;'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "used last takes new connector"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+3. a monitor with no identity yet takes the first output left;'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "design's four passes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+4. any output left becomes a new monitor, with empty cells.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-12/EX-1"]
+how = "fourth pass; step 1 makes the monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+The description is compared without the connector that ends it.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "description without connector"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+An output with no description is
+matched by its connector alone (DEC-524).'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "connector alone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-063"
+kind = "implicit"
+source = { section = "sec-3-come-and-go", heading = "Matching" }
+quote = '''
+a match made is
+not undone.'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "a match made is not undone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+`settle-monitors` runs in each manage sequence, after a restore is applied and before the mailbox is
+drained, so every command sees the displays as they are.'''
+satisfied_by = ["PHASE-13/EX-1"]
+how = "in manage, after restore, before mailbox"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+It compares what is with what should be,
+and does not ask which event came:'''
+satisfied_by = ["PHASE-12/EX-1"]
+how = "compares what is with what should be"
+verdict = "proportionate"
+note = ""
+needs = ["C-064"]
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+1. Match the newly identified outputs to monitors.'''
+satisfied_by = ["PHASE-12/EX-1"]
+how = "design's five steps"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-055", "C-064"]
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+2. Each monitor that has just gained its output **takes back** its windows, and has a host no more.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-3"]
+how = "step 2 take back"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+3. If any monitor is connected, and no announced output still waits for its identity,'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-2"]
+how = "step 3 waits; nothing connected"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+each one that is
+   neither connected nor has a **host** is given one, the connected monitor used last, and is
+   **displaced**: the leaves in its cells move to the host.'''
+satisfied_by = ["PHASE-12/EX-2"]
+how = "host and displacement"
+verdict = "proportionate"
+note = ""
+needs = ["C-068"]
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+4. Drop each guest entry (below) of a leaf that its cell no longer holds, and each that names no monitor but the
+   cell's own.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-3"]
+how = "step 4 drop entries"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+Then drop each displacement that no guest of its context needs: none is owed to its monitor, or to
+   one that is hosted through it.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-3"]
+how = "drop displacements nothing needs"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+Then forget the monitors that rule 3 of the model allows.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-3"]
+how = "forget by rule 3"
+verdict = "proportionate"
+note = ""
+needs = ["C-020", "C-070"]
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+5. With the same wait as step 3, the primary seat gives up its cell when that is not on the focused
+   monitor. Its keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-4"]
+how = "step 5"
+verdict = "proportionate"
+note = ""
+needs = ["C-068"]
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+Any other seat gives up its cell when the cell's monitor is not connected and another is.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-4"]
+how = "step 5, any other seat"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+With nothing connected, step 3 does nothing, so nothing moves (DEC-528).'''
+satisfied_by = ["PHASE-12/EX-1"]
+how = "nothing moves"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+The focused monitor is then the
+one used last of those with no host: the display that went last, where the windows of the others are. New
+windows open there.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "first with no host is focused"
+verdict = "weak"
+note = "'New windows open there' is not worded."
+needs = ["C-027"]
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+**So a monitor with a host has no leaf in its cells**, and what it takes back can
+overwrite nothing: whatever puts a window or an embed in a cell takes a connected monitor, or the cell the
+window is in, or the focused one.'''
+satisfied_by = ["PHASE-12/EX-2"]
+how = "hosted monitor has no leaf"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "One step settles everything" }
+quote = '''
+When one display returns and others do not, steps 2 and 3 give it its own windows and then theirs.'''
+satisfied_by = ["PHASE-12/EX-1"]
+how = "step order 2 then 3"
+verdict = "proportionate"
+note = ""
+needs = ["C-067", "C-069"]
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+A *leaf* is a window or an embed (a tile that shows another context's cell). Both are displaced and
+return by the same rules. A cell with only an embed in it is displaced too.'''
+satisfied_by = ["PHASE-08/EX-7", "PHASE-12/EX-2"]
+how = "leaf is window or embed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
+in its root, so their arrangement is kept inside it.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "one container last in root"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+Its rule is what `run-rule` answers for the root, as
+for any tiles grouped below one: a strip can only be a root, so its columns become a row of shares.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "run-rule; strip to row of shares"
+verdict = "proportionate"
+note = ""
+needs = ["C-080"]
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+The
+strip itself stays in the displaced tree and comes back with it.'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-08/EX-6"]
+how = "displacement keeps the strip; what returns"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+Floats are appended with their boxes, which
+are fractions of the area and so need no conversion.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "floats with boxes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+Every container that moves gets a new id: the old
+one stays in the displaced tree, and both can be live after a return.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "new ids"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+The seats' focus history follows.'''
+satisfied_by = ["PHASE-12/EX-4"]
+how = "history follows containers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+The keyboard goes to the focused monitor's own context, by step 5 above: to the window
+the seat used last in the cell shown there, else the one its layout shows.'''
+satisfied_by = ["PHASE-12/EX-4"]
+how = "base of focused monitor as step 5 says"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+It never
+stays on one that is out of sight.'''
+satisfied_by = ["PHASE-12/EX-4"]
+how = "keyboard goes to the base"
+verdict = "weak"
+note = "'Never stays out of sight' is not worded."
+needs = ["C-069"]
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+An unplug does not write the order of `wm-monitors`. A display that returns before the user has focused
+anything elsewhere is the focused one again.'''
+satisfied_by = ["PHASE-12/EX-4"]
+how = "unplug does not write order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+`settle-monitors` runs inside `with-departures`, so a pending switch that previews a window on a display
+that goes is ended, as when a pad is hidden.'''
+satisfied_by = ["PHASE-12/EX-1"]
+how = "inside with-departures"
+verdict = "proportionate"
+note = ""
+needs = ["C-064"]
+
+[[commitment]]
+id = "C-090"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+The emptied cell keeps a **displacement**: its tree and floating list as they were.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "cell has a displacement"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+This is a
+  record, not a membership. No reader that asks which cells hold a window sees it, so a window is
+  never counted twice.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "no holder reader sees it"
+verdict = "proportionate"
+note = ""
+needs = ["C-090"]
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+The host's cell gains a **guest** entry for each leaf: the leaf, and the ids of the monitors it is *owed to*.
+  `guests` is a new slot of the cell, a list. A leaf with no entry belongs to its cell only.'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-08/EX-6"]
+how = "guests list and entries"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+A leaf can be in both cells already. It is not added to the host a second time. Its entry then names the host's
+own monitor too, so the host keeps it when the other display takes it back.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "kept once, host named"
+verdict = "proportionate"
+note = ""
+needs = ["C-092"]
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+Two embeds are the same leaf when
+their context id and monitor id are the same (section 6).'''
+satisfied_by = ["PHASE-08/EX-7"]
+how = "same two ids"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Displacing a cell" }
+quote = '''
+A cell that goes can have guests itself. Each leaf takes with it what it is owed to, and what the leaf in the next
+host is owed to is added.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "owed ids added up in the next host"
+verdict = "proportionate"
+note = ""
+needs = ["C-092"]
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+When a monitor returns, it takes from the cell where its windows were each guest that is owed to it, or to a
+monitor that now stands on it (`standing-monitor`, section 6). These are the ones it had when it went.'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "owed to it or one standing on it"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-092"]
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+The saved tree and floats go back into its cell, less the leaves that do not return. The tree functions
+  already close the gap a missing leaf leaves.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "what returns"
+verdict = "proportionate"
+note = ""
+needs = ["C-090", "C-096"]
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+What was owed to those monitors moves with the leaf. If anything is left, the leaf stays in the host too, else it
+  leaves it.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "what returns and what stays"
+verdict = "proportionate"
+note = ""
+needs = ["C-096"]
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+So a leaf goes home when it is still in the host's cell, wherever in that layout the user has put it, tiled or
+floating (DEC-531).'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "takes back what is owed; VT-2 covers moved"
+verdict = "proportionate"
+note = ""
+needs = ["C-096"]
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+It stays where it is when the user has sent it to another display or context, or detached it:
+step 4 has then dropped its entry.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-3"]
+how = "step 4 drops entries"
+verdict = "proportionate"
+note = ""
+needs = ["C-070"]
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+An embed the user removed does not come back.'''
+satisfied_by = ["PHASE-12/EX-1"]
+how = "step 4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+A window the user has added
+to the group stays, and has no entry.'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "added window stays, no entry"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+| A unplugged, B used last | | `w` (A), `s` (B A), `t` (A) | `t` |'''
+satisfied_by = ["PHASE-12/EX-11"]
+how = "worked table is a test as it stands"
+verdict = "proportionate"
+note = ""
+needs = ["C-069"]
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+| B unplugged | | | `w` (A), `s` (B A), `t` (C A) |'''
+satisfied_by = ["PHASE-12/EX-11"]
+how = "worked table is a test as it stands"
+verdict = "proportionate"
+note = ""
+needs = ["C-069"]
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+| then B returns first | | `w` (A), `s` (B A), `t` (A) | `t` |
+| and A after it | `w`, `s`, `t` | `s` | `t` |'''
+satisfied_by = ["PHASE-12/EX-11"]
+how = "worked table is a test as it stands"
+verdict = "proportionate"
+note = ""
+needs = ["C-096"]
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "Taking windows back" }
+quote = '''
+| or A returns first | `w`, `s`, `t` | | `s` (B), `t` |
+| and B after it | `w`, `s`, `t` | `s` | `t` |'''
+satisfied_by = ["PHASE-12/EX-11"]
+how = "worked table is a test as it stands"
+verdict = "proportionate"
+note = ""
+needs = ["C-096"]
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "What else follows the monitor" }
+quote = '''
+An unplugged monitor keeps its hold and shows it again on return.'''
+satisfied_by = ["PHASE-12/EX-6", "PHASE-15/EX-5"]
+how = "hold recorded and shown again"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-014"]
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "What else follows the monitor" }
+quote = '''
+Meanwhile its windows
+  are in the host's cells of their own contexts, as any others are.'''
+satisfied_by = ["PHASE-15/EX-5"]
+how = "windows in host cells of own contexts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "What else follows the monitor" }
+quote = '''
+It stays recorded, and shows again on return.'''
+satisfied_by = ["PHASE-12/EX-6"]
+how = "shown pad stays recorded"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-3-come-and-go", heading = "What else follows the monitor" }
+quote = '''
+River ends it when an output goes. `record-lost-fullscreen` compares with the
+  output each window was told of, which `window-informed-zoom` now names.'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-12/EX-7"]
+how = "compare with output told"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+Now each connected monitor has such a stack, of its own cells. `display-cells` takes a monitor'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "display-cells takes a monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+`shown-cells` joins the stacks of all of them, the monitor used last on top'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "shown-cells, used last on top"
+verdict = "proportionate"
+note = ""
+needs = ["C-200"]
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+`compose-display` already gives such a window to the higher
+tier, so the output used last shows it (DEC-522) and no new rule is written.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "used last shows it"
+verdict = "proportionate"
+note = ""
+needs = ["C-201"]
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+A `tier` gains one slot, `monitor`, compared with `eq` only. Whatever asks about one output's stack
+groups by it'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "tier monitor slot, eq"
+verdict = "proportionate"
+note = ""
+needs = ["C-200"]
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `drawn-tiers` | stops at the first fullscreen tier | stops there within that monitor's stack |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `zoomed-float-drawn-p`, `easing-possible-p` | ask of the whole display | ask of one monitor's stack |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `owned-windows` | places a cell that is not shown in the one stack | in its own monitor's stack |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `pointer-tiers` | every tier | the tiers of the monitor whose output holds the pointer |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `drag-start-guards-p` | no shown cell is fullscreen | none is on the pointer's monitor |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `next-tier-window` | goes round every tier | round those of the window's monitor |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+| `display-as-rendered-p` | the layers are those last drawn | those of the pointer's monitor are, each with the same windows |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-203"]
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+Which windows a tier owns is always worked out over the stacks of all monitors, and the grouping is done
+after. Grouped first, a stack would claim windows that another display shows.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "ownership over all, group after"
+verdict = "proportionate"
+note = ""
+needs = ["C-203", "C-202"]
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+- The order of the layers changes, with nothing drawn differently. Compared whole, they would differ, and
+  a press on another display could not start a drag. So only the pointer's monitor is compared.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "pointer's monitor only"
+verdict = "proportionate"
+note = ""
+needs = ["C-210"]
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "One display becomes a stack for each monitor" }
+quote = '''
+So
+  `wm-rendered-layers` records the windows each layer owned when it was drawn, and those are compared too.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "layers record windows"
+verdict = "proportionate"
+note = ""
+needs = ["C-210"]
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+`wm-area` and `laid-out-output` go. `(monitor-area monitor)` answers the free area of the monitor's
+output, or nil when it is not connected'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-13/EX-2"]
+how = "monitor-area; old functions removed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+`plan-inputs` asks it for the monitor of its cell. Every
+other caller of the old two has a cell or a monitor in hand.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "area from monitor of cell"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-214"]
+
+[[commitment]]
+id = "C-216"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+Plans stay in river's coordinates, which
+span all outputs, so nothing is translated.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "plans stay in river coordinates"
+verdict = "weak"
+note = "No VT checks plan coordinates."
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+Zoom is resolved for each cell from its own output's rect.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "own output rect"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-214"]
+
+[[commitment]]
+id = "C-218"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+A cell above the keyboard's shows no zoom,
+as it would cover the focused window.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "cell above shows none"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+On a monitor without the keyboard, the test is made against the
+cell the keyboard would return to (`monitor-focus`, in the next section). So a fullscreen film stays
+fullscreen on one display while the user works on the other.'''
+satisfied_by = ["PHASE-05/EX-12"]
+how = "zoom against the cell monitor-focus answers"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-217"]
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "The area of a cell" }
+quote = '''
+`window-informed-zoom` records the output with a fullscreen, as `(:fullscreen . output)`. A window
+whose monitor changes while fullscreen is so told again.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "records output, told again"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+What a monitor shows is cut at its output's edge (DEC-527). Whether to cut is decided in one function:'''
+satisfied_by = ["PHASE-11/EX-1"]
+how = "one function"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+`(cut-rect monitor)` answers the output's rect, or nil when no other output is connected.'''
+satisfied_by = ["PHASE-11/EX-1"]
+how = "rect or nil"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+With nil
+nothing is cut, and one display draws and sends exactly what it does today.'''
+satisfied_by = ["PHASE-11/EX-1", "PHASE-11/EX-7"]
+how = "VT-3 sends none with one output"
+verdict = "proportionate"
+note = ""
+needs = ["C-222"]
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+| a window's content and its shadow | river, by `set_clip_box`: the cut rect in the window's own frame |'''
+satisfied_by = ["PHASE-11/EX-2"]
+how = "set_clip_box"
+verdict = "proportionate"
+note = ""
+needs = ["C-222"]
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+| rings, bars, borders and outlines | orrery, by showing part of the surface |'''
+satisfied_by = ["PHASE-11/EX-4", "PHASE-11/EX-5"]
+how = "cut-chrome and applier"
+verdict = "proportionate"
+note = ""
+needs = ["C-222"]
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+| a window wholly outside the cut rect | orrery, by hiding it |'''
+satisfied_by = ["PHASE-11/EX-3"]
+how = "wholly outside hidden"
+verdict = "proportionate"
+note = ""
+needs = ["C-222"]
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+River's window clip and the content clip in use today are both applied, and river intersects them.'''
+satisfied_by = ["PHASE-11/EX-2"]
+how = "content clip stays"
+verdict = "proportionate"
+note = ""
+needs = ["C-224"]
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+The window clip is sent with each position.'''
+satisfied_by = ["PHASE-11/EX-2"]
+how = "sent with each position"
+verdict = "proportionate"
+note = ""
+needs = ["C-224"]
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+When a cut stops, because the other display went, it is
+sent once more with no size, which turns it off. The window records that it has one.'''
+satisfied_by = ["PHASE-11/EX-2"]
+how = "once with no size; recorded"
+verdict = "proportionate"
+note = ""
+needs = ["C-224"]
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+A window hidden this way is still visible in its plan. Direction reaches it, and the camera brings it
+back, as today.'''
+satisfied_by = ["PHASE-11/EX-3"]
+how = "stays visible in plan"
+verdict = "proportionate"
+note = ""
+needs = ["C-226"]
+
+[[commitment]]
+id = "C-231"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "Cutting at the edge" }
+quote = '''
+Popups are not cut. River places each within the output that holds most of its anchor, when the
+client allows it.'''
+satisfied_by = ["PHASE-11/EX-3"]
+how = "popups not cut"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+A `chrome-item` gains a slot `shown`: nil for the whole of it, or the box of it to show, in its own
+coordinates.'''
+satisfied_by = ["PHASE-11/EX-4"]
+how = "shown box"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+One pure function sets it, `(cut-chrome items rect)`: an item inside the rect is
+returned as it is, one outside is left out, and one across the edge gets its `shown` box.'''
+satisfied_by = ["PHASE-11/EX-4"]
+how = "pure cut-chrome"
+verdict = "proportionate"
+note = ""
+needs = ["C-232", "C-222"]
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+Shadows are
+passed over, since river cuts them.'''
+satisfied_by = ["PHASE-11/EX-4"]
+how = "shadows passed over"
+verdict = "proportionate"
+note = ""
+needs = ["C-233"]
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+Only the applier reads `shown`. It makes the buffer that size, moves the painter's origin, moves the
+surface by the same amount, and moves the input region.'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "only applier reads shown"
+verdict = "proportionate"
+note = ""
+needs = ["C-232"]
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+The painter moves its origin before it turns a
+vertical bar, and turns it about the whole item's height, not the buffer's.'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "turned about whole height"
+verdict = "proportionate"
+note = ""
+needs = ["C-235"]
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+The input region is set again when
+`shown` changes, also when the item's press boxes do not.'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "input region set again"
+verdict = "proportionate"
+note = ""
+needs = ["C-235"]
+
+[[commitment]]
+id = "C-238"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+The item keeps its full size, picture and
+origin, so a tab's label is still laid out for the whole tab, and `pressed-region` works as it does.'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "item keeps size and origin"
+verdict = "proportionate"
+note = ""
+needs = ["C-235"]
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Showing part of a chrome item" }
+quote = '''
+`same-chrome-content-p` compares `shown`, so an item that slides across the edge is drawn again, and
+one that does not cross it is not.'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "same-chrome-content-p compares shown"
+verdict = "proportionate"
+note = ""
+needs = ["C-232"]
+
+[[commitment]]
+id = "C-240"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "Keys of chrome" }
+quote = '''
+A window is drawn once, so the keys of its rings, shadow and title still name one item.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "other keys unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Keys of chrome" }
+quote = '''
+- the pad dim, since two monitors can each show a pad;'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "pad dim keyed by monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Keys of chrome" }
+quote = '''
+- a container's bar, border and frame, when one monitor shows a context and another shows an embed
+  of it. Each can draw the container, for the windows it owns.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "bar, border, frame"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Keys of chrome" }
+quote = '''
+These keys gain the monitor's id.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "keys have monitor id"
+verdict = "proportionate"
+note = ""
+needs = ["C-241", "C-242"]
+
+[[commitment]]
+id = "C-244"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "Keys of chrome" }
+quote = '''
+The selection outline, a pending split, the drop outlines and the
+message follow the keyboard, or the one drag, and stay one for all displays.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "other keys unchanged"
+verdict = "weak"
+note = "VT-4 checks only distinct keys."
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Orrery's message and panels" }
+quote = '''
+The message is drawn over the area of the focused monitor.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "message over focused area"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-214"]
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-4-draw", heading = "Orrery's message and panels" }
+quote = '''
+`reconcile-layer-outputs` makes the
+focused monitor's output river's default for panels and launchers that name none (DEC-531).'''
+satisfied_by = ["PHASE-13/EX-5"]
+how = "focused output is default"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "implicit"
+source = { section = "sec-4-draw", heading = "Orrery's message and panels" }
+quote = '''
+It
+already sends that request only on a change.'''
+satisfied_by = ["PHASE-13/EX-5"]
+how = "only on change"
+verdict = "proportionate"
+note = ""
+needs = ["C-246"]
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+The focused monitor is the one used last. One rule ties it to the keyboard: *the cell a seat last took
+the focus in, when it has one, is a cell of the focused monitor*. This is for the primary seat.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "primary seat cell on focused monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+Today
+three functions store a seat's cell: `(setf seat-focus)`, `commit-pending` and `(setf
+seat-stored-cell)`. They do it through one, which calls `use-monitor`, and nothing else writes the order.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one function for the three writers"
+verdict = "proportionate"
+note = ""
+needs = ["C-248"]
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+The seat's cell is cleared when it can no longer have the focus, as when the last window of a pad closes.
+Clearing it leaves the order alone, so the focused monitor still says which display the keyboard is on.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "clearing leaves order"
+verdict = "proportionate"
+note = ""
+needs = ["C-249"]
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+`presented-cell` in the seat functions therefore stays the focused monitor's for the primary seat, and
+when a pin or a pad gives up the keyboard, it returns to the same display's base.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "seat cell on focused monitor"
+verdict = "proportionate"
+note = ""
+needs = ["C-248"]
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+Any other seat uses the
+monitor of its own cell, and the focused one when it has none.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "other seat"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+**While a switch is pending**, the keyboard previews the candidate, which can be on another display. That
+is all the preview moves. The focused monitor, and so the current context, the message and where a new
+window opens, stay those of the stored cell.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "only keyboard moves"
+verdict = "proportionate"
+note = ""
+needs = ["C-249"]
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+A new window joins an overlay the keyboard is in only when
+that overlay is the focused monitor's.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "overlay rule"
+verdict = "proportionate"
+note = ""
+needs = ["C-253"]
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+The commit stores the candidate's cell, and that moves the focused
+monitor. A cancel has nothing to put back.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "commit moves, cancel nothing"
+verdict = "proportionate"
+note = ""
+needs = ["C-253"]
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+A monitor with no windows can be focused (DEC-531). The seat's cell becomes that monitor's presented
+cell, which has no window to focus, so river is told to clear the focus. New windows open there.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "empty monitor focusable"
+verdict = "proportionate"
+note = ""
+needs = ["C-249"]
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+When the last window on a display closes, the keyboard stays there.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "keyboard stays"
+verdict = "proportionate"
+note = ""
+needs = ["C-250"]
+
+[[commitment]]
+id = "C-258"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+A click on an empty display does
+nothing, since river reports only presses on a window or a surface.'''
+satisfied_by = []
+how = "nothing to build"
+verdict = "deferred"
+note = "River reports no such press, so there is nothing to build."
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+`(monitor-focus seat monitor)` answers the window and cell that get the keyboard when the monitor is
+focused: the one the seat used last there, from the stored history, else the one its layout shows
+(`cell-window`).'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "monitor-focus answers"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+It reckons ownership as if the monitor were already the one used last, for which
+`shown-cells` takes the monitor to put on top. A window that both displays hold, and that the focused one
+shows, moves over when the other is focused (DEC-522). Reckoned before the move, the other display would
+seem empty, and the window would arrive there without the keyboard.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-4"]
+how = "reckoned as if used last"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-259", "C-202"]
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+A press on a bar first focuses the monitor of the bar's cell in this way, when it is not the focused one,
+and then does what it does today.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "press focuses first"
+verdict = "proportionate"
+note = ""
+needs = ["C-259"]
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "The focused monitor" }
+quote = '''
+A shared bar has a tab for each window of its container, also one that
+another display shows. Such a tab so brings its window to the display that was pressed.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "shared tab brings window"
+verdict = "proportionate"
+note = ""
+needs = ["C-261"]
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+1. When the monitor that would act, and every connected one, is held, refuse: "All outputs held".'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "refusal"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+2. Make the context the shared one. Every following monitor now shows it.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "three steps in order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+3. Focus the first of these that is connected and follows: the context's `last-monitor`; the focused
+   monitor; the one used last.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "three steps in order"
+verdict = "proportionate"
+note = ""
+needs = ["C-264", "C-259"]
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+A caller that has a window to focus names that window's monitor, and step 3 takes it instead. So
+`carry-to-context` and a jump focus the display their window is on, wherever the context was last used.'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-06/EX-3"]
+how = "named window monitor"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-265"]
+
+[[commitment]]
+id = "C-267"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+When the focused monitor follows and the keyboard is on a pin there, it stays
+on the pin, as today.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "keyboard stays on the pin"
+verdict = "proportionate"
+note = ""
+needs = ["C-265"]
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+Asking for a context that is already shared, from a held monitor, does step 3 alone.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "focuses only"
+verdict = "proportionate"
+note = ""
+needs = ["C-265"]
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Switching context" }
+quote = '''
+`toggle-hold` sets the focused monitor's held context to the one it shows, or clears it. Cleared, it
+shows the shared context at once.'''
+satisfied_by = ["PHASE-15/EX-1"]
+how = "toggle-hold"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+`show-cell` makes a given cell shown. Every jump goes through it: `focus-window`, the pickers and
+`raise-or-run`.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "every jump through show-cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+It is the one place that reads `*jump-behind-hold*`, which is `:release` by default (DEC-532):'''
+satisfied_by = ["PHASE-15/EX-2"]
+how = "show-cell alone reads it"
+gated_by = ["PHASE-15/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-270"]
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+a{is the cell shown?} -->|yes| z[focus the window]
+  a -->|no| b{is its monitor held<br/>on another context?}
+  b -->|no| s[switch to its context] --> z'''
+satisfied_by = ["PHASE-06/EX-7", "PHASE-15/EX-2", "PHASE-15/EX-3"]
+how = "show-cell branches"
+gated_by = ["PHASE-15/EN-1", "PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-270", "C-265"]
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+o -->|:release| r[clear the hold] --> s'''
+satisfied_by = ["PHASE-15/EX-2"]
+how = ":release"
+verdict = "proportionate"
+note = ""
+needs = ["C-271"]
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+o -->|:bring| m["move the window to the context's<br/>cell on the landing monitor"] --> s'''
+satisfied_by = ["PHASE-15/EX-2"]
+how = ":bring"
+verdict = "proportionate"
+note = ""
+needs = ["C-271"]
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+o -->|:refuse| n[message: NAME is held on CONTEXT]'''
+satisfied_by = ["PHASE-15/EX-2"]
+how = ":refuse"
+verdict = "proportionate"
+note = ""
+needs = ["C-271"]
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+`window-place` today answers a context, which no longer names one place. It answers a cell.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "window-place answers a cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+Among a
+context's cells that hold the window it prefers one whose monitor is not held elsewhere, so a hold is
+released only when nothing else will do.'''
+satisfied_by = ["PHASE-06/EX-7", "PHASE-15/EX-3"]
+how = "prefers unheld cell"
+gated_by = ["PHASE-15/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-276"]
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Reaching a window that is not shown" }
+quote = '''
+With `:bring` and every monitor held, there is no landing
+monitor that would show the context, and the jump is refused as a switch is.'''
+satisfied_by = ["PHASE-15/EX-2"]
+how = "bring refused when all held"
+gated_by = ["PHASE-15/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-274", "C-263"]
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+`move-window-to-context`, `move-float-to-context`, `move-items-to-context` and `detach-held` take a
+source and a destination context and use each one's cell. They take the two cells instead, and lose
+"context" from their names.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "four functions take cells"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+Their checks, marks and history stay as they are.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "as they were"
+verdict = "proportionate"
+note = ""
+needs = ["C-279"]
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+"The same context,
+nothing to do" becomes "the same cell".'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "same cell"
+verdict = "proportionate"
+note = ""
+needs = ["C-279"]
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+| `move-to-context`, `carry-to-context` | the context's, on its landing monitor |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "landing monitor"
+verdict = "proportionate"
+note = ""
+needs = ["C-279"]
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+| `move-to-output`, `carry-to-output` | the presented cell of that monitor, held or not |'''
+satisfied_by = ["PHASE-14/EX-2"]
+how = "presented cell, held or not"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-279"]
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+| a move by direction off the edge | the same |'''
+satisfied_by = ["PHASE-14/EX-4"]
+how = "presented cell of next monitor"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-279"]
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+A window leaves the cell it was sent from and no other.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "leaves sent cell only"
+verdict = "proportionate"
+note = ""
+needs = ["C-279"]
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+`detach-window` is about the context, so it
+removes the window from all of the context's cells.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "all cells"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+A pin sent to another output becomes a pin there:
+its destination is the pinned context's cell on that monitor.'''
+satisfied_by = ["PHASE-14/EX-2"]
+how = "pin there"
+verdict = "proportionate"
+note = ""
+needs = ["C-283"]
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Moves name cells" }
+quote = '''
+`carry-to-context` is refused before anything moves when the switch it needs would be.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "refused first"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-263", "C-282"]
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+`monitor-towards` answers the connected monitor next to one on a given side. It gives the rects of the
+outputs to `step-towards`, which already chooses between windows.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "monitor-towards over step-towards"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+`focus` looks in the focused cell first, as today. Only when nothing lies on that side, or
+the monitor has no window, does it cross. A strip's columns that are off screen are reached before the
+next display is, since they lie in the plan.'''
+satisfied_by = ["PHASE-14/EX-3"]
+how = "focused cell first"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-289"]
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+On the next monitor it takes the window nearest the edge it came over, level with the one it left. The
+same `step-towards` chooses, with no overlap allowance, from two things that `crossing` works out, a
+pure function:'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-14/EX-3"]
+how = "nearest edge, level; 'no overlap allowance' not worded"
+verdict = "proportionate"
+note = ""
+needs = ["C-290"]
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+- **where the step starts**: the edge of the output being left, on the side of the step, as a rect with no
+  depth. It is as long as the focused window's extent along that edge, within the output, or as the whole
+  edge when there is no window or none of it is within. The window's own rect will not do, since a column
+  of a strip can lie beyond the next display.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "where the step starts"
+verdict = "proportionate"
+note = ""
+needs = ["C-291"]
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+- **where it can land**: the windows the next monitor shows, each cut to its output's rect, less those
+  wholly outside.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "where it can land"
+verdict = "proportionate"
+note = ""
+needs = ["C-291"]
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+With nowhere to land, it focuses the monitor (`monitor-focus`).'''
+satisfied_by = ["PHASE-14/EX-3"]
+how = "focuses the monitor"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-293", "C-259"]
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+`travel` answers a *stop* when an item has no place to go on that side: at the end of a root that
+runs that way, for the only window, and in a strip, whose root cannot be wrapped.'''
+satisfied_by = ["PHASE-14/EX-4"]
+how = "three stops"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+Now, if a monitor lies on that side, the selection goes there: into the root of its
+presented cell, first when it came from the left or above, last otherwise. The keyboard follows.'''
+satisfied_by = ["PHASE-14/EX-4"]
+how = "into root, first or last"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-295", "C-289", "C-284"]
+
+[[commitment]]
+id = "C-297"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+With no
+monitor there the stop is what it was.'''
+satisfied_by = ["PHASE-14/EX-4"]
+how = "stop unchanged"
+verdict = "proportionate"
+note = ""
+needs = ["C-295"]
+
+[[commitment]]
+id = "C-298"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+The stop at the edge of an embed is not one of these: it takes the
+selection out of the embed, as today.'''
+satisfied_by = ["PHASE-14/EX-4"]
+how = "embed edge"
+verdict = "proportionate"
+note = ""
+needs = ["C-295"]
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+So a move first does everything it does today within the layout, wrapping the root included, and
+crosses only at the point where today it would do nothing.'''
+satisfied_by = ["PHASE-14/EX-4"]
+how = "only where today it stops"
+verdict = "proportionate"
+note = ""
+needs = ["C-296"]
+
+[[commitment]]
+id = "C-300"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+A float moved by direction shifts its box
+and does not cross; `carry-to-output` sends it.'''
+satisfied_by = ["PHASE-14/EX-5"]
+how = "float shifts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "implicit"
+source = { section = "sec-5-focus-and-moves", heading = "Direction" }
+quote = '''
+`reach`, `join`, `split` and `group` stay within their cell.'''
+satisfied_by = ["PHASE-14/EX-5"]
+how = "stay within cell"
+verdict = "weak"
+note = "VT-3 tests only the float."
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Commands" }
+quote = '''
+`focus-output`, `move-to-output` and `carry-to-output` take an *output designator*: `next`,
+`previous`, a side, or a connector name (DEC-529).'''
+satisfied_by = ["PHASE-14/EX-1", "PHASE-14/EX-2"]
+how = "designator kinds"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-283", "C-259"]
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Commands" }
+quote = '''
+`next` and `previous` go round the connected
+monitors by position, left to right and then top to bottom.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-14/EX-1"]
+how = "order; going round is not worded"
+verdict = "proportionate"
+note = ""
+needs = ["C-302"]
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Commands" }
+quote = '''
+A new parameter type resolves all of
+these, so the control socket takes them as the keys do.'''
+satisfied_by = ["PHASE-14/EX-1"]
+how = "one parameter type"
+verdict = "proportionate"
+note = ""
+needs = ["C-302"]
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-5-focus-and-moves", heading = "Commands" }
+quote = '''
+A designator that names no connected output is
+refused with a message; with one display, `next` does nothing.'''
+satisfied_by = ["PHASE-14/EX-1"]
+how = "refusal and one display"
+verdict = "proportionate"
+note = ""
+needs = ["C-302"]
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pins" }
+quote = '''
+A window is pinned on the monitor where the user pins it, and shows there only (DEC-521). `pin` sends
+the selection to the pinned context's cell on the focused monitor.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "pin to focused monitor cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pins" }
+quote = '''
+`toggle-pinned-focus` and
+`focus-other-layer` go between the tiers of the focused monitor's stack, and never to another display.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "within one stack"
+verdict = "proportionate"
+note = ""
+needs = ["C-306"]
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pins" }
+quote = '''
+an overlay has a window in one of its cells at most. A window put
+in one leaves the others.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "one cell at most"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pins" }
+quote = '''
+The functions of `membership.lisp` that put a window orrery already has into a
+cell, the moves and `attach-to-context`, see to it, so `pin`, `send-to-pad` and a paste all keep it.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "membership functions"
+verdict = "proportionate"
+note = ""
+needs = ["C-308"]
+
+[[commitment]]
+id = "C-310"
+kind = "implicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pins" }
+quote = '''
+Contexts of the sequence have no such rule: a window can be in several of their cells.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "sequence has no rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "implicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pins" }
+quote = '''
+Whether pins show is a flag on the context, as for any floats, so hiding them hides them on every
+display (DEC-523).'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "hides everywhere"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+Each monitor has its own `current-pad`, `pad-shown-p` and `pad-summoner`.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "slots of monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+`shown-pad`,
+`(setf pad-shown-p)` and `summon-pad` take a monitor, by default the focused one.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "take a monitor"
+verdict = "proportionate"
+note = ""
+needs = ["C-312"]
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+So `hide-pad`,
+`toggle-show-pad` and the pad half of `tier-shown-p` act where the user is, and two displays can each
+show a pad, or the same one.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "two displays can show"
+verdict = "proportionate"
+note = ""
+needs = ["C-313"]
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+A pad's definition gains `travels`, true unless `define-pad` says otherwise. A pad with no definition
+does not travel (DEC-526).'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "travels default"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+`summon-pad` takes `:travel`, which the commands fill from the definition,
+so the window manager's own code still knows nothing of definitions (DEC-279).'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = ":travel filled by commands"
+verdict = "proportionate"
+note = ""
+needs = ["C-315"]
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+| summoned here | its windows come here from every other monitor | shows this monitor's cell |'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-315"]
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+| `send-to-pad` puts a window | where the pad is (`pad-monitor`) | in the focused monitor's cell |'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+needs = ["C-315"]
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+| a jump to a window in it | summons it here | summons it on that window's monitor |'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "design table"
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-315", "C-270"]
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+1. Every float in the pad's other cells moves to its cell on this monitor. A box is a fraction of the
+   area, so it needs no conversion.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "floats move with box"
+verdict = "proportionate"
+note = ""
+needs = ["C-316"]
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+2. The guest entries of the pad's cells are dropped (section 3). The user has called the pad here, so
+   replugging a display does not take it back.'''
+satisfied_by = ["PHASE-12/EX-6"]
+how = "guests dropped"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-320"]
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+3. Every other monitor that has this pad as its current one, connected or not, stops showing it.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "others stop showing"
+verdict = "proportionate"
+note = ""
+needs = ["C-320", "C-312"]
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+4. A claim that waits for the pad's window, below, is moved to this monitor.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "claim moves"
+verdict = "proportionate"
+note = ""
+needs = ["C-320"]
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+A toggle asks only whether the focused monitor shows the pad. When another display shows it, the
+toggle brings it here, and a second one hides it.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "toggle asks focused"
+verdict = "proportionate"
+note = ""
+needs = ["C-320", "C-314"]
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+`(pad-monitor pad)` answers the first of these: the focused monitor, if it shows
+the pad; the connected one used last that shows it; the one used last whose cell of it has a window;
+the focused monitor.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "design's four"
+verdict = "proportionate"
+note = ""
+needs = ["C-312"]
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+Showing an empty pad starts its application, and a claim waits for the
+window. `pad-empty-p` asks about the cell just shown.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "empty pad starts application; pad-empty-p"
+verdict = "proportionate"
+note = ""
+needs = ["C-313"]
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+A new slot of the claim, `monitor`, says where the
+window goes. Any other claim has none there and asks `landing-monitor`.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "claim monitor slot"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+The claim's key, which never changes,
+is the pad when the pad travels, and the pad and the monitor when it does not.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "claim key"
+verdict = "proportionate"
+note = ""
+needs = ["C-326", "C-315"]
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+- A pad that does not travel can so wait on two displays at once, and starts an instance for each. The
+  claims match the same windows, so the first to open goes to the older claim, whichever display it was
+  started for.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "instance per monitor; older claim not worded"
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-328", "C-327"]
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+- A pad that travels has one claim. `bring-pad` changes only its `monitor`, so it is found under the same key
+  from any display, no second instance starts, and it keeps its place and its token. The window opens where
+  the pad was last summoned, also when the pad has been hidden since.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "claim keeps key and token; opens where last summoned"
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-328", "C-327", "C-323"]
+
+[[commitment]]
+id = "C-331"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+- If that display is unplugged, the window goes to its standing monitor (below). The monitor is kept while
+  the claim waits, so a display that returns before the window opens gets it.'''
+satisfied_by = ["PHASE-12/EX-3", "PHASE-12/EX-5"]
+how = "standing monitor; monitor kept"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-327"]
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "Pads" }
+quote = '''
+`pad-arrival` gives the window the keyboard by today's test, made on the monitor it landed on: the pad is
+still shown there, and the seat is where the summon left it. So a pad hidden meanwhile takes no keyboard.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "arrival keyboard test"
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-327"]
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+`embed` gains `monitor-id` beside `context-id`, and so does `embedded`, its container in a shown tree.
+Both are fixed when the embed is made (DEC-519).'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "monitor-id fixed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+`embed-home` is the one function that turns them into
+a cell.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "embed-home alone"
+verdict = "proportionate"
+note = ""
+needs = ["C-333"]
+
+[[commitment]]
+id = "C-335"
+kind = "implicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+Everything else about embeds, such as which tree an edit changes and where a new window goes
+when the focus is in one, already asks it, and does not change.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "embed-home alone"
+verdict = "proportionate"
+note = ""
+needs = ["C-334"]
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+`embed-context` gains an optional output designator. Left out, the embed shows the monitor where that context
+was last used, its `last-monitor`, or the focused one when that is not connected.'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-14/EX-6"]
+how = "default in 8.2, argument in 14.6"
+gated_by = ["PHASE-14/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-333"]
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+`paste-embed` embeds the
+cell whose root was copied, so `copied-context-id` gains a monitor id as well.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "copied cell"
+verdict = "proportionate"
+note = ""
+needs = ["C-333"]
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+When that monitor has been
+forgotten since, the paste chooses as `embed-context` does without an output.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "chooses as embed-context"
+verdict = "proportionate"
+note = ""
+needs = ["C-337", "C-336"]
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+`attach-embed` refuses, as today, a context in itself, on whichever monitor.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "refuses self"
+verdict = "proportionate"
+note = ""
+needs = ["C-333"]
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+It refuses "already shown
+here" when an embed in the same cell has the same home. So one context can embed two cells of another.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "same home same cell"
+verdict = "proportionate"
+note = ""
+needs = ["C-334"]
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed names a cell" }
+quote = '''
+An embed and the display that shows its home may both be in sight. A window is still drawn once, on
+the monitor used last (DEC-522): focusing the other display takes the windows out of the embed, and
+coming back returns them.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "the criterion says a window is drawn once, on the monitor used last"
+verdict = "proportionate"
+note = ""
+needs = ["C-202", "C-334"]
+
+[[commitment]]
+id = "C-342"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+The embed follows them there and shows **that whole cell**, not only the group that came from the
+display'''
+satisfied_by = ["PHASE-12/EX-5"]
+how = "whole cell on host"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-334"]
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+`embed-home` answers the context's cell on `(standing-monitor monitor)`: the monitor itself while it
+is connected or has no host, else its host's standing monitor.'''
+satisfied_by = ["PHASE-12/EX-5"]
+how = "standing-monitor"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-334"]
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+The embed is not rewritten. When the
+display returns, its home is the old cell again, with the windows that went back.'''
+satisfied_by = ["PHASE-12/EX-5"]
+how = "follows standing monitor; no rewrite not worded"
+verdict = "proportionate"
+note = ""
+needs = ["C-343"]
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+- **Two embeds that now have one home.** The first shows it. The second has nothing to show and takes no
+  space, as any such embed today.'''
+satisfied_by = ["PHASE-12/EX-5"]
+how = "show as today"
+verdict = "proportionate"
+note = ""
+needs = ["C-343"]
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+- **An embed that would show the cell it is in.** It shows nothing, as `embed-home` already answers nil
+  for that.'''
+satisfied_by = ["PHASE-12/EX-5"]
+how = "shows as today"
+verdict = "proportionate"
+note = ""
+needs = ["C-343"]
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+- **The same leaf.** Two embeds are the same for section 3 when their two ids are the same, whatever
+  they show at that moment.'''
+satisfied_by = ["PHASE-08/EX-7"]
+how = "same two ids"
+verdict = "proportionate"
+note = ""
+needs = ["C-333"]
+
+[[commitment]]
+id = "C-348"
+kind = "implicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+An embed is dropped when its context goes, as today. Its monitor cannot go first, by rule 3 of the
+model.'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "rule 3 keeps the monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+The title is the context's name, with the connector of the standing monitor when more than one output is
+connected: `X · DP-3`.'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-12/EX-5"]
+how = "8.4 monitor connector; 12.5 standing monitor"
+verdict = "proportionate"
+note = ""
+needs = ["C-343"]
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-6-pins-pads-embeds", heading = "An embed whose home is displaced" }
+quote = '''
+`item-caption` alone decides it.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "item-caption alone"
+verdict = "proportionate"
+note = ""
+needs = ["C-349"]
+
+[[commitment]]
+id = "C-400"
+kind = "implicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries, the bar and the state feed" }
+quote = '''
+What orrery tells other programs keeps its fields and their meaning. Facts about displays are added
+beside them. "Current" is still the context the user is on, now the one the focused monitor shows. With
+one display, a client that ignores the new fields notices nothing.'''
+satisfied_by = ["PHASE-09/EX-2", "PHASE-16/EX-8"]
+how = "current from focused monitor"
+verdict = "weak"
+note = "No exit says fields keep their meaning; objective only."
+
+[[commitment]]
+id = "C-401"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+`outputs` is new. It serves an item for each connected monitor, by position, left to right and then top to
+bottom, the order `next` follows:'''
+satisfied_by = ["PHASE-16/EX-1"]
+how = "outputs query"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-402"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+| `name` | the connector, last on the line, so that a picked line names the output to a command |
+| `description` | as river's `wl_output` gives it |
+| `x` `y` `width` `height` | the output's rect |
+| `context` | the id of the context it shows |
+| `held` | whether it is held on that context |
+| `focused` | whether it is the focused monitor |
+| `pad` | the id of the pad it shows, or null |'''
+satisfied_by = ["PHASE-16/EX-1"]
+how = "design's fields"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-403"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+| `tree`, `plan` | take an output designator after the context, by default the focused monitor (DEC-529), and answer for that one cell |'''
+satisfied_by = ["PHASE-16/EX-2"]
+how = "designator, one cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-404"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+| `contexts`, `pads` | `windows` and `embeds` join all the context's cells, each id once. A pad's `shown` is about the focused monitor |'''
+satisfied_by = ["PHASE-09/EX-3", "PHASE-16/EX-3"]
+how = "join cells; design table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-405"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+| `windows`, `orphans` | gain `output`, null for an orphan: the connector of the monitor whose stack shows the window, else null |'''
+satisfied_by = ["PHASE-16/EX-3"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-406"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+| `tiers` | is about the focused monitor |'''
+satisfied_by = ["PHASE-16/EX-3"]
+how = "design table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-407"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+In a window item, `contexts`, `minimised`, `fullscreen` and `maximised` list a context when any of its
+cells answers yes.'''
+satisfied_by = ["PHASE-16/EX-3"]
+how = "any cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-408"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+`tree` names an embed by its title (`item-caption`), so with several displays its line reads
+`embed "X · DP-3"`. The first line of `tree` names the output in that case too.'''
+satisfied_by = ["PHASE-16/EX-2"]
+how = "title and first line"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-409"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "Queries" }
+quote = '''
+`plan` takes the output's
+rect from the monitor asked about, and has no items for one that is not connected. Its rects are
+river's coordinates, as now. A preview of a whole context asks once for each output.'''
+satisfied_by = ["PHASE-16/EX-2", "PHASE-16/EX-7"]
+how = "plan per output"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-410"
+kind = "implicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The bar" }
+quote = '''
+One workspace group holds every output, with one list of contexts, and the current one is active
+(DEC-531). The code does this already, and `reconcile-workspaces` does not change.'''
+satisfied_by = ["PHASE-13/EX-5"]
+how = "group holds every output"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-411"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The bar" }
+quote = '''
+A bar's request to
+activate a context is a plain switch. When every output is held it is refused with the same message.'''
+satisfied_by = ["PHASE-16/EX-6"]
+how = "bar request refused"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-412"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+- A `live-context` has a list of cells, each with its monitor's id, its tree and its floating list, in
+  place of its one tree and list. `context-suppressed-windows` and `context-zoom`
+  answer for one cell, and what a window item lists joins them.'''
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-3"]
+how = "cell-facts lists; joins"
+verdict = "weak"
+note = "Suppressed windows and zoom answering for one cell is not worded."
+
+[[commitment]]
+id = "C-413"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+- A snapshot gains `monitors`, a `live-monitor` for each, used last first: its saved facts (next section),
+  and, for the feed only, its rect and whether it is connected. The snapshot's one `pad` moves into it.'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "monitors in snapshot"
+verdict = "proportionate"
+note = ""
+needs = ["C-412"]
+
+[[commitment]]
+id = "C-414"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+- `current-context` of a snapshot is worked out from those, by the same rule as in the running WM: the
+  context of the focused monitor (section 2), also when none is connected. The rule is
+  one pure function that both call, and `tiers` asks it too. So unplugging the only display, held or not,
+  changes neither.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "same function; tiers not worded"
+verdict = "proportionate"
+note = ""
+needs = ["C-413"]
+
+[[commitment]]
+id = "C-415"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+- A window's facts gain `output`, as in the `windows` query. `state-snapshot` fills it in one pass over the
+  shown cells.'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "output in window item; one pass not worded"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-416"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| `snapshot` | gains `outputs`, the items of the `outputs` query |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-417"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| `outputs`, new | the whole list again, whenever any of it differs: a display comes or goes, moves, is held or released, shows another context or pad, or gets the focus |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+gated_by = ["PHASE-16/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-401", "C-413"]
+
+[[commitment]]
+id = "C-418"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| a window item | gains `output` |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-419"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| `layout_changed` | gains `output`, the connector. It is sent for each cell that changed |
+| `window_minimised`, `window_restored`, `window_zoomed` | gain `output` too, and are sent for each cell where the mark changed |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-420"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| `window_changed` | is also sent when a window goes from one display to another |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-421"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| `context_switched` | is sent when the current context differs, also because the focus went to a display held on another one |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+gated_by = ["PHASE-16/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-414"]
+
+[[commitment]]
+id = "C-422"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+| `tier_changed` | is about the focused monitor, so it can follow a change of focus, as it can follow a switch today |'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "wire table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-423"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+`outputs` comes before `context_switched`, so a client knows the display by then.'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "order"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-424"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+Marks belong to a cell. A window can be fullscreen in a context on one display and maximised in the same
+context on another, and one value for the context could not say both. So marks are compared cell by cell,
+between cells that hold the window in both snapshots, and the order of the monitors plays no part.'''
+satisfied_by = ["PHASE-16/EX-5"]
+how = "cell by cell"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-425"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+Membership belongs to the context. A window sent to another display within its context stays attached, so
+it gives no `window_attached` or `window_detached`. It gives a `window_changed`, tiled or floating, since
+its `output` differs.'''
+satisfied_by = ["PHASE-16/EX-4", "PHASE-16/EX-5"]
+how = "no attach or detach"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-426"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+That event is sent only when both outputs are displays: a window that comes into
+sight or goes out of it, as many do at each switch of context, gives none, as today.'''
+satisfied_by = ["PHASE-16/EX-4"]
+how = "none for sight changes"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-427"
+kind = "explicit"
+source = { section = "sec-7-queries-bar-feed", heading = "The state feed" }
+quote = '''
+Orrery's own message with the name of a context, shown when the current one changes, reads the same
+comparison. So it also names the context of a held display when the focus goes there.'''
+satisfied_by = ["PHASE-16/EX-6"]
+how = "message by same comparison"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-428"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Restart" }
+quote = '''
+Orrery saves its state to a file as it changes, and reads it back when it starts again (SPEC-004). A
+restart brings back what each display showed, which of them was held, and what an unplug has moved
+(DEC-530).'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-13/EX-6"]
+how = "format holds shown, held, displaced"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-429"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Restart" }
+quote = '''
+The file gets the monitors, and a tree and floating list for each cell. It is format 15.
+Formats 8 to 14 are still read. An older build does not read 15, and starts fresh.'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-3"]
+how = "body per section 8; old formats read"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-430"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "The file" }
+quote = '''
+The body gains `:monitors` and loses `:pad`, which each monitor now has for itself:'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "section 8 body"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-431"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "The file" }
+quote = '''
+MONITOR   (:id :description :connector :held :host :pad)     used last first
+          :held is a context's id or nil, :host a monitor's id or nil
+          :pad is as today: (:id :shown :keyboard) or nil'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "section 8 body"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-432"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "The file" }
+quote = '''
+CONTEXT   what it has today, less :tree and :floating, and with :last-monitor and :cells
+CELL      (:monitor MONITOR-ID :tree TREE :floating FLOATING :guests (GUEST ...) :displaced DISPLACED)'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "section 8 body"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-433"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "The file" }
+quote = '''
+GUEST     (ITEM MONITOR-ID ...)     a window or an embed, and what it is owed to
+DISPLACED (:tree TREE :floating FLOATING) or nil'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "section 8 body"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-434"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "The file" }
+quote = '''
+ITEM      as today, but an embed is (:embed CONTEXT-ID MONITOR-ID)'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "section 8 body"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-435"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "The file" }
+quote = '''
+Not saved, beside what is not saved today: a monitor's rect and whether it is connected, which river
+says again; `pad-summoner`; claims, with the monitor they name; and copied windows.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "design's not-saved list"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-436"
+kind = "implicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+As today, one fault in the file's own structure refuses the whole file, and a reference that leads nowhere
+costs only itself.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "What is checked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-437"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+- **Refused**: no monitor; a context whose cells are not exactly one for each monitor; an id used twice;'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "What is checked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-438"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+a
+  chain of hosts that does not end at a monitor of the file with no host, as one that goes round would not;'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "What is checked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-439"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+a leaf in a live cell of a monitor that has a host (section 3), since its return would overwrite it;'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "What is checked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-440"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+a window held twice in one cell, or in two cells of the pins or of one pad (section 6). A window can be
+  in several cells of a sequence context.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "What is checked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-441"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+- **Dropped**: a held context, last monitor, shown pad, embed, focus entry or what a guest is owed to, whose
+  context or monitor is not in the file.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "What is checked"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-442"
+kind = "implicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+`last-monitor` can do this in a sound file, when its monitor was
+  forgotten.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "dropped"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-443"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+So a restore makes every cell the model needs from one the file has, and fills in none.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "cells exactly one per monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-444"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+A window or a container can be both in a displacement and in a live cell, as `w1` and `"cc"` are above. A
+displacement is a record, not a membership (section 3). So it has a table of ids of its own, and the
+rules on a window held twice do not count it with the live cells.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "own id table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-445"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "What is checked" }
+quote = '''
+The minter is given its ids with all the
+others, and those of the monitors.'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "minter given all ids"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-446"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+The header's format decides, and `decode-restart-state` is now given it. A body of format 8 to 14 goes
+through `upgraded-body`, a pure function that answers the new shape or a problem.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "given header format"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-447"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+It first checks what it is
+about to rewrite, by the old rules: the keys of the body and of each context, and that each focus entry is a
+pair. So a key that is missing or given twice still refuses the file, and is not lost in the rewriting.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "old rules first"
+verdict = "proportionate"
+note = ""
+needs = ["C-446"]
+
+[[commitment]]
+id = "C-448"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+Then it makes one monitor with no description and no connector, one cell in each context, from its tree and
+floating list, and moves the pad and the focus entries onto that monitor. The first display to be identified
+takes it (section 2, rule 1).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-10/EX-3"]
+how = "monitor m; first identified takes it"
+verdict = "proportionate"
+note = ""
+needs = ["C-446"]
+
+[[commitment]]
+id = "C-449"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+Everything it carries over unread, such as a tree, is checked after, with the
+new shape. So the other checks and the restore know one shape only.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "converts then new-shape checks"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-450"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+A body of format 15 must have
+`:monitors`, and no old key.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = ":monitors and no old key"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-451"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+That monitor needs an id that is not in the file. It gets a constant of one letter, `"m"`. Orrery has only
+ever written ids of seven. The reader accepts a shorter one, so a file made by hand could hold `"m"`, and
+would be refused for an id used twice.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "constant m"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-452"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Reading formats 8 to 14" }
+quote = '''
+An embed with no monitor id reads as one of that monitor, in any
+format, as other fields left out do. So no old tree is rewritten.'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "embed default; 'any format' not worded"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-453"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Shapes in the code" }
+quote = '''
+`monitor-facts` holds the fields of MONITOR. A saved state has a list of them, and `live-monitor` includes
+it and adds what is for the feed only (section 7), as `live-window-facts` does for a window.'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "monitor-facts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-454"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Shapes in the code" }
+quote = '''
+`cell-facts`
+holds the monitor's id, tree, floating list, guests and displacement. Live and saved contexts both have a list
+of those, the trees live in one and as the file holds them in the other, as now.'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "cell-facts"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-455"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Shapes in the code" }
+quote = '''
+`same-saved-state-p`, which decides whether to save, compares monitors by value and in order, and the cells of
+a context one by one: tree, floating list, guests and displacement by `eq`, since each is replaced whole and never
+modified.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "by value and eq"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-456"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Shapes in the code" }
+quote = '''
+The rect and the connection are compared only in `snapshot-equal`, so a display that moves publishes
+a state and writes no file.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "rect only in snapshot-equal"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-457"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+`build-restore` makes the monitors first, then the contexts with their cells, then sets what refers to
+either. `install-restore` puts the built monitors in place of the one made with the WM.'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "build order and install"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-458"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+Each gets its own pad
+back, shown or not, and the seat's history is resolved by context and monitor.'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "pads and history"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-459"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+None of the monitors has an
+output yet, so the focused one is the first with no host. The keyboard goes to the pad shown there if it was
+in it, as today. That is right also when the first of all was unplugged before the restart, and its windows
+and the keyboard were on another.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-10/EX-4"]
+how = "keyboard to pad"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-460"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+Then `settle-monitors` runs. An output is to be matched when it has an identity and no monitor has
+it, and after an install that is every output.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-13/EX-1"]
+how = "match after install"
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-457"]
+
+[[commitment]]
+id = "C-461"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+`manage` runs it right after `settle-restore`. So does
+`release-restore`, which applies the restore from the mailbox, so the messages behind it see the displays
+matched.'''
+satisfied_by = ["PHASE-13/EX-1"]
+how = "manage and release-restore"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-462"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+| nothing changed | each monitor's output is there | matches them; nothing moves |
+| a display was unplugged | a monitor with no output and no host | displaces its windows |
+| an unplugged one came back | a monitor with a host, which gains an output | takes its windows back |
+| a new display was plugged in | an output that matches none | makes a monitor with empty cells |
+| all are off | no output | nothing, until one comes |'''
+satisfied_by = ["PHASE-13/EX-6"]
+how = "section 8 table"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-463"
+kind = "explicit"
+source = { section = "sec-8-restart", heading = "Applying it" }
+quote = '''
+The camera is not saved (DEC-220). Each cell's starts at the origin and follows the window used last there,
+also on a display that does not have the keyboard.'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "camera origin, follows used last"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-464"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Tests" }
+quote = '''
+Most of this slice is decided without river, and is tested so. A few river tests show what only river can:
+the order in which it announces and removes a display, what it cuts, and what each client is told (STD-005).'''
+satisfied_by = ["PHASE-13/EX-11"]
+how = "river tests of section 9"
+verdict = "weak"
+note = "'Most is decided without river' is not worded anywhere."
+
+[[commitment]]
+id = "C-465"
+kind = "implicit"
+source = { section = "sec-9-tests", heading = "Tests" }
+quote = '''
+With one display nothing changes. So the tests of today with one display, unit and river, stay as they are but
+for the arguments that section 2 adds, and are the evidence for that.'''
+satisfied_by = ["PHASE-17/EX-7"]
+how = "one-display tests as they were"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-466"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Tests" }
+quote = '''
+A few tests today build two displays and
+expect one to be ignored, in `t/zoom.lisp` and `t/layer-shell.lisp`. They are rewritten: the display that is
+lost is the one the window was on, and the default for panels follows the focused monitor.'''
+satisfied_by = ["PHASE-04/EX-9", "PHASE-13/EX-5"]
+how = "zoom test rewritten; default follows focus"
+verdict = "weak"
+note = "The layer-shell test rewrite is worded only in PHASE-13/VT-6."
+
+[[commitment]]
+id = "C-467"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Fixtures" }
+quote = '''
+- `make-test-wm` takes `:outputs`, a list of connector names with rects. The `:area` it takes today stays, for
+  one connected display. `sized-output` gives an output its identity.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "make-test-wm :outputs"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-468"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Fixtures" }
+quote = '''
+- `unplug` and `plug` take a WM and a connector. They do to the WM what river's events do, then run
+  `settle-monitors`. `plug` is `announce` and then `identify`, which a test of the order calls apart. Every
+  test of a display that comes or goes uses these.'''
+satisfied_by = ["PHASE-12/EX-8"]
+how = "unplug and plug"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-469"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Fixtures" }
+quote = '''
+- `cell-of` answers the cell of a context, by default the current one, on a connector.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "cell-of"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-470"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Fixtures" }
+quote = '''
+- `with-headless-river` takes `:outputs`, a count, 1 by default, and sets `WLR_HEADLESS_OUTPUTS`.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = ":outputs count"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-471"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Fixtures" }
+quote = '''
+`(switch-output display name on-p)` runs `wlr-randr`, which joins `tools` in `flake.nix`, so that the dev
+  shell and the jails have it.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "switch-output"
+verdict = "proportionate"
+note = ""
+needs = ["C-470"]
+
+[[commitment]]
+id = "C-472"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| `matched-monitors` | the same display on its socket; on another; two alike on their sockets; two alike, one moved; no description; the first monitor, with no identity; a new display; the outputs in either order |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "behaviour of each case; table in PHASE-01/VT-1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-473"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| `cut-chrome` | an item inside, outside, and across each edge; a shadow; no rect |'''
+satisfied_by = ["PHASE-11/EX-4"]
+how = "cases; PHASE-11/VT-1"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-474"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| the painter and the applier, with a cut item | a vertical bar cut at the top shows the right pixels; a cut that moves while the press boxes stay sets the input region again |'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "cases; PHASE-11/VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-475"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| `crossing` with `step-towards` | an off-screen column of a strip; a focused window that hangs over the edge; displays of unequal height; nothing on the next display |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "cases; PHASE-01/VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-476"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| `monitor-towards` | two in a row, two stacked, a gap between them, none on that side |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "cases; PHASE-01/VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-477"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| `upgraded-body` | formats 8 and 14; a missing key, a key given twice, a focus entry that is not a pair: all refused, and so is an old body under a header of format 15 |'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "refusals; PHASE-10/VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-478"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| the reader of format 15 | every fault of "What is checked" in section 8, refused or dropped as it says |'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "every fault"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-479"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| `same-saved-state-p` | a change of one field of a monitor, or of one tree, floating list, list of guests or displacement in a cell that is not shown, each alone: differs; a rect or a connection: the same |'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "comparison cases"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-480"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Pure functions" }
+quote = '''
+| events between two snapshots | each row of the feed's table in section 7; a move between displays gives no attach or detach |'''
+satisfied_by = ["PHASE-16/EX-4", "PHASE-16/EX-5"]
+how = "wire rows, no attach"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-481"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+The worked table of section 3, with displays A, B and C, is a test as it stands: each row an event, each cell
+an assertion.'''
+satisfied_by = ["PHASE-12/EX-11"]
+how = "worked table is a test as it stands"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-482"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a window the user sent away or detached stays; one moved within the host's layout, floated or tiled goes home;'''
+satisfied_by = ["PHASE-12/EX-3", "PHASE-12/EX-11"]
+how = "return and drop rules"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-483"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a strip's columns are a row of shares while away, and the strip is back after;'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-08/EX-6", "PHASE-12/EX-11"]
+how = "strip kept in displacement; own test"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-484"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- with every display gone nothing moves, and a new window opens on the one that went last and outlives the
+  return of the others, in any order;'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-12/EX-1", "PHASE-12/EX-11"]
+how = "nothing moves; own test of the point"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-485"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a restart with A and B announced and only A identified: nothing moves, and no window of B is told a size,
+  until B is identified, or removed. Once with the restore applied by `manage`, once by `release-restore`;'''
+satisfied_by = ["PHASE-12/EX-2", "PHASE-13/EX-1", "PHASE-13/EX-4"]
+how = "wait for identity; both paths"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-486"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- the focused display unplugged and plugged back is focused again, also when it has no window, unless the user
+  focused another meanwhile;'''
+satisfied_by = ["PHASE-12/EX-4", "PHASE-12/EX-11"]
+how = "focused again"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-487"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- the focused display may have no window: the keyboard then has none, and a new window opens there;'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-12/EX-11"]
+how = "empty monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-488"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a preview of a switch on another display moves no focus until it is committed, and none when cancelled;'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-12/EX-11"]
+how = "preview"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-489"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a hold, a shown pad and an embed of the display are there again after its return;'''
+satisfied_by = ["PHASE-12/EX-5", "PHASE-12/EX-6", "PHASE-12/EX-11"]
+how = "hold, pad, embed"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-490"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a pad that travels, summoned while its display is away, stays where it was summoned when the display returns, also
+  when its float was there already; the float of one that does not travel goes home;'''
+satisfied_by = ["PHASE-12/EX-6", "PHASE-12/EX-11"]
+how = "guests dropped on summon"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-491"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a window sent to a cell where it is a guest already leaves the cell it was sent from, and still goes home;'''
+satisfied_by = ["PHASE-12/EX-3", "PHASE-12/EX-11"]
+how = "guest sent to again still goes home"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-492"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- an embed of A follows it to B and to C, an edit through it changes the cell on view, and it shows A again;'''
+satisfied_by = ["PHASE-12/EX-5", "PHASE-12/EX-11"]
+how = "follows standing monitor"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-493"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a window in one context on both A and B is on both again after A returns, with a restart between; when the user
+  removed it on B meanwhile, on neither, though C still has it;'''
+satisfied_by = ["PHASE-08/EX-6", "PHASE-12/EX-3"]
+how = "one leaf kept once; removed one returns to neither"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-494"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+- a display met once is forgotten when its windows have been closed and another display has been focused.'''
+satisfied_by = ["PHASE-12/EX-3", "PHASE-12/EX-11"]
+how = "forgotten"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-495"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+One test carries a whole file of format 14 through the header, the conversion and the restore, then a display
+that is identified late, a save and a second read. The file has a tile, a float, an embed and a shown pad with the
+keyboard, and all are where they were.'''
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5"]
+how = "PHASE-10/VT-3"
+gated_by = ["PHASE-10/EN-1", "PHASE-10/EN-2"]
+verdict = "proportionate"
+note = ""
+needs = ["C-448"]
+
+[[commitment]]
+id = "C-496"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+One test changes a float on a display without the focus and finds the
+change in the file that the saver writes.'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "PHASE-10/VT-4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-497"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+One **property test** covers the combinations no list would. It makes a random run of steps: unplug, plug, open,
+close, move, float, send to a display or context, switch, hold, summon a pad, and save and restore. Beside the WM
+it keeps its own record: for each window and context, its **homes**, the displays it belongs to:'''
+satisfied_by = ["PHASE-14/EX-8", "PHASE-15/EX-6"]
+how = "every step the design lists"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-498"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+| open a window | one: the display it opens on |
+| send it to a cell that does not hold it | the new display, in place of those that stand on the one it left |
+| send it to a cell that holds it already | those that stand on the display it left go, and none is added (DEC-255) |
+| summon a pad that travels | one: the display it is summoned on, also when its float was there already |
+| summon any other pad; move within a layout, float or tile | no change |'''
+satisfied_by = ["PHASE-12/EX-12"]
+how = "property test record, checks and start"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-499"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+1. for each context, the cells that hold a window are those of the standing monitors of its homes, and each holds
+   it once. So a window that is lost, doubled or on the wrong display fails;
+2. every context has one cell for each monitor;
+3. a monitor with a host has no leaf in its cells, and hosts do not go round;
+4. no container id is live twice;
+5. the primary seat's cell, when it has one, is on the focused monitor, unless an output waits for its identity;
+6. the saved state reads back, and equals what was saved.'''
+satisfied_by = ["PHASE-12/EX-12"]
+how = "property test record, checks and start"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-500"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+The runs start with windows that have two and three homes in a context, as in the table of section 3.'''
+satisfied_by = ["PHASE-12/EX-12"]
+how = "property test record, checks and start"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-501"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Displays that come and go" }
+quote = '''
+A second one uses only unplugging, plugging and restoring, in any order, and ends with all displays connected:
+the trees, floats, holds and pads are those it began with. No guest is left.'''
+satisfied_by = ["PHASE-13/EX-10"]
+how = "second property test"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-502"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Each rule in its place" }
+quote = '''
+A unit test for each row of the tables in sections 2, 5 and 6: where a window lands; what a switch focuses;
+the three values of `*jump-behind-hold*`; what the refusals say; which cell each move reaches; what
+`send-to-pad` and a jump do with a pad that travels and one that does not; a second summon from another
+display while the application starts, which starts no other when the pad travels, and does when it does not.'''
+satisfied_by = ["PHASE-17/EX-6"]
+how = "a unit test per table row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-503"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Each rule in its place" }
+quote = '''
+They bind the variable themselves (STD-001).'''
+satisfied_by = ["PHASE-15/EX-4"]
+how = "tests bind it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-504"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Each rule in its place" }
+quote = '''
+`*jump-behind-hold*` and the new keys get their rows in
+`scripts/perturb-defaults.lisp`.'''
+satisfied_by = ["PHASE-14/EX-7", "PHASE-15/EX-1", "PHASE-15/EX-4"]
+how = "perturb rows"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-505"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "Each rule in its place" }
+quote = '''
+These interaction rules are provisional, so each has its own test, and a change of one rule changes one test.
+The tests of coming and going assert none of them.'''
+satisfied_by = ["PHASE-17/EX-6", "PHASE-12/EX-11"]
+how = "one test per rule; coming and going assert none"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-506"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+In a new file, `t/outputs-headless.lisp`, each on two headless outputs:'''
+satisfied_by = ["PHASE-13/EX-11"]
+how = "river tests on two headless outputs"
+verdict = "weak"
+note = "The file name is only the test_file of VT rows."
+
+[[commitment]]
+id = "C-507"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| two displays are laid out from the start | both identities arrive, and a client on each is given its size |'''
+satisfied_by = ["PHASE-13/EX-3", "PHASE-13/EX-11"]
+how = "laid out; PHASE-13/VT-4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-508"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| one goes off and comes back | the order of river's events; clients are told their new sizes, then the first ones again |'''
+satisfied_by = ["PHASE-13/EX-11"]
+how = "one off and back"
+gated_by = ["PHASE-13/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-471"]
+
+[[commitment]]
+id = "C-509"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| both go off and come back | a manage sequence with no output, and no window lost |'''
+satisfied_by = ["PHASE-13/EX-11"]
+how = "both off and back"
+gated_by = ["PHASE-13/EN-1"]
+verdict = "proportionate"
+note = ""
+needs = ["C-471"]
+
+[[commitment]]
+id = "C-510"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| a restart with both connected, of different sizes | both identities arrive after a restart, and each client keeps its size |'''
+satisfied_by = ["PHASE-13/EX-6", "PHASE-13/EX-11"]
+how = "nothing changed row; PHASE-13/VT-4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-511"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| a window hangs over the edge | river cuts content and shadow, and the ring is cut to match, in a capture |'''
+satisfied_by = ["PHASE-11/EX-2", "PHASE-11/EX-5", "PHASE-13/EX-11"]
+how = "PHASE-13/VT-5"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-512"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| fullscreen on one display while the other is used | river keeps it while the keyboard is on the other display |'''
+satisfied_by = ["PHASE-05/EX-12", "PHASE-13/EX-11"]
+how = "zoom without keyboard; river test"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-513"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+| a client sent by `move-to-output` to a display of another size, then `focus-output` there and `wtype` | the client is told its new size while the keyboard stays behind; then the keys reach it |'''
+satisfied_by = ["PHASE-14/EX-2"]
+how = "PHASE-14/VT-4"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-514"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "On river" }
+quote = '''
+The capture compares pixels, as the run on the clip box did (notes of this slice). It is the one use of `grim`,
+which joins `tools` too.'''
+satisfied_by = ["PHASE-11/EX-6"]
+how = "grim; PHASE-13/VT-5"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-515"
+kind = "explicit"
+source = { section = "sec-9-tests", heading = "What tests cannot show" }
+quote = '''
+How two real displays behave with their own cables, sleep and docks. The user tries that on the built session
+before the slice closes: unplug and replug, sleep and wake, a restart with one unplugged, and a day's use.'''
+satisfied_by = ["PHASE-17/EX-8"]
+how = "user trial; VH-1 lists the steps"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-516"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "New files" }
+quote = '''
+| `t/outputs-headless.lisp` | the river tests; the unit tests get a file for each source file above |'''
+satisfied_by = []
+how = "named by test_file"
+verdict = "deferred"
+note = "The VT rows name the test files; no criterion says so."
+
+[[commitment]]
+id = "C-517"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "New files" }
+quote = '''
+| `docs/outputs.md` | for the user: several displays, hold, unplugging, the commands |'''
+satisfied_by = ["PHASE-17/EX-1"]
+how = "docs/outputs.md"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-518"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "Changed files" }
+quote = '''
+| `contrib/noctalia/picker/**` | a preview of a context asks for `plan` once for each output |'''
+satisfied_by = ["PHASE-16/EX-7"]
+how = "picker"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-519"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "Changed files" }
+quote = '''
+| `scripts/perturb-defaults.lisp`, `flake.nix`, `t/**` | section 9 |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-11/EX-6", "PHASE-14/EX-7", "PHASE-15/EX-4"]
+how = "perturb rows and flake tools"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-520"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "Changed files" }
+quote = '''
+| `docs/{contexts,control-socket,session,architecture,configuration}.md` | what they say of one display, one cell, the queries, the feed and the format |'''
+satisfied_by = ["PHASE-17/EX-1"]
+how = "five docs updated"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-521"
+kind = "implicit"
+source = { section = "sec-10-code-impact", heading = "Changed files" }
+quote = '''
+`reconcile-workspaces` and `src/wm/workspaces.lisp` do not change.'''
+satisfied_by = ["PHASE-13/EX-5"]
+how = "reconcile-workspaces unchanged"
+verdict = "weak"
+note = "'workspaces.lisp' unchanged is not worded or checked."
+
+[[commitment]]
+id = "C-522"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+A command that fails leaves no trace in what the WM owns (ADR-006). `image-objects` lists the objects that hold
+such state. It must now list every cell of a context, not one, and every monitor.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "image-objects lists all"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-523"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+`t/scope.lisp` fails for a slot that is not classified, in the types it lists, so
+`monitor` joins its list.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "slots classified; PHASE-03/VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-524"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+A second test fails a command that has changed each slot below, and finds them all as they
+were: the order of two monitors, a cell of a context that is not shown, and that cell's tree among them.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-06/EX-6", "PHASE-08/EX-5"]
+how = "rollback table; PHASE-03/VT-2"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-525"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+An image copies references only. So `monitors` and `cells` are lists that are replaced whole, never modified.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "replaced whole"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-526"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+| `wm` | `monitors`, and the monitor id beside `copied-context-id` | `outputs`, as today |'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-08/EX-2"]
+how = "wm row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-527"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+| `monitor` | `output`, `description`, `connector`, `held-context`, `host`, `current-pad`, `pad-shown-p`, `pad-summoner` | |'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-07/EX-1"]
+how = "monitor row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-528"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+| `context` | `cells`, `last-monitor` | |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "context row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-529"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+| `cell` | the guests and the displacement, with the tree and floating list | |'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "cell row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-530"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+| window claim | `monitor`, which `bring-pad` changes | |'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "claim row"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-531"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+Which monitor has an output is orrery's own decision, so it goes back with the host and the trees. After a
+failure no monitor has an output that was matched in the unit, and the next manage sequence matches it again and
+takes its windows back.'''
+satisfied_by = ["PHASE-12/EX-9"]
+how = "match undone and redone"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-532"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "What a rollback puts back" }
+quote = '''
+A test fails a unit there, on a monitor that has a host.'''
+satisfied_by = ["PHASE-12/EX-9"]
+how = "PHASE-12/VT-3"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-533"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "The user's config" }
+quote = '''
+`~/.config/orrery/commands.lisp` calls `context-cell` with one argument, in the prototype that embeds a context.
+It must name a monitor once the new build runs, and not before: the live session loads this file. So it is changed
+when the build is promoted.'''
+satisfied_by = ["PHASE-14/EX-9", "PHASE-17/EX-4"]
+how = "change recorded, not made"
+verdict = "deferred"
+note = "Done at promotion, outside the phases."
+
+[[commitment]]
+id = "C-534"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "Governing text to reconcile" }
+quote = '''
+At the end of the slice, by a revision or an amendment that the user agrees:'''
+satisfied_by = ["PHASE-17/EX-3"]
+how = "list for reconcile"
+verdict = "deferred"
+note = "Amended at reconcile."
+
+[[commitment]]
+id = "C-535"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "Governing text to reconcile" }
+quote = '''
+- ADR-005, that every output shows its cell of one context, and PRD-001, that a switch applies on every output:
+  neither holds for a held output.
+- SPEC-001 (one laid-out output), SPEC-003 (contexts, pads and overlays), SPEC-004 (the saved state and its format)
+  and SPEC-010.'''
+satisfied_by = ["PHASE-17/EX-3"]
+how = "list for reconcile"
+verdict = "deferred"
+note = "Amended at reconcile."
+
+[[commitment]]
+id = "C-536"
+kind = "explicit"
+source = { section = "sec-10-code-impact", heading = "Governing text to reconcile" }
+quote = '''
+- DEC-093 (one cell for a context), DEC-288 (one dim for the display) and DEC-317.
+- ASM-004, which this slice ends.'''
+satisfied_by = ["PHASE-17/EX-3"]
+how = "list for reconcile"
+verdict = "deferred"
+note = "Amended at reconcile."
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-8", "PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-6", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-5"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-7", "PHASE-05/EX-8", "PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-12", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-10"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-11"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-8"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-5", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-8"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-6", "PHASE-08/EX-7"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-8"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-4"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-3", "PHASE-09/EX-5"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-10/VT-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2"]
+
+[[proof]]
+criterion = "PHASE-10/VT-2"
+proves = ["PHASE-10/EX-3"]
+
+[[proof]]
+criterion = "PHASE-10/VT-3"
+proves = ["PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5"]
+
+[[proof]]
+criterion = "PHASE-10/VT-4"
+proves = ["PHASE-10/EX-1"]
+
+[[proof]]
+criterion = "PHASE-10/VT-5"
+proves = ["PHASE-10/EX-2", "PHASE-10/EX-4", "PHASE-10/EX-5"]
+
+[[proof]]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-6"]
+
+[[proof]]
+criterion = "PHASE-11/VT-1"
+proves = ["PHASE-11/EX-4"]
+
+[[proof]]
+criterion = "PHASE-11/VT-2"
+proves = ["PHASE-11/EX-5"]
+
+[[proof]]
+criterion = "PHASE-11/VT-3"
+proves = ["PHASE-11/EX-1", "PHASE-11/EX-2"]
+
+[[proof]]
+criterion = "PHASE-11/VT-4"
+proves = ["PHASE-11/EX-3"]
+
+[[proof]]
+criterion = "PHASE-11/VA-1"
+proves = ["PHASE-11/EX-7"]
+
+[[proof]]
+criterion = "PHASE-12/VT-1"
+proves = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-8", "PHASE-12/EX-11"]
+
+[[proof]]
+criterion = "PHASE-12/VT-2"
+proves = ["PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-4", "PHASE-12/EX-5", "PHASE-12/EX-6", "PHASE-12/EX-11"]
+
+[[proof]]
+criterion = "PHASE-12/VT-3"
+proves = ["PHASE-12/EX-9"]
+
+[[proof]]
+criterion = "PHASE-12/VT-4"
+proves = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3", "PHASE-12/EX-12"]
+
+[[proof]]
+criterion = "PHASE-12/VT-5"
+proves = ["PHASE-12/EX-1", "PHASE-12/EX-5", "PHASE-12/EX-7"]
+
+[[proof]]
+criterion = "PHASE-12/VA-1"
+proves = ["PHASE-12/EX-10"]
+
+[[proof]]
+criterion = "PHASE-13/VT-1"
+proves = ["PHASE-13/EX-7"]
+
+[[proof]]
+criterion = "PHASE-13/VT-2"
+proves = ["PHASE-13/EX-1", "PHASE-13/EX-4", "PHASE-13/EX-6"]
+
+[[proof]]
+criterion = "PHASE-13/VT-3"
+proves = ["PHASE-13/EX-10"]
+
+[[proof]]
+criterion = "PHASE-13/VT-4"
+proves = ["PHASE-13/EX-2", "PHASE-13/EX-3", "PHASE-13/EX-11"]
+
+[[proof]]
+criterion = "PHASE-13/VT-5"
+proves = ["PHASE-11/EX-2", "PHASE-11/EX-6", "PHASE-13/EX-3", "PHASE-13/EX-11"]
+
+[[proof]]
+criterion = "PHASE-13/VT-6"
+proves = ["PHASE-13/EX-5"]
+
+[[proof]]
+criterion = "PHASE-13/VA-1"
+proves = ["PHASE-13/EX-8"]
+
+[[proof]]
+criterion = "PHASE-13/VA-2"
+proves = ["PHASE-13/EX-9"]
+
+[[proof]]
+criterion = "PHASE-14/VT-1"
+proves = ["PHASE-14/EX-1", "PHASE-14/EX-2"]
+
+[[proof]]
+criterion = "PHASE-14/VT-2"
+proves = ["PHASE-14/EX-2"]
+
+[[proof]]
+criterion = "PHASE-14/VT-3"
+proves = ["PHASE-14/EX-3", "PHASE-14/EX-4", "PHASE-14/EX-5"]
+
+[[proof]]
+criterion = "PHASE-14/VT-4"
+proves = ["PHASE-14/EX-2"]
+
+[[proof]]
+criterion = "PHASE-14/VT-5"
+proves = ["PHASE-14/EX-6", "PHASE-14/EX-7"]
+
+[[proof]]
+criterion = "PHASE-14/VA-1"
+proves = ["PHASE-14/EX-7"]
+
+[[proof]]
+criterion = "PHASE-14/VA-2"
+proves = ["PHASE-14/EX-8", "PHASE-14/EX-9"]
+
+[[proof]]
+criterion = "PHASE-14/VA-3"
+proves = ["PHASE-14/EX-10"]
+
+[[proof]]
+criterion = "PHASE-15/VT-1"
+proves = ["PHASE-15/EX-1", "PHASE-15/EX-2", "PHASE-15/EX-3"]
+
+[[proof]]
+criterion = "PHASE-15/VT-2"
+proves = ["PHASE-15/EX-6"]
+
+[[proof]]
+criterion = "PHASE-15/VT-3"
+proves = ["PHASE-15/EX-1", "PHASE-15/EX-4"]
+
+[[proof]]
+criterion = "PHASE-15/VT-4"
+proves = ["PHASE-15/EX-5"]
+
+[[proof]]
+criterion = "PHASE-15/VA-1"
+proves = ["PHASE-15/EX-7"]
+
+[[proof]]
+criterion = "PHASE-16/VT-1"
+proves = ["PHASE-16/EX-1", "PHASE-16/EX-2", "PHASE-16/EX-3"]
+
+[[proof]]
+criterion = "PHASE-16/VT-2"
+proves = ["PHASE-16/EX-4", "PHASE-16/EX-5"]
+
+[[proof]]
+criterion = "PHASE-16/VT-3"
+proves = ["PHASE-16/EX-4"]
+
+[[proof]]
+criterion = "PHASE-16/VT-4"
+proves = ["PHASE-16/EX-6"]
+
+[[proof]]
+criterion = "PHASE-16/VA-1"
+proves = ["PHASE-16/EX-7"]
+
+[[proof]]
+criterion = "PHASE-16/VA-2"
+proves = ["PHASE-16/EX-8"]
+
+[[proof]]
+criterion = "PHASE-17/VT-1"
+proves = ["PHASE-17/EX-2"]
+
+[[proof]]
+criterion = "PHASE-17/VT-2"
+proves = ["PHASE-17/EX-2"]
+
+[[proof]]
+criterion = "PHASE-17/VA-1"
+proves = ["PHASE-17/EX-5"]
+
+[[proof]]
+criterion = "PHASE-17/VA-2"
+proves = ["PHASE-17/EX-1"]
+
+[[proof]]
+criterion = "PHASE-17/VA-3"
+proves = ["PHASE-17/EX-3", "PHASE-17/EX-4", "PHASE-17/EX-6", "PHASE-17/EX-7"]
+
+[[proof]]
+criterion = "PHASE-17/VH-1"
+proves = ["PHASE-17/EX-8"]
