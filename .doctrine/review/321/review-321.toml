@@ -22,47 +22,79 @@ ref   = "SL-058"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A second unplug overwrites a float’s origin"
 detail = "Design §3 lines 198–212, 234–245. A float on A is appended to B with origin A. Unplug B and append it to C with origin B. A returning first cannot reclaim it under the origin test. Keeping only A instead leaves B unable to reclaim it when B returns first. Tiles use nested groups here. Specify how floating entries preserve the chain and trace both return orders under DEC-531 rule 3."
+disposition = "design-wrong"
+response = "Correct. A float has no group round it, so one origin cannot carry the chain. A child now has a list, origins, latest first; a leaf returns when the list includes the returning monitor, and comes back with the origins it was saved with. Section 3 traces a tile and a float through both return orders."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Correct. A float has no group round it, so one origin cannot carry the chain. A child now has a list, origins, latest first; a leaf returns when the list includes the returning monitor, and comes back with the origins it was saved with. Section 3 traces a tile and a float through both return orders."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A blank shared context can be collected while a held monitor has focus"
 detail = "Design §2 lines 78–95. A follows blank X, which precedes another context in ordinal order. Focus B held on Y. X is neither current, held nor last, so src/wm/context.lisp:343 and src/model/lists.lisp:65 allow cleanup to remove it. The new list head silently switches A. Protect the shared context too and check that focusing B preserves A under DEC-525."
+disposition = "design-wrong"
+response = "Correct; checked in tidy-contexts and tidy-sequence, which protect only the current and the last. Section 2 rule 5 keeps a blank context while it is shared, held or last. Focusing a held monitor so cannot switch the following ones."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Correct; checked in tidy-contexts and tidy-sequence, which protect only the current and the last. Section 2 rule 5 keeps a blank context while it is shared, held or last. Focusing a held monitor so cannot switch the following ones."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A cell containing only an embed misses displacement"
 detail = "Design §3 lines 189–190 and §2 lines 75–77. An embed on A with no local windows fails the windows-only displacement test. It stays inaccessible while B survives and the forgetting rule leaves its retention ambiguous. src/model/tree.lisp:353 excludes embeds from item-windows and src/wm/context.lisp:81 counts them separately. Define displacement, retention and return for embed leaves including removal by the user while A is away (DEC-519)."
+disposition = "design-wrong"
+response = "Correct. Section 3 now speaks of leaves, a window or an embed, for displacement, return and removal by the user; section 2 rule 3 forgets a monitor only when no cell holds a leaf or has a displacement. Two embeds are the same leaf when they show the same cell. What an embed shows while its own home is displaced (DEC-519) belongs to the pads, pins and embeds section, not yet drafted."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Correct. Section 3 now speaks of leaves, a window or an embed, for displacement, return and removal by the user; section 2 rule 3 forgets a monitor only when no cell holds a leaf or has a displacement. Two embeds are the same leaf when they show the same cell. What an embed shows while its own home is displaced (DEC-519) belongs to the pads, pins and embeds section, not yet drafted."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Exact connector matches can lose to an earlier description match"
 detail = "Design §3 lines 169–179, 187. Saved DP-1 and DP-2 have identical descriptions. DP-3 identifies a manage sequence before DP-1. The description pass can consume DP-1 for DP-3, excluding it when DP-1 identifies. One batch would preserve DP-1. protocols/wayland.xml:3128 permits duplicate descriptions. State the tie-break, limit the order guarantee to the batch it covers and specify how late exact matches are handled (DEC-524)."
+disposition = "design-wrong"
+response = "Correct that the order guarantee was too wide. It is now limited to one call, with a tie-break (used last). A late exact match is not honoured: it takes what is left. No mechanism is added: it needs two displays with one description, a changed socket and split identification, and loses only which layout each gets, as DEC-524 accepts already."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Correct that the order guarantee was too wide. It is now limited to one call, with a tie-break (used last). A late exact match is not honoured: it takes what is left. No mechanism is added: it needs two displays with one description, a changed socket and split identification, and loses only which layout each gets, as DEC-524 accepts already."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

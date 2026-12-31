@@ -72,11 +72,14 @@ classDiagram
 2. Every context, the pins and the pads included, has exactly one cell for each monitor. Adding a
    monitor adds a cell to every context; adding a context makes one for every monitor. So
    `(context-cell context monitor)` always answers a cell, and no caller handles its absence.
-3. A monitor that is not connected, not held and has only empty cells, with no windows due back to
-   it, is forgotten with those cells. Displays met once do not pile up. The last monitor is never
+3. A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed)
+   and have no displacement (below), is forgotten with those cells. Displays met once do not pile up. The last monitor is never
    forgotten.
-4. A held context is one of the sequence. Removing it releases the hold. A blank context is kept
-   while a monitor holds it, as the current one is kept today.
+4. A held context is one of the sequence. Removing it releases the hold.
+5. A blank context is kept while it is the shared context, a monitor holds it, or it is last in the
+   sequence. Today only the current one and the last are kept. That is not enough: while the user is
+   on a held monitor the shared context is not current, and collecting it would switch every
+   following monitor.
 
 ### What is worked out, never stored
 
@@ -168,15 +171,20 @@ An output is **connected**, for the rest of this document, when it has an identi
 
 `matched-monitors` is a pure function in `src/model/monitor.lisp`. It takes the identities of the
 outputs that have just been identified and those of the monitors with no output, and answers which
-goes with which. It makes four passes, so the order of arrival does not matter:
+goes with which. It makes four passes over them all, so their order within one call does not matter:
 
 1. description and connector are both the same;
-2. the description is the same: the monitor takes the new connector;
+2. the description is the same: the monitor takes the new connector. Of several, the one used last;
 3. a monitor with no identity yet takes the first output left;
 4. any output left becomes a new monitor, with empty cells.
 
 The description is compared without the connector that ends it. An output with no description is
 matched by its connector alone (DEC-524).
+
+Outputs identified in different manage sequences are matched in different calls, and a match made is
+not undone. So if two displays share a description, and the one on a new socket is identified first,
+it can take the other's monitor, and the layouts swap. DEC-524 accepts that for two such displays that
+both change sockets; this is the same loss, and as rare.
 
 ### One step settles everything
 
@@ -186,14 +194,17 @@ and does not ask which event came:
 
 1. Match the newly identified outputs to monitors.
 2. Each monitor that has just gained its output **takes back** its windows.
-3. If any monitor is connected, each one that is not, and still has windows in its cells, is
-   **displaced**: they move to the host, the connected monitor used last.
+3. If any monitor is connected, each one that is not, and still has a leaf in its cells, is
+   **displaced**: its leaves move to the host, the connected monitor used last.
 4. Forget the monitors that rule 3 of the model allows.
 
 With nothing connected, step 3 does nothing, so nothing moves (DEC-528). When one display returns
 and others do not, steps 2 and 3 give it its own windows and then theirs.
 
 ### Displacing a cell
+
+A *leaf* is a window or an embed (a tile that shows another context's cell). Both are displaced and
+return by the same rules. A cell with only an embed in it is displaced too.
 
 For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
 in its root, so their arrangement is kept inside it. Floats are appended with their boxes, which are
@@ -205,44 +216,47 @@ Two things are recorded:
 - The emptied cell keeps a **displacement**: its tree and floating list as they were. This is a
   record, not a membership. No reader that asks which cells hold a window sees it, so a window is
   never counted twice.
-- The group's child, and each float's, gets an **origin**: the id of the monitor it came from. It is
-  a new slot of `child`, empty everywhere else.
+- The group's child, and each float's, gains an **origin**: the id of the monitor it came from.
+  `origins` is a new slot of `child`, a list, latest first, and empty everywhere else.
 
-`normalise` dissolves a container left with one child. It leaves a child with an origin alone, so a
+`normalise` dissolves a container left with one child. It leaves a child with origins alone, so a
 group stays while it holds anything, even one window. An empty one goes, as any container does.
 
 ### Taking windows back
 
-A window returns when it is still under an item with this monitor's origin: in the group, or in a
-float that came with it. The saved tree and floats, less the windows that do not return, go back
+A leaf returns when it is still under an item whose origins include this monitor: in the group, or in
+a float that came with it. The saved tree and floats, less the leaves that do not return, go back
 into the cell, and those that do return leave the host. The tree functions already close the gap a
-missing window leaves. What the user has added to the group stays, and the origin is cleared, so the
-group dissolves if one window is left.
+missing leaf leaves. What returns has the origins it was saved with. What the user has added to the
+group stays, and this monitor leaves the group's origins, so the group dissolves if one child is left.
 
-So a window has been *moved by the user*, and stays, when it was:
+So a leaf has been *moved by the user*, and stays, when it was:
 
 - moved out of the group into another container, or the group was unwrapped;
 - floated from the group, or tiled from a float;
-- sent to another display or context, or detached.
+- sent to another display or context, or detached. An embed the user removed does not come back.
 
 Reordering and resizing inside the group do not count, and moving the group whole within its cell
-does not either. An origin does not cross with an item that the user sends to another cell.
+does not either. Origins do not cross with an item that the user sends to another cell.
 
-A window that both cells held already is not added to the host a second time. It returns to its place
-and stays in the host, if its context still holds it.
+A leaf that both cells held already is not added to the host a second time. It returns to its place
+and stays in the host, if its context still holds it. Two embeds are the same leaf when they show the
+same cell.
 
-A second unplug needs nothing more. The group is part of the host's tree, so it moves and returns
-inside the host's own group, with its origin. Example, with displays A, B and C, and window `w` on A:
+A second unplug needs nothing more. A group is part of the host's tree, so it moves inside the host's
+own group. A float has no group round it, so its list of origins does the same work. With displays A,
+B and C, a tile `w` and a float `f` that both began on A:
 
-| event | where `w` is |
-|---|---|
-| A unplugged, B used last | on B, in the group from A |
-| B unplugged | on C, in the group from A, inside the group from B |
-| B returns | on B, in the group from A |
-| A returns | on A, in its old place |
+| event | tile `w` | float `f` |
+|---|---|---|
+| A unplugged, B used last | on B, in the group from A | on B, origins (A) |
+| B unplugged | on C, in A's group inside B's | on C, origins (B A) |
+| then B returns first | on B, in the group from A | on B, origins (A) |
+| and A after it | on A, in its old place | on A, no origins |
+| or A returns first | on A, in its old place | on A, no origins |
 
-If A returns before B, `w` goes home from C, and B's saved tree gives up its place for `w` when B
-returns.
+When A returns first, both go home from C. B's displacement still has places for them, and gives them
+up when B returns, since neither is then under an item from B.
 
 ### What else follows the monitor
 
