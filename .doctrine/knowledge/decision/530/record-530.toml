@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 530
+slug = "restart-file-holds-outputs"
+title = "The restart file holds the outputs, a layout for each context and output, and what an unplug moved"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The file holds one cell for each context, and one shown pad (SPEC-004). DEC-194 bumps the format when a saved shape changes."
+choice = "It holds each output's identity, mode, own context and shown pad; each context's cell for each output, and the output it used last; and which windows an unplug moved, and from where, so that they return after a restart. The formats read today are still read: a file that names no output gives its cells to the first output to appear (DEC-528)."
+alternatives = ["start fresh at the new format: loses the arrangement on the upgrade"]
+rationale = "What DEC-518, DEC-524, DEC-525 and DEC-526 promise across a restart must be in the file."
+consequences = ["the format number goes up; an older build starts fresh from the new file", "a focus history entry names an output as well as a context"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"

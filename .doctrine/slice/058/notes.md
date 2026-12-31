@@ -17,7 +17,7 @@ fresh-as-of: 2026-12-31 · design, exploring (0f4906ee)
 - research.md § River and argen: disabling an output sends `removed`; what each clip box cuts
 
 ### Open
-- DEC-517 to DEC-528: ruled, and provisional where they say so
+- DEC-517 to DEC-530: ruled, and provisional where they say so
 - ASM-004: a second output ends it
 - The proposals for the draft, below
 

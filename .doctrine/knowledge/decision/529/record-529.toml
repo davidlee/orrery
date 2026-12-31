@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 529
+slug = "output-commands-and-keys"
+title = "Outputs are focused, sent to and held by four commands, on Super+u"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-31"
+updated = "2026-12-31"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Direction already crosses outputs (DEC-520), but not in one step from inside a layout, nor by name, and a hold needs a command. The user chooses the keys."
+choice = "focus-output (Super+u) focuses an output, on its last-used window; carry-to-output (Super+Shift+u) sends the selection there and the user follows; move-to-output (Super+Ctrl+Shift+u) sends it and the user stays; toggle-hold (Super+Ctrl+u) holds the focused output's context or releases it. The first three take next, previous, a direction or a connector name; the keys use next. A query, outputs, lists the outputs and what each shows. tree and plan answer for the focused output unless one is named."
+alternatives = ["direction alone: slow from inside a layout"]
+rationale = "Carry and move, and their modifiers, mean what they do for contexts."
+consequences = ["provisional: the user accepted the keys for now"]
+decided_by = "user"
+decided_on = "2026-12-31"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-058"
