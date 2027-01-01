@@ -31,12 +31,12 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-13, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-14, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
-- the combined test of "A further review pass", below, is PHASE-13/EX-7
+- the combined test of "A further review pass", below, is PHASE-13/EX-7: done, no fault found
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
   promoted, not before (section 10)
-- `WLR_WL_OUTPUTS=2` for `just nested` is untried: PHASE-13/EX-8
+- `WLR_WL_OUTPUTS=2` for `just nested` works, and is `just nested 2` now ("PHASE-13, done")
 - ASM-004: this slice ends it
 
 ## Implementation run
@@ -449,6 +449,30 @@ and one is left: nothing checks that `move-occurrences` reaches a removed seat. 
 - A client's newer request still clears marks in cells only, not in a saved tree. A window that returns and also stays on the host can so come back with an older mark.
 - Design section 3, "Taking windows back", does not mention marks: for reconcile.
 
+### PHASE-13, done (2027-01-01)
+
+**A running orrery now has a monitor for each display.** Commits 96fdbde8 (the settling is connected, each display laid out), d7a1dfbc (`just nested 2`), 2e9d6fe6 (the retry, the combined case), 2464e8e5 (a display not yet identified, restarts), 7139a0e7 (river tests). At the last of them `nix develop -c just gate` green from an empty cache: 5632 unit tests, 0 failed, lint 0 warnings;
+the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test. `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green three times: 255 tests, 0 failed, 21.4 s. The `verify-vt` rows of the phase pass. The river tests of two outputs passed twelve times in a row, the lock released between.
+
+For later phases:
+
+- `drawn-output` and `laid-out-output` are gone; `(monitor-rect monitor)` and `(monitor-area monitor)` take the monitor alone and answer NIL when it is not connected.
+- A settling that fails marks `wm-settling-retry` `:due`; `manage` asks for one more sequence after the drain. A fixture that runs `manage` without `*wm*` bound has a failed settling contained and unseen: use `manage-sent`, which binds it.
+- `awaiting-display-p` keeps back the 0 x 0 of a window never sent a size while its display may be one not yet identified.
+- River tests: `(with-two-displays (display) ...)`, HEADLESS-1 at 0,0 (1280 by 720) and HEADLESS-2 at 1280,0 (1000 by 600); `await-displays`, `focus-display`, `open-window-on`, `await-places`, `told-sizes`, `capture`, `colour-count`. An outside program goes through `tool-command`, `run-tool` or `wlr-randr` (t/fixtures/display-tools.lisp), which refuse the display the image was started on.
+  `file-state-form` and `await-file-state` read the file of one monitor only. foot 1.28 takes its colour from `colors-dark.background`.
+- Unit fixtures: `manage-while-asked`, `sizes-told`, `restarted-displays`, `restoring-sequence`, `windows-on`, `host-chain-restarted`.
+- For reconcile: SPEC-001 speaks of "the first sized output's area" and "the laid-out output".
+
+**`just nested` with two outputs (EX-8, VA-1).** Run in a bwrap sandbox with a tmpfs for a root, an empty home and runtime directory, no socket of the desktop or of D-Bus in sight and no writable mount of the host (the script prints the proof first), nested in a headless river in the same sandbox with an orrery of its own. The nested river opens two windows, "river - WL-1" and "river - WL-2",
+which the outer orrery tiles; each is a display. An orrery in it lays out both (WL-1 626 by 702 at 0,0; WL-2 to its right), and a window opens on WL-1. With WL-1 switched off by `wlr-randr` its window goes to WL-2, and comes back with it. WL-2 was 1280 by 720, not the size of its window, until the window was resized. `just nested` takes the number now: `just nested 2`. Script: `nested.sh` in the harness's `p13/`.
+
+**One display, old and new** (an Opus worker; 9faa9f74 and the phase's source, real `manage` and `render`, the output announced, sized and then identified): 6,000 random sessions with 13,985 arrivals of the same monitor, restarts, files of formats 15, 14, 8 and none, two seats in a third: nothing differs on the screen, in the layout, or in the file but the monitor's name there.
+3,000 with commands between the announcement and the identity: 23 differ, as with no display. 3,000 with a *different* monitor in its place now and then: there the layout enters as a group (the Autonomy log, "open, for a ruling").
+
+An Opus reader who wrote none of it attacked the order of events with the real `manage`, `render` and river's handlers, 1,440 to 1,920 sessions of 25 steps a run: outputs removed before their identity, announced again in one sequence, resized, renamed, restarts by both paths at any point, a fault in the settling, once and always. No window lost, one retry each time, no loop.
+What "PHASE-10, done" left open is answered: over 960 files of two to four monitors a jump to a window showed it or refused, but behind a hold (PHASE-15; of the misses with two displays it read the first 40) and, while an output waits, on a display that has just gone. Its other findings are in the Autonomy log. The harness's `p13/` has the scripts of both.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -574,6 +598,19 @@ and one is left: nothing checks that `move-occurrences` reaches a removed seat. 
 - Ruling 6, decided (sub-orchestrator): a saved container's minimised mark goes when a window in it was in view on the host; a window out of view there only by a container minimised there comes home minimised itself.
 - Ruling 6, deferred, for the seat to mint: *`restore-last` cannot open a window whose minimised container has nothing else to show.* A minimised container with one window and an embed of an empty or absent cell: `restore-item` (src/wm/membership.lisp) walks the shown tree, where that container has collapsed into the window, so the
   stored container keeps its mark and the window stays out of view. One display is enough; older than the slice by the diff. Repair: clear the marks above the window in the stored forest. The property tests leave such windows out (`restorable-in`).
+- PHASE-13, decided (sub-orchestrator): the retry is asked for after the drain, in `ask-for-settling-retry`, since both settlings of a sequence have then run and nothing may follow the request that ends the session. A message that leaves the drain abnormally leaves it to the next sequence.
+- PHASE-13, decided (sub-orchestrator): "not told a size" (EX-4) covers every request but hide: a display not yet identified is not drawn, so its windows are hidden, as one display's are until it is identified.
+- PHASE-13, decided (sub-orchestrator): `monitor-area` and `monitor-rect` have lost their `wm` argument, as the design writes them. No config calls them.
+- PHASE-13, decided (sub-orchestrator): `just nested` takes a number of displays, 1 by default (EX-8).
+- PHASE-13, changed tests: besides the three the criteria name, t/restore.lisp's snapshot of a monitor drawn on an output that is not its own (now: a connected one has its output's whole rect), and t/zoom.lisp's `a-monitor-that-is-not-connected-moves-to-the-surviving-output`, whose premise was the interim function: it has two displays and a settling now, its other assertions as they were.
+- PHASE-13, decided (sub-orchestrator): VT-6's keyword `format 14` became `format-14`, the file's name, which its test uses.
+- PHASE-13, open, for a ruling: *one monitor replaced by another.* With one display only, when a different monitor (another description) takes the place of the one unplugged, the new one starts with empty cells and the old windows enter as one group: a scrolling root becomes a row of shares, a shown pad is hidden. Before the slice the layout carried over.
+  It is what the design's table says ("a new display was plugged in") and it lets each monitor get its own layout back; but section 1 says that with one display the user sees nothing new. Alternative: when no display is connected and one that matches none comes, it takes over the monitor used last. The first monitor then has no layout of its own to come back to.
+- PHASE-13, accepted (sub-orchestrator): a command that needs an area, or a window that opens floating, in the one sequence (about 2 ms) between an output's announcement and its identity meets no display, with one display too. And with no init file, or a start from the REPL, a restart can hide the windows for about a frame; in the session's own start the display is identified while the init file loads.
+- PHASE-13, accepted (sub-orchestrator): while an output waits for its identity, `focus-window` on a window of a display that went at that moment does nothing and says nothing. It ends with the wait.
+- PHASE-13, for PHASE-14: `raise-or-run` with `:show` hides the pad of the focused display also when the window it raises is on another, where the pad covers nothing (`leave-pad-for`).
+- PHASE-13, deferred, for the seat to mint: *With the only display gone during a carry, every manage sequence fails until the button is released.* `write-carried-boxes` (a float) or `propose-drops` (a tile) meets an area of NIL and signals "NIL is not of type RECT"; the steps after it are skipped, the exit request among them. No window is lost, and the release ends it.
+  Older than the slice. Repair, tried: `drag-live-in-p` also asks that the drag's cell has an area, so the drag ends. Near ISS-095, which `write-float-box` with no area would repair. Reproduction: `read-r1.lisp` and `read-patch2.lisp` in the harness's `p13/`.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 

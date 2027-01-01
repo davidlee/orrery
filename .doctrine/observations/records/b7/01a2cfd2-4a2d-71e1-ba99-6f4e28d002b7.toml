@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2cfd2-4a2d-71e1-ba99-6f4e28d002b7"
+recorded_at = "2027-01-01T05:56:34.989271867Z"
+kind = "friction"
+summary = "manage in a test without *wm* bound hides a failed settling"
+detail = "SL-058 PHASE-13: settle-monitors runs in a unit that contains its failure; a fixture that called manage without *wm* failed at each settling and no test said so, until the retry sent a manage_dirty. Use manage-sent."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

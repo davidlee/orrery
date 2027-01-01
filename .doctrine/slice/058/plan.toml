@@ -305,7 +305,7 @@ exit_criteria = [
   { id = "EX-6", text = "state-snapshot fills in each context's last-monitor, with the writer that saves it. build-restore runs settled-references first and reports its notes, and finds a cell by its monitor's id, never by its place." },
 ]
 verification = [
-  { id = "VT-1", expects = "the literal format 14 file goes through the header, the conversion and the restore, a save and a second read: tile, float, embed and pad with the keyboard are where they were.", test_file = "t/restore.lisp", keywords = ["format 14", "upgraded"], waived = false },
+  { id = "VT-1", expects = "the literal format 14 file goes through the header, the conversion and the restore, a save and a second read: tile, float, embed and pad with the keyboard are where they were.", test_file = "t/restore.lisp", keywords = ["format-14", "upgraded"], waived = false },
   { id = "VT-2", expects = "a change to a float on a display without the focus is in the file the saver writes.", test_file = "t/saver.lisp", keywords = ["without the focus"], waived = false },
   { id = "VT-3", expects = "after a restore a new id differs from every id of a displacement and a monitor; each cell's camera follows its own last-used window; a one-display restart is laid out, a fullscreen window with its proxy and whole rect.", test_file = "t/restore.lisp", keywords = ["minter", "camera", "fullscreen"], waived = false },
   { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
@@ -420,7 +420,7 @@ verification = [
   { id = "VT-4", expects = "on river, a window over the edge: content, shadow and ring are cut, counted in pixels of a capture.", test_file = "t/outputs-headless.lisp", keywords = ["grim"], waived = false },
   { id = "VT-5", expects = "the default for panels follows the focused monitor, and the workspace group holds both outputs; the test that expected one output to be ignored is rewritten.", test_file = "t/layer-shell.lisp", keywords = ["focused"], waived = false },
   { id = "VA-1", expects = "What just nested did with WLR_WL_OUTPUTS=2 is in notes.md." },
-  { id = "VT-6", expects = "the format 14 file with a late identity, by both restore paths; a settling that always fails asks for one retry and then stops.", test_file = "t/displacement.lisp", keywords = ["format 14", "late", "retry"], waived = false },
+  { id = "VT-6", expects = "the format 14 file with a late identity, by both restore paths; a settling that always fails asks for one retry and then stops.", test_file = "t/displacement.lisp", keywords = ["format-14", "late", "retry"], waived = false },
   { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
 ]
 
