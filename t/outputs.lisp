@@ -348,14 +348,23 @@ NEAR FAR A B)."
 
 (test focus-output-during-a-preview-drops-it-and-measures-from-the-committed-focus
   (loop for (output expected) in '((:next (:x "B"))
-                                   ;; nowhere to go, or refused
-                                   ("A" (:a "A"))
-                                   (:left (:a "A")))
+                                   ;; nowhere to go
+                                   ("A" (:a "A")))
         do (with-manage-config
              (let ((wm (previewing-other-display-wm)))
                (run-command wm #'focus-output output)
                (is (null (seat-pending (wm-seat wm))) "~S" output)
                (is (equal expected (keyboard-place-on wm)) "~S" output)))))
+
+(test focus-output-refused-during-a-preview-leaves-it
+  ;; :left is refused when reckoned from the committed focus alone
+  (with-manage-config
+    (dolist (output '(:left "HDMI-9"))
+      (let* ((wm (previewing-other-display-wm))
+             (place (keyboard-place-on wm)))
+        (is-refused-unchanged wm "no output" #'focus-output output)
+        (is-true (seat-pending (wm-seat wm)))
+        (is (equal place (keyboard-place-on wm)))))))
 
 (test a-carry-with-every-display-held-is-refused
   (multiple-value-bind (wm) (focused-window-wm :contexts '((:name "web")))

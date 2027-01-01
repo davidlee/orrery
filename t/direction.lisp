@@ -2285,21 +2285,21 @@ A, the display with NEAR."
         (run-command wm #'focus :right)
         (is (equal '(:d "B") (keyboard-place-on wm)) "~A" zoom)))))
 
-(test of-two-displays-equally-near-on-a-side-position-alone-chooses
-  ;; B and C are as near to A; whichever was used last, B, the upper, is taken
+(test of-two-displays-equally-near-on-a-side-the-one-used-last-is-taken
+  ;; so a step one way and back returns to the display it came from
   (with-manage-config
-    (let ((displays '(("A" (0 0 400 600) (share-h () a)) ("B" (400 0 400 300) (share-h () x))
-                      ("C" (400 300 400 300) (share-h () y)))))
-      (dolist (used '("B" "C"))
-        (loop for (command expected)
-                in (list (list #'focus '(:x "B")) (list #'move '(:a "B"))
-                         (list #'focus-output '(:x "B")))
-              do (let ((wm (apply #'tiled-displays-wm '("A" a) displays)))
-                   (focus-names wm used (if (equal used "B") '(x) '(y)))
-                   (focus-names wm "A" '(a))
-                   (run-command wm command :right)
-                   (is (equal expected (keyboard-place-on wm))
-                       "~A with ~A used last" command used)))))))
+    (loop for (used window) in '(("B" x) ("C" y))
+          do (loop for (command moved-p) in (list (list #'focus nil) (list #'move t)
+                                                  (list #'focus-output nil))
+                   do (let ((wm (tiled-displays-wm '("A" a) '("A" (0 0 400 600) (share-h () a))
+                                                   '("B" (400 0 400 300) (share-h () x))
+                                                   '("C" (400 300 400 300) (share-h () y)))))
+                        (focus-names wm used (list window))
+                        (focus-names wm "A" '(a))
+                        (run-command wm command :right)
+                        (is (equal (list (if moved-p :a (intern (symbol-name window) :keyword)) used)
+                                   (keyboard-place-on wm))
+                            "~A with ~A used last" command used))))))
 
 ;;; move
 

@@ -13,37 +13,29 @@
 switch or step previews; without a seat the focused one."
   (cell-monitor *wm* (focused-cell)))
 
-(defun monitor-beside (side)
-  "The connected monitor next to the KEYBOARD-MONITOR on SIDE (MONITOR-TOWARDS), or NIL,
-as when that one is not connected."
-  (let ((monitors (monitor-rects *wm*))
-        (from (keyboard-monitor)))
+(defun monitor-beside (side &optional (from (keyboard-monitor)))
+  "The connected monitor next to FROM on SIDE (MONITOR-TOWARDS), or NIL, as when FROM is
+not connected."
+  (let ((monitors (monitor-rects *wm*)))
     (and (assoc from monitors)
          (monitor-towards monitors from side))))
 
-(defun designated-monitor (designator)
+(defun designated-monitor (designator &optional (from (keyboard-monitor)))
   "The connected monitor that DESIGNATOR, an output designator, names, reckoned from
-KEYBOARD-MONITOR: :next and :previous go round the connected ones by position, a side
+the monitor FROM: :next and :previous go round the connected ones by position, a side
 is the one next to it there (:up and :down being :top and :bottom), and a string is a
 connector. NIL after a refusal, as with nothing connected."
   (let ((monitors (monitor-rects *wm*)))
     (or (case designator
           ((:next :previous)
-           (neighbour (monitors-by-position monitors) (keyboard-monitor) designator :wrap t))
-          ((:left :right) (monitor-beside designator))
-          (:up (monitor-beside :top))
-          (:down (monitor-beside :bottom))
+           (neighbour (monitors-by-position monitors) from designator :wrap t))
+          ((:left :right) (monitor-beside designator from))
+          (:up (monitor-beside :top from))
+          (:down (monitor-beside :bottom from))
           (t (find designator (mapcar #'car monitors)
                    :key #'monitor-connector :test #'equal)))
         (refuse "orrery: there is no output ~A; nothing changed."
                 (if (keywordp designator) (wire-name designator) designator)))))
-
-(defun call-with-other-monitor (designator function)
-  "Call FUNCTION on the monitor DESIGNATOR names (DESIGNATED-MONITOR), unless it is
-refused or the one the keyboard is on."
-  (when-let ((monitor (designated-monitor designator)))
-    (unless (eq monitor (keyboard-monitor))
-      (funcall function monitor))))
 
 (defun output-cell (monitor)
   "The cell of MONITOR that the selection enters when sent there: the pinned context's
@@ -53,11 +45,11 @@ for a pin, which so stays one, else the presented cell, held or not."
       (presented-cell *wm* monitor)))
 
 (defun run-to-output (designator function)
-  "Call FUNCTION with the selection and the OUTPUT-CELL of the other monitor
-DESIGNATOR names (RUN-TO-CELL)."
-  (call-with-other-monitor designator
-                           (lambda (monitor)
-                             (run-to-cell (output-cell monitor) function))))
+  "Call FUNCTION with the selection and the OUTPUT-CELL of the monitor DESIGNATOR names
+\(RUN-TO-CELL), unless it is refused or the one the keyboard is on."
+  (when-let ((monitor (designated-monitor designator)))
+    (unless (eq monitor (keyboard-monitor))
+      (run-to-cell (output-cell monitor) function))))
 
 (defun carry-or-follow (items destination)
   "CARRY-ITEMS of ITEMS to DESTINATION, unless that is the FOCUS-HOLDER, as it is when an
@@ -70,13 +62,15 @@ embed shows ITEMS from it: then FOLLOW-ITEMS alone."
   "Take the keyboard to the display OUTPUT names: next, previous, left, right, up,
 down or a connector. It goes to the window used last there, or to none on an empty
 display, where new windows then open. Nothing when it is the display the keyboard
-is on; refused when no connected display is so named. A pending switch or step is
-dropped first, and the display the keyboard is on is then the committed focus's."
-  (let ((seat (focusing-seat)))
-    (call-with-other-monitor output
-                             (lambda (monitor)
-                               (when seat
-                                 (focus-monitor seat monitor *wm*))))))
+is on; refused when no connected display is so named. Unless it
+is refused a pending switch or step is dropped, and the display the keyboard is on is
+the one of the focus before it."
+  (when-let* ((seat (current-seat))
+              (from (seat-monitor seat *wm*))
+              (monitor (designated-monitor output from)))
+    (discard-pending seat)
+    (unless (eq monitor from)
+      (focus-monitor seat monitor *wm*))))
 
 (defcommand move-to-output ((output output))
   "Move the selection to the display OUTPUT names, as `focus-output` takes it; the

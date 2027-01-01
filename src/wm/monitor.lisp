@@ -102,7 +102,7 @@ restart, so nothing is done for want of one."
       (output-rect output))))
 
 (defun monitor-rects (wm)
-  "(monitor . rect) of each connected monitor of WM, as MONITORS-BY-POSITION and
+  "(monitor . rect) of each connected monitor of WM, in order of use, as MONITORS-BY-POSITION and
 MONITOR-TOWARDS take them."
   (loop for monitor in (wm-monitors wm)
         when (monitor-output monitor)
