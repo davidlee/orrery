@@ -77,7 +77,8 @@ on stderr, and on screen a noctalia notification. When noctalia is missing, fail
 or does not answer within a second, orrery shows its own message instead: one line
 in a box near the top of the output, above all windows, for four seconds or until
 a newer one. With `*show-context-name*` set, the name of a context switched to is
-shown the same way, in noctalia's on-screen display and with no line on stderr.
+shown the same way, in noctalia's on-screen display and with no line on stderr,
+and so is a display that is held or let go.
 
 ```
  report-to-user ──► noctalia ──ok──► its notification

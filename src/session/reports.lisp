@@ -42,14 +42,15 @@ thread."
 
 (defvar *show-context-name* nil
   "Whether a switch to another context shows its name, or its position when it has
-none, on screen for a moment. Read at each switch.")
+none, on screen for a moment, and a display that is held or let go shows that and the
+context's. Read at each change.")
 
 (defun context-name-subscriber (wm)
-  "A state subscriber of WM that shows the label of each context switched to
-\(SWITCHED-CONTEXT-LABEL) while *SHOW-CONTEXT-NAME* is true, by whatever route the
-user went there. In noctalia's OSD each label replaces the last."
+  "A state subscriber of WM that shows what CONTEXT-CHANGE-MESSAGE says of each change, a
+context switched to or a hold begun or ended, while *SHOW-CONTEXT-NAME* is true, by
+whatever route it came about. In noctalia's OSD each message replaces the last."
   (lambda (old new)
     (when *show-context-name*
-      (let ((label (switched-context-label old new)))
-        (when label
-          (show-to-user wm label "osd-show" "stack-2" label))))))
+      (let ((message (context-change-message old new)))
+        (when message
+          (show-to-user wm message "osd-show" "stack-2" message))))))

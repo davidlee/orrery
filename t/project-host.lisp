@@ -596,11 +596,12 @@ has answered or been given up on."
                 "a noctalia given up on can still show the message")
             (is (search "orrery: silent" (funcall said))))))))))
 
-(defun call-with-context-names-shown (function)
-  "Call FUNCTION, where a switch of context shows its name, with a running WM whose
-contexts are a blank one, current, and one called other."
+(defun call-with-context-names-shown (function &optional (wm (make-test-wm
+                                                              :contexts '((:name "other")))))
+  "Call FUNCTION, where a switch of context shows its name, with WM running, by default
+one whose contexts are a blank one, current, and one called other."
   (with-project-site
-    (with-running-wm ((make-spawnable (make-test-wm :contexts '((:name "other")))))
+    (with-running-wm ((make-spawnable wm))
       (with-saved-values (*show-context-name*)
         (setf *show-context-name* t)
         (call-in-wm (lambda ()
@@ -608,27 +609,51 @@ contexts are a blank one, current, and one called other."
         (call-in-wm (constantly nil))   ; the first state is published
         (funcall function)))))
 
-(defun switch-and-await (context)
-  "Switch to CONTEXT, and wait until every noctalia run has answered."
-  (call-in-wm (lambda () (switch-context context)))
-  (call-in-wm (constantly nil))         ; the switch is published
+(defun call-and-await-shown (function)
+  "Call FUNCTION on the WM thread, and wait until every noctalia run has answered."
+  (call-in-wm function)
+  (call-in-wm (constantly nil))         ; the change is published
   (await-notifications))
+
+(defun switch-and-await (context)
+  "CALL-AND-AWAIT-SHOWN a switch to CONTEXT."
+  (call-and-await-shown (lambda () (switch-context context))))
+
+(defun context-messages-shown ()
+  "What each noctalia run of the project site showed, in order."
+  (mapcar (lambda (call) (first (last call))) (recorded-noctalia-calls *project-site*)))
 
 (test a-switch-shows-the-context-s-name-by-noctalia
   (call-with-context-names-shown
    (lambda ()
-     (flet ((shown () (mapcar (lambda (call) (first (last call)))
-                              (recorded-noctalia-calls *project-site*))))
-       (is (null (shown)) "a name was shown before any switch")
-       (switch-and-await "other")
-       (is (equal '("msg" "osd-show") (subseq (first (recorded-noctalia-calls *project-site*))
-                                              0 2)))
-       (switch-and-await 2)
-       (switch-and-await 2)
-       (is (equal '("other" "2") (shown)))
-       (setf *show-context-name* nil)
-       (switch-and-await "other")
-       (is (equal '("other" "2") (shown)) "a name was shown with the option off")))))
+     (is (null (context-messages-shown)) "a name was shown before any switch")
+     (switch-and-await "other")
+     (is (equal '("msg" "osd-show") (subseq (first (recorded-noctalia-calls *project-site*))
+                                            0 2)))
+     (switch-and-await 2)
+     (switch-and-await 2)
+     (is (equal '("other" "2") (context-messages-shown)))
+     (setf *show-context-name* nil)
+     (switch-and-await "other")
+     (is (equal '("other" "2") (context-messages-shown))
+         "a name was shown with the option off"))))
+
+(test a-hold-and-a-jump-that-releases-it-each-show-one-message
+  (let* ((x (first (adopted-windows :x)))
+         (wm (register-windows (two-monitor-wm :contexts '((:name "other"))) x)))
+    (tile-last (cell-of wm "other" "DP-1") x)
+    (call-with-context-names-shown
+     (lambda ()
+       (with-saved-values (*jump-behind-hold*)
+         (setf *jump-behind-hold* :release)
+         (call-and-await-shown #'toggle-hold)
+         (call-and-await-shown #'toggle-hold)
+         (is (equal '("1 held" "1 released") (context-messages-shown)))
+         (call-and-await-shown #'toggle-hold)
+         (call-and-await-shown (lambda () (focus-window x (find-context *wm* "other"))))
+         (is (equal '("1 held" "1 released" "1 held" "1 released")
+                    (context-messages-shown)))))
+     wm)))
 
 (test a-context-s-name-that-noctalia-cannot-show-orrery-shows
   (call-with-context-names-shown

@@ -401,7 +401,7 @@ caller-owned memory, shared memory, and statx."))
    ;; events
    #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+
    #:next-linger #:linger-lasted #:stamp-lingers #:change-actor
-   #:context-label #:switched-context-label
+   #:context-label #:context-change-message
    #:unknown-event #:wanted-event-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))

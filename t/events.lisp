@@ -1749,7 +1749,7 @@ moved on at INSTANT, margin 15."
         (is (integerp (getf (getf (snapshot-lingers new) :focus) :since)))
         (is (integerp (getf (getf (snapshot-lingers new) :context) :since)))))))
 
-;;; The label of a context switched to
+;;; What the screen says of a change: the context switched to, or a hold
 
 (test a-context-switched-to-is-called-by-its-name-or-its-position
   (let ((base (event-snapshot)))
@@ -1757,10 +1757,57 @@ moved on at INSTANT, margin 15."
              (let ((context (event-context base id)))
                (snapshot-with base :contexts
                               (cons context (remove context (snapshot-contexts base)))))))
-      (is (equal "web" (switched-context-label base (switched-to "ctxc"))))
-      (is (equal "1" (switched-context-label base (switched-to "ctxb"))))
-      (is (null (switched-context-label base base)))
-      (is (null (switched-context-label nil base)) "a first state is no switch"))))
+      (is (equal "web" (context-change-message base (switched-to "ctxc"))))
+      (is (equal "1" (context-change-message base (switched-to "ctxb"))))
+      (is (null (context-change-message base base)))
+      (is (null (context-change-message nil base)) "a first state is no switch"))))
+
+(defun two-monitor-events (&key near far)
+  "EVENT-SNAPSHOT, whose current context is ctxa, \"mail\", on the monitor \"mana\", with a
+second one \"manb\", they holding the contexts of the ids NEAR and FAR."
+  (let ((base (event-snapshot)))
+    (with-monitor (snapshot-with base :monitors (append (snapshot-monitors base)
+                                                        (list (monitor-of (list :id "manb" :held far)))))
+                  "mana" :held near)))
+
+(test a-hold-and-its-end-are-told-in-place-of-the-context-s-name
+  (loop for (label old new message)
+          in `(("held" () (:far "ctxc") "web held")
+               ("held, unnamed" () (:far "ctxb") "1 held")
+               ("released" (:far "ctxc") () "web released")
+               ("held, the context changing" () (:near "ctxc") "web held")
+               ("released, the context changing" (:near "ctxb") () "1 released")
+               ("held on another context" (:far "ctxc") (:far "ctxb") "1 held")
+               ("held as before" (:far "ctxc") (:far "ctxc") nil))
+        do (is (equal message
+                      (context-change-message (apply #'two-monitor-events old)
+                                              (apply #'two-monitor-events new)))
+               "~A" label)))
+
+(test a-hold-is-told-beside-an-ordinary-switch-only-when-it-changes
+  (let* ((held (two-monitor-events :far "ctxb"))
+         (web (event-context held "ctxc")))
+    (is (equal "web" (context-change-message
+                      held (snapshot-with held :contexts
+                                          (cons web (remove web (snapshot-contexts held)))))))))
+
+(test a-hold-is-named-as-its-context-is-now-or-was-when-it-is-gone
+  (let ((held (two-monitor-events :far "ctxc"))
+        (released (two-monitor-events)))
+    (is (equal "www released"
+               (context-change-message
+                held (with-event-context released "ctxc" :name "www"))))
+    (is (equal "web released"
+               (context-change-message held (without-event-context released "ctxc"))))))
+
+(test a-display-that-comes-goes-or-is-unplugged-tells-no-hold
+  (let ((one (event-snapshot))
+        (two (two-monitor-events :far "ctxc")))
+    (is (null (context-change-message one two)) "it comes")
+    (is (null (context-change-message two one)) "it goes")
+    (is (null (context-change-message two (with-monitor two "manb" :connected-p nil)))
+        "unplugged")
+    (is (null (context-change-message nil two)) "a first state")))
 
 ;;; Two monitors
 

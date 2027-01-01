@@ -23,6 +23,9 @@ this in your init file:
 
 A context without a name shows its position. The name appears in noctalia's on-screen
 display or, without noctalia, in orrery's own message near the top of the output.
+With the same setting, putting a display on [hold](#jumping-to-a-window-behind-a-hold) shows
+`NAME held`, and ending the hold shows `NAME released`, NAME being the context held. That
+takes the place of the context's name when the display switches context at the same time.
 
 ## Attributes and the blank context
 

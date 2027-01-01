@@ -501,15 +501,38 @@ hold whose tree has changed containers, in NEW's display order."
   "What a context is called on screen: its NAME, or else its 1-based POSITION."
   (or name (princ-to-string position)))
 
+(defun hold-change-message (old new)
+  "\"NAME held\" or \"NAME released\" for the first monitor of the snapshot NEW whose hold
+is not what it was in OLD, NAME the CONTEXT-LABEL of the context that is or was held, as it
+is in NEW or, when gone, was in OLD. NIL when there is no such monitor; a monitor only one
+of the two has is none."
+  (loop for monitor in (snapshot-monitors new)
+        for before = (find (monitor-facts-id monitor) (snapshot-monitors old)
+                           :key #'monitor-facts-id :test #'equal)
+        for was = (and before (monitor-facts-held before))
+        for held = (monitor-facts-held monitor)
+        when (and before (not (equal was held)))
+          return (destructuring-bind (&key name position &allow-other-keys)
+                     (context-fact-in new old (or held was))
+                   (format nil "~A ~:[released~;held~]" (context-label name position) held))))
+
 (defun switched-context-label (old new)
   "The CONTEXT-LABEL of the context that is current in the snapshot NEW and was not
-in OLD, or NIL when there is none. With NIL OLD there is none: NEW is a first state,
-not a change."
-  (let ((switched (and old (first (context-switched-events old new)))))
+in OLD, or NIL when there is none."
+  (let ((switched (first (context-switched-events old new))))
     (when switched
       (destructuring-bind (&key name position &allow-other-keys)
           (getf (rest switched) :context)
         (context-label name position)))))
+
+(defun context-change-message (old new)
+  "What the screen says of the change from the snapshot OLD to NEW: that a hold began or
+ended (HOLD-CHANGE-MESSAGE), else the label of the context switched to
+\(SWITCHED-CONTEXT-LABEL), or NIL when neither. With NIL OLD there is nothing to say: NEW
+is a first state, not a change."
+  (and old
+       (or (hold-change-message old new)
+           (switched-context-label old new))))
 
 (defun tier-changed-events (old new)
   "The tier_changed events, for each tier shown in one snapshot and not the
