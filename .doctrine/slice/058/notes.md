@@ -4,6 +4,9 @@ Durable per-slice scratchpad — tracked in git. The place to lift anything from
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 `rm -rf` before the slice close-out audit harvests it.
 
+**Before `/audit`, read `audit-brief.md` beside this file:** the user wants an orchestrated audit, with several reviewers of
+different mandates and files, and has said which models to use.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by the user, slice ready, no code yet
@@ -76,6 +79,12 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
 - **User ruling, 2027-01-01, on a question from PHASE-12:** a window that goes home when its display returns keeps the marks
   it has now (minimised, fullscreen and the like) and takes only its place from the saved layout. Done as the first commit of
   PHASE-13's charter, apart from that phase.
+- **User ruling, 2027-01-01, on a question from PHASE-13:** when no display is connected and one comes that matches no remembered
+  monitor, it takes over the monitor used last, with its layout, pads and keyboard focus, as before the slice. That monitor's
+  old display then has no layout of its own to return to. Otherwise nothing changes. This overrides the table in design
+  section 8. First commit of PHASE-15's charter, apart from that phase.
+- **Deferred by the user, 2027-01-01:** the trial on two real displays (PHASE-17/VH-1, and the first sentence of its EX-8) waits
+  until after the slice, and no longer has to come before it closes. CHR-063 holds it. Never record it as done or accepted.
 - **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
   shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
   sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
@@ -89,7 +98,6 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
 - **The user's session.** Never reload or restart it, stop a process this slice did not start, edit `~/.config/orrery`,
   or run a nested session on the user's desktop. PHASE-13/EX-8 runs in a sandbox with an empty home and no access to the
   desktop, or is parked for the user.
-- **Needs the user:** PHASE-17/VH-1, two real displays. Leave it open; never record it as accepted.
 - orrery.9 is not asked for a code review unless the user says so.
 
 ### PHASE-01, done (2026-12-31)
@@ -663,6 +671,7 @@ Of the tests, `focus-output-drops-a-pending-step` was never seen red at the time
   Repair: ask for that of the seat's own monitor (`seat-monitor`). Two seats and two displays are needed. Reproduction: the last scenario of `d5.lisp` in the harness's `p14/read/`.
 - PHASE-14, seen again: ISS-095 (a float moved by key with no display connected signals an error), which the property step `:move-across` therefore leaves out; and ISS-097 (the fold animation's rect of negative extent), `rnd3.lisp`, seed 30662.
 - PHASE-14, left: no way down by direction out of a master-stack's stack, whose last window `move-down` exchanges with its neighbour for ever, as with one display. And a move that wraps the root first needs a second press to cross. `carry-to-output` does it in one.
+- Minted by the seat, from PHASE-14: ISS-100, a second seat's `move-to-output`. CHR-063, the trial on two real displays.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
