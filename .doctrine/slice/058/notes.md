@@ -459,6 +459,9 @@ The harness's `p10/` has its scripts; the head of `cmp10.sh` says how to run it.
 - PHASE-10, accepted (sub-orchestrator): the pad's window in the format 14 and 8 files is a tile, which a pad does not draw, so the tests of the upgrade read each file once more with that window floating.
 - PHASE-10, deferred, for the seat to mint: *An accordion's fold animation can ask for a rect of negative height.* `fold-placements` (src/model/animation.lisp) makes a rect from two fold edges that have crossed, as `(rect 0 2101/7 1000 -2/7)`, which signals a TYPE-ERROR. It is contained and reported, and that cell is
   drawn at rest for the frame. Seen about 6 times in 271,000 random steps. Older than the slice by the diff, not by a run. Repair: a height of at least 0, or edges that cannot cross. Reproduction: `trace10.lisp` in the harness's `p10/`, seed 3524.
+- Minted by the seat, from PHASE-10: ISS-097, an accordion's fold animation can ask for a rect of negative height.
+- Before a build of PHASE-10 or later is promoted, copy the restart-state file: an older build refuses format 15, starts fresh, and
+  its next save overwrites the file without keeping a copy. For PHASE-14/EX-9 and PHASE-17.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
