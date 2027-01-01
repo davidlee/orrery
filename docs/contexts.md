@@ -121,6 +121,10 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:move-window [window destination source])` | move it from one context to another |
 | `(orrery:move-to-context context)` | move the selection there: the run, else the outlined container, else the focused window. You stay where you are. A name that no context has yet creates one |
 | `(orrery:carry-to-context context)` | the same, and you follow it there. A pad and the pins are refused |
+| `(orrery:focus-output output)` | take the keyboard to that display: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a connector name |
+| `(orrery:move-to-output output)` | move the selection to the context that display shows; you stay. A pin stays a pin there, and a window of a pad goes there floating |
+| `(orrery:carry-to-output output)` | the same, and you follow it there |
+| `(orrery:embed-context context [output])` | show that context here as one tile, of its cell on that display, or on the one it was last used on |
 | `(orrery:send-to-pad name)` | send the selection to the pad of that name, as one float. The pad is made if there isn't one, and it is neither shown nor hidden |
 | `(orrery:carry-to-pad name)` | the same, then show the pad; you follow, with the keyboard on the same window |
 | `(orrery:focus-window window [context])` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused. Given a context, focus it there: a sequence context becomes current, and the pins or a pad are shown. Refused if that context doesn't hold it. A shown pin or pad that holds the window too still covers it, and takes the keyboard |

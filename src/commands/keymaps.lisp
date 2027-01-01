@@ -233,6 +233,11 @@
   ("Super+Shift+8" (move-to-context 8))
   ("Super+Shift+9" (move-to-context 9))
 
+  "Output"
+  ("Super+u" (focus-output :next))
+  ("Super+Shift+u" (carry-to-output :next))
+  ("Super+Ctrl+Shift+u" (move-to-output :next))
+
   "Pointer"
   ("Super+MouseLeft" drag-under-pointer)
   ("Super+Shift+MouseLeft" drag-under-pointer)

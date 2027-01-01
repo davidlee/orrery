@@ -605,6 +605,11 @@ no display."
   (setf (orrery.wm::context-last-monitor (find-context wm context))
         (and connector (monitor-on wm connector))))
 
+(defun keyboard-on (wm seat)
+  "Where SEAT's keyboard is: (WINDOW CONNECTOR)."
+  (multiple-value-bind (window cell) (keyboard-focus seat wm)
+    (list window (and cell (monitor-connector (cell-monitor wm cell))))))
+
 (defun embed-of (wm context &optional connector)
   "An embed of the cell CELL-OF answers for WM, CONTEXT and CONNECTOR."
   (embed (context-id (if (typep context 'context) context (find-context wm context)))

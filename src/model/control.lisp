@@ -164,6 +164,10 @@ over it, or show the pad.")
   "What a command that minimises a layer takes of it: every window but the focused
 one, or every window.")
 
+(defparameter *output-directions* '(:next :previous :left :right :up :down)
+  "The designators of a display that are not a connector's name: a step round the
+displays, or a side.")
+
 (defun find-by-wire-name (value names)
   "The member of NAMES whose wire name is VALUE, or NIL."
   (find value names :key #'wire-name :test #'equal))
@@ -179,6 +183,12 @@ one, or every window.")
 (defun parse-minimise-scope (value)
   "The member of *MINIMISE-SCOPES* whose wire name is VALUE, or NIL."
   (find-by-wire-name value *minimise-scopes*))
+
+(defun parse-output-designator (value)
+  "VALUE as an output designator: the member of *OUTPUT-DIRECTIONS* whose wire name it is,
+else VALUE, a connector's name, when it is a non-empty string; NIL otherwise."
+  (or (find-by-wire-name value *output-directions*)
+      (and (stringp value) (plusp (length value)) value)))
 
 ;;; Actors (IMP-247)
 

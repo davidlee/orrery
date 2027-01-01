@@ -1915,6 +1915,21 @@ context's cell on DP-1. ARGUMENTS are MAKE-TEST-WM's."
       (run-command wm #'embed-context web)
       (is-refused-unchanged wm "already shown here" #'embed-context web))))
 
+(test embed-context-shows-the-cell-of-the-output-named
+  (loop for (output shows) in '(("DP-1" :w1) ("DP-2" :w2) (:next :w2) (:right :w2))
+        do (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+             (run-command wm #'embed-context web output)
+             (is (equal (list (if (eq shows :w1) w1 w2)) (held-windows wm host))
+                 "~S" output))))
+
+(test embed-context-of-an-output-that-is-not-there-is-refused
+  (multiple-value-bind (wm host web) (two-cell-web-wm)
+    (declare (ignore host))
+    (is-refused-unchanged wm "left" #'embed-context web :left)
+    (is-refused-unchanged wm "HDMI-9" #'embed-context web "HDMI-9")
+    (unplug wm "DP-2")
+    (is-refused-unchanged wm "DP-2" #'embed-context web "DP-2")))
+
 (defun copy-root-on (wm context connector)
   "Make WM's display on CONNECTOR hold CONTEXT, select the root of the cell it shows there
 and copy it, then leave the keyboard on DP-1 and the display holding nothing."

@@ -121,7 +121,8 @@
                              (:file "projects")
                              (:file "main")))
                (:module "commands"
-                :components ((:file "commands")
+                :components ((:file "outputs")
+                             (:file "commands" :depends-on ("outputs"))
                              (:file "queries")
                              (:file "tiers" :depends-on ("commands"))
                              (:file "minimise" :depends-on ("commands"))
@@ -288,6 +289,7 @@
                (:file "classifiers")
                (:file "context")
                (:file "monitor")
+               (:file "outputs")
                (:file "pads")
                (:file "claims")
                (:file "zoom")

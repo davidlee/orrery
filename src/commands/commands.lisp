@@ -1366,13 +1366,16 @@ MONITOR-ID, as ATTACH-EMBED does."
   (attach-embed *wm* (current-seat) (cell-to-embed *wm* context monitor-id)
                 (presented-cell *wm*)))
 
-(defcommand embed-context ((context context))
+(defcommand embed-context ((context context) &optional (output output nil))
   "Show the tiles of CONTEXT in the current context, as one tile: an embed, of its cell on
-the display it was last used on, when that is connected, else on this one. Its windows
-stay in their own context, and an edit made through either shows in both. Refused, or
-made with a warning, as ATTACH-EMBED says."
+the display OUTPUT names, as `focus-output` takes it, or without one on the display it
+was last used on, when that is connected, else on this one. Its windows stay in their
+own context, and an edit made through either shows in both. Refused when no connected
+display is so named, and refused or made with a warning as ATTACH-EMBED says."
   (with-contexts ((home context))
-    (embed-here home)))
+    (let ((monitor (and output (designated-monitor output))))
+      (when (or monitor (not output))
+        (embed-here home (and monitor (monitor-id monitor)))))))
 
 (defcommand paste-embed ()
   "Embed the copied context in the current one, as EMBED-CONTEXT does, but of the cell
@@ -1393,13 +1396,13 @@ does (WITH-OVERLAY-FOCUS)."
 
 (defun call-with-move-cells (function window destination source)
   "Call FUNCTION on WINDOW and the two cells a move of it from the context SOURCE to the
-context DESTINATION is between: the one it enters, on its landing display (LANDING-CELL),
-and the one it leaves (SOURCE-CELL). The landing is reckoned from the display that shows
-WINDOW leaving, which for a window in an embed is the host's and not the home's."
+context DESTINATION is between: the one it enters (ENTRY-CELL), and the one it leaves
+\(SOURCE-CELL). A landing display is reckoned from the display that shows WINDOW leaving,
+which for a window in an embed is the host's and not the home's."
   (let* ((from (source-cell window source))
          (seen (if (eq from (shown-holder window)) (showing-cell window) from)))
     (funcall function window
-             (landing-cell *wm* destination (cell-monitor *wm* seen))
+             (entry-cell destination (cell-monitor *wm* seen))
              from)))
 
 (defun transfer-window (window destination source)
@@ -1407,16 +1410,22 @@ WINDOW leaving, which for a window in an embed is the host's and not the home's.
 the first call of MOVE-WINDOW. Answers and leaves the keyboard as TRANSFER-BETWEEN does."
   (call-with-move-cells #'transfer-between window destination source))
 
+(defun reveal-arrived (windows cell)
+  "Show the floats of CELL, when it is one of the current context's, for those of
+WINDOWS it floats (REVEAL-FLOAT)."
+  (when (eq (cell-context *wm* cell) (current-context))
+    (some (lambda (window) (reveal-float window *wm* cell)) windows)))
+
 (defun move-window-to (window destination source)
   "Move WINDOW from the cell SOURCE to the cell DESTINATION (TRANSFER-BETWEEN), and bring
 into view a float that a cell of the current context then has, or already had
-\(REVEAL-FLOAT). Answers as TRANSFER-BETWEEN does."
+\(REVEAL-ARRIVED). Answers as TRANSFER-BETWEEN does."
   ;; TRANSFER-BETWEEN looks for the keyboard's window before the floats are
   ;; shown; this one looks after.
   (with-overlay-focus
     (multiple-value-bind (outcome arrived) (transfer-between window destination source)
-      (when (and outcome (eq (cell-context *wm* destination) (current-context)))
-        (reveal-float window *wm* destination))
+      (when outcome
+        (reveal-arrived (list window) destination))
       (values outcome arrived))))
 
 (defcommand move-window (&optional (window window (focused-window))
@@ -1428,7 +1437,7 @@ into view a float that a cell of the current context then has, or already had
 the focused window, out of the context that shows it, into the current one; a
 window no shown cell holds falls back to the current context, which then refuses
 it. It leaves the cell of SOURCE that shows it, or holds it (SOURCE-CELL), and enters
-DESTINATION's on its landing display, reckoned from the display it is seen to leave
+DESTINATION's ENTRY-CELL, reckoned from the display it is seen to leave
 \(CALL-WITH-MOVE-CELLS).
 A float that moves into the current context, or that it already held, is brought into
 view: its floats are shown (REVEAL-FLOAT). Answers what TRANSFER-WINDOW did, and leaves the
@@ -1616,15 +1625,18 @@ embed's."
     (unless (eq (first items) (focused-root))
       items)))
 
+(defun run-to-cell (destination function &optional check)
+  "Call FUNCTION with the items of the MOVABLE-RUN and the cell DESTINATION, if there
+are items, and CHECK, when given, allows that cell's context and the cell."
+  (when-let ((items (movable-run)))
+    (when (or (null check) (funcall check (cell-context *wm* destination) destination))
+      (funcall function items destination))))
+
 (defun run-to-adjacent (direction function &optional check)
-  "Call FUNCTION with the items of the MOVABLE-RUN and the landing cell of the adjacent
-context DIRECTION of the current one, if there are items and a context, and CHECK, when
-given, allows the context and that cell."
-  (when-let* ((items (movable-run))
-              (context (adjacent-context direction)))
-    (let ((destination (landing-cell *wm* context)))
-      (when (or (null check) (funcall check context destination))
-        (funcall function items destination)))))
+  "RUN-TO-CELL with the landing cell of the adjacent context DIRECTION of the current
+one, if there is a context."
+  (when-let ((context (adjacent-context direction)))
+    (run-to-cell (landing-cell *wm* context) function check)))
 
 (defun one-window-p (items)
   "True when ITEMS is one window."
@@ -1671,8 +1683,9 @@ CHECK-FLOAT-SHAPE allows them. Otherwise refuse."
   "Move ITEMS, one window of the cell SOURCE or siblings floating there, to the cell
 DESTINATION: one window by MOVE-WINDOW-TO, a whole float whole, and any other part of a
 float only out of SOURCE, when DESTINATION holds it all; otherwise it is refused. The
-outcome and what arrived, as MOVE-FLOAT-TO-CELL answers. Floats that went to the
-presented cell are shown, and the keyboard follows them out of an overlay."
+outcome and what arrived, as MOVE-FLOAT-TO-CELL answers. Floats that went to a
+current context's cell are shown (REVEAL-ARRIVED), and the keyboard follows them out of
+an overlay."
   (if (one-window-p items)
       (move-window-to (first items) destination source)
       (with-overlay-focus
@@ -1683,10 +1696,8 @@ presented cell are shown, and the keyboard follows them out of an overlay."
                        (if whole
                            (move-float-to-cell *wm* (current-seat) whole destination source)
                            (detach-held *wm* (items-windows items) destination source)))))
-          (when (and (member outcome '(:moved :detached))
-                     (eq destination (presented-cell)))
-            (some (lambda (window) (reveal-float window *wm* destination))
-                  (items-windows items)))
+          (when (member outcome '(:moved :detached))
+            (reveal-arrived (items-windows items) destination))
           (values outcome arrived)))))
 
 (defun move-items (items destination &optional (source (focus-holder)))
@@ -1739,13 +1750,13 @@ unpins when it moves out."
   (run-to-adjacent direction #'move-items))
 
 (defun run-to-context (designator function &optional check)
-  "Call FUNCTION with the items of the MOVABLE-RUN and the landing cell of the context
+  "Call FUNCTION with the items of the MOVABLE-RUN and the ENTRY-CELL of the context
 DESIGNATOR names, made when DESIGNATOR is a new name (CONTEXT-NAMED-OR-NEW), unless there
 are no items or that cell is the one the keyboard's window is taken from. Nothing is made
 or moved unless CHECK, when given, allows the context DESIGNATOR names already, or NIL for
 a new name, and that context's cell, and then CHECK-MOVABLE the items."
   (let* ((known (find-context *wm* designator))
-         (cell (and known (landing-cell *wm* known)))
+         (cell (and known (entry-cell known)))
          (source (focus-holder))
          (items (movable-run)))
     (when (and (not (eq cell source))
@@ -1754,7 +1765,7 @@ a new name, and that context's cell, and then CHECK-MOVABLE the items."
                (or (null items) (check-movable items source cell)))
       (with-resolved-contexts (context-named-or-new (destination designator))
         (when items
-          (funcall function items (or cell (landing-cell *wm* destination))))))))
+          (funcall function items (or cell (entry-cell destination))))))))
 
 (defun check-carry-destination (context cell)
   "True when a carry can follow the selection to CONTEXT, NIL for a name not yet used,
@@ -1773,8 +1784,8 @@ can show it (CHECK-SWITCH). A pad and the pins are refused."
 no context has makes a new context of that name, as SWITCH-CONTEXT does.
 
 It is the run, else the outlined container, else the focused window. A pin
-unpins when it moves out. Nothing happens when the selection is already in the cell it
-would land in."
+unpins when it moves out. A pad that travels takes it where the pad is. Nothing happens
+when the selection is already in the cell it would land in."
   (run-to-context designator #'move-items))
 
 (defcommand carry-to-context ((designator context))

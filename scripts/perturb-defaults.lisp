@@ -141,6 +141,12 @@ root-keys-mode, which is empty already.")
      "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Shift+MouseLeft\"))")
     ("binding-super-alt-mouse-left" "orrery.wm::*root-keymap*"
      "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Alt+MouseLeft\"))")
+    ("binding-super-u" "orrery.wm::*root-keymap*"
+     "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+u\"))")
+    ("binding-super-shift-u" "orrery.wm::*root-keymap*"
+     "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Shift+u\"))")
+    ("binding-super-ctrl-shift-u" "orrery.wm::*root-keymap*"
+     "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Ctrl+Shift+u\"))")
     ("scroll-threshold" "orrery.wm:*scroll-threshold*" "77")
     ("scroll-cooldown" "orrery.wm:*scroll-cooldown*" "400")
     ("idle-timeout" "orrery.wm:*idle-timeout*" "450000")

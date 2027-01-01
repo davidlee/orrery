@@ -323,6 +323,7 @@ caller-owned memory, shared memory, and statx."))
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
    #:*tier-names* #:parse-tier-name #:*pad-modes* #:parse-pad-mode
    #:*minimise-scopes* #:parse-minimise-scope
+   #:*output-directions* #:parse-output-designator
    #:request #:make-request #:request-p #:request-command #:request-arguments
    #:request-lines-p #:request-actor #:*actors* #:winning-actor
    #:subscription #:make-subscription #:subscription-p #:subscription-events
@@ -466,7 +467,7 @@ mailbox and gate locks."))
    #:monitor-pad-summoner #:monitor-by-id #:wm-monitors #:add-monitor #:use-monitor
    #:settle-monitors
    #:landing-monitor #:landing-cell #:cell-with-window
-   #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect #:cut-rect
+   #:focused-monitor #:monitor-rects #:monitor-context #:monitor-area #:monitor-rect #:cut-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:bring-pad #:pad-monitor
    #:pad-shown-p #:shown-pad
@@ -524,7 +525,7 @@ mailbox and gate locks."))
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:switch-occurrences #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
    #:monitor-focus #:focus-monitor
-   #:active-cell #:keyboard-focus #:shown-focus #:commit-pending #:primary-seat
+   #:seat-monitor #:active-cell #:keyboard-focus #:shown-focus #:commit-pending #:primary-seat
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
@@ -747,6 +748,7 @@ mailbox and gate locks."))
    #:*column-width-presets* #:cycle-column-width #:*share-presets* #:cycle-share
    #:drag-resize #:drag-under-pointer #:swap-last
    ;; contexts
+   #:focus-output #:move-to-output #:carry-to-output
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window #:transfer-window
    #:focus-window

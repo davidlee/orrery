@@ -95,6 +95,13 @@ The commands are unbound by default; a config binds a call:
   (when-let ((definition (find-pad-definition name)))
     (pad-definition-travels definition)))
 
+(defun entry-cell (context &optional (from (focused-monitor)))
+  "The cell of CONTEXT that a move into it enters: for a pad that travels its cell where
+the pad is (PAD-MONITOR), else its landing cell for the monitor FROM (LANDING-CELL)."
+  (if (and (pad-context-p *wm* context) (pad-travels-p (context-name context)))
+      (context-cell context (pad-monitor context *wm*))
+      (landing-cell *wm* context from)))
+
 (defun pad-claim-key (pad monitor)
   "The key of the claim for PAD's window, summoned on MONITOR: PAD when it travels, so
 there is one whichever display summons it, else PAD and MONITOR."
@@ -133,26 +140,21 @@ show launches again (DEC-287)."
 
 (defun send-selection-to-pad (name command)
   "Send the selection (MOVABLE-RUN) into the pad NAME, made when there is none, and say
-what happened as COMMAND. It goes to the pad's cell on PAD-MONITOR when the pad travels,
-else on the focused monitor. The outcome, what arrived and the pad; NIL after a refusal,
-which makes no pad, and without a selection."
+what happened as COMMAND. It goes to the pad's ENTRY-CELL. The outcome, what arrived and the
+pad; NIL after a refusal, which makes no pad, and without a selection."
   (when-let ((items (movable-run)))
     (let ((source (focus-holder)))
       ;; asked before ENSURE-PAD, so a refusal makes no pad
       (when (check-pad-name *wm* name)
-        (flet ((cell-in (pad)
-                 (context-cell pad (if (pad-travels-p name)
-                                       (pad-monitor pad)
-                                       (focused-monitor)))))
-          (let* ((made (find-context *wm* name))
-                 (cell (and made (cell-in made))))
-            (when (check-sendable items source cell)
-              (let ((pad (ensure-pad name)))
-                (multiple-value-bind (outcome arrived)
-                    (send-to-overlay items source (or cell (cell-in pad)))
-                  (warn-move-outcome outcome command (items-windows items) arrived
-                                     (format nil "pad ~S" name) "detached")
-                  (values outcome arrived pad))))))))))
+        (let* ((made (find-context *wm* name))
+               (cell (and made (entry-cell made))))
+          (when (check-sendable items source cell)
+            (let ((pad (ensure-pad name)))
+              (multiple-value-bind (outcome arrived)
+                  (send-to-overlay items source (or cell (entry-cell pad)))
+                (warn-move-outcome outcome command (items-windows items) arrived
+                                   (format nil "pad ~S" name) "detached")
+                (values outcome arrived pad)))))))))
 
 ;;; The commands. Each is unbound by default; a config binds a call:
 ;;; (bind "Super+t" '(toggle-show-pad "term")).

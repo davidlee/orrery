@@ -165,11 +165,26 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | c | `copy-windows` | copy every window selected, to paste into another context |
 | Shift+c | `cut-windows` | the same, and take them out of this context, as `detach-window` does. To put them beside another window: focus it, split-mode (Super+s) and an arrow, then paste |
 | Alt+v | `pick-embed-panel` | choose a named context in [orrery's noctalia picker](../contrib/noctalia/README.md) and show it here as one tile, an embed. Its windows stay in their own context, and an edit made in either shows in both. Closing that context removes it |
-| (none) | `embed-context` | the same, for the context you name |
+| (none) | `embed-context` | the same, for the context you name, of its cell on the output you name, if any |
 | (none) | `paste-embed` | the same, for the copied context: select its root (`select-parent`) and copy first |
 | v | `paste-windows` | attach the copied windows to this context as well, or, with the focus in an embed, to the context it shows, and focus the first; with the focus on a floating window they float beside it; with the keyboard on a pad or a pin they join its floating container or split window, else go to this context; with nothing copied, choose a window in [orrery's noctalia picker](../contrib/noctalia/README.md) (`pick-window-panel`) |
 | Ctrl+o | `attach-orphans` | attach every window in no context to this one |
 | Ctrl+Shift+q | `close-context` | remove this context; the windows only it held stay open, in no context |
+
+### Outputs
+
+An output is a display. `next` goes round the connected ones, left to right and then top
+to bottom.
+
+| Super+ | command | does |
+|---|---|---|
+| u | `focus-output` with `:next` | take the keyboard to the next display; with one display, nothing |
+| Shift+u | `carry-to-output` with `:next` | move the selection there and follow it |
+| Ctrl+Shift+u | `move-to-output` with `:next` | move the selection there; you stay where you are |
+
+The three take any output: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a
+connector name such as `"DP-2"`, and on the [control socket](control-socket.md) the same
+as text.
 
 ### Session
 

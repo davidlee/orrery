@@ -101,6 +101,13 @@ restart, so nothing is done for want of one."
     (when output
       (output-rect output))))
 
+(defun monitor-rects (wm)
+  "(monitor . rect) of each connected monitor of WM, as MONITORS-BY-POSITION and
+MONITOR-TOWARDS take them."
+  (loop for monitor in (wm-monitors wm)
+        when (monitor-output monitor)
+          collect (cons monitor (monitor-rect monitor))))
+
 (defun cut-rect (monitor &optional (wm *wm*))
   "The rect to cut what MONITOR of WM shows to: its MONITOR-RECT, or NIL, when nothing is
 cut, while WM has no second output. Outputs count, not monitors: one no monitor has yet

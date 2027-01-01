@@ -882,7 +882,8 @@ overlay; this is the shape without that.)
 Parameters are typed, because arguments arrive as text and something has to
 turn `"@k3x9abc"` into a window. A required parameter is `(name type)` and an
 optional one is `(name type default)`. `&optional` is the only lambda-list
-keyword allowed. The built-in types are `context`, `window` and `string`, and
+keyword allowed. The built-in types include `context`, `window`, `string` and
+`output` (a display: `next`, `previous`, a side or a connector name), and
 `define-parameter-type` adds more.
 
 One rule for command authors: **check first, then change**. Do everything that

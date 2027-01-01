@@ -3530,11 +3530,6 @@ pinned one's and, with PAD, a name, that pad's."
                 collect (monitor-connector monitor))
         #'string<))
 
-(defun keyboard-on (wm seat)
-  "Where SEAT's keyboard is: (WINDOW CONNECTOR)."
-  (multiple-value-bind (window cell) (keyboard-focus seat wm)
-    (list window (and cell (monitor-connector (cell-monitor wm cell))))))
-
 (defparameter *pad-operations*
   ;; operation, travels, then: a's display (NIL: still tiled), p's display, the
   ;; displays showing the pad, the keyboard
@@ -3898,3 +3893,39 @@ pinned one's and, with PAD, a name, that pad's."
         (is (null (cell-guests here)) "the cell it is brought to keeps a guest")
         (is (null (cell-guests there)) "a cell it left keeps a guest")
         (is (= 1 (length (cell-guests elsewhere))) "a guest outside the pad went")))))
+
+(test a-move-to-a-pad-that-travels-names-the-cell-where-the-pad-is
+  ;; PAD-MONITOR: DP-2, whose cell of the pad alone holds a window
+  (loop for (travels connector) in '((t "DP-2") (nil "DP-1"))
+        do (dolist (command '(move-to-context move-window))
+             (dolist (kind '(:window :container))
+               (destructuring-bind (p q r) (adopted-windows :p :q :r)
+                 (with-app-pad (spawns :travels travels)
+                   (multiple-value-bind (wm seat pad) (app-pad-wm :window p)
+                     (let ((item (if (eq kind :window) q (list 'share-h nil q r))))
+                       (add-floats (cell-of wm (current-context wm) "DP-1")
+                                   (floats-in-box (list item)))
+                       (register-also wm q r)
+                       (focus-in-order seat (cell-of wm (current-context wm) "DP-1")
+                                       (list q) wm)
+                       (ecase command
+                         (move-to-context
+                          (when (eq kind :container)
+                            (select-up wm 1))
+                          (run-command wm #'move-to-context pad))
+                         (move-window
+                          (run-command wm #'move-window q pad)))
+                       (is (equal (list connector) (holds-on wm pad q))
+                           "~A ~A travels ~A" command kind travels)))))))))
+
+(test a-context-of-the-sequence-with-a-travelling-pads-name-is-not-the-pad
+  (destructuring-bind (q r) (adopted-windows :q :r)
+    (with-app-pad (spawns)
+      (let* ((wm (register-windows
+                  (two-monitor-wm :contexts '((:name "app")) :floating (floats-in-box q))
+                  q r))
+             (named (find-context wm "app")))
+        (add-floats (cell-of wm named "DP-2") (floats-in-box r))
+        (focus-in-order (wm-seat wm) (cell-of wm (current-context wm) "DP-1") (list q) wm)
+        (run-command wm #'move-to-context "app")
+        (is (equal '("DP-1") (holds-on wm named q)))))))
