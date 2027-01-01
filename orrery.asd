@@ -335,7 +335,8 @@
   :depends-on ("orrery/tests")
   :pathname "t/"
   :components ((:file "fixtures/launch")
-               (:file "headless" :depends-on ("fixtures/launch"))
+               (:file "fixtures/display-tools")
+               (:file "headless" :depends-on ("fixtures/launch" "fixtures/display-tools"))
                (:file "arrangement" :depends-on ("headless"))
                (:file "shutdown" :depends-on ("headless"))
                (:file "cold-cache" :depends-on ("headless"))
@@ -345,7 +346,7 @@
                (:file "context-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "modes-headless" :depends-on ("headless"))
                (:file "projects-headless" :depends-on ("headless"))
-               (:file "outputs-headless" :depends-on ("headless"))
+               (:file "outputs-headless" :depends-on ("headless" "fixtures/restart"))
                (:file "session-script" :depends-on ("headless" "fixtures/restart"))
                (:file "control-headless" :depends-on ("headless"))
                (:file "events-headless" :depends-on ("headless"))

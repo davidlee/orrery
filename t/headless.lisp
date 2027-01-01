@@ -74,14 +74,7 @@ site, for an orrery started in this image."
 (defun switch-output (display name on-p)
   "Switch the output NAME of the river on DISPLAY on, or off unless ON-P, with
 wlr-randr. An error when that fails."
-  (multiple-value-bind (output errors status)
-      (uiop:run-program (list "env" (format nil "WAYLAND_DISPLAY=~A" display)
-                              "wlr-randr" "--output" name (if on-p "--on" "--off"))
-                        :error-output :string :ignore-error-status t)
-    (declare (ignore output))
-    (unless (zerop status)
-      (error "wlr-randr could not switch ~A ~:[off~;on~] (status ~D): ~A"
-             name on-p status errors))))
+  (wlr-randr display "--output" name (if on-p "--on" "--off")))
 
 (defun call-with-river-stopped (function)
   "Call FUNCTION with the test's own river (*HEADLESS-RIVER*) stopped by
@@ -495,7 +488,7 @@ modifier in order, type the key, release the modifiers in reverse."
 
 (defun wtype-command (display steps)
   "The command line that types the gesture STEPS into DISPLAY."
-  (list* "env" (format nil "WAYLAND_DISPLAY=~A" display) "wtype" (gesture-arguments steps)))
+  (apply #'tool-command display "wtype" (gesture-arguments steps)))
 
 (defun gesture (display steps)
   "Type the gesture STEPS into DISPLAY in one wtype run.
@@ -533,11 +526,11 @@ or NIL when the plan does not place it. Read on the WM thread."
   "How many windows the current cell's tree holds."
   (length (tree-windows (current-tree))))
 
-(defun spawn-windows (count)
-  "Spawn COUNT foot windows and wait until the current cell's tree holds that
-many more; fail the test run if they do not all arrive."
+(defun spawn-windows (count &optional (command "foot"))
+  "Spawn COUNT windows, each by COMMAND, and wait until the current cell's tree
+holds that many more; fail the test run if they do not all arrive."
   (let ((target (+ (tree-window-count) count)))
-    (loop repeat count do (spawn "foot"))
+    (loop repeat count do (spawn command))
     (unless (wait-for (lambda () (>= (tree-window-count) target)))
       (error "Expected ~D window~:P in the tree, found ~D."
              target (tree-window-count)))))
