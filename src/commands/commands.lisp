@@ -36,6 +36,14 @@ after the one holding the invoking seat's most recently focused window (the firs
 when it focused none there). Tabs, an overlay and a master-stack do not ask. See
 ENTRY-PREDECESSOR.")
 
+(defvar *jump-behind-hold* :release
+  "What a jump to a window does when its display holds another context than the window's
+(TOGGLE-HOLD), so that no display shows the window: :release, end that hold and go there;
+:bring, move the window to a display that shows its context, or would once it is switched
+to, and keep the hold, the jump being refused when there is none; :refuse, change nothing
+and say which display is held. A window that some display shows is focused there, and a jump
+takes a display that is not so held first. Read when the command runs. See SHOW-CELL.")
+
 (defun focused-window ()
   "The window the current seat's keyboard is on, or nil, as without a seat: the
 pin as readily as a tile (KEYBOARD-FOCUS)."
@@ -1492,32 +1500,64 @@ is none."
        (pad-context-p *wm* (cell-context *wm* cell))
        (not (on-display-p cell))))
 
-(defun show-cell (cell window)
+(defun bring-cell (context from)
+  "The cell of CONTEXT to bring a window to from the monitor FROM, which holds another: its
+landing monitor's (LANDING-MONITOR). NIL after a refusal when that is FROM again, as when no
+connected monitor would show CONTEXT."
+  (let ((landing (landing-monitor context from *wm*)))
+    (if (would-show-p landing context)
+        (context-cell context landing)
+        (refuse-switch))))
+
+(defun refuse-held (monitor)
+  "Refuse because MONITOR holds a context, naming both; NIL."
+  (let ((held (monitor-held-context monitor)))
+    (refuse "orrery: ~:[The display~;~:*~A~] is held on context ~A; nothing changed."
+            (monitor-connector monitor)
+            (context-label (context-name held) (context-position *wm* held)))))
+
+(defun show-cell (cell window &optional (before (constantly nil)))
   "Show CELL, which holds WINDOW, for a jump there, and the floats WINDOW is among in it.
-The cell where WINDOW then is, or NIL when refused, when nothing is written. A cell of the
-sequence that is not on display has its context switched to on its monitor, the pins are
-shown when hidden, and a pad is summoned: a pad that travels and is not on display there
-is brought to the focused monitor. A cell behind a display's hold is not shown yet: the
-switch then goes to another display."
-  (let ((context (cell-context *wm* cell)))
-    (when (ecase (context-role context)
-            (:sequence (or (on-display-p cell)
-                           ;; A cell behind a display's hold will have its branch here.
-                           (switch-to-context *wm* context
-                                              :monitor (cell-monitor *wm* cell))))
-            ;; The pins float what they hold, so showing the float shows them.
-            (:pinned t)
-            (:pad (let* ((travel (and (pad-travels-p (context-name context))
-                                      (not (on-display-p cell))))
-                         (monitor (if travel
-                                      (focused-monitor)
-                                      (cell-monitor *wm* cell))))
-                    ;; Opened first: a summon focuses only an open window.
-                    (restore-item cell window)
-                    (summon-pad context (current-seat) *wm* window monitor travel)
-                    (setf cell (context-cell context monitor)))))
-      (reveal-float window *wm* cell)
-      cell)))
+The cell where WINDOW then is, or NIL when refused, when nothing is written. BEFORE, a
+function, is called before the first write, once the jump is sure to go through.
+
+The pins are shown when hidden, and a pad is summoned: a pad that travels and is not on
+display there is brought to the focused monitor. A cell of the sequence that is not on
+display has its context switched to on its monitor. When that monitor holds another
+context, *JUMP-BEHIND-HOLD*, which nothing else reads, says what is done: the hold is
+released (RELEASE-HOLD), or WINDOW is moved to a cell that is shown or can be (BRING-CELL),
+or the jump is refused."
+  (let* ((context (cell-context *wm* cell))
+         (monitor (cell-monitor *wm* cell))
+         (place (cond ((not (would-show-p monitor context))
+                       (ecase *jump-behind-hold*
+                         (:release cell)
+                         (:bring (bring-cell context monitor))
+                         (:refuse (refuse-held monitor))))
+                      ((or (overlay-context-p context) (on-display-p cell) (check-switch *wm*))
+                       cell))))
+    (when place
+      (funcall before)
+      (ecase (context-role context)
+        (:sequence
+         (unless (eq place cell)
+           (transfer-between window place cell))
+         (let ((monitor (cell-monitor *wm* place)))
+           (cond ((on-display-p place))
+                 ((would-show-p monitor context)
+                  (switch-to-context *wm* context :monitor monitor))
+                 (t (release-hold *wm* monitor context)))))
+        ;; The pins float what they hold, so showing the float shows them.
+        (:pinned)
+        (:pad (let* ((travel (and (pad-travels-p (context-name context))
+                                  (not (on-display-p cell))))
+                     (monitor (if travel (focused-monitor) monitor)))
+                ;; Opened first: a summon focuses only an open window.
+                (restore-item cell window)
+                (summon-pad context (current-seat) *wm* window monitor travel)
+                (setf place (context-cell context monitor)))))
+      (reveal-float window *wm* place)
+      place)))
 
 (defcommand focus-window ((window window) &optional (context context nil))
   "Focus WINDOW in CONTEXT, or where it is found when CONTEXT is left out.
@@ -1554,10 +1594,11 @@ switch, as a click does."
                           (window-id window)))
                  (t (focus-at window place)))))))
 
-(defun focus-at (window cell)
-  "Jump to WINDOW in CELL, where it can be drawn: show CELL (SHOW-CELL), then open and
-focus it on CELL's display. Nothing without a seat, or when showing CELL is refused."
-  (when-let ((shown (and (current-seat) (show-cell cell window))))
+(defun focus-at (window cell &rest before)
+  "Jump to WINDOW in CELL, where it can be drawn: show CELL (SHOW-CELL, which takes BEFORE),
+then open and focus it where it is then. Nothing without a seat, or when showing CELL is
+refused."
+  (when-let ((shown (and (current-seat) (apply #'show-cell cell window before))))
     (open-and-focus window (cell-monitor *wm* shown))))
 
 ;;; Raise or run (IMP-071)
@@ -1587,16 +1628,14 @@ that it does not cover WINDOW."
 
 (defun raise-through-pads (window)
   "Focus WINDOW as FOCUS-WINDOW does, or in the hidden pad that alone holds it,
-which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR)."
+which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR), unless the jump is
+refused."
   (when (current-seat)
     (let ((place (window-place window)))
-      (cond ((hidden-pad-p place) (focus-at window place))
-            ;; asked before the pad is hidden, so that a switch refused changes nothing:
-            ;; only a cell that is not on display needs one
-            ((and (not (on-display-p place)) (not (check-switch *wm*))) nil)
-            (t
-             (leave-pad-for window)
-             (focus-window window))))))
+      (flet ((leave-pad () (leave-pad-for window)))
+        (cond ((hidden-pad-p place) (focus-at window place))
+              ((showing-cell window) (leave-pad) (open-and-focus window))
+              (t (focus-at window place #'leave-pad)))))))
 
 (defcommand raise-or-run ((app-id string) (command string)
                           &optional (pads pad-mode :skip))

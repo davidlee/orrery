@@ -5952,7 +5952,8 @@ DP-1, the keyboard on :E; ROOT-RULE is that of DP-1's root."
 (test a-window-in-no-context-or-behind-every-hold-is-not-focused
   (with-manage-config
     (let* ((wm (move-refusal-wm :held t))
-           (x (first (adopted-windows :x))))
+           (x (first (adopted-windows :x)))
+           (*jump-behind-hold* :bring))
       (register-also wm x)
       (is-refused-unchanged wm "is in no context" #'focus-window x)
       (tile-last (cell-of wm "web" "DP-1") x)
@@ -5964,7 +5965,8 @@ DP-1, the keyboard on :E; ROOT-RULE is that of DP-1's root."
            (seat (first (wm-seats wm)))
            (pad (ensure-pad "pad" wm))
            (p (first (adopted-windows :p)))
-           (kitty (first (windows-of-app "kitty" :k))))
+           (kitty (first (windows-of-app "kitty" :k)))
+           (*jump-behind-hold* :bring))
       (register-also wm p kitty)
       (tile-last (cell-of wm "web" "DP-1") kitty)
       (add-floats (cell-of wm pad "DP-1") (floats-in-box p))
@@ -6185,7 +6187,8 @@ the app \"app\" that no cell holds yet: (values WM SEAT NEAR X)."
   ;; The keyboard is in the pad, the next window in a context no display can show.
   (destructuring-bind (padded k) (windows-of-app "kitty" :padded :k)
     (destructuring-bind (a) (adopted-windows :a)
-      (let ((wm (base-pad-wm (list a) (list padded))))
+      (let ((wm (base-pad-wm (list a) (list padded)))
+            (*jump-behind-hold* :bring))
         (register-also wm k)
         (tile-last (cell-of wm (trailing-context wm)) k)
         (hold wm (current-context wm) (monitor-connector (focused-monitor wm)))

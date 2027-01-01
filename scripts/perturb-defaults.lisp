@@ -113,6 +113,7 @@ root-keys-mode, which is empty already.")
     ("activation-wait" "orrery.wm:*activation-wait*" "7")
     ("style" "orrery.wm::*style*" ,*style-form*)
     ("entry-policy" "orrery.commands::*entry-policy*" ":after-recent")
+    ("jump-behind-hold" "orrery.commands:*jump-behind-hold*" ":refuse")
     ("rule-defaults-master-stack" "orrery.model:*rule-defaults*"
      ,(rule-defaults-form "orrery.model:master-stack"
                           "(:ratio 3/7 :left-max 1)"))
@@ -147,6 +148,8 @@ root-keys-mode, which is empty already.")
      "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Shift+u\"))")
     ("binding-super-ctrl-shift-u" "orrery.wm::*root-keymap*"
      "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Ctrl+Shift+u\"))")
+    ("binding-super-ctrl-u" "orrery.wm::*root-keymap*"
+     "(orrery.model:keymap-unbind old (orrery.model:parse-key \"Super+Ctrl+u\"))")
     ("scroll-threshold" "orrery.wm:*scroll-threshold*" "77")
     ("scroll-cooldown" "orrery.wm:*scroll-cooldown*" "400")
     ("idle-timeout" "orrery.wm:*idle-timeout*" "450000")

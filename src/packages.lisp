@@ -459,14 +459,15 @@ mailbox and gate locks."))
    #:context-new-window-policy #:context-blank-p #:context-role
    #:context-floats-shown-p #:context-style-changes #:context-style
    #:context-extension-record #:merge-context-attributes #:check-wm-thread
-   #:current-context #:shared-context #:context-sequence #:recent-contexts #:trailing-context
+   #:current-context #:shared-context #:context-sequence #:context-position
+   #:recent-contexts #:trailing-context
    #:wm-cells
    ;; monitors: the displays, last used first
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
    #:monitor-held-context #:monitor-host #:monitor-current-pad #:monitor-pad-shown-p
    #:monitor-pad-summoner #:monitor-by-id #:wm-monitors #:add-monitor #:use-monitor
    #:settle-monitors
-   #:landing-monitor #:landing-cell #:cell-with-window
+   #:would-show-p #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-rects #:monitor-context #:monitor-area #:monitor-rect #:cut-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:bring-pad #:pad-monitor
@@ -495,7 +496,8 @@ mailbox and gate locks."))
    #:lift-box #:toggle-floating-in-cell #:float-from-embed
    #:attach-embed #:detach-embed
    #:last-visited-context
-   #:tidy-contexts #:check-switch #:switch-to-context #:name-context #:swap-contexts
+   #:tidy-contexts #:check-switch #:refuse-switch #:switch-to-context
+   #:release-hold #:name-context #:swap-contexts
    #:remove-context
    ;; the style evaluations read
    #:*style* #:default-style
@@ -749,6 +751,7 @@ mailbox and gate locks."))
    #:drag-resize #:drag-under-pointer #:swap-last
    ;; contexts
    #:focus-output #:move-to-output #:carry-to-output
+   #:toggle-hold #:*jump-behind-hold*
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window #:transfer-window
    #:focus-window

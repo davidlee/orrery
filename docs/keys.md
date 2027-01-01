@@ -181,10 +181,16 @@ to bottom.
 | u | `focus-output` with `:next` | take the keyboard to the next display; with one display, nothing |
 | Shift+u | `carry-to-output` with `:next` | move the selection there and follow it |
 | Ctrl+Shift+u | `move-to-output` with `:next` | move the selection there; you stay where you are |
+| Ctrl+u | `toggle-hold` | keep this context on this display while the others switch; again, to let the display follow |
 
-The three take any output: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a
+The first three take any output: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a
 connector name such as `"DP-2"`, and on the [control socket](control-socket.md) the same
 as text.
+
+A display on hold is passed by when you switch context, and the keyboard goes to one that
+isn't; with every display on hold, a switch is refused. Let go, a display shows what the
+others show. A jump to a window that a hold keeps out of sight also ends the hold, unless
+you [choose otherwise](contexts.md#jumping-to-a-window-behind-a-hold).
 
 ### Session
 

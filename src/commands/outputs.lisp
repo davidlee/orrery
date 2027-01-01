@@ -1,6 +1,6 @@
 ;;;; The commands that name a display (SL-058, DEC-529): which monitor a designator
-;;;; is, and focus-output, move-to-output and carry-to-output; and how focus and move go
-;;;; from one display to the next. Which items move and how is the context commands'
+;;;; is, and focus-output, move-to-output and carry-to-output; toggle-hold; and how focus
+;;;; and move go from one display to the next. Which items move and how is the context commands'
 ;;;; (commands.lisp); this says only where. See design §§ Moves name cells, Direction,
 ;;;; Commands.
 
@@ -89,6 +89,18 @@ It is the run, else the outlined container, else the focused window. A pin stays
 a pin, on that display, and keeps the keyboard. What an embed shows from the cell
 it would enter is there already, and the keyboard alone goes to it."
   (run-to-output output #'carry-or-follow))
+
+;;; A display that keeps its context
+
+(defcommand toggle-hold ()
+  "Keep the context the focused display shows there while the other displays switch, or
+end that, when it is so held already. Held, nothing in sight changes, and a switch passes
+the display by. Released, it shows at once the context the displays that are not held
+show; the keyboard goes to the window used last there, or stays in a pin or a shown pad."
+  (let ((monitor (focused-monitor)))
+    (if (monitor-held-context monitor)
+        (release-hold *wm* monitor)
+        (setf (monitor-held-context monitor) (current-context)))))
 
 ;;; From one display to the next by direction: what FOCUS and MOVE do at the edge of a
 ;;; display (commands.lisp).

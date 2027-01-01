@@ -147,7 +147,7 @@ WM thread only."
   (context-cell (monitor-context monitor wm) monitor))
 
 ;; The monitor's structure loads after this file.
-(declaim (notinline monitor-held-context))
+(declaim (notinline monitor-held-context (setf monitor-held-context)))
 
 (defun would-show-p (monitor context)
   "True when MONITOR would show CONTEXT: one that holds none, or that one; any for an
@@ -174,6 +174,10 @@ default, enters (LANDING-MONITOR)."
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
 along."
   (sort (copy-list (wm-contexts wm)) #'< :key #'context-ordinal))
+
+(defun context-position (wm context)
+  "The 1-based place of CONTEXT in WM's sequence (CONTEXT-SEQUENCE)."
+  (1+ (position context (context-sequence wm))))
 
 (defun recent-contexts (&optional (wm *wm*))
   "WM's contexts of the sequence, as a new list: the current one, then the others, most
@@ -478,13 +482,21 @@ keeps the cell alone, and so the primary seat the display."
 
 (defun enter-context (wm context &optional (target (focused-monitor wm)))
   "Make CONTEXT the shared one, and so current on TARGET, a monitor that follows: raise it
-in WM's sequence and mark it visited, make TARGET the one used last, then settle the
-seats (SETTLE-SEATS). The one way a context becomes shared by the user's choice."
+in WM's sequence and mark it visited, make TARGET the one used last, settle the
+seats (SETTLE-SEATS), then tidy. The one way a context becomes shared by the user's choice."
   (check-sequence-member wm context)
   (setf (wm-contexts wm) (mru-raise (wm-contexts wm) context)
         (context-visited-p context) t)
   (use-monitor wm target)
-  (settle-seats wm))
+  (settle-seats wm)
+  (tidy-contexts wm))
+
+(defun release-hold (wm monitor &optional (context (shared-context wm)))
+  "End the hold of MONITOR of WM, and make CONTEXT, by default the shared one already, the
+shared one and MONITOR the focused one (ENTER-CONTEXT), so that it shows CONTEXT. Never
+refused, whatever the other monitors hold."
+  (setf (monitor-held-context monitor) nil)
+  (enter-context wm context monitor))
 
 (defun switch-target (wm context monitor)
   "The monitor of WM that a switch to CONTEXT focuses, MONITOR being the one the caller's
@@ -503,16 +515,20 @@ monitor that holds none."
                                monitor (context-last-monitor context))
             focused))))
 
+(defun refuse-switch ()
+  "Refuse for want of a monitor to show a context on; NIL."
+  (refuse "orrery: All outputs held; nothing changed."))
+
 (defun check-switch (wm)
   "True when a switch can show a context on a monitor of WM: the focused one holds none, or
 a connected one holds none. Otherwise refuse and return NIL, so the caller changes nothing."
   (or (not (monitor-held-context (focused-monitor wm)))
       (and (preferred-monitor wm (complement #'monitor-held-context)) t)
-      (refuse "orrery: All outputs held; nothing changed.")))
+      (refuse-switch)))
 
 (defun switch-to-context (wm context &key monitor)
   "Make CONTEXT the shared one and focus a monitor that shows it (SWITCH-TARGET), MONITOR
-being the one the caller's window is on, then tidy; nothing to do when it is shared and
+being the one the caller's window is on; nothing to do when it is shared and
 that monitor is the focused one. Refused, changing nothing, as CHECK-SWITCH says. True
 unless refused. Sends no request and touches no
 window: the next manage sequence plans the incoming cell and the next render shows and
@@ -521,8 +537,7 @@ hides windows."
   (when (check-switch wm)
     (let ((target (switch-target wm context monitor)))
       (unless (and (eq context (shared-context wm)) (eq target (focused-monitor wm)))
-        (enter-context wm context target)
-        (tidy-contexts wm))
+        (enter-context wm context target))
       t)))
 
 (defun name-context (wm context name)

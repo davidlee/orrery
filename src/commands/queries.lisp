@@ -26,7 +26,7 @@ attributes, an alist that shares nothing with the live record."
 context of the sequence; an overlay has neither."
   (if (sequence-context-p *wm* context)
       (context-item context
-                    (1+ (position context (context-sequence *wm*)))
+                    (context-position *wm* context)
                     (1+ (position context (recent-contexts *wm*))))
       (context-item context nil nil)))
 

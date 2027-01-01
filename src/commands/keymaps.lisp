@@ -237,6 +237,7 @@
   ("Super+u" (focus-output :next))
   ("Super+Shift+u" (carry-to-output :next))
   ("Super+Ctrl+Shift+u" (move-to-output :next))
+  ("Super+Ctrl+u" toggle-hold)
 
   "Pointer"
   ("Super+MouseLeft" drag-under-pointer)

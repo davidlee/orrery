@@ -2031,6 +2031,54 @@ floats :F, and shows the pad \"app\" with the keyboard in :P: (values WM SEAT PA
       (is (eq far (monitor-on wm "DP-3")))
       (is (eq web (orrery.wm::monitor-context far wm))))))
 
+(test a-held-display-taken-over-follows-once-toggle-hold-releases-it
+  (with-manage-config
+    (multiple-value-bind (wm) (two-display-wm :contexts '((:name "web")))
+      (let ((web (find-context wm "web")))
+        (run-command wm #'focus-output "DP-2")
+        (run-command wm #'toggle-hold)
+        (run-command wm #'switch-context web)
+        (run-command wm #'focus-output "DP-2")
+        (unplug wm "DP-1" "DP-2")
+        (plug wm "DP-3")
+        (is (not (eq web (current-context wm))) "the hold went with the old display")
+        (run-command wm #'toggle-hold)
+        (is (eq web (current-context wm)))
+        (is (equal "DP-3" (monitor-connector (focused-monitor wm))))))))
+
+(test a-display-held-by-toggle-hold-shows-its-context-again-when-it-returns
+  ;; DP-2 holds "web", with :X or empty; meanwhile :X is in web's cell of DP-1, and a jump
+  ;; there meets DP-1's own hold or none.
+  (with-manage-config
+    (loop for (window-p option host-held) in '((nil) (t) (t :refuse) (t :release t) (t :refuse t))
+          do (multiple-value-bind (wm seat near) (two-display-wm :contexts '((:name "web")))
+               (let ((web (find-context wm "web"))
+                     (home (current-context wm))
+                     (x (first (adopted-windows :x)))
+                     (*jump-behind-hold* option))
+                 (when window-p
+                   (register-also wm x)
+                   (tile-last (cell-of wm web "DP-2") x))
+                 (run-command wm #'switch-context web)
+                 (run-command wm #'focus-output "DP-2")
+                 (run-command wm #'toggle-hold)
+                 (run-command wm #'switch-context home)
+                 (when host-held
+                   (run-command wm #'toggle-hold))
+                 (unplug wm "DP-2")
+                 (is (equal (and window-p '((:x "DP-2"))) (on-display wm "DP-1" web)))
+                 (is (equal '(:a (:b "DP-2")) (on-display wm "DP-1" home)))
+                 (is (eq near (presented-cell wm)))
+                 (cond ((and host-held (eq option :refuse))
+                        (is-refused-unchanged wm "DP-1 is held" #'focus-window x))
+                       (option
+                        (is (null (command-warnings wm #'focus-window x)))
+                        (is (equal (list x "DP-1") (keyboard-on wm seat)))))
+                 (plug wm "DP-2")
+                 (is (eq web (orrery.wm::monitor-context (monitor-on wm "DP-2") wm))
+                     "~A ~A ~A" window-p option host-held)
+                 (is (equal (and window-p '(:x)) (on-display wm "DP-2" web))))))))
+
 (test a-chain-of-hosts-is-taken-over-at-its-end
   (let ((wm (worked-wm)))
     (unplug wm "DP-1")

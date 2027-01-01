@@ -124,6 +124,7 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:focus-output output)` | take the keyboard to that display: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a connector name |
 | `(orrery:move-to-output output)` | move the selection to the context that display shows; you stay. A pin stays a pin there, and a window of a pad goes there floating |
 | `(orrery:carry-to-output output)` | the same, and you follow it there |
+| `(orrery:toggle-hold)` | keep the context this display shows there while the others switch, or let the display follow again |
 | `(orrery:embed-context context [output])` | show that context here as one tile, of its cell on that display, or on the one it was last used on |
 | `(orrery:send-to-pad name)` | send the selection to the pad of that name, as one float. The pad is made if there isn't one, and it is neither shown nor hidden |
 | `(orrery:carry-to-pad name)` | the same, then show the pad; you follow, with the keyboard on the same window |
@@ -153,6 +154,24 @@ then enter.
 Each context can have its own new-window policy,
 `orrery:context-new-window-policy`. When that's `nil`, the context uses
 `orrery:*new-window-policy*` (see [layout](layout.md#where-new-windows-go)).
+
+### Jumping to a window behind a hold
+
+A display on hold (`toggle-hold`) keeps its context, so the windows other contexts have on
+it are out of sight. `orrery:*jump-behind-hold*` says what `focus-window`, `raise-or-run` and
+the pickers do when asked for one of them:
+
+| value | does |
+|---|---|
+| `:release` | end the hold, and go to the window there. The default |
+| `:bring` | keep the hold, and move the window to a display that shows its context or can switch to it. Refused when every display is on hold, none of them on that context |
+| `:refuse` | change nothing, and say which display is on hold |
+
+```lisp
+(setf orrery:*jump-behind-hold* :bring)
+```
+
+A window that some display shows is focused there, whatever the value.
 
 To switch contexts from a picker or a script, see the
 [control socket](control-socket.md).
