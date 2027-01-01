@@ -10,242 +10,552 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The whole slice, 5c255043 to 8907e169, read by eight separate mandates against the design, the user's rulings, the plan's criteria and STD-001 to STD-005; each finding but F-7 tried by someone who did not raise it. The repairs, 672551ef to 6dbffa55, read again by one who wrote none of them. Gate, integration and perturb green there. Not examined: real displays, cables, docks (CHR-063)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-058"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "After an unplug or a replug the keyboard should be on a window in sight; with an empty base and a pin in sight it is on nothing"
 detail = "src/wm/displacement.lisp (step 5 of settle-monitors). Keyboard in a pin on DP-2, DP-1's base empty: unplugging DP-2 draws the pin on DP-1 and sends clear-focus. At the return the keyboard is on nothing again, and with a pad too. docs/outputs.md promises that the keyboard goes back. focus-output or a click recovers it. Repair tried: when a display came or went and the base shows no window, the seat takes what monitor-focus answers, without writing the order of use; no unit test changes. Raised by Codex (X1-1); tried by Opus (VA), own reproduction (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "fe8ae727 (settle-primary-seat, fallback-focus). The second read found that a restart in between then rewrote the order of use, so the keyboard did not go back: a0e3c1d9. Tests in t/displacement.lisp. Design section 3 step 5 is silent on this: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "fe8ae727 (settle-primary-seat, fallback-focus). The second read found that a restart in between then rewrote the order of use, so the keyboard did not go back: a0e3c1d9. Tests in t/displacement.lisp. Design section 3 step 5 is silent on this: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repaired; the second reader tried the repair, found a fault in it, and read the repair of that at 6dbffa55."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "A display that returns should get its own layout back; one that was empty is forgotten, and returns as an unknown display that takes over another's layout"
 detail = "src/wm/displacement.lisp monitor-for-unknown with monitor-needed-p. Ruling 7 (an unknown display takes over the last monitor when none is connected) meets model rule 3 (an empty, absent display is forgotten). Laptop used docked with the lid shut: undock, and the panel takes over the external display's layout; dock again, and that display has nothing, or the layout as one group. Two desktop displays, one of them empty: one order of sleep and wake puts every window on the wrong one. Needs a manage sequence with no display connected. Not older than the slice. No window is lost. Contradicts nothing in the text: two locked rules meet; the user must choose. Raised by Opus (C1-1); tried by Opus (VA) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "User ruling 2027-01-02, over section 2 rule 3 of the locked design: every display that was met is remembered. c1f911fd, then 455d0b62, which cuts the forgetting whole. Test each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order. Design, and seven commitments retired: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "User ruling 2027-01-02, over section 2 rule 3 of the locked design: every display that was met is remembered. c1f911fd, then 455d0b62, which cuts the forgetting whole. Test each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order. Design, and seven commitments retired: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repaired; the second reader ran it against the build before."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Changing displays should carry the layout over whole in either order; when both are on for a moment a strip is squashed into one group"
 detail = "src/model/displacement.lisp tree-with-group. New display on, then the old one off: a scrolling root becomes (SHARE-H (SHARE-H ...)) on an empty host, and a shown pad is hidden. With no display on in between, ruling 7 carries it over whole. The build is right by design section 3, Displacing a cell. Before the slice the layout stayed whole in both orders. The user must choose. Raised by Opus (C1-2); tried by Opus (VA), old build compared (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "User ruling 2027-01-02, over section 3 'Displacing a cell': a layout enters a display without tiles whole. 3ef0f3cc. What the display has after is the audit's choice, not put to the user beforehand: the default rule without params (baef56a8), in place of a record of its own rule (1c499a82), which touched six places. 6dbffa55 repairs a case the second read found: two displays that return together. Limit, in docs/outputs.md: a rule the user set on an empty layout is lost once it has been host. Design: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "User ruling 2027-01-02, over section 3 'Displacing a cell': a layout enters a display without tiles whole. 3ef0f3cc. What the display has after is the audit's choice, not put to the user beforehand: the default rule without params (baef56a8), in place of a record of its own rule (1c499a82), which touched six places. 6dbffa55 repairs a case the second read found: two displays that return together. Limit, in docs/outputs.md: a rule the user set on an empty layout is lost once it has been host. Design: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repaired; the second reader tried the repair, found a fault in it, and read the repair of that at 6dbffa55."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "docs/outputs.md should say what becomes of a window opened through an embed while the embed's display is away; it stays on the host and so leaves the embed at the return"
 detail = "By design sections 3 and 6, each of which decides a part. One jump recovers the window. Raised by Codex (X1-2); tried by Opus (VA) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). The design is silent: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). The design is silent: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The document is corrected, and the brief has the entry."
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "docs/outputs.md should say how a moved window comes to be in both displays' layouts; the user sees it follow the keyboard between displays"
 detail = "A window in contexts a and b, sent to DP-2 in a and then carried to b, is in b's cell on both displays. By design section 5 (a window leaves the cell it was sent from and no other); DEC-255 is kept. Raised by Opus (C3-1); tried by Opus (VA) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). The design is silent: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). The design is silent: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The document is corrected, and the brief has the entry."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "docs/outputs.md should say that a window minimised on the focused display is not shown by another display that holds it open, until that one is focused"
 detail = "DEC-522 to the letter (the output used last of those that hold it shows it); the decision is provisional and does not name minimised windows. Raised by Opus (C4-1); tried by Opus (VA) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). DEC-522 covers it by its words but does not name minimised windows: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). DEC-522 reads otherwise: brief."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "the first answer said that DEC-522 reads otherwise, which is wrong"
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it (f3b8547f). DEC-522 covers it by its words but does not name minimised windows: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The document is corrected, and the brief has the entry."
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "docs/outputs.md should say how to make a window belong to another display; one placed by hand in a host's layout goes to its end again at each docking"
 detail = "By DEC-531 a window belongs to its display until a command that names a display moves it. Seen on 61 of 200 simulated days of docking. Raised by Opus (C1-3); tried by nobody else; it follows from DEC-531 by reading (.doctrine/state/slice/058/audit/findings/)."
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it, with the way round it (f3b8547f). The design is silent: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Kept as it is; docs/outputs.md says it, with the way round it (f3b8547f). The design is silent: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The document is corrected, and the brief has the entry."
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The decoder of the restart file should abandon at the first problem in one way; twelve functions repeat the escape by hand"
 detail = "src/model/restart-state.lisp. Patch audit/M1/decode-escape.patch, 98 lines fewer; old and new agree on 40,000 damaged files. It needs audit/VB/m1-1-test.patch: two tests call upgraded-body directly and one assertion would become vacuous. Raised by Opus (M1-1); tried by Sonnet (VB), applied alone (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "37ac299e: one escape from the decoder at the first problem. 27,296 damaged files get the same answer and text as at 8907e169 (second read)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "37ac299e: one escape from the decoder at the first problem. 27,296 damaged files get the same answer and text as at 8907e169 (second read)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repaired; the second reader ran it against the build before."
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The monitor record should load before its readers; it loads after them, behind five notinline declarations"
 detail = "Patch audit/M1/monitor-record.patch, a pure move. Raised by Opus (M1-2); tried by Sonnet (VB), applied alone (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "0fe980eb: the monitor's record loads before its readers."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "0fe980eb: the monitor's record loads before its readers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The event comparison should walk the pairs of cells in one place; three functions nest the same two loops"
 detail = "src/model/events.lisp. Patch audit/M1/cell-pairs.patch; the new function wants a truer name than cells-in-both. Raised by Opus (M1-3); tried by Sonnet (VB), applied alone (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "13e2e002: cells-with-twins, one walk over the pairs."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "13e2e002: cells-with-twins, one walk over the pairs."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-11"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Which monitors are connected, which follow, which cell an embed shows, and the overlap of two rectangles should each be written once"
 detail = "Patches audit/M1/one-question-once.patch, audit/M1/overlap-once.patch, audit/VB/m2-3.patch (follows-p). Raised by Opus (M1-4, M1-5, M2-3, M2-4); tried by Sonnet (VB), each applied alone (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "340cedba: connected, following, an embed's home and an overlap are each asked in one place."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "340cedba: connected, following, an embed's home and an overlap are each asked in one place."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-12"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "A restored reference that leads nowhere should be dropped in one place; settled-references repeats what other code does"
 detail = "src/model/restart-state.lisp, about 80 lines; only the pad and its note are its own. 3,000 random runs with 132,651 restores: it changed nothing. drop-homeless-embeds goes back into build-restore with the cut. Raised by Opus (M2-1); tried by Opus (VA) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "8766ba08: settled-references is cut; each reference is dropped where it is used. Its cases are now tests of the restore. Design section 8: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "8766ba08: settled-references is cut; each reference is dropped where it is used. Its cases are now tests of the restore. Design section 8: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repaired; the second reader ran it against the build before."
 
 [[finding]]
 id = "F-13"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Taking windows back should not guard against a file that the decoder refuses or that only a hand can write"
 detail = "displacement-to-take-back, contents-to-take-back (src/wm/displacement.lisp), displacement-without-ids, owed-only-to (src/model/displacement.lisp), about 30 lines. In 54,823 takings back neither guard changed anything. The decoder's table of ids stays; cutting both would be wrong. PHASE-12/EX-12 asks for these guards, so the criterion is superseded at reconcile. Raised by Opus (M2-2; C2-1 is the other half); tried by Opus (VA) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "0be3a4bd: the guards and their four tests are cut. The WM writes neither state. The decoder's table of ids stays. This supersedes the plan's PHASE-12/EX-12, which stays as written: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "0be3a4bd: the guards and their four tests are cut. The WM writes neither state. The decoder's table of ids stays. This supersedes the plan's PHASE-12/EX-12, which stays as written: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repaired; the second reader ran it against the build before."
 
 [[finding]]
 id = "F-14"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The display property test should reach its required events for any seeds; it does by luck of seeds 1 to 120"
 detail = "t/display-properties.lisp. 7 of 40 and 2 of 20 other blocks of 120 seeds reach them all; none found a fault. Any change to a step would fail it with no fault in the code. Patch audit/VB/t1-1.patch: go on past 120 runs until all are reached, at most 1000. Raised by Opus (T1-1); tried by Sonnet (VB), other seeds (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "07f84d04: the property test runs on past its 120 seeds until every event was reached, at most 1000. Seeds 1000, 5000 and 123456, which failed before, pass."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "07f84d04: the property test runs on past its 120 seeds until every event was reached, at most 1000. Seeds 1000, 5000 and 123456, which failed before, pass."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-15"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The unit suite should meet its 5 s budget; it takes 21 s in one process"
 detail = "t/run-suite.lisp. Split over 8 processes: ten runs of 3.4 to 3.6 s, all green, the same 5779 tests. A planted failure and a killed worker are still reported, with exit 1. Patch audit/VB/t1-2.patch. Mostly older than the slice, which added 3.6 s. Raised by Opus (T1-2); tried by Sonnet (VB) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "21b0f58b: 8 processes. 3.3 s on a quiet machine, budget 5 s; over it when the machine is loaded, which does not fail the gate."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "21b0f58b: 8 processes. 3.3 s on a quiet machine, budget 5 s; over it when the machine is loaded, which does not fail the gate."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-16"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Helpers that several test files use should be in t/fixtures (STD-003); fifteen are defined in test files"
 detail = "Listed with their destinations in findings/VB.md. Ten or more are new in the slice; t/direction.lisp and t/outputs.lisp need each other. Raised by Opus (T1-3); tried by Sonnet (VB) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "3fd1596e, e878e083: the shared helpers are fixtures, those of several displays in t/fixtures/displays.lisp. Helpers older than this slice that are still shared between test files: CHR-065."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "3fd1596e, e878e083: the shared helpers are fixtures, those of several displays in t/fixtures/displays.lisp. Helpers older than this slice that are still shared between test files: CHR-065."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-17"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Three small faults of the display tests: a settling that fails unseen, a river test that is the start of two others, a stale comment"
 detail = "t/monitor.lisp a-monitor-added-while-held... releases with *wm* unbound; t/outputs-headless.lisp two-displays-are-laid-out-from-the-start; t/output-identity.lisp:3. Raised by Opus (T1-4, T1-5); tried by Sonnet (VB) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "d601f454: *wm* is bound, the duplicate river test is gone, the comment is corrected. The third, the tool-command test, is left as it is."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "d601f454: *wm* is bound, the duplicate river test is gone, the comment is corrected. The third, the tool-command test, is left as it is."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-18"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The list for reconcile should name every governing sentence the slice made false; it misses detach-minimised, restore-last, one cell for a context, and claim focus"
 detail = "SPEC-003, SPEC-005, DEC-335, DEC-345, REQ-052. Exact rows in findings/D1.md, corrected by findings/VB.md: the attach clause is an addition, not a correction. Raised by Sonnet (D1-1, D1-2); tried by Sonnet (VB), against the specs and the source (.doctrine/state/slice/058/audit/findings/)."
+disposition = "design-wrong"
+response = "The rows are in evidence-reconcile.md now, as corrected by the one who tried them (VB): SPEC-003, SPEC-005, DEC-335, DEC-345, REQ-052. Brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The rows are in evidence-reconcile.md now, as corrected by the one who tried them (VB): SPEC-003, SPEC-005, DEC-335, DEC-345, REQ-052. Brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The document is corrected, and the brief has the entry."
 
 [[finding]]
 id = "F-19"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Two sentences of the user's documents should match the build: where the keyboard goes at a switch, and what an outputs event follows"
 detail = "docs/outputs.md (the keyboard stays in a pin or pad, on a display that is not held); docs/control-socket.md:600 (a change of description is never told). Raised by Sonnet (D1-3, D1-4); tried by Sonnet (VB) (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "f3b8547f corrects docs/control-socket.md and the sentence on the keyboard in a pad. Design section 5: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f3b8547f corrects docs/control-socket.md and the sentence on the keyboard in a pad. Design section 5: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
 
 [[finding]]
 id = "F-20"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "slice conformance should list no path that is neither declared nor explained; it has 16 undeclared and 2 undelivered"
 detail = "All 16 are fair touches the design's table did not list; none is scope creep. src/commands/file-actions.lisp and src/model/direction.lisp are stale selectors. Table in findings/D1.md. Raised by Sonnet (D1); tried by the seat, by reading the table (.doctrine/state/slice/058/audit/findings/)."
+disposition = "fix-now"
+response = "The two stale selectors are removed (slice selector rm): src/model/direction.lisp, src/commands/file-actions.lisp. The undeclared paths are fair consequences of the design, each explained in D1's table; declaring them: brief."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The two stale selectors are removed (slice selector rm): src/model/direction.lisp, src/commands/file-actions.lisp. The undeclared paths are fair consequences of the design, each explained in D1's table; declaring them: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The stale selectors are gone (0 undelivered at the last run); the brief has the rest."
+
 [[finding]]
 id = "F-21"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "The test of an embed that would show its own cell should fail when the guard goes; it cannot"
 detail = """
 t/embeds.lisp an-embed-that-would-show-its-own-cell-shows-nothing; src/wm/embeds.lisp embed-home. With the guard replaced, the unit suite has no new failure: shown-embeds already excludes what the host holds. One of about 170 mutants of these files, the only one not caught. Raised by Sonnet (T2-2, findings/T2.md); not tried by another. Its T2-1 (helpers outside t/fixtures) is F-16.
 """
+disposition = "fix-now"
+response = "a1643187: the guard is needed, by the switcher, and the test now asks the switcher. Seen red without the guard."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "a1643187: the guard is needed, by the switcher, and the test now asks the switcher. Seen red without the guard."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Done as answered; gate, integration and perturb green at 6dbffa55."
+
+[[finding]]
+id = "F-22"
+status = "verified"
+severity = "nit"
+title = "verify-vt should pass for every test criterion of the plan; after the repairs seven rows fail, each because a keyword is no longer in the file it names"
+detail = "PHASE-03/VT-3 and PHASE-09/VT-3 ('second cell', which matched only the code '(second cells)' of a test that moved to t/restore.lisp); PHASE-05/VT-2, PHASE-14/VT-3 (':outputs'), PHASE-10/VT-1 ('format 14') (F-16 moved the helpers to t/fixtures/); PHASE-08/VT-1 ('monitor-id': the test of a paste whose monitor is gone, a state that no longer occurs); PHASE-12/VT-2 ('forgotten', F-2). At 8907e169 all passed. Raised by the seat."
+disposition = "tolerated"
+response = "The rows check for words in files, and every behaviour they stand for that still exists is tested: two by accident of wording, four in tests whose helpers moved, one for a state that no longer occurs or a rule the user withdrew. Writing the words back would pass the check and test nothing; plan criteria are not edited at audit. Whether to waive the rows is the user's: brief."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The rows check for words in files, and every behaviour they stand for that still exists is tested: two by accident of wording, four in tests whose helpers moved, one for a state that no longer occurs or a rule the user withdrew. Writing the words back would pass the check and test nothing; plan criteria are not edited at audit. Whether to waive the rows is the user's: brief."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as tolerated; the brief has the question for the user."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

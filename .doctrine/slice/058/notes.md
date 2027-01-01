@@ -9,16 +9,17 @@ different mandates and files, and has said which models to use.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2027-01-01 · all 19 phases done; next is `/audit`, by audit-brief.md
+fresh-as-of: 2027-01-02 · audited and repaired (RV-329); next is `/reconcile`, from its Reconciliation Brief
 
 ### Produced
 - DEC-517 to DEC-532 (DEC-526, DEC-527, DEC-532 amended); plan.toml, plan.md, commitment-ledger.toml; design.md, locked
-- RV-321 to RV-328, concluded
+- RV-321 to RV-328, concluded; RV-329, the audit
 - evidence-rows.md, evidence-assertions.md, evidence-proofs.tsv, evidence-reconcile.md
 - docs/outputs.md
 - the user's rulings: "Implementation run", and evidence-reconcile.md, part 2
 - minted: IMP-276, IMP-277; ISS-091 to ISS-100; CHR-062, CHR-063. Cause narrowed: ISS-010
 - repaired in the run: ISS-092
+- minted by the audit: ISS-102 to ISS-104, CHR-065
 
 ### Learned
 - "Run on a headless river" and "Clip box, run", below
@@ -27,10 +28,12 @@ fresh-as-of: 2027-01-01 · all 19 phases done; next is `/audit`, by audit-brief.
 - An unplug's return is a fact about each window (which monitors it is owed to), not about the group it
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
+- "Audit, done", below: what it taught about checks
+
 ### Open
 - CHR-063: the trial on two real displays, deferred by the user
-- for the seat to mint: three items of the Autonomy log, PHASE-17
-- the promotion and the config's one change: "PHASE-17, done"
+- the promotion of the audit's repairs: the deployed build, 8907e169, lacks them. The config's one change is made
+- RV-329 F-22: whether to waive seven keyword rows of `verify-vt`
 - for reconcile: evidence-reconcile.md. ASM-004 ends; IMP-102 and IMP-004 are ready to resolve; REQ-008 and REQ-018 to change status
 
 ## Implementation run
@@ -666,6 +669,18 @@ The copies and restarts were run in the sandbox, there and back (`p17/docs-run/s
   - a jump behind a hold while a display waits for its identity (PHASE-15)
   - `monitor-order`: `enter-context` and `remove-context` write it too, where design section 5 says that one function alone does
 - The unit suite takes 20 to 21 s against a budget of 5 s (16.5 s before the slice); integration 21 s of 25.
+
+### Audit, done (2027-01-02)
+
+RV-329 has the findings, the synthesis and the brief. What does not belong there:
+
+- **The user's config.** `embeds-current-p` in `~/.config/orrery/commands.lisp` now calls `(orrery.wm:context-embeds context)`. It is
+  uncommitted in the dotfiles repository and not loaded in the running session.
+- **A simplification can undo a repair.** The record of a blank host's rule handled two displays that return together; the reset that
+  replaced it did not, until the second reader ran it again (6dbffa55). Read what replaces a reviewed change as if it were new.
+- **`verify-vt` looks for words, not for tests.** Moving a helper to t/fixtures/ makes a row fail, and `(second cells)` made one pass.
+- **`just check-config` cannot see a command that fails when called** (ISS-101).
+- **The unit suite has 8 processes now**; its time and integration's depend on what else the machine does.
 
 ## Autonomy log
 

@@ -1,8 +1,10 @@
-# ISS-103: A second restart can forget that the keyboard was in a pad
+# ISS-103: The display property test can rarely fail on a restart made while a display is not identified
 
-Found by the second read of SL-058's audit repairs (RV-329, reader R2): one of 24,000 random runs, and none of 48,000 on the
-build before the repairs (8907e169). After a second restart, the keyboard is no longer in the pad it was in. No window is concerned.
+Found by the second read of SL-058's audit repairs (RV-329, reader R2): one random run in 24,000 at 20 steps; still there at 6dbffa55.
 
-The cause is not known. The run was made on 455d0b62, before the last repairs of the audit (the one in `resume-pad-focus` among
-them), so first see whether it still happens. Script: `.doctrine/state/slice/058/audit/R2/one2.lisp`, seed 11036, in the workspace
-`sl-058` (gitignored).
+The display used last is back while another output is not identified yet, so `settle-primary-seat` waits and the seat keeps the
+other display's pad. A restart at that moment drops the pad, and the check says that the restart lost the keyboard. By reading, not
+run: the WM drops the pad too once the output is identified, so the check is too strict, not the WM wrong. First confirm that.
+Then exempt the case in `text-restarted` (`t/fixtures/displays.lisp`).
+
+Script: `.doctrine/state/slice/058/audit/R2/one2.lisp`, seed 11036, in the workspace `sl-058` (gitignored).

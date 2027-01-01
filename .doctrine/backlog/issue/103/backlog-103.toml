@@ -3,7 +3,7 @@ version = 1
 
 id = 103
 slug = "a-second-restart-can-forget-that-the-keyboard-was-in-a-pad"
-title = "A second restart can forget that the keyboard was in a pad"
+title = "The display property test can rarely fail on a restart made while a display is not identified"
 kind = "issue"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
