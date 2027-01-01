@@ -305,6 +305,7 @@
                (:file "events")
                (:file "restore")
                (:file "displacement")
+               (:file "display-properties")
                (:file "float-boxes")
                (:file "control")
                (:file "subscribers")

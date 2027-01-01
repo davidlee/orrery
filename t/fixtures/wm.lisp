@@ -325,24 +325,29 @@ a display WM has not met is 100 by 100, right of the others, without a descripti
         (alexandria:appendf (wm-outputs wm) (list output))
         output))))
 
-(defun settle-displays (wm &optional (change (constantly nil)))
-  "Call CHANGE, which does to WM what an event of river does, then settle WM's displays and
-check what that leaves (SETTLED-FAULT)."
+(defun fault-once-settled (wm &optional (change (constantly nil)))
+  "Call CHANGE, which does to WM what an event of river does, settle WM's displays, and
+answer what is wrong then (SETTLED-FAULT), or NIL."
   (let ((*wm* wm)
         (held (held-leaves-of wm)))
     (funcall change)
-    (let ((fault (settled-fault wm :held held :settled-p (settle-monitors wm))))
-      (is (null fault) "once settled, ~A" fault))))
+    (settled-fault wm :held held :settled-p (settle-monitors wm))))
+
+(defun settle-displays (wm &optional (change (constantly nil)))
+  "Check that nothing is wrong once CHANGE was called and WM settled (FAULT-ONCE-SETTLED)."
+  (let ((fault (fault-once-settled wm change)))
+    (is (null fault) "once settled, ~A" fault)))
+
+(defun identify-outputs (wm connectors)
+  "Say which displays those ANNOUNCEd to WM on CONNECTORS are, without settling."
+  (dolist (connector connectors)
+    (let ((output (output-of-display wm connector)))
+      (setf (output-identity output)
+            (display-identity connector (announced-description (output-proxy output)))))))
 
 (defun identify (wm &rest connectors)
   "Say which displays those ANNOUNCEd to WM on CONNECTORS are, all at once, and settle."
-  (settle-displays
-   wm (lambda ()
-        (dolist (connector connectors)
-          (let ((output (output-of-display wm connector)))
-            (setf (output-identity output)
-                  (display-identity connector
-                                    (announced-description (output-proxy output)))))))))
+  (settle-displays wm (lambda () (identify-outputs wm connectors))))
 
 (defun plug (wm connector &rest keys &key rect description)
   "Connect the display on CONNECTOR to WM: ANNOUNCE it with KEYS, then IDENTIFY it."
@@ -350,19 +355,21 @@ check what that leaves (SETTLED-FAULT)."
   (apply #'announce wm connector keys)
   (identify wm connector))
 
+(defun remove-outputs (wm connectors)
+  "Remove the displays on CONNECTORS from WM as river's removal does (FORGET-OUTPUT),
+without settling."
+  (dolist (connector connectors)
+    (let* ((output (output-of-display wm connector))
+           (monitor (find output (wm-monitors wm) :key #'monitor-output)))
+      (when monitor
+        (setf (gethash monitor *last-rects*)
+              (list (output-x output) (output-y output)
+                    (output-width output) (output-height output))))
+      (forget-output wm output))))
+
 (defun unplug (wm &rest connectors)
-  "Remove the displays on CONNECTORS from WM, all at once, as river's removal does
-\(FORGET-OUTPUT), and settle."
-  (settle-displays
-   wm (lambda ()
-        (dolist (connector connectors)
-          (let* ((output (output-of-display wm connector))
-                 (monitor (find output (wm-monitors wm) :key #'monitor-output)))
-            (when monitor
-              (setf (gethash monitor *last-rects*)
-                    (list (output-x output) (output-y output)
-                          (output-width output) (output-height output))))
-            (forget-output wm output))))))
+  "Remove the displays on CONNECTORS from WM, all at once (REMOVE-OUTPUTS), and settle."
+  (settle-displays wm (lambda () (remove-outputs wm connectors))))
 
 ;;; What holds of a WM whose displays have settled
 
@@ -407,11 +414,55 @@ the same facts by EQL."
        (every (lambda (a b) (and (eq (car a) (car b)) (every #'eql (cdr a) (cdr b))))
               one other)))
 
+(defun displacement-restarted (wm record)
+  "RECORD, a displacement of WM, as a restart leaves it: without the windows that closed
+since."
+  (let ((tree (displacement-tree record))
+        (floating (displacement-floating record)))
+    (multiple-value-bind (tree floating)
+        (without-windows tree floating
+                         (set-difference (remove-if #'embed-p
+                                                    (contents-leaves (contents tree floating)))
+                                         (wm-windows wm)))
+      (displacement tree (remove nil (mapcar #'settled-entry floating))))))
+
+(defun stale-occurrence-p (wm occurrence)
+  "True when OCCURRENCE is of a window an embed has stopped showing: one its cell neither
+holds nor shows, where the context has an embed."
+  (let ((cell (occurrence-cell occurrence))
+        (window (occurrence-window occurrence)))
+    (and (not (cell-holds-window-p cell window))
+         (context-embeds (cell-context wm cell))
+         (loop for embed in (tree-embeds (cell-tree cell))
+               for home = (orrery.wm::embed-home wm cell embed)
+               never (and home (member window (tree-windows (cell-tree home))))))))
+
+(defun text-restarted (wm)
+  "The restart file WM's state makes, without the two things a restart leaves out of it: see
+DISPLACEMENT-RESTARTED, and STALE-OCCURRENCE-P for the primary seat's history."
+  (let* ((seat (first (wm-seats wm)))
+         (history (and seat (seat-stored-history seat)))
+         (displaced (loop for cell in (wm-cells wm)
+                          for displacement = (cell-displacement cell)
+                          when displacement collect (cons cell displacement))))
+    (flet ((write-state (history record-of)
+             (when seat
+               (setf (orrery.wm::seat-%focus-history seat) history))
+             (loop for (cell . record) in displaced
+                   do (setf (cell-displacement cell) (funcall record-of record)))))
+      (unwind-protect
+           (progn
+             (write-state (remove-if (lambda (occurrence) (stale-occurrence-p wm occurrence))
+                                     history)
+                          (lambda (record) (displacement-restarted wm record)))
+             (saved-text wm))
+        (write-state history #'identity)))))
+
 (defun saved-fault (wm)
   "What is wrong with the restart file WM's state makes, a string, or NIL: it is refused, or a
-WM restored from it makes another. For the while each window has an id and an identifier
-a file can hold, and each context has its cells in the order of the monitors, as a restored
-one does: that order says nothing."
+WM restored from it makes another (TEXT-RESTARTED). For the while each window has an id and
+an identifier a file can hold, and each context has its cells in the order of the monitors,
+as a restored one does: that order says nothing."
   (let ((windows (loop with mint = (alphabet-minter)
                        for window in (wm-windows wm)
                        for name = (format nil "77777~A" (funcall mint))
@@ -434,6 +485,7 @@ one does: that order says nothing."
                (if problem
                    (format nil "its file is refused: ~A" problem)
                    (let* ((again (saved-text (restored-as-saved saved)))
+                          (text (if (equal again text) text (text-restarted wm)))
                           (place (mismatch text again)))
                      (when place
                        (flet ((near (text)
