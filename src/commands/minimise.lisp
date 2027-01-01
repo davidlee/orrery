@@ -66,8 +66,8 @@ mark there stays."
       (user-focus seat window))))
 
 (defcommand detach-minimised ()
-  "Take every minimised window out of the current context, whatever is selected,
-those in a minimised container included; one minimised in an embed leaves the embed's
+  "Take every window minimised on this display out of the current context, whatever is
+selected, those in a minimised container included; one minimised in an embed leaves the embed's
 home. No client is closed, and the pins, the pads and other contexts keep theirs."
   ;; Every holder is read before the first detach: out of this context, a window
   ;; that an embed's home holds too would show through the embed.

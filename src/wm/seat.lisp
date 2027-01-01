@@ -626,8 +626,8 @@ Returns OCCURRENCES."
 
 (defun (setf seat-stored-cell) (cell seat &optional (wm *wm*))
   "Make CELL the cell SEAT last took the focus in, leaving its history as it is;
-return CELL. The writer a restore gives the keyboard back through: (SETF
-SEAT-FOCUS) would also raise a window in the restored history (DEC-296)."
+return CELL. For a restore and for a cell with nothing to focus: (SETF SEAT-FOCUS)
+would also raise a window in the history (DEC-296)."
   (store-active-cell seat cell wm))
 
 (defun forget-active-cell (seat test)

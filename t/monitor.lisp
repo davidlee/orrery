@@ -69,7 +69,8 @@ cell of its own."
     (is (eq shared (shared-context wm)) "a hold does not change the shared one")
     (is (eq (cell-of wm web "DP-2") (presented-cell wm)))
     (setf (monitor-output dp-2) nil)
-    (is (eq dp-1 (focused-monitor wm)) "one not connected gives way")))
+    (is (eq dp-1 (focused-monitor wm)) "one not connected gives way")
+    (is (eq (cell-of wm shared "DP-1") (presented-cell wm)))))
 
 (test a-monitors-area-is-what-panels-leave-of-its-own-output
   (let* ((wm (two-monitor-wm))
@@ -340,7 +341,10 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
                (:overlay :context :pins :held (("DP-1" . "other")) :expect "DP-1")
                (:none-qualifies
                 :held (("DP-1" . "other") ("DP-2" . "other") ("DP-3" . "other"))
-                :expect "DP-1"))
+                :expect "DP-1")
+               (:none-qualifies-off-the-focused-display
+                :held (("DP-1" . "other") ("DP-2" . "other") ("DP-3" . "other"))
+                :order ("DP-2" "DP-1" "DP-3") :expect "DP-1"))
         do (destructuring-bind (&key (context :here) held last unplugged order expect) row
              (let ((wm (make-test-wm
                         :outputs '(("DP-1" (0 0 100 100)) ("DP-2" (100 0 100 100))

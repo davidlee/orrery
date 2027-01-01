@@ -112,6 +112,26 @@ NEAR FAR A B)."
 
 ;;; focus-output
 
+(test each-display-keeps-its-own-layout-and-has-it-again-with-its-context
+  "REQ-008: a change of layout on one display leaves the other's, and a context that is
+left and returned to has each display's again."
+  (with-manage-config
+    (multiple-value-bind (wm) (focused-window-wm :contexts '((:name "web")))
+      (flet ((is-tiled (near far label)
+               (is (equal near (tiles-on wm "DP-1")) "DP-1 ~A" label)
+               (is (equal far (tiles-on wm "DP-2")) "DP-2 ~A" label)))
+        (run-command wm #'set-rule 'tabbed)
+        (is-tiled '(tabbed () :a) '(share-h () :b) "after a change on DP-1")
+        (run-command wm #'focus-output "DP-2")
+        (run-command wm #'set-rule 'share-v)
+        (is-tiled '(tabbed () :a) '(share-v () :b) "after a change on DP-2")
+        (run-command wm #'switch-context "web")
+        (dolist (connector '("DP-1" "DP-2"))
+          (is (null (cell-windows (cell-of wm (current-context wm) connector)))
+              "fixture: ~A is not blank" connector))
+        (run-command wm #'last-context)
+        (is-tiled '(tabbed () :a) '(share-v () :b) "on the return")))))
+
 (test another-seats-output-commands-reckon-from-the-display-its-keyboard-is-on
   (multiple-value-bind (wm seat near far a b)
       (focused-window-wm :seats (list (make-seat :one) (make-seat :two)))
@@ -222,13 +242,14 @@ NEAR FAR A B)."
                  "~A" command))))
 
 (test a-held-display-takes-the-window-into-the-context-it-holds
-  (multiple-value-bind (wm seat near far a b)
-      (focused-window-wm :contexts '((:name "web")))
-    (declare (ignore seat far b))
-    (hold wm "web" "DP-2")
-    (run-command wm #'move-to-output :next)
-    (is (null (cell-windows near)))
-    (is (equal (list a) (cell-windows (cell-of wm "web" "DP-2"))))))
+  (dolist (command '(move-to-output carry-to-output))
+    (multiple-value-bind (wm seat near far a b)
+        (focused-window-wm :contexts '((:name "web")))
+      (declare (ignore seat far b))
+      (hold wm "web" "DP-2")
+      (run-command wm command :next)
+      (is (null (cell-windows near)) "~A" command)
+      (is (equal (list a) (cell-windows (cell-of wm "web" "DP-2"))) "~A" command))))
 
 (test a-pin-sent-to-a-display-is-a-pin-there-and-in-no-other-cell
   (loop for (command keyboard) in '((move-to-output (nil "DP-1")) (carry-to-output (:p "DP-2")))

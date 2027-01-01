@@ -3810,6 +3810,14 @@ pinned one's and, with PAD, a name, that pad's."
         (run-command wm #'show-pad "app")
         (is (equal "DP-1" (pad-connector wm pad p)) "not brought to the display")))))
 
+(test a-pad-with-no-definition-does-not-travel
+  (destructuring-bind (p) (adopted-windows :p)
+    (let ((*pads* '()))
+      (multiple-value-bind (wm seat pad) (app-pad-wm :window p)
+        (declare (ignore seat))
+        (run-command wm #'show-pad "app")
+        (is (equal "DP-2" (pad-connector wm pad p)) "brought to the display")))))
+
 (test showing-the-pad-tier-of-a-shown-pad-leaves-its-launch-the-keyboard
   (with-app-pad (spawns)
     (multiple-value-bind (wm seat) (app-pad-wm :outputs (list (first *two-outputs*)))

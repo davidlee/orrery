@@ -210,12 +210,10 @@ least one from the start. Replaced whole, never modified. Written only by
 ADD-MONITOR, USE-MONITOR and FORGET-MONITOR.")
    (contexts :initform '() :accessor wm-contexts
              :documentation "The contexts of the sequence, most recently used
-first: the first is the shared one, which every monitor that holds none shows. The
-cell the coming pass is for is the current context's, read with PRESENTED-CELL;
-which cell shows a given window is SHOWING-CELL's question, and today it answers
-this cell or NIL — IMP-114 is where it stops being this one. Written only by
-context.lisp, REMOVE-CONTEXT and restore; built from the
-:CELL initarg when the WM is made.")
+first: the first is the shared one, which every monitor that holds none shows.
+PRESENTED-CELL answers the cell a monitor shows of its context, and SHOWING-CELL
+the one that shows a given window. Written only by context.lisp, REMOVE-CONTEXT
+and restore; built from the :CELL initarg when the WM is made.")
    (overlays :initform '() :accessor wm-overlays
              :documentation "The contexts outside the sequence, the pinned
 context and the pads among them: which contexts hold a given window includes

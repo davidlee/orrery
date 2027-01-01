@@ -414,7 +414,7 @@ of the render after it."
   "The container that holds the window NAME in WM's current cell."
   (tree-container-of (cell-tree (presented-cell wm)) (called wm name)))
 
-;;; Two displays under the pointer (SL-058 PHASE-04)
+;;; Two displays under the pointer (SL-058)
 
 (defparameter *on-dp-2* '(1100 . 300)
   "A point of DP-2 of TWO-DISPLAY-GRAB-WM, in its first tile.")

@@ -970,7 +970,7 @@
             (is (equal keys (remove-duplicates keys :test #'equal))
                 "a chrome key appears twice")))))))
 
-;;; A stack of tiers for each monitor (SL-058 PHASE-04): the stacks of the connected
+;;; A stack of tiers for each monitor (SL-058): the stacks of the connected
 ;;; monitors, the one used last on top. A TWO-MONITOR-WM focuses DP-1, so DP-2's
 ;;; stack is the lower.
 

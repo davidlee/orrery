@@ -228,6 +228,7 @@ its name, or as (NAME CONNECTOR...) when it is owed to those displays."
       (is (notany #'cell-displacement (wm-cells wm))))))
 
 (test every-context-moves-and-comes-back
+  "REQ-018: removing a display moves its windows to another, in the same context."
   ;; one that is not shown, the pins, a pad, and an embed
   (destructuring-bind (a b p q) (adopted-windows :a :b :p :q)
     (let* ((wm (register-windows
@@ -801,6 +802,7 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
       (is-on-displays wm '("DP-1") '("DP-2" :a)))))
 
 (test a-display-the-wm-has-not-met-gets-cells-and-its-names
+  "REQ-018: a new display has an empty cell in every context."
   (let ((wm (two-display-wm)))
     (announce wm "HDMI-1" :description "a screen" :rect '(300 0 640 480))
     (identify wm "HDMI-1")
@@ -808,6 +810,9 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
       (is (equal "a screen" (monitor-description monitor)))
       (is (equalp (rect 300 0 640 480) (monitor-area monitor)))
       (is (eq monitor (first (last (wm-monitors wm))))))
+    (dolist (context (orrery.wm::all-contexts wm))
+      (is (null (on-display wm "HDMI-1" context))
+          "context ~A is not empty there" (context-id context)))
     ;; on another socket it is the same display, which then has that one's name
     (unplug wm "HDMI-1")
     (is (null (known-monitor wm "HDMI-1")))))

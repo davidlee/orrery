@@ -3944,25 +3944,34 @@ named \"web\" and \"other\"."
       (is (equal sequence (context-sequence wm)))
       (is (equal visited (mapcar #'orrery.wm::context-visited-p (context-sequence wm)))))))
 
-(defun pin-keyboard-wm (held)
-  "A TWO-MONITOR-WM whose keyboard is on the pin of DP-1, with \"web\" last used on DP-2 and
-DP-1 holding \"other\" when HELD: (values WM SEAT PINS)."
+(defun pin-keyboard-wm (held &optional pad)
+  "A TWO-MONITOR-WM whose keyboard is on the pin of DP-1, or with PAD on a window of a pad
+shown there, with \"web\" last used on DP-2 and DP-1 holding \"other\" when HELD: (values WM
+SEAT CELL), CELL the one with that window."
   (let ((wm (displays-wm 2)))
-    (let ((pin (identified-window "p"))
-          (seat (first (wm-seats wm)))
-          (pins (cell-of wm (pinned-context wm) "DP-1")))
-      (register-windows wm pin)
-      (add-floats pins (floats-in-box pin))
-      (focus-in-order seat pins (list pin) wm)
+    (let* ((window (identified-window "p"))
+           (seat (first (wm-seats wm)))
+           (overlay (if pad (ensure-pad "pad" wm) (pinned-context wm)))
+           (cell (cell-of wm overlay "DP-1")))
+      (register-windows wm window)
+      (add-floats cell (floats-in-box window))
+      (when pad (show-on wm overlay "DP-1"))
+      (focus-in-order seat cell (list window) wm)
       (when held (hold wm "other" "DP-1"))
       (last-used-on wm "web" "DP-2")
-      (values wm seat pins))))
+      (values wm seat cell))))
 
 (test the-keyboard-stays-on-a-pin-of-a-focused-display-that-follows
   (multiple-value-bind (wm seat pins) (pin-keyboard-wm nil)
     (switch-to-context wm (find-context wm "web"))
     (is (eq (monitor-on wm "DP-1") (focused-monitor wm)))
     (is (eq pins (active-cell seat wm)))))
+
+(test the-keyboard-stays-in-a-shown-pad-of-a-focused-display-that-follows
+  (multiple-value-bind (wm seat pad-cell) (pin-keyboard-wm nil t)
+    (switch-to-context wm (find-context wm "web"))
+    (is (eq (monitor-on wm "DP-1") (focused-monitor wm)))
+    (is (eq pad-cell (active-cell seat wm)))))
 
 (test a-caller-that-names-a-display-takes-the-keyboard-off-a-pin
   (multiple-value-bind (wm seat pins) (pin-keyboard-wm nil)

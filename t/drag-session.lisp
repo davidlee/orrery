@@ -3764,7 +3764,7 @@ name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
         (is (eq drag (orrery.wm::running-carry wm))
             "a running :move is not the running carry")))))
 
-;;; Two displays (SL-058 PHASE-04): a press and a drop ask of the pointer's own.
+;;; Two displays (SL-058): a press and a drop ask of the pointer's own.
 
 (test a-press-starts-a-drag-on-either-display-after-only-their-order-changes
   (with-drag-session
@@ -3795,7 +3795,9 @@ name. FLOATING is as for GRAB-READY-WM; FLIPPED presses DRAG-RESIZE first."
       (tile-last far (called wm 'd))
       (arranged wm)
       (is (null (drag-pressed-at wm *on-dp-2*))
-          "a press started on a layer that gained a window since the render"))))
+          "a press started on a layer that gained a window since the render")
+      (is (drag-pressed-at wm *grab-point*)
+          "the other display's new window stopped a press on this one"))))
 
 (test a-layer-drawn-and-since-removed-still-counts-as-drawn
   (with-drag-session

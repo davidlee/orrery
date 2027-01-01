@@ -4634,7 +4634,7 @@ child; each is read with its own focus."
                              tiers (mapcar (lambda (items) (list items '())) chrome)
                              'a plan (list (message-shown "one"))))))))))
 
-;;; The keys that two displays could ask for at once (SL-058 PHASE-04). A monitor's
+;;; The keys that two displays could ask for at once (SL-058). A monitor's
 ;;; id is in the pad dim's key and in the keys of a container's chrome, and no other.
 
 (defun container-chrome (items)
