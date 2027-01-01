@@ -213,17 +213,28 @@ there; return what :B holds then."
 (defparameter *strip-literal* '(run-h (:width 1/3) (:a 1 1/5) (:b 2) (share-v () :c :d))
   "A strip, whose arrangement a group below a root does not keep.")
 
-(test what-enters-a-blank-host-enters-whole-and-the-host-is-as-it-was-after
-  (let* ((stands (stands :a (contents-of *strip-literal*)
-                         :b (contents-of '(run-h (:column-rule tabbed)))))
-         (before (contents-on stands :b)))
+(defun less-blank-root (contents)
+  "CONTENTS, and with no tiles in a root of one rule without params: what entered a blank
+cell leaves its rule and params there, for the WM to clear."
+  (let ((tree (contents-tree contents)))
+    (if (container-children tree)
+        contents
+        (contents (container 'share-h :id (container-id tree))
+                  (contents-floating contents)
+                  (contents-guests contents)))))
+
+(defun contents-less-blank-roots (stands)
+  (mapcar (lambda (stand) (less-blank-root (stand-contents stand))) stands))
+
+(test what-enters-a-blank-host-enters-whole
+  (let* ((stands (stands :a (contents-of *strip-literal*) :b (contents-of '(tabbed ()))))
+         (id (container-id (contents-tree (contents-on stands :b)))))
     (settle stands :b)
     (is-tree-on *strip-literal* stands :b)
-    (is (equal (container-id (contents-tree before))
-               (container-id (contents-tree (contents-on stands :b)))))
+    (is (equal id (container-id (contents-tree (contents-on stands :b)))))
     (settle stands :a :b)
     (is-tree-on *strip-literal* stands :a)
-    (is (equalp before (contents-on stands :b)))))
+    (is-held stands :b '())))
 
 (test what-goes-on-from-a-host-that-was-blank-is-arranged-as-it-was-there
   ;; :b, blank, has the strip when it goes itself: to a blank display, and to one that is not
@@ -233,51 +244,14 @@ there; return what :B holds then."
         do (let* ((stands (stands :a (contents-of *strip-literal*)
                                   :b (contents-of '(master-stack (:ratio 3/5)))
                                   :c (contents-of host)))
-                  (before (mapcar #'stand-contents stands)))
+                  (before (contents-less-blank-roots stands)))
              (settle stands :b :c)
              (settle stands :c)
              (is-tree-on expected stands :c)
              (settle stands :c :b)
              (is-tree-on *strip-literal* stands :b)
              (settle stands :c :b :a)
-             (is (equalp before (mapcar #'stand-contents stands))))))
-
-(test the-root-of-a-host-that-was-blank-is-its-own-again-unless-the-user-set-it
-  ;; (WHAT EDIT ROOT): what the user does on the host meanwhile, and its root after, empty or
-  ;; with :new, a window of its own
-  (loop for (what edit root)
-          in (list (list "nothing" #'identity '(tabbed ()))
-                   (list "a rule"
-                         (lambda (tree) (orrery.model::tree-set-rule tree :root 'share-v))
-                         '(share-v ()))
-                   (list "a param"
-                         (lambda (tree) (orrery.model::tree-set-param tree :root :width 1/2))
-                         '(run-h (:width 1/2)))
-                   (list "a param set as it was"
-                         (lambda (tree) (orrery.model::tree-set-param tree :root :width 1/3))
-                         '(tabbed ())))
-        do (dolist (own '(() (:new)))
-             (let ((stands (away-stands *strip-literal* '(tabbed ()))))
-               (edit-on stands :b
-                        (lambda (tree floating)
-                          (values (reduce (lambda (tree window) (tree-insert tree window :last))
-                                          own :initial-value (funcall edit tree))
-                                  floating)))
-               (home-stands stands)
-               (is-tree-on *strip-literal* stands :a)
-               (is (equal (append root own)
-                          (tree-form (contents-tree (contents-on stands :b))))
-                   "~A, with ~S: ~S" what own
-                   (tree-form (contents-tree (contents-on stands :b))))
-               (is (null (getf (container-params (contents-tree (contents-on stands :b)))
-                               :own-root)))))))
-
-(test a-container-made-in-a-host-that-was-blank-has-nothing-of-the-hosts-own-root
-  (let ((stands (away-stands *strip-literal* '(tabbed ()))))
-    (is (null (getf (container-params
-                     (orrery.model::run-container (contents-tree (contents-on stands :b))
-                                                  '(:a :b)))
-                    :own-root)))))
+             (is (equalp before (contents-less-blank-roots stands))))))
 
 (test a-blank-cell-that-goes-adds-nothing
   (let* ((host (contents-of '(share-h () :x)))
@@ -620,7 +594,7 @@ list from id to leaves: a list of strings, NIL when nothing is."
                               collect (remove-if (lambda (id) (declare (ignore id)) (chance-p 2))
                                                  (alexandria:shuffle (list :a :b :c :d)))))))
       (let* ((stands (apply #'stands (mapcan #'list (list :a :b :c :d) contents)))
-             (before (mapcar #'stand-contents stands))
+             (before (contents-less-blank-roots stands))
              (leaves (loop for stand in stands
                            collect (cons (stand-id stand)
                                          (orrery.model::contents-leaves
@@ -629,7 +603,7 @@ list from id to leaves: a list of strings, NIL when nothing is."
           (apply #'settle (alexandria:shuffle (copy-list stands)) connected)
           (is (null (lost-or-doubled stands connected leaves))))
         (settle (alexandria:shuffle (copy-list stands)) :a :b :c :d)
-        (is (equalp before (mapcar #'stand-contents stands)))
+        (is (equalp before (contents-less-blank-roots stands)))
         (is (every #'null (mapcar #'stand-displacement stands)))))))
 
 ;;; What the WM asks before and after

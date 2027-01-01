@@ -559,11 +559,6 @@ symbol's name interned as a keyword (DEC-207)."
 stores none."
   (getf (container-params container) (current-rule-params-key container)))
 
-(defun shown-params (container)
-  "CONTAINER's params but for what a root keeps of its own while it shows another's
-\(TREE-AS-ENTERED)."
-  (alexandria:remove-from-plist (container-params container) :own-root))
-
 (defun params-in-effect (container style-params)
   "CONTAINER's stored entry over STYLE-PARAMS, those over its rule's defaults:
 the first of the three that has a key gives it, a nil value included."
@@ -583,7 +578,7 @@ kept; CONTAINER itself when ENTRY equals the entry it has."
     (if (equal entry (stored-rule-params container))
         container
         (rebuild-container container
-                           :params (params-with (shown-params container)
+                           :params (params-with (container-params container)
                                                 key entry)))))
 
 (defun container-with-param (container key value)
@@ -1217,7 +1212,7 @@ child."
   "CONTAINER with RULE as its rule; CONTAINER itself when RULE is already it."
   (if (eq rule (container-rule container))
       container
-      (rebuild-container container :rule rule :params (shown-params container))))
+      (rebuild-container container :rule rule)))
 
 (defun tree-set-rule (tree target rule)
   "TREE with RULE, a symbol (a type error otherwise), as the rule of the
@@ -1327,7 +1322,7 @@ were arranged there: under FROM's RUN-RULE, with its params, refitted from it
   (rule-refitted (rebuild-container
                   run
                   :rule (run-rule from (mapcar #'child-item (container-children run)))
-                  :params (shown-params from))
+                  :params (container-params from))
                  from))
 
 (defun run-container (container run)
@@ -1534,7 +1529,7 @@ children by. The container stays when one window is left: it says where the embe
     (when children
       (embedded (embed-context-id embed) (embed-monitor-id embed) (container-id left)
                 (run-rule left (mapcar #'child-item children))
-                (shown-params left) children))))
+                (container-params left) children))))
 
 (defun with-embedded (tree shown)
   "TREE with each embed replaced by its tree in SHOWN, an alist from embed to

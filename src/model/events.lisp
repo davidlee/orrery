@@ -422,7 +422,7 @@ so (UNTOLD-MARK-WINDOWS). One that only comes into sight, or goes out of it, wen
   "True when containers OLD and NEW differ in rule, params, or their children's
 number, weights, widths or items (by SAME-ITEM-P). Marks are not compared."
   (or (not (eq (container-rule old) (container-rule new)))
-      (not (equal (shown-params old) (shown-params new)))
+      (not (equal (container-params old) (container-params new)))
       (let ((old-children (container-children old))
             (new-children (container-children new)))
         (or (/= (length old-children) (length new-children))

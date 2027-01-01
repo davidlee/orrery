@@ -9,6 +9,15 @@
   "What CELL holds, as DISPLACE and TAKE-BACK take it."
   (contents (cell-tree cell) (cell-floating cell) (cell-guests cell)))
 
+(defun store-guests (cell guests)
+  "Make GUESTS the guests of CELL. One that loses its last and has no tiles then has the tree
+of a new cell, under its id: what entered it may have brought a rule and params."
+  (when (and (cell-guests cell)
+             (null guests)
+             (null (container-children (cell-tree cell))))
+    (edit-tree cell (lambda (tree) (container *default-rule* :id (container-id tree)))))
+  (setf (cell-guests cell) guests))
+
 (defun store-contents (cell contents)
   "Make CONTENTS what CELL holds, writing only what differs."
   (let ((leaving (only-in (contents-leaves (cell-contents cell)) (contents-leaves contents)
@@ -16,7 +25,7 @@
     (when leaving
       (expect-departure cell leaving)))
   (store-collections cell (contents-tree contents) (contents-floating contents))
-  (setf (cell-guests cell) (contents-guests contents)))
+  (store-guests cell (contents-guests contents)))
 
 (defun hosts-from (monitor)
   "MONITOR, its host, that one's, and so on. The cells of the last have the windows of the
@@ -139,9 +148,8 @@ a record of it. A cell with nothing changes nothing, and its record goes at once
 
 (defun drop-settled-debts (wm)
   "Drop each displacement of a monitor that has no host; then what the cells of WM owe to no
-display with a displacement left (SETTLED-GUESTS), and each tree without a guest has its
-own root again (WITH-OWN-ROOT); then each displacement nothing is owed to, its monitor or one hosted through
-it."
+display with a displacement left (SETTLED-GUESTS); then each displacement nothing is owed
+to, its monitor or one hosted through it."
   (dolist (context (all-contexts wm))
     (loop for (monitor . cell) in (context-cells context)
           unless (monitor-host monitor)
@@ -154,12 +162,8 @@ it."
                    append (loop for id in (guest-owed-to guest)
                                 append (hosts-from (monitor-by-id wm id))))))
       (loop for (monitor . cell) in (context-cells context)
-            for guests = (settled-guests (cell-contents cell) (monitor-id monitor) #'displaced-p)
-            for tree = (if guests (cell-tree cell) (with-own-root (cell-tree cell)))
-            do (setf (cell-guests cell) guests)
-               ;; an edit ends a cell's following of the default rule
-               (unless (eq tree (cell-tree cell))
-                 (edit-tree cell (constantly tree))))
+            do (store-guests cell (settled-guests (cell-contents cell) (monitor-id monitor)
+                                                  #'displaced-p)))
       (loop with owed = (mapcan #'creditors (cells-of context))
             for (monitor . cell) in (context-cells context)
             unless (member monitor owed)

@@ -803,8 +803,8 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
 
 (defun strip-beside-a-blank-display ()
   "A WM a restart file can hold: on DP-1 a strip of \"a\", \"b\" and a container of \"c\", and on
-DP-2 no window, in a strip of its own with a rule as a param's value: (values WM STRIP BLANK),
-the two trees."
+DP-2 no window, in a root whose rule and param the user set: (values WM STRIP HOST), STRIP the
+tree and HOST the cell on DP-2."
   (let* ((mint (alphabet-minter))
          (windows (mapcar (lambda (name) (snapshot-window mint name)) '("a" "b" "c"))))
     (destructuring-bind (a b c) windows
@@ -813,60 +813,71 @@ the two trees."
                                         :tree `(run-h (:width 1/2) ,a (,b 1 1/3) (tabbed () ,c)))
                         windows))
              (far (cell-of wm (current-context wm) "DP-2")))
-        (edit-tree far (constantly (tree-of '(run-h (:column-rule tabbed)))))
-        (values wm (cell-tree (cell-of wm (current-context wm) "DP-1")) (cell-tree far))))))
+        (edit-tree far (constantly (tree-of '(master-stack (:ratio 3/5)))))
+        (values wm (cell-tree (cell-of wm (current-context wm) "DP-1")) far)))))
 
 (test a-layout-stays-whole-when-both-displays-are-on-for-a-moment
-  (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
+  (multiple-value-bind (wm strip) (strip-beside-a-blank-display)
     (let ((home (cell-of wm (current-context wm) "DP-1"))
-          (host (cell-of wm (current-context wm) "DP-2"))
           (layout (layout-on wm "DP-1")))
       (loop repeat 2
             do (unplug wm "DP-1")
                (is (equal layout (layout-on wm "DP-2")))
                (plug wm "DP-1")
                (is (equalp strip (cell-tree home)))
-               (is (equalp blank (cell-tree host)))
                (unplug wm "DP-2")
                (is (equal layout (layout-on wm "DP-1")))
                (plug wm "DP-2")))))
 
-(test a-blank-display-has-its-own-rule-back-also-after-a-restart
-  (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
-    (let ((layout (layout-on wm "DP-1")))
-      (unplug wm "DP-1")
-      (let ((again (restored-as-saved (saved-of (state-snapshot wm)))))
-        (plug again "DP-2")
-        (is (equal layout (layout-on again "DP-2")))
-        (plug again "DP-1")
-        (is (equal layout (layout-on again "DP-1")))
-        (is (equal (container-id strip)
-                   (container-id (cell-tree (cell-of again (current-context again) "DP-1")))))
-        (is (equalp blank (cell-tree (cell-of again (current-context again) "DP-2"))))))))
+(defun is-as-new (cell id)
+  "Check that CELL has the tree of a new one, under the ID its root had."
+  (is (equal (list *default-rule* '()) (tree-form (cell-tree cell))))
+  (is (null (container-params (cell-tree cell))))
+  (is (equal id (container-id (cell-tree cell)))))
 
-(test what-a-display-keeps-of-its-own-rule-is-in-no-query-and-no-event
-  (let* ((wm (strip-beside-a-blank-display))
-         (*wm* wm)
-         (before (state-snapshot wm)))
-    (focus-monitor (wm-seat wm) (monitor-on wm "DP-2") wm)
-    (unplug wm "DP-1")
-    (is-true (getf (container-params (cell-tree (presented-cell wm))) :own-root) "fixture")
-    (let* ((after (state-snapshot wm))
-           (said (let ((*print-circle* t))
-                   (mapcar #'prin1-to-string
-                           (list (orrery.commands::tree) (orrery.commands::plan)
-                                 (change-events nil after) (change-events before after))))))
-      (is (search ":WIDTH 1/2" (first said)) "fixture: ~A" (first said))
-      (dolist (text said)
-        (is (not (search "OWN-ROOT" text)) "~A" text)))))
+(test a-display-without-tiles-is-as-new-once-the-guests-have-gone
+  ;; GOING: how they go. RESTARTED-P: orrery restarted while they were there. The default rule
+  ;; is none the layouts have.
+  (let ((*default-rule* 'grid))
+    (loop for (going restarted-p) in '((:home nil) (:home t) (:closed nil))
+          do (multiple-value-bind (wm strip host) (strip-beside-a-blank-display)
+               (let ((layout (layout-on wm "DP-1"))
+                     (id (container-id (cell-tree host))))
+                 (unplug wm "DP-1")
+                 (when restarted-p
+                   (setf wm (restored-as-saved (saved-of (state-snapshot wm))))
+                   (plug wm "DP-2"))
+                 (is (equal layout (layout-on wm "DP-2")))
+                 (ecase going
+                   (:home (plug wm "DP-1")
+                    (is (equal layout (layout-on wm "DP-1"))))
+                   (:closed (cell-remove-windows host (tree-windows strip))
+                    (settle-displays wm)))
+                 (is-as-new (cell-of wm (current-context wm) "DP-2") id))))))
 
-(test a-blank-display-has-its-own-rule-back-once-what-entered-it-is-gone
-  (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
-    (let ((host (cell-of wm (current-context wm) "DP-2")))
-      (unplug wm "DP-1")
-      (cell-remove-windows host (tree-windows strip))
-      (settle-displays wm)
-      (is (equalp blank (cell-tree host))))))
+(test a-display-without-tiles-that-was-no-host-keeps-the-rule-the-user-set
+  (multiple-value-bind (wm strip host) (strip-beside-a-blank-display)
+    (declare (ignore strip))
+    (let ((tree (cell-tree host)))
+      (unplug wm "DP-2")
+      (plug wm "DP-2")
+      (is (eq tree (cell-tree host))))))
+
+(test a-display-with-a-window-of-its-own-keeps-the-rule-and-params-it-has-once-the-guests-go
+  ;; those that came, or what the user set meanwhile
+  (loop for (set expected) in `((,#'identity (run-h (:width 1/2)))
+                                (,(lambda (tree) (tree-set-rule tree :root 'tabbed)) (tabbed ()))
+                                (,(lambda (tree) (tree-set-param tree :root :width 1/5))
+                                 (run-h (:width 1/5))))
+        do (multiple-value-bind (wm strip host) (strip-beside-a-blank-display)
+             (declare (ignore strip))
+             (let ((d (first (adopted-windows :d))))
+               (register-also wm d)
+               (unplug wm "DP-1")
+               (edit-tree host set)
+               (tile-last host d)
+               (plug wm "DP-1")
+               (is (equal (append expected (list d)) (tree-form (cell-tree host))))))))
 
 ;; Each display keeps what it has, whatever goes and returns, in any order. ONE has a layout
 ;; of its own or none, and the user works on OTHER.
@@ -893,7 +904,7 @@ which has the focus, a strip."
          (own (mapcar (lambda (name) (snapshot-window mint name)) one-has)))
     (destructuring-bind (a b c) windows
       (let ((wm (apply #'register-windows
-                       (two-monitor-wm :minter mint :tree `(tabbed () ,@own))
+                       (two-monitor-wm :minter mint :tree `(,*default-rule* () ,@own))
                        (append own windows))))
         (edit-tree (cell-of wm (current-context wm) "DP-2")
                    (constantly (tree-of `(run-h () ,a (,b 1 1/3) (tabbed () ,c)))))
