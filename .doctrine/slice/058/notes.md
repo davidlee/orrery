@@ -9,38 +9,29 @@ different mandates and files, and has said which models to use.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by the user, slice ready, no code yet
+fresh-as-of: 2027-01-01 · all 19 phases done; next is `/audit`, by audit-brief.md
 
 ### Produced
-- DEC-517 to DEC-532: all 15 questions settled, six defaults, and the jump behind a hold
-- slice-058.md matches them
-- plan.toml, plan.md: 19 phases, in the order of the file (18 before 10, 19 before 13). commitment-ledger.toml
-- RV-327 (commitments) and RV-328 (order, gates, size; reviewer orrery.9) on the plan: concluded, all 19 findings verified
-- DEC-532 amended: `:bring` uses a display held on the window's context. The locked design's sentence in section 5 is overridden (variance on C-278)
-- design.md: locked. The user accepted all ten sections and the design (2026-12-31); the selectors match section 10
-- RV-326, the pass on the whole: concluded, nothing open. The reviewer is orrery.9
-- RV-321 on sections 1 to 3: four findings, repaired and verified. RV-322 on sections 4 and 5, and
-  RV-323 on sections 6 and 7: eight findings each, repaired and verified. RV-324 on section 8: eight findings, all
-  answered; F-8 settled by the user (DEC-526 amended: a pad's summoner is not saved)
-- RV-325 on sections 9 and 10: twelve findings, all verified; F-3 and F-9 by guest entries (section 3)
-- research/research.md (gitignored), with raw threads and `raw/two-outputs.sh` beside it
-- minted: IMP-276; cause narrowed: ISS-010
+- DEC-517 to DEC-532 (DEC-526, DEC-527, DEC-532 amended); plan.toml, plan.md, commitment-ledger.toml; design.md, locked
+- RV-321 to RV-328, concluded
+- evidence-rows.md, evidence-assertions.md, evidence-proofs.tsv, evidence-reconcile.md
+- docs/outputs.md
+- the user's rulings: "Implementation run", and evidence-reconcile.md, part 2
+- minted: IMP-276, IMP-277; ISS-091 to ISS-100; CHR-062, CHR-063. Cause narrowed: ISS-010
+- repaired in the run: ISS-092
 
 ### Learned
-- "Run on a headless river", below: what river does as outputs come and go
-- "Clip box, run", below: river cuts content and shadows, not rings
-
+- "Run on a headless river" and "Clip box, run", below
+- "PHASE-12, done" and "PHASE-19, done": homes, and how to add a step to the property tests
+- "PHASE-14, done": a test helper's name is unique over t/ and t/fixtures/
 - An unplug's return is a fact about each window (which monitors it is owed to), not about the group it
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-15, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
-- plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
-- the combined test of "A further review pass", below, is PHASE-13/EX-7: done, no fault found
-- the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
-  promoted, not before (section 10)
-- `WLR_WL_OUTPUTS=2` for `just nested` works, and is `just nested 2` now ("PHASE-13, done")
-- ASM-004: this slice ends it
+- CHR-063: the trial on two real displays, deferred by the user
+- for the seat to mint: three items of the Autonomy log, PHASE-17
+- the promotion and the config's one change: "PHASE-17, done"
+- for reconcile: evidence-reconcile.md. ASM-004 ends; IMP-102 and IMP-004 are ready to resolve; REQ-008 and REQ-018 to change status
 
 ## Implementation run
 
@@ -85,6 +76,7 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
   section 8. First commit of PHASE-15's charter, apart from that phase.
 - **Deferred by the user, 2027-01-01:** the trial on two real displays (PHASE-17/VH-1, and the first sentence of its EX-8) waits
   until after the slice, and no longer has to come before it closes. CHR-063 holds it. Never record it as done or accepted.
+- **User ruling 12, 2027-01-01, on a question from PHASE-16:** a mark that a window had only in the layout of an unplugged display is told in one `window_changed`.
 - **User rulings, 2027-01-01, on questions from PHASE-14:**
   - `raise-or-run` with `show` hides the pad the keyboard is in only when the window raised is on the pad's own display
     (first commit of PHASE-16's charter, apart from that phase).
@@ -585,6 +577,96 @@ The property tests compare, after each step, `outputs` with what the running WM'
 
 Of the tests, some were green at once (what the other queries join, the bar's refusal, the message at a held display, the silent rows): each kills a mutant. Changed assertions: whole events and window items have the new fields; rows where the context, the pad, the focus or the connection changes expect `outputs` too, in the unit tests and in t/events-headless.lisp; two tests whose names said "no event" are renamed.
 
+### Ruling 12, marks lost with a display, done (2027-01-01), before PHASE-17's last run
+
+Commit d0e26fee. PHASE-16/EX-9 and VT-5 are appended. The gate and the suites are those of "PHASE-17, done".
+
+- A window in both snapshots gets one `window_changed` when the contexts of its `minimised`, `fullscreen` or `maximised` differ and none of the change's `window_attached`, `window_detached`, `window_minimised`, `window_restored` and `window_zoomed` is about it: each of those carries the whole window. `window-marks-fact` and `untold-mark-windows` in src/model/events.lisp.
+- The same rule covers a mark lost by `detach-minimised` on one of two displays, and one that comes back with a display. A client that reads the whole feed now always has the marks right; one that subscribes to some of the six window events only can miss one.
+- The one test that wanted no event, `a-window-minimised-on-arriving-on-the-other-monitor-gives-no-mark-event` (t/events.lisp), now expects one `window_changed` before the two `layout_changed`. No other test changed. The property tests' exception for marks (`holding-monitors`) is gone; without the repair they fail (seeds 9 and 19).
+- **One display, old and new:** 1,600 random sessions, 103,213 events, some 1,670 restarts and 2,550 unplugs: byte for byte the same. Property tests from seed 70,000,000, each of the two: 3,000 runs of 12 steps and 1,000 of 40, no fault. 17 mutants each fail a test.
+
+### PHASE-17, done (2027-01-01)
+
+Commits 366b76e2 (tests for rules no test told apart, three docstrings) and 7e8fcbeb (the documents).
+Ruling 12's d0e26fee is the last source or test change; everything below ran on it:
+
+| command | result |
+|---|---|
+| `nix develop -c just gate`, with an empty `XDG_CACHE_HOME` | green: 5779 unit tests, 0 failed, 21.3 s; lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test |
+| `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` | green: 257 tests, 0 failed, 21.2 s of 25 |
+| `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just perturb` | "all: pass" (POL-002) |
+| `doctrine slice verify-vt 058` | every row passes |
+
+**The trial on two real displays (VH-1, and EX-8's first sentence) is deferred by the user until after the slice (ruling 8, CHR-063). It is not done, not met and not accepted.**
+
+The evidence is in files beside this one, too long for these notes:
+
+| criterion | where |
+|---|---|
+| EX-2, each of the ledger's 399 commitments | `evidence-proofs.tsv`: 327 a test, 42 a fact of the source, 2 a recorded run, 9 a document (these notes included), 18 a variance with its basis, 1 deferred (the trial). Made by reading test bodies, not by mutants |
+| EX-2, REQ-008 and REQ-018; EX-6, each table row to its test | `evidence-rows.md`, checked with 61 mutants |
+| EX-3, the list for `/reconcile` | `evidence-reconcile.md`: what each governing text must say; where the rulings override the locked design, with the sentence; where the build differs by a logged decision; limits to state |
+| EX-7, the assertions changed since 5c255043 | `evidence-assertions.md` |
+
+- **EX-1.** docs/outputs.md is new; contexts, configuration, session, architecture, keys, layout, pointer and the README say what is now true of several displays. control-socket.md had two small corrections.
+- **EX-2.** Two promises had no proof. C-212 (a press is stopped only by a change on the pointer's own display) has one now. C-468 ("every test of a display that comes or goes uses `plug` and `unplug`") is a variance: some tests that need only the state afterwards set it by hand.
+- **EX-3.** The list names more texts than the criterion: SPEC-002, 005, 006 and 009, PRD-002, ADR-004, CPT-001, eleven requirements, and some 25 older decisions with a stale sentence. SPEC-003 needs the most: it has nothing on monitors, a display that goes and returns, hold, landing or crossing.
+- **EX-6.** Each rule is stated by one test or one row of a table. A change of `:release`, `:bring`, `:refuse`, "All outputs held" or a displaced embed's home also fails 5 to 9 tests that use it as a step, so "one rule, one test" does not hold to the letter.
+  REQ-008 had no test at all before this phase: two mutants that broke it failed nothing.
+- **EX-7.** Of 5395 tests, 4988 are the same, 348 changed in names and arguments only, 16 were renamed, 42 changed in assertion or shape, 1 was merged; 47 more read through a shared table or helper that changed. **One was loosened**, without a reason and hiding nothing: `default-follows-the-focused-monitor` (t/layer-shell.lisp) compared only the `set-default` requests, where the old test compared everything sent. It compares everything again.
+- **EX-8, second sentence.** Shown from the source: orrery binds no output-management or output-power global, and of what it sends to or about an output nothing sets a mode, position, scale, transform or power (the list is in `p17/config.md`, gitignored; the globals are in src/session/session.lisp).
+  One command from before the slice does switch power: `toggle-display-power` (Super+Ctrl+p) runs `wlopm`. The slice did not touch it.
+- **VA-2.** 98 statements of the documents run or read in a sandboxed river with two outputs (three where needed): 87 agreed, 3 were unclear and are reworded, 1 was wrong (parameter types, the Autonomy log), 7 were not run there: a display known by its description or its socket, an unknown display beside another, the old display after a takeover (unit tests have these), kanshi, noctalia's pickers behind a hold, a dialog client, three cases of the event stream.
+  Clicking an empty display, and a display whose power is off, were run and are as the documents say.
+- **PHASE-15/VT-6** was "unattributable" because ruling 11's commit lay outside the recorded ranges. Remedied with the tool's own `doctrine slice record-delta 058 PHASE-15 --start b77269c2 --end 30440854`, so that phase's range now holds rulings 9 and 11 too. The command says it may write the primary checkout's registry; it was run with everything but this workspace's state read-only, and wrote here.
+
+**The config at promotion (EX-4).** One change in `~/.config/orrery/commands.lisp`, checked against the file as it is on 2027-01-01 and not applied:
+
+```diff
+@@ -70,7 +70,7 @@
+ (defun embeds-current-p (context)
+   "True when CONTEXT's tiles embed the current context."
+   (find (orrery.wm:context-id (current-context))
+-        (orrery.model:tree-embeds (cell-tree (orrery.wm:context-cell context)))
++        (orrery.wm:context-embeds context)
+         :key #'orrery.model:embed-context-id :test #'equal))
+```
+
+Not before the promotion: the old build has no `context-embeds`, and the file would not load there. Of the 124 names the config takes from orrery nothing else breaks, no key clashes and no script's fields changed.
+A patched copy of the whole config was loaded in a sandbox with two displays: no warning, `ascend`, `descend`, the swaps, the toggles and every other command and query ran, `scripts/check-config` passed. Unpatched it loads with a compiler's warning, and `ascend` fails each time; the rest works.
+Not run there: real noctalia, Emacs, Firefox, a project registry.
+With two displays three of its commands see only the focused one: `restore-blocked` (its docstring says every window), and `visit-emacs-window` and `emacs-editor`, which open a new frame though there is one on the other display. Nothing changes with one display.
+
+**The promotion, for the user.** In the session's own terminal:
+
+1. `just promote main`, once `main` is at the end of the slice. Its check of the config passes with the old `commands.lisp` too. Nothing in the running session changes yet.
+2. Make the change above in `~/.config/orrery/commands.lisp`.
+3. In one line, copy the state file and restart: `cp "$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state" ~/orrery-before.state && orrery quit`. Orrery comes back on the new build, reads the old file, and keeps windows and layout.
+
+To go back, in the same login:
+
+1. Undo the change in `commands.lisp`.
+2. `just promote 5c255043`. It moves `main` back as well as `stable`; `jj bookmark set main -r REV` puts `main` forward again.
+3. Leave the windows alone for a few seconds, then in one line `cp ~/orrery-before.state "$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state" && orrery quit`.
+
+The copies and restarts were run in the sandbox, there and back (`p17/docs-run/s/t16.sh`), and each build took up its own copy; `just promote` was not run. Without the copy the old build starts fresh: the windows stay open, in one context. A copy is good only for the login it was made in.
+
+### For the audit
+
+- **Size** from 5c255043, lines added and removed: src 4,643 and 1,951 (model 1,755 and 588; wm 1,939 and 862; commands 803 and 428); t 15,618 and 1,243; docs 348 and 53. Largest: src/model/restart-state.lisp, src/commands/commands.lisp, src/wm/displacement.lisp (new), src/wm/context.lisp, src/wm/membership.lisp, src/wm/restore.lisp; t/displacement.lisp and t/display-properties.lisp (new).
+- **Tests never seen red before their code:** much of the core of PHASE-12 (red shown afterwards), `focus-output-drops-a-pending-step` (PHASE-14), twelve of PHASE-15, some of PHASE-16, all of PHASE-17, which test what was built. All but that one of PHASE-14 are recorded as failing on a mutant or on a settling that does nothing.
+- **Never run on a river:** two real displays, cables, docks, sleep and wake (CHR-063); noctalia with this build; a display that changes its description or socket; two displays with one description; three displays beyond the sandbox's checks; a second seat; a rollback of the settling. The pointer was driven once on two displays, by hand, and by no river test there.
+- **Worth a second look:**
+  - the settling follows `host` alone, against the design's text (src/wm/displacement.lisp, ruled by the seat, PHASE-12)
+  - a different display takes over the last monitor when none is connected, and waits for an unidentified one (ruling 7): the layout of the old one is then gone
+  - `*top-monitor*`, a special variable in place of an argument (src/wm/tiers.lisp, PHASE-14)
+  - `outputs` right after `context_opened`, and the rule for marks told by `window_changed` (ruling 12)
+  - one table of ids for all displacements of a file, and references dropped after the decoder (src/model/restart-state.lisp, PHASE-18)
+  - a jump behind a hold while a display waits for its identity (PHASE-15)
+  - `monitor-order`: `enter-context` and `remove-context` write it too, where design section 5 says that one function alone does
+- The unit suite takes 20 to 21 s against a budget of 5 s (16.5 s before the slice); integration 21 s of 25.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -766,6 +848,15 @@ Of the tests, some were green at once (what the other queries join, the bar's re
   Alternative, tried by the reader: a `window_changed` when the lists differ and no other event names the window.
 - PHASE-16, left: river gives a connected display a new description. The monitor keeps the old one, since `match-outputs` reads it only for an output that no monitor has. Neither river nor wlroots' backends change a description while the display is connected.
 - PHASE-16, changed: VT-3's keyword `:outputs` became `with-two-displays`, by which a river test has two outputs.
+- Ruling 12, decided (worker, accepted): the rule asks whether the marks differ, not whether a display went, so `detach-minimised` and a return are told too. It overrides the wording of PHASE-16/EX-4 and design section 7 (for reconcile), and ends the line above, "marks that change with no event". A change of title does not count as telling.
+- PHASE-17, decided (sub-orchestrator): the long evidence (EX-2, EX-3, EX-6, EX-7) is in four `evidence-` files beside these notes, not in them, where the criteria say notes.md: 1,000 lines more would make every later reader pay for them. The notes say what each holds.
+- PHASE-17, decided (sub-orchestrator): a test more than the map asked for, `the-keyboard-stays-in-a-shown-pad-of-a-focused-display-that-follows`: counting only pins in `switch-target` failed nothing.
+- PHASE-17, decided (sub-orchestrator): docstrings of `detach-minimised`, `(setf seat-stored-cell)` and `wm-contexts` say what the code does; `detach-minimised` takes out what is minimised on the focused display only.
+- PHASE-17, left: PHASE-14/EX-11 names `attach-window`, which a pad always refuses, so that part has nothing to show. No test shows which display `pad-monitor` takes when several show one pad; `bring-pad` leaves a pad that travels on one.
+- PHASE-17, deferred, for the seat to mint: *An init file cannot name the parameter types `context`, `window` and `output`.* docs/control-socket.md says that commands of one's own may use them and that `define-parameter-type` adds more. In an init file `(orrery:defcommand p ((x output)) ...)` fails with "OUTPUT is not a defined parameter type": the symbols are those of `orrery.commands`, and orrery exports neither them nor `define-parameter-type`.
+  `orrery.commands::output` works. Older than the slice, which only added `output` to the list. Repair: export them, or look a type up by its name.
+- PHASE-17, deferred, for the seat to mint: *`scripts/check-config` passes a config that has a command which cannot work.* A call with the wrong number of arguments gives a compiler's STYLE-WARNING at load; the check says "loads and runs clean" and exits 0. So `just promote` would not have told the user of the change that this slice's config needs. Repair: report the warnings of compiling the config's own files.
+- PHASE-17, deferred, for the seat to mint, a chore for the user's config after the promotion: *`restore-blocked`, `visit-emacs-window` and `emacs-editor` see only the focused display.*
 
 ## A further review pass: none proposed before planning, 2026-12-31
 

@@ -506,6 +506,7 @@ exit_criteria = [
   { id = "EX-6", text = "The context message is shown by the same comparison, so it names a held display's context when the focus goes there. A bar's request to switch is refused with the same message when every output is held." },
   { id = "EX-7", text = "contrib/noctalia/picker asks for plan once for each output to preview a context." },
   { id = "EX-8", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-9", text = "By the user's ruling 12, and overriding EX-4 for this case: when a display is unplugged and a window in two displays' layouts of one context loses a mark (fullscreen, minimised, maximised) that it had only there, the feed sends one window_changed for it, however many marks, and none when its joined marks did not change. With one display the feed is as it was." },
 ]
 verification = [
   { id = "VT-1", expects = "outputs, and tree and plan with and without an output; what the other queries join; the first line of tree with one and two outputs.", test_file = "t/control.lisp", keywords = [":outputs", "outputs", "description"], waived = false },
@@ -514,6 +515,7 @@ verification = [
   { id = "VA-1", expects = "The picker's Luau tests pass and its preview is run once against a two-output session; result in notes.md." },
   { id = "VT-4", expects = "the message names the held context when the focus goes there; a bar's request with every output held is refused with the switch's message.", test_file = "t/workspaces.lisp", keywords = ["All outputs held"], waived = false },
   { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
+  { id = "VT-5", expects = "a mark lost with an unplugged display gives one window_changed; two marks give one; a mark that stands on both gives none.", test_file = "t/events.lisp", keywords = ["window-changed", "mark"], waived = false },
 ]
 
 [[phase]]
