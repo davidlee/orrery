@@ -85,6 +85,10 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
   section 8. First commit of PHASE-15's charter, apart from that phase.
 - **Deferred by the user, 2027-01-01:** the trial on two real displays (PHASE-17/VH-1, and the first sentence of its EX-8) waits
   until after the slice, and no longer has to come before it closes. CHR-063 holds it. Never record it as done or accepted.
+- **User rulings, 2027-01-01, on questions from PHASE-14:**
+  - `raise-or-run` with `show` hides the pad the keyboard is in only when the window raised is on the pad's own display
+    (first commit of PHASE-16's charter, apart from that phase).
+  - `focus-right` and its like should reach the display beside the window when displays are stacked: not in this slice, IMP-277.
 - **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
   shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
   sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
@@ -713,6 +717,7 @@ Of the tests, eight were never seen red on the old source and four of the last c
 - PHASE-15, open, for the user's trial: *`toggle-hold` says nothing.* Neither the key nor the bar shows that a display is held until PHASE-16's query, and then only to a bar that asks. Alternative: a short message, as when a context changes.
 - PHASE-15, seen again: ISS-097 (the fold animation's rect of negative extent; `rnd5.lisp`, seeds 15401 and 648) and, by its message, ISS-095 (`move-right` and `join-right` of a float with no display, in the one-display sessions).
 - PHASE-15, not traced: one restart of 6,258 in which the order of monitors had one fewer afterwards, what each connected display showed being the same (`rnd5.lisp`, seed 55510). Read as the forgetting of an absent, empty display.
+- Minted by the seat, from PHASE-14: IMP-277, focus by direction and stacked displays.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
