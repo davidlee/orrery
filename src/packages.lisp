@@ -101,7 +101,7 @@ caller-owned memory, shared memory, and statx."))
    #:guest #:guest-leaf #:guest-owed-to
    #:displacement #:displacement-tree #:displacement-floating
    #:contents #:contents-tree #:contents-floating #:contents-guests #:contents-leaves
-   #:displace #:take-back #:owed-only-to #:settled-guests
+   #:displace #:take-back #:owed-only-to #:settled-guests #:settled-root
    #:displacement-without-ids
    #:shown-tree #:shown-embeds
    #:embedded-p #:embedded-context-id #:embedded-monitor-id
@@ -899,7 +899,9 @@ edit-tree.
 A container's params are a plist of entries, one per rule that has used the
 container, each keyed by the rule's name as a keyword (master-stack gives
 :master-stack) and holding that rule's own params plist, its stored entry: no
-rule reads a key another rule wrote. container-params returns every entry. The
+rule reads a key another rule wrote. container-params returns every entry, and
+the :own-root ones in which a display without tiles keeps its own rule and
+params while it shows the layout of one that is away. The
 :params argument of container is that stored value, so the flat form
 (:ratio 1/3) is a type error.
 

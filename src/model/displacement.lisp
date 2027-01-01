@@ -87,20 +87,78 @@ when none of them goes."
           guests
           settled))))
 
+;;; A blank host shows what enters it as it was: its root takes the rule and params of the
+;;; root that enters, and keeps its own in params under :OWN-ROOT until it is blank again.
+;;; They are params so that the restart file has them. That holds a rule as a param's value
+;;; and no deeper, so each rule's params are an entry of their own: first (:rule RULE),
+;;; then (:params-of RULE-KEY . ENTRY) for each of the root's entries.
+
+(defun own-root-entries (tree)
+  "What the root TREE keeps of its own rule and params, as above; NIL when it shows them."
+  (loop for (key entry) on (container-params tree) by #'cddr
+        when (eq key :own-root)
+          collect entry))
+
+(defun without-own-root (tree)
+  "TREE with the rule and params it shows for its own; TREE itself when they are."
+  (if (own-root-entries tree)
+      (rebuild-container tree :params (alexandria:remove-from-plist (container-params tree)
+                                                                    :own-root))
+      tree))
+
+(defun with-own-root (tree)
+  "TREE with its own rule and params again; TREE itself when it shows them. A rule that a
+restart did not find leaves it the one it shows."
+  (destructuring-bind (&optional rule &rest params) (own-root-entries tree)
+    (if (or rule params)
+        (rebuild-container tree
+                           :rule (getf rule :rule (container-rule tree))
+                           :params (loop for (nil key . entry) in params
+                                         append (list key entry)))
+        tree)))
+
+(defun settled-root (tree guests)
+  "TREE, the tree of a cell with GUESTS, with the root it is to have: its own again once it
+is blank, and the one it shows for its own once the cell has no guest. TREE itself when
+that changes nothing."
+  (cond ((null (container-children tree)) (with-own-root tree))
+        (guests tree)
+        (t (without-own-root tree))))
+
+(defun tree-as-entered (tree going)
+  "TREE, which is blank, once what GOING has entered it whole: the root of GOING but for its
+id, keeping TREE's own rule and params (OWN-ROOT-ENTRIES)."
+  (let ((own (with-own-root tree))
+        (entering (child-item (without-ids (child (without-own-root going))))))
+    (rebuild-container
+     entering
+     :id (container-id tree)
+     :params (append (container-params entering)
+                     (list :own-root (list :rule (container-rule own)))
+                     (loop for (key entry) on (container-params own) by #'cddr
+                           append (list :own-root (list* :params-of key entry)))))))
+
 (defun tree-with-group (tree going)
   "TREE with the children of GOING, another tree, last in its root in one container, as
-they were arranged there (RUN-CONTAINER), without ids; TREE itself when there are none."
-  (let ((items (mapcar #'child-item (container-children going))))
-    (if items
-        (tree-insert tree
-                     (child-item (without-ids (child (run-container going items))))
-                     :last)
-        tree)))
+they were arranged there (RUN-CONTAINER), without ids."
+  (tree-insert tree
+               (child-item (without-ids
+                            (child (run-container (without-own-root going)
+                                                  (mapcar #'child-item
+                                                          (container-children going))))))
+               :last))
+
+(defun tree-with-entering (tree going)
+  "TREE, a host's, with what GOING, another tree, has: whole when TREE is blank
+\(TREE-AS-ENTERED), else as one group (TREE-WITH-GROUP). TREE itself when GOING is blank."
+  (cond ((null (container-children going)) tree)
+        ((null (container-children tree)) (tree-as-entered tree going))
+        (t (tree-with-group tree going))))
 
 (defun displace (going id host host-id)
   "What the cell of the monitor of HOST-ID, which has HOST, has once it holds what GOING,
-the contents of the same context's cell for the monitor of ID, holds: GOING's tiles as one
-group (TREE-WITH-GROUP) and its floats last, with their boxes. A leaf HOST has already
+the contents of the same context's cell for the monitor of ID, holds: GOING's tiles
+\(TREE-WITH-ENTERING) and its floats last, with their boxes. A leaf HOST has already
 stays as it is there. Each leaf is owed to the monitors either cell owes it to. The
 containers that enter have no ids, and a float may be left for SETTLED-ENTRY to settle."
   (let* ((held (contents-leaves host))
@@ -108,7 +166,7 @@ containers that enter have no ids, and a float may be left for SETTLED-ENTRY to 
     (multiple-value-bind (tree floating)
         (without-windows (contents-tree going) (contents-floating going)
                          (leaves-in leaves held))
-      (contents (tree-with-group (contents-tree host) tree)
+      (contents (tree-with-entering (contents-tree host) tree)
                 (append (contents-floating host) (mapcar #'without-ids floating))
                 (guests-among (append held (only-in leaves held :test #'same-leaf-p))
                               host-id
@@ -149,7 +207,8 @@ of those returns, wherever HOST has it, to its place in DISPLACEMENT, whose ids 
 and takes with it what it is owed to there. One that leaves HOST so has the marks it has
 there, the newer (MARKED-AS-IN). It stays in HOST too while it is owed to another monitor,
 and then the one that returns has the marks of DISPLACEMENT: they are two occurrences. One
-that DISPLACEMENT lacks has no place, so it only stays. A float may be left for
+that DISPLACEMENT lacks has no place, so it only stays. Each tree has its root settled
+\(SETTLED-ROOT). A float may be left for
 SETTLED-ENTRY to settle."
   (let* ((had (contents (displacement-tree displacement)
                         (displacement-floating displacement)))
@@ -161,9 +220,10 @@ SETTLED-ENTRY to settle."
              (left (leaf)
                (only-in (owed-to host leaf host-id) (going leaf)))
              (contents-owed (tree floating leaves id ids-of)
-               (multiple-value-call #'contents
-                 (without-windows tree floating (remove-if ids-of leaves))
-                 (guests-among (remove-if-not ids-of leaves) id ids-of))))
+               (let ((guests (guests-among (remove-if-not ids-of leaves) id ids-of)))
+                 (multiple-value-bind (tree floating)
+                     (without-windows tree floating (remove-if ids-of leaves))
+                   (contents (settled-root tree guests) floating guests)))))
       (multiple-value-bind (tree floating)
           (marked-as-in had host (remove-if #'left (remove-if-not #'going saved)))
         (values (contents-owed tree floating saved id #'going)

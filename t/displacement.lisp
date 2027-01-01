@@ -910,6 +910,72 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
       (plug wm "DP-1")
       (is (equalp strip (cell-tree home))))))
 
+;; what a blank display keeps of its own while it shows another's layout: a rule as a param's
+;; value, and params of a rule its root had before
+(defparameter *own-params*
+  '(:master-stack (:ratio 3/5) :run-h (:column-rule tabbed)))
+
+(defun strip-beside-a-blank-display ()
+  "A WM a restart file can hold: on DP-1 a strip of \"a\", \"b\" and a container of \"c\", and on
+DP-2 no window, in a root of its own rule and *OWN-PARAMS*: (values WM STRIP BLANK), the two
+trees."
+  (let* ((mint (alphabet-minter))
+         (windows (mapcar (lambda (name) (snapshot-window mint name)) '("a" "b" "c"))))
+    (destructuring-bind (a b c) windows
+      (let* ((wm (apply #'register-windows
+                        (two-monitor-wm :minter mint
+                                        :tree `(run-h (:width 1/2) ,a (,b 1 1/3) (tabbed () ,c)))
+                        windows))
+             (far (cell-of wm (current-context wm) "DP-2")))
+        (edit-tree far (constantly (container 'master-stack :params *own-params*)))
+        (values wm (cell-tree (cell-of wm (current-context wm) "DP-1")) (cell-tree far))))))
+
+(defun layout-on (wm connector)
+  "The layout WM's current context has on the display on CONNECTOR: the literal of its tree,
+each window by its identifier."
+  (labels ((named (form)
+             (typecase form
+               (orrery.wm::window (window-identifier form))
+               (cons (mapcar #'named form))
+               (t form))))
+    (named (tree-form (cell-tree (cell-of wm (current-context wm) connector))))))
+
+(test a-layout-stays-whole-when-both-displays-are-on-for-a-moment
+  (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
+    (let ((home (cell-of wm (current-context wm) "DP-1"))
+          (host (cell-of wm (current-context wm) "DP-2"))
+          (layout (layout-on wm "DP-1")))
+      (loop repeat 2
+            do (unplug wm "DP-1")
+               (is (equal layout (layout-on wm "DP-2")))
+               (plug wm "DP-1")
+               (is (equalp strip (cell-tree home)))
+               (is (equalp blank (cell-tree host)))
+               (unplug wm "DP-2")
+               (is (equal layout (layout-on wm "DP-1")))
+               (plug wm "DP-2")))))
+
+(test a-blank-display-has-its-own-rule-back-also-after-a-restart
+  (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
+    (let ((layout (layout-on wm "DP-1")))
+      (unplug wm "DP-1")
+      (let ((again (restored-as-saved (saved-of (state-snapshot wm)))))
+        (plug again "DP-2")
+        (is (equal layout (layout-on again "DP-2")))
+        (plug again "DP-1")
+        (is (equal layout (layout-on again "DP-1")))
+        (is (equal (container-id strip)
+                   (container-id (cell-tree (cell-of again (current-context again) "DP-1")))))
+        (is (equalp blank (cell-tree (cell-of again (current-context again) "DP-2"))))))))
+
+(test a-blank-display-has-its-own-rule-back-once-what-entered-it-is-gone
+  (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
+    (let ((host (cell-of wm (current-context wm) "DP-2")))
+      (unplug wm "DP-1")
+      (cell-remove-windows host (tree-windows strip))
+      (settle-displays wm)
+      (is (equalp blank (cell-tree host))))))
+
 (test a-held-context-goes-to-the-hosts-cells-and-is-shown-again-on-return
   (multiple-value-bind (wm seat near far) (two-display-wm :contexts '((:name "web")))
     (declare (ignore seat near far))

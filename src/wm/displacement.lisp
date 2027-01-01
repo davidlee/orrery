@@ -159,8 +159,9 @@ a record of it. A cell with nothing changes nothing, and its record goes at once
 
 (defun drop-settled-debts (wm)
   "Drop each displacement of a monitor that has no host; then what the cells of WM owe to no
-display with a displacement left (SETTLED-GUESTS); then each displacement nothing is owed
-to, its monitor or one hosted through it."
+display with a displacement left (SETTLED-GUESTS), each tree with the root it has then
+(SETTLED-ROOT); then each displacement nothing is owed to, its monitor or one hosted through
+it."
   (dolist (context (all-contexts wm))
     (loop for (monitor . cell) in (context-cells context)
           unless (monitor-host monitor)
@@ -173,8 +174,12 @@ to, its monitor or one hosted through it."
                    append (loop for id in (guest-owed-to guest)
                                 append (hosts-from (monitor-by-id wm id))))))
       (loop for (monitor . cell) in (context-cells context)
-            do (setf (cell-guests cell)
-                     (settled-guests (cell-contents cell) (monitor-id monitor) #'displaced-p)))
+            for guests = (settled-guests (cell-contents cell) (monitor-id monitor) #'displaced-p)
+            for tree = (settled-root (cell-tree cell) guests)
+            do (setf (cell-guests cell) guests)
+               ;; an edit ends a cell's following of the default rule
+               (unless (eq tree (cell-tree cell))
+                 (edit-tree cell (constantly tree))))
       (loop with owed = (mapcan #'creditors (cells-of context))
             for (monitor . cell) in (context-cells context)
             unless (member monitor owed)

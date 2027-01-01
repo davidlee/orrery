@@ -100,8 +100,10 @@ you ask for it, or has separate windows on each: see
 ## Unplugging a display
 
 The windows of a display that goes move to the connected one you used last, each in the context it
-was in. In each context the tiles arrive as one group at the end of the layout, and floating windows
-keep their place and size relative to the screen.
+was in. In each context the tiles arrive as one group at the end of the layout. Where that display
+has no tiles, the whole layout arrives as it was, such as a strip with its columns, and the display
+has its own layout rule again once those tiles have left. Floating windows keep their place and size
+relative to the screen.
 
 When the display comes back, so does its layout, and the windows go home to their places in it:
 

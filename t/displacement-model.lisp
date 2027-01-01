@@ -210,12 +210,53 @@ there; return what :B holds then."
     (is-ids '("host" :x (nil :a (nil :b :c))) (contents-tree then))
     (is-ids '(nil :d :e) (child-item (first (contents-floating then))))))
 
-(test a-blank-host-shows-the-group-alone-and-is-blank-again
-  (let ((stands (stands :a (contents-of '(share-v () :a :b)) :b (contents-of '(tabbed ())))))
+(defparameter *strip-literal* '(run-h (:width 1/3) (:a 1 1/5) (:b 2) (share-v () :c :d))
+  "A strip, whose arrangement a group below a root does not keep.")
+
+(test what-enters-a-blank-host-enters-whole-and-the-host-is-as-it-was-after
+  ;; the host's root has params of its rule, and of another it had before
+  (let* ((own (container 'master-stack
+                         :params '(:master-stack (:ratio 3/5) :run-h (:column-rule tabbed))))
+         (stands (stands :a (contents-of *strip-literal*) :b (contents own '())))
+         (before (contents-on stands :b)))
     (settle stands :b)
-    (is-tree-on '(tabbed () (share-v () :a :b)) stands :b)
+    (is-tree-on *strip-literal* stands :b)
+    (is (equal (container-id (contents-tree before))
+               (container-id (contents-tree (contents-on stands :b)))))
     (settle stands :a :b)
-    (is-tree-on '(tabbed ()) stands :b)))
+    (is-tree-on *strip-literal* stands :a)
+    (is (equalp before (contents-on stands :b)))))
+
+(test what-goes-on-from-a-host-that-was-blank-is-arranged-as-it-was-there
+  ;; :b, blank, has the strip when it goes itself: to a blank display, and to one that is not
+  (loop for (host expected) in `(((tabbed ()) ,*strip-literal*)
+                                 ((tabbed () :x)
+                                  (tabbed () :x (share-h () :a (:b 2) (share-v () :c :d)))))
+        do (let* ((stands (stands :a (contents-of *strip-literal*)
+                                  :b (contents-of '(master-stack (:ratio 3/5)))
+                                  :c (contents-of host)))
+                  (before (mapcar #'stand-contents stands)))
+             (settle stands :b :c)
+             (settle stands :c)
+             (is-tree-on expected stands :c)
+             (settle stands :c :b)
+             (is-tree-on *strip-literal* stands :b)
+             (settle stands :c :b :a)
+             (is (equalp before (mapcar #'stand-contents stands))))))
+
+(test a-window-added-to-what-entered-a-blank-host-stays-under-its-rule
+  (let ((stands (away-stands *strip-literal* '(tabbed ()))))
+    (edit-on stands :b (lambda (tree floating)
+                         (values (tree-insert tree :new :last) floating)))
+    (home-stands stands)
+    (is-tree-on '(run-h (:width 1/3) :new) stands :b)
+    ;; that is the host's own rule from then on
+    (settle stands :a)
+    (settle stands :a :b)
+    (edit-on stands :b (lambda (tree floating) (without-windows tree floating '(:new))))
+    (settle stands :b)
+    (settle stands :a :b)
+    (is-tree-on '(run-h (:width 1/3)) stands :b)))
 
 (test a-blank-cell-that-goes-adds-nothing
   (let* ((host (contents-of '(share-h () :x)))
