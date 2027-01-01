@@ -515,6 +515,37 @@ The property tests send by the three commands and move across by direction. Long
 
 Of the tests, `focus-output-drops-a-pending-step` was never seen red at the time; the later preview tests were. The guards (what does not cross, what stays as with one display) were green from the start and each is killed by a mutant, but for `reach`, `split` and `group`, whose code the phase does not touch. The harness's `p14/` has the scripts: `one/` for one display, `read/` for several.
 
+### Ruling 7, a replaced monitor, done (2027-01-01), before PHASE-15
+
+Commit fc597c5e. With no monitor connected, an output that matches none takes over `focused-monitor`'s: the one used last of those with no host, where the windows of the others are (`monitor-for-unknown`, src/wm/displacement.lisp). Only its name and output change, so the layout, pads, hold, guests and keyboard come along; no new stored state. PHASE-13/EX-15 and VT-7 are appended.
+Outputs that match go first. While another output has no identity or size, an unknown one waits, since the other may be the remembered display. `nix develop -c just gate` green (5714 unit tests, lint 0 warnings); `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 256 tests, 21.2 s.
+
+- **One display, old and new** (5c255043 and fc597c5e, real `manage` and `render`): 20,400 and more random sessions in four kinds, a different monitor some 2,100 times live and 4,400 times across a restart, from files of both builds: no difference on the screen or in the layout that comes from the ruling. 5602afc7, without it, differs in 1,348 of 6,000 of the same sessions.
+  What remains, by the worker's account: ISS-092, which the old build still has; a command in the milliseconds between announcement and identity (accepted in PHASE-13); and the size in some `window_closed` events, put down to the harness and not checked further.
+- The property tests' record knows the rule (`record-new-displays`, `record-takeover`): 20,000 runs of 12 steps from seed 30,000,000 and 5,000 of 40 from 30,100,000, of each test, no fault; seven mutants each fail. The record takes the names that the WM remembers from the WM, as it did the order of use.
+- **Left:** an unknown display that is announced and identified *before* the remembered one is announced at all takes its layout, since then nothing else is there to wait for. The remembered one comes up empty.
+- For reconcile: section 8's table ("a new display was plugged in"), section 3 "Matching" (pass 4).
+
+### PHASE-15, done (2027-01-01)
+
+Commits 1d41919a (the hold and the jump), 187c8b0a (property steps), 9da2e568 (review). At the last `nix develop -c just gate` green: 5741 unit tests, 0 failed, 19.1 s, lint 0 warnings, also with an empty cache; `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 256 tests, 0 failed, 21.1 s;
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just perturb`: pass (VA-1). The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `(release-hold wm monitor &optional context)` (src/wm/context.lisp) ends a hold and makes the context shared and that monitor the focused one; `enter-context` now tidies too. It writes the shared context's `last-monitor`, which is right: the user is on that context there.
+- `cell-to-show` (commands.lisp) decides which cell a jump shows, or refuses, and writes nothing; `show-cell`, its only caller, does it. It alone reads `*jump-behind-hold*`. `show-cell` and `focus-at` take a function to call before the first write, with which `raise-or-run` hides the pad only when the jump goes through.
+- `context-position` is a context's 1-based place, for a message and for the queries.
+- PHASE-16: **nothing on the screen says that a display is held** until the `outputs` query and its event exist. A jump under `:release` ends a hold without `toggle-hold`, so the `outputs` event must follow it too. `toggle-hold` by a second seat holds the focused display, the primary seat's. VT-4's message comes from `refuse-switch`.
+- PHASE-17: the option is documented in docs/contexts.md, "Jumping to a window behind a hold", and the key in docs/keys.md. docs/outputs.md should lead to both.
+- The property tests have `:toggle-hold` and `:jump` (under each value); the weights of three other steps were changed so that the 120 runs reach each event. A further step will probably need that again.
+
+**Checked.** An Opus reader who wrote none of it ran some 25,000 random sessions of 45 steps with two and three displays, the three values, two seats in a fifth, and restarts (in its last run alone 10,820 jumps behind a hold, 6,258 restarts, 389 monitors taken over), and built cases: no window lost, doubled or wrongly moved, no refusal that changed anything, no hold ended needlessly, no file refused, with every display identified. 37 mutants: of the seven that survived, two change nothing, four have a test now, and one shows only with a display that is not connected.
+What it found while an output waits for its identity is in the Autonomy log. Property tests, each of the two: 20,000 runs of 12 steps from seed 40,000,000 and 5,000 of 40 from 41,000,000, before the refactoring of 9da2e568; on the final source 6,000 of 12 from 50,000,000 and 2,000 of 40 from 50,006,000. No fault.
+**One display**, fc597c5e and 1d41919a, no hold set: 6,840 sessions with 20,400 jumps of every kind, 2,099 from a pad: nothing differs, the restart file included.
+
+Of the tests, eight were never seen red on the old source and four of the last commit were green at once; each has a mutant that it kills. Four existing tests bind `*jump-behind-hold*` to `:bring` now, their assertions as they were: they expected a jump to be refused with every display held, which DEC-532 ends for the default. The harness's `r7/` and `p15/` have the scripts.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -672,6 +703,16 @@ Of the tests, `focus-output-drops-a-pending-step` was never seen red at the time
 - PHASE-14, seen again: ISS-095 (a float moved by key with no display connected signals an error), which the property step `:move-across` therefore leaves out; and ISS-097 (the fold animation's rect of negative extent), `rnd3.lisp`, seed 30662.
 - PHASE-14, left: no way down by direction out of a master-stack's stack, whose last window `move-down` exchanges with its neighbour for ever, as with one display. And a move that wraps the root first needs a second press to cross. `carry-to-output` does it in one.
 - Minted by the seat, from PHASE-14: ISS-100, a second seat's `move-to-output`. CHR-063, the trial on two real displays.
+- Ruling 7, decided (sub-orchestrator): "the monitor used last" is the focused one of design section 2, the last used of those with no host. Of two that went one after the other, that is the one that went last and has the windows of both. A hold comes along.
+- Ruling 7, decided (sub-orchestrator): an unknown display waits while another output is unidentified or has no size. An output that stays so would keep the screen dark with nothing else connected; river has always sent both within milliseconds.
+- PHASE-15, decided (sub-orchestrator): a float sent by `move-to-output` to a held display whose context has its floats hidden is not revealed there. The design does not ask for it, and PHASE-14/EX-12 names the current context's cells only. `move-to-context` does the same with one display.
+- PHASE-15, decided (worker, accepted): `cell-to-show` reads the option for `show-cell` (EX-2's "alone"); nothing else calls it. Releasing a hold drops a pending switch, as a switch does; setting one does not. An unknown value of the option signals an error before anything is written.
+- PHASE-15, changed: VT-3's keyword `toggle-hold` became `binding-super-ctrl-u`, the name of the key's row; the script names keys, not commands.
+- PHASE-15, accepted (sub-orchestrator): in the milliseconds between a display's announcement and its identity, a jump to a window of that display, held on another context, releases the hold at once (`:release`) and reaches the window when the identity comes, or moves the window away for good (`:bring`). Refusing would lose the jumps that work. If the display went meanwhile, its hold is spent for nothing. Such a jump also writes that display as `last-monitor` of the wrong context.
+- PHASE-15, left: with no display connected and the window's own display held, `:bring` is refused with "All outputs held", though another may not be. No screen can show it; only the socket's reply has it.
+- PHASE-15, open, for the user's trial: *`toggle-hold` says nothing.* Neither the key nor the bar shows that a display is held until PHASE-16's query, and then only to a bar that asks. Alternative: a short message, as when a context changes.
+- PHASE-15, seen again: ISS-097 (the fold animation's rect of negative extent; `rnd5.lisp`, seeds 15401 and 648) and, by its message, ISS-095 (`move-right` and `join-right` of a float with no display, in the one-display sessions).
+- PHASE-15, not traced: one restart of 6,258 in which the order of monitors had one fewer afterwards, what each connected display showed being the same (`rnd5.lisp`, seed 55510). Read as the forgetting of an absent, empty display.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 

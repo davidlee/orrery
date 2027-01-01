@@ -480,7 +480,7 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "toggle-hold and a switch with one, and with every, display held; a jump under each of the three values, with a following display, with every one held on other contexts, with every one held and one of them on the window's context (:bring moves the window there and switches nothing), and with the window also in a shown cell.", test_file = "t/outputs.lisp", keywords = ["toggle-hold", "*jump-behind-hold*", ":bring", ":refuse", ":release"], waived = false },
   { id = "VT-2", expects = "the property test's steps include a hold.", test_file = "t/display-properties.lisp", keywords = ["toggle-hold"], waived = false },
-  { id = "VT-3", expects = "the option and the four keys are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["*jump-behind-hold*", "toggle-hold"], waived = false },
+  { id = "VT-3", expects = "the option and the four keys are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["*jump-behind-hold*", "binding-super-ctrl-u"], waived = false },
   { id = "VT-4", expects = "a held display unplugged and returned shows its context, also when it was empty, and its windows were meanwhile in that context's cell on the host.", test_file = "t/displacement.lisp", keywords = ["toggle-hold"], waived = false },
   { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
 ]
