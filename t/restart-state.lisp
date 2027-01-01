@@ -2610,8 +2610,7 @@ a NIL key after one of its lists."
 (test upgraded-body-gives-an-old-body-one-monitor-with-the-pad-and-the-focus
   (let* ((body (body-literal :pad (pad-literal)))
          (before (copy-tree body)))
-    (multiple-value-bind (new problem) (upgraded-body body)
-      (is (null problem) "~A" problem)
+    (let ((new (upgraded-body body)))
       (is (equal (list (list :id "m" :description nil :connector nil :held nil :host nil
                              :pad (pad-literal)))
                  (getf new :monitors)))
