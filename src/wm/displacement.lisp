@@ -49,7 +49,7 @@ each is, and its size."
   "The monitor of WM for a display that is none of its own: with one connected, a new one.
 With none, the one used last, the FOCUSED-MONITOR, which that display has taken over, or NIL
 while an output is still to say which display it is, or its size: it may be that monitor's."
-  (cond ((some #'monitor-output (wm-monitors wm)) (add-monitor wm))
+  (cond ((connected-monitors wm) (add-monitor wm))
         ((only-in (unmatched-outputs wm) (new-outputs wm)) nil)
         (t (focused-monitor wm))))
 

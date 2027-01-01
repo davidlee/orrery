@@ -6,13 +6,17 @@
 ;;; (SHOWN-FOREST) and where an item it shows is stored (HOLDING-CELL). Putting an
 ;;; embed in a tree is in membership.lisp.
 
+(defun embed-home-among (embed contexts monitors)
+  "The cell EMBED shows, its context's of CONTEXTS for the monitor that stands for the one
+of MONITORS it names (STANDING-MONITOR); NIL when the context or the monitor is not there."
+  (let ((context (find (embed-context-id embed) contexts :key #'context-id :test #'equal))
+        (monitor (find (embed-monitor-id embed) monitors :key #'monitor-id :test #'equal)))
+    (and context monitor (context-cell context (standing-monitor monitor)))))
+
 (defun embed-home (wm cell embed)
-  "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows, its
-context's for the monitor that stands for the one it names (STANDING-MONITOR). NIL when the
-context or the monitor is gone, or the cell is CELL."
-  (let* ((context (context-by-id wm (embed-context-id embed)))
-         (monitor (monitor-by-id wm (embed-monitor-id embed)))
-         (home (and context monitor (context-cell context (standing-monitor monitor)))))
+  "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows
+\(EMBED-HOME-AMONG). NIL when there is none, or it is CELL."
+  (let ((home (embed-home-among embed (all-contexts wm) (wm-monitors wm))))
     (and (not (eq home cell)) home)))
 
 (defun cell-to-embed (wm context &optional monitor-id)

@@ -79,7 +79,7 @@ display would show were it the one used last, through all that reads who owns a 
 (defun shown-monitors (wm &optional also)
   "The monitors whose stacks make WM's display, least recently used first: the connected
 ones, or the focused one when none is, and ALSO, a monitor, at its place in the order."
-  (let ((standing (or (remove-if-not #'monitor-output (wm-monitors wm))
+  (let ((standing (or (connected-monitors wm)
                       (list (focused-monitor wm)))))
     (remove-if-not (lambda (monitor)
                      (or (eq monitor also) (member monitor standing :test #'eq)))

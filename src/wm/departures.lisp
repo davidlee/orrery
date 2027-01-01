@@ -57,7 +57,7 @@ display each output is (DISPLAYS-KNOWN-P), so that a restart gives the keyboard 
     (and monitor
          (member cell (display-cells wm monitor) :test #'eq)
          (or (member monitor (shown-monitors wm) :test #'eq)
-             (notany #'monitor-output (wm-monitors wm))
+             (null (connected-monitors wm))
              (and (eq seat (primary-seat wm))
                   (not (displays-known-p wm)))))))
 

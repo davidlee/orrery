@@ -30,10 +30,14 @@ one that stands for its host."
         (standing-monitor host)
         monitor)))
 
+(defun connected-monitors (wm)
+  "The monitors of WM that have an output, in order of use."
+  (remove-if-not #'monitor-output (wm-monitors wm)))
+
 (defun several-connected-p (wm)
   "True when more than one display of WM is connected: a display is then named where a
 context or an embed is."
-  (and (rest (remove-if-not #'monitor-output (wm-monitors wm))) t))
+  (and (rest (connected-monitors wm)) t))
 
 ;;; The order of use
 
@@ -66,7 +70,7 @@ WM thread only."
   "True when WM knows which displays it has: some monitor is connected, and each output is a
 monitor's. Until then an output may be that of a monitor that is not connected, as after a
 restart, so nothing is done for want of one."
-  (and (some #'monitor-output (wm-monitors wm))
+  (and (connected-monitors wm)
        (null (unmatched-outputs wm))))
 
 (defun monitor-context (monitor &optional (wm *wm*))
@@ -82,9 +86,8 @@ restart, so nothing is done for want of one."
 (defun monitor-rects (wm)
   "(monitor . rect) of each connected monitor of WM, in order of use, as MONITORS-BY-POSITION and
 MONITOR-TOWARDS take them."
-  (loop for monitor in (wm-monitors wm)
-        when (monitor-output monitor)
-          collect (cons monitor (monitor-rect monitor))))
+  (loop for monitor in (connected-monitors wm)
+        collect (cons monitor (monitor-rect monitor))))
 
 (defun cut-rect (monitor &optional (wm *wm*))
   "The rect to cut what MONITOR of WM shows to: its MONITOR-RECT, or NIL, when nothing is

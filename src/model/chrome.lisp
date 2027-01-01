@@ -183,28 +183,7 @@ at its screen origin, taking no press."
      :width width :height height
      :picture (list (list :fill 0 0 width height colour)))))
 
-;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
-
-(defun rect-box (rect)
-  "The box (x y width height) of RECT."
-  (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
-
-(defun box-rect (box)
-  "The rect BOX, an (x y width height) list, names."
-  (destructuring-bind (x y width height) box
-    (rect x y width height)))
-
-(defun box-overlap (box bounds)
-  "The part of BOX inside BOUNDS, both boxes, or nil when they share no pixel.
-A box with a negative width or height shares none."
-  (destructuring-bind (x y width height) box
-    (destructuring-bind (bx by bwidth bheight) bounds
-      (let ((x0 (max x bx))
-            (y0 (max y by))
-            (x1 (min (+ x width) (+ bx bwidth)))
-            (y1 (min (+ y height) (+ by bheight))))
-        (when (and (< x0 x1) (< y0 y1))
-          (list x0 y0 (- x1 x0) (- y1 y0)))))))
+;;; What is left of a box, as geometry.lisp has them, once others are cut from it
 
 (defun box-minus (box cut)
   "BOX less the part of it inside CUT, both boxes, as a list of boxes: the bands

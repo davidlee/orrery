@@ -146,11 +146,16 @@ SHOWING-CELL — and not the cell the last render drew — that is WM-RENDERED-L
 WM thread only."
   (context-cell (monitor-context monitor wm) monitor))
 
+(defun follows-p (monitor)
+  "True when MONITOR holds no context, and so shows the shared one."
+  (not (monitor-held-context monitor)))
+
 (defun would-show-p (monitor context)
-  "True when MONITOR would show CONTEXT: one that holds none, or that one; any for an
+  "True when MONITOR would show CONTEXT: one that follows, or that holds it; any for an
 overlay."
   (or (overlay-context-p context)
-      (member (monitor-held-context monitor) (list nil context))))
+      (follows-p monitor)
+      (eq context (monitor-held-context monitor))))
 
 (defun landing-monitor (context from &optional (wm *wm*))
   "The monitor of WM whose cell of CONTEXT a window that comes from the monitor FROM enters:
@@ -504,11 +509,11 @@ monitor that holds none."
   (let ((focused (focused-monitor wm))
         (seat (primary-seat wm)))
     (if (and (not monitor)
-             (not (monitor-held-context focused))
+             (follows-p focused)
              seat
              (keyboard-in-overlay-p wm seat focused))
         focused
-        (or (preferred-monitor wm (complement #'monitor-held-context)
+        (or (preferred-monitor wm #'follows-p
                                monitor (context-last-monitor context))
             focused))))
 
@@ -519,8 +524,8 @@ monitor that holds none."
 (defun check-switch (wm)
   "True when a switch can show a context on a monitor of WM: the focused one holds none, or
 a connected one holds none. Otherwise refuse and return NIL, so the caller changes nothing."
-  (or (not (monitor-held-context (focused-monitor wm)))
-      (and (preferred-monitor wm (complement #'monitor-held-context)) t)
+  (or (follows-p (focused-monitor wm))
+      (and (preferred-monitor wm #'follows-p) t)
       (refuse-switch)))
 
 (defun switch-to-context (wm context &key monitor)
