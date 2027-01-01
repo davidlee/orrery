@@ -3523,36 +3523,12 @@ pinned one's and, with PAD, a name, that pad's."
      (define-pad "app" :app-id "app" :travels ,travels :spawn (lambda () (incf ,spawns)))
      ,@body))
 
-(defun app-pad-wm (&rest arguments &key (outputs *two-outputs*) window &allow-other-keys)
-  "A WM over OUTPUTS, built from any other ARGUMENTS as MAKE-PAD-WM takes them, whose
-current context tiles a, focused, on DP-1, and whose pad \"app\" is empty, or with WINDOW
-floats it in its cell on DP-2: (values WM SEAT PAD A)."
-  (destructuring-bind (a) (adopted-windows :a)
-    (let* ((wm (apply #'make-pad-wm :pad "app" :pads '() :pinned '() :outputs outputs
-                      :tree (list 'share-h nil a) :focus (list a)
-                      (alexandria:remove-from-plist arguments :outputs :window)))
-           (pad (find-context wm "app")))
-      (when window
-        (add-floats (cell-of wm pad "DP-2") (floats-in-box window))
-        (register-windows wm a window))
-      (values wm (first (wm-seats wm)) pad a))))
-
-(defun show-on (wm pad connector)
-  "Make PAD the shown pad of the display on CONNECTOR, asking for no focus."
-  (summon-pad pad nil wm nil (monitor-on wm connector)))
-
 (defun showing (wm pad)
   "The connectors of the displays of WM that show PAD, sorted."
   (sort (loop for monitor in (wm-monitors wm)
               when (eq pad (shown-pad wm monitor))
                 collect (monitor-connector monitor))
         #'string<))
-
-(defun pad-connector (wm pad window)
-  "The connector of the display whose cell of PAD holds WINDOW, or NIL."
-  (loop for monitor in (wm-monitors wm)
-        when (cell-holds-window-p (context-cell pad monitor) window)
-          return (monitor-connector monitor)))
 
 (defun keyboard-on (wm seat)
   "Where SEAT's keyboard is: (WINDOW CONNECTOR)."
@@ -3903,3 +3879,22 @@ floats it in its cell on DP-2: (values WM SEAT PAD A)."
           (is (equal (list p) (history-windows (seat-stored-history seat)
                                                (cell-of wm pad "DP-1")))
               "~S does not remember the window there" seat))))))
+
+(test bring-pad-leaves-no-guest-in-any-cell-of-the-pad
+  (destructuring-bind (p q) (adopted-windows :p :q)
+    (multiple-value-bind (wm seat pad) (app-pad-wm)
+      (declare (ignore seat))
+      (let* ((here (cell-of wm pad "DP-1"))
+             (there (cell-of wm pad "DP-2"))
+             (elsewhere (cell-of wm (current-context wm) "DP-2"))
+             (away (list (monitor-id (monitor-on wm "DP-2")))))
+        (add-floats here (floats-in-box p))
+        (add-floats there (floats-in-box q))
+        (register-windows wm p q)
+        (setf (cell-guests here) (list (guest p away))
+              (cell-guests there) (list (guest q away))
+              (cell-guests elsewhere) (list (guest p away)))
+        (bring-pad pad (monitor-on wm "DP-1") wm)
+        (is (null (cell-guests here)) "the cell it is brought to keeps a guest")
+        (is (null (cell-guests there)) "a cell it left keeps a guest")
+        (is (= 1 (length (cell-guests elsewhere))) "a guest outside the pad went")))))

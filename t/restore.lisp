@@ -598,7 +598,7 @@ pad's P, then A in the base, then the pad's Q, which closes."
 
 ;;; A held window (SL-052): queries see it, the restart file does not
 
-(defun identify (&rest windows-and-names)
+(defun give-identifiers (&rest windows-and-names)
   "Give each window of WINDOWS-AND-NAMES, alternately windows and names, the
 identifier river gives the window of that name."
   (loop for (window name) on windows-and-names by #'cddr
@@ -606,7 +606,7 @@ identifier river gives the window of that name."
 
 (test a-held-window-a-command-attached-is-saved-as-attached
   (with-attached-bound-window (wm failing attached now ran)
-    (identify failing "f" attached "t")
+    (give-identifiers failing "f" attached "t")
     (let ((snapshot (orrery.wm::state-snapshot wm)))
       (flet ((pending-hold-p (window)
                (live-window-facts-pending-hold-p
@@ -628,7 +628,7 @@ identifier river gives the window of that name."
   (with-saved-wm (wm a b calls)
     (let ((orrery.wm:*activation-wait* 10)
           (held (arriving-window wm "foot" :id (funcall (wm-minter wm)))))
-      (identify held "h")
+      (give-identifiers held "h")
       (held-window-claim wm :notes)
       (adopt-at wm (get-internal-real-time))
       (is-true (waiting-p wm held) "fixture: the window is not held")

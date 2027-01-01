@@ -4,8 +4,9 @@
 ;;; the display shows. Every pad operation is one. A seat whose focus left what
 ;;; the display draws drops its stored pointer, and a preview of a window the
 ;;; write moved or hid is discarded. The pad and tier writers (pads.lisp,
-;;; tier-visibility.lisp) run inside WITH-DEPARTURES, and WITH-OVERLAY-DEPARTURES
-;;; (membership.lisp) runs a move with an overlay at either end inside it. LEAVE-MODE is
+;;; tier-visibility.lisp) run inside WITH-DEPARTURES, WITH-OVERLAY-DEPARTURES
+;;; (membership.lisp) runs a move with an overlay at either end inside it, and
+;;; SETTLE-MONITORS (displacement.lisp) a display that comes or goes. LEAVE-MODE is
 ;;; defined in mode.lisp, after this file; declaring it here keeps the calls below free of
 ;;; undefined-function warnings.
 (declaim (ftype (function (t &key (:commit t)) t) leave-mode))
@@ -37,16 +38,28 @@ pending gesture captures nothing (DEC-284)."
 
 (defun departed-cell-p (wm seat cell)
   "True when SEAT's stored pointer to CELL must go after a write to the display
-\(DEC-284): WM no longer shows CELL, or CELL is an overlay cell where none of the
-windows SEAT's stored history remembers may take the focus (FOCUSABLE-WINDOWS).
-Membership and marks only,
+\(DEC-284): WM no longer shows CELL (POINTER-SHOWN-P), or CELL is an overlay cell where
+none of the windows SEAT's stored history remembers may take the focus
+\(FOCUSABLE-WINDOWS). Membership and marks only,
 read against no plan, so a fullscreen window drawn over an overlay leaves the
 pointer; the history is kept."
-  (or (not (member cell (shown-cells wm) :test #'eq))
+  (or (not (pointer-shown-p wm seat cell))
       (and (overlay-cell-p wm cell)
            (not (intersection (history-windows (seat-stored-history seat) cell)
                               (focusable-windows wm cell)
                               :test #'eq)))))
+
+(defun pointer-shown-p (wm seat cell)
+  "True when WM shows CELL, where SEAT's stored pointer is, or would on a display that may
+yet come: any while none is connected, and for the primary seat any until it is known which
+display each output is (DISPLAYS-KNOWN-P), so that a restart gives the keyboard back."
+  (let ((monitor (cell-monitor wm cell)))
+    (and monitor
+         (member cell (display-cells wm monitor) :test #'eq)
+         (or (member monitor (shown-monitors wm) :test #'eq)
+             (notany #'monitor-output (wm-monitors wm))
+             (and (eq seat (primary-seat wm))
+                  (not (displays-known-p wm)))))))
 
 (defun settle-departures (wm captured)
   "Settle every live seat of WM against the display a write left

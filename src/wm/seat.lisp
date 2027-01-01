@@ -646,19 +646,31 @@ switch goes with the last of them."
   (when (seat-switch seat)
     (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate))))
 
-(defun move-occurrences (wm from to)
+(defun move-occurrences (wm from to &key (going-p (constantly t)) (staying-p (constantly nil)))
   "Make every seat of WM, removed seats included, remember in the cell TO what its stored
-history has in the cell FROM, each in its place; of two that are then the same, the more
-recent stays."
+history has in the cell FROM of the windows GOING-P accepts, each in its place; one
+STAYING-P accepts too is remembered in both. Of two that are then the same, the more recent
+stays."
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
           (remove-duplicates
-           (mapcar (lambda (entry)
-                     (if (eq (occurrence-cell entry) from)
-                         (occurrence to (occurrence-window entry))
-                         entry))
-                   (seat-%focus-history seat))
+           (loop for entry in (seat-%focus-history seat)
+                 for window = (occurrence-window entry)
+                 for going = (and (eq (occurrence-cell entry) from) (funcall going-p window))
+                 when (or (not going) (funcall staying-p window))
+                   collect entry
+                 when going
+                   collect (occurrence to window))
            :test #'equal :from-end t))))
+
+(defun forget-cells (wm cells)
+  "Leave nothing in any seat of WM, removed seats included, that names one of CELLS, which
+are about to go."
+  (flet ((gone-p (occurrence) (member (occurrence-cell occurrence) cells :test #'eq)))
+    (dolist (seat (wm-seats wm))
+      (setf (seat-%focus-history seat) (history-drop (seat-%focus-history seat) #'gone-p))
+      (drop-from-switch seat #'gone-p)
+      (forget-active-cell seat (lambda (cell) (member cell cells :test #'eq))))))
 
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats

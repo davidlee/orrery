@@ -1287,3 +1287,33 @@ DEFKEYMAP does."
     (is (= 1 (length (orrery.wm::wm-window-claims wm))))
     (is (equal '(("project" . "acme"))
                (orrery.wm::window-attributes (arrives-of-pid wm *launched-pid*))))))
+
+(test a-failed-settling-of-the-displays-leaves-no-output-matched-and-the-next-does-it-all
+  ;; (EVENT STEP): PLUG returns the display whose windows DP-1 has, UNPLUG takes it; STEP
+  ;; fails once the unit has given or taken the output.
+  (loop for (event step) in '((:plug orrery.wm::take-windows-back)
+                              (:unplug orrery.wm::displace-monitor))
+        do (multiple-value-bind (wm seat near far a b) (two-display-wm)
+             (declare (ignore seat))
+             (let* ((*wm* wm)
+                    (display (monitor-on wm "DP-2"))
+                    (host (and (eq event :plug) (monitor-on wm "DP-1"))))
+               (when host
+                 (unplug wm "DP-2"))
+               (let ((before (list (cell-windows near) (cell-windows far))))
+                 (if host
+                     (setf (output-identity (announce wm "DP-2")) (display-identity "DP-2" ""))
+                     (orrery.wm::forget-output wm (monitor-output display)))
+                 (multiple-value-bind (fault reports)
+                     (contained-reports
+                      (lambda ()
+                        (with-fault (step) (is (null (settle-monitors wm))))))
+                   (declare (ignore fault))
+                   (is (= 1 (length reports)) "~A reported ~S" event reports))
+                 (is (null (monitor-output display)) "~A" event)
+                 (is (eq host (monitor-host display)) "~A" event)
+                 (is (equal before (list (cell-windows near) (cell-windows far))) "~A" event))
+               (settle-displays wm)
+               (is (equal (if host (list (list a) (list b)) (list (list a b) '()))
+                          (list (cell-windows near) (cell-windows far)))
+                   "~A" event)))))

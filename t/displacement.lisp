@@ -1,0 +1,1120 @@
+;;;; Displays that come and go: what SETTLE-MONITORS does to a WM. The tests go through
+;;;; UNPLUG, ANNOUNCE, IDENTIFY and PLUG, which check after every settling what holds of any
+;;;; settled WM (SETTLED-FAULT), so a test states only what is its own. See SL-058's design
+;;;; § Displays come and go. What moves is decided on trees alone in t/displacement-model.lisp.
+
+(in-package #:orrery/tests)
+
+(def-suite* displacement :in :unit)
+
+;;; The check itself
+
+(test the-check-of-a-settled-wm-finds-each-fault
+  ;; (FAULT BREAK): what the check says of a WM of two displays once BREAK, called with the
+  ;; WM, its seat, its two cells and the window each has, has broken it.
+  (loop for (fault break)
+          in (list
+              (list "a window is in no cell"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore wm seat far b))
+                      (cell-remove-windows near (list a))))
+              (list "a cell holds a leaf twice"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore wm seat far b))
+                      (add-floats near (floats-in-box a))))
+              (list "two containers have one id"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore wm seat a))
+                      (edit-tree far (constantly (cell-tree near)))
+                      (add-floats far (floats-in-box b))))
+              (list "a context has not one cell for each monitor"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat near far a b))
+                      (alexandria:removef (orrery.wm::context-cells (trailing-context wm))
+                                          (monitor-on wm "DP-2") :key #'car)))
+              (list "the hosts go round"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat near far a b))
+                      (leave-hosted wm "DP-2" "DP-1")
+                      (setf (monitor-host (monitor-on wm "DP-1")) (monitor-on wm "DP-2"))))
+              (list "a monitor with a host holds a leaf"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat near far a b))
+                      (leave-hosted wm "DP-2" "DP-1")))
+              (list "the primary seat's cell is not on the focused monitor"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore near b))
+                      (setf (seat-focus seat far wm) a)
+                      (use-other-display wm)))
+              (list "a second settling changes something"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat far a))
+                      (setf (cell-guests near)
+                            (list (guest b (list (monitor-id (monitor-on wm "DP-1"))))))))
+              (list "a monitor without a host has a displacement"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore wm seat a b))
+                      (setf (cell-displacement near) (displacement (cell-tree far) '()))))
+              (list "a guest is owed to a monitor without a displacement"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat far b))
+                      (setf (cell-guests near)
+                            (list (guest a (list (monitor-id (monitor-on wm "DP-2"))))))))
+              (list "its file is refused"
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat near far b))
+                      (dolist (connector '("DP-1" "DP-2"))
+                        (add-floats (cell-of wm (pinned-context wm) connector)
+                                    (floats-in-box a)))))
+              (list "its file makes another after a restart"
+                    ;; an embed of a context there is not
+                    (lambda (wm seat near far a b)
+                      (declare (ignore seat far a b))
+                      (tile-last near (embed "zzzzzz" (monitor-id (monitor-on wm "DP-1")))))))
+        do (multiple-value-bind (wm seat near far a b) (two-display-wm)
+             (let* ((*wm* wm)
+                    (held (held-leaves-of wm)))
+               (is (null (settled-fault wm :held held)) "fixture: ~S"
+                   (settled-fault wm :held held))
+               (funcall break wm seat near far a b)
+               (let ((found (settled-fault wm :held held)))
+                 (is (eql 0 (search fault found)) "~A: ~S" fault found)))))
+  (let* ((wm (make-test-wm :outputs *two-outputs* :contexts '((:name "web"))))
+         (*wm* wm)
+         (cell (cell-of wm)))
+    (tile-last cell (embed-of wm "web" "DP-1"))
+    (let ((held (held-leaves-of wm)))
+      (cell-remove-windows cell (tree-embeds (cell-tree cell)))
+      (is (equal "an embed is in no cell" (settled-fault wm :held held)))))
+  (is (equal "the settling failed" (settled-fault (two-display-wm) :settled-p nil))))
+
+;;; What moves, and comes back
+
+(defparameter *three-outputs*
+  (append *two-outputs* '(("DP-3" (300 0 100 100))))
+  "Three displays side by side, as MAKE-TEST-WM's :OUTPUTS takes them.")
+
+(defun wm-on-displays (&rest places)
+  "A WM on a connected display for each of PLACES, (CONNECTOR NAME...), the first focused:
+its current context tiles on each the windows of those NAMES, in a SHARE-H."
+  (let* ((windows (apply #'adopted-windows
+                         (remove-duplicates (loop for (nil . names) in places append names)
+                                            :from-end t)))
+         (wm (apply #'register-windows
+                    (make-test-wm
+                     :tree (list 'share-h nil)
+                     :outputs (loop for (connector) in places
+                                    collect (assoc connector *three-outputs* :test #'equal)))
+                    windows)))
+    (loop for (connector . names) in places
+          for cell = (cell-of wm (current-context wm) connector)
+          do (edit-tree cell (constantly (tree-of '(share-h ()))))
+             (apply #'tile-last cell (mapcar (lambda (name) (called wm name)) names)))
+    wm))
+
+(defun on-display (wm connector &optional (context (current-context wm)))
+  "What CONTEXT of WM has on the display on CONNECTOR, tiles and then floats: each window by
+its name, or as (NAME CONNECTOR...) when it is owed to those displays."
+  (let* ((cell (cell-of wm context connector))
+         (contents (orrery.wm::cell-contents cell)))
+    (mapcar (lambda (leaf)
+              (let ((name (if (embed-p leaf) :embed (window-proxy leaf)))
+                    (guest (find leaf (cell-guests cell)
+                                 :key #'guest-leaf :test #'same-leaf-p)))
+                (if guest
+                    (cons name (mapcar (lambda (id) (monitor-connector (monitor-by-id wm id)))
+                                       (guest-owed-to guest)))
+                    name)))
+            (contents-leaves contents))))
+
+(defun is-on-displays (wm &rest expected)
+  "Check what the current context of WM has on each display (ON-DISPLAY): EXPECTED, lists of
+\(CONNECTOR HELD...)."
+  (loop for (connector . held) in expected
+        do (is (equal held (on-display wm connector)) "on ~A: ~S, not ~S"
+               connector (on-display wm connector) held)))
+
+;; The worked table of the design: A is DP-1, B is DP-2 and C is DP-3.
+(defun worked-wm ()
+  (wm-on-displays '("DP-1" :w :s :t) '("DP-2" :s) '("DP-3" :t)))
+
+(defun is-the-worked-table-at-first (wm)
+  (is-on-displays wm '("DP-1" :w :s :t) '("DP-2" :s) '("DP-3" :t)))
+
+(defun is-the-worked-table-with-two-away (wm)
+  (is-on-displays wm '("DP-1") '("DP-2")
+                  '("DP-3" (:t "DP-3" "DP-1") (:s "DP-2" "DP-1") (:w "DP-1"))))
+
+(test the-worked-table
+  (loop for returns
+          in '((("DP-2" ("DP-1") ("DP-2" (:s "DP-2" "DP-1") (:w "DP-1") (:t "DP-1"))
+                 ("DP-3" :t))
+                ("DP-1" ("DP-1" :w :s :t) ("DP-2" :s) ("DP-3" :t)))
+               (("DP-1" ("DP-1" :w :s :t) ("DP-2") ("DP-3" :t (:s "DP-2")))
+                ("DP-2" ("DP-1" :w :s :t) ("DP-2" :s) ("DP-3" :t))))
+        do (let ((wm (worked-wm)))
+             (is-the-worked-table-at-first wm)
+             (unplug wm "DP-1")
+             (is-on-displays wm '("DP-1") '("DP-3" :t)
+                             '("DP-2" (:s "DP-2" "DP-1") (:w "DP-1") (:t "DP-1")))
+             (unplug wm "DP-2")
+             (is-the-worked-table-with-two-away wm)
+             (loop for (connector . held) in returns
+                   do (plug wm connector)
+                      (apply #'is-on-displays wm held)))))
+
+(test displays-that-return-in-one-step-each-take-their-own-in-any-order
+  ;; A's windows are on B, whose windows are on C. The order of the monitors, and that of
+  ;; the outputs, must not matter.
+  (dolist (monitors '(("DP-3" "DP-1" "DP-2") ("DP-3" "DP-2" "DP-1")))
+    (dolist (outputs (list #'identity #'reverse))
+      (let ((wm (worked-wm)))
+        (unplug wm "DP-1")
+        (unplug wm "DP-2")
+        (is-the-worked-table-with-two-away wm)
+        (setf (wm-monitors wm) (mapcar (lambda (connector) (monitor-on wm connector))
+                                       monitors))
+        (dolist (connector '("DP-1" "DP-2"))
+          (announce wm connector))
+        (setf (wm-outputs wm) (funcall outputs (wm-outputs wm)))
+        (identify wm "DP-1" "DP-2")
+        (is-the-worked-table-at-first wm)
+        (is (null (remove nil (mapcar #'monitor-host (wm-monitors wm)))))
+        (is (null (remove nil (mapcar #'cell-displacement (wm-cells wm)))))))))
+
+(test displays-that-go-in-one-step-have-one-host
+  (let ((wm (worked-wm)))
+    (unplug wm "DP-1" "DP-2")
+    (is-on-displays wm '("DP-1") '("DP-2")
+                    '("DP-3" (:t "DP-3" "DP-1") (:w "DP-1") (:s "DP-1" "DP-2")))
+    (plug wm "DP-2")
+    (plug wm "DP-1")
+    (is-the-worked-table-at-first wm)))
+
+(test a-display-comes-back-as-it-was
+  ;; its trees with their ids and marks, and its floats in their boxes
+  (destructuring-bind (a b c f) (adopted-windows :a :b :c :f)
+    (let* ((wm (register-windows
+                (two-monitor-wm :tree `(tabbed () ,a (share-v () ,b (,c 2)))
+                                :floating (floats-in-box f))
+                a b c f))
+           (cell (cell-of wm (current-context wm) "DP-1"))
+           (tree (cell-tree cell))
+           (floating (cell-floating cell)))
+      (unplug wm "DP-1")
+      (is-on-displays wm '("DP-1") '("DP-2" (:a "DP-1") (:b "DP-1") (:c "DP-1") (:f "DP-1")))
+      (is (equal (container-id tree) (container-id (cell-tree cell))))
+      (is (eq (container-rule tree) (container-rule (cell-tree cell))))
+      (plug wm "DP-1")
+      (is (equalp tree (cell-tree cell)))
+      (is (equalp floating (cell-floating cell)))
+      (is-on-displays wm '("DP-2")))))
+
+(test a-cell-with-nothing-is-not-written
+  (multiple-value-bind (wm seat near far) (two-display-wm)
+    (declare (ignore seat near))
+    (let* ((blank (trailing-context wm))
+           (before (mapcar #'cell-tree (cells-of blank))))
+      (cell-remove-windows far (cell-windows far))
+      (let ((tree (cell-tree far)))
+        (unplug wm "DP-2")
+        (is (eq tree (cell-tree far))))
+      (is (every #'eq before (mapcar #'cell-tree (cells-of blank))))
+      (is (notany #'cell-displacement (wm-cells wm))))))
+
+(test every-context-moves-and-comes-back
+  ;; one that is not shown, the pins, a pad, and an embed
+  (destructuring-bind (a b p q) (adopted-windows :a :b :p :q)
+    (let* ((wm (register-windows
+                (make-pad-wm :pad "app" :pads '() :pinned '() :outputs *two-outputs*
+                             :tree (list 'share-h nil a) :focus (list a))
+                a b p q))
+           (other (trailing-context wm))
+           (pad (find-context wm "app"))
+           (embed (embed-of wm other "DP-2")))
+      (tile-last (cell-of wm other "DP-2") b)
+      (add-floats (cell-of wm pad "DP-2") (floats-in-box p))
+      (add-floats (cell-of wm (pinned-context wm) "DP-2") (floats-in-box q))
+      (tile-last (cell-of wm (current-context wm) "DP-2") embed)
+      (orrery.wm::tidy-contexts wm)
+      (flet ((is-held (near far)
+               (loop for (context name) in `((,other :b) (,pad :p) (,(pinned-context wm) :q)
+                                             (,(current-context wm) :embed))
+                     do (flet ((named (connector)
+                                 (let ((held (on-display wm connector context)))
+                                   (or (find name held)
+                                       (find name held :test #'eql
+                                                       :key (lambda (form)
+                                                              (and (consp form)
+                                                                   (first form))))))))
+                          (is (equal (and near (list name "DP-2")) (named "DP-1")))
+                          (is (equal (and far name) (named "DP-2")))))))
+        (is-held nil t)
+        (unplug wm "DP-2")
+        (is-held t nil)
+        (plug wm "DP-2")
+        (is-held nil t)))))
+
+(test a-window-of-an-overlay-owed-to-two-displays-comes-back-to-one
+  ;; only a restart file owes such a window to two, so the cells are written by hand
+  (dolist (overlay '(:pinned :pad))
+    (loop for order in '(("DP-1" "DP-2") ("DP-2" "DP-1"))
+          do (destructuring-bind (p q) (adopted-windows :p :q)
+               (let* ((wm (register-windows
+                           (make-pad-wm :pad "app" :pads '() :pinned '()
+                                        :outputs *three-outputs*)
+                           p q))
+                      (context (if (eq overlay :pad)
+                                   (find-context wm "app")
+                                   (pinned-context wm)))
+                      (ids (mapcar (lambda (connector) (monitor-id (monitor-on wm connector)))
+                                   order)))
+                 (add-floats (cell-of wm context "DP-1") (floats-in-box p))
+                 (add-floats (cell-of wm context "DP-2") (floats-in-box q))
+                 (unplug wm "DP-1" "DP-2")
+                 (let ((away (cell-displacement (cell-of wm context "DP-1")))
+                       (host (cell-of wm context "DP-3")))
+                   (setf (cell-displacement (cell-of wm context "DP-2")) away
+                         (cell-guests host) (list (guest p ids))))
+                 (dolist (connector order)
+                   (plug wm connector))
+                 (is (equal 1 (length (window-cells wm p))) "~A ~A" overlay order))))))
+
+(test a-container-that-is-live-elsewhere-comes-back-with-a-new-id
+  (destructuring-bind (a b c) (adopted-windows :a :b :c)
+    (let* ((wm (register-windows
+                (two-monitor-wm :tree `(share-h () ,a (tabbed () ,b ,c))) a b c))
+           (home (cell-of wm (current-context wm) "DP-1"))
+           (group (child-item (second (container-children (cell-tree home))))))
+      (unplug wm "DP-1")
+      ;; as a container moved to another context keeps its id
+      (tile-last (cell-of wm (trailing-context wm) "DP-2")
+                 (orrery.model::tree-remove-windows group (list c)))
+      (plug wm "DP-1")
+      (is-on-displays wm '("DP-1" :a :b :c))
+      (is (not (find (container-id group) (container-ids-of home) :test #'equal))))))
+
+;;; What the seats remember
+
+(test the-focus-history-goes-with-the-windows-and-comes-back
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (let ((c (first (adopted-windows :c))))
+      (register-also wm c)
+      (tile-last far c)
+      (tile-last near c)
+      (focus-in-order seat near (list a) wm)
+      (focus-in-order seat far (list c b) wm)
+      (let ((before (seat-stored-history seat)))
+        (unplug wm "DP-2")
+        (is (equal (list (occurrence near b) (occurrence near c) (occurrence near a))
+                   (seat-stored-history seat)))
+        (is (eq b (keyboard-focus seat wm)))
+        (plug wm "DP-2")
+        (is (equal before (remove (occurrence near c) (seat-stored-history seat)
+                                  :test #'equal)))
+        (is (member (occurrence near c) (seat-stored-history seat) :test #'equal)
+            "the host keeps c, so it is remembered there too")
+        (is (eq b (keyboard-focus seat wm)))))))
+
+(test a-window-two-displays-hold-is-remembered-as-recently-as-it-was-used-on-either
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (tile-last near b)
+    (focus-in-order seat near (list b a) wm)
+    (focus-in-order seat far (list b) wm)
+    (unplug wm "DP-2")
+    (is (equal (list (occurrence near b) (occurrence near a)) (seat-stored-history seat)))))
+
+(test a-seat-gives-up-a-cell-no-context-has-any-more
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm) (two-display-wm :seats (list (make-seat :seat) second))
+      (setf (seat-stored-cell second wm) (make-cell :minter (alphabet-minter)))
+      (unplug wm "DP-2")
+      (is (null (seat-stored-cell second))))))
+
+(test a-window-an-embed-shows-is-remembered-where-the-embed-is
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore a b))
+    (let ((c (first (adopted-windows :c)))
+          (other (trailing-context wm)))
+      (register-also wm c)
+      (tile-last (cell-of wm other "DP-1") c)
+      (tile-last far (embed-of wm other "DP-1"))
+      (orrery.wm::tidy-contexts wm)
+      (focus-in-order seat far (list c) wm)
+      (unplug wm "DP-2")
+      (is (equal (list (occurrence near c)) (seat-stored-history seat)))
+      (plug wm "DP-2")
+      (is (equal (list (occurrence far c)) (seat-stored-history seat))))))
+
+;;; The keyboard, the gestures and the wait
+
+(test the-keyboard-goes-to-the-focused-display-and-back-with-the-one-that-returns
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore near))
+    (focus-in-order seat (cell-of wm) (list a) wm)
+    (focus-in-order seat far (list b) wm)
+    (let ((order (wm-monitors wm)))
+      (unplug wm "DP-2")
+      (is (equal "DP-1" (monitor-connector (focused-monitor wm))))
+      (is (null (seat-stored-cell seat)))
+      (is (equal order (wm-monitors wm)) "the order of use was written")
+      (plug wm "DP-2")
+      (is (eq far (presented-cell wm)))
+      (is (eq b (keyboard-focus seat wm))))))
+
+(test with-no-display-nothing-moves-and-no-seat-gives-up-its-cell
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :seat) second))
+      (focus-in-order seat near (list a) wm)
+      (setf (seat-focus second far wm) b)
+      (unplug wm "DP-1" "DP-2")
+      (is-on-displays wm '("DP-1" :a) '("DP-2" :b))
+      (is (eq near (seat-stored-cell seat)))
+      (is (eq far (seat-stored-cell second)))
+      ;; one comes back: the other's windows go there
+      (plug wm "DP-2")
+      (is-on-displays wm '("DP-1") '("DP-2" :b (:a "DP-1"))))))
+
+(test another-seat-gives-up-a-cell-of-a-display-that-went-even-while-one-waits
+  (dolist (waiting '(nil t))
+    (let ((second (make-seat :second)))
+      (multiple-value-bind (wm seat near far a b)
+          (two-display-wm :seats (list (make-seat :seat) second))
+        (focus-in-order seat near (list a) wm)
+        (setf (seat-focus second far wm) b)
+        (when waiting
+          (announce wm "DP-3"))
+        (unplug wm "DP-2")
+        (is (eq near (seat-stored-cell seat)))
+        (is (null (seat-stored-cell second)) "waiting ~A" waiting)))))
+
+(test nothing-moves-while-an-output-has-not-said-which-display-it-is
+  ;; (SAID RECT): what it lacks, its identity or its size.
+  (loop for (identified rect) in '((nil (100 0 200 100)) (t (100 0 0 100)) (t (100 0 200 0)))
+        do (multiple-value-bind (wm seat near far a b) (two-display-wm)
+             (declare (ignore near a))
+             (focus-in-order seat far (list b) wm)
+             (let ((output (announce wm "DP-3" :rect rect)))
+               (if identified
+                   (identify wm "DP-3")
+                   (settle-displays wm))
+               (unplug wm "DP-2")
+               (is-on-displays wm '("DP-1" :a) '("DP-2" :b))
+               (is (eq far (seat-stored-cell seat)) "the pointer was dropped")
+               (setf (orrery.wm::output-width output) 100
+                     (orrery.wm::output-height output) 100)
+               (identify wm "DP-3")
+               (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-2") '("DP-3"))
+               (is (null (seat-stored-cell seat)))))))
+
+(test an-output-that-goes-without-saying-which-display-it-is-ends-the-wait
+  (multiple-value-bind (wm) (two-display-wm)
+    (announce wm "DP-3")
+    (unplug wm "DP-2")
+    (is-on-displays wm '("DP-1" :a) '("DP-2" :b))
+    (unplug wm "DP-3")
+    (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-2"))))
+
+(test the-keyboard-in-a-pad-is-there-once-its-display-has-said-which-it-is
+  ;; as after a restart, with the other display identified first
+  (destructuring-bind (p) (adopted-windows :p)
+    (multiple-value-bind (wm seat pad) (app-pad-wm :window p)
+      (show-on wm pad "DP-2")
+      (let ((cell (cell-of wm pad "DP-2")))
+        (focus-in-order seat cell (list p) wm)
+        (unplug wm "DP-1" "DP-2")
+        (announce wm "DP-1")
+        (announce wm "DP-2")
+        (identify wm "DP-1")
+        (is (eq cell (seat-stored-cell seat)))
+        (identify wm "DP-2")
+        (is (eq cell (seat-stored-cell seat)))
+        (is (eq p (keyboard-focus seat wm)))))))
+
+(test a-switch-that-previews-a-window-that-moves-is-ended
+  ;; (LABEL BEFORE EVENT ENDED-P): what happens before the preview of b, which DP-2 has, and
+  ;; what may end it.
+  (loop for (label before event ended-p)
+          in (list (list "its display goes" (constantly nil)
+                         (lambda (wm) (unplug wm "DP-2")) t)
+                   (list "the other goes" (constantly nil)
+                         (lambda (wm) (unplug wm "DP-1")) nil)
+                   (list "its display returns" (lambda (wm) (unplug wm "DP-2"))
+                         (lambda (wm) (plug wm "DP-2")) t))
+        do (multiple-value-bind (wm seat near far a b) (two-display-wm)
+             (focus-in-order seat far (list b) wm)
+             (focus-in-order seat near (list a) wm)
+             (funcall before wm)
+             (start-previewing wm seat :switch :b)
+             (funcall event wm)
+             (is (eq ended-p (null (seat-switch seat))) "~A" label))))
+
+(test a-settling-ends-a-switch-to-a-window-out-of-sight-only-when-it-moves-something
+  ;; as any write to what is shown does
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore far))
+    (announce wm "DP-3")
+    (unplug wm "DP-2")
+    (enter-mode seat '*test-release-keymap* (switch-over (list a b) near))
+    (is (null (pending-candidate seat wm)) "fixture: the candidate resolves")
+    (let ((switch (seat-switch seat)))
+      (settle-displays wm)
+      (is (eq switch (seat-switch seat)))
+      ;; the wait ends, and b moves
+      (unplug wm "DP-3")
+      (is (null (seat-switch seat))))))
+
+(test the-primary-seat-gives-up-a-cell-that-is-not-on-the-focused-display
+  (multiple-value-bind (wm seat near) (two-display-wm)
+    (setf (seat-stored-cell seat wm) near)
+    (settle-displays wm)
+    (is (eq near (seat-stored-cell seat)))
+    (use-other-display wm)
+    (settle-displays wm)
+    (is (null (seat-stored-cell seat)))))
+
+;;; What is no longer needed
+
+(defun is-readable-when-saved (wm label)
+  "Check that what WM would save now, before its displays settle again, is a restart file that
+is not refused. It may owe what the restored WM no longer does."
+  (let* ((*wm* wm)
+         (fault (saved-fault wm)))
+    (is (not (eql 0 (search "its file is refused" fault))) "~A: ~A" label fault)))
+
+(test what-nothing-is-owed-to-is-dropped
+  ;; (LABEL LEAVE GUESTS AWAY-P): what LEAVE does with b, which DP-1 owes to DP-2; the guests
+  ;; of DP-1's cell then, and whether DP-2's cell keeps its record.
+  (loop for (label leave kept-p)
+          in (list (list "nothing" (constantly nil) t)
+                   (list "closed" (lambda (wm b)
+                                    (setf (window-closed-p b) t)
+                                    (reap-sent wm))
+                         nil)
+                   (list "detached" (lambda (wm b)
+                                      (run-command wm #'detach-window b (current-context wm)))
+                         nil)
+                   (list "moved away" (lambda (wm b)
+                                        (run-command wm #'move-window b (trailing-context wm)))
+                         nil))
+        do (with-manage-config
+             (multiple-value-bind (wm seat near far a b) (two-display-wm)
+               (focus-in-order seat near (list a) wm)
+               (unplug wm "DP-2")
+               (funcall leave wm b)
+               (is-readable-when-saved wm label)
+               (if (window-closed-p b)
+                   (let ((*wm* wm)) (is-true (settle-monitors wm)))
+                   (settle-displays wm))
+               (is (eq kept-p (and (cell-guests near) t)) "~A" label)
+               (is (eq kept-p (and (cell-displacement far) t)) "~A" label)
+               (is (eq kept-p (and (known-monitor wm "DP-2") t)) "~A" label)))))
+
+(test a-record-is-kept-while-one-hosted-through-its-display-needs-it
+  ;; DP-1's w is on DP-3 through DP-2, whose own s is closed there.
+  (let ((wm (wm-on-displays '("DP-1" :w) '("DP-2" :s) '("DP-3" :t))))
+    (unplug wm "DP-1")
+    (unplug wm "DP-2")
+    (let ((*wm* wm))
+      (run-command wm #'detach-window (called wm :s) (current-context wm)))
+    (settle-displays wm)
+    (is-true (cell-displacement (cell-of wm (current-context wm) "DP-2")))
+    (plug wm "DP-2")
+    (is-on-displays wm '("DP-1") '("DP-2" (:w "DP-1")) '("DP-3" :t))
+    (plug wm "DP-1")
+    (is-on-displays wm '("DP-1" :w) '("DP-2") '("DP-3" :t))))
+
+(test a-display-back-while-another-is-hosted-through-it-keeps-no-record
+  ;; DP-3's d is on DP-1, whose group then goes to DP-2 with its id: a record of it left at
+  ;; DP-1 would give two containers that id once DP-1's cells are recorded again
+  (let* ((wm (wm-on-displays '("DP-1" :a :x :y) '("DP-2" :b) '("DP-3" :d)))
+         (home (cell-of wm (current-context wm) "DP-1"))
+         (away (cell-of wm (current-context wm) "DP-2"))
+         (group (tree-of `(tabbed () ,(called wm :x) ,(called wm :y)))))
+    (edit-tree home (constantly (tree-of `(share-h () ,(called wm :a) ,group))))
+    (unplug wm "DP-3")
+    (unplug wm "DP-1")
+    (plug wm "DP-1")
+    (let ((*wm* wm))
+      (run-command wm #'orrery.wm::move-items-to-cell
+                   wm (first (wm-seats wm))
+                   (list (orrery.model::tree-container-of (cell-tree home) (called wm :x)))
+                   away home))
+    (unplug wm "DP-2")
+    (plug wm "DP-2")
+    (plug wm "DP-3")
+    (is-on-displays wm '("DP-1" :a) '("DP-2" :b :x :y) '("DP-3" :d))))
+
+(test a-debt-to-a-display-that-has-no-record-is-dropped
+  ;; only a WM changed by hand, or a file, has one
+  (loop for (label creditor) in '(("connected" "DP-2") ("empty and held" "DP-3") ("unknown" nil))
+        do (let ((wm (wm-on-displays '("DP-1" :a) '("DP-2") '("DP-3"))))
+             (hold wm (current-context wm) "DP-3")
+             (unplug wm "DP-3")
+             (setf (cell-guests (cell-of wm (current-context wm) "DP-1"))
+                   (list (guest (called wm :a)
+                                (list (if creditor
+                                          (monitor-id (monitor-on wm creditor))
+                                          "zzzzzz")))))
+             (settle-displays wm)
+             (is (equal '(:a) (on-display wm "DP-1")) "~A" label))))
+
+(test a-display-with-no-host-takes-nothing-back
+  ;; its record, left by hand, would otherwise replace what its cell holds; and what is owed
+  ;; to it goes with it, in one settling
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore seat a))
+    (setf (cell-displacement near) (displacement (cell-tree far) '())
+          (cell-guests far) (list (guest b
+                                         (list (monitor-id (monitor-on wm "DP-1"))))))
+    (settle-displays wm)
+    (is-on-displays wm '("DP-1" :a) '("DP-2" :b))
+    (is (null (cell-displacement near)))))
+
+(test a-display-whose-cell-holds-a-window-is-needed
+  (let ((wm (two-display-wm)))
+    (leave-hosted wm "DP-2" nil)
+    (is-true (orrery.wm::monitor-needed-p wm (monitor-on wm "DP-2")))))
+
+(test a-display-is-forgotten-once-nothing-needs-it
+  ;; (LABEL NEED RELEASE): what makes the WM keep DP-2, empty and unplugged, and what ends it.
+  (loop for (label need release)
+          in (list
+              (list "held"
+                    (lambda (wm) (hold wm (current-context wm) "DP-2"))
+                    (lambda (wm) (hold wm nil "DP-2")))
+              (list "an embed shows its cell"
+                    (lambda (wm) (tile-last (cell-of wm) (embed-of wm "web" "DP-2")))
+                    (lambda (wm)
+                      (cell-remove-windows (cell-of wm) (tree-embeds (cell-tree (cell-of wm))))))
+              (list "a claim waits for it"
+                    (lambda (wm)
+                      (add-window-claim :notes (constantly t) (current-context wm)
+                                        :wm wm :monitor (monitor-on wm "DP-2")))
+                    (lambda (wm) (setf (orrery.wm::wm-window-claims wm) '())))
+              (list "it is the host of another"
+                    (lambda (wm)
+                      (hold wm (current-context wm) "DP-3")
+                      (use-monitor wm (monitor-on wm "DP-2"))
+                      (unplug wm "DP-3"))
+                    (lambda (wm) (hold wm nil "DP-3")))
+              (list "it was used last"
+                    (lambda (wm) (use-monitor wm (monitor-on wm "DP-2")))
+                    (lambda (wm) (use-monitor wm (monitor-on wm "DP-1")))))
+        do (with-manage-config
+             (let ((wm (make-test-wm :outputs *three-outputs* :contexts '((:name "web")))))
+               (funcall need wm)
+               ;; nothing but the need keeps it
+               (unless (equal label "it was used last")
+                 (use-monitor wm (monitor-on wm "DP-1")))
+               (unplug wm "DP-2")
+               (is-true (known-monitor wm "DP-2") "~A" label)
+               (funcall release wm)
+               (settle-displays wm)
+               (is (null (known-monitor wm "DP-2")) "~A, and then not" label)
+               (is (equal "DP-1" (monitor-connector (first (wm-monitors wm)))))))))
+
+(test no-display-is-forgotten-while-an-output-may-be-it
+  (let ((wm (make-test-wm :outputs *three-outputs*)))
+    (announce wm "HDMI-1")
+    (unplug wm "DP-2")
+    (is-true (known-monitor wm "DP-2"))
+    (unplug wm "HDMI-1")
+    (is (null (known-monitor wm "DP-2")))))
+
+(test a-forgotten-display-leaves-nothing-behind
+  (let ((second (make-seat :second)))
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :seat) second))
+      (let ((context (current-context wm))
+            (stale (occurrence far a)))
+        (unplug wm "DP-2")
+        (focus-in-order seat near (list a) wm)
+        ;; whatever may still name a cell of DP-2, which goes with b
+        (orrery.wm::replace-stored-history
+         seat (append (seat-stored-history seat) (list stale)))
+        (enter-mode seat '*test-release-keymap*
+                    (start-switch (list (occurrence near a) stale)))
+        (last-used-on wm context "DP-2")
+        (last-used-on wm (trailing-context wm) "DP-1")
+        (run-command wm #'detach-window b context)
+        (setf (seat-stored-cell second wm) far)
+        (let ((*wm* wm))
+          (is-true (settle-monitors wm)))
+        (is (null (known-monitor wm "DP-2")))
+        (is (null (orrery.wm::context-last-monitor context)))
+        (is (eq (monitor-on wm "DP-1")
+                (orrery.wm::context-last-monitor (trailing-context wm))))
+        (is (null (seat-stored-cell second)))
+        (is (equal (list (occurrence near a)) (seat-stored-history seat)))
+        (is (not (find far (switch-offered-occurrences seat) :key #'occurrence-cell)))
+        (is (= 1 (length (cells-of context))))))))
+
+;;; Nothing enters a cell of a display that is away
+
+(defun hosted-wm ()
+  "A WM whose DP-2 is unplugged, all that could lead a window there saying so: it was the
+last display of the context \"web\", which tiles :C there, and the pad \"app\", which floats
+:P, was shown there. Its current context has :A on DP-1 and :B, focused, from DP-2."
+  (destructuring-bind (b c p) (adopted-windows :b :c :p)
+    (multiple-value-bind (wm seat pad) (app-pad-wm :window p :contexts '((:name "web")))
+      (register-also wm b c)
+      (tile-last (cell-of wm (current-context wm) "DP-2") b)
+      (tile-last (cell-of wm "web" "DP-2") c)
+      (show-on wm pad "DP-2")
+      (focus-in-order seat (cell-of wm (current-context wm) "DP-2") (list b) wm)
+      (last-used-on wm "web" "DP-2")
+      (unplug wm "DP-2")
+      (focus-in-order seat (cell-of wm (current-context wm) "DP-1") (list b) wm)
+      wm)))
+
+(test no-window-enters-a-cell-of-a-display-that-is-away
+  ;; (LABEL ENTER CONTEXT): ENTER puts a window in CONTEXT, or an embed, and answers it.
+  (loop for (label enter context)
+          in (list
+              (list "a new window"
+                    (lambda (wm) (prog1 (arriving-window wm "foot") (adopt-windows wm)))
+                    #'current-context)
+              (list "a claim"
+                    (lambda (wm)
+                      (add-window-claim :notes (constantly t) (find-context wm "web")
+                                        :wm wm :monitor (monitor-on wm "DP-2"))
+                      (prog1 (arriving-window wm "foot") (adopt-windows wm)))
+                    "web")
+              (list "a dialog"
+                    (lambda (wm)
+                      (let ((*new-window-floats-p* 'dialog-p))
+                        (values (opened-dialog wm :parent (called wm :b)))))
+                    #'current-context)
+              (list "a move"
+                    (lambda (wm)
+                      (run-command wm #'move-to-context "web")
+                      (called wm :b))
+                    "web")
+              (list "a move with the user"
+                    (lambda (wm)
+                      (run-command wm #'carry-to-context "web")
+                      (called wm :b))
+                    "web")
+              (list "an attach"
+                    (lambda (wm)
+                      (run-command wm #'attach-window (called wm :b) "web")
+                      (called wm :b))
+                    "web")
+              (list "a paste"
+                    (lambda (wm)
+                      (run-command wm #'copy-windows)
+                      (run-command wm #'switch-context "web")
+                      (run-command wm #'paste-windows)
+                      (called wm :b))
+                    "web")
+              (list "a pin"
+                    (lambda (wm) (run-command wm #'pin) (called wm :b))
+                    #'pinned-context)
+              (list "a pad"
+                    (lambda (wm) (run-command wm #'send-to-pad "app") (called wm :b))
+                    "app")
+              (list "a pad that is shown"
+                    (lambda (wm) (run-command wm #'carry-to-pad "app") (called wm :b))
+                    "app")
+              (list "an embed"
+                    (lambda (wm)
+                      (run-command wm #'embed-context "web")
+                      (first (tree-embeds (cell-tree (cell-of wm)))))
+                    #'current-context)
+              (list "an embed of its own cell"
+                    (lambda (wm)
+                      (let ((far (monitor-id (monitor-on wm "DP-2"))))
+                        (setf (orrery.wm::wm-copied-context-id wm)
+                              (context-id (find-context wm "web"))
+                              (orrery.wm::wm-copied-monitor-id wm) far)
+                        (run-command wm #'paste-embed))
+                      (first (tree-embeds (cell-tree (cell-of wm)))))
+                    #'current-context))
+        do (with-zero-style
+             (with-manage-config
+               (let* ((wm (hosted-wm))
+                      (entered (funcall enter wm))
+                      (context (if (functionp context) (funcall context wm) context))
+                      (held (and entered
+                                 (leaves-of (cell-of wm context "DP-1")))))
+                 (is-true (member entered held) "~A did not enter the cell on view" label)
+                 (is (null (hosted-leaves wm)) "~A" label)
+                 (is-readable-when-saved wm label)
+                 (settle-displays wm))))))
+
+(test a-drop-on-a-display-that-goes-in-the-same-sequence-moves-nothing
+  (with-drag-session
+    (loop for (grabbed-at proposed-at dropped-at)
+            in '(((1100 . 300) (1900 . 300) (1900 . 300))
+                 ((1100 . 300) (1900 . 300) (900 . 300)))
+          do (let* ((wm (two-display-grab-wm))
+                    (seat (first (wm-seats wm)))
+                    (far (cell-of wm (current-context wm) "DP-2")))
+               (setf (seat-pointer-position seat) grabbed-at)
+               (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no carry")
+               (is (eq far (drag-cell (seat-drag seat))) "fixture: a carry elsewhere")
+               (moved-sent wm seat proposed-at)
+               (is-true (drag-proposal (seat-drag seat)) "fixture: nothing proposed")
+               (let ((going nil))
+                 (drop-sent wm seat dropped-at
+                            (lambda ()
+                              (unplug wm "DP-2")
+                              (setf going (mapcar #'cell-tree (wm-cells wm)))))
+                 (is (every #'eq going (mapcar #'cell-tree (wm-cells wm)))))
+               (is (not (drag-p (seat-drag seat))))
+               (settle-displays wm)))))
+
+(test an-embed-whose-context-is-gone-does-not-come-back
+  (let* ((wm (make-test-wm :outputs *two-outputs* :contexts '((:name "web"))))
+         (far (cell-of wm (current-context wm) "DP-2")))
+    (destructuring-bind (a) (adopted-windows :a)
+      (register-windows wm a)
+      (tile-last far a (embed-of wm "web" "DP-1"))
+      (unplug wm "DP-2")
+      (is-on-displays wm '("DP-1" (:a "DP-2") (:embed "DP-2")))
+      (setf (orrery.wm::wm-contexts wm)
+            (remove (find-context wm "web") (orrery.wm::wm-contexts wm)))
+      (orrery.wm::tidy-contexts wm)
+      (is-readable-when-saved wm "the context is gone")
+      (plug wm "DP-2")
+      (is-on-displays wm '("DP-1") '("DP-2" :a)))))
+
+(test a-display-the-wm-has-not-met-gets-cells-and-its-names
+  (let ((wm (two-display-wm)))
+    (announce wm "HDMI-1" :description "a screen" :rect '(300 0 640 480))
+    (identify wm "HDMI-1")
+    (let ((monitor (monitor-on wm "HDMI-1")))
+      (is (equal "a screen" (monitor-description monitor)))
+      (is (equalp (rect 300 0 640 480) (monitor-area monitor wm)))
+      (is (eq monitor (first (last (wm-monitors wm))))))
+    ;; on another socket it is the same display, which then has that one's name
+    (unplug wm "HDMI-1")
+    (is (null (known-monitor wm "HDMI-1")))))
+
+(test a-display-that-returns-on-another-socket-takes-its-windows
+  (multiple-value-bind (wm) (two-display-wm)
+    (setf (monitor-description (monitor-on wm "DP-2")) "a screen")
+    (let ((far (monitor-on wm "DP-2")))
+      (unplug wm "DP-2")
+      (plug wm "HDMI-1" :description "a screen")
+      (is (eq far (monitor-on wm "HDMI-1")))
+      (is-on-displays wm '("DP-1" :a) '("HDMI-1" :b)))))
+
+(test the-first-output-takes-the-monitor-that-was-no-display-yet
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (register-windows (make-test-wm :tree (list 'share-h nil a)
+                                               :minter (alphabet-minter))
+                                 a))
+           (monitor (focused-monitor wm)))
+      (plug wm "DP-1")
+      (is (equal (list monitor) (wm-monitors wm)))
+      (is (eq monitor (monitor-on wm "DP-1")))
+      (is-on-displays wm '("DP-1" :a)))))
+
+(test a-second-display-of-one-description-is-another
+  (multiple-value-bind (wm) (two-display-wm)
+    (setf (monitor-description (monitor-on wm "DP-2")) "a screen")
+    (plug wm "HDMI-1" :description "a screen" :rect '(300 0 100 100))
+    (is (= 3 (length (wm-monitors wm))))
+    (is-on-displays wm '("DP-1" :a) '("DP-2" :b) '("HDMI-1"))))
+
+(test displays-settle-with-no-seat
+  (let ((wm (two-display-wm :seats '())))
+    (unplug wm "DP-2")
+    (is-on-displays wm '("DP-1" :a (:b "DP-2")))))
+
+(test a-cell-whose-tiles-leave-has-no-plan-of-them-and-no-hint
+  (with-zero-style
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (declare (ignore seat a))
+      (arranged wm)
+      (flet ((is-told (cell)
+               (is (null (orrery.model::plan-windows (cell-plan cell))))
+               (is (null (cell-hint cell)))))
+        (set-hint far b :right)
+        (unplug wm "DP-2")
+        (is-told far)
+        (arranged wm)
+        (set-hint near b :right)
+        (plug wm "DP-2")
+        (is-told near)))))
+
+;;; Coming and going, case by case
+
+(defun group-in (cell)
+  "The container last in the root of CELL's tree, where a display's tiles enter a host's."
+  (child-item (first (last (container-children (cell-tree cell))))))
+
+(test a-window-moved-within-the-hosts-layout-goes-home-to-its-old-place
+  ;; (moved among the tiles, floated there, and a float tiled there)
+  (with-zero-style
+    (with-manage-config
+      (destructuring-bind (a b c d f) (adopted-windows :a :b :c :d :f)
+        (let* ((wm (register-windows
+                    (two-monitor-wm :tree `(share-h () ,a (share-v () ,b ,c))
+                                    :floating (floats-in-box f))
+                    a b c d f))
+               (home (cell-of wm (current-context wm) "DP-1"))
+               (host (cell-of wm (current-context wm) "DP-2"))
+               (tree (cell-tree home))
+               (floating (cell-floating home)))
+          (tile-last host d)
+          (unplug wm "DP-1")
+          (edit-tree host (lambda (tree)
+                            (tree-insert (orrery.model::tree-remove-windows tree (list c))
+                                         c :first)))
+          (let ((*wm* wm))
+            (is-true (orrery.wm::toggle-floating-in-cell wm nil (list b) host))
+            (is-true (orrery.wm::toggle-floating-in-cell wm nil (list f) host)))
+          (plug wm "DP-1")
+          (is (equalp tree (cell-tree home)))
+          (is (equalp floating (cell-floating home)))
+          (is-on-displays wm '("DP-2" :d)))))))
+
+(test a-strips-columns-are-a-row-of-shares-while-away-and-the-strip-is-back-after
+  (destructuring-bind (a b d) (adopted-windows :a :b :d)
+    (let* ((wm (register-windows (two-monitor-wm :tree `(run-h () ,a (,b 1 1/3))) a b d))
+           (home (cell-of wm (current-context wm) "DP-1"))
+           (host (cell-of wm (current-context wm) "DP-2"))
+           (strip (cell-tree home)))
+      (tile-last host d)
+      (unplug wm "DP-1")
+      (is (eq 'share-h (container-rule (group-in host))))
+      (is-on-displays wm '("DP-2" :d (:a "DP-1") (:b "DP-1")))
+      (plug wm "DP-1")
+      (is (equalp strip (cell-tree home))))))
+
+(test a-held-context-goes-to-the-hosts-cells-and-is-shown-again-on-return
+  (multiple-value-bind (wm seat near far) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore seat near far))
+    (let ((c (first (adopted-windows :c)))
+          (web (find-context wm "web"))
+          (away (monitor-on wm "DP-2")))
+      (register-also wm c)
+      (tile-last (cell-of wm web "DP-2") c)
+      (hold wm web "DP-2")
+      (unplug wm "DP-2")
+      (is (eq web (monitor-held-context away)))
+      (is (equal '((:c "DP-2")) (on-display wm "DP-1" web)))
+      (is-on-displays wm '("DP-1" :a (:b "DP-2")))
+      (plug wm "DP-2")
+      (is (eq web (orrery.wm::monitor-context away wm)))
+      (is (equal '(:c) (on-display wm "DP-2" web))))))
+
+(test a-shown-pad-is-shown-again-and-the-float-of-one-that-does-not-travel-goes-home
+  (destructuring-bind (p) (adopted-windows :p)
+    (multiple-value-bind (wm seat pad) (app-pad-wm :window p)
+      (declare (ignore seat))
+      (show-on wm pad "DP-2")
+      (unplug wm "DP-2")
+      (is (eq pad (current-pad-of wm "DP-2")))
+      (is-true (pad-shown-flag-of wm "DP-2"))
+      ;; the host's own cell of it, which has the float meanwhile
+      (summon-pad pad nil wm nil (monitor-on wm "DP-1"))
+      (is (equal '((:p "DP-2")) (on-display wm "DP-1" pad)))
+      (plug wm "DP-2")
+      (is (eq pad (shown-pad wm (monitor-on wm "DP-2"))))
+      (is (equal '(:p) (on-display wm "DP-2" pad)))
+      (is (equal '() (on-display wm "DP-1" pad))))))
+
+(test a-pad-that-travels-stays-where-it-was-summoned-while-its-display-was-away
+  ;; DP-1, the host, has the float already; DP-3 has to fetch it.
+  (dolist (summoned '("DP-1" "DP-3"))
+    (destructuring-bind (p) (adopted-windows :p)
+      (multiple-value-bind (wm seat pad) (app-pad-wm :window p :outputs *three-outputs*)
+        (declare (ignore seat))
+        (unplug wm "DP-2")
+        (summon-pad pad nil wm nil (monitor-on wm summoned) t)
+        (plug wm "DP-2")
+        (is (equal summoned (pad-connector wm pad p)) "summoned on ~A" summoned)
+        (is (equal '(:p) (on-display wm summoned pad)) "summoned on ~A" summoned)))))
+
+(test a-window-sent-to-a-cell-where-it-is-a-guest-is-held-once-and-still-goes-home
+  (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore seat far a))
+    (let ((web (cell-of wm "web" "DP-1")))
+      (tile-last web b)
+      (unplug wm "DP-2")
+      (let ((*wm* wm))
+        (is (eq :detached (orrery.wm::move-window-to-cell wm nil b near web))))
+      (is (equal '() (on-display wm "DP-1" (find-context wm "web"))))
+      (is-on-displays wm '("DP-1" :a (:b "DP-2")))
+      (plug wm "DP-2")
+      (is-on-displays wm '("DP-1" :a) '("DP-2" :b)))))
+
+(test an-embed-follows-the-windows-of-its-home-from-host-to-host-and-back
+  ;; The embed is on DP-4, which stays; its home is web's cell on DP-1.
+  (destructuring-bind (w1 w2) (adopted-windows :w1 :w2)
+    (let* ((wm (register-windows
+                (make-test-wm :outputs *three-outputs* :contexts '((:name "web")))
+                w1 w2)))
+      (tile-last (cell-of wm "web" "DP-1") w1 w2)
+      (plug wm "DP-4")
+      (let ((host (cell-of wm (current-context wm) "DP-4"))
+            (leaf (embed-of wm "web" "DP-1")))
+        (tile-last host leaf)
+        (flet ((is-shown (connector &rest windows)
+                 (is (equal (list windows) (embedded-windows wm host)) "on ~A" connector)
+                 (is (equal (format nil "web · ~A" connector)
+                            (orrery.wm::item-caption
+                             wm (cdr (assoc leaf (cell-shown-embeds wm host))))))))
+          (is-shown "DP-1" w1 w2)
+          (unplug wm "DP-1")
+          (is-shown "DP-2" w1 w2)
+          (unplug wm "DP-2")
+          (is-shown "DP-3" w1 w2)
+          (edit-holding-tree host w1 (lambda (tree) (tree-swap tree w1 :next)) wm)
+          (is (equal (list w2 w1) (tree-windows (cell-tree (cell-of wm "web" "DP-3")))))
+          (is-shown "DP-3" w2 w1)
+          (plug wm "DP-2")
+          (is-shown "DP-2" w1 w2)
+          (plug wm "DP-1")
+          (is-shown "DP-1" w1 w2))))))
+
+(test an-embed-comes-back-with-its-display-unless-the-user-removed-it-from-the-host
+  (dolist (removed '(nil t))
+    (multiple-value-bind (wm seat near far) (two-display-wm :contexts '((:name "web")))
+      (declare (ignore seat))
+      (tile-last far (embed-of wm "web" "DP-1"))
+      (unplug wm "DP-2")
+      (is-on-displays wm '("DP-1" :a (:b "DP-2") (:embed "DP-2")))
+      (when removed
+        (orrery.wm::detach-embed wm near (find-if #'embed-p (leaves-of near))))
+      (plug wm "DP-2")
+      (is-on-displays wm '("DP-1" :a) (if removed '("DP-2" :b) '("DP-2" :b :embed))))))
+
+(test a-window-added-to-the-group-stays-on-the-host
+  (multiple-value-bind (wm seat near far a b) (two-display-wm)
+    (declare (ignore seat a))
+    (destructuring-bind (c d) (adopted-windows :c :d)
+      (register-also wm c d)
+      (tile-last far d)
+      (unplug wm "DP-2")
+      (edit-tree near (lambda (tree) (tree-insert tree c (list :after b))))
+      (is (member c (tree-windows (group-in near))) "fixture: not in the group")
+      (is-on-displays wm '("DP-1" :a (:b "DP-2") :c (:d "DP-2")))
+      (plug wm "DP-2")
+      (is-on-displays wm '("DP-1" :a :c) '("DP-2" :b :d)))))
+
+(test a-match-made-is-not-undone-by-a-later-one
+  ;; two displays of one description, each back on a new socket, the other's identified first
+  (multiple-value-bind (wm) (two-display-wm)
+    (let ((near (monitor-on wm "DP-1"))
+          (far (monitor-on wm "DP-2")))
+      (setf (monitor-description near) "a screen"
+            (monitor-description far) "a screen")
+      (unplug wm "DP-1" "DP-2")
+      (plug wm "HDMI-2" :description "a screen")
+      (is (eq near (monitor-on wm "HDMI-2")) "the one used last")
+      (plug wm "HDMI-1" :description "a screen")
+      (is (eq near (monitor-on wm "HDMI-2")))
+      (is (eq far (monitor-on wm "HDMI-1")))
+      (is-on-displays wm '("HDMI-2" :a) '("HDMI-1" :b)))))
+
+(test a-window-removed-from-the-host-returns-to-neither-display
+  ;; though a third, which holds it too, still has it
+  (dolist (third '(nil t))
+    (let* ((wm (apply #'wm-on-displays '("DP-1" :a :x) '("DP-2" :a)
+                      (and third '(("DP-3" :a)))))
+           (context (current-context wm))
+           (elsewhere (add-context wm))
+           (a (called wm :a)))
+      (unplug wm "DP-1")
+      (let ((*wm* wm))
+        (is (eq :moved (orrery.wm::move-window-to-cell
+                        wm nil a (cell-of wm elsewhere "DP-2")
+                        (cell-of wm context "DP-2")))))
+      (plug wm "DP-1")
+      (is (equal (and third '("DP-3")) (holds-on wm context a))))))
+
+(test the-focused-display-with-no-window-is-focused-again-unless-another-was-meanwhile
+  (dolist (elsewhere '(nil t))
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (register-windows (two-monitor-wm :tree (list 'share-h nil a)) a)))
+        (use-other-display wm)
+        (unplug wm "DP-2")
+        (when elsewhere
+          (use-monitor wm (monitor-on wm "DP-1")))
+        (plug wm "DP-2")
+        (is (equal (if elsewhere "DP-1" "DP-2")
+                   (monitor-connector (focused-monitor wm))))))))
+
+(test a-window-opened-with-every-display-gone-stays-on-the-one-that-went-last
+  (loop for (first last) in '(("DP-1" "DP-2") ("DP-2" "DP-1"))
+        do (dolist (returns '(("DP-1" "DP-2") ("DP-2" "DP-1")))
+             (with-manage-config
+               (multiple-value-bind (wm) (two-display-wm)
+                 (unplug wm first)
+                 (unplug wm last)
+                 (let ((window (arriving-window wm "foot")))
+                   (adopt-windows wm)
+                   (dolist (connector returns)
+                     (plug wm connector))
+                   (is (equal (list last) (holds-on wm (current-context wm) window))
+                       "~A went last, returns ~A" last returns)))))))
+
+(test a-fullscreen-lost-with-its-display-starts-again-on-the-hosts-output
+  ;; (record-lost-fullscreen) and what is fullscreen on a third display is sent nothing
+  (with-zero-style
+    (let* ((b (proxied-window :b-node))
+           (c (proxied-window :c-node))
+           (wm (register-windows (make-test-wm :outputs *three-outputs*) b c)))
+      (loop for (window connector) in (list (list b "DP-2") (list c "DP-3"))
+            do (tile-last (cell-of wm (current-context wm) connector) window)
+               (setf (window-fullscreen-requested-p window) t))
+      (arranged wm)
+      (unplug wm "DP-2")
+      (let ((calls (zoom-calls (arranged wm))))
+        (is (equal `((:inform-not-fullscreen ,(window-proxy b))
+                     ,@(fullscreen-start b (output-proxy (output-on wm "DP-1"))))
+                   (calls-about b calls)))
+        (is (null (calls-about c calls)))))))
+
+(test of-two-embeds-whose-homes-an-unplug-made-one-the-first-shows-it
+  (multiple-value-bind (wm host embeds windows) (three-display-embed-wm "DP-3" "DP-1")
+    (declare (ignore embeds))
+    (destructuring-bind (w1 w2 w3 w4) windows
+      (declare (ignore w2))
+      (unplug wm "DP-3")
+      (is (equal (list (list w1 w4 w3) '()) (embedded-windows wm host)))
+      (plug wm "DP-3")
+      (is (equal (list (list w3) (list w1 w4)) (embedded-windows wm host))))))
+
+;; No command embeds a context in itself, and a restart drops such an embed: the state is made
+;; by hand, and the check of a settled WM, which saves it, is left out.
+(test an-embed-an-unplug-leaves-showing-its-own-cell-shows-nothing
+  (multiple-value-bind (wm host embeds windows) (three-display-embed-wm)
+    (declare (ignore host embeds))
+    (let ((own (cell-of wm "web" "DP-1"))
+          (output (monitor-output (monitor-on wm "DP-3")))
+          (*wm* wm))
+      (tile-last own (embed-of wm "web" "DP-3"))
+      (orrery.wm::forget-output wm output)
+      (is-true (settle-monitors wm))
+      (is (equal '(()) (embedded-windows wm own)))
+      (alexandria:appendf (wm-outputs wm) (list output))
+      (is-true (settle-monitors wm))
+      (is (equal (list (list (third windows))) (embedded-windows wm own))))))
+
+(test the-keyboard-on-a-window-of-an-embed-whose-home-is-away-is-there-after-a-restart
+  ;; web's cell on DP-2 is the embed's home, and DP-1 has its windows while DP-2 is away
+  (destructuring-bind (a p q) (adopted-windows :a :p :q)
+    (let* ((wm (register-windows (make-test-wm :outputs *two-outputs* :tree `(share-h () ,a)
+                                               :contexts '((:name "web")))
+                                 a p q))
+           (near (cell-of wm (current-context wm) "DP-1")))
+      (give-identifiers a "a" p "p" q "q")
+      ;; ids a file can hold
+      (loop for window in (list a p q)
+            for id in '("7777772" "7777773" "7777774")
+            do (setf (slot-value window 'orrery.wm::id) id))
+      (tile-last (cell-of wm "web" "DP-2") p q)
+      (tile-last near (embed-of wm "web" "DP-2"))
+      (focus-in-order (wm-seat wm) near (list a q) wm)
+      (unplug wm "DP-2")
+      (is (eq q (keyboard-focus (wm-seat wm) wm)) "fixture: the keyboard is not on q")
+      (let ((again (restored-as-saved (saved-of (state-snapshot wm)))))
+        (is (equal (identifier-named "q")
+                   (window-identifier (keyboard-focus (wm-seat again) again))))))))

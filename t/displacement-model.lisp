@@ -406,3 +406,40 @@ list from id to leaves: a list of strings, NIL when nothing is."
         (settle (alexandria:shuffle (copy-list stands)) :a :b :c :d)
         (is (equalp before (mapcar #'stand-contents stands)))
         (is (every #'null (mapcar #'stand-displacement stands)))))))
+
+;;; What the WM asks before and after
+
+(test what-is-owed-to-some-of-the-returning-is-owed-to-them-alone
+  (let ((host (contents (tree-of '(share-h () :p :q :r)) '()
+                        (list (guest :p '(:a :b :c)) (guest :q '(:b))))))
+    (is (equal '((:p :a :c) (:q :b))
+               (mapcar (lambda (guest) (cons (guest-leaf guest) (guest-owed-to guest)))
+                       (contents-guests (owed-only-to host '(:a :c))))))))
+
+(test guests-that-owe-nothing-go
+  (flet ((settled (&rest guests)
+           (settled-guests (contents (tree-of '(share-h () :p :q)) '() guests) :here
+                           (lambda (id) (eq id :away))))
+         (form (guests)
+           (mapcar (lambda (guest) (cons (guest-leaf guest) (guest-owed-to guest))) guests)))
+    (loop for (owed expected) in '(((:away) ((:p :away)))
+                                   ((:here :away) ((:p :here :away)))
+                                   ((:gone :away) ((:p :away)))
+                                   ((:here) ())
+                                   ((:gone) ()))
+          do (is (equal expected (form (settled (guest :p owed)))) "~S" owed))
+    (is (null (settled (guest :elsewhere '(:away)))) "a leaf the cell does not hold")
+    (let ((guests (list (guest :p '(:away)) (guest :q '(:here :away)))))
+      (is (eq guests (settled-guests (contents (tree-of '(share-h () :p :q)) '() guests) :here
+                                     (lambda (id) (eq id :away))))))))
+
+(test a-displacement-without-the-ids-that-are-taken-keeps-the-others
+  (let* ((stored (stored-contents (contents-of '(share-h () :a (share-v () :b :c))
+                                               :floating `(((tabbed () :d :e) ,*float-box*)))
+                                  (counting-minter)))
+         (taken (container-id (child-item (first (contents-floating stored)))))
+         (left (displacement-without-ids
+                (displacement (contents-tree stored) (contents-floating stored))
+                (lambda (id) (eql id taken)))))
+    (is (eq (contents-tree stored) (displacement-tree left)))
+    (is (null (container-id (child-item (first (displacement-floating left))))))))

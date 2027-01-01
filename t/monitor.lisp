@@ -97,7 +97,7 @@ cell of its own."
     (setf (output-non-exclusive-area (monitor-output dp-1)) (rect 0 20 100 80))
     (is (equalp (rect 0 0 100 100) (cut-rect dp-1 wm)) "the output, not its free area")
     (is (equalp (rect 100 0 200 100) (cut-rect dp-2 wm)))
-    (disconnect wm "DP-2")
+    (unplug wm "DP-2")
     (is (null (cut-rect dp-1 wm)) "one output: nothing is cut")
     (is (null (cut-rect dp-2 wm)) "a monitor that is not connected shows nothing")))
 

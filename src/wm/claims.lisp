@@ -348,12 +348,12 @@ room for is warned of, naming both, and the record is left as it was."
         (setf (window-attributes window) attributes))))
 
 (defun claim-cell (wm claim)
-  "The cell of WM that CLAIM's window enters: its context's for the claim's monitor, else
-the LANDING-CELL."
+  "The cell of WM that CLAIM's window enters: its context's for the monitor that stands for
+the claim's (STANDING-MONITOR), else the LANDING-CELL."
   (let ((context (window-claim-context claim))
         (monitor (window-claim-monitor claim)))
     (if monitor
-        (context-cell context monitor)
+        (context-cell context (standing-monitor monitor))
         (landing-cell wm context))))
 
 (defun admit-claimed-window (wm claim window)

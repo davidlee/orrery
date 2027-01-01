@@ -14,11 +14,6 @@
   "A WM as CONTEXTS-WM builds it, with one laid-out output whose proxy is :OUT."
   (wm-with-output (apply #'contexts-wm home-windows other-contexts) :out))
 
-(defun fullscreen-start (window output)
-  "The calls that tell WINDOW's client it is fullscreen on OUTPUT."
-  (let ((proxy (window-proxy window)))
-    `((:inform-fullscreen ,proxy) (:fullscreen ,proxy ,output))))
-
 (defun told-fullscreen (wm &optional (output (first (wm-outputs wm))))
   "The informed zoom of a window of WM whose client was told it is fullscreen on OUTPUT,
 by default WM's first."
@@ -380,18 +375,10 @@ destroy the output and its layer-shell output."
 ;; Both displays of TWO-MONITOR-WM (two of MAKE-TEST-WM's :outputs) are laid out, each
 ;; showing its own fullscreen.
 
-(defun output-on (wm connector)
-  "The output WM's monitor on CONNECTOR is connected by."
-  (monitor-output (monitor-on wm connector)))
-
 (defun rect-on (wm window connector)
   "The rect the plan of WM's current cell on CONNECTOR gives WINDOW."
   (placement-rect (plan-placement (cell-plan (cell-of wm (current-context wm) connector))
                                   window)))
-
-(defun calls-about (window calls)
-  "The CALLS that name WINDOW."
-  (remove-if-not (lambda (call) (eq (window-proxy window) (second call))) calls))
 
 (defun fullscreen-on-two-displays (&key shared contexts)
   "A WM on two connected displays (TWO-MONITOR-WM, CONTEXTS as its further ones) whose
@@ -460,7 +447,6 @@ requests that destroy it."
                  (is (null (remove-output wm removed)))
                  (is (eq :fullscreen-lost (window-informed-zoom lost)) "~A" removed)
                  (is (equal (told-fullscreen wm kept-output) (window-informed-zoom other)))
-                 (disconnect wm removed)
                  (is (null (calls-about other (zoom-calls (arranged wm))))))))))
 
 (test removing-an-output-records-fullscreen-lost-for-a-window-in-a-hidden-context
@@ -478,7 +464,7 @@ requests that destroy it."
   (with-zero-style
     (multiple-value-bind (wm a) (fullscreen-on-two-displays :shared t)
       (remove-output wm "DP-1")
-      (disconnect wm "DP-1")
+      (settle-displays wm)
       (ask-exit-fullscreen wm a)
       (is (equal `((:inform-not-fullscreen ,(window-proxy a))) (zoom-calls (arranged wm))))
       (is (null (window-informed-zoom a))))))
@@ -487,7 +473,7 @@ requests that destroy it."
   (with-zero-style
     (multiple-value-bind (wm a) (fullscreen-on-two-displays :shared t)
       (remove-output wm "DP-1")
-      (disconnect wm "DP-1")
+      (settle-displays wm)
       (let ((output (output-on wm "DP-2")))
         (is (equal `((:inform-not-fullscreen ,(window-proxy a))
                      ,@(fullscreen-start a (output-proxy output)))
@@ -1024,3 +1010,12 @@ width height)."
         (is (null (shown-zoom wm a)) "nothing is open, and nothing is zoomed")
         (mark-in-cell cell a :minimised nil)
         (is (eq :fullscreen (shown-zoom wm a)) "open again, it is fullscreen again")))))
+
+(test forgetting-an-output-records-fullscreen-lost-and-leaves-its-monitor-alone
+  (with-zero-style
+    (multiple-value-bind (wm a) (fullscreen-on-two-displays)
+      (let ((output (output-on wm "DP-1")))
+        (forget-output wm output)
+        (is (eq :fullscreen-lost (window-informed-zoom a)))
+        (is (not (member output (wm-outputs wm))) "the output is still the WM's")
+        (is (eq output (monitor-output (monitor-on wm "DP-1"))) "the monitor lost it")))))

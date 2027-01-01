@@ -202,7 +202,7 @@ container id in the session comes from it.")
    (monitors :initform '() :accessor wm-monitors
              :documentation "The monitors, connected or not, last used first: at
 least one from the start. Replaced whole, never modified. Written only by
-ADD-MONITOR and USE-MONITOR.")
+ADD-MONITOR, USE-MONITOR and FORGET-MONITOR.")
    (contexts :initform '() :accessor wm-contexts
              :documentation "The contexts of the sequence, most recently used
 first: the first is the shared one, which every monitor that holds none shows. The
@@ -900,6 +900,12 @@ laid out now: every window is recorded, those in a hidden context included."
     (dolist (window (wm-windows wm))
       (when (equal told (window-informed-zoom window))
         (setf (window-informed-zoom window) :fullscreen-lost)))))
+
+(defun forget-output (wm output)
+  "Take OUTPUT, which river has removed, out of WM's, first recording the fullscreen river
+ended there (RECORD-LOST-FULLSCREEN, DEC-157). A monitor keeps it as its own."
+  (record-lost-fullscreen wm output)
+  (setf (wm-outputs wm) (remove output (wm-outputs wm))))
 
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.

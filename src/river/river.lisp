@@ -225,17 +225,13 @@ each seat's keyboard."
 
 (defmethod river-output-v1-removed ((proxy river-output-v1))
   (let ((output (output-of proxy)))
-    ;; River ended fullscreen on OUTPUT: each window told it was fullscreen there
-    ;; is now :fullscreen-lost, recorded before OUTPUT leaves WM's outputs
-    ;; (DEC-157).
-    (record-lost-fullscreen *wm* output)
     (let ((layer-output (output-layer-output output)))
       (when layer-output
         (river-layer-shell-output-v1-destroy layer-output)))
     (let ((wl-output (output-wl-output output)))
       (when wl-output
         (release-proxy wl-output 3 #'wl-output-release)))
-    (setf (wm-outputs *wm*) (remove output (wm-outputs *wm*))))
+    (forget-output *wm* output))
   (river-output-v1-destroy proxy))
 
 (defmethod river-output-v1-wl-output ((proxy river-output-v1) name)

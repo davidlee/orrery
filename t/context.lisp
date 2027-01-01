@@ -4034,7 +4034,7 @@ DP-1 holding \"other\" when HELD: (values WM SEAT PINS)."
     (is (equal (list other shared web) (subseq (recent-contexts wm) 0 3)))
     (let ((items (served-items wm "contexts")))
       (flet ((rank (context)
-               (item-field (find (context-id context) items
+               (item-field (find (context-id context) items :test #'equal
                                  :key (lambda (item) (item-field item "id")))
                            "recency")))
         (is (= 1 (rank other)))

@@ -34,18 +34,19 @@ refusal leaves no unnamed pad behind."
   "Bring PAD, a :PAD member of WM's overlays, to MONITOR, and return it: every float of its
 other cells goes last into its cell on MONITOR, the child itself, one closed and not yet
 reaped included, and each seat remembers it there, in the same place of its history;
-every other monitor whose current pad is PAD, connected or not, stops showing it; and a
-claim waiting under the key PAD now enters MONITOR's cell. Writes only: the caller
+every other monitor whose current pad is PAD, connected or not, stops showing it; no cell
+of PAD, MONITOR's own included, keeps a guest, so no display takes back a float it had; and
+a claim waiting under the key PAD now enters MONITOR's cell. Writes only: the caller
 settles the seats (WITH-DEPARTURES). The one place a pad travels."
   (check-pad-context wm pad)
   (let ((here (context-cell pad monitor)))
     (loop for (other . there) in (context-cells pad)
+          do (setf (cell-guests there) '())
           unless (eq other monitor)
             do (dolist (child (cell-floating there))
                  (add-floating here child))
                (cell-remove-floats there)
                (move-occurrences wm there here))
-    ;; Once cells have guests, the entries of the pad's cells are dropped here too.
     (dolist (other (wm-monitors wm))
       (when (and (not (eq other monitor)) (eq pad (monitor-current-pad other)))
         (setf (monitor-pad-shown-p other) nil

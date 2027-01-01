@@ -49,11 +49,19 @@ held WM those roots follow the default rule until the release (FOLLOW-DEFAULT-RU
   "The monitor of WM whose id is ID (compared with EQUAL), or NIL."
   (find id (wm-monitors wm) :key #'monitor-id :test #'equal))
 
+(defun standing-monitor (monitor)
+  "The monitor that stands for MONITOR: itself while it is connected or has no host, else the
+one that stands for its host."
+  (let ((host (and (not (monitor-output monitor)) (monitor-host monitor))))
+    (if host
+        (standing-monitor host)
+        monitor)))
+
 ;;; The order of use
 
 (defun use-monitor (wm monitor)
   "Make MONITOR of WM the one used last, and the last-monitor of the context then current.
-With ADD-MONITOR, which adds last, the one writer of the order."
+With ADD-MONITOR, which adds last, and FORGET-MONITOR, the one writer of the order."
   (setf (wm-monitors wm) (mru-raise (wm-monitors wm) monitor)
         (context-last-monitor (current-context wm)) monitor))
 
@@ -71,6 +79,17 @@ connected and TEST accepts, or NIL."
 WM thread only."
   (check-wm-thread wm)
   (focused-among (wm-monitors wm) :connected-p #'monitor-output :host #'monitor-host))
+
+(defun unmatched-outputs (wm)
+  "The outputs of WM that no monitor has."
+  (only-in (wm-outputs wm) (mapcar #'monitor-output (wm-monitors wm)) :test #'eq))
+
+(defun displays-known-p (wm)
+  "True when WM knows which displays it has: some monitor is connected, and each output is a
+monitor's. Until then an output may be that of a monitor that is not connected, as after a
+restart, so nothing is done for want of one."
+  (and (some #'monitor-output (wm-monitors wm))
+       (null (unmatched-outputs wm))))
 
 (defun monitor-context (monitor &optional (wm *wm*))
   "The context MONITOR of WM shows: the one it holds, else the shared one."

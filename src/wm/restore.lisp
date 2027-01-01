@@ -147,15 +147,17 @@ MONITORS and its current pad among PADS, shown or not."
 
 (defun shown-among-p (window cell contexts monitors)
   "True when CELL, of one of the built contexts CONTEXTS, holds WINDOW or has an embed of
-one of them that tiles it there, in the cell for the monitor of MONITORS the embed names.
-SHOWING-EMBED reads the contexts of a WM, where these are not yet."
+one of them that tiles it there, in the cell for the monitor of MONITORS that stands for
+the one the embed names (STANDING-MONITOR). SHOWING-EMBED reads the contexts of a WM, where
+these are not yet."
   (or (cell-holds-window-p cell window)
       (some (lambda (embed)
               (let ((home (find (embed-context-id embed) contexts
                                 :key #'context-id :test #'equal))
                     (monitor (built-monitor monitors (embed-monitor-id embed))))
                 (and home monitor
-                     (item-in-tree (cell-tree (context-cell home monitor)) window))))
+                     (item-in-tree (cell-tree (context-cell home (standing-monitor monitor)))
+                                   window))))
             (tree-embeds (cell-tree cell)))))
 
 (defun built-focus (saved monitors contexts resolve-window)

@@ -8,11 +8,11 @@
 
 (defun embed-home (wm cell embed)
   "The home of EMBED, a leaf of CELL's tree: the cell of WM whose tree it shows, its
-context's for the monitor it names. NIL when the context or the monitor is gone, or the
-cell is CELL."
+context's for the monitor that stands for the one it names (STANDING-MONITOR). NIL when the
+context or the monitor is gone, or the cell is CELL."
   (let* ((context (context-by-id wm (embed-context-id embed)))
          (monitor (monitor-by-id wm (embed-monitor-id embed)))
-         (home (and context monitor (context-cell context monitor))))
+         (home (and context monitor (context-cell context (standing-monitor monitor)))))
     (and (not (eq home cell)) home)))
 
 (defun cell-to-embed (wm context &optional monitor-id)
@@ -38,7 +38,8 @@ one."
 
 (defun item-caption (wm item)
   "What WM calls ITEM on a bar: a window's label, or for an embed the name of its home,
-with the connector of the monitor it names when more than one output is connected."
+with the connector of the monitor whose cell it shows (STANDING-MONITOR) when more than one
+output is connected."
   (if (embedded-p item)
       (let ((home (context-by-id wm (embedded-context-id item)))
             (monitor (monitor-by-id wm (embedded-monitor-id item))))
@@ -46,7 +47,7 @@ with the connector of the monitor it names when more than one output is connecte
                 (and home (context-name home))
                 (and monitor
                      (rest (remove-if-not #'monitor-output (wm-monitors wm)))
-                     (monitor-connector monitor))))
+                     (monitor-connector (standing-monitor monitor)))))
       (window-label item)))
 
 (defun composed-tree (wm cell forest-of)

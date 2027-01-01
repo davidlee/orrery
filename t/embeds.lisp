@@ -2091,3 +2091,64 @@ and :W2 on DP-1: (values WM NEAR FAR W1 W2), NEAR and FAR its two cells."
       (with-manage-config
         (run-command wm #'move-window w2 dest web))
       (is (equal '("DP-2") (holds-on wm dest w2))))))
+
+;;; A home whose monitor is away
+
+(test an-embed-whose-home-is-away-shows-the-whole-cell-of-the-monitor-that-has-its-windows
+  ;; (LABEL AWAY SHOWN): the displays that are away, each with its host, and the windows
+  ;; the embed of DP-3's cell shows then, by name.
+  (loop for (label away shown)
+          in '(("hosted" (("DP-3" "DP-1")) (:w1 :w4))
+               ("through two hosts" (("DP-3" "DP-2") ("DP-2" "DP-1")) (:w1 :w4))
+               ("away with no host" (("DP-3" nil)) (:w3)))
+        do (multiple-value-bind (wm host embeds) (three-display-embed-wm "DP-3")
+             (let ((output (monitor-output (monitor-on wm "DP-3"))))
+               (loop for (connector its-host) in away
+                     do (leave-hosted wm connector its-host))
+               (is (equal (list shown)
+                          (mapcar (lambda (windows) (mapcar #'window-proxy windows))
+                                  (embedded-windows wm host)))
+                   "~A" label)
+               (setf (monitor-output (monitor-on wm "DP-3")) output)
+               (is (equal '((:w3))
+                          (mapcar (lambda (windows) (mapcar #'window-proxy windows))
+                                  (embedded-windows wm host)))
+                   "~A: connected again" label)
+               (is (equal embeds (tree-embeds (cell-tree host)))
+                   "~A: the embed changed" label)))))
+
+(test an-edit-through-an-embed-whose-home-is-away-changes-the-cell-on-view
+  (multiple-value-bind (wm host embeds windows) (three-display-embed-wm "DP-3")
+    (declare (ignore embeds))
+    (destructuring-bind (w1 w2 w3 w4) windows
+      (declare (ignore w2 w3))
+      (leave-hosted wm "DP-3" "DP-1")
+      (edit-holding-tree host w1 (lambda (tree) (tree-swap tree w1 :next)) wm)
+      (is (equal (list w4 w1) (tree-windows (cell-tree (cell-of wm "web" "DP-1"))))))))
+
+(test of-two-embeds-that-have-one-home-the-first-shows-it
+  (multiple-value-bind (wm host embeds windows) (three-display-embed-wm "DP-3" "DP-1")
+    (declare (ignore embeds))
+    (destructuring-bind (w1 w2 w3 w4) windows
+      (declare (ignore w2 w3))
+      (leave-hosted wm "DP-3" "DP-1")
+      (is (equal (list (list w1 w4) '()) (embedded-windows wm host))))))
+
+(test an-embed-that-would-show-its-own-cell-shows-nothing
+  (multiple-value-bind (wm) (three-display-embed-wm)
+    (let ((own (cell-of wm "web" "DP-1")))
+      (tile-last own (embed-of wm "web" "DP-3"))
+      (leave-hosted wm "DP-3" "DP-1")
+      (is (equal '(()) (embedded-windows wm own))))))
+
+(test an-embed-of-a-monitor-the-wm-does-not-have-shows-nothing
+  (multiple-value-bind (wm host) (three-display-embed-wm)
+    (tile-last host (embed (context-id (find-context wm "web")) "gone"))
+    (is (equal '(()) (embedded-windows wm host)))))
+
+(test the-title-of-an-embed-whose-home-is-away-names-the-display-on-view
+  (multiple-value-bind (wm host embeds) (three-display-embed-wm "DP-3")
+    (leave-hosted wm "DP-3" "DP-2")
+    (is (equal "web · DP-2"
+               (orrery.wm::item-caption
+                wm (cdr (assoc (first embeds) (cell-shown-embeds wm host))))))))

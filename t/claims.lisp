@@ -992,3 +992,24 @@ was still waiting then."
                  (is (equal (list window)
                             (cell-windows (cell-of wm (current-context wm) expected)))
                      "box ~S, monitor ~S" box connector))))))
+
+(test a-claim-whose-monitor-is-away-puts-its-window-on-the-monitor-that-has-its-windows
+  (dolist (box '(nil (0 0 1/2 1/2)))
+    ;; (BACK EXPECTED): whether DP-2 is connected again before the window opens, and the
+    ;; display whose cell it enters.
+    (loop for (back expected) in '((nil "DP-1") (t "DP-2"))
+          do (with-manage-config
+               (let* ((wm (two-monitor-wm))
+                      (far (monitor-on wm "DP-2"))
+                      (claim (add-window-claim :notes (constantly t) (current-context wm)
+                                               :box box :wm wm :monitor far)))
+                 (unplug wm "DP-2")
+                 (when back
+                   (plug wm "DP-2"))
+                 (let ((window (arriving-window wm "foot")))
+                   (adopt-windows wm)
+                   (is (equal (list window)
+                              (cell-windows (cell-of wm (current-context wm) expected)))
+                       "box ~S, back ~S" box back)
+                   (is (eq far (orrery.wm::window-claim-monitor claim))
+                       "box ~S, back ~S: the claim was rewritten" box back)))))))

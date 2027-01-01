@@ -164,10 +164,11 @@ proxy, and IDLE-NOTIFIER the ext_idle_notifier_v1 proxy, each by default NIL: no
 bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and ON-RESTORE-FAILED are the WM's
 initargs of those names (state subscribers, the restore it waits for, whether the hold is on, and what its failure calls), by
 default none. The WM and its cells share
-one new counting minter, or MINTER when given. A cell stores its tree stamped, a copy whenever the tree
+one new minter, or MINTER when given: an ALPHABET-MINTER with OUTPUTS, whose ids a restart
+file can hold, else a counting one. A cell stores its tree stamped, a copy whenever the tree
 has a container without an id: read the tree back with CELL-TREE, and evaluate a
 plan from that, never from the literal."
-  (let ((minter (or minter (counting-minter))))
+  (let ((minter (or minter (if outputs (alphabet-minter) (counting-minter)))))
     (labels ((new-cell (tree plan)
                (apply #'make-cell
                       :minter minter
@@ -267,21 +268,240 @@ DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the tw
       (tile-last far b)
       (values wm (first (wm-seats wm)) near far a b))))
 
+(defun known-monitor (wm connector)
+  "The monitor of WM that is, or was last, on CONNECTOR, or NIL."
+  (find connector (wm-monitors wm) :key #'monitor-connector :test #'equal))
+
 (defun monitor-on (wm connector)
-  "The monitor of WM that is, or was last, on CONNECTOR; an error when there is none."
-  (or (find connector (wm-monitors wm) :key #'monitor-connector :test #'equal)
+  "The KNOWN-MONITOR of WM on CONNECTOR; an error when there is none."
+  (or (known-monitor wm connector)
       (error "No monitor of the WM is on ~A." connector)))
 
 (defun named-monitor (wm connector)
   "MONITOR-ON CONNECTOR, or without one the focused monitor of WM."
   (if connector (monitor-on wm connector) (focused-monitor wm)))
 
-(defun disconnect (wm connector)
-  "Have the display on CONNECTOR of WM go, as river's removal does: its output leaves
-WM's outputs, and its monitor, which stays, is no longer connected."
+;;; Displays that come and go. UNPLUG and PLUG do to a WM what river's events do, then
+;;; settle it (SETTLE-MONITORS) and check what that left (SETTLED-FAULT). Every test of a
+;;; display that comes or goes uses them.
+
+(defclass announced-output (rwm:river-output-v1)
+  ((connector :initarg :connector :reader announced-connector)
+   (description :initarg :description :reader announced-description))
+  (:documentation "The proxy of an output ANNOUNCE made, with what IDENTIFY will say of it."))
+
+(defvar *last-rects* (make-hash-table :test 'eq :weakness :key)
+  "The rect, (x y width height), of each monitor UNPLUG took the output of.")
+
+(defun output-of-display (wm connector)
+  "The output of WM's display on CONNECTOR, identified or only announced, or NIL."
+  (find connector (wm-outputs wm)
+        :key (lambda (output)
+               (let ((identity (output-identity output)))
+                 (if identity
+                     (display-identity-connector identity)
+                     (announced-connector (output-proxy output)))))
+        :test #'equal))
+
+(defun announce (wm connector &key rect description)
+  "Announce to WM the display on CONNECTOR, as river does before orrery can tell which it
+is: an output river has sized, without an identity. Return it. RECT, (x y width height), and
+DESCRIPTION, a string IDENTIFY will give it, are by default what the monitor last there had;
+a display WM has not met is 100 by 100, right of the others, without a description."
+  (let ((monitor (known-monitor wm connector)))
+    (destructuring-bind (x y width height)
+        (or rect
+            (gethash monitor *last-rects*)
+            (list (loop for output in (wm-outputs wm)
+                        maximize (+ (output-x output) (output-width output)))
+                  0 100 100))
+      (let ((output (sized-output width height :x x :y y)))
+        (setf (output-proxy output)
+              (make-instance 'announced-output
+                             :connector connector
+                             :description (or description
+                                              (and monitor (monitor-description monitor))
+                                              "")))
+        (alexandria:appendf (wm-outputs wm) (list output))
+        output))))
+
+(defun settle-displays (wm &optional (change (constantly nil)))
+  "Call CHANGE, which does to WM what an event of river does, then settle WM's displays and
+check what that leaves (SETTLED-FAULT)."
+  (let ((*wm* wm)
+        (held (held-leaves-of wm)))
+    (funcall change)
+    (let ((fault (settled-fault wm :held held :settled-p (settle-monitors wm))))
+      (is (null fault) "once settled, ~A" fault))))
+
+(defun identify (wm &rest connectors)
+  "Say which displays those ANNOUNCEd to WM on CONNECTORS are, all at once, and settle."
+  (settle-displays
+   wm (lambda ()
+        (dolist (connector connectors)
+          (let ((output (output-of-display wm connector)))
+            (setf (output-identity output)
+                  (display-identity connector
+                                    (announced-description (output-proxy output)))))))))
+
+(defun plug (wm connector &rest keys &key rect description)
+  "Connect the display on CONNECTOR to WM: ANNOUNCE it with KEYS, then IDENTIFY it."
+  (declare (ignore rect description))
+  (apply #'announce wm connector keys)
+  (identify wm connector))
+
+(defun unplug (wm &rest connectors)
+  "Remove the displays on CONNECTORS from WM, all at once, as river's removal does
+\(FORGET-OUTPUT), and settle."
+  (settle-displays
+   wm (lambda ()
+        (dolist (connector connectors)
+          (let* ((output (output-of-display wm connector))
+                 (monitor (find output (wm-monitors wm) :key #'monitor-output)))
+            (when monitor
+              (setf (gethash monitor *last-rects*)
+                    (list (output-x output) (output-y output)
+                          (output-width output) (output-height output))))
+            (forget-output wm output))))))
+
+;;; What holds of a WM whose displays have settled
+
+(defun leaves-of (cell)
+  "The windows and embeds CELL holds, those of its tiles and then of its floats."
+  (contents-leaves (contents (cell-tree cell) (cell-floating cell))))
+
+(defun held-leaves-of (wm)
+  "The windows and embeds the cells of WM hold, each once."
+  (remove-duplicates (loop for cell in (wm-cells wm) append (leaves-of cell))
+                     :test #'same-leaf-p))
+
+(defun hosted-leaves (wm)
+  "The leaves in the cells of each monitor of WM that has a host: there should be none."
+  (loop for monitor in (wm-monitors wm)
+        when (monitor-host monitor)
+          append (loop for context in (all-contexts wm)
+                       append (leaves-of (context-cell context monitor)))))
+
+(defun container-ids-of (cell)
+  "The ids of the containers CELL holds, in its tree and its floats."
+  (loop for item in (cons (cell-tree cell) (mapcar #'child-item (cell-floating cell)))
+        when (container-p item)
+          append (mapcar #'container-id (orrery.model::tree-containers item))))
+
+(defun repeated-p (items &optional (test #'equal))
+  "True when two of ITEMS are the same by TEST."
+  (loop for (item . others) on items thereis (member item others :test test)))
+
+(defun hosts-go-round-p (wm)
+  "True when following a host of WM does not end."
+  (some (lambda (monitor)
+          (loop repeat (1+ (length (wm-monitors wm)))
+                for host = monitor then (monitor-host host)
+                always host))
+        (wm-monitors wm)))
+
+(defun same-image-p (one other)
+  "True when ONE and OTHER, images of one WM (WM-IMAGE), have the same objects, and each
+the same facts by EQL."
+  (and (= (length one) (length other))
+       (every (lambda (a b) (and (eq (car a) (car b)) (every #'eql (cdr a) (cdr b))))
+              one other)))
+
+(defun saved-fault (wm)
+  "What is wrong with the restart file WM's state makes, a string, or NIL: it is refused, or a
+WM restored from it makes another. For the while each window has an id and an identifier
+a file can hold, and each context has its cells in the order of the monitors, as a restored
+one does: that order says nothing."
+  (let ((windows (loop with mint = (alphabet-minter)
+                       for window in (wm-windows wm)
+                       for name = (format nil "77777~A" (funcall mint))
+                       collect (list window (window-id window) (window-identifier window)
+                                     name)))
+        (cells (loop for context in (all-contexts wm)
+                     collect (cons context (orrery.wm::context-cells context)))))
+    (flet ((name-window (window id identifier)
+             (setf (slot-value window 'orrery.wm::id) id
+                   (window-identifier window) identifier)))
+      (loop for (window nil nil name) in windows
+            do (name-window window name name))
+      (loop for (context . its-own) in cells
+            do (setf (orrery.wm::context-cells context)
+                     (loop for monitor in (wm-monitors wm)
+                           collect (assoc monitor its-own))))
+      (unwind-protect
+           (let ((text (saved-text wm)))
+             (multiple-value-bind (saved problem) (decode-restart-text text)
+               (if problem
+                   (format nil "its file is refused: ~A" problem)
+                   (let* ((again (saved-text (restored-as-saved saved)))
+                          (place (mismatch text again)))
+                     (when place
+                       (flet ((near (text)
+                                (subseq text (max 0 (- place 60))
+                                        (min (length text) (+ place 60)))))
+                         (format nil "its file makes another after a restart: ~A~%not ~A"
+                                 (near again) (near text))))))))
+        (loop for (window id identifier) in windows
+              do (name-window window id identifier))
+        (loop for (context . its-own) in cells
+              do (setf (orrery.wm::context-cells context) its-own))))))
+
+(defun settled-fault (wm &key held (settled-p t))
+  "The first thing that is wrong with WM, a string, once SETTLE-MONITORS has answered
+SETTLED-P, or NIL. HELD are the leaves its cells held before. *WM* is WM."
+  (let* ((cells (wm-cells wm))
+         (monitors (wm-monitors wm))
+         (connected (remove-if-not #'monitor-output monitors))
+         (stored (seat-stored-cell (first (wm-seats wm))))
+         (lost (set-difference held (held-leaves-of wm) :test #'same-leaf-p)))
+    (flet ((each-has-a-cell-p (context)
+             (let ((its-own (mapcar #'car (orrery.wm::context-cells context))))
+               (and (= (length its-own) (length monitors))
+                    (null (set-difference monitors its-own)))))
+           (recorded-unhosted-p (monitor)
+             (and (not (monitor-host monitor))
+                  (some (lambda (context) (cell-displacement (context-cell context monitor)))
+                        (all-contexts wm))))
+           (owes-without-record-p (context)
+             (loop for (monitor . cell) in (orrery.wm::context-cells context)
+                   thereis (loop for guest in (cell-guests cell)
+                                 thereis (loop for id in (guest-owed-to guest)
+                                               for owed = (monitor-by-id wm id)
+                                               thereis (not (or (eq owed monitor)
+                                                                (and owed
+                                                                     (cell-displacement
+                                                                      (context-cell
+                                                                       context owed)))))))))
+           (awaited-p ()
+             (set-difference (wm-outputs wm) (mapcar #'monitor-output connected))))
+      (cond ((not settled-p) "the settling failed")
+            (lost (if (embed-p (first lost)) "an embed is in no cell" "a window is in no cell"))
+            ((some (lambda (cell) (repeated-p (leaves-of cell) #'same-leaf-p)) cells)
+             "a cell holds a leaf twice")
+            ((repeated-p (loop for cell in cells append (container-ids-of cell)))
+             "two containers have one id")
+            ((notevery #'each-has-a-cell-p (all-contexts wm))
+             "a context has not one cell for each monitor")
+            ((hosts-go-round-p wm) "the hosts go round")
+            ((hosted-leaves wm) "a monitor with a host holds a leaf")
+            ((some #'recorded-unhosted-p monitors) "a monitor without a host has a displacement")
+            ((some #'owes-without-record-p (all-contexts wm))
+             "a guest is owed to a monitor without a displacement")
+            ((and stored connected (not (awaited-p))
+                  (not (eq (orrery.wm::cell-monitor wm stored) (focused-monitor wm))))
+             "the primary seat's cell is not on the focused monitor")
+            ((let ((before (orrery.wm::wm-image wm)))
+               (settle-monitors wm)
+               (not (same-image-p before (orrery.wm::wm-image wm))))
+             "a second settling changes something")
+            (t (saved-fault wm))))))
+
+(defun leave-hosted (wm connector host)
+  "Say by hand that the display on CONNECTOR of WM is not connected, and that the monitor on
+HOST, or none when NIL, has its windows. Nothing is moved."
   (let ((monitor (monitor-on wm connector)))
-    (setf (wm-outputs wm) (remove (monitor-output monitor) (wm-outputs wm))
-          (monitor-output monitor) nil)))
+    (setf (monitor-output monitor) nil
+          (monitor-host monitor) (and host (monitor-on wm host)))))
 
 (defun add-bare-output (wm &key (x 1000) (width 1000) (height 600))
   "Connect to WM an output that no monitor has yet, WIDTH by HEIGHT at X, and answer it."
@@ -337,6 +557,68 @@ no display."
   "An embed of the cell CELL-OF answers for WM, CONTEXT and CONNECTOR."
   (embed (context-id (if (typep context 'context) context (find-context wm context)))
          (monitor-id (named-monitor wm connector))))
+
+;;; Helpers of embeds, pads and zooms that the tests of displays coming and going share
+
+(defun app-pad-wm (&rest arguments &key (outputs *two-outputs*) window &allow-other-keys)
+  "A WM over OUTPUTS, built from any other ARGUMENTS as MAKE-PAD-WM takes them, whose
+current context tiles a, focused, on DP-1, and whose pad \"app\" is empty, or with WINDOW
+floats it in its cell on DP-2: (values WM SEAT PAD A)."
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (apply #'make-pad-wm :pad "app" :pads '() :pinned '() :outputs outputs
+                      :tree (list 'share-h nil a) :focus (list a)
+                      (alexandria:remove-from-plist arguments :outputs :window)))
+           (pad (find-context wm "app")))
+      (when window
+        (add-floats (cell-of wm pad "DP-2") (floats-in-box window))
+        (register-windows wm a window))
+      (values wm (first (wm-seats wm)) pad a))))
+
+(defun show-on (wm pad connector)
+  "Make PAD the shown pad of the display on CONNECTOR, asking for no focus."
+  (summon-pad pad nil wm nil (monitor-on wm connector)))
+
+(defun pad-connector (wm pad window)
+  "The connector of the display whose cell of PAD holds WINDOW, or NIL."
+  (loop for monitor in (wm-monitors wm)
+        when (cell-holds-window-p (context-cell pad monitor) window)
+          return (monitor-connector monitor)))
+
+(defun three-display-embed-wm (&rest homes)
+  "A WM on DP-1, focused, DP-2 and DP-3 whose context \"web\" tiles :W1 and :W4 on DP-1, :W2
+on DP-2 and :W3 on DP-3, and whose current context embeds on DP-1 the cell of \"web\" for
+each of HOMES: (values WM HOST EMBEDS WINDOWS), HOST the embedding cell and WINDOWS those
+four in the order of their names."
+  (destructuring-bind (w1 w2 w3 w4) (adopted-windows :w1 :w2 :w3 :w4)
+    (let* ((wm (register-windows
+                (make-test-wm :outputs (append *two-outputs* '(("DP-3" (300 0 100 100))))
+                              :contexts '((:name "web")))
+                w1 w2 w3 w4))
+           (host (cell-of wm (current-context wm) "DP-1"))
+           (embeds (loop for home in homes collect (embed-of wm "web" home))))
+      (tile-last (cell-of wm "web" "DP-1") w1 w4)
+      (tile-last (cell-of wm "web" "DP-2") w2)
+      (tile-last (cell-of wm "web" "DP-3") w3)
+      (apply #'tile-last host embeds)
+      (values wm host embeds (list w1 w2 w3 w4)))))
+
+(defun embedded-windows (wm cell)
+  "The windows each embed of CELL shows there, a list for each, in the tree's order."
+  (loop for (nil . shown) in (cell-shown-embeds wm cell)
+        collect (and shown (tree-windows shown))))
+
+(defun fullscreen-start (window output)
+  "The calls that tell WINDOW's client it is fullscreen on OUTPUT."
+  (let ((proxy (window-proxy window)))
+    `((:inform-fullscreen ,proxy) (:fullscreen ,proxy ,output))))
+
+(defun output-on (wm connector)
+  "The output WM's monitor on CONNECTOR is connected by."
+  (monitor-output (monitor-on wm connector)))
+
+(defun calls-about (window calls)
+  "The CALLS that name WINDOW."
+  (remove-if-not (lambda (call) (eq (window-proxy window) (second call))) calls))
 
 ;;; The pinned context (SL-029): every WM has one, outside the sequence, so a
 ;;; test that needs something in it builds its WM with MAKE-PINNED-WM.

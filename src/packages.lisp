@@ -100,8 +100,9 @@ caller-owned memory, shared memory, and statx."))
    ;; a cell whose display is away
    #:guest #:guest-leaf #:guest-owed-to
    #:displacement #:displacement-tree #:displacement-floating
-   #:contents #:contents-tree #:contents-floating #:contents-guests
-   #:displace #:take-back
+   #:contents #:contents-tree #:contents-floating #:contents-guests #:contents-leaves
+   #:displace #:take-back #:owed-only-to #:settled-guests
+   #:displacement-without-ids
    #:shown-tree #:shown-embeds
    #:embedded-p #:embedded-context-id #:embedded-monitor-id
    #:tree-windows #:inside-p #:tree-container-of
@@ -293,7 +294,7 @@ caller-owned memory, shared memory, and statx."))
    #:has-area-p #:align #:sendable-rect-p
    #:placement-p #:rule-traits-p #:ring-p #:style-p
    #:plan-p #:make-container-entry #:container-entry-p #:round-rect
-   #:swap-members #:same-members-p #:same-set-p #:params-with
+   #:only-in #:swap-members #:same-members-p #:same-set-p #:params-with
    #:container-p #:child-p #:tree-set-weight #:normalise
    #:marks-p #:child-with #:reitem #:fresh-child #:opened-child
    #:lineage #:replant #:place-child #:move-child
@@ -463,6 +464,7 @@ mailbox and gate locks."))
    #:monitor #:monitor-id #:monitor-description #:monitor-connector #:monitor-output
    #:monitor-held-context #:monitor-host #:monitor-current-pad #:monitor-pad-shown-p
    #:monitor-pad-summoner #:monitor-by-id #:wm-monitors #:add-monitor #:use-monitor
+   #:settle-monitors
    #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect #:cut-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
@@ -517,7 +519,7 @@ mailbox and gate locks."))
    ;; the float box edits a resize goes through, and the floor they keep
    #:resized-float-box #:stretched-float-box
    ;; the client requests orrery honours, and the state they record
-   #:*client-maximize* #:client-requests #:record-lost-fullscreen
+   #:*client-maximize* #:client-requests #:forget-output
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:switch-occurrences #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus

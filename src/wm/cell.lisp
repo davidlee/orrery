@@ -14,8 +14,9 @@
 ;;; (FOLLOW-DEFAULT-RULE). EDIT-FLOATING is the only writer of the floating list,
 ;;; so it is where a window that stops floating remembers its box; its users are
 ;;; FLOAT-ITEM, UNFLOAT-ITEM, ADD-FLOATING, CELL-REMOVE-WINDOWS,
-;;; CELL-REMOVE-FLOATS, FLOATING-BOX's setf, and EDIT-HOLDING-TREE and
-;;; EDIT-MARKS on a float. REPLAN and EXPECT-DEPARTURE are the only writers of the
+;;; CELL-REMOVE-FLOATS, FLOATING-BOX's setf, EDIT-HOLDING-TREE and
+;;; EDIT-MARKS on a float, and STORE-CONTENTS, when a display goes or returns.
+;;; REPLAN and EXPECT-DEPARTURE are the only writers of the
 ;;; plan, and REPLAN the only writer of the camera stored beside it. SET-HINT,
 ;;; TAKE-HINT, CLEAR-HINT and EXPECT-DEPARTURE are the only writers of the insertion
 ;;; hint. The setfs of CELL-GUESTS and CELL-DISPLACEMENT are the only writers of those two.
