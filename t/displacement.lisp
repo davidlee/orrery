@@ -868,15 +868,10 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
       (plug wm "DP-1")
       (is (equalp strip (cell-tree home))))))
 
-;; what a blank display keeps of its own while it shows another's layout: a rule as a param's
-;; value, and params of a rule its root had before
-(defparameter *own-params*
-  '(:master-stack (:ratio 3/5) :run-h (:column-rule tabbed)))
-
 (defun strip-beside-a-blank-display ()
   "A WM a restart file can hold: on DP-1 a strip of \"a\", \"b\" and a container of \"c\", and on
-DP-2 no window, in a root of its own rule and *OWN-PARAMS*: (values WM STRIP BLANK), the two
-trees."
+DP-2 no window, in a strip of its own with a rule as a param's value: (values WM STRIP BLANK),
+the two trees."
   (let* ((mint (alphabet-minter))
          (windows (mapcar (lambda (name) (snapshot-window mint name)) '("a" "b" "c"))))
     (destructuring-bind (a b c) windows
@@ -885,7 +880,7 @@ trees."
                                         :tree `(run-h (:width 1/2) ,a (,b 1 1/3) (tabbed () ,c)))
                         windows))
              (far (cell-of wm (current-context wm) "DP-2")))
-        (edit-tree far (constantly (container 'master-stack :params *own-params*)))
+        (edit-tree far (constantly (tree-of '(run-h (:column-rule tabbed)))))
         (values wm (cell-tree (cell-of wm (current-context wm) "DP-1")) (cell-tree far))))))
 
 (test a-layout-stays-whole-when-both-displays-are-on-for-a-moment
@@ -915,6 +910,22 @@ trees."
         (is (equal (container-id strip)
                    (container-id (cell-tree (cell-of again (current-context again) "DP-1")))))
         (is (equalp blank (cell-tree (cell-of again (current-context again) "DP-2"))))))))
+
+(test what-a-display-keeps-of-its-own-rule-is-in-no-query-and-no-event
+  (let* ((wm (strip-beside-a-blank-display))
+         (*wm* wm)
+         (before (state-snapshot wm)))
+    (focus-monitor (wm-seat wm) (monitor-on wm "DP-2") wm)
+    (unplug wm "DP-1")
+    (is-true (getf (container-params (cell-tree (presented-cell wm))) :own-root) "fixture")
+    (let* ((after (state-snapshot wm))
+           (said (let ((*print-circle* t))
+                   (mapcar #'prin1-to-string
+                           (list (orrery.commands::tree) (orrery.commands::plan)
+                                 (change-events nil after) (change-events before after))))))
+      (is (search ":WIDTH 1/2" (first said)) "fixture: ~A" (first said))
+      (dolist (text said)
+        (is (not (search "OWN-ROOT" text)) "~A" text)))))
 
 (test a-blank-display-has-its-own-rule-back-once-what-entered-it-is-gone
   (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)

@@ -214,10 +214,8 @@ there; return what :B holds then."
   "A strip, whose arrangement a group below a root does not keep.")
 
 (test what-enters-a-blank-host-enters-whole-and-the-host-is-as-it-was-after
-  ;; the host's root has params of its rule, and of another it had before
-  (let* ((own (container 'master-stack
-                         :params '(:master-stack (:ratio 3/5) :run-h (:column-rule tabbed))))
-         (stands (stands :a (contents-of *strip-literal*) :b (contents own '())))
+  (let* ((stands (stands :a (contents-of *strip-literal*)
+                         :b (contents-of '(run-h (:column-rule tabbed)))))
          (before (contents-on stands :b)))
     (settle stands :b)
     (is-tree-on *strip-literal* stands :b)
@@ -244,19 +242,42 @@ there; return what :B holds then."
              (settle stands :c :b :a)
              (is (equalp before (mapcar #'stand-contents stands))))))
 
-(test a-window-added-to-what-entered-a-blank-host-stays-under-its-rule
+(test the-root-of-a-host-that-was-blank-is-its-own-again-unless-the-user-set-it
+  ;; (WHAT EDIT ROOT): what the user does on the host meanwhile, and its root after, empty or
+  ;; with :new, a window of its own
+  (loop for (what edit root)
+          in (list (list "nothing" #'identity '(tabbed ()))
+                   (list "a rule"
+                         (lambda (tree) (orrery.model::tree-set-rule tree :root 'share-v))
+                         '(share-v ()))
+                   (list "a param"
+                         (lambda (tree) (orrery.model::tree-set-param tree :root :width 1/2))
+                         '(run-h (:width 1/2)))
+                   (list "a param set as it was"
+                         (lambda (tree) (orrery.model::tree-set-param tree :root :width 1/3))
+                         '(tabbed ())))
+        do (dolist (own '(() (:new)))
+             (let ((stands (away-stands *strip-literal* '(tabbed ()))))
+               (edit-on stands :b
+                        (lambda (tree floating)
+                          (values (reduce (lambda (tree window) (tree-insert tree window :last))
+                                          own :initial-value (funcall edit tree))
+                                  floating)))
+               (home-stands stands)
+               (is-tree-on *strip-literal* stands :a)
+               (is (equal (append root own)
+                          (tree-form (contents-tree (contents-on stands :b))))
+                   "~A, with ~S: ~S" what own
+                   (tree-form (contents-tree (contents-on stands :b))))
+               (is (null (getf (container-params (contents-tree (contents-on stands :b)))
+                               :own-root)))))))
+
+(test a-container-made-in-a-host-that-was-blank-has-nothing-of-the-hosts-own-root
   (let ((stands (away-stands *strip-literal* '(tabbed ()))))
-    (edit-on stands :b (lambda (tree floating)
-                         (values (tree-insert tree :new :last) floating)))
-    (home-stands stands)
-    (is-tree-on '(run-h (:width 1/3) :new) stands :b)
-    ;; that is the host's own rule from then on
-    (settle stands :a)
-    (settle stands :a :b)
-    (edit-on stands :b (lambda (tree floating) (without-windows tree floating '(:new))))
-    (settle stands :b)
-    (settle stands :a :b)
-    (is-tree-on '(run-h (:width 1/3)) stands :b)))
+    (is (null (getf (container-params
+                     (orrery.model::run-container (contents-tree (contents-on stands :b))
+                                                  '(:a :b)))
+                    :own-root)))))
 
 (test a-blank-cell-that-goes-adds-nothing
   (let* ((host (contents-of '(share-h () :x)))
