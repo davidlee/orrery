@@ -186,9 +186,11 @@ it."
               do (setf (cell-displacement cell) nil)))))
 
 (defun monitor-needed-p (wm monitor)
-  "True when WM must still know MONITOR: it is connected, holds a context or anything in a
-cell, was used last, or something names it."
-  (or (monitor-output monitor)
+  "True when WM must still know MONITOR: it has a description, by which its display is known
+again on any socket, empty or not; or it is connected, holds a context or anything in a cell,
+was used last, or something names it."
+  (or (monitor-description monitor)
+      (monitor-output monitor)
       (monitor-held-context monitor)
       (eq monitor (first (wm-monitors wm)))
       (member monitor (wm-monitors wm) :key #'monitor-host)

@@ -813,9 +813,11 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
     (dolist (context (orrery.wm::all-contexts wm))
       (is (null (on-display wm "HDMI-1" context))
           "context ~A is not empty there" (context-id context)))
-    ;; on another socket it is the same display, which then has that one's name
-    (unplug wm "HDMI-1")
-    (is (null (known-monitor wm "HDMI-1")))))
+    ;; empty and not used yet, it is known again on any socket, which its name then is
+    (let ((monitor (monitor-on wm "HDMI-1")))
+      (unplug wm "HDMI-1")
+      (plug wm "DP-3" :description "a screen")
+      (is (eq monitor (monitor-on wm "DP-3"))))))
 
 (test a-display-that-returns-on-another-socket-takes-its-windows
   (multiple-value-bind (wm) (two-display-wm)
@@ -975,6 +977,66 @@ each window by its identifier."
       (cell-remove-windows host (tree-windows strip))
       (settle-displays wm)
       (is (equalp blank (cell-tree host))))))
+
+;; Each display keeps what it has, whatever goes and returns, in any order. ONE has a layout
+;; of its own or none, and the user works on OTHER.
+
+(defun describe-display (wm connector)
+  "Give the display on CONNECTOR of WM a description, which real displays have."
+  (setf (monitor-description (monitor-on wm connector)) (format nil "display ~A" connector)))
+
+(defun play-displays (wm events)
+  "Do EVENTS to WM, each (:on CONNECTOR...) or (:off CONNECTOR...), the displays of one at
+once. A display has the description DESCRIBE-DISPLAY gives it."
+  (loop for (event . connectors) in events
+        do (ecase event
+             (:off (apply #'unplug wm connectors))
+             (:on (dolist (connector connectors)
+                    (announce wm connector :description (format nil "display ~A" connector)))
+              (apply #'identify wm connectors)))))
+
+(defun strip-on-the-second-display (one-has)
+  "A WM whose current context has on DP-1 the windows of the names ONE-HAS, and on DP-2,
+which has the focus, a strip."
+  (let* ((mint (alphabet-minter))
+         (windows (mapcar (lambda (name) (snapshot-window mint name)) '("a" "b" "c")))
+         (own (mapcar (lambda (name) (snapshot-window mint name)) one-has)))
+    (destructuring-bind (a b c) windows
+      (let ((wm (apply #'register-windows
+                       (two-monitor-wm :minter mint :tree `(tabbed () ,@own))
+                       (append own windows))))
+        (edit-tree (cell-of wm (current-context wm) "DP-2")
+                   (constantly (tree-of `(run-h () ,a (,b 1 1/3) (tabbed () ,c)))))
+        (describe-display wm "DP-1")
+        (describe-display wm "DP-2")
+        (focus-monitor (wm-seat wm) (monitor-on wm "DP-2") wm)
+        (settle-displays wm)
+        wm))))
+
+(test each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order
+  (dolist (one-has '(() ("d")))
+    (loop for events in
+          '(;; docked with the lid shut, the cable out and then the lid open, and back
+            ((:off "DP-1") (:off "DP-2") (:on "DP-1") (:on "DP-2") (:off "DP-1") (:on "DP-1"))
+            ;; the lid open before the cable is out
+            ((:off "DP-1") (:on "DP-1") (:off "DP-2") (:on "DP-2") (:off "DP-1") (:on "DP-1"))
+            ;; two displays sleep and wake, one by one in each order, and at once
+            ((:off "DP-1") (:off "DP-2") (:on "DP-1") (:on "DP-2"))
+            ((:off "DP-1") (:off "DP-2") (:on "DP-2") (:on "DP-1"))
+            ((:off "DP-2") (:off "DP-1") (:on "DP-1") (:on "DP-2"))
+            ((:off "DP-2") (:off "DP-1") (:on "DP-2") (:on "DP-1"))
+            ((:off "DP-1") (:off "DP-2") (:on "DP-1" "DP-2"))
+            ((:off "DP-2") (:off "DP-1") (:on "DP-1" "DP-2"))
+            ((:off "DP-1" "DP-2") (:on "DP-1") (:on "DP-2"))
+            ((:off "DP-1" "DP-2") (:on "DP-2") (:on "DP-1"))
+            ((:off "DP-1" "DP-2") (:on "DP-1" "DP-2")))
+          do (let* ((wm (strip-on-the-second-display one-has))
+                    (one (layout-on wm "DP-1"))
+                    (two (layout-on wm "DP-2")))
+               (play-displays wm events)
+               (is (equal (list one two) (list (layout-on wm "DP-1") (layout-on wm "DP-2")))
+                   "with ~S on DP-1, after ~S: ~S and ~S" one-has events
+                   (layout-on wm "DP-1") (layout-on wm "DP-2"))))))
 
 (test a-held-context-goes-to-the-hosts-cells-and-is-shown-again-on-return
   (multiple-value-bind (wm seat near far) (two-display-wm :contexts '((:name "web")))
