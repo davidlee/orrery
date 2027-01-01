@@ -446,6 +446,7 @@ exit_criteria = [
   { id = "EX-10", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
   { id = "EX-11", text = "move-to-context with the name of a pad that travels, and move-window and attach-window to one, name the pad's cell where the pad is (pad-monitor), as send-to-pad does. User ruling, 2027-01-01; it overrides section 5's table. Appended." },
   { id = "EX-12", text = "A float that a move brings is revealed by one test, whether it is a window or a floating container: when the cell it enters is one of the current context's. Appended." },
+  { id = "EX-13", text = "raise-or-run with show hides the pad the keyboard is in only when the window raised is, after the jump, on the pad's own display. Otherwise the pad stays open. User ruling 9, 2027-01-01. Appended." },
 ]
 verification = [
   { id = "VT-1", expects = "the designator: each kind, an unknown name, one display; through the control socket too.", test_file = "t/outputs.lisp", keywords = ["focus-output", "move-to-output", "carry-to-output", "previous"], waived = false },
@@ -457,6 +458,7 @@ verification = [
   { id = "VT-6", expects = "a window and a floating container sent by move-to-context, and by move-window, to a pad that travels arrive where the pad is; one that does not travel takes them on the landing display.", test_file = "t/pads.lisp", keywords = ["pad-monitor", "move-to-context", "move-window"], waived = false },
   { id = "VT-7", expects = "with the current context's floats hidden, a floating container moved into its cell on another display is revealed as a window is.", test_file = "t/outputs.lisp", keywords = ["reveal"], waived = false },
   { id = "VT-8", expects = "reach, join, split and group at the edge of a display do what they do with one display.", test_file = "t/direction.lisp", keywords = ["reach", "join", "split", "group"], waived = false },
+  { id = "VT-9", expects = "raise-or-run with show from a pad: to a window of the pad's display, of another, and behind a hold that is released, brought or refused.", test_file = "t/outputs.lisp", keywords = ["raise-or-run", "*jump-behind-hold*"], waived = false },
   { id = "VA-2", expects = "notes.md has the state of the build for a promotion, as EX-9 lists it, and the property test's steps include the two commands that send." },
   { id = "VA-3", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
 ]
@@ -476,12 +478,15 @@ exit_criteria = [
   { id = "EX-5", text = "A held display that is unplugged shows its context again on return, and its windows meanwhile are in the host's cells of their own contexts." },
   { id = "EX-6", text = "The first property test holds and releases too, and now has every step the design lists." },
   { id = "EX-7", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
+  { id = "EX-8", text = "When a display is held or its hold ends, by the key or by a jump, the message that names a switched context says instead which context is held or released: one message, under the same setting. User ruling 11, 2027-01-01. Appended." },
 ]
 verification = [
   { id = "VT-1", expects = "toggle-hold and a switch with one, and with every, display held; a jump under each of the three values, with a following display, with every one held on other contexts, with every one held and one of them on the window's context (:bring moves the window there and switches nothing), and with the window also in a shown cell.", test_file = "t/outputs.lisp", keywords = ["toggle-hold", "*jump-behind-hold*", ":bring", ":refuse", ":release"], waived = false },
   { id = "VT-2", expects = "the property test's steps include a hold.", test_file = "t/display-properties.lisp", keywords = ["toggle-hold"], waived = false },
   { id = "VT-3", expects = "the option and the four keys are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["*jump-behind-hold*", "binding-super-ctrl-u"], waived = false },
   { id = "VT-4", expects = "a held display unplugged and returned shows its context, also when it was empty, and its windows were meanwhile in that context's cell on the host.", test_file = "t/displacement.lisp", keywords = ["toggle-hold"], waived = false },
+  { id = "VT-5", expects = "the message of a hold set, released, and released with a change of context; an ordinary switch as before.", test_file = "t/events.lisp", keywords = ["held", "released"], waived = false },
+  { id = "VT-6", expects = "through a running WM, toggle-hold twice shows two messages, and a jump that releases a hold shows one.", test_file = "t/project-host.lisp", keywords = ["toggle-hold"], waived = false },
   { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
 ]
 

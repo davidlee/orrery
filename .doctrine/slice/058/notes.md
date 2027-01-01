@@ -550,6 +550,13 @@ What it found while an output waits for its identity is in the Autonomy log. Pro
 
 Of the tests, eight were never seen red on the old source and four of the last commit were green at once; each has a mutant that it kills. Four existing tests bind `*jump-behind-hold*` to `:bring` now, their assertions as they were: they expected a jump to be refused with every display held, which DEC-532 ends for the default. The harness's `r7/` and `p15/` have the scripts.
 
+### Rulings 9 and 11, done (2027-01-01), before PHASE-16
+
+Commits 37d595b2 (`raise-or-run` and a pad on another display) and 30440854 (a display held or released says so). At the second `nix develop -c just gate` green, lint 0 warnings; `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 256 tests, 23.3 s.
+
+- `show-cell` gives `before` the cell that will be shown, and `leave-pad-for` hides the pad only when that cell is on the keyboard's display. In t/outputs.lisp two rows of the test of `raise-or-run` from a pad changed what they expect, as the ruling asks: with `:bring` and the window taken to the other display the pad stays open.
+- `context-change-message` (src/model/events.lisp) gives the text for the screen: "NAME held" or "NAME released", else the name of the context switched to. `switched-context-label` is no longer exported. If two holds change in one sequence, one is told.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -718,6 +725,11 @@ Of the tests, eight were never seen red on the old source and four of the last c
 - PHASE-15, seen again: ISS-097 (the fold animation's rect of negative extent; `rnd5.lisp`, seeds 15401 and 648) and, by its message, ISS-095 (`move-right` and `join-right` of a float with no display, in the one-display sessions).
 - PHASE-15, not traced: one restart of 6,258 in which the order of monitors had one fewer afterwards, what each connected display showed being the same (`rnd5.lisp`, seed 55510). Read as the forgetting of an absent, empty display.
 - Minted by the seat, from PHASE-14: IMP-277, focus by direction and stacked displays.
+- Before PHASE-16, criteria appended (sub-orchestrator): PHASE-14/EX-13 and VT-9 (ruling 9); PHASE-15/EX-8 and VT-5 (ruling 11).
+- Ruling 11, decided (sub-orchestrator): the message says which context is held or released ("mail held", "mail released"). It comes from the comparison that gives the context's name, in its place, so there is one message and one setting, `*show-context-name*`, which is off by default.
+  A hold that a jump releases gives the same message as the key: the user did not ask for that change, and this is what tells them.
+- Ruling 7, looked into (sub-orchestrator, by reading river of 2026-12-24 and wlroots): *can an output stay without an identity and keep an unknown display dark?* No case found. `river_output_v1.wl_output` is withheld only until the output's first mode is committed (`commitOutputState`, river/OutputManager.zig; wlroots makes the global at that commit).
+  If that commit fails, as with a bad cable or too little bandwidth, `modesetFailed` puts the new output back to `disabled_hard`, and the next manage sequence sends `removed`: the wait ends after one sequence. If it is the first commit of all, river exits. wlroots sends name, description and done at each bind, and river never sends a size of 0. What is left is river out of memory. Nothing changed.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
