@@ -9,16 +9,15 @@
 (define-parameter-type output :parse #'parse-output-designator)
 
 (defun keyboard-monitor ()
-  "The monitor the current seat's keyboard is on (SEAT-MONITOR), or without a seat
-the focused one."
-  (if-let ((seat (current-seat)))
-    (seat-monitor seat *wm*)
-    (focused-monitor)))
+  "The monitor of the cell the keyboard is in (FOCUSED-CELL), so that of a window a
+switch or step previews; without a seat the focused one."
+  (cell-monitor *wm* (focused-cell)))
 
-(defun monitor-beside (side &optional (from (keyboard-monitor)))
-  "The connected monitor next to FROM, by default the KEYBOARD-MONITOR, on SIDE
-\(MONITOR-TOWARDS), or NIL, as when FROM is not connected."
-  (let ((monitors (monitor-rects *wm*)))
+(defun monitor-beside (side)
+  "The connected monitor next to the KEYBOARD-MONITOR on SIDE (MONITOR-TOWARDS), or NIL,
+as when that one is not connected."
+  (let ((monitors (monitor-rects *wm*))
+        (from (keyboard-monitor)))
     (and (assoc from monitors)
          (monitor-towards monitors from side))))
 
@@ -60,15 +59,24 @@ DESIGNATOR names (RUN-TO-CELL)."
                            (lambda (monitor)
                              (run-to-cell (output-cell monitor) function))))
 
+(defun carry-or-follow (items destination)
+  "CARRY-ITEMS of ITEMS to DESTINATION, unless that is the FOCUS-HOLDER, as it is when an
+embed shows ITEMS from it: then FOLLOW-ITEMS alone."
+  (if (eq destination (focus-holder))
+      (follow-items items (items-windows items) (focused-window) destination)
+      (carry-items items destination)))
+
 (defcommand focus-output ((output output))
   "Take the keyboard to the display OUTPUT names: next, previous, left, right, up,
 down or a connector. It goes to the window used last there, or to none on an empty
 display, where new windows then open. Nothing when it is the display the keyboard
-is on; refused when no connected display is so named."
-  (call-with-other-monitor output
-                           (lambda (monitor)
-                             (when-let ((seat (focusing-seat)))
-                               (focus-monitor seat monitor *wm*)))))
+is on; refused when no connected display is so named. A pending switch or step is
+dropped first, and the display the keyboard is on is then the committed focus's."
+  (let ((seat (focusing-seat)))
+    (call-with-other-monitor output
+                             (lambda (monitor)
+                               (when seat
+                                 (focus-monitor seat monitor *wm*))))))
 
 (defcommand move-to-output ((output output))
   "Move the selection to the display OUTPUT names, as `focus-output` takes it; the
@@ -84,8 +92,9 @@ Nothing when it is the display the keyboard is on."
 user follows it there, and a moved container or run stays selected.
 
 It is the run, else the outlined container, else the focused window. A pin stays
-a pin, on that display, and keeps the keyboard."
-  (run-to-output output #'carry-items))
+a pin, on that display, and keeps the keyboard. What an embed shows from the cell
+it would enter is there already, and the keyboard alone goes to it."
+  (run-to-output output #'carry-or-follow))
 
 ;;; From one display to the next by direction: what FOCUS and MOVE do at the edge of a
 ;;; display (commands.lisp).
@@ -114,7 +123,7 @@ presented there, first when it comes from the left or from above, else last. Tru
 went. Only what the focused cell itself tiles goes: not a float or what is in one, an
 embed, or the root."
   (let ((cell (focused-cell)))
-    (when-let ((monitor (monitor-beside side (cell-monitor *wm* cell)))
+    (when-let ((monitor (monitor-beside side))
                (items (and (cell-tile-p cell (focused-window)) (movable-run))))
       (carry-items items (presented-cell *wm* monitor)
                    (if (member side '(:right :bottom)) :first :last))

@@ -1734,9 +1734,14 @@ container or run selected (DEC-214)."
          (source (focus-holder))
          (arrived (move-items items destination source place)))
     (unless (cell-holds-window-p source focus)
-      (focus-at focus destination)
-      (unless (one-window-p items)
-        (select-arrived arrived focus destination)))))
+      (follow-items items arrived focus destination))))
+
+(defun follow-items (items arrived focus destination)
+  "Take the keyboard to FOCUS in the cell DESTINATION (FOCUS-AT), and keep selected there
+the container or run that ITEMS are, ARRIVED their windows."
+  (focus-at focus destination)
+  (unless (one-window-p items)
+    (select-arrived arrived focus destination)))
 
 (defun select-arrived (windows window cell)
   "Make the current seat's selection stand for what WINDOWS arrived in CELL as,

@@ -294,6 +294,69 @@ NEAR FAR A B)."
       (is (equal '(nil) (holds-on wm web p)) "fixture: it did not move")
       (is (not (context-floats-shown-p web)) "reveal"))))
 
+(test carry-to-output-of-what-an-embed-shows-from-there-takes-the-keyboard-to-it
+  ;; A embeds web's cell of B, which B shows: what is sent is there already
+  (dolist (command (list #'carry-to-output #'move-to-output))
+    (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+      (declare (ignore w1))
+      (tile-last host (embed-of wm web "DP-2"))
+      (hold wm web "DP-2")
+      (focus-in-order (wm-seat wm) host (list w2) wm)
+      (flet ((trees ()
+               (mapcar #'cell-proxy-form (list host (cell-of wm web "DP-2")))))
+        (let ((before (trees)))
+          (is (null (command-warnings wm command :next)))
+          (is (equal before (trees)) "~A" command))
+        (is (equal (list w2 (if (eq command #'carry-to-output) "DP-2" "DP-1"))
+                   (keyboard-on wm (wm-seat wm)))
+            "~A" command)))))
+
+(test a-run-an-embed-shows-stays-selected-when-carried-to-its-home
+  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
+    (declare (ignore w1))
+    (destructuring-bind (c) (adopted-windows :c)
+      (register-also wm c)
+      (tile-last (cell-of wm web "DP-2") c)
+      (tile-last host (embed-of wm web "DP-2"))
+      (hold wm web "DP-2")
+      (focus-in-order (wm-seat wm) host (list w2) wm)
+      (run-command wm #'start-span)
+      (run-command wm #'span-forward)
+      (is (= 2 (length (run-command wm #'orrery.commands::selected-run))) "fixture")
+      (run-command wm #'carry-to-output :next)
+      (is (equal "DP-2" (keyboard-connector wm)))
+      (is (= 2 (length (run-command wm #'orrery.commands::selected-run)))))))
+
+;;; While a switch previews a window on another display
+
+(defun previewing-other-display-wm ()
+  "A SIDE-BY-SIDE with the keyboard on :A, on A, and a switch previewing :X, on B."
+  (let ((wm (side-by-side 'a '(share-h () b a) '(share-h () x y))))
+    (focus-names wm "B" '(x))
+    (focus-names wm "A" '(b a))
+    (start-previewing wm (wm-seat wm) :switch :x)
+    wm))
+
+(test the-selection-is-sent-from-the-display-of-the-previewed-window
+  (dolist (command (list #'move-to-output #'carry-to-output))
+    (with-manage-config
+      (let ((wm (previewing-other-display-wm)))
+        (run-command wm command :next)
+        (is (equal '(share-h () :b :a :x) (tiles-on wm "A")) "~A" command)
+        (is (equal '(share-h () :y) (tiles-on wm "B")) "~A" command)
+        (is (equal '(:x "A") (keyboard-place-on wm)) "~A" command)))))
+
+(test focus-output-during-a-preview-drops-it-and-measures-from-the-committed-focus
+  (loop for (output expected) in '((:next (:x "B"))
+                                   ;; nowhere to go, or refused
+                                   ("A" (:a "A"))
+                                   (:left (:a "A")))
+        do (with-manage-config
+             (let ((wm (previewing-other-display-wm)))
+               (run-command wm #'focus-output output)
+               (is (null (seat-pending (wm-seat wm))) "~S" output)
+               (is (equal expected (keyboard-place-on wm)) "~S" output)))))
+
 (test a-carry-with-every-display-held-is-refused
   (multiple-value-bind (wm) (focused-window-wm :contexts '((:name "web")))
     (hold wm (current-context wm) "DP-1" "DP-2")

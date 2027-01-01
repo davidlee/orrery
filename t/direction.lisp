@@ -2221,6 +2221,86 @@ right, with FAR. FOCUS is the window focused on A."
         (run-command-as wm other #'focus :left)
         (is (equal '(:a "DP-1") (keyboard-place-on wm other)))))))
 
+;; tiers of one display: which a zoom leaves, and how it is reckoned
+
+(defun pinned-beside (near far &optional (box '(1/2 1/4 1/2 1/2)))
+  "A SIDE-BY-SIDE of NEAR and FAR, the keyboard on :A, with the pin :P floating in BOX on
+A, the display with NEAR."
+  (destructuring-bind (p) (adopted-windows :p)
+    (let ((wm (side-by-side 'a near far)))
+      (register-also wm p)
+      (add-floats (cell-of wm (pinned-context wm) "A") (list (list p box)))
+      wm)))
+
+(test focus-crosses-onto-a-display-as-its-zooms-show-once-it-is-used
+  ;; both displays tile W, and B, used last, has it; on A it is zoomed, and P is pinned
+  (with-manage-config
+    (loop for (zoom box expected)
+            in '((toggle-fullscreen (1/2 1/4 1/2 1/2) :w)
+                 ;; above a maximised tile a pin is in sight: by nearness
+                 (toggle-maximized (1/2 1/4 1/2 1/2) :p)
+                 (toggle-maximized (0 1/4 1/4 1/2) :w))
+          do (let ((wm (pinned-beside '(share-h () w a) '(share-h () d w) box)))
+               (focus-names wm "A" '(w))
+               (run-command wm zoom)
+               (focus-names wm "B" '(d))
+               (run-command wm #'focus :left)
+               (is (equal (list expected "A") (keyboard-place-on wm))
+                   "~S ~S" zoom box)))))
+
+(test focus-crosses-onto-the-tab-a-display-shows-once-it-is-used
+  ;; B has W, so A, not in use, shows C; focused, A shows W, used last there
+  (with-manage-config
+    (let ((wm (side-by-side 'c '(tabbed () c w) '(share-h () d w))))
+      (focus-names wm "A" '(w))
+      (focus-names wm "B" '(d))
+      (run-command wm #'focus :left)
+      (is (equal '(:w "A") (keyboard-place-on wm))))))
+
+(test focus-crosses-onto-the-topmost-of-two-zoomed-tiers
+  ;; C is zoomed in the tiles and P, a pin, above it; F, floating between them, is
+  ;; nearest the edge
+  (with-manage-config
+    (dolist (zoom (list #'toggle-fullscreen #'toggle-maximized))
+      (destructuring-bind (f p) (adopted-windows :f :p)
+        (let ((wm (side-by-side 'a '(share-h () a) '(share-h () c))))
+          (register-also wm f p)
+          (add-floats (cell-of wm (current-context wm) "B")
+                      (list (list f '(0 1/4 1/4 1/2))))
+          (add-floats (cell-of wm (pinned-context wm) "B") (floats-in-box p))
+          (focus-names wm "B" '(c))
+          (run-command wm zoom)
+          (take-focus (wm-seat wm) p wm)
+          (run-command wm zoom)
+          (focus-names wm "A" '(a))
+          (run-command wm #'focus :right)
+          (is (equal '(:p "B") (keyboard-place-on wm)) "~A" zoom))))))
+
+(test focus-crosses-from-where-a-zoomed-window-lies-in-its-layout
+  ;; zoomed, B covers A; in its layout it is the lower half, level with D
+  (with-manage-config
+    (dolist (zoom (list #'toggle-fullscreen #'toggle-maximized))
+      (let ((wm (side-by-side 'b '(share-v () a b) '(share-v () c d))))
+        (run-command wm zoom)
+        (run-command wm #'focus :right)
+        (is (equal '(:d "B") (keyboard-place-on wm)) "~A" zoom)))))
+
+(test of-two-displays-equally-near-on-a-side-position-alone-chooses
+  ;; B and C are as near to A; whichever was used last, B, the upper, is taken
+  (with-manage-config
+    (let ((displays '(("A" (0 0 400 600) (share-h () a)) ("B" (400 0 400 300) (share-h () x))
+                      ("C" (400 300 400 300) (share-h () y)))))
+      (dolist (used '("B" "C"))
+        (loop for (command expected)
+                in (list (list #'focus '(:x "B")) (list #'move '(:a "B"))
+                         (list #'focus-output '(:x "B")))
+              do (let ((wm (apply #'tiled-displays-wm '("A" a) displays)))
+                   (focus-names wm used (if (equal used "B") '(x) '(y)))
+                   (focus-names wm "A" '(a))
+                   (run-command wm command :right)
+                   (is (equal expected (keyboard-place-on wm))
+                       "~A with ~A used last" command used)))))))
+
 ;;; move
 
 (test move-crosses-at-the-end-of-the-root-into-the-first-or-last-place

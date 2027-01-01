@@ -72,6 +72,10 @@ is not held, nor is a float of a hidden tier (CONTEXT-SHOWN-LAYERS)."
 
 ;;; The cells on display
 
+(defvar *top-monitor* nil
+  "A monitor SHOWN-CELLS reckons on top when it is given none, or NIL: bound to ask what a
+display would show were it the one used last, through all that reads who owns a window.")
+
 (defun shown-monitors (wm &optional also)
   "The monitors whose stacks make WM's display, least recently used first: the connected
 ones, or the focused one when none is, and ALSO, a monitor, at its place in the order."
@@ -94,8 +98,9 @@ reckoned in the presented position and own its windows (OWNED-WINDOWS)."
 (defun shown-cells (&optional (wm *wm*) top)
   "The cells on display, bottom to top: the stack (DISPLAY-CELLS) of each of
 SHOWN-MONITORS, the one used last on top; TOP, a monitor, goes on top as if it were used
-last."
-  (loop for monitor in (let ((monitors (shown-monitors wm top)))
+last; without TOP, *TOP-MONITOR* is."
+  (loop for monitor in (let* ((top (or top *top-monitor*))
+                              (monitors (shown-monitors wm top)))
                          (if top
                              (append (remove top monitors) (list top))
                              monitors))
@@ -194,12 +199,14 @@ takes the presses on it. FOCUSABLE-WINDOWS leaves it out."
   "(window . rect) for each window that MONITOR of WM, when focused, shows and that may
 take the focus there, the top tier's first: RECT where the window rests on the screen, in
 a plan of now (DISPLAY-PLAN). MONITOR's own stack alone decides, as for MONITOR-FOCUS, and
-TIERS-IN-SIGHT what a zoom leaves of it. A window wholly outside MONITOR's rect is here
-too: a column of a strip."
+TIERS-IN-SIGHT what a zoom leaves of it; the plans are made with MONITOR on top
+\(*TOP-MONITOR*), so a window another display holds too zooms and opens here as it will once
+focused. A window wholly outside MONITOR's rect is here too: a column of a strip."
   (loop for tier in (reverse (tiers-in-sight
-                              (compose-display
-                               (display-tiers wm :cells (display-cells wm monitor)
-                                                 :plans #'display-plan))))
+                              (let ((*top-monitor* monitor))
+                                (compose-display
+                                 (display-tiers wm :cells (display-cells wm monitor)
+                                                   :plans #'display-plan)))))
         for plan = (tier-plan tier)
         append (plan-item-rects plan (placed-bars plan))))
 

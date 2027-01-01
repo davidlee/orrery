@@ -94,9 +94,11 @@ to bottom: the order next and previous go round."
 (defun monitor-towards (monitors monitor side)
   "The monitor next to MONITOR towards SIDE, or NIL. MONITORS is a list of
 \(monitor . rect), MONITOR among them. Only one wholly past MONITOR's edge lies on that
-side: one above it is not to its right because its middle is."
+side: one above it is not to its right because its middle is. Of two equally near, the
+first of MONITORS-BY-POSITION, whatever the order of MONITORS."
   (let* ((from (cdr (assoc monitor monitors)))
-         (stop (step-towards (loop for (each . rect) in monitors
+         (stop (step-towards (loop for each in (monitors-by-position monitors)
+                                   for rect = (cdr (assoc each monitors))
                                    when (strict-p rect from side)
                                      collect (focus-stop each nil rect))
                              from side nil)))
