@@ -145,8 +145,8 @@ of those returns, wherever HOST has it, to its place in DISPLACEMENT, whose ids 
 and takes with it what it is owed to there. One that leaves HOST so has the marks it has
 there, the newer (MARKED-AS-IN). It stays in HOST too while it is owed to another monitor,
 and then the one that returns has the marks of DISPLACEMENT: they are two occurrences. One
-that DISPLACEMENT lacks has no place, so it only stays. A float may be left for
-SETTLED-ENTRY to settle."
+that DISPLACEMENT lacks has no place, so it only stays. A float may be left for SETTLED-ENTRY
+to settle."
   (let* ((had (contents (displacement-tree displacement)
                         (displacement-floating displacement)))
          (saved (contents-leaves had))

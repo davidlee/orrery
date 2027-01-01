@@ -202,9 +202,10 @@ or a fresh, empty one from WM's minter, then the pads in file order. SAVED's con
 split by PARTITIONED-CONTEXTS, whose notes are reported, and a file with no sequence context
 gets a blank, visited one. A reference that leads nowhere costs only itself: an id that
 names nothing built is NIL, such an embed is dropped (DROP-HOMELESS-EMBEDS), and such a pad
-with a note (RESTORED-PAD); a guest goes when the displays settle. Never NIL: it signals instead, and writes nothing but the minter,
-so a build that fails installs nothing. Says as it builds which rules fell back, once how
-many saved windows did not come back, and once per overlay which windows it holds hidden."
+with a note (RESTORED-PAD); a guest goes when the displays settle. Never NIL: it signals
+instead, and writes nothing but the minter, so a build that fails installs nothing. Says as
+it builds which rules fell back, once how many saved windows did not come back, and once per
+overlay which windows it holds hidden."
   (let* ((index (restore-index wm))
          (resolve-window (lambda (identifier) (gethash identifier index)))
          (facts (saved-state-windows saved))
