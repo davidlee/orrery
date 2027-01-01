@@ -2005,10 +2005,14 @@ size SIZE-OF reports for it, aligned in RECT. Its :position, and the origin the
 clip box is measured from."
   (multiple-value-call #'align rect (funcall size-of window)))
 
-(defun window-render-operations (window placed size-of)
+(defun window-render-operations (window placed size-of &optional cut clipped-p)
   "The operations that show WINDOW at PLACED, or hide it: :show, the :position
 its client is drawn at, and the :clip that trims the client's content back to
-PLACED. SIZE-OF maps a window to the (values width height) it reported.
+PLACED. SIZE-OF maps a window to the (values width height) it reported. CUT, a
+rect or NIL, is what its display cuts to (design § Cutting at the edge): a window
+wholly outside it is hidden, and any other is also given a :window-clip to it.
+Without CUT, a window CLIPPED-P says has one is given an empty :window-clip,
+which turns it off.
 
 The clip is needed because river draws a window at the size its client
 committed, whatever size was proposed, and masks nothing of itself. Its box is
@@ -2019,27 +2023,38 @@ would disable the clip, and no visible placement gives one: a fullscreen zoom's
 could, on an output of no height, and river ignores the clip for a fullscreen
 window anyway.
 
-The content clip, not the window clip: river trims a window's decoration
-surfaces by its window clip box, and the shadows drawn below a placement are
-decorations. A window clip would cut away the chrome that frames the window."
+The content clip, not the window clip, trims to PLACED: river trims a window's
+decoration surfaces by its window clip box, and the shadows drawn below a
+placement are decorations, which a clip to PLACED would cut away. At a display's
+edge that is wanted, so CUT is the window clip."
   (let ((rect (sendable-rect placed)))
-    (if (placement-visible-p placed)
+    (if (and (placement-visible-p placed)
+             (or (null cut) (rect-intersection rect cut)))
         (multiple-value-bind (x y) (client-origin window rect size-of)
-          (list (list :show window)
-                (list :position window x y)
-                (list :clip window (- (rect-x rect) x) (- (rect-y rect) y)
-                      (rect-width rect) (rect-height rect))))
+          (flet ((in-frame (operation rect)
+                   (list operation window (- (rect-x rect) x) (- (rect-y rect) y)
+                         (rect-width rect) (rect-height rect))))
+            (list* (list :show window)
+                   (list :position window x y)
+                   (in-frame :clip rect)
+                   (cond (cut (list (in-frame :window-clip cut)))
+                         (clipped-p (list (list :window-clip window 0 0 0 0)))))))
         (list (list :hide window)))))
 
-(defun plans-render-operations (plans live size-of)
+(defun plans-render-operations (plans live size-of
+                                &optional cuts (clipped-p (constantly nil)))
   "Operations that put PLANS, bottom to top, on screen: each plan in order,
 :show and :position for a visible window, :hide for a hidden one; then :hide
-for each window of LIVE no plan places. It says nothing about the stack:
-RAISE-OPERATIONS answers that."
+for each window of LIVE no plan places. CUTS is a list parallel to PLANS of the
+rect each is cut to, or NIL; CLIPPED-P says whether a window has a clip
+\(WINDOW-RENDER-OPERATIONS). It says nothing about the stack: RAISE-OPERATIONS
+answers that."
   (append (loop for plan in plans
+                for cut = (pop cuts)
                 append (loop for (window . placement) in (plan-windows plan)
-                             append (window-render-operations window placement
-                                                             size-of)))
+                             append (window-render-operations
+                                     window placement size-of cut
+                                     (funcall clipped-p window))))
           (loop for window in live
                 unless (some (lambda (plan) (plan-placement plan window)) plans)
                   collect (list :hide window))))

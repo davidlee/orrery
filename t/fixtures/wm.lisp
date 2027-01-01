@@ -276,6 +276,19 @@ DP-2: (values WM SEAT NEAR FAR A B), SEAT its first seat and NEAR and FAR the tw
   "MONITOR-ON CONNECTOR, or without one the focused monitor of WM."
   (if connector (monitor-on wm connector) (focused-monitor wm)))
 
+(defun disconnect (wm connector)
+  "Have the display on CONNECTOR of WM go, as river's removal does: its output leaves
+WM's outputs, and its monitor, which stays, is no longer connected."
+  (let ((monitor (monitor-on wm connector)))
+    (setf (wm-outputs wm) (remove (monitor-output monitor) (wm-outputs wm))
+          (monitor-output monitor) nil)))
+
+(defun add-bare-output (wm &key (x 1000) (width 1000) (height 600))
+  "Connect to WM an output that no monitor has yet, WIDTH by HEIGHT at X, and answer it."
+  (let ((output (proxied-output width height :x x)))
+    (alexandria:appendf (wm-outputs wm) (list output))
+    output))
+
 (defun use-other-display (wm)
   "Reverse the order of use of WM's displays, and change nothing else."
   (setf (wm-monitors wm) (reverse (wm-monitors wm))))

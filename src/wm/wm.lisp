@@ -29,6 +29,7 @@
   (informed-zoom nil)              ; what orrery last told the client
   (proposed-p nil)                 ; a size was proposed: river starts a window
                                    ; at its first
+  (clipped-p nil)                  ; river holds a window clip box for it
   (attributes nil)                 ; a sorted alist of key string to a string
                                    ; or strings of them, or nil
   (remembered-box nil)             ; the box of its last float that went, a
@@ -44,7 +45,7 @@
              (parent :e2) (closed-p :e2) (title :e2) (app-id :e2) (pid :e2)
              (fullscreen-requested-p :e2) (maximize-requested-p :e2)
              (minimize-requested-p :e2)
-             (informed-zoom :e3) (proposed-p :e3)
+             (informed-zoom :e3) (proposed-p :e3) (clipped-p :e3)
              (new-p :lifecycle)))
 
 (defun remember-box (window box)
@@ -1104,20 +1105,25 @@ the client choose its own."
     (send-operation wm operation)))
 
 (defun send-operation (wm operation)
-  "Send the river request for OPERATION, a plan operation. A :clip is dropped for
-a river too old to offer set_content_clip_box: the client draws unclipped, as it
-did before render clipped it."
+  "Send the river request for OPERATION, a plan operation. A :clip or :window-clip is
+dropped for a river too old to offer set_content_clip_box: the client draws unclipped,
+as it did before render clipped it. A :window-clip is recorded in the window: it has one
+while the box has a size."
   (destructuring-bind (kind window &rest arguments) operation
     (ecase kind
       (:propose (apply #'propose-size window arguments))
       (:show (river-window-v1-show (window-proxy window)))
       (:hide (river-window-v1-hide (window-proxy window)))
       (:position (apply #'river-node-v1-set-position (window-node window) arguments))
-      ;; See WINDOW-RENDER-OPERATIONS for why the content clip and not the window
-      ;; clip.
+      ;; See WINDOW-RENDER-OPERATIONS for what each of the two clips does.
       (:clip (when (content-clip-supported-p wm)
                (apply #'river-window-v1-set-content-clip-box
                       (window-proxy window) arguments)))
+      (:window-clip
+       (when (content-clip-supported-p wm)
+         (destructuring-bind (x y width height) arguments
+           (river-window-v1-set-clip-box (window-proxy window) x y width height)
+           (setf (window-clipped-p window) (and (plusp width) (plusp height))))))
       (:top (river-node-v1-place-top (window-node window)))
       (:inform-maximized (river-window-v1-inform-maximized (window-proxy window)))
       (:inform-unmaximized (river-window-v1-inform-unmaximized (window-proxy window)))
@@ -1382,26 +1388,31 @@ reading of the motion clock, and signal whether anything still moves."
 
 (defun render (wm)
   "Put the display on screen: first each fold and strip that moves is advanced
-\(ADVANCE-MOTION), then the window operations of WM's tiers, hiding each
-live window no tier places; then each tier's chrome, first destroying what the
-last render unmapped; then the raise list, which raises each tier's stack bottom
-to top, the interaction outlines once above them all and the message (SHOW-MESSAGE),
-which is chrome of no tier, above those. The tiers and the
-primary seat's shown focus (SHOWN-FOCUS) are read once a pass. The chrome functions are in chrome.lisp.
-Records the layers drawn in RENDERED-LAYERS."
+\(ADVANCE-MOTION), then the window operations of WM's tiers, hiding each live window no
+tier places; then each tier's chrome, first destroying what the last render unmapped;
+then the raise list, which raises each tier's stack bottom to top, the interaction
+outlines once above them all and the message (SHOW-MESSAGE), which is chrome of no tier,
+above those. A tier's windows and chrome are cut at its monitor's edge (CUT-RECT); the
+message is not. The tiers and the primary seat's shown focus (SHOWN-FOCUS) are read once
+a pass. The chrome functions are in chrome.lisp. Records the layers drawn in
+RENDERED-LAYERS."
   (advance-motion wm)
   (let* ((seat (primary-seat wm))
          (tiers (wm-tiers wm)))
     (multiple-value-bind (window cell) (shown-focus seat wm)
-      (send-operations wm (display-render-operations tiers (live-windows wm)
-                                                     #'window-size))
-      (setf (wm-rendered-layers wm) (layer-records tiers))
-      (destroy-unmapped-chrome wm)
-      (let* ((parts (tier-chrome wm tiers window cell))
-             (message (message-chrome wm))
-             (chrome (append (loop for its-parts in parts
-                                   append (joined-chrome its-parts))
-                             message)))
-        (apply-chrome wm (chrome-operations (live-chrome-items wm) chrome))
-        (send-raise-operations wm (raise-operations tiers parts window cell
-                                                    message))))))
+      (flet ((cut-of (tier) (cut-rect (tier-monitor tier) wm)))
+        (send-operations wm (display-render-operations tiers (live-windows wm)
+                                                       #'window-size #'cut-of
+                                                       #'window-clipped-p))
+        (setf (wm-rendered-layers wm) (layer-records tiers))
+        (destroy-unmapped-chrome wm)
+        (let* ((parts (tier-chrome wm tiers window cell))
+               (message (message-chrome wm))
+               (chrome (append (loop for tier in tiers
+                                     for its-parts in parts
+                                     append (cut-chrome (joined-chrome its-parts)
+                                                        (cut-of tier)))
+                               message)))
+          (apply-chrome wm (chrome-operations (live-chrome-items wm) chrome))
+          (send-raise-operations wm (raise-operations tiers parts window cell
+                                                      message)))))))

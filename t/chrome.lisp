@@ -4713,3 +4713,90 @@ its frame."
                          #'string<)))
         (is (every (lambda (key) (member "m1" key :test #'equal))
                    (set-difference one other :test #'equal)))))))
+
+;;; Cutting at a display's edge
+
+(defun boxed-item (x y width height &rest press-boxes)
+  "A SAMPLE-ITEM of WIDTH by HEIGHT on screen at (X Y), taking a press in each of
+PRESS-BOXES, in item coordinates."
+  (sample-item '(:bar 0) :origin (list :screen x y) :width width :height height
+                         :press-regions (loop for box in press-boxes
+                                              collect (a-region :box box))))
+
+(defun shown-of (rect x y width height)
+  "What CUT-CHROME to RECT leaves of a BOXED-ITEM of WIDTH by HEIGHT at (X Y): its
+shown box, :WHOLE when it is the item itself, or :GONE."
+  (let* ((item (boxed-item x y width height))
+         (cut (cut-chrome (list item) rect)))
+    (cond ((null cut) :gone)
+          ((eq item (first cut)) :whole)
+          (t (chrome-item-shown (first cut))))))
+
+(test cut-chrome-leaves-an-item-inside-the-rect-as-it-is
+  (is (eq :whole (shown-of (rect 0 0 100 100) 10 10 20 5)))
+  (is (eq :whole (shown-of (rect 0 0 100 100) 0 0 100 100)) "it fills the rect"))
+
+(test cut-chrome-shows-the-part-inside-across-each-edge-and-a-corner
+  (let ((rect (rect 100 50 200 100)))
+    (is (equal '(10 0 20 8) (shown-of rect 90 60 30 8)) "left")
+    (is (equal '(0 0 10 8) (shown-of rect 290 60 30 8)) "right")
+    (is (equal '(0 3 30 5) (shown-of rect 120 47 30 8)) "top")
+    (is (equal '(0 0 30 6) (shown-of rect 120 144 30 8)) "bottom")
+    (is (equal '(10 3 20 5) (shown-of rect 90 47 30 8)) "corner")))
+
+(test cut-chrome-leaves-out-an-item-that-shares-no-pixel-with-the-rect
+  (let ((rect (rect 100 50 200 100)))
+    (is (eq :gone (shown-of rect 0 0 30 8)) "far outside")
+    (is (eq :gone (shown-of rect 70 60 30 8)) "touching the left edge")
+    (is (eq :gone (shown-of rect 300 60 30 8)) "touching the right edge")
+    (is (eq :gone (shown-of rect 120 42 30 8)) "touching the top edge")
+    (is (eq :gone (shown-of rect 120 150 30 8)) "touching the bottom edge")))
+
+(test cut-chrome-passes-a-shadow-over
+  ;; river cuts a shadow with its window
+  (let ((shadow (sample-item '(:shadow w 0 :right)
+                             :origin (list :window-below 'w 500 500))))
+    (is (eq shadow (first (cut-chrome (list shadow) (rect 0 0 10 10)))))))
+
+(test cut-chrome-with-no-rect-answers-the-items
+  (let ((items (list (boxed-item 90 0 30 8))))
+    (is (eq items (cut-chrome items nil)))))
+
+(test cut-chrome-keeps-the-item-it-cuts
+  (let* ((item (boxed-item 90 10 30 8 '(0 0 30 8)))
+         (cut (first (cut-chrome (list item) (rect 0 0 100 100)))))
+    (is (equal (chrome-item-form item) (chrome-item-form cut))
+        "size, origin and picture are the whole item's")
+    (is (equal (chrome-item-press-regions item) (chrome-item-press-regions cut)))
+    (is (equal '(0 0 10 8) (chrome-item-shown-box cut)))
+    (is (equal '(0 0 30 8) (chrome-item-shown-box item)) "the whole of it")))
+
+(defun operations-between (rect old new)
+  "The kinds of the operations CHROME-OPERATIONS gives from the items of the boxes
+OLD to that of NEW, both cut to RECT: each a list (X Y WIDTH HEIGHT)."
+  (flet ((items (box) (cut-chrome (list (apply #'boxed-item box)) rect)))
+    (kinds (chrome-operations (items old) (items new)))))
+
+(test cut-chrome-has-an-item-that-slides-across-the-edge-drawn-again
+  (let ((rect (rect 0 0 100 100)))
+    (is (equal '(:draw) (operations-between rect '(60 10 40 8) '(70 10 40 8)))
+        "it leaves the rect")
+    (is (equal '(:draw) (operations-between rect '(70 10 40 8) '(80 10 40 8)))
+        "its cut changes")
+    (is (equal '(:move) (operations-between rect '(10 10 40 8) '(20 10 40 8)))
+        "it stays inside")
+    (is (equal '(:move) (operations-between rect '(70 10 40 8) '(70 20 40 8)))
+        "its cut does not change")))
+
+(test cut-chrome-leaves-the-press-boxes-inside-what-is-shown-in-the-surfaces-coordinates
+  (let ((cut (first (cut-chrome (list (boxed-item 90 10 30 8
+                                                  '(0 0 5 8) '(5 0 10 8) '(15 0 15 8)))
+                                (rect 100 0 100 100)))))
+    (is (equal '((0 0 5 8) (5 0 15 8)) (press-boxes cut)))))
+
+(test cut-chrome-leaves-a-press-to-be-answered-by-the-whole-item
+  ;; the pointer is on screen, and the second tab's box lies in the item
+  (let ((cut (first (cut-chrome (list (boxed-item 90 10 30 8 '(0 0 15 8) '(15 0 15 8)))
+                                (rect 100 0 100 100)))))
+    (is (equal '(15 0 15 8)
+               (press-region-box (pressed-region cut '(110 . 12)))))))

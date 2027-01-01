@@ -605,6 +605,156 @@ else causes."
   "True when CHROME is the chrome-surface of the wl_surface SURFACE."
   (and chrome (eq surface (chrome-surface-surface chrome))))
 
+;;; Showing part of a chrome item: a cut one carries the box it shows, and the
+;;; applier alone makes the buffer, the surface and the input region that box.
+
+(defun striped-item (width height steps &key (orientation :horizontal) (at '(10 20))
+                                             press-boxes)
+  "A bar item of WIDTH by HEIGHT on screen at AT painted by STEPS, turned as
+ORIENTATION says, taking a press in each of PRESS-BOXES."
+  (make-chrome-item :key (list :bar 0) :origin (cons :screen at)
+                    :width width :height height :orientation orientation
+                    :picture steps
+                    :press-regions (loop for box in press-boxes
+                                         collect (a-region :box box))))
+
+(defun cut-to (item x y width height)
+  "ITEM as CUT-CHROME leaves it on a display at (X Y), WIDTH by HEIGHT."
+  (first (cut-chrome (list item) (rect x y width height))))
+
+(defun shown-pixels (item)
+  "The pixel words of the buffer PREPARE-BUFFER makes for ITEM, a list for each row
+of its shown box."
+  (destructuring-bind (x y width height) (chrome-item-shown-box item)
+    (declare (ignore x y))
+    (let ((buffer nil)
+          (wm (chrome-test-wm)))
+      (unwind-protect
+           (progn
+             (requests-sent *applier-requests*
+                            (lambda () (setf buffer (prepare-buffer wm item)))
+                            :results *constructor-results*)
+             (loop for row below height
+                   collect (loop for column below width
+                                 collect (cffi:mem-aref (buffer-pointer buffer) :uint32
+                                                        (+ column (* width row))))))
+        (release-real-buffers buffer)))))
+
+(defconstant +red-word+ #xffff0000)
+(defconstant +green-word+ #xff00ff00)
+
+(test a-vertical-bar-cut-at-its-top-or-bottom-shows-the-pixels-left
+  ;; 8 long lying down, red then green, is green over red standing; 4 rows of each
+  (let ((bar (striped-item 4 8 '((:fill 0 0 4 4 #xff0000ff) (:fill 4 0 4 4 #x00ff00ff))
+                           :orientation :vertical)))
+    (is (equal (list +green-word+ +red-word+ +red-word+ +red-word+ +red-word+)
+               (mapcar #'first (shown-pixels (cut-to bar 0 23 100 100))))
+        "cut 3 rows from the top")
+    (is (equal (list +green-word+ +green-word+ +green-word+ +green-word+ +red-word+)
+               (mapcar #'first (shown-pixels (cut-to bar 0 0 100 25))))
+        "cut 3 rows from the bottom")))
+
+(test a-horizontal-bar-cut-at-its-left-or-right-shows-the-pixels-left
+  (let ((bar (striped-item 8 2 '((:fill 0 0 4 2 #xff0000ff) (:fill 4 0 4 2 #x00ff00ff)))))
+    (is (equal (list +red-word+ +green-word+ +green-word+ +green-word+ +green-word+)
+               (first (shown-pixels (cut-to bar 13 0 100 100))))
+        "cut 3 columns from the left")
+    (is (equal (list +red-word+ +red-word+ +red-word+ +red-word+ +green-word+)
+               (first (shown-pixels (cut-to bar 0 0 15 100))))
+        "cut 3 columns from the right")))
+
+(test a-cut-item-is-placed-and-made-at-the-size-of-its-shown-box
+  (let ((item (cut-to (striped-item 30 8 '()) 20 23 100 100)))
+    (let* ((wm (chrome-test-wm))
+           (calls (applied wm (list (list :create item)))))
+      (unwind-protect
+           (let ((surface (made :create-surface calls)))
+             (is (equal '(20 23) (cddr (first (calls-named :set-position calls))))
+                 "the surface is at the origin moved by the shown box")
+             (is (eql (* 4 20 5) (fifth (first (calls-named :create-pool calls)))))
+             (is (equal (list surface (made :create-buffer calls) 0 0)
+                        (rest (first (calls-named :attach calls)))))
+             (is (equal (list surface 0 0 20 5)
+                        (rest (first (calls-named :damage calls))))))
+        (release-chrome-buffers wm)))))
+
+(test a-cut-item-is-moved-and-drawn-with-its-shown-box
+  (let* ((bar (striped-item 30 8 '() :at '(90 20)))
+         (moved (striped-item 30 8 '() :at '(90 30)))
+         (wm (chrome-test-wm)))
+    (unwind-protect
+         (progn
+           (applied wm (list (list :create (cut-to bar 100 0 100 100))))
+           (is (equal '(100 30)
+                      (cddr (first (calls-named
+                                    :set-position
+                                    (applied wm (list (list :move (cut-to moved 100 0
+                                                                          100 100)))))))))
+           (let ((calls (applied wm (list (list :draw (cut-to moved 110 0 100 100))))))
+             (is (equal '(110 30) (cddr (first (calls-named :set-position calls)))))
+             (is (equal '(0 0 10 8)
+                        (cddr (first (calls-named :damage calls)))))))
+      (release-chrome-buffers wm))))
+
+(defun added-boxes (calls)
+  "The boxes CALLS add to an input region."
+  (mapcar #'cddr (calls-named :add-region calls)))
+
+(test the-input-region-moves-with-a-cut-that-moves
+  ;; The item's press regions stay; only the box it shows changes.
+  (let ((bar (striped-item 8 4 '() :at '(0 0) :press-boxes '((0 0 3 4) (3 0 5 4))))
+        (wm (chrome-test-wm)))
+    (unwind-protect
+         (progn
+           (is (equal '((0 0 1 4) (1 0 5 4))
+                      (added-boxes (applied wm (list (list :create
+                                                           (cut-to bar 2 0 100 100))))))
+               "the input region of the shown box, in the surface's coordinates")
+           (is (equal '((0 0 4 4))
+                      (added-boxes (applied wm (list (list :draw
+                                                           (cut-to bar 4 0 100 100))))))
+               "set again, moved"))
+      (release-chrome-buffers wm))))
+
+(test the-input-region-is-set-again-when-shown-changes-and-the-press-boxes-do-not
+  (let ((bar (striped-item 8 4 '() :at '(0 0) :press-boxes '((0 0 2 4))))
+        (wm (chrome-test-wm)))
+    (unwind-protect
+         (progn
+           (applied wm (list (list :create (cut-to bar 0 0 6 100))))
+           (is (= 1 (length (calls-named
+                             :set-input-region
+                             (applied wm (list (list :draw (cut-to bar 0 0 5 100)))))))))
+      (release-chrome-buffers wm))))
+
+(test an-item-that-stays-inside-the-rect-is-not-drawn-again
+  ;; and one across the edge whose shown box has not changed is not either
+  (dolist (at '((20 20) (96 20)))
+    (let ((item (striped-item 8 4 '() :at at))
+          (wm (chrome-test-wm)))
+      (unwind-protect
+           (progn
+             (applied wm (list (list :create (cut-to item 0 0 100 100))))
+             (is (null (chrome-operations (orrery.wm::live-chrome-items wm)
+                                          (list (cut-to item 0 0 100 100))))
+                 "~S" at))
+        (release-chrome-buffers wm)))))
+
+(test a-cut-item-longer-than-a-buffer-can-be-is-drawn-and-unmapped
+  (let* ((item (cut-to (striped-item 40000 4 '((:fill 0 0 40000 4 #xff0000ff))
+                                     :at '(-20000 0))
+                       0 0 100 100))
+         (wm (chrome-test-wm)))
+    (unwind-protect
+         (progn
+           (let ((calls (applied wm (list (list :create item)))))
+             (is (quiet-p calls) "~S" calls)
+             (is (equal '(0 0 100 4) (cddr (first (calls-named :damage calls))))))
+           (let ((calls (applied wm (list (list :destroy (chrome-item-key item))))))
+             (is (quiet-p calls) "~S" calls)
+             (is (= 1 (length (calls-named :attach calls))))))
+      (release-chrome-buffers wm))))
+
 ;;; Create, before the commit
 
 (defun check-create-failing-before-the-commit (item role-keyword role-destroy &optional node)

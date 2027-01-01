@@ -225,7 +225,8 @@ caller-owned memory, shared memory, and statx."))
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-orientation #:chrome-item-picture
-   #:chrome-item-press-regions
+   #:chrome-item-press-regions #:chrome-item-shown #:chrome-item-shown-box
+   #:cut-chrome
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
    #:shadow-strips #:pad-dim-key #:pad-dim-item #:message-item
    #:chrome-parts #:joined-chrome
@@ -463,7 +464,7 @@ mailbox and gate locks."))
    #:monitor-held-context #:monitor-host #:monitor-current-pad #:monitor-pad-shown-p
    #:monitor-pad-summoner #:monitor-by-id #:wm-monitors #:add-monitor #:use-monitor
    #:landing-monitor #:landing-cell #:cell-with-window
-   #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect
+   #:focused-monitor #:monitor-context #:monitor-area #:monitor-rect #:cut-rect
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:bring-pad #:pad-monitor
    #:pad-shown-p #:shown-pad
@@ -509,7 +510,7 @@ mailbox and gate locks."))
    #:window-closed-p #:window-new-p #:window-title #:window-app-id #:window-label
    #:window-of-app-p
    #:window-fullscreen-requested-p #:window-maximize-requested-p
-   #:window-informed-zoom #:window-proposed-p #:window-zoom-requested-p
+   #:window-informed-zoom #:window-proposed-p #:window-clipped-p #:window-zoom-requested-p
    #:window-attributes #:write-window-attributes #:window-attribute
    #:window-identifier
    #:window-pid #:windows-of-process

@@ -412,10 +412,6 @@ so. Values: the WM, A, B and the zoom calls of that arrange."
 requests that destroy it."
   (removal-sends-beyond-the-output wm (output-on wm connector)))
 
-(defun disconnect (wm connector)
-  ;; Settling does this from PHASE-12; until then removing an output leaves its monitor.
-  (setf (monitor-output (monitor-on wm connector)) nil))
-
 (test each-display-shows-its-own-fullscreen-on-its-own-output
   (with-zero-style
     (multiple-value-bind (wm a b calls) (fullscreen-on-two-displays)

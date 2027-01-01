@@ -260,8 +260,12 @@ suppressed window never one. NIL when no tier of CELL owns another."
         (loop for (tier . windows) in owned
               thereis (layout-window tier windows)))))
 
-(defun display-render-operations (tiers live size-of)
+(defun display-render-operations (tiers live size-of
+                                  &optional (cut-of (constantly nil))
+                                            (clipped-p (constantly nil)))
   "Operations that put TIERS, bottom to top, on screen: each tier's plan in
 order, then a :hide for each window of LIVE no tier's plan places. SIZE-OF maps
-a window to the (values width height) it reported."
-  (plans-render-operations (mapcar #'tier-plan tiers) live size-of))
+a window to the (values width height) it reported, CUT-OF a tier to the rect its
+display cuts to, or NIL, and CLIPPED-P says whether a window has a clip."
+  (plans-render-operations (mapcar #'tier-plan tiers) live size-of
+                           (mapcar cut-of tiers) clipped-p))

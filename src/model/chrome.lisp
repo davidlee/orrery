@@ -20,14 +20,17 @@ vertically and clipped to it; :glyph is as :text, but its ink is centred
 across its rect too; (:shape rings colour) fills RINGS, flat x y lists of
 whole pixels, as one path, even-odd (ICON-STEPS). Colours are integers #xRRGGBBAA. PRESS-REGIONS are
 the parts of it that take a press, PRESS-REGIONs that do not overlap, left to
-right; nil for chrome that takes none."
+right; nil for chrome that takes none. SHOWN is the box, in item coordinates, that the
+item shows where it is cut at a display's edge (CUT-CHROME), or NIL for the whole of it;
+only the applier, and what compares content, reads it."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
   (orientation :horizontal :read-only t)
   (picture '() :read-only t)
-  (press-regions '() :read-only t))
+  (press-regions '() :read-only t)
+  (shown nil :read-only t))
 
 (defstruct (press-region (:copier nil))
   "A part of a chrome item that takes a press, and what the press focuses. BOX:
@@ -53,9 +56,24 @@ carries one needs no new one."
        (eq (press-region-cell a) (press-region-cell b))
        (eq (press-region-title-p a) (press-region-title-p b))))
 
+(defun chrome-item-shown-box (item)
+  "The box of ITEM, in its own coordinates, that it shows: its SHOWN box, or the whole of
+it."
+  (or (chrome-item-shown item)
+      (list 0 0 (chrome-item-width item) (chrome-item-height item))))
+
 (defun press-boxes (item)
-  "The boxes of ITEM's press regions: the input region its surface asks for."
-  (mapcar #'press-region-box (chrome-item-press-regions item)))
+  "The input region ITEM's surface asks for: the boxes of its press regions, and of a cut
+item their parts inside its shown box, in the surface's coordinates."
+  (let ((boxes (mapcar #'press-region-box (chrome-item-press-regions item)))
+        (shown (chrome-item-shown item)))
+    (if shown
+        (destructuring-bind (x y width height) shown
+          (declare (ignore width height))
+          (loop for box in boxes
+                for part = (box-overlap box shown)
+                when part collect (local-box part x y)))
+        boxes)))
 
 (defun pressed-region (item point)
   "The press region of ITEM, a chrome item with a :screen origin, that a press
@@ -230,6 +248,40 @@ when no part is, or COLOUR is transparent."
   "BOX moved to the coordinates of a strip at screen X Y."
   (destructuring-bind (bx by width height) box
     (list (- bx x) (- by y) width height)))
+
+;;; Cutting at a display's edge (design § Cutting at the edge): orrery cuts the chrome
+;;; river does not, which is every item but a shadow.
+
+(defun showing (item box)
+  "ITEM, showing only BOX of itself."
+  (make-chrome-item :key (chrome-item-key item) :origin (chrome-item-origin item)
+                    :width (chrome-item-width item) :height (chrome-item-height item)
+                    :orientation (chrome-item-orientation item)
+                    :picture (chrome-item-picture item)
+                    :press-regions (chrome-item-press-regions item)
+                    :shown box))
+
+(defun cut-item (item bounds)
+  "ITEM cut to BOUNDS, a screen box: ITEM itself when inside them or a shadow, which
+river cuts with its window; NIL when outside them; else showing its part inside."
+  (destructuring-bind (kind &rest arguments) (chrome-item-origin item)
+    (if (eq :window-below kind)
+        item
+        (destructuring-bind (x y) arguments
+          (let* ((box (list x y (chrome-item-width item) (chrome-item-height item)))
+                 (part (box-overlap box bounds)))
+            (cond ((equal part box) item)
+                  (part (showing item (local-box part x y)))))))))
+
+(defun cut-chrome (items rect)
+  "ITEMS as they show on a display cut to RECT: each as CUT-ITEM leaves it, those outside
+left out. ITEMS themselves for a NIL RECT, which cuts nothing."
+  (if rect
+      (loop with bounds = (rect-box rect)
+            for item in items
+            for cut = (cut-item item bounds)
+            when cut collect cut)
+      items))
 
 ;;; Rings: their colours, and the bands they paint.
 
@@ -1523,12 +1575,13 @@ focus colour. A display of one cell raises what one plan raised."
 
 (defun same-chrome-content-p (a b)
   "Whether chrome items A and B show the same picture at the same size and turned
-the same way, and what a press on each would do. The input region follows the
+the same way, cut the same, and what a press on each would do. The input region follows the
 press regions, so a press that changes without the picture changing is a change of
 content: the surface must commit to carry the new region."
   (and (equal (chrome-item-width a) (chrome-item-width b))
        (equal (chrome-item-height a) (chrome-item-height b))
        (eq (chrome-item-orientation a) (chrome-item-orientation b))
+       (equal (chrome-item-shown a) (chrome-item-shown b))
        (equal (chrome-item-picture a) (chrome-item-picture b))
        (let ((regions (chrome-item-press-regions a))
              (others (chrome-item-press-regions b)))

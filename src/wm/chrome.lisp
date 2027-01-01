@@ -46,11 +46,11 @@ non-local exit, run CLEANUP as the exit passes."
   "The most bytes a wl_shm pool can hold: its size is a signed 32-bit int.")
 
 (defun buffer-layout (item)
-  "The (values width height stride size) of a buffer for ITEM. Signal unless
-its width and height are chrome sides whose stride and byte size fit the pool
-request's signed 32-bit arguments; the stride fits when the size does."
-  (let ((width (chrome-item-width item))
-        (height (chrome-item-height item)))
+  "The (values width height stride size) of a buffer for what ITEM shows
+\(CHROME-ITEM-SHOWN-BOX). Signal unless its width and height are chrome sides whose
+stride and byte size fit the pool request's signed 32-bit arguments; the stride fits
+when the size does."
+  (destructuring-bind (width height) (cddr (chrome-item-shown-box item))
     (flet ((refuse ()
              (error "orrery: chrome ~S cannot be drawn at ~Sx~S."
                     (chrome-item-key item) width height)))
@@ -104,8 +104,9 @@ what it allocated and signals."
         (setf (buffer-proxy buffer)
               (wl-shm-pool-create-buffer (buffer-pool buffer) (make-instance 'wl-buffer)
                                          0 width height stride :argb8888))
-        (paint (chrome-item-picture item) (buffer-pointer buffer) width height
-               (chrome-item-orientation item))
+        (destructuring-bind (left top) (subseq (chrome-item-shown-box item) 0 2)
+          (paint (chrome-item-picture item) (buffer-pointer buffer) width height
+                 (chrome-item-orientation item) left top (chrome-item-height item)))
         buffer))))
 
 (defun prepare-single-pixel-buffer (wm item)
@@ -161,6 +162,11 @@ its arguments before the first request; touches no slot."
            (wl-surface-attach surface nil 0 0)))
     (funcall sync role)
     (wl-surface-commit surface)))
+
+(defun emit-item (chrome-surface buffer item)
+  "EMIT-BUFFER for BUFFER, or NIL, at the size ITEM shows."
+  (destructuring-bind (width height) (cddr (chrome-item-shown-box item))
+    (emit-buffer chrome-surface buffer width height)))
 
 ;;; Surfaces
 
@@ -284,18 +290,21 @@ every operation: the table never claims content that was not committed."
   (setf (chrome-surface-item chrome-surface) item
         (gethash (chrome-item-key item) (wm-chrome wm)) chrome-surface))
 
-(defun place-chrome (chrome-surface origin)
-  "Send where CHROME-SURFACE goes: ORIGIN (:window-below window dx dy), for a
-shadow strip, is its decoration's offset from its window; (:screen x y) its
-node's position."
-  (destructuring-bind (kind &rest arguments) origin
+(defun place-chrome (chrome-surface item)
+  "Send where CHROME-SURFACE, showing ITEM, goes: ITEM's origin (:window-below window
+dx dy), for a shadow strip, is its decoration's offset from its window; (:screen x y),
+moved by the box ITEM shows, its node's position."
+  (destructuring-bind (kind &rest arguments) (chrome-item-origin item)
     (ecase kind
       (:window-below
        (destructuring-bind (window dx dy) arguments
          (declare (ignore window))
          (river-decoration-v1-set-offset (chrome-surface-role chrome-surface) dx dy)))
       (:screen (destructuring-bind (x y) arguments
-                 (river-node-v1-set-position (chrome-surface-node chrome-surface) x y))))))
+                 (destructuring-bind (left top width height) (chrome-item-shown-box item)
+                   (declare (ignore width height))
+                   (river-node-v1-set-position (chrome-surface-node chrome-surface)
+                                               (+ x left) (+ y top))))))))
 
 (defun apply-input-region (wm chrome-surface item)
   "Give CHROME-SURFACE the input region ITEM asks for, its PRESS-BOXES: an empty
@@ -350,7 +359,7 @@ whose null attach fails may still show: each is destroyed at once."
   (let ((item (chrome-surface-item chrome-surface)))
     (cond ((chrome-surface-buffer chrome-surface)
            (on-failure ((destroy-chrome-surface chrome-surface))
-             (emit-buffer chrome-surface nil (chrome-item-width item) (chrome-item-height item)))
+             (emit-item chrome-surface nil item))
            (push chrome-surface (wm-unmapped wm)))
           (t
            (destroy-chrome-surface chrome-surface)))))
@@ -373,8 +382,8 @@ unmapped. The chrome-surface carries ITEM from the start, for its unmapping."
       (setf (chrome-surface-surface chrome-surface)
             (wl-compositor-create-surface (wm-compositor wm) (make-instance 'wl-surface)))
       (give-chrome-role wm chrome-surface (chrome-item-origin item))
-      (place-chrome chrome-surface (chrome-item-origin item))
-      (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item)))
+      (place-chrome chrome-surface item)
+      (emit-item chrome-surface buffer item))
     (setf (chrome-surface-buffer chrome-surface) buffer)
     (on-failure ((unmap-chrome wm chrome-surface))
       (record-chrome wm chrome-surface item))))
@@ -391,11 +400,13 @@ it."
 
 (defun input-region-changed-p (chrome-surface item)
   "Whether ITEM asks for a different input region than CHROME-SURFACE carries:
-other PRESS-BOXES. A move alone changes none, the boxes being surface-local, and
-neither does a press on another window. A surface whose item is unrecorded was
-given its region when it was created, so it needs none."
+other PRESS-BOXES, or another shown box, which the region moves with. A move alone
+changes none, the boxes being surface-local, and neither does a press on another
+window. A surface whose item is unrecorded was given its region when it was created,
+so it needs none."
   (let ((old (chrome-surface-item chrome-surface)))
-    (and old (not (equal (press-boxes old) (press-boxes item))))))
+    (and old (not (and (equal (press-boxes old) (press-boxes item))
+                       (equal (chrome-item-shown old) (chrome-item-shown item)))))))
 
 (defun draw-chrome (wm item)
   "Show ITEM, whose picture, size or press changed, on its live chrome-surface:
@@ -410,8 +421,8 @@ the new buffer is then freed, after it the surface owns it."
       (setf buffer (prepare-buffer wm item))
       (when (input-region-changed-p chrome-surface item)
         (apply-input-region wm chrome-surface item))
-      (place-chrome chrome-surface (chrome-item-origin item))
-      (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item)))
+      (place-chrome chrome-surface item)
+      (emit-item chrome-surface buffer item))
     (on-failure ((remove-chrome wm key))
       (replace-buffer chrome-surface buffer)
       (record-chrome wm chrome-surface item))))
@@ -421,7 +432,7 @@ the new buffer is then freed, after it the surface owns it."
 failure the live item is removed."
   (let ((chrome-surface (gethash (chrome-item-key item) (wm-chrome wm))))
     (on-failure ((remove-chrome wm (chrome-item-key item)))
-      (place-chrome chrome-surface (chrome-item-origin item))
+      (place-chrome chrome-surface item)
       (record-chrome wm chrome-surface item))))
 
 (defun operation-key (kind argument)

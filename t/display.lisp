@@ -192,6 +192,50 @@
         "covering-windows did not answer every tier above each tier: ~S"
         covering)))
 
+;;; What a display cuts at its edge: each tier by its own monitor's rect
+
+(defun display-operations (entries &key (cut-of (constantly nil)) clipped (size '(10 10)))
+  "What DISPLAY-RENDER-OPERATIONS answers for a tier on each monitor of ENTRIES, a list of
+\(MONITOR . PLACED), PLACED as TILED-PLAN takes it. CUT-OF maps a monitor to its cut rect,
+CLIPPED is the windows that have a clip, and every client reports SIZE."
+  (let ((tiers (loop for (monitor . placed) in entries
+                     collect (a-tier (tiled-plan placed) :cell monitor :monitor monitor))))
+    (display-render-operations
+     tiers '() (lambda (window) (declare (ignore window)) (values-list size))
+     (lambda (tier) (funcall cut-of (tier-monitor tier)))
+     (lambda (window) (member window clipped)))))
+
+(defun window-clips (operations)
+  (calls-named :window-clip operations))
+
+(test a-window-is-clipped-to-its-own-monitors-rect-in-its-own-frame
+  ;; a is centred in its tile, 5 right of it and 3 below
+  (let ((operations (display-operations
+                     '((:left (a 0 0 20 16)) (:right (b 120 10 20 16)))
+                     :cut-of (lambda (monitor)
+                               (if (eq :left monitor) (rect 0 0 15 100) (rect 100 0 30 100)))
+                     :size '(10 10))))
+    (is (equal '((:window-clip a -5 -3 15 100) (:window-clip b -25 -13 30 100))
+               (window-clips operations)))
+    (is (equal '(a b) (mapcar #'second (calls-named :show operations))))
+    (is (equal '((:show a) (:position a 5 3) (:clip a -5 -3 20 16)
+                 (:window-clip a -5 -3 15 100))
+               (subseq operations 0 4)))))
+
+(test a-window-wholly-outside-its-monitors-rect-is-hidden
+  (let ((operations (display-operations
+                     '((:left (a 100 0 20 16) (b 0 200 20 16) (c 99 0 20 16)))
+                     :cut-of (constantly (rect 0 0 100 100)))))
+    (is (equal '((:hide a) (:hide b)) (subseq operations 0 2)))
+    (is (equal '(c) (mapcar #'second (calls-named :show operations))))))
+
+(test a-cut-that-has-stopped-is-turned-off-with-a-box-of-no-size
+  (let ((operations (display-operations '((:left (a 0 0 10 10) (b 10 0 10 10)))
+                                        :clipped '(a))))
+    (is (equal '((:window-clip a 0 0 0 0)) (window-clips operations)))
+    (is (equal '(:show :position :clip :window-clip :show :position :clip)
+               (kinds operations)))))
+
 ;;; Which tiers a fullscreen window leaves drawn (RV-147 F-8)
 
 (test drawn-tiers-keeps-every-tier-when-none-shows-a-fullscreen-window

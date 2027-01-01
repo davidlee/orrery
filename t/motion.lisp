@@ -857,3 +857,149 @@ and then c took the focus at NOW, 1000, and a render drew the fold's first frame
                                  (manage-after-posting wm (constantly nil))))
         (is (member (rest call) target :test #'equal)
             "~S is not a target size of ~S" call target)))))
+
+;;; What a display cuts at its edge, on a strip wider than it. The strip's display is
+;;; 1000 by 600 at (0 0), and an output of no monitor beside it is the second display.
+;;; With a focused, d lies at x 1467, wholly outside the first.
+
+(defun tiled-windows (wm)
+  "The windows the tiled plan on WM's screen places."
+  (mapcar #'car (plan-windows (layer-plan (on-screen-plan wm) :tiled))))
+
+(defun sent-position (requests window)
+  "The (x y) REQUESTS, a render's, draw WINDOW's client at, or NIL."
+  (cddr (first (calls-named :set-position (window-requests window requests)))))
+
+(defun sent-clip-boxes (requests window)
+  "The window clip boxes REQUESTS, a render's, give WINDOW, each (x y width height)."
+  (mapcar #'cddr (calls-named :set-clip-box (window-requests window requests))))
+
+(defun is-cut-to (rect wm requests)
+  "Check that REQUESTS, a render of WM's, give each window they position one window clip,
+RECT in the window's own frame, and each other window none."
+  (dolist (window (tiled-windows wm))
+    (let ((at (sent-position requests window)))
+      (is (equal (when at
+                   (destructuring-bind (x y) at
+                     (list (list (- (rect-x rect) x) (- (rect-y rect) y)
+                                 (rect-width rect) (rect-height rect)))))
+                 (sent-clip-boxes requests window))
+          "~S at ~S was sent ~S" (window-proxy window) at
+          (sent-clip-boxes requests window)))))
+
+(defun scrolled-to (wm name now-setter)
+  "The requests of the renders of a scroll of WM to the window NAME: its first frame,
+one in mid-slide and the one at rest. NOW-SETTER sets the motion clock."
+  (let ((first (frame-after wm (focusing wm name))))
+    (loop for instant in '(1050 1100)
+          collect (progn (funcall now-setter instant) (next-frame wm)) into rest
+          finally (return (cons first rest)))))
+
+(test a-slide-sends-no-clip-box-with-one-output
+  (with-strip (wm now)
+    (dolist (requests (cons (next-frame wm)
+                            (scrolled-to wm 'd (lambda (instant) (setf now instant)))))
+      (is (null (calls-named :set-clip-box requests))))))
+
+(test each-position-of-a-slide-comes-with-a-clip-box-once-a-second-output-is-connected
+  ;; :outputs, not monitors: this one has no monitor yet
+  (with-strip (wm now)
+    (add-bare-output wm)
+    (let ((frames (cons (next-frame wm)
+                        (scrolled-to wm 'd (lambda (instant) (setf now instant))))))
+      (dolist (requests frames)
+        (is (some (lambda (window) (sent-position requests window)) (tiled-windows wm)))
+        (is-cut-to (rect 0 0 1000 600) wm requests)))))
+
+(test a-clip-box-is-turned-off-once-when-the-other-output-goes
+  (with-strip (wm now)
+    (let ((other (add-bare-output wm)))
+      (next-frame wm)
+      (scrolled-to wm 'd (lambda (instant) (setf now instant)))
+      (is (hidden-p (next-frame wm) (window-in wm 'a)) "fixture: a is not hidden")
+      (setf (wm-outputs wm) (remove other (wm-outputs wm)))
+      (let ((requests (next-frame wm)))
+        (dolist (window (tiled-windows wm))
+          (is (sent-position requests window))
+          (is (equal '((0 0 0 0)) (sent-clip-boxes requests window))
+              "~S was sent ~S" (window-proxy window)
+              (sent-clip-boxes requests window)))
+        (is (null (calls-named :set-clip-box (next-frame wm))) "turned off once")))))
+
+(test a-window-wholly-outside-its-display-is-hidden-and-direction-brings-it-back
+  ;; Only a window is clipped: river places each popup within an output itself,
+  ;; and orrery has no request that cuts one.
+  (with-strip (wm now)
+    (add-bare-output wm)
+    (let* ((d (window-in wm 'd))
+           (rest (next-frame wm)))
+      (is (placement-visible-p (plan-placement (on-screen-plan wm) d)))
+      (is (hidden-p rest d))
+      (is (not (drawn-p rest d)))
+      (let ((frames (loop for instant in '(1200 1400 1600)
+                          collect (frame-after wm (lambda () (run-command wm #'focus :right)))
+                          do (setf now instant))))
+        (is (eq d (window-in wm (focused-name wm))) "direction reaches it")
+        (setf now 1800)
+        (let ((shown (next-frame wm)))
+          (is (drawn-p shown d))
+          (is (sent-clip-boxes shown d)))
+        (let ((cut (loop for requests in (cons rest frames)
+                         append (mapcar #'second (calls-named :set-clip-box requests)))))
+          (is (not (null cut)))
+          (is (subsetp cut (mapcar #'window-proxy (tiled-windows wm)))
+              "a clip box went to something that is no window"))))))
+
+(test a-river-too-old-for-a-content-clip-is-sent-no-clip-box-either
+  (with-strip (wm now)
+    (add-bare-output wm)
+    (setf (wm-manager wm) (river-manager 2))
+    (is (null (calls-named :set-clip-box (next-frame wm))))
+    (is (notany #'window-clipped-p (tiled-windows wm)))))
+
+(defun screen-box (item)
+  "The screen box that ITEM, a chrome item with a :screen origin, shows."
+  (destructuring-bind (x y) (rest (chrome-item-origin item))
+    (destructuring-bind (left top width height) (chrome-item-shown-box item)
+      (list (+ x left) (+ y top) width height))))
+
+(defun boxes-outside (rect items)
+  "The screen boxes of ITEMS that do not lie wholly inside RECT."
+  (loop for item in items
+        for box = (screen-box item)
+        unless (equalp (apply #'rect box) (rect-intersection (apply #'rect box) rect))
+          collect box))
+
+(test the-chrome-of-a-strip-is-cut-at-its-displays-edge
+  (with-chromed-strip (wm now operations)
+    (let ((whole (orrery.wm::live-chrome-items wm)))
+      (is (notany #'chrome-item-shown whole) "fixture: one output already cuts")
+      (is (boxes-outside (rect 0 0 1000 600) whole) "fixture: no chrome over the edge")
+      (add-bare-output wm)
+      (next-frame wm)
+      (let ((cut (orrery.wm::live-chrome-items wm)))
+        (is (< (length cut) (length whole)) "what is wholly outside is left out")
+        (is (some #'chrome-item-shown cut))
+        (is (null (boxes-outside (rect 0 0 1000 600) cut)))))))
+
+(test each-display-cuts-what-it-shows-by-its-own-rect
+  (let ((*style* (barred-style :padding '(10 20 10 20))))
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (declare (ignore seat near far))
+      (with-chrome-recorded (operations)
+        (arranged wm)
+        (let ((requests (next-frame wm)))
+          (loop for (window rect) in (list (list a (rect 0 0 100 100))
+                                           (list b (rect 100 0 200 100)))
+                for items = (remove-if-not
+                             (lambda (item)
+                               (let ((key (chrome-item-key item)))
+                                 (and (eq :ring (chrome-key-kind key))
+                                      (eq window (chrome-key-window key)))))
+                             (orrery.wm::live-chrome-items wm))
+                do (is (not (null items)) "~S has no ring" (window-proxy window))
+                   (is (null (boxes-outside rect items)))
+                   (destructuring-bind (x y) (sent-position requests window)
+                     (is (equal (list (list (- (rect-x rect) x) (- (rect-y rect) y)
+                                            (rect-width rect) (rect-height rect)))
+                                (sent-clip-boxes requests window))))))))))

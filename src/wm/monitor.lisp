@@ -90,6 +90,13 @@ to a monitor, and that phase removes this. Only here is a sized output looked fo
     (when output
       (output-rect output))))
 
+(defun cut-rect (monitor &optional (wm *wm*))
+  "The rect to cut what MONITOR of WM shows to: its MONITOR-RECT, or NIL, when nothing is
+cut, while WM has no second output. Outputs count, not monitors: one no monitor has yet
+is on the screen too."
+  (when (rest (wm-outputs wm))
+    (monitor-rect monitor wm)))
+
 (defun monitor-area (monitor &optional (wm *wm*))
   "The area to lay MONITOR's windows out in: its output's non-exclusive area, or the whole
 output until river sends one. NIL when it is not connected."

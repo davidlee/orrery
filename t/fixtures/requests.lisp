@@ -20,6 +20,7 @@ window fullscreen, by the keyword REQUESTS-SENT records them under.")
             (:hide . rwm:river-window-v1-hide)
             (:set-position . rwm:river-node-v1-set-position)
             (:set-content-clip-box . rwm:river-window-v1-set-content-clip-box)
+            (:set-clip-box . rwm:river-window-v1-set-clip-box)
             (:place-top . rwm:river-node-v1-place-top))
           *zoom-requests*)
   "The river requests that arrange and render send, by the keyword REQUESTS-SENT

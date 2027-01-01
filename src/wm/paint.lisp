@@ -117,10 +117,13 @@ objects are destroyed on every exit."
           (cairo-destroy context))
         (cairo-surface-destroy surface)))))
 
-(defun paint (picture pointer width height orientation)
-  "Paint PICTURE onto POINTER, which holds (argb32-stride WIDTH) x HEIGHT bytes.
-With ORIENTATION :vertical the picture is one composed lying down, HEIGHT wide and
-WIDTH high, and is turned a quarter anticlockwise: it reads from bottom to top.
+(defun paint (picture pointer width height orientation
+              &optional (left 0) (top 0) (whole-height height))
+  "Paint PICTURE onto POINTER, which holds (argb32-stride WIDTH) x HEIGHT bytes: the
+part of it from (LEFT TOP), WHOLE-HEIGHT being the height of all of it.
+With ORIENTATION :vertical the picture is one composed lying down, WHOLE-HEIGHT wide and
+as high as it stands wide, and is turned a quarter anticlockwise: it reads from bottom
+to top.
 Clears exactly those bytes to transparent, then paints the steps in order.
 Signals for an unknown step or when cairo refuses the surface or fails a step;
 a refused size writes nothing."
@@ -128,8 +131,9 @@ a refused size writes nothing."
    pointer width height
    (lambda (context)
      (clear-pixels pointer (argb32-stride width) height)
+     (cairo-translate context (- left) (- top))
      (when (eq :vertical orientation)
-       (turn-upright context height))
+       (turn-upright context whole-height))
      (dolist (step picture)
        (paint-step context step)))))
 

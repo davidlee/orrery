@@ -90,6 +90,23 @@ cell of its own."
           "the focused one of two")
       (is (null (monitor-area other wm)) "the other waits for an output of its own"))))
 
+(test what-a-monitor-shows-is-cut-to-its-output-once-another-output-is-connected
+  (let* ((wm (two-monitor-wm))
+         (dp-1 (monitor-on wm "DP-1"))
+         (dp-2 (monitor-on wm "DP-2")))
+    (setf (output-non-exclusive-area (monitor-output dp-1)) (rect 0 20 100 80))
+    (is (equalp (rect 0 0 100 100) (cut-rect dp-1 wm)) "the output, not its free area")
+    (is (equalp (rect 100 0 200 100) (cut-rect dp-2 wm)))
+    (disconnect wm "DP-2")
+    (is (null (cut-rect dp-1 wm)) "one output: nothing is cut")
+    (is (null (cut-rect dp-2 wm)) "a monitor that is not connected shows nothing")))
+
+(test an-output-no-monitor-has-yet-makes-a-cut
+  (let ((wm (make-test-wm :area '(0 0 1000 600))))
+    (is (null (cut-rect (focused-monitor wm) wm)) "fixture: one output cuts already")
+    (add-bare-output wm)
+    (is (equalp (rect 0 0 1000 600) (cut-rect (focused-monitor wm) wm)))))
+
 ;;; The questions that ask every cell
 
 (defun far-window-wm ()
