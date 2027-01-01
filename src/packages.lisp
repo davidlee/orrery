@@ -380,7 +380,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-window-facts #:make-live-window-facts #:live-window-facts-p
    #:live-window-facts-title #:live-window-facts-app-id
    #:live-window-facts-pending-hold-p #:live-window-facts-classifications
-   #:live-window-facts-classification-sources #:saved-windows
+   #:live-window-facts-classification-sources #:live-window-facts-output #:saved-windows
    #:saved-state #:make-saved-state #:saved-state-p
    #:saved-state-contexts #:saved-state-windows #:saved-state-focus
    #:saved-state-monitors
@@ -399,7 +399,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-from-saved #:floating-from-saved #:guests-from-saved #:snapshot-equal
    #:same-saved-state-p
    ;; events
-   #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+
+   #:*event-table* #:change-events #:outputs-fact #:event-line #:time-text #:+unix-epoch+
    #:next-linger #:linger-lasted #:stamp-lingers #:change-actor
    #:context-label #:context-change-message
    #:unknown-event #:wanted-event-p)
@@ -483,7 +483,7 @@ mailbox and gate locks."))
    #:check-sequence-member #:sequence-context-p #:pad-context-p #:wm-pads
    #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
-   #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
+   #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:window-outputs #:owned-windows
    #:focusable-windows #:windows-in-sight #:minimise-item #:restore-item #:client-minimises
    #:overlay-context-p #:overlay-cell-p #:overlay-description
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
@@ -768,8 +768,8 @@ mailbox and gate locks."))
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
    #:pick-command
    #:set-window-attributes #:set-context-attributes
-   ;; the context queries
-   #:contexts #:context-attributes
+   ;; the context and output queries
+   #:contexts #:context-attributes #:outputs
    ;; the classifier query
    #:classifiers
    ;; the project registry

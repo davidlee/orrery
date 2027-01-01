@@ -10,8 +10,8 @@
 (defun event-snapshot ()
   "The base snapshot: three sequence contexts with ordinals 4, 2 and 7, then a
 pinned and a pad context, a tree, floating windows, a window in no context, a
-saved focus apart from the keyboard, a pad whose one window is minimised, a mode
-and a run."
+saved focus apart from the keyboard, a pad whose one window is minimised, one display,
+on which A is said to be, a mode and a run."
   (snapshot-of
    :contexts
    (list (list :id "ctxa" :name "mail" :ordinal 4
@@ -22,12 +22,12 @@ and a run."
          (list :id "ctxd" :role :pinned :ordinal 0 :floating '(f))
          (list :id "k3m9q2x" :role :pad :name "term" :ordinal 0
                :tree '(share-h () (:minimised p))))
-   :windows '((a :attributes (("role" . "scratch")))
+   :windows '((a :attributes (("role" . "scratch")) :output "DP-1")
               (b) (c) (d) (e)
               (f :box (0 0 100 100))
               (h) (g) (p) (o))
    :focus '((0 . d) (0 . f))
-   :pad (pad-literal)
+   :monitors (list (list :description "Near" :connector "DP-1" :pad (pad-literal)))
    :keyboard (keyboard-literal)
    :keymap (keymap-literal)
    :run (run-literal)))
@@ -94,10 +94,21 @@ contexts: a sequence one, a pinned one and a pad."
            :minimised (when (eq window 'p) contexts)
            :fullscreen '()
            :maximised '()
+           :output (when (eq window 'a) "DP-1")
            :attributes (when (eq window 'a) '(("role" . "scratch")))
            :classifications nil
            :classification-sources nil)
      overrides)))
+
+(defun output-said (&rest overrides)
+  "The item the base snapshot gives its one display, with OVERRIDES."
+  (literal-with '(:name "DP-1" :description "Near" :x 0 :y 0 :width 100 :height 100
+                  :context "ctxa" :held nil :focused t :pad "k3m9q2x")
+                overrides))
+
+(defun outputs-changed (&rest outputs)
+  "The OUTPUTS event with the items OUTPUTS."
+  (list :outputs :outputs outputs))
 
 ;;; Changing, adding and removing parts of a snapshot
 
@@ -241,12 +252,14 @@ cell (MONITOR-CELL)."
 
 (defun two-monitor-snapshot (&key (near '(share-h () a)) (far '(share-h () b c)) monitors)
   "Contexts ctxa and ctxb, each with a cell for the monitors \"mana\" and \"manb\": ctxa's
-hold the trees NEAR and FAR, ctxb's are empty. MONITORS as for SNAPSHOT-OF, by default mana,
-used last, and manb."
+hold the trees NEAR and FAR, ctxb's are empty. MONITORS as for SNAPSHOT-OF, by default mana
+on DP-1, used last, and manb on DP-2 to its right."
   (snapshot-of
    :contexts (list (list :cells (list (list :tree near) (list :monitor "manb" :tree far)))
                    (list :cells (list '() (list :monitor "manb"))))
-   :monitors (or monitors '(() (:id "manb")))))
+   :monitors (or monitors (list '(:connector "DP-1")
+                                (list :id "manb" :connector "DP-2"
+                                      :rect (rect 100 0 100 100))))))
 
 (defun decoded-line (line)
   "LINE decoded to a jzon value."
@@ -273,13 +286,15 @@ used last, and manb."
         (:attributes (or (null value) (attribute-record-p value))))))
 
 (defun item-holds-p (fields item)
-  "True when ITEM is a plist of FIELDS, in order, each of its type."
+  "True when ITEM is a plist of FIELDS, in order, each of its type. Of the ids only a pad's
+may be NIL: a display need not show one."
   (and (alexandria:proper-list-p item)
        (= (length item) (* 2 (length fields)))
        (loop for (name type) in fields
              for (key value) on item by #'cddr
              always (and (eq key name)
-                         (type-holds-p type value)))))
+                         (or (type-holds-p type value)
+                             (and (eq key :pad) (null value)))))))
 
 (defun event-of-the-table-p (event)
   "True when EVENT's name is in *EVENT-TABLE* and its facts are the row's
@@ -290,14 +305,37 @@ fields, in order, each of its type."
 ;;; One change for each event condition
 
 (defun event-changes (base)
-  "One entry (DESCRIPTION SNAPSHOT EXPECTED-EVENT) for each condition of the
-event table, each snapshot differing from BASE in that one fact."
+  "One entry (DESCRIPTION SNAPSHOT . EXPECTED-EVENTS) for each condition of the
+event table, each snapshot differing from BASE in that one fact. The event the entry is
+named after comes last; an OUTPUTS event comes before it when the display shows another
+context or pad."
   (let ((a (event-context base "ctxa"))
         (b (event-context base "ctxb"))
         (c (event-context base "ctxc"))
         (d (event-context base "ctxd"))
         (e (event-context base "k3m9q2x")))
     (list
+     (list "outputs: held on the context it shows"
+           (with-monitor base "mana" :held "ctxa")
+           (outputs-changed (output-said :held t)))
+     (list "outputs: moved"
+           (with-monitor base "mana" :rect (rect 20 -10 100 100))
+           (outputs-changed (output-said :x 20 :y -10)))
+     (list "outputs: another size"
+           (with-monitor base "mana" :rect (rect 0 0 200 50))
+           (outputs-changed (output-said :width 200 :height 50)))
+     (list "outputs: another description"
+           (with-monitor base "mana" :description "Far")
+           (outputs-changed (output-said :description "Far")))
+     (list "outputs: another connector"
+           (with-monitor base "mana" :connector "DP-3")
+           (outputs-changed (output-said :name "DP-3")))
+     (list "outputs: another pad, shown"
+           (with-pad base (pad-literal :id "b8r5y3z"))
+           (outputs-changed (output-said :pad "b8r5y3z")))
+     (list "outputs: disconnected"
+           (with-monitor base "mana" :connected-p nil)
+           (outputs-changed))
      (list "config-loaded"
            (snapshot-with base
                           :run (run-literal :config-loaded 1796629200000))
@@ -341,6 +379,9 @@ event table, each snapshot differing from BASE in that one fact."
            (with-event-window base 'a :attributes '(("role" . "notes")))
            (list :window-changed
                  :window (window-said 'a :attributes '(("role" . "notes")))))
+     (list "window-changed: another display"
+           (with-event-window base 'a :output "DP-2")
+           (list :window-changed :window (window-said 'a :output "DP-2")))
      (list "window-attached"
            (with-floating base "ctxc" 'g)
            (list :window-attached
@@ -355,41 +396,43 @@ event table, each snapshot differing from BASE in that one fact."
            (with-minimised base "ctxa" 'a)
            (list :window-minimised
                  :window (window-said 'a :minimised '("ctxa"))
-                 :context (context-said "ctxa")))
+                 :context (context-said "ctxa") :output "DP-1"))
      (list "window-restored"
            (with-minimised base "k3m9q2x" 'p nil)
            (list :window-restored
                  :window (window-said 'p :minimised '())
-                 :context (context-said "k3m9q2x")))
+                 :context (context-said "k3m9q2x") :output "DP-1"))
      (list "window-zoomed: a tile marked"
            (with-zoom-mark base "ctxa" 'a :maximized :on)
            (list :window-zoomed
                  :window (window-said 'a :maximised '("ctxa"))
-                 :context (context-said "ctxa") :zoom :maximised))
+                 :context (context-said "ctxa") :output "DP-1" :zoom :maximised))
      (list "window-zoomed: a float marked"
            (with-zoom-mark base "ctxa" 'f :fullscreen :on)
            (list :window-zoomed
                  :window (window-said 'f :fullscreen '("ctxa"))
-                 :context (context-said "ctxa") :zoom :fullscreen))
+                 :context (context-said "ctxa") :output "DP-1" :zoom :fullscreen))
      (list "window-zoomed: a fullscreen request"
            (with-event-window base 'a :fullscreen-requested-p t)
            (list :window-zoomed
                  :window (window-said 'a :fullscreen '("ctxa"))
-                 :context (context-said "ctxa") :zoom :fullscreen))
+                 :context (context-said "ctxa") :output "DP-1" :zoom :fullscreen))
      (list "window-zoomed: a maximise request"
            (with-event-window base 'a :maximize-requested-p t)
            (list :window-zoomed
                  :window (window-said 'a :maximised '("ctxa"))
-                 :context (context-said "ctxa") :zoom :maximised))
+                 :context (context-said "ctxa") :output "DP-1" :zoom :maximised))
      (list "layout-changed"
            (with-event-context
             base "ctxb"
             :tree (container-with-rule (only-tree b) 'share-h))
            (list :layout-changed
                  :context (context-said "ctxb")
+                 :output "DP-1"
                  :containers (list (list :id "225" :rule 'share-h))))
      (list "context-switched"
            (snapshot-with base :contexts (list b a c d e))
+           (outputs-changed (output-said :context "ctxb"))
            (list :context-switched :context (context-said "ctxb")
                  :since nil :lasted nil))
      (list "tier-changed: floats"
@@ -400,9 +443,11 @@ event table, each snapshot differing from BASE in that one fact."
            (list :tier-changed :tier :pinned :shown nil))
      (list "tier-changed: pad hidden"
            (with-pad base (pad-literal :shown nil))
+           (outputs-changed (output-said :pad nil))
            (list :tier-changed :tier :pad :shown nil))
      (list "tier-changed: no pad"
            (with-pad base nil)
+           (outputs-changed (output-said :pad nil))
            (list :tier-changed :tier :pad :shown nil))
      (list "idle: no input for a while"
            (snapshot-with base :idleness '(:idle t :since 1796629200000))
@@ -512,8 +557,10 @@ no event."
                           :tree (deep-copied-tree
                                  (only-tree context))))
                        (snapshot-contexts copied)))))
-       (list (list "another pad, shown"
-                   (with-pad base (pad-literal :id "b8r5y3z")))
+       (list (list "a window that goes out of sight"
+                   (with-event-window base 'a :output nil))
+             (list "a window that comes into sight"
+                   (with-event-window base 'b :output "DP-1"))
              (list "the pad's keyboard flag"
                    (with-pad base (pad-literal :keyboard nil))))))))
 

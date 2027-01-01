@@ -1116,6 +1116,49 @@
     (is (equal (tab-joined "Alpha" "alpha" "@a") (first lines)))
     (is (equal (tab-joined "" "term" "@e") (sixth lines)))))
 
+;;; The outputs query (SL-058)
+
+(test the-outputs-query-serves-each-connected-display-by-position
+  "Each with the context it shows, held or not, and the pad it shows; the connector ends the
+line, so a picked line names the output to a command."
+  (let* ((wm (app-pad-wm :outputs '(("DP-1" (100 0 200 100)) ("DP-2" (0 10 90 80))
+                                    ("DP-3" (0 200 50 60)))
+                         :contexts '((:name "web"))))
+         (here (context-id (current-context wm)))
+         (web (context-id (find-context wm "web")))
+         (pad (find-context wm "app")))
+    (setf (orrery.wm::monitor-description (monitor-on wm "DP-2")) "Far")
+    (hold wm "web" "DP-2")
+    (show-on wm pad "DP-2")
+    (unplug wm "DP-3")
+    (use-monitor wm (monitor-on wm "DP-1"))
+    (flet ((item-form (item)
+             (mapcar (lambda (key) (item-field item key))
+                     '("name" "description" "x" "y" "width" "height" "context" "held"
+                       "focused" "pad"))))
+      (is (equal `(("DP-2" "Far" 0 10 90 80 ,web t nil ,(context-id pad))
+                   ("DP-1" null 100 0 200 100 ,here nil t null))
+                 (mapcar #'item-form (served-items wm "outputs")))))
+    (let ((lines (served-items wm "outputs" :lines-p t)))
+      (is (equal (tab-joined "Far" "0" "10" "90" "80" (format nil "@~A" web) "true" "false"
+                             (format nil "@~A" (context-id pad)) "DP-2")
+                 (first lines)))
+      (is (equal "DP-2" (orrery.model:parse-output-designator (first lines)))))))
+
+(test the-outputs-query-serves-nothing-when-no-display-is-connected
+  (let ((wm (two-monitor-wm)))
+    (unplug wm "DP-1" "DP-2")
+    (is (null (served-items wm "outputs")))))
+
+(test the-fields-of-an-output-are-the-same-in-the-query-and-the-feed
+  (flet ((signature (fields)
+           (mapcar (lambda (field) (mapcar #'snake-case field)) fields)))
+    (dolist (event '(:snapshot :outputs))
+      (is (equal (signature (entry-fields (shipped-entry "outputs")))
+                 (signature (rest (second (assoc :outputs
+                                                 (rest (assoc event *event-table*)))))))
+          "~S" event))))
+
 ;;; The orphans query: PRD-001's reachability invariant (IMP-057)
 
 (defun item-ids (items)

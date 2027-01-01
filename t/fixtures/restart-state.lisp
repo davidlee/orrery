@@ -297,7 +297,7 @@ STATE has one monitor, whose id the literal leaves out."
   "The live-window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS
 \(:id :identifier :title :app-id :width :height :box :attributes
 :fullscreen-requested-p :maximize-requested-p :pending-hold-p
-:classifications :classification-sources) over defaults
+:classifications :classification-sources :output) over defaults
 made from the symbol's name. A box is \(x y width height)."
   (destructuring-bind (&key (identifier (string-downcase window))
                          (id (format nil "w~(~A~)" window))
@@ -306,7 +306,7 @@ made from the symbol's name. A box is \(x y width height)."
                          (width 0) (height 0)
                          box attributes fullscreen-requested-p
                          maximize-requested-p pending-hold-p
-                         classifications classification-sources)
+                         classifications classification-sources output)
       options
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id
@@ -317,7 +317,8 @@ made from the symbol's name. A box is \(x y width height)."
                             :maximize-requested-p maximize-requested-p
                             :pending-hold-p pending-hold-p
                             :classifications classifications
-                            :classification-sources classification-sources)))
+                            :classification-sources classification-sources
+                            :output output)))
 
 ;;; The one cell and the one monitor of a literal
 
@@ -340,9 +341,10 @@ made from the symbol's name. A box is \(x y width height)."
 
 (defun monitor-of (literal)
   "The live-monitor of the monitor literal LITERAL, a plist (:id :description :connector
-:held :host :pad :rect :connected-p): by default \"mana\", connected, with nothing else."
-  (destructuring-bind (&key (id "mana") description connector held host pad rect
-                         (connected-p t))
+:held :host :pad :rect :connected-p): by default \"mana\", connected, its output 100 by
+100, with nothing else."
+  (destructuring-bind (&key (id "mana") description connector held host pad
+                         (connected-p t) (rect (and connected-p (rect 0 0 100 100))))
       literal
     (make-live-monitor :id id :description description :connector connector :held held
                        :host host :pad pad :rect rect :connected-p connected-p)))
@@ -722,7 +724,7 @@ changed by OVERRIDES (see CELL-WITH)."
   "New live-window-facts like FACTS with OVERRIDES (:identifier :id :title
 :app-id :pid :width :height :box :attributes :fullscreen-requested-p
 :maximize-requested-p :pending-hold-p :classifications
-:classification-sources)."
+:classification-sources :output)."
   (destructuring-bind (&key (identifier (window-facts-identifier facts))
                          (id (window-facts-id facts))
                          (title (live-window-facts-title facts))
@@ -741,7 +743,8 @@ changed by OVERRIDES (see CELL-WITH)."
                         (classifications
                          (live-window-facts-classifications facts))
                         (classification-sources
-                         (live-window-facts-classification-sources facts)))
+                         (live-window-facts-classification-sources facts))
+                        (output (live-window-facts-output facts)))
       overrides
     (make-live-window-facts :identifier identifier :id id
                             :title title :app-id app-id :pid pid
@@ -751,7 +754,8 @@ changed by OVERRIDES (see CELL-WITH)."
                             :maximize-requested-p maximize-requested-p
                             :pending-hold-p pending-hold-p
                             :classifications classifications
-                            :classification-sources classification-sources)))
+                            :classification-sources classification-sources
+                            :output output)))
 
 (defun with-first-context (snapshot &rest overrides)
   "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."
@@ -960,6 +964,8 @@ not keep, changed one at a time."
      (list "app id differing in case"
            (with-first-window-facts base :app-id (string-upcase app-id)))
      (list "no app id" (with-first-window-facts base :app-id nil))
+     (list "the output that shows a window"
+           (with-first-window-facts base :output "DP-2"))
      (list "keyboard window"
            (snapshot-with base :keyboard
                                (keyboard-literal :context "ctxb" :window 'b)))

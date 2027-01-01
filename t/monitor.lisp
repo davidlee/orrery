@@ -220,6 +220,44 @@ tiled on DP-2 and nowhere else: (values WM THAT-CONTEXT A)."
       (check :maximized :on "maximised")
       (check :minimised :on "minimised"))))
 
+(test a-windows-output-is-the-display-whose-stack-shows-it-in-the-query-and-in-the-feed
+  "The top one of those that show it, as for what is drawn; null when none does."
+  (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "web")))
+    (declare (ignore seat))
+    (destructuring-bind (both elsewhere orphan padded embedded)
+        (adopted-windows :both :elsewhere :orphan :padded :embedded)
+      (register-windows wm a b both elsewhere orphan padded embedded)
+      (tile-last near both)
+      (tile-last far both (embed-of wm "web" "DP-1"))
+      (tile-last (cell-of wm "web" "DP-1") embedded)
+      (tile-last (cell-of wm "web" "DP-2") elsewhere)
+      (add-floats (cell-of wm (ensure-pad "pad" wm) "DP-2") (floats-in-box padded))
+      (edit-marks far b (lambda (marks) (with-mark marks :minimised :on)))
+      (dolist (window (wm-windows wm))
+        (setf (window-identifier window) (string-downcase (window-proxy window))))
+      (flet ((is-shown-on (&rest connectors)
+               (let ((served (served-items wm "windows"))
+                     (facts (snapshot-windows (state-snapshot wm))))
+                 (loop for window in (list a b both elsewhere orphan padded embedded)
+                       for connector in connectors
+                       for cell = (showing-cell window wm)
+                       for item = (find (window-identifier window) served
+                                        :key (lambda (item) (item-field item "identifier"))
+                                        :test #'equal)
+                       do (is (equal (or connector 'null) (item-field item "output"))
+                              "~S" window)
+                          (is (equal connector
+                                     (live-window-facts-output
+                                      (cdr (assoc window facts :test #'eq)))))
+                          (is (equal connector
+                                     (and cell (monitor-connector (cell-monitor wm cell)))))))))
+        (is-shown-on "DP-1" "DP-2" "DP-1" nil nil nil "DP-2")
+        (use-other-display wm)
+        (is-shown-on "DP-1" "DP-2" "DP-2" nil nil nil "DP-2")
+        (show-on wm (find-context wm "pad") "DP-2")
+        (hold wm "web" "DP-2")
+        (is-shown-on "DP-1" nil "DP-1" "DP-2" nil "DP-2" nil)))))
+
 (test the-pads-query-lists-a-pads-windows-on-every-monitor
   (let* ((f (identified-window "f"))
          (wm (register-windows (two-monitor-wm) f)))

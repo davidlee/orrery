@@ -131,6 +131,17 @@ before the membership test — and names CALL-IN-WM."
                  (member window (held-windows wm cell) :test #'eq))
                cells))))
 
+(defun window-outputs (wm)
+  "A table from each window on WM's display to the connector of the monitor that shows it,
+the one of its SHOWING-CELL: for all of them in one pass over SHOWN-CELLS, bottom to top, so
+the topmost cell that holds a window has the last word. A window no shown cell holds has no
+entry."
+  (let ((outputs (make-hash-table :test #'eq)))
+    (dolist (cell (shown-cells wm) outputs)
+      (let ((connector (monitor-connector (cell-monitor wm cell))))
+        (dolist (window (held-windows wm cell))
+          (setf (gethash window outputs) connector))))))
+
 (defun focusable-cell (window &optional (wm *wm*) top)
   "The cell where WINDOW may take the focus: the one that shows it (SHOWING-CELL),
 unless WINDOW is suppressed there, when there is none, even if a cell beneath holds

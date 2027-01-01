@@ -400,10 +400,11 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
 (defun state-windows (wm)
   "The windows snapshot WM holds now, as ((window . live-window-facts) ...): the
 saved facts of each window river has identified and not closed, with its title,
-app id, whether it is pending a hold, and its
-classifications and their sources, a window still marked new being listed only
-when a cell holds it."
-  (loop for window in (wm-windows wm)
+app id, whether it is pending a hold, its
+classifications and their sources, and the output that shows it (WINDOW-OUTPUTS), a window
+still marked new being listed only when a cell holds it."
+  (loop with outputs = (window-outputs wm)
+        for window in (wm-windows wm)
         when (and (not (window-closed-p window))
                   (window-identifier window)
                   (or (not (window-new-p window))
@@ -430,7 +431,8 @@ when a cell holds it."
                              :height height
                              :pending-hold-p (pending-hold-p wm window)
                              :classifications classifications
-                             :classification-sources sources))))))
+                             :classification-sources sources
+                             :output (gethash window outputs)))))))
 
 (defun state-keyboard (wm windows)
   "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for

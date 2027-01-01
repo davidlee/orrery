@@ -77,6 +77,18 @@ current."
   (loop for tier in *tier-names*
         collect (list :tier (wire-name tier) :shown (tier-shown-p tier))))
 
+(defquery outputs ()
+  "Each connected display, left to right and then top to bottom, the order `next`
+follows: its name, which is its connector, its description as river gives it, its rect in
+river's coordinates, the id of the context it shows and whether it is held on that, whether
+it is the focused display, and the id of the pad it shows, or null."
+  (:fields (name :string) (description :string) (x :integer) (y :integer)
+           (width :integer) (height :integer) (context :id) (held :boolean)
+           (focused :boolean) (pad :id))
+  ;; the designator last: a picked line names the display to a command
+  (:line description x y width height context held focused pad name)
+  (outputs-fact (state-snapshot *wm*)))
+
 ;;; The keymap query (IMP-193): what is bound now, for the key help and the CLI.
 
 (define-parameter-type keymap
@@ -127,11 +139,12 @@ sequence, then the overlays."
         when (some predicate (cells-of context))
           collect (context-id context)))
 
-(defun window-item (window)
+(defun window-item (window output)
   "WINDOW as a plist for a window query: its id, app id and raw title, its
 identifier, its client's pid and reported size (width and height), whether the current seat
 focuses it, the ids of the contexts holding it and of those where it is
-minimised, fullscreen or maximised (HELD-ZOOM), all in display order, its
+minimised, fullscreen or maximised (HELD-ZOOM), all in display order, OUTPUT, the
+connector of the display that shows it or NIL, its
 attributes, and its classifications and their sources as the latest derivation
 left them."
   (flet ((zoomed (zoom)
@@ -157,6 +170,7 @@ left them."
                             (member window (cell-suppressed-windows cell) :test #'eq)))
               :fullscreen (zoomed :fullscreen)
               :maximised (zoomed :maximized)
+              :output output
               :attributes (window-attributes window)
               :classifications classifications
               :classification-sources sources)))))
@@ -169,10 +183,13 @@ window of the list the form WINDOWS returns."
      (:fields (id :id) (app-id :string) (title :string) (identifier :string)
               (pid :integer) (width :integer) (height :integer) (focused :boolean)
               (contexts :ids) (minimised :ids) (fullscreen :ids) (maximised :ids)
+              (output :string)
               (attributes :attributes) (classifications :attributes)
               (classification-sources :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
-     (mapcar #'window-item ,windows)))
+     (loop with outputs = (window-outputs *wm*)
+           for window in ,windows
+           collect (window-item window (gethash window outputs)))))
 
 (define-window-query windows
   "Every adopted, open window, with its id, app id and raw title (null when it
@@ -182,7 +199,8 @@ height (0 until the client reports one), whether the current seat focuses it,
 the ids of the contexts holding it (empty for an orphan), the ids of those where
 it is minimised, itself or by a container around it, the ids of those where it
 shows fullscreen and of those where it shows maximised (its marks there over its
-client's requests), its attributes: a JSON
+client's requests), the output that shows it (the display's connector, the one on top
+when several do; null for an orphan and for a window no display shows), its attributes: a JSON
 object of key to a string or an array of strings, {} when the window has none,
 and its classifications and their sources: two JSON objects of classifier name to
 a string, {} when the window has none; a classification with no source is absent

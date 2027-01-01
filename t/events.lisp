@@ -11,9 +11,10 @@
   (getf (rest event) key))
 
 (defun layout-changed (id containers)
-  "The LAYOUT_CHANGED event for context ID, with CONTAINERS ((ID RULE) ...)."
+  "The LAYOUT_CHANGED event for context ID on DP-1, with CONTAINERS ((ID RULE) ...)."
   (list :layout-changed
         :context (context-said id)
+        :output "DP-1"
         :containers (loop for (container-id rule) in containers
                           collect (list :id container-id :rule rule))))
 
@@ -21,26 +22,27 @@
   "The table's names are the fixture pairs' names and snapshot and stopping."
   (let ((names (mapcar #'first *event-table*))
         (covered (remove-duplicates
-                  (mapcar (lambda (change) (first (third change)))
+                  (mapcan (lambda (change) (mapcar #'first (cddr change)))
                           (event-changes (event-snapshot)))
                   :test #'eq)))
     (is (same-set-p names (append covered '(:snapshot :stopping)))
         "the table names ~S, the fixtures cover ~S" names covered)))
 
-(test each-change-in-one-fact-sends-its-one-event
-  "Each one-fact change sends exactly its one event."
+(test each-change-in-one-fact-sends-its-events-and-no-other
+  "Each one-fact change sends exactly its own event, after an outputs event when the
+display shows something else."
   (let ((base (event-snapshot)))
     (dolist (change (event-changes base))
-      (destructuring-bind (description snapshot expected) change
+      (destructuring-bind (description snapshot . expected) change
         (let ((actual (change-events base snapshot)))
-          (is (equal (list expected) actual)
-              "~A: expected ~S, got ~S" description (list expected) actual))))))
+          (is (equal expected actual)
+              "~A: expected ~S, got ~S" description expected actual))))))
 
 (test the-facts-of-an-event-are-the-tables
   "Every expected and answered event has the table's fields, in order, of their types."
   (let* ((base (event-snapshot))
          (changes (event-changes base))
-         (events (append (mapcar #'third changes)
+         (events (append (mapcan (lambda (change) (copy-list (cddr change))) changes)
                          (loop for change in changes
                                append (change-events base (second change)))
                          (change-events nil base))))
@@ -64,6 +66,7 @@
                                 (window-said 'd) (window-said 'e) (window-said 'f)
                                 (window-said 'h) (window-said 'g) (window-said 'p)
                                 (window-said 'o))
+                 :outputs (list (output-said))
                  :current (context-said "ctxa")
                  :current-since nil
                  :keymap (keymap-literal)
@@ -354,6 +357,7 @@
                   :context (new-context-said "ctxz" 3))
             (list :context-opened
                   :context (new-context-said "ctxw" 4))
+            (outputs-changed (output-said :context "ctxb"))
             (list :window-opened :window (window-said 'r))
             (list :window-opened :window (window-said 's))
             (list :context-renamed
@@ -375,12 +379,15 @@
                   :context (context-said "ctxd"))
             (list :window-minimised
                   :window (window-said 'a :title "a new title" :minimised '("ctxa"))
-                  :context (context-said "ctxa" :position 1))
+                  :context (context-said "ctxa" :position 1)
+                  :output "DP-1")
             (list :window-restored
                   :window (window-said 'p :minimised '())
-                  :context (context-said "k3m9q2x"))
+                  :context (context-said "k3m9q2x")
+                  :output "DP-1")
             (list :layout-changed
                   :context (context-said "ctxb" :name "chat" :position 2)
+                  :output "DP-1"
                   :containers (list (list :id "225" :rule 'share-h)))
             (list :window-closed :window (window-said 'o))
             (list :context-closed :context (context-said "ctxc"))
@@ -551,7 +558,8 @@ context that holds it open is in neither."
          (switched (snapshot-with base :contexts
                                   (cons (event-context base "ctxb")
                                         (remove (event-context base "ctxb") contexts)))))
-    (is (equal '((:context-switched :context-said)
+    (is (equal `(,(outputs-changed (output-said :context "ctxb"))
+                 (:context-switched :context-said)
                  (:tier-changed :tier :floats :shown nil))
                (mapcar (lambda (event)
                          (if (eq (first event) :context-switched)
@@ -813,12 +821,22 @@ ATTRIBUTES."
           id name position role attributes))
 
 (defun window-json (id app-id title identifier width height contexts attributes
-                    &optional (minimised "[]") (fullscreen "[]") (maximised "[]"))
+                    &optional (minimised "[]") (fullscreen "[]") (maximised "[]")
+                    (output (if (equal id "wa") "\"DP-1\"" "null")))
   "The JSON text of a window whose literal parts are APP-ID, TITLE, IDENTIFIER,
-WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
-  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"pid\":null,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"attributes\":~A,\"classifications\":{},\"classification_sources\":{}}"
+WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN, MAXIMISED and OUTPUT, by
+default the one WINDOW-SAID gives."
+  (format nil "{\"id\":\"~A\",\"app_id\":~A,\"title\":~A,\"identifier\":~A,\"pid\":null,\"width\":~A,\"height\":~A,\"contexts\":~A,\"minimised\":~A,\"fullscreen\":~A,\"maximised\":~A,\"output\":~A,\"attributes\":~A,\"classifications\":{},\"classification_sources\":{}}"
           id app-id title identifier width height contexts minimised fullscreen
-          maximised attributes))
+          maximised output attributes))
+
+(defun outputs-json (&key (x 0) (y 0) (width 100) (height 100) (name "\"DP-1\"")
+                       (description "\"Near\"") (context "\"ctxa\"") (held "false")
+                       (pad "\"k3m9q2x\""))
+  "The JSON text of the outputs field with one display, the focused one."
+  (json-array-of
+   (format nil "{\"name\":~A,\"description\":~A,\"x\":~D,\"y\":~D,\"width\":~D,\"height\":~D,\"context\":~A,\"held\":~A,\"focused\":true,\"pad\":~A}"
+           name description x y width height context held pad)))
 
 (defun tiers-json (floats pinned pad)
   "The JSON text of the tiers field, each tier shown when its argument is true."
@@ -839,7 +857,7 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
          (cases (append
                  (mapcar (lambda (change)
                            (list (first change)
-                                 (first (change-events base (second change)))))
+                                 (first (last (change-events base (second change))))))
                          changes)
                  (list (list "stopping" '(:stopping)))))
          (a-json (window-json "wa" "\"a app\"" "\"a title\"" "\"a\"" "0" "0"
@@ -848,6 +866,24 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
          (ctxb-json (context-json "ctxb" "null" "1" "sequence"))
          (expected
            (list
+            (cons "outputs: held on the context it shows"
+                  (event-json "outputs" (field-json "outputs" (outputs-json :held "true"))))
+            (cons "outputs: moved"
+                  (event-json "outputs" (field-json "outputs" (outputs-json :x 20 :y -10))))
+            (cons "outputs: another size"
+                  (event-json "outputs"
+                              (field-json "outputs" (outputs-json :width 200 :height 50))))
+            (cons "outputs: another description"
+                  (event-json "outputs"
+                              (field-json "outputs" (outputs-json :description "\"Far\""))))
+            (cons "outputs: another connector"
+                  (event-json "outputs"
+                              (field-json "outputs" (outputs-json :name "\"DP-3\""))))
+            (cons "outputs: another pad, shown"
+                  (event-json "outputs"
+                              (field-json "outputs" (outputs-json :pad "\"b8r5y3z\""))))
+            (cons "outputs: disconnected"
+                  (event-json "outputs" (field-json "outputs" "[]")))
             (cons "config-loaded"
                   (event-json "config_loaded"
                               (field-json "config_loaded"
@@ -910,6 +946,13 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                           (window-json "wa" "\"a app\"" "\"a title\""
                                                        "\"a\"" "0" "0"
                                                        "[\"ctxa\"]" "{\"role\":\"notes\"}"))))
+            (cons "window-changed: another display"
+                  (event-json "window_changed"
+                              (field-json "window"
+                                          (window-json "wa" "\"a app\"" "\"a title\""
+                                                       "\"a\"" "0" "0"
+                                                       "[\"ctxa\"]" "{\"role\":\"scratch\"}"
+                                                       "[]" "[]" "[]" "\"DP-2\""))))
             (cons "window-attached"
                   (event-json "window_attached"
                               (field-json "window"
@@ -931,7 +974,8 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                           (window-json "wa" "\"a app\"" "\"a title\""
                                                        "\"a\"" "0" "0" "[\"ctxa\"]"
                                                        "{\"role\":\"scratch\"}" "[\"ctxa\"]"))
-                              (field-json "context" ctxa-json)))
+                              (field-json "context" ctxa-json)
+                              (field-json "output" "\"DP-1\"")))
             (cons "window-restored"
                   (event-json "window_restored"
                               (field-json "window"
@@ -939,7 +983,8 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                                        "\"p\"" "0" "0"
                                                        "[\"k3m9q2x\"]" "{}"))
                               (field-json "context"
-                                          (context-json "k3m9q2x" "\"term\"" "null" "pad"))))
+                                          (context-json "k3m9q2x" "\"term\"" "null" "pad"))
+                              (field-json "output" "\"DP-1\"")))
             (cons "window-zoomed: a tile marked"
                   (event-json "window_zoomed"
                               (field-json "window"
@@ -948,6 +993,7 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                                        "{\"role\":\"scratch\"}" "[]" "[]"
                                                        "[\"ctxa\"]"))
                               (field-json "context" ctxa-json)
+                              (field-json "output" "\"DP-1\"")
                               (field-json "zoom" "\"maximised\"")))
             (cons "window-zoomed: a float marked"
                   (event-json "window_zoomed"
@@ -957,6 +1003,7 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                                        "[\"ctxb\",\"ctxa\",\"ctxd\"]" "{}"
                                                        "[]" "[\"ctxa\"]"))
                               (field-json "context" ctxa-json)
+                              (field-json "output" "\"DP-1\"")
                               (field-json "zoom" "\"fullscreen\"")))
             (cons "window-zoomed: a fullscreen request"
                   (event-json "window_zoomed"
@@ -966,6 +1013,7 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                                        "{\"role\":\"scratch\"}" "[]"
                                                        "[\"ctxa\"]"))
                               (field-json "context" ctxa-json)
+                              (field-json "output" "\"DP-1\"")
                               (field-json "zoom" "\"fullscreen\"")))
             (cons "window-zoomed: a maximise request"
                   (event-json "window_zoomed"
@@ -975,10 +1023,12 @@ WIDTH, HEIGHT, CONTEXTS, ATTRIBUTES, MINIMISED, FULLSCREEN and MAXIMISED."
                                                        "{\"role\":\"scratch\"}" "[]" "[]"
                                                        "[\"ctxa\"]"))
                               (field-json "context" ctxa-json)
+                              (field-json "output" "\"DP-1\"")
                               (field-json "zoom" "\"maximised\"")))
             (cons "layout-changed"
                   (event-json "layout_changed"
                               (field-json "context" ctxb-json)
+                              (field-json "output" "\"DP-1\"")
                               (field-json "containers"
                                           "[{\"id\":\"225\",\"rule\":\"share-h\"}]")))
             (cons "context-switched"
@@ -1123,6 +1173,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          a-json
                          (window-json "wb" "null" "null" "\"b\"" "0" "0"
                                       "[\"ctxa\"]" "{}")))
+            (field-json "outputs" (outputs-json))
             (field-json "current" ctxa-json)
             (field-json "current_since" "null")
             (field-json "keymap"
@@ -1156,6 +1207,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "config_loaded" "null")
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
+            (field-json "outputs" (outputs-json :name "null" :description "null"
+                                                :context "null" :pad "null"))
             (field-json "current" "null")
             (field-json "current_since" "null")
             (field-json "keymap" "null")
@@ -1403,6 +1456,8 @@ QUERY-WINDOWS, the windows query's."
             (field-json "config_loaded" "\"2026-12-07T13:08:20.000+05:30\"")
             (field-json "contexts" "[]")
             (field-json "windows" "[]")
+            (field-json "outputs" (outputs-json :name "null" :description "null"
+                                                :context "null" :pad "null"))
             (field-json "current" "null")
             (field-json "current_since" "null")
             (field-json "keymap" "null")
@@ -1422,7 +1477,7 @@ QUERY-WINDOWS, the windows query's."
   "Unknown names are checked against the table's wire names."
   (let ((names '("snapshot" "config_loaded" "context_opened"
                  "context_closed" "context_renamed" "context_changed"
-                 "contexts_reordered"
+                 "contexts_reordered" "outputs"
                  "window_opened" "window_closed" "window_title"
                  "window_changed" "window_attached" "window_detached"
                  "window_minimised" "window_restored" "window_zoomed"
@@ -1842,9 +1897,10 @@ first connected one, or when none is, the first with no host."
       (is (equal (make-list 2 :initial-element (or held "ctxa"))
                  (list (current-of plugged) (current-of unplugged)))
           "held ~S" held)
-      (is (null (change-events plugged unplugged)) "held ~S" held))))
+      (is (equal (list (outputs-changed)) (change-events plugged unplugged))
+          "held ~S" held))))
 
-(test unplugging-the-only-display-of-a-wm-that-holds-it-gives-no-event
+(test unplugging-the-only-display-of-a-wm-that-holds-it-gives-an-outputs-event-alone
   (with-manage-config
     (let* ((*default-rule* 'share-h)
            (wm (make-test-wm :outputs '(("DP-1" (0 0 100 100))) :contexts '((:name "web"))))
@@ -1855,10 +1911,10 @@ first connected one, or when none is, the first with no host."
         (let ((after (state-snapshot wm)))
           (is (equal (make-list 2 :initial-element (context-id (find-context wm "web")))
                      (list (current-of before) (current-of after))))
-          (is (null (change-events before after))))))))
+          (is (equal (list (outputs-changed)) (change-events before after))))))))
 
 (test a-tile-floated-on-the-second-monitor-gives-a-layout-changed
-  "On the second monitor, a change gives layout_changed with the fields of today."
+  "On the second monitor, a change gives layout_changed, which names that one's display."
   (let* ((base (two-monitor-snapshot))
          (tree (cell-facts-tree (monitor-cell (event-context base "ctxa") "manb")))
          (floated (with-cell base "ctxa" "manb"
@@ -1867,6 +1923,7 @@ first connected one, or when none is, the first with no host."
          (events (change-events base floated)))
     (is (equal (list (list :layout-changed
                            :context (new-context-said "ctxa" 1)
+                           :output "DP-2"
                            :containers (list (list :id (container-id tree) :rule 'share-h))))
                events))
     (is (every #'event-of-the-table-p events))))
@@ -1892,7 +1949,8 @@ first connected one, or when none is, the first with no host."
                                      collect (context-with
                                               context
                                               :cells (reverse (live-context-cells context)))))))
-    (is (null (change-events base reordered)))))
+    (is (equal '(:outputs) (mapcar #'first (change-events base reordered)))
+        "the focus is on the other display, and nothing else is told")))
 
 (test one-window-fullscreen-on-one-monitor-and-maximised-on-the-other
   (let* ((base (two-monitor-snapshot :far '(share-h () a)))
@@ -1931,7 +1989,7 @@ first connected one, or when none is, the first with no host."
          (names (mapcar #'first (change-events base sent))))
     (is (equal '(:layout-changed :layout-changed) names) "one for each cell that changed")))
 
-(test a-monitor-that-comes-with-its-cells-gives-no-event
+(test a-monitor-that-comes-with-its-cells-gives-an-outputs-event-alone
   (let* ((two (two-monitor-snapshot :far '(share-h ())))
          (one (snapshot-with
                two
@@ -1940,7 +1998,7 @@ first connected one, or when none is, the first with no host."
                                collect (context-with
                                         context
                                         :cells (list (first (live-context-cells context))))))))
-    (is (null (change-events one two)))))
+    (is (equal '(:outputs) (mapcar #'first (change-events one two))))))
 
 (test a-window-minimised-on-arriving-on-the-other-monitor-gives-no-mark-event
   (let* ((base (two-monitor-snapshot :far '(share-h () b)))
@@ -1956,7 +2014,8 @@ first connected one, or when none is, the first with no host."
                 "ctxb" :floats-shown-p nil))
          (moved (snapshot-with base :monitors (reverse (snapshot-monitors base))))
          (events (change-events base moved)))
-    (is (equal '((:context-switched nil) (:tier-changed :floats) (:tier-changed :pad))
+    (is (equal '((:outputs nil) (:context-switched nil) (:tier-changed :floats)
+                 (:tier-changed :pad))
                (mapcar (lambda (event) (list (first event) (event-fact event :tier))) events)))
     (is (every #'event-of-the-table-p events))))
 
@@ -1985,3 +2044,156 @@ first connected one, or when none is, the first with no host."
         (publish-state wm)
         (is (= 3 (length published)) "the move was not published")
         (is (null (apply #'change-events (first published))))))))
+
+;;; What the feed says of the displays
+
+(defun event-outputs (events)
+  "The output each of EVENTS names."
+  (mapcar (lambda (event) (event-fact event :output)) events))
+
+(test each-connected-display-has-an-item-by-position
+  "In the order of their places whatever was used last, each with the context it shows: the
+one it holds, else the shared one."
+  (let ((snapshot (two-monitor-snapshot
+                   :monitors (list (list :id "manc" :connector "DP-3" :connected-p nil
+                                         :held "ctxb" :rect (rect 0 0 10 10))
+                                   (list :connector "DP-2" :rect (rect 100 -5 200 50)
+                                         :pad (pad-literal :shown nil))
+                                   (list :id "mand" :connector "DP-4" :rect (rect 0 100 30 40)
+                                         :held "ctxb" :pad (pad-literal :keyboard nil))
+                                   (list :id "manb" :connector "DP-1" :description "Near"
+                                         :rect (rect 0 0 100 100))))))
+    (is (equal (list (output-said :focused nil :pad nil)
+                     (output-said :name "DP-4" :description nil :y 100 :width 30 :height 40
+                                  :context "ctxb" :held t :focused nil)
+                     (output-said :name "DP-2" :description nil :x 100 :y -5
+                                  :width 200 :height 50 :pad nil))
+               (outputs-fact snapshot)))))
+
+(test a-window-that-goes-to-another-display-is-told-once-whatever-else-changed
+  (let* ((base (event-snapshot))
+         (sent (with-event-window base 'a :output "DP-2" :app-id "a new app"
+                                          :attributes '(("role" . "notes")))))
+    (is (equal (list (list :window-changed
+                           :window (window-said 'a :output "DP-2" :app-id "a new app"
+                                                   :attributes '(("role" . "notes")))))
+               (change-events base sent)))))
+
+(test the-windows-that-changed-are-told-in-one-order-for-every-reason
+  (let* ((base (with-event-window (event-snapshot) 'c :output "DP-1"))
+         (changed (with-event-window
+                   (with-event-window (with-event-window base 'a :output "DP-2")
+                     'b :app-id "b new app")
+                   'c :output "DP-2")))
+    (is (equal '((:window-changed "wa") (:window-changed "wb") (:window-changed "wc"))
+               (mapcar (lambda (event)
+                         (list (first event) (getf (event-fact event :window) :id)))
+                       (change-events base changed))))))
+
+(test a-mark-or-a-layout-that-changed-names-the-display-of-its-cell
+  "As the newer snapshot has it, connected or not."
+  (let* ((monitors '((:connector "DP-1") (:id "manb" :connector "DP-2" :connected-p nil)))
+         (base (two-monitor-snapshot :far '(share-h () a) :monitors monitors))
+         (both (lambda (edit)
+                 (funcall edit (funcall edit base "mana") "manb"))))
+    (flet ((is-told (names old new)
+             (let ((events (change-events old new)))
+               (is (equal names (mapcar #'first events)))
+               (is (equal '("DP-1" "DP-2") (event-outputs events)) "~S" names))))
+      (let ((minimised (funcall both (lambda (snapshot monitor)
+                                       (with-minimised snapshot "ctxa" 'a :on monitor)))))
+        (is-told '(:window-minimised :window-minimised) base minimised)
+        (is-told '(:window-restored :window-restored) minimised base)
+        (let ((events (change-events base (with-monitor minimised "manb" :connector "DP-9"))))
+          (is (equal '("DP-1" "DP-9") (event-outputs events)) "the older connector")))
+      (is-told '(:window-zoomed :window-zoomed)
+               base (funcall both (lambda (snapshot monitor)
+                                    (with-zoom-mark snapshot "ctxa" 'a :maximized :on monitor))))
+      (is-told '(:layout-changed :layout-changed)
+               base (funcall both (lambda (snapshot monitor)
+                                    (with-cell snapshot "ctxa" monitor
+                                      :tree (tree-of '(share-v () a)))))))))
+
+(defun published-events (wm change)
+  "The events of each snapshot WM publishes for CHANGE, a function that changes it."
+  (let ((published '()))
+    (add-state-subscriber wm (lambda (old new)
+                               (when old (push (change-events old new) published))))
+    (publish-state wm)
+    (let ((*wm* wm))
+      (funcall change))
+    (publish-state wm)
+    (nreverse published)))
+
+(test each-way-a-display-changes-is-published-as-the-outputs-the-query-then-serves
+  (with-manage-config
+    (flet ((wm () (app-pad-wm :contexts '((:name "web"))))
+           (one-display () (make-test-wm :outputs '(("DP-1" (0 0 100 100))))))
+      (loop
+        for (what wm change)
+          in (list
+              (list "a hold begins" (wm) (lambda () (hold *wm* "web" "DP-2")))
+              (let ((wm (wm)))
+                (hold wm "web" "DP-2")
+                (list "a jump ends a hold" wm
+                      (lambda () (release-hold *wm* (monitor-on *wm* "DP-2")))))
+              (list "the context is switched" (wm)
+                    (lambda () (switch-to-context *wm* (find-context *wm* "web"))))
+              (list "the focus goes to another display" (wm)
+                    (lambda () (focus-monitor (wm-seat *wm*) (monitor-on *wm* "DP-2") *wm*)))
+              (let ((wm (wm)))
+                (show-on wm (find-context wm "app") "DP-2")
+                (list "a pad travels" wm
+                      (lambda () (show-on *wm* (find-context *wm* "app") "DP-1"))))
+              (list "a display moves" (wm)
+                    (lambda () (setf (output-y (monitor-output (monitor-on *wm* "DP-2"))) 30)))
+              (list "a display changes size" (wm)
+                    (lambda ()
+                      (setf (output-width (monitor-output (monitor-on *wm* "DP-2"))) 30)))
+              (list "the focused display goes" (wm) (lambda () (unplug *wm* "DP-1")))
+              (list "a display comes" (wm) (lambda () (plug *wm* "DP-3")))
+              (list "another display takes a monitor over" (one-display)
+                    (lambda ()
+                      (unplug *wm* "DP-1")
+                      (plug *wm* "HDMI-1" :description "Other")))
+              (list "another display is on the connector" (one-display)
+                    (lambda ()
+                      (unplug *wm* "DP-1")
+                      (plug *wm* "DP-1" :description "Other"))))
+        for published = (published-events wm change)
+        do (is (= 1 (length published)) "~A: published ~D times" what (length published))
+           (let ((told (events-named :outputs (first published))))
+             (is (= 1 (length told)) "~A: ~S" what told)
+             (is (equalp (gethash "outputs"
+                                  (decoded-line (event-line (first told) 0 (constantly 0))))
+                         (coerce (served-items wm "outputs") 'vector))
+                 "~A: the event is not what the query serves" what))))))
+
+(test a-window-sent-to-another-display-in-its-context-is-changed-and-no-more
+  "It stays attached; each of the two cells says its layout changed."
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a) (two-display-wm)
+      (declare (ignore far))
+      (setf (window-identifier a) "river-a")
+      (focus-in-order seat near (list a) wm)
+      (let ((events (first (published-events
+                            wm (lambda () (run-command wm #'move-to-output "DP-2"))))))
+        (is (equal '(:window-changed :layout-changed :layout-changed)
+                   (remove :focus (mapcar #'first events))))
+        (is (equal "DP-2" (getf (event-fact (first events) :window) :output)))
+        (is (equal '("DP-1" "DP-2")
+                   (sort (event-outputs (events-named :layout-changed events)) #'string<)))))))
+
+(test a-window-that-only-comes-into-sight-or-goes-gives-no-window-changed
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+      (declare (ignore seat near far))
+      (setf (window-identifier a) "river-a")
+      (flet ((told ()
+               (let ((other (if (eq (current-context wm) (find-context wm "web"))
+                                (first (remove (find-context wm "web") (context-sequence wm)))
+                                (find-context wm "web"))))
+                 (mapcar #'first (first (published-events
+                                         wm (lambda () (switch-to-context wm other))))))))
+        (is (not (member :window-changed (told))))
+        (is (not (member :window-changed (told))))))))

@@ -3,7 +3,7 @@
 orrery listens on a Unix socket, so anything that can connect to it can drive
 the window manager: a shell script, a launcher, a bar, another editor. It
 offers orrery's commands, the same ones keys are bound to, along with queries
-that list contexts, windows and key bindings, and say which tiers are shown.
+that list contexts, windows, displays and key bindings, and say which tiers are shown.
 
 Most of the time you'll use the `orrery` command-line client and never touch
 the socket directly.
@@ -54,6 +54,19 @@ floats	true
 pinned	false
 pad	false
 ```
+
+`orrery outputs` lists the connected displays, left to right and then top to bottom,
+the order `focus-output next` follows:
+
+| field | value |
+|---|---|
+| `name` | its connector, such as `DP-1`, which names it to a command; last on the line |
+| `description` | as the compositor gives it, null when it gives none |
+| `x`, `y`, `width`, `height` | its place and size, in River's coordinates |
+| `context` | the id of the context it shows |
+| `held` | true when it is held on that context |
+| `focused` | true for the focused display |
+| `pad` | the id of the pad it shows, null when it shows none |
 
 `show-tier`, `hide-tier` and `toggle-show-tier` take one of those three names, as
 in `orrery toggle-show-tier pinned`. They take the name alone, not a whole line of
@@ -165,6 +178,7 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 | `contexts` | the ids of the contexts holding it: the sequence in order, then the pinned context and the pads |
 | `minimised` | the ids of the contexts where it is minimised |
 | `fullscreen`, `maximised` | the ids of the contexts where it shows fullscreen, or maximised: orrery's toggle there, else what the program asked for. Fullscreen wins over maximised |
+| `output` | the connector of the display that shows it, the one on top when several do; null for an orphan and for a window no display shows. With no display connected it is the one used last |
 | `attributes` | an object of the window's attributes, each a string or an array of strings; `{}` when it has none |
 | `classifications` | an object of the window's [classifications](#classifications), classifier name to string; `{}` when it has none |
 | `classification_sources` | an object of classifier name to source, what decided the classification; one with no source has no key here; `{}` when there is none |
@@ -563,29 +577,36 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `river_session`, `config_loaded`, `contexts`, `windows`, `current`, `current_since`, `keymap`, `focus`, `tiers`, `idle` |
+| `snapshot` | you subscribe | `started`, `restored`, `river_session`, `config_loaded`, `contexts`, `windows`, `outputs`, `current`, `current_since`, `keymap`, `focus`, `tiers`, `idle` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
 | `context_renamed` | a context's name changes | `context` |
 | `context_changed` | the attributes of a context that stays open change | `context` |
 | `contexts_reordered` | the contexts of the sequence change places | `contexts`: the ids of every context of the sequence, in order |
+| `outputs` | a display comes, goes, moves or changes size or description, is held or released, shows another context or pad, or gets the focus | `outputs`: every connected display, as the `outputs` query serves them |
 | `window_opened` | a window appears | `window` |
 | `window_closed` | a window goes | `window` |
 | `window_title` | a window's title changes | `window` |
-| `window_changed` | a window's app id, attributes, classifications or their sources change | `window` |
+| `window_changed` | a window's app id, attributes, classifications or their sources change, or it goes from one display to another | `window` |
 | `window_attached` | a window that was already open enters a context | `window`, `context` |
 | `window_detached` | a window that stays open leaves a context | `window`, `context` |
-| `window_minimised` | a window becomes minimised in a context, itself or with a container it is in | `window`, `context` |
-| `window_restored` | it is no longer minimised there | `window`, `context` |
-| `window_zoomed` | a window goes fullscreen, is maximised, or leaves either, in a context | `window`, `context`, `zoom`: `fullscreen`, `maximised` or `none` |
-| `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
+| `window_minimised` | a window becomes minimised in a context, itself or with a container it is in | `window`, `context`, `output` |
+| `window_restored` | it is no longer minimised there | `window`, `context`, `output` |
+| `window_zoomed` | a window goes fullscreen, is maximised, or leaves either, in a context | `window`, `context`, `output`, `zoom`: `fullscreen`, `maximised` or `none` |
+| `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `output`, `containers`: the new and changed ones |
 | `context_switched` | another context becomes current | `context`, `since`, `lasted` |
 | `tier_changed` | the current context's floats, the pinned windows or the pad are shown or hidden, as the `tiers` query reports them | `tier`: `floats`, `pinned` or `pad`; `shown` |
 | `idle` | there has been no input for a while, or it comes back | `idle`, `since`, `lasted`; see [Idle](#idle) |
 | `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `doc` |
 | `focus` | the keyboard goes to another window, or `context`, `layer` or `locked` changes | `window`, `context`, `layer`, `locked`, `since`, `lasted` |
 | `stopping` | orrery, or its control socket, stops | none |
+
+A context has a layout of its own on each display. `output` in `layout_changed`,
+`window_minimised`, `window_restored` and `window_zoomed` is the connector of the display
+whose layout changed, connected or not, and a change on two displays sends two events. A
+window that only comes into sight, or goes out of it, as at each context switch, has no
+`window_changed`.
 
 A window that opens has no `window_attached`: its `contexts` say where it is, and its
 `minimised` where it is minimised. One that closes has no `window_detached`. A
@@ -607,6 +628,7 @@ In the snapshot:
 | `config_loaded` | when the init file last loaded completely; null if it never has |
 | `contexts` | every context: the sequence in order, then the pinned context and the pads |
 | `windows` | every window |
+| `outputs` | every connected display, as the `outputs` query serves them |
 | `current` | the current context |
 | `current_since` | since when it has been current, in the form of `ts`; see [How long](#how-long) |
 | `keymap` | an object with the four fields of a `keymap` event |
@@ -636,6 +658,7 @@ A **window**:
 | `width`, `height` | the size the client last reported, 0 until it reports one; provisional, may change without notice. A resize alone sends no event |
 | `contexts` | the ids of the contexts that hold it, in the order of the snapshot's `contexts`; an empty array if none does |
 | `minimised` | the ids of those of them where it is minimised, itself or with a container it is in; an empty array if there is none |
+| `output` | as in the [window fields](#window-fields). A window that comes into sight or goes out of it sends no event of its own, so what you last read can be out of date |
 | `attributes` | an object with the window's attributes, each a string or an array of strings |
 | `classifications`, `classification_sources` | as in the [window fields](#window-fields) |
 
@@ -733,10 +756,10 @@ What to know before relying on it:
 ### The order
 
 The events of one change come in this order: `config_loaded`, `context_opened`,
-`window_opened`, `context_renamed`, `context_changed`, `contexts_reordered`, `window_title`,
-`window_changed`, `window_attached`, `window_detached`, `window_minimised`,
-`window_restored`, `layout_changed`, `window_closed`, `context_closed`,
-`context_switched`, `idle`, `keymap`, `focus`. So whatever `focus` names has been described by the
+`outputs`, `window_opened`, `context_renamed`, `context_changed`, `contexts_reordered`,
+`window_title`, `window_changed`, `window_attached`, `window_detached`, `window_minimised`,
+`window_restored`, `window_zoomed`, `layout_changed`, `window_closed`, `context_closed`,
+`context_switched`, `tier_changed`, `idle`, `keymap`, `focus`. So whatever `focus` names has been described by the
 time it arrives.
 
 orrery keeps one blank context at the end of the sequence. Using it opens the next
@@ -747,9 +770,7 @@ other, so expect more `context_opened` and `context_closed` than you have names.
 
 No event is sent for:
 
-- a window made fullscreen or maximised, or no longer so;
-- a tier shown or hidden: the floating windows, the pinned windows or a pad;
-- a pad exchanged for another;
+- a hidden pad exchanged for another;
 - a context's policy for new windows, and whether you have visited it;
 - a floating window moved, resized or restacked;
 - a key bound or unbound;

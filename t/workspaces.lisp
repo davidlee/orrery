@@ -85,3 +85,31 @@
     (workspaces-sent wm)
     (request-activation wm (make-instance 'workspace:river-workspace-v1))
     (is (eq current (current-context wm)))))
+
+;;; Two displays, one holding its context
+
+(test a-switch-from-the-bar-is-refused-when-every-display-holds
+  "With the message of any other switch, and nothing changes."
+  (let* ((wm (two-monitor-wm :workspace-manager :workspace-manager
+                             :contexts '((:name "web") (:name "mail"))))
+         (view (bar-view (workspaces-sent wm)))
+         (mail (find "mail" view :key #'second :test #'equal)))
+    (hold wm "web" "DP-1" "DP-2")
+    (let ((before (context-state wm)))
+      (is (equal '("orrery: All outputs held; nothing changed.")
+                 (warnings-from (lambda () (request-activation wm (first mail))))))
+      (is (equal before (context-state wm))))
+    (hold wm nil "DP-2")
+    (is (null (warnings-from (lambda () (request-activation wm (first mail))))))
+    (is (eq (find-context wm "mail") (current-context wm)))))
+
+(test the-message-names-the-held-context-when-the-focus-goes-to-its-display
+  (let ((wm (two-monitor-wm :contexts '((:name "web")))))
+    (hold wm "web" "DP-2")
+    (flet ((said (connector)
+             (let ((before (state-snapshot wm)))
+               (focus-monitor (wm-seat wm) (monitor-on wm connector) wm)
+               (context-change-message before (state-snapshot wm)))))
+      (is (equal "web" (said "DP-2")))
+      (is (equal "1" (said "DP-1")) "back on the shared one")
+      (is (null (said "DP-1")) "the focus stays"))))

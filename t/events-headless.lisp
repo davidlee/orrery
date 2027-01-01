@@ -137,6 +137,7 @@ lines alone."
                    '("context_renamed" ("alpha" 1)))
               (play "enter beta" (lambda () (command "switch-context" "beta"))
                    '("context_opened" (nil 3))
+                   '("outputs")
                    '("context_renamed" ("beta" 2))
                    '("context_switched" ("beta" 2))
                    '("focus" nil ("beta" 2)))
@@ -164,11 +165,13 @@ lines alone."
                          (map 'list (lambda (id) (context-name-in events id))
                               (fact (first (last events)) "contexts"))))
               (play "leave beta" (lambda () (command "switch-context" "alpha"))
+                   '("outputs")
                    '("context_switched" ("alpha" 2))
                    '("focus" "red" ("alpha" 2)))
               ;; The blank context at the end is taken into use, so one more opens.
               (play "carry red on" (lambda () (command "carry-to-next-context"))
                    '("context_opened" (nil 4))
+                   '("outputs")
                    '("window_attached" "red" (nil 3))
                    '("window_detached" "red" ("alpha" 2))
                    '("layout_changed" ("alpha" 2) ("share-h"))
@@ -177,6 +180,7 @@ lines alone."
                    '("focus" "red" (nil 3)))
               ;; It is left blank, so it closes.
               (play "carry red back" (lambda () (command "carry-to-previous-context"))
+                   '("outputs")
                    '("window_attached" "red" ("alpha" 2))
                    '("window_detached" "red" (nil 3))
                    '("layout_changed" ("alpha" 2) ("share-h"))
@@ -199,7 +203,7 @@ lines alone."
               ;; Counted by hand from the script. The blank context is the one
               ;; RED was carried to.
               (let ((totals (context-totals events)))
-                (is (equal '(("alpha" 23) ("beta" 13) (nil 6))
+                (is (equal '(("alpha" 25) ("beta" 14) (nil 7))
                            (mapcar (lambda (total) (subseq total 0 2)) totals)))
                 ;; BETA is visited once: its time is bounded by the test's clock.
                 (is (<= (- (started "leave beta") (ended "enter beta"))

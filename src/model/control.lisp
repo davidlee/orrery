@@ -185,10 +185,13 @@ displays, or a side.")
   (find-by-wire-name value *minimise-scopes*))
 
 (defun parse-output-designator (value)
-  "VALUE as an output designator: the member of *OUTPUT-DIRECTIONS* whose wire name it is,
-else VALUE, a connector's name, when it is a non-empty string; NIL otherwise."
-  (or (find-by-wire-name value *output-directions*)
-      (and (stringp value) (plusp (length value)) value)))
+  "VALUE, a string, as an output designator: the member of *OUTPUT-DIRECTIONS* whose wire
+name it is, else a connector's name; NIL for an empty one and for no string. A picker line
+designates by its last tab-separated field."
+  (when (stringp value)
+    (let ((text (text-after-last #\Tab value)))
+      (or (find-by-wire-name text *output-directions*)
+          (and (plusp (length text)) text)))))
 
 ;;; Actors (IMP-247)
 

@@ -13,9 +13,15 @@
                          (:width :integer) (:height :integer)
                          (:contexts :ids) (:minimised :ids)
                          (:fullscreen :ids) (:maximised :ids)
+                         (:output :string)
                          (:attributes :attributes)
                          (:classifications :attributes)
                          (:classification-sources :attributes)))
+         (outputs '(:items (:name :string) (:description :string)
+                           (:x :integer) (:y :integer)
+                           (:width :integer) (:height :integer)
+                           (:context :id) (:held :boolean)
+                           (:focused :boolean) (:pad :id)))
          (keymap '((:name :symbol) (:exit :symbol) (:cancel :strings) (:doc :string)))
          (container '((:id :id) (:rule :symbol)))
          (focus `((:window ,window)
@@ -31,6 +37,7 @@
        (:config-loaded :time)
        (:contexts (:items ,@(rest context)))
        (:windows (:items ,@(rest window)))
+       (:outputs ,outputs)
        (:current ,context)
        (:current-since :time)
        (:keymap (:item ,@keymap))
@@ -39,6 +46,7 @@
        (:idle (:item ,@idle)))
       (:config-loaded (:config-loaded :time))
       (:context-opened (:context ,context))
+      (:outputs (:outputs ,outputs))
       (:context-closed (:context ,context))
       (:context-renamed (:context ,context))
       (:context-changed (:context ,context))
@@ -49,10 +57,11 @@
       (:window-changed (:window ,window))
       (:window-attached (:window ,window) (:context ,context))
       (:window-detached (:window ,window) (:context ,context))
-      (:window-minimised (:window ,window) (:context ,context))
-      (:window-restored (:window ,window) (:context ,context))
-      (:window-zoomed (:window ,window) (:context ,context) (:zoom :symbol))
-      (:layout-changed (:context ,context)
+      (:window-minimised (:window ,window) (:context ,context) (:output :string))
+      (:window-restored (:window ,window) (:context ,context) (:output :string))
+      (:window-zoomed (:window ,window) (:context ,context) (:output :string)
+                      (:zoom :symbol))
+      (:layout-changed (:context ,context) (:output :string)
                        (:containers (:items ,@container)))
       (:context-switched (:context ,context) (:since :time) (:lasted :integer))
       (:tier-changed (:tier :symbol) (:shown :boolean))
@@ -147,17 +156,30 @@ wire: :fullscreen, :maximised or :none; NIL when CELL does not hold WINDOW."
                          window (snapshot-requested-p snapshot))))
     (if (eq zoom :maximized) :maximised zoom)))
 
+(defun snapshot-monitor (snapshot id)
+  "The monitor of SNAPSHOT whose id is ID, or NIL."
+  (find id (snapshot-monitors snapshot) :key #'monitor-facts-id :test #'equal))
+
 (defun snapshot-focused-monitor (snapshot)
   "The focused monitor of SNAPSHOT (FOCUSED-AMONG)."
   (focused-among (snapshot-monitors snapshot)
                  :connected-p #'live-monitor-connected-p :host #'monitor-facts-host))
 
-(defun current-context (snapshot)
-  "The current context of SNAPSHOT: the one its focused monitor shows (SHOWN-CONTEXT), the
-context it holds, else the first :sequence context in snapshot order; NIL when it has none."
-  (shown-context (snapshot-context snapshot
-                                   (monitor-facts-held (snapshot-focused-monitor snapshot)))
+(defun monitor-shown-context (snapshot monitor)
+  "The context MONITOR of SNAPSHOT shows (SHOWN-CONTEXT): the one it holds, else the first
+:sequence context in snapshot order; NIL when there is none."
+  (shown-context (snapshot-context snapshot (monitor-facts-held monitor))
                  (find-if #'sequence-p (snapshot-contexts snapshot))))
+
+(defun monitor-shown-pad (monitor)
+  "The id of the pad MONITOR, a live-monitor, shows, or NIL."
+  (destructuring-bind (&key id shown &allow-other-keys) (monitor-facts-pad monitor)
+    (and shown id)))
+
+(defun current-context (snapshot)
+  "The current context of SNAPSHOT: the one its focused monitor shows
+\(MONITOR-SHOWN-CONTEXT)."
+  (monitor-shown-context snapshot (snapshot-focused-monitor snapshot)))
 
 (defun snapshot-tier-shown-p (snapshot tier)
   "True when SNAPSHOT shows TIER, a member of *TIER-NAMES*, as TIER-SHOWN-P
@@ -169,12 +191,33 @@ or the focused monitor's current pad."
       (:floats (floats-shown-p (current-context snapshot)))
       (:pinned (floats-shown-p (find :pinned (snapshot-contexts snapshot)
                                      :key #'live-context-role)))
-      (:pad (and (getf (monitor-facts-pad (snapshot-focused-monitor snapshot)) :shown) t)))))
+      (:pad (and (monitor-shown-pad (snapshot-focused-monitor snapshot)) t)))))
 
 (defun tiers-fact (snapshot)
   "The TIERS items of SNAPSHOT: each of *TIER-NAMES* and whether it is shown."
   (loop for tier in *tier-names*
         collect (list :tier tier :shown (snapshot-tier-shown-p snapshot tier))))
+
+(defun outputs-fact (snapshot)
+  "The OUTPUTS items of SNAPSHOT: one for each connected monitor, in the order
+MONITORS-BY-POSITION gives, with its connector, its description and its rect, the id of the
+context it shows and whether it holds that, whether it is the focused one, and the id of the
+pad it shows. The OUTPUTS query serves these too."
+  (loop with focused = (snapshot-focused-monitor snapshot)
+        for monitor in (monitors-by-position
+                        (loop for monitor in (snapshot-monitors snapshot)
+                              when (live-monitor-connected-p monitor)
+                                collect (cons monitor (live-monitor-rect monitor))))
+        for rect = (live-monitor-rect monitor)
+        for context = (monitor-shown-context snapshot monitor)
+        collect (list :name (monitor-facts-connector monitor)
+                      :description (monitor-facts-description monitor)
+                      :x (rect-x rect) :y (rect-y rect)
+                      :width (rect-width rect) :height (rect-height rect)
+                      :context (and context (live-context-id context))
+                      :held (and (monitor-facts-held monitor) t)
+                      :focused (eq monitor focused)
+                      :pad (monitor-shown-pad monitor))))
 
 (defun context-ids-with (snapshot cell-test)
   "The ids of the contexts of SNAPSHOT with a cell CELL-TEST accepts, in display order."
@@ -184,8 +227,9 @@ or the focused monitor's current pad."
 
 (defun window-fact (snapshot window)
   "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, identifier, pid and
-reported size, its contexts' ids and those of the contexts where it is
-minimised, both in display order, attributes, classifications and their
+reported size, the ids of its contexts and of those where it is minimised,
+fullscreen or maximised, all in display order, the connector of the display that
+shows it, attributes, classifications and their
 sources; NIL for a NIL window or one SNAPSHOT has no facts for."
   (let ((facts (and window (snapshot-window-facts snapshot window))))
     (flet ((zoomed (zoom)
@@ -206,6 +250,7 @@ sources; NIL for a NIL window or one SNAPSHOT has no facts for."
                           (lambda (cell) (member window (cell-facts-suppressed-windows cell))))
               :fullscreen (zoomed :fullscreen)
               :maximised (zoomed :maximised)
+              :output (live-window-facts-output facts)
               :attributes (window-facts-attributes facts)
               :classifications (live-window-facts-classifications facts)
               :classification-sources
@@ -281,6 +326,7 @@ items, or NIL, the layer and locked flags, and since when."
                             (context-order snapshot))
           :windows (mapcar (lambda (entry) (window-fact snapshot (car entry)))
                            (snapshot-windows snapshot))
+          :outputs (outputs-fact snapshot)
           :current (context-fact snapshot current)
           :current-since (getf (snapshot-linger snapshot :context) :since)
           :keymap (snapshot-keymap snapshot)
@@ -333,6 +379,24 @@ snapshot order."
              (lambda (window) (snapshot-window-facts new window))
              readers))
 
+(defun changed-windows (old new)
+  "The windows both OLD and NEW hold that are to be told as changed, in NEW's snapshot
+order: those whose app id, attributes, classifications or their sources differ, and those
+that went from one display to another. One that only comes into sight, or goes out of it,
+went nowhere."
+  (flet ((output (snapshot window)
+           (live-window-facts-output (snapshot-window-facts snapshot window))))
+    (also-in (windows-in-both old new)
+             (append (windows-differing old new
+                                        #'live-window-facts-app-id
+                                        #'window-facts-attributes
+                                        #'live-window-facts-classifications
+                                        #'live-window-facts-classification-sources)
+                     (remove-if-not (lambda (window)
+                                      (and (output old window) (output new window)))
+                                    (windows-differing old new #'live-window-facts-output)))
+             :test #'eq)))
+
 (defun sequence-ids (snapshot)
   "The ids of SNAPSHOT's :sequence contexts in display order."
   (mapcar #'live-context-id (sequence-contexts snapshot)))
@@ -384,6 +448,12 @@ described by SNAPSHOT."
   (loop for window in windows
         collect (list name :window (window-fact snapshot window))))
 
+(defun outputs-events (old new)
+  "The outputs event, with every item of NEW, when any item of OUTPUTS-FACT differs."
+  (let ((outputs (outputs-fact new)))
+    (unless (equal (outputs-fact old) outputs)
+      (list (list :outputs :outputs outputs)))))
+
 (defun contexts-reordered-events (old new)
   "The contexts_reordered event when the sequence contexts both snapshots hold
 are in a different order; it lists every sequence context of NEW."
@@ -395,7 +465,7 @@ are in a different order; it lists every sequence context of NEW."
 
 (defun context-gains (gained other)
   "The contexts of GAINED with the windows each holds that the context of the
-same id in OTHER, when it has one, does not: (context . windows) for those with
+same id in OTHER, when it has one, does not: (context windows) for those with
 any, in display order."
   (loop for context in (context-order gained)
         for other-context = (snapshot-context other (live-context-id context))
@@ -403,26 +473,31 @@ any, in display order."
                                (and other-context (context-windows other-context))
                                :test #'eq)
         when windows
-          collect (cons context windows)))
+          collect (list context windows)))
 
 ;; Only windows in both snapshots have these events: an opened or closed
 ;; window's whole fact is already in its opened or closed event.
 (defun window-context-events (name old new gains)
-  "The events NAME for GAINS, ((context . windows) ...): one for each window both
-snapshots hold and each context it is listed with; a closed context's facts come
-from OLD."
+  "The events NAME for GAINS, ((context windows [cell]) ...): one for each window both
+snapshots hold and each entry it is listed in; a closed context's facts come from OLD. An
+entry for one cell gives its output too (CELL-OUTPUT)."
   (loop for window in (windows-in-both old new)
-        append (loop for (context . gained) in gains
+        append (loop for (context gained cell) in gains
                      when (member window gained :test #'eq)
-                       collect (list name
-                                     :window (window-fact new window)
-                                     :context (context-fact-in
-                                               new old (live-context-id context))))))
+                       collect `(,name
+                                 :window ,(window-fact new window)
+                                 :context ,(context-fact-in new old (live-context-id context))
+                                 ,@(and cell (list :output (cell-output new cell)))))))
 
 (defun window-attachment-events (old new)
   "The window_attached events, then the window_detached events."
   (append (window-context-events :window-attached old new (context-gains new old))
           (window-context-events :window-detached old new (context-gains old new))))
+
+(defun cell-output (snapshot cell)
+  "The output an event about CELL, a cell-facts, names: the connector of its monitor as
+SNAPSHOT has that, connected or not."
+  (monitor-facts-connector (snapshot-monitor snapshot (cell-facts-monitor cell))))
 
 (defun paired-cells (context other)
   "Each cell of CONTEXT with the cell the same context of the snapshot OTHER, which holds
@@ -437,15 +512,16 @@ only one of them has is left out."
 
 (defun suppression-gains (gained other)
   "For each pair of cells (PAIRED-CELLS) of the contexts both snapshots hold, the context
-with the windows minimised in GAINED's cell and held open in OTHER's: (context . windows),
-in display order."
+with the windows minimised in GAINED's cell and held open in OTHER's, and that
+cell: (context windows cell), in display order."
   (loop for context in (contexts-in-both other gained)
         append (loop for (cell . twin) in (paired-cells context other)
-                     collect (cons context
+                     collect (list context
                                    (only-in (also-in (cell-facts-suppressed-windows cell)
                                                      (cell-facts-windows twin) :test #'eq)
                                             (cell-facts-suppressed-windows twin)
-                                            :test #'eq)))))
+                                            :test #'eq)
+                                   cell))))
 
 (defun window-suppression-events (old new)
   "The window_minimised events, then the window_restored events. A window that
@@ -466,6 +542,7 @@ A window that arrives zoomed, or leaves where it was zoomed, has none."
                                     collect (list :window-zoomed
                                                   :window (window-fact new window)
                                                   :context (context-fact new context)
+                                                  :output (cell-output new cell)
                                                   :zoom zoom)))))
 
 (defun layout-changed-events (old new)
@@ -480,6 +557,7 @@ hold whose tree has changed containers, in NEW's display order."
                      when changed
                        collect (list :layout-changed
                                      :context (context-fact new context)
+                                     :output (cell-output new cell)
                                      :containers
                                      (loop for container in changed
                                            collect (list :id (container-id container)
@@ -507,8 +585,7 @@ is not what it was in OLD, NAME the CONTEXT-LABEL of the context that is or was 
 is in NEW or, when gone, was in OLD. NIL when there is no such monitor; a monitor only one
 of the two has is none."
   (loop for monitor in (snapshot-monitors new)
-        for before = (find (monitor-facts-id monitor) (snapshot-monitors old)
-                           :key #'monitor-facts-id :test #'equal)
+        for before = (snapshot-monitor old (monitor-facts-id monitor))
         for was = (and before (monitor-facts-held before))
         for held = (monitor-facts-held monitor)
         when (and before (not (equal was held)))
@@ -571,9 +648,11 @@ name and a plist of facts; with NIL OLD, one snapshot event."
       (list (snapshot-event new))
       ;; FOCUS comes last because whatever it names has been described by then:
       ;; opened windows and contexts come before the changes, closed ones after.
+      ;; OUTPUTS names contexts, and most of what follows it names outputs.
       (append
        (config-loaded-events old new)
        (context-events :context-opened new (contexts-only-in new old))
+       (outputs-events old new)
        (window-events :window-opened new (windows-only-in new old))
        (context-events :context-renamed new
                        (contexts-differing old new #'live-context-name))
@@ -582,13 +661,7 @@ name and a plist of facts; with NIL OLD, one snapshot event."
        (contexts-reordered-events old new)
        (window-events :window-title new
                       (windows-differing old new #'live-window-facts-title))
-       (window-events :window-changed new
-                      (windows-differing
-                       old new
-                       #'live-window-facts-app-id
-                       #'window-facts-attributes
-                       #'live-window-facts-classifications
-                       #'live-window-facts-classification-sources))
+       (window-events :window-changed new (changed-windows old new))
        (window-attachment-events old new)
        (window-suppression-events old new)
        (window-zoom-events old new)
