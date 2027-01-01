@@ -2137,11 +2137,18 @@ and :W2 on DP-1: (values WM NEAR FAR W1 W2), NEAR and FAR its two cells."
       (is (equal (list (list w1 w4) '()) (embedded-windows wm host))))))
 
 (test an-embed-that-would-show-its-own-cell-shows-nothing
-  (multiple-value-bind (wm) (three-display-embed-wm)
+  (multiple-value-bind (wm host embeds windows) (three-display-embed-wm)
+    (declare (ignore host embeds))
     (let ((own (cell-of wm "web" "DP-1")))
       (tile-last own (embed-of wm "web" "DP-3"))
       (leave-hosted wm "DP-3" "DP-1")
-      (is (equal '(()) (embedded-windows wm own))))))
+      (is (equal '(()) (embedded-windows wm own)))
+      ;; the switcher offers what an embed shows, focused or not, and the cell's own windows
+      ;; only once focused
+      (hold wm "web" "DP-1")
+      (focus-in-order (wm-seat wm) own (list (first windows)) wm)
+      (is (equal (list (first windows))
+                 (mapcar #'occurrence-window (switch-occurrences (wm-seat wm) wm)))))))
 
 (test an-embed-of-a-monitor-the-wm-does-not-have-shows-nothing
   (multiple-value-bind (wm host) (three-display-embed-wm)
