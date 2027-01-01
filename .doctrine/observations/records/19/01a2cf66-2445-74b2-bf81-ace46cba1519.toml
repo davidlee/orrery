@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2cf66-2445-74b2-bf81-ace46cba1519"
+recorded_at = "2027-01-01T03:58:27.397702783Z"
+kind = "friction"
+summary = "capsule workers sharing one fasl cache die while compiling"
+detail = "SL-058 PHASE-19: parallel sbcl processes started just after an edit compile the same fasls; three of eight died silently. Load once first, and count the results."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
