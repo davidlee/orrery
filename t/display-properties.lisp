@@ -225,6 +225,8 @@ connector, a context by its id, and a window by river's identifier, which a rest
   (saved '())    ; and (NAME . ENTRIES), what the display NAME had when it went
   (waiting '())  ; the displays announced and of no monitor yet,
   (parked '())   ; and those of them identified: new, they may take over one not identified yet
+  (held-away '()) ; the displays that held a context when they were unplugged
+  (fault nil)    ; what a step found wrong in what it did
   (opened 0)     ; how many windows were made
   (tags 0))      ; how many displays went
 
@@ -348,6 +350,12 @@ named before."
                       (note-reached :returns-before-its-guest)))
                    ((not (member host (connected-names desk) :test #'equal))
                     (note-reached :returns-before-its-host))))))
+
+(defun note-held-returns (desk names)
+  "Note that a display of NAMES, now back, held a context when it was unplugged."
+  (when (intersection names (desk-held-away desk) :test #'equal)
+    (note-reached :a-held-display-returned)
+    (setf (desk-held-away desk) (only-in (desk-held-away desk) names))))
 
 (defun change-marks (desk cell leaves function)
   "Replace the FACTS of each of LEAVES in CELL of DESK's WM by FUNCTION of them."
@@ -512,6 +520,110 @@ for want of an area (a fault older than the displays)."
                              (lambda () (move-there) (gone-p)))
               (move-there)))))))
 
+;;; Holds, and a jump behind one. Neither changes a home but :BRING's, so the steps check
+;;; for themselves what they do to what is shown.
+
+(defun holds (wm)
+  "A list (NAME . CONTEXT) for each display of WM that holds a context, CONTEXT its id."
+  (loop for monitor in (wm-monitors wm)
+        for held = (monitor-held-context monitor)
+        when held collect (cons (monitor-connector monitor) (context-id held))))
+
+(defun held-elsewhere-p (monitor context)
+  "True when MONITOR holds another context than CONTEXT."
+  (not (member (monitor-held-context monitor) (list nil context))))
+
+(defun behind-hold-p (wm cell)
+  "True when the display of CELL holds another context than CELL's."
+  (held-elsewhere-p (orrery.wm::cell-monitor wm cell) (cell-context wm cell)))
+
+(defun check-step (desk holds-p what)
+  "Have DESK's step found wrong, WHAT saying how, unless HOLDS-P."
+  (unless (or holds-p (desk-fault desk))
+    (setf (desk-fault desk) what)))
+
+(defun check-holds (desk expected)
+  "Have DESK's step found wrong unless its holds are EXPECTED, as HOLDS answers them."
+  (check-step desk (null (set-exclusive-or (holds (desk-wm desk)) expected :test #'equal))
+              (format nil "the holds are ~S, not ~S" (holds (desk-wm desk)) expected)))
+
+(defun check-shown (desk cell)
+  "Have DESK's step found wrong unless CELL is the one presented on its display."
+  (check-step desk (eq cell (presented-cell (desk-wm desk)
+                                            (orrery.wm::cell-monitor (desk-wm desk) cell)))
+              (format nil "~S is not shown" (cell-name desk cell))))
+
+(defun check-keyboard (desk)
+  "Have DESK's step found wrong unless the keyboard is in a cell on display."
+  (let ((wm (desk-wm desk)))
+    (check-step desk (member (nth-value 1 (keyboard-focus (wm-seat wm) wm))
+                             (orrery.wm::shown-cells wm))
+                "the keyboard is in a cell that is not on display")))
+
+(defun toggle-hold-recorded (desk)
+  "Call TOGGLE-HOLD on the focused display of DESK. A hold set leaves in sight what was; one
+released shows the shared context, which stays the one it was."
+  (let* ((wm (desk-wm desk))
+         (monitor (focused-monitor wm))
+         (name (monitor-connector monitor))
+         (held-p (monitor-held-context monitor))
+         (shared (shared-context wm))
+         (shown (presented-cell wm monitor))
+         (others (remove name (holds wm) :key #'car :test #'equal)))
+    (toggle-hold)
+    (note-reached (if held-p :a-hold-released :a-hold-set))
+    (check-holds desk (if held-p
+                          others
+                          (acons name (car (cell-name desk shown)) others)))
+    (check-step desk (eq shared (shared-context wm)) "the shared context changed")
+    (check-shown desk (if held-p (context-cell shared monitor) shown))
+    (check-keyboard desk)))
+
+(defun jump-recorded (desk window from behaviour)
+  "Jump to WINDOW in the context of the cell FROM, which holds it, with *JUMP-BEHIND-HOLD*
+BEHAVIOUR, and record what that does. The WM is asked which cell the jump is for, and for
+:BRING where it lands. A refused jump changes nothing; one that goes through shows the cell
+the window is then in."
+  (let* ((wm (desk-wm desk))
+         (context (cell-context wm from))
+         (cell (orrery.wm::cell-with-window wm context window))
+         (monitor (orrery.wm::cell-monitor wm cell))
+         (behind-p (behind-hold-p wm cell))
+         (landing (and behind-p (eq behaviour :bring)
+                       (orrery.wm::landing-monitor context monitor wm)))
+         (bring-p (and landing (monitor-output landing)
+                       (not (held-elsewhere-p landing context))))
+         (to (if bring-p (context-cell context landing) cell))
+         (released-p (and behind-p (eq behaviour :release)))
+         (unshared-p (not (eq context (shared-context wm))))
+         (holds (if released-p
+                    (remove (monitor-connector monitor) (holds wm) :key #'car :test #'equal)
+                    (holds wm)))
+         (before (orrery.wm::state-snapshot wm))
+         (refused-p nil))
+    (flet ((jump ()
+             (let ((*jump-behind-hold* behaviour))
+               (setf refused-p (and (warnings-from (lambda () (focus-window window context))) t)))
+             (not refused-p)))
+      (if bring-p
+          (send-recorded desk (list window) cell to #'jump)
+          (jump)))
+    (when behind-p
+      (check-step desk (eq refused-p (not (or released-p bring-p)))
+                  (format nil "the jump was ~:[not ~;~]refused" refused-p)))
+    (cond (refused-p
+           (when behind-p
+             (note-reached :a-jump-refused))
+           (check-step desk (equalp before (orrery.wm::state-snapshot wm))
+                       "a refused jump changed something"))
+          (t
+           (cond ((and released-p unshared-p) (note-reached :released-to-another-context))
+                 (bring-p (note-reached :brought-by-a-jump)))
+           (check-holds desk holds)
+           (check-keyboard desk)
+           (when (monitor-output (orrery.wm::cell-monitor wm to))
+             (check-shown desk to))))))
+
 ;;; What a step may take. Each raw integer of a step is resolved, modulo how many there are,
 ;;; among the values of its kind when the step is taken.
 
@@ -559,6 +671,19 @@ stays (a fault with one display too)."
                                                       when (cell-holds-window-p to window)
                                                         collect (list window from to))))))
         (:out-of-view (places-of (lambda (cell) (restorable-in wm cell)))) ; (WINDOW . CELL)
+        (:jumpable                          ; (WINDOW . CELL), of a context of the sequence
+         (let* ((places (remove-if (lambda (place)
+                                     (overlay-context-p (cell-context wm (cdr place))))
+                                   (places-of #'cell-windows)))
+                (behind (remove-if-not (lambda (place) (behind-hold-p wm (cdr place))) places))
+                (unshared (remove (shared-context wm) behind
+                                  :key (lambda (place) (cell-context wm (cdr place))))))
+           ;; the few behind a hold are there several times, most those of a context that
+           ;; no release shows of itself
+           (append places
+                   (loop repeat 3 append behind)
+                   (loop repeat 12 append unshared))))
+        (:behaviour '(:release :bring :bring :refuse))
         (:focusable (remove-if-not (lambda (window) (orrery.wm::focusable-cell window wm))
                                    (wm-windows wm)))
         (:level '(0 1 2))
@@ -637,7 +762,8 @@ are known at once, and those ANNOUNCED say only later which they are."
   "Have the waiting displays NAMES of DESK say which they are."
   (identify-outputs (desk-wm desk) names)
   (record-connection desk names t)
-  (note-returns desk names))
+  (note-returns desk names)
+  (note-held-returns desk names))
 
 (defun plug-in (desk names)
   "Connect the displays NAMES to DESK's WM."
@@ -664,11 +790,15 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
    (display-step :unplug 5 (desk (names :some-plugged))
      (when (intersection names (mapcar #'first (stays desk)) :test #'equal)
        (note-reached :a-host-with-guests-goes))
+     (let ((held (intersection names (mapcar #'car (holds (desk-wm desk))) :test #'equal)))
+       (when held
+         (note-reached :a-held-display-unplugged)
+         (setf (desk-held-away desk) (union held (desk-held-away desk) :test #'equal))))
      (remove-outputs (desk-wm desk) names)
      (record-connection desk names nil)
      (unless (connected-names desk)
        (note-reached :all-displays-gone)))
-   (display-step :plug 5 (desk (names :some-absent))
+   (display-step :plug 6 (desk (names :some-absent))
      (plug-in desk names))
    (display-step :announce 1 (desk (name :absent))
      (announce-displays desk (list name)))
@@ -740,6 +870,13 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
      (move-across desk side window level run-p))
    (display-step :focus-output 1 (desk (name :designator))
      (focus-output name))
+   ;; Holds. The command is the focused display's, so the keyboard goes to one first.
+   (display-step :toggle-hold 2 (desk (name :connected))
+     (focus-output name)
+     (toggle-hold-recorded desk))
+   (display-step :jump 5 (desk (place :jumpable) (behaviour :behaviour))
+     (destructuring-bind (window . cell) place
+       (jump-recorded desk window cell behaviour)))
    ;; Marks (*MARKING*)
    (display-step :minimise 4 (desk (place :item))
      (destructuring-bind (item . cell) place
@@ -763,7 +900,7 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
                          (lambda (fullscreen maximized minimised-p &rest shades)
                            (list* fullscreen maximized minimised-p
                                   (only-in shades opened))))))))
-   (display-step :toggle-zoom 4 (desk (place :place) (zoom :zoom))
+   (display-step :toggle-zoom 5 (desk (place :place) (zoom :zoom))
      (destructuring-bind (window . cell) place
        (edit-marks cell window
                    (lambda (marks)
@@ -775,7 +912,7 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
                      (lambda (fullscreen maximized &rest others)
                        (append (zooms-toggled zoom fullscreen maximized) others)))))
    ;; What is shown, and where the user is, which changes no home but a travelling pad's.
-   (display-step :switch 2 (desk (context :context))
+   (display-step :switch 3 (desk (context :context))
      (switch-to-context (desk-wm desk) context))
    (display-step :focus-display 2 (desk (name :connected))
      (focus-monitor (wm-seat (desk-wm desk)) (monitor-on (desk-wm desk) name) (desk-wm desk)))
@@ -800,12 +937,16 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
 (defparameter *marking* '(:minimise :restore :toggle-zoom)
   "The steps that change marks and no place.")
 
+(defparameter *showing-only* '(:toggle-hold)
+  "The steps that change what is shown, and neither a place nor a mark.")
+
 (defun note-layout (desk name)
   "Once the step NAME was done to DESK's WM, and before it settles: when it was an edit that
 puts windows elsewhere, have the record of marks say how its cells have them. All were as the
 record said before it. The step of a display that comes or goes, or that changes marks, is
-told to the record alone."
-  (unless (member name (append '(:nothing :connect-all) *coming-and-going* *marking*))
+told to the record alone, and one of *SHOWING-ONLY* changes none."
+  (unless (member name (append '(:nothing :connect-all) *coming-and-going* *marking*
+                               *showing-only*))
     (setf (desk-marks desk) (marks-of-cells (desk-wm desk)))))
 
 (defun take-step (desk step)
@@ -822,9 +963,9 @@ told to the record alone."
 ;;; What is checked after each step
 
 (defun settling-fault (desk)
-  "Settle DESK's WM and its record. What is wrong then, or NIL: what SETTLED-FAULT finds, an
-order of use that the settling changed, or a leaf that is not where its homes stand or not
-marked as the record says."
+  "Settle DESK's WM and its record. What is wrong then, or NIL: what the step found, what
+SETTLED-FAULT finds, an order of use that the settling changed, or a leaf that is not where
+its homes stand or not marked as the record says."
   (flet ((order () (mapcar #'monitor-connector (wm-monitors (desk-wm desk)))))
     (let* ((before (record-new-displays desk (order)))
            ;; a display that is new to the WM is the one used least, by connector
@@ -837,7 +978,8 @@ marked as the record says."
       (when (loop for (host . homes) in (stays desk)
                   thereis (member host homes :test #'equal))
         (note-reached :two-homes-on-one-of-them))
-      (or fault
+      (or (desk-fault desk)
+          fault
           (unless (equal after (only-in order (only-in order after)))
             (format nil "the settling changed the order of use from ~S to ~S" order after))
           (record-fault "where their homes stand" (places (desk-wm desk))
@@ -1053,7 +1195,9 @@ STEPS when given."
                 :an-identity-comes-late :home-in-another-zoom :home-minimised :home-in-view
                 :home-in-a-minimised-container :returns-with-marks-of-its-own
                 :sent-by-command :moved-across :taken-over :waits-to-take-over
-                :new-beside-another)))
+                :new-beside-another :a-hold-set :a-hold-released :a-held-display-unplugged
+                :a-held-display-returned :released-to-another-context :brought-by-a-jump
+                :a-jump-refused)))
 
 ;;; The second: displays come and go, nothing is edited, and all is as at first
 
