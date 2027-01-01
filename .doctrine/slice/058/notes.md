@@ -73,6 +73,9 @@ Preflight by the seat (`/super-orchestrator`), 2026-12-31. Read this before star
   - ISS-092 is repaired in this run, before PHASE-10's own work, in a commit of its own.
   - `move-to-context` with the name of a pad that travels, and `move-window` and `attach-window` likewise, go to where the
     pad is, as `send-to-pad` does. This overrides section 5's table, for audit and reconcile (PHASE-14).
+- **User ruling, 2027-01-01, on a question from PHASE-12:** a window that goes home when its display returns keeps the marks
+  it has now (minimised, fullscreen and the like) and takes only its place from the saved layout. Done as the first commit of
+  PHASE-13's charter, apart from that phase.
 - **Host gate**, from the workspace root: `nix develop -c just gate`, `nix develop -c just integration`. The inherited
   shell is stale and its `CL_SOURCE_REGISTRY` names the default checkout, so a bare `sbcl` tests the wrong source; `just`
   sets it. A tool added to `flake.nix` is seen only by a fresh `nix develop`.
@@ -556,6 +559,7 @@ and one is left: nothing checks that `move-occurrences` reaches a removed seat. 
 - PHASE-19, deferred, for the seat to mint: *Two test helpers are defined twice in one package.* `rect-form` (t/fixtures/oracle.lisp and t/tree-literal.lisp, the same) and `focused-after` (t/pending-split.lisp and t/embeds.lisp, not the same: one answers `primary-focus`, the other `keyboard-focus`).
   The later definition wins for both files, and a load warns of it. One of each, in t/fixtures/ (STD-003). Older than the slice's last phases; not looked at further.
 - PHASE-19, left: nothing checks that `move-occurrences` also moves what a removed seat remembers.
+- Minted by the seat, from PHASE-19: CHR-062, two test helpers are each defined twice.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
