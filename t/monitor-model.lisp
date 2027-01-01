@@ -46,7 +46,11 @@
     ("a display that is known does not take the blank monitor"
      ((:o "DP-1" "A (DP-1)")) ((:blank) (:m "DP-1" "A (DP-1)")) ((:o . :m)))
     ("a new display"
-     ((:o "DP-2" "B (DP-2)")) ((:m "DP-1" "A (DP-1)")) ((:o))))
+     ((:o "DP-2" "B (DP-2)")) ((:m "DP-1" "A (DP-1)")) ((:o)))
+    ("another display on a known monitor's connector is a new one"
+     ((:o "DP-1" "B (DP-1)")) ((:m "DP-1" "A (DP-1)")) ((:o)))
+    ("a known description wins over the monitor with no identity yet"
+     ((:o "DP-2" "A (DP-2)")) ((:blank) (:m "DP-1" "A (DP-1)")) ((:o . :m))))
   "Each (case outputs monitors matches), the monitors most recently used first
 and the matches in connector order.")
 

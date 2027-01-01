@@ -67,6 +67,11 @@
                         (add-floats (cell-of wm (pinned-context wm) connector)
                                     (floats-in-box a)))))
               (list "its file makes another after a restart"
+                    ;; a window remembered where nothing shows it, and no embed ever did
+                    (lambda (wm seat near far a b)
+                      (declare (ignore far a))
+                      (setf (seat-focus seat near wm) b)))
+              (list "its file makes another after a restart"
                     ;; an embed of a context there is not
                     (lambda (wm seat near far a b)
                       (declare (ignore seat far a b))
@@ -281,18 +286,23 @@ its name, or as (NAME CONNECTOR...) when it is owed to those displays."
                  (is (equal 1 (length (window-cells wm p))) "~A ~A" overlay order))))))
 
 (test a-container-that-is-live-elsewhere-comes-back-with-a-new-id
-  (destructuring-bind (a b c) (adopted-windows :a :b :c)
-    (let* ((wm (register-windows
-                (two-monitor-wm :tree `(share-h () ,a (tabbed () ,b ,c))) a b c))
-           (home (cell-of wm (current-context wm) "DP-1"))
-           (group (child-item (second (container-children (cell-tree home))))))
-      (unplug wm "DP-1")
-      ;; as a container moved to another context keeps its id
-      (tile-last (cell-of wm (trailing-context wm) "DP-2")
-                 (orrery.model::tree-remove-windows group (list c)))
-      (plug wm "DP-1")
-      (is-on-displays wm '("DP-1" :a :b :c))
-      (is (not (find (container-id group) (container-ids-of home) :test #'equal))))))
+  (loop for put in (list (lambda (cell group c)
+                           (tile-last cell (orrery.model::tree-remove-windows group (list c))))
+                         ;; whole: a float of one window is no container
+                         (lambda (cell group c)
+                           (declare (ignore c))
+                           (add-floats cell (floats-in-box (list group)))))
+        do (destructuring-bind (a b c) (adopted-windows :a :b :c)
+             (let* ((wm (register-windows
+                         (two-monitor-wm :tree `(share-h () ,a (tabbed () ,b ,c))) a b c))
+                    (home (cell-of wm (current-context wm) "DP-1"))
+                    (group (child-item (second (container-children (cell-tree home))))))
+               (unplug wm "DP-1")
+               ;; as a container moved to another context keeps its id
+               (funcall put (cell-of wm (trailing-context wm) "DP-2") group c)
+               (plug wm "DP-1")
+               (is-on-displays wm '("DP-1" :a :b :c))
+               (is (not (find (container-id group) (container-ids-of home) :test #'equal)))))))
 
 ;;; What the seats remember
 
@@ -510,6 +520,15 @@ is not refused. It may owe what the restored WM no longer does."
                (is (eq kept-p (and (cell-guests near) t)) "~A" label)
                (is (eq kept-p (and (cell-displacement far) t)) "~A" label)
                (is (eq kept-p (and (known-monitor wm "DP-2") t)) "~A" label)))))
+
+(test a-record-is-dropped-while-another-display-is-still-owed
+  (let ((wm (wm-on-displays '("DP-1" :w) '("DP-2" :s) '("DP-3" :t))))
+    (unplug wm "DP-1" "DP-2")
+    (let ((*wm* wm))
+      (run-command wm #'detach-window (called wm :w) (current-context wm)))
+    (settle-displays wm)
+    (is-false (cell-displacement (cell-of wm (current-context wm) "DP-1")))
+    (is-true (cell-displacement (cell-of wm (current-context wm) "DP-2")))))
 
 (test a-record-is-kept-while-one-hosted-through-its-display-needs-it
   ;; DP-1's w is on DP-3 through DP-2, whose own s is closed there.
@@ -1118,3 +1137,18 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
       (let ((again (restored-as-saved (saved-of (state-snapshot wm)))))
         (is (equal (identifier-named "q")
                    (window-identifier (keyboard-focus (wm-seat again) again))))))))
+
+;; Found by the property tests of displays; one display is enough for it.
+(test a-container-whose-tile-is-all-gap-floats-in-a-box-the-file-can-hold
+  (let ((*style* (test-style :inner-gap 20)))
+    (destructuring-bind (a b c) (adopted-windows :a :b :c)
+      (let* ((wm (register-windows
+                  (make-test-wm :outputs (subseq *two-outputs* 0 1)
+                                :tree `(share-h () (,a 9) (share-v () ,b ,c)))
+                  a b c))
+             (cell (cell-of wm))
+             (narrow (child-item (second (container-children (cell-tree cell)))))
+             (*wm* wm))
+        (is-true (toggle-floating-in-cell wm (wm-seat wm) (list narrow) cell))
+        (is (equal '(:b :c) (mapcar #'window-proxy (floating-windows (cell-floating cell)))))
+        (settle-displays wm)))))

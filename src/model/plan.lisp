@@ -1205,16 +1205,17 @@ computed, so a tile at the area's edge overhangs, as the placement clamp expects
 
 (defun lifted-item-box (plan item)
   "The first box of ITEM, a window or a container, floating out of PLAN's tiles: a
-container's own tile moved as TILE-BOX moves it, unless it is folded; else LIFTED-BOX of
-its LIFT-PLACEMENT. In the FLOATING-STYLE, so it keeps its size and the tile's gap
-stays behind. NIL when no box can be made."
+container's own tile moved as TILE-BOX moves it, unless it is folded or the tile is all
+gap; else LIFTED-BOX of its LIFT-PLACEMENT. In the FLOATING-STYLE, so it keeps its size and
+the tile's gap stays behind. NIL when no box can be made."
   (let* ((entry (and (container-p item) (plan-container-entry plan item)))
          (area (plan-area plan))
-         (style (floating-style (plan-style plan))))
-    (if (and entry (has-area-p (container-entry-content entry)))
-        (tile-box (leaf-outset (inset-tile (container-entry-rect entry) (plan-style plan))
-                               style)
-                  area style)
+         (style (floating-style (plan-style plan)))
+         (tile (and entry (leaf-outset (inset-tile (container-entry-rect entry)
+                                                   (plan-style plan))
+                                       style))))
+    (if (and entry (has-area-p (container-entry-content entry)) (has-area-p tile))
+        (tile-box tile area style)
         (lifted-box (lift-placement plan item) area style))))
 
 (defun lifted-run-box (plan items)
