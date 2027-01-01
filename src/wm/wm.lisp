@@ -233,8 +233,8 @@ from it.")
 container id in the session comes from it.")
    (monitors :initform '() :accessor wm-monitors
              :documentation "The monitors, connected or not, last used first: at
-least one from the start. Replaced whole, never modified. Written only by
-ADD-MONITOR, USE-MONITOR and FORGET-MONITOR.")
+least one from the start, and every display met since. Replaced whole, never
+modified. Written only by ADD-MONITOR, USE-MONITOR and a restore.")
    (contexts :initform '() :accessor wm-contexts
              :documentation "The contexts of the sequence, most recently used
 first: the first is the shared one, which every monitor that holds none shows.

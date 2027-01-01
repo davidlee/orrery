@@ -1948,15 +1948,6 @@ and copy it, then leave the keyboard on DP-1 and the display holding nothing."
       (run-command wm #'paste-embed)
       (is (equal (list w2) (held-windows wm (cell-of wm dest "DP-1")))))))
 
-(test paste-embed-of-a-display-that-is-gone-chooses-as-embed-context-does
-  (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
-    (declare (ignore w1))
-    (copy-root-on wm web "DP-1")
-    (setf (wm-copied-monitor-id wm) "gone")
-    (last-used-on wm web "DP-2")
-    (run-command wm #'paste-embed)
-    (is (equal (list w2) (held-windows wm host)))))
-
 (test move-window-of-a-window-in-an-embed-leaves-from-the-display-that-shows-it
   (multiple-value-bind (wm host web w1 w2) (two-cell-web-wm)
     (declare (ignore w1))

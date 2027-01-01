@@ -644,12 +644,6 @@ pointer, or one TEST keeps, is left alone."
       (setf (seat-%active-cell seat) nil)
       t)))
 
-(defun drop-from-switch (seat predicate)
-  "Take the occurrences PREDICATE accepts from SEAT's pending switch, if any; the
-switch goes with the last of them."
-  (when (seat-switch seat)
-    (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate))))
-
 (defun move-occurrences (wm from to &key (going-p (constantly t)) (staying-p (constantly nil)))
   "Make every seat of WM, removed seats included, remember in the cell TO what its stored
 history has in the cell FROM of the windows GOING-P accepts, each in its place; one
@@ -667,15 +661,6 @@ stays."
                    collect (occurrence to window))
            :test #'equal :from-end t))))
 
-(defun forget-cells (wm cells)
-  "Leave nothing in any seat of WM, removed seats included, that names one of CELLS, which
-are about to go."
-  (flet ((gone-p (occurrence) (member (occurrence-cell occurrence) cells :test #'eq)))
-    (dolist (seat (wm-seats wm))
-      (setf (seat-%focus-history seat) (history-drop (seat-%focus-history seat) #'gone-p))
-      (drop-from-switch seat #'gone-p)
-      (forget-active-cell seat (lambda (cell) (member cell cells :test #'eq))))))
-
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
 included, and from each pending switch, which keeps an entry whose window a
@@ -688,10 +673,13 @@ keyboard returns to the base and the next window to be pinned does not take it
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
           (history-drop (seat-%focus-history seat) predicate))
-    (drop-from-switch seat (lambda (occurrence)
-                             (and (funcall predicate occurrence)
-                                  (null (showing-cell
-                                         (occurrence-window occurrence) wm)))))
+    (when (seat-switch seat)
+      (setf (seat-gesture seat)
+            (switch-drop (seat-switch seat)
+                         (lambda (occurrence)
+                           (and (funcall predicate occurrence)
+                                (null (showing-cell (occurrence-window occurrence)
+                                                    wm)))))))
     (forget-active-cell
      seat (lambda (cell) (null (seat-focus-history seat cell wm))))))
 

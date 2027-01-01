@@ -1007,7 +1007,7 @@ its homes stand or not marked as the record says."
         (note-reached :two-homes-on-one-of-them))
       (or (desk-fault desk)
           fault
-          (unless (equal after (only-in order (only-in order after)))
+          (unless (equal after order)
             (format nil "the settling changed the order of use from ~S to ~S" order after))
           (record-fault "where their homes stand" (places (desk-wm desk))
                         (expected-places (desk-homes desk) (desk-displays desk)))

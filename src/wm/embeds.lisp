@@ -21,7 +21,7 @@ of MONITORS it names (STANDING-MONITOR); NIL when the context or the monitor is 
 
 (defun cell-to-embed (wm context &optional monitor-id)
   "The cell of CONTEXT that a new embed of it shows: the one for the monitor of MONITOR-ID
-when WM has it, else for CONTEXT's last-monitor when that is connected, else for the
+when given, else for CONTEXT's last-monitor when that is connected, else for the
 focused monitor."
   (let ((last (context-last-monitor context)))
     (context-cell context (or (monitor-by-id wm monitor-id)

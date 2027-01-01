@@ -476,7 +476,7 @@ is not refused. It may owe what the restored WM no longer does."
                    (settle-displays wm))
                (is (eq kept-p (and (cell-guests near) t)) "~A" label)
                (is (eq kept-p (and (cell-displacement far) t)) "~A" label)
-               (is (eq kept-p (and (known-monitor wm "DP-2") t)) "~A" label)))))
+               (is-true (known-monitor wm "DP-2") "~A" label)))))
 
 (test a-record-is-dropped-while-another-display-is-still-owed
   (let ((wm (wm-on-displays '("DP-1" :w) '("DP-2" :s) '("DP-3" :t))))
@@ -548,84 +548,17 @@ is not refused. It may owe what the restored WM no longer does."
     (is-on-displays wm '("DP-1" :a) '("DP-2" :b))
     (is (null (cell-displacement near)))))
 
-(test a-display-whose-cell-holds-a-window-is-needed
-  (let ((wm (two-display-wm)))
-    (leave-hosted wm "DP-2" nil)
-    (is-true (orrery.wm::monitor-needed-p wm (monitor-on wm "DP-2")))))
+;;; A display once met is known
 
-(test a-display-is-forgotten-once-nothing-needs-it
-  ;; (LABEL NEED RELEASE): what makes the WM keep DP-2, empty and unplugged, and what ends it.
-  (loop for (label need release)
-          in (list
-              (list "held"
-                    (lambda (wm) (hold wm (current-context wm) "DP-2"))
-                    (lambda (wm) (hold wm nil "DP-2")))
-              (list "an embed shows its cell"
-                    (lambda (wm) (tile-last (cell-of wm) (embed-of wm "web" "DP-2")))
-                    (lambda (wm)
-                      (cell-remove-windows (cell-of wm) (tree-embeds (cell-tree (cell-of wm))))))
-              (list "a claim waits for it"
-                    (lambda (wm)
-                      (add-window-claim :notes (constantly t) (current-context wm)
-                                        :wm wm :monitor (monitor-on wm "DP-2")))
-                    (lambda (wm) (setf (orrery.wm::wm-window-claims wm) '())))
-              (list "it is the host of another"
-                    (lambda (wm)
-                      (hold wm (current-context wm) "DP-3")
-                      (use-monitor wm (monitor-on wm "DP-2"))
-                      (unplug wm "DP-3"))
-                    (lambda (wm) (hold wm nil "DP-3")))
-              (list "it was used last"
-                    (lambda (wm) (use-monitor wm (monitor-on wm "DP-2")))
-                    (lambda (wm) (use-monitor wm (monitor-on wm "DP-1")))))
-        do (with-manage-config
-             (let ((wm (make-test-wm :outputs *three-outputs* :contexts '((:name "web")))))
-               (funcall need wm)
-               ;; nothing but the need keeps it
-               (unless (equal label "it was used last")
-                 (use-monitor wm (monitor-on wm "DP-1")))
-               (unplug wm "DP-2")
-               (is-true (known-monitor wm "DP-2") "~A" label)
-               (funcall release wm)
-               (settle-displays wm)
-               (is (null (known-monitor wm "DP-2")) "~A, and then not" label)
-               (is (equal "DP-1" (monitor-connector (first (wm-monitors wm)))))))))
-
-(test no-display-is-forgotten-while-an-output-may-be-it
-  (let ((wm (make-test-wm :outputs *three-outputs*)))
-    (announce wm "HDMI-1")
-    (unplug wm "DP-2")
-    (is-true (known-monitor wm "DP-2"))
-    (unplug wm "HDMI-1")
-    (is (null (known-monitor wm "DP-2")))))
-
-(test a-forgotten-display-leaves-nothing-behind
-  (let ((second (make-seat :second)))
-    (multiple-value-bind (wm seat near far a b)
-        (two-display-wm :seats (list (make-seat :seat) second))
-      (let ((context (current-context wm))
-            (stale (occurrence far a)))
-        (unplug wm "DP-2")
-        (focus-in-order seat near (list a) wm)
-        ;; whatever may still name a cell of DP-2, which goes with b
-        (orrery.wm::replace-stored-history
-         seat (append (seat-stored-history seat) (list stale)))
-        (enter-mode seat '*test-release-keymap*
-                    (start-switch (list (occurrence near a) stale)))
-        (last-used-on wm context "DP-2")
-        (last-used-on wm (trailing-context wm) "DP-1")
-        (run-command wm #'detach-window b context)
-        (setf (seat-stored-cell second wm) far)
-        (let ((*wm* wm))
-          (is-true (settle-monitors wm)))
-        (is (null (known-monitor wm "DP-2")))
-        (is (null (orrery.wm::context-last-monitor context)))
-        (is (eq (monitor-on wm "DP-1")
-                (orrery.wm::context-last-monitor (trailing-context wm))))
-        (is (null (seat-stored-cell second)))
-        (is (equal (list (occurrence near a)) (seat-stored-history seat)))
-        (is (not (find far (switch-offered-occurrences seat) :key #'occurrence-cell)))
-        (is (= 1 (length (cells-of context))))))))
+(test a-display-with-nothing-on-it-is-known-again-by-its-socket
+  (let* ((wm (make-test-wm :outputs *three-outputs*))
+         (monitors (copy-list (wm-monitors wm))))
+    (unplug wm "DP-2" "DP-3")
+    (is (equal monitors (wm-monitors wm)))
+    (let ((far (monitor-on wm "DP-3")))
+      (plug wm "DP-3")
+      (is (eq far (monitor-on wm "DP-3")))
+      (is-true (monitor-output far)))))
 
 ;;; Nothing enters a cell of a display that is away
 

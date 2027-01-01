@@ -165,43 +165,6 @@ it."
             unless (member monitor owed)
               do (setf (cell-displacement cell) nil)))))
 
-(defun monitor-needed-p (wm monitor)
-  "True when WM must still know MONITOR: it has a description, by which its display is known
-again on any socket, empty or not; or it is connected, holds a context or anything in a cell,
-was used last, or something names it."
-  (or (monitor-description monitor)
-      (monitor-output monitor)
-      (monitor-held-context monitor)
-      (eq monitor (first (wm-monitors wm)))
-      (member monitor (wm-monitors wm) :key #'monitor-host)
-      (member monitor (wm-window-claims wm) :key #'window-claim-monitor)
-      (loop for context in (all-contexts wm)
-            for cell = (context-cell context monitor)
-              thereis (or (cell-displacement cell) (contents-leaves (cell-contents cell))))
-      (loop for cell in (wm-cells wm)
-              thereis (member (monitor-id monitor) (tree-embeds (cell-tree cell))
-                              :key #'embed-monitor-id :test #'equal))))
-
-(defun forget-monitor (wm monitor)
-  "Take MONITOR out of WM, and its cells out of every context and every seat's memory."
-  (forget-cells wm (loop for context in (all-contexts wm)
-                         collect (context-cell context monitor)))
-  (dolist (context (all-contexts wm))
-    (setf (context-cells context) (remove monitor (context-cells context) :key #'car))
-    (when (eq monitor (context-last-monitor context))
-      (setf (context-last-monitor context) nil)))
-  (setf (wm-monitors wm) (remove monitor (wm-monitors wm))))
-
-(defun forget-unneeded-monitors (wm)
-  "Forget WM's monitors that nothing needs, until none is left: one may have been all that
-needed another. None while it is not known which display each output is: one of them may
-be that monitor's."
-  (when (displays-known-p wm)
-    (loop for monitor = (find-if-not (lambda (monitor) (monitor-needed-p wm monitor))
-                                     (wm-monitors wm))
-          while monitor
-          do (forget-monitor wm monitor))))
-
 ;;; 5. The keyboard
 
 (defun settle-primary-seat (wm changed-p)
@@ -228,11 +191,11 @@ sight, such as a pin (MONITOR-FOCUS). The order of use is not written."
    the monitor it is, or one for a display that is none of them (MATCH-OUTPUTS);
 2. a monitor that is connected again takes back what its cells had;
 3. one that is not connected gives what its cells hold to the connected one used last;
-4. what no display is owed goes, and the monitors nothing needs;
+4. what no display is owed goes;
 5. the primary seat's keyboard leaves a cell that is not on the focused monitor, and is on a
    window in sight there when a display came or went.
 
-3, 5 and the forgetting wait until it is known which display each output is
+3 and 5 wait until it is known which display each output is
 \(DISPLAYS-KNOWN-P). Answer true, or NIL when the unit failed: WM is then as it was, but that
 no monitor has an output WM has lost, and the next run does the rest, in a sequence MANAGE
 asks for (ASK-FOR-SETTLING-RETRY). A second run changes nothing."
@@ -244,8 +207,7 @@ asks for (ASK-FOR-SETTLING-RETRY). A second run changes nothing."
                (take-windows-back wm monitor)))
            (dolist (monitor (homeless-monitors wm))
              (displace-monitor wm monitor (preferred-monitor wm (constantly t))))
-           (drop-settled-debts wm)
-           (forget-unneeded-monitors wm)))
+           (drop-settled-debts wm)))
     (let ((settled-p
             (call-unit "settling the displays"
                        (lambda ()

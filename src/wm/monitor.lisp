@@ -43,7 +43,7 @@ context or an embed is."
 
 (defun use-monitor (wm monitor)
   "Make MONITOR of WM the one used last, and the last-monitor of the context then current.
-With ADD-MONITOR, which adds last, and FORGET-MONITOR, the one writer of the order."
+With ADD-MONITOR, which adds last, the one writer of the order."
   (setf (wm-monitors wm) (mru-raise (wm-monitors wm) monitor)
         (context-last-monitor (current-context wm)) monitor))
 
