@@ -1,7 +1,6 @@
 ;;;; Which display an output is (SL-058): river's wl_output event, the name and
 ;;;; description that wl_output sends, and its release. No compositor: requests
-;;;; are recorded, events are called as river would. PROXIED-OUTPUT is
-;;;; t/layer-shell.lisp's.
+;;;; are recorded, events are called as river would.
 
 (in-package #:orrery/tests)
 

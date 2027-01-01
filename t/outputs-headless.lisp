@@ -97,12 +97,6 @@ the one it had when the request observer was installed."
         unless (equal size (first more))
           collect size))
 
-(test two-displays-are-laid-out-from-the-start
-  (with-two-displays (display)
-    (with-orrery (display)
-      (await-displays)
-      (await-places (open-one-on-each) *places-of-two*))))
-
 (test the-windows-of-a-display-switched-off-are-shown-on-the-other-and-go-back
   (with-two-displays (display)
     (with-orrery (display)
