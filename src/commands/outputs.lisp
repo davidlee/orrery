@@ -1,7 +1,8 @@
 ;;;; The commands that name a display (SL-058, DEC-529): which monitor a designator
-;;;; is, and focus-output, move-to-output and carry-to-output. Which items move and
-;;;; how is the context commands' (commands.lisp); this says only where. See design
-;;;; §§ Moves name cells, Commands.
+;;;; is, and focus-output, move-to-output and carry-to-output; and how focus and move go
+;;;; from one display to the next. Which items move and how is the context commands'
+;;;; (commands.lisp); this says only where. See design §§ Moves name cells, Direction,
+;;;; Commands.
 
 (in-package #:orrery.commands)
 
@@ -14,23 +15,25 @@ the focused one."
     (seat-monitor seat *wm*)
     (focused-monitor)))
 
+(defun monitor-beside (side &optional (from (keyboard-monitor)))
+  "The connected monitor next to FROM, by default the KEYBOARD-MONITOR, on SIDE
+\(MONITOR-TOWARDS), or NIL, as when FROM is not connected."
+  (let ((monitors (monitor-rects *wm*)))
+    (and (assoc from monitors)
+         (monitor-towards monitors from side))))
+
 (defun designated-monitor (designator)
   "The connected monitor that DESIGNATOR, an output designator, names, reckoned from
 KEYBOARD-MONITOR: :next and :previous go round the connected ones by position, a side
 is the one next to it there (:up and :down being :top and :bottom), and a string is a
 connector. NIL after a refusal, as with nothing connected."
-  (let ((monitors (monitor-rects *wm*))
-        (from (keyboard-monitor)))
+  (let ((monitors (monitor-rects *wm*)))
     (or (case designator
           ((:next :previous)
-           (neighbour (monitors-by-position monitors) from designator :wrap t))
-          ((:left :right :up :down)
-           (and (assoc from monitors)
-                (monitor-towards monitors from
-                                 (case designator
-                                   (:up :top)
-                                   (:down :bottom)
-                                   (t designator)))))
+           (neighbour (monitors-by-position monitors) (keyboard-monitor) designator :wrap t))
+          ((:left :right) (monitor-beside designator))
+          (:up (monitor-beside :top))
+          (:down (monitor-beside :bottom))
           (t (find designator (mapcar #'car monitors)
                    :key #'monitor-connector :test #'equal)))
         (refuse "orrery: there is no output ~A; nothing changed."
@@ -83,3 +86,36 @@ user follows it there, and a moved container or run stays selected.
 It is the run, else the outlined container, else the focused window. A pin stays
 a pin, on that display, and keeps the keyboard."
   (run-to-output output #'carry-items))
+
+;;; From one display to the next by direction: what FOCUS and MOVE do at the edge of a
+;;; display (commands.lisp).
+
+(defun focus-across (seat side window cell)
+  "Give SEAT the keyboard on the display next to its own on SIDE, if there is one, from
+WINDOW in CELL, or from an empty display when CELL is NIL: on the window in sight there
+nearest the edge it came over and level with WINDOW (CROSSING), or with none in sight on
+what FOCUS-MONITOR finds."
+  (when-let ((monitor (monitor-beside side)))
+    (let ((stop (multiple-value-bind (origin stops)
+                    (crossing side
+                              (monitor-rect (keyboard-monitor))
+                              (and cell
+                                   (step-origin (fresh-plan *wm* cell) (list window)))
+                              (monitor-rect monitor)
+                              (windows-in-sight *wm* monitor))
+                  (step-towards stops origin side nil))))
+      (if stop
+          (take-focus seat (focus-stop-window stop) *wm* monitor)
+          (focus-monitor seat monitor *wm*)))))
+
+(defun carry-across (side)
+  "Carry the selection to the display next to its own on SIDE: into the root of the cell
+presented there, first when it comes from the left or from above, else last. True when it
+went. Only what the focused cell itself tiles goes: not a float or what is in one, an
+embed, or the root."
+  (let ((cell (focused-cell)))
+    (when-let ((monitor (monitor-beside side (cell-monitor *wm* cell)))
+               (items (and (cell-tile-p cell (focused-window)) (movable-run))))
+      (carry-items items (presented-cell *wm* monitor)
+                   (if (member side '(:right :bottom)) :first :last))
+      t)))

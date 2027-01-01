@@ -24,7 +24,7 @@ are the same ones the [control socket](control-socket.md) uses.
 
 | Super+ | command | does |
 |---|---|---|
-| arrow | `focus-left` … | focus the window on that side |
+| arrow | `focus-left` … | focus the window on that side; with none there, go to the next display on that side |
 | End / Home | `focus-next` / `focus-previous` | the next / previous window in its layer's order, wrapping; reaches a hidden tab |
 | `.` / `,` | `focus-next-sibling` / `focus-previous-sibling` | step from the selected item to its next / previous sibling, wrapping; a container sibling is selected (outlined), with the focus on its most recent window |
 | i | `select-parent` | select the container of the selection (or of the focused window); its outline shows it |
@@ -36,7 +36,7 @@ are the same ones the [control socket](control-socket.md) uses.
 
 | Super+ | command | does |
 |---|---|---|
-| Shift+arrow | `move-left` … | move the selection towards that side, past whatever is next to it. At the edge it goes beside the whole layout, which can take a master-stack apart; a [scrolling strip](layout.md#scrolling-strips) keeps it |
+| Shift+arrow | `move-left` … | move the selection towards that side, past whatever is next to it. At the edge it goes beside the whole layout, which can take a master-stack apart; a [scrolling strip](layout.md#scrolling-strips) keeps it. With no place left on that side, it goes to the next display there. A float moves its box, and stays on its display |
 | Shift+Alt+arrow, Ctrl+arrow | `join-left` … | put the selection together with what is next to it on that side: into a container, or stacked with a window. With nothing there it does what a move does |
 | Shift+End / Shift+Home | `swap-next` / `swap-previous` | exchange the selection with its next / previous sibling; at the end of its container, it goes to the other end |
 | Shift+Tab | `swap-last` | swap the focused window with the previous one |

@@ -147,7 +147,7 @@ caller-owned memory, shared memory, and statx."))
    #:resize-selection
    ;; direction
    #:entry-predecessor #:column-top #:tree-move #:tree-join #:travel-selection
-   #:plan-neighbour
+   #:step-origin #:plan-neighbour
    #:group-partner
    #:focus-stop #:focus-stop-p #:focus-stop-subject #:focus-stop-window
    #:focus-stop-rect #:focus-stop-strip #:step-towards #:bar-item-rects #:subject-window
@@ -196,7 +196,7 @@ caller-owned memory, shared memory, and statx."))
    #:items-without #:plan-without #:owned-only #:owned-plan #:layer-plan
    #:compose-display
    #:covering-windows #:tiers-above #:monitor-tiers #:drawn-tiers
-   #:zoomed-float-drawn-p
+   #:zoomed-float-drawn-p #:tiers-in-sight
    #:tier-focus #:display-render-operations
    #:owned-tiers #:focusable-tiers #:recent-owned-window #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect
@@ -303,7 +303,7 @@ caller-owned memory, shared memory, and statx."))
    #:master-stack-step #:master-stack-beside #:master-stack-entry #:side-span
    #:invalid-placements #:invalid-placements-rule #:active-child #:recent-window
    #:leaf-placement #:make-chrome-item #:chrome-item-p
-   #:placed-bars #:bar-tab-steps #:placed-bar-bar #:placed-bar-box
+   #:placed-bars #:plan-item-rects #:bar-tab-steps #:placed-bar-bar #:placed-bar-box
    #:make-key #:key-p #:make-button #:button-p
    #:make-wheel #:make-scroll-axis
    #:invalid-key-text #:invalid-key-token
@@ -483,7 +483,7 @@ mailbox and gate locks."))
    #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
-   #:focusable-windows #:minimise-item #:restore-item #:client-minimises
+   #:focusable-windows #:windows-in-sight #:minimise-item #:restore-item #:client-minimises
    #:overlay-context-p #:overlay-cell-p #:overlay-description
    #:shown-cells #:shown-layers #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:cell-monitor

@@ -895,13 +895,15 @@ that may take the focus, and is passed over when it holds none."
 
 (defun focus (side)
   "Focus the window on SIDE of the focused one in the fresh plan of the cell
-that shows the focus, if there is one. A folded container is entered through
-the window a press on its strip would focus."
-  (when-let* ((seat (focusing-seat))
-              (window (focused-window))
-              (cell (showing-cell window))
-              (target (neighbour-on side cell (list window))))
-    (take-focus seat target)))
+that shows the focus. A folded container is entered through the window a press on its
+strip would focus. With none there, a strip's columns off screen among them, or no window
+focused, go to the display next on that side, if there is one (FOCUS-ACROSS)."
+  (when-let ((seat (focusing-seat)))
+    (let* ((window (focused-window))
+           (cell (showing-cell window)))
+      (if-let ((target (and cell (neighbour-on side cell (list window)))))
+        (take-focus seat target)
+        (focus-across seat side window cell)))))
 
 (defun move-out-of-embed (embed side)
   "Attach the windows selected in EMBED to the focused cell's tiles, beside it on SIDE:
@@ -910,7 +912,7 @@ their home keeps them (RFC-003 section 2.7). Those the cell holds already stay."
     (edit-with-embed embed (lambda (tree embed)
                              (tree-insert-run tree children (list :beside embed side))))))
 
-(defun travel (side edit)
+(defun travel (side edit &optional (across (constantly nil)))
   "Take the selection, a run as one item, towards SIDE by EDIT, TREE-MOVE or
 TREE-JOIN, which differ where it is next to a sibling. With no sibling there it climbs
 to the nearest ancestor with a place beside the subtree it left, or, with no place,
@@ -920,6 +922,8 @@ A whole float has no tree to travel in, so with one selected SIDE is the
 direction its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT). A whole
 embed travels in the focused cell's tiles; what is selected inside one travels there, and
 at its edge is attached beside it (MOVE-OUT-OF-EMBED).
+Where it stops for want of a place, ACROSS, a function of SIDE, may take the selection
+on, and answers true when it did.
 Return EDIT's stop: nil when an outcome was taken, else (:no-subject),
 \(:no-candidate) or (:inadmissible CONSTRAINT RULE). Only a root-only refusal
 says so, as a refusal; the others are silent, so a held key does not speak."
@@ -937,13 +941,17 @@ says so, as a refusal; the others are silent, so a held key does not speak."
                                  edit :wrap (null embed) inputs))))))
         (case (first stop)
           (:edge (move-out-of-embed embed side))
-          (t (when (eq :root-only (second stop))
+          ((:no-candidate :inadmissible)
+           (unless (funcall across side)
+             (when (eq :root-only (second stop))
                (refuse-root-only (third stop)))
-             stop)))))
+             stop))
+          (t stop)))))
 
 (defun move (side)
-  "Move the selection past whatever is next to it on SIDE (TRAVEL, TREE-MOVE)."
-  (travel side #'tree-move))
+  "Move the selection past whatever is next to it on SIDE (TRAVEL, TREE-MOVE), and from
+the end of a display that has another on SIDE to that one (CARRY-ACROSS)."
+  (travel side #'tree-move #'carry-across))
 
 (defun join (side)
   "Put the selection together with what is next to it on SIDE: into an open container
@@ -1014,13 +1022,17 @@ stop lies that way."
 ;;; Their commands, one per side.
 
 (define-side-commands focus (side)
-                      "Focus the window on the ~A side of the focused one."
+                      "Focus the window on the ~A side of the focused one.
+
+With none there, go to the next display on that side, if there is one."
   (focus side))
 
 (define-side-commands move (side)
                       "Move the selection towards the ~A; with no place, wrap the root.
 
-A float's box moves instead of an item among its siblings."
+Where it has no place at all, it goes to the next display on that side, if there is
+one. A float's box moves instead of an item among its siblings, and stays on its
+display."
   (move side))
 
 (define-side-commands join (side)
@@ -1700,26 +1712,27 @@ an overlay."
             (reveal-arrived (items-windows items) destination))
           (values outcome arrived)))))
 
-(defun move-items (items destination &optional (source (focus-holder)))
+(defun move-items (items destination &optional (source (focus-holder)) place)
   "Move ITEMS, siblings, from the cell SOURCE, which the keyboard's window is taken from,
 to the cell DESTINATION: one window, which may float, by MOVE-WINDOW-TO; floating items by
-MOVE-FLOATING-ITEMS; anything else by MOVE-ITEMS-TO-CELL. Answers the windows that arrived."
-  (cond ((one-window-p items)
+MOVE-FLOATING-ITEMS; anything else, and tiles told a PLACE in DESTINATION's tree, by
+MOVE-ITEMS-TO-CELL. Answers the windows that arrived."
+  (cond ((and (one-window-p items) (not place))
          (when (eq :moved (move-window-to (first items) destination source))
            (list (first items))))
         ((holding-entry (cell-floating source) (first items))
          (multiple-value-bind (outcome arrived)
              (move-floating-items items destination source)
            (and (eq outcome :moved) (item-windows arrived))))
-        (t (move-items-to-cell *wm* (current-seat) items destination source))))
+        (t (move-items-to-cell *wm* (current-seat) items destination source place))))
 
-(defun carry-items (items destination)
-  "Move ITEMS to the cell DESTINATION from the cell that holds the focus, follow them
-there with the focus on the window that was focused, and keep a moved container or run
-selected (DEC-214)."
+(defun carry-items (items destination &optional place)
+  "Move ITEMS to the cell DESTINATION, at PLACE (MOVE-ITEMS), from the cell that holds the
+focus, follow them there with the focus on the window that was focused, and keep a moved
+container or run selected (DEC-214)."
   (let* ((focus (focused-window))
          (source (focus-holder))
-         (arrived (move-items items destination source)))
+         (arrived (move-items items destination source place)))
     (unless (cell-holds-window-p source focus)
       (focus-at focus destination)
       (unless (one-window-p items)

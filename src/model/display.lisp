@@ -161,6 +161,16 @@ stops at the lowest."
                      (plan-zooms (tier-plan tier))))
               tiers))))
 
+(defun tiers-in-sight (tiers)
+  "The tiers of TIERS, one monitor's stack, bottom to top, that no zoom covers: that of the
+topmost fullscreen window alone, else the topmost that shows a maximised window and those
+above it, else all."
+  (let ((fullscreen (find-if #'plan-fullscreen-p tiers :key #'tier-plan :from-end t)))
+    (if fullscreen
+        (list fullscreen)
+        (nthcdr (or (position-if #'plan-zooms tiers :key #'tier-plan :from-end t) 0)
+                tiers))))
+
 (defun owned-tiers (tiers)
   "Each of TIERS, bottom to top, paired with the windows it owns, in its order:
 its windows less those COVERING-WINDOWS gives, (TIER . OWNED) each."

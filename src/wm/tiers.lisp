@@ -190,6 +190,19 @@ takes the presses on it. FOCUSABLE-WINDOWS leaves it out."
           when (eq cell (tier-cell tier))
             append owned)))
 
+(defun windows-in-sight (wm monitor)
+  "(window . rect) for each window that MONITOR of WM, when focused, shows and that may
+take the focus there, the top tier's first: RECT where the window rests on the screen, in
+a plan of now (DISPLAY-PLAN). MONITOR's own stack alone decides, as for MONITOR-FOCUS, and
+TIERS-IN-SIGHT what a zoom leaves of it. A window wholly outside MONITOR's rect is here
+too: a column of a strip."
+  (loop for tier in (reverse (tiers-in-sight
+                              (compose-display
+                               (display-tiers wm :cells (display-cells wm monitor)
+                                                 :plans #'display-plan))))
+        for plan = (tier-plan tier)
+        append (plan-item-rects plan (placed-bars plan))))
+
 (defun focusable-windows (wm cell)
   "The windows a seat may have in focus in CELL: those CELL owns that are not
 suppressed there."

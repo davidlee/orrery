@@ -583,12 +583,13 @@ DESTINATION, the overlay's other cells (DEPARTURE-CELLS)."
                                       (departure-cells wm destination source))
                    (values :moved window))))))))
 
-(defun move-items-to-cell (wm seat items destination source)
+(defun move-items-to-cell (wm seat items destination source &optional place)
   "Move ITEMS, siblings in the tree of the cell SOURCE, none its root, with every window in
 them to the cell DESTINATION. Returns the windows that arrived there.
 
 The arrivals enter DESTINATION's tree together, in their order, through
-TREE-INSERT-RUN, so their zoom marks survive, each at weight 1 and with nothing
+TREE-INSERT-RUN, at PLACE, a tree position, or without one where DESTINATION's hint and
+policy say (ENTRY-POSITION), so their zoom marks survive, each at weight 1 and with nothing
 in it minimised (OPENED-CHILD), a container under its own id unless a part of it, with an
 embed, stays in SOURCE; a window DESTINATION already holds stays where it
 is, and opens there (RESTORE-ITEM) unless its own occurrence in SOURCE is marked
@@ -639,7 +640,8 @@ return NIL, the last with a refusal."
                           (append held (mapcan #'item-embeds items))))))
              (destination-tree
                (if children
-                   (let ((position (entry-position context destination seat wm)))
+                   (let ((position (or place
+                                       (entry-position context destination seat wm))))
                      (edited-tree
                       destination
                       (lambda (tree)

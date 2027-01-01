@@ -202,14 +202,24 @@ holds any of WINDOWS."
                    (reverse (lineage tree window)))
           window))))
 
+(defun step-origin (plan windows &optional (bars (placed-bars plan))
+                                           (items (plan-item-rects plan bars)))
+  "The rect in PLAN that a step of directional focus from WINDOWS starts at: the union of
+the item rects of those ITEMS has, the PLAN-ITEM-RECTS; with none, the first window's own
+placement, as of a hidden one; NIL when that has none."
+  (let ((shown (loop for window in windows
+                     for entry = (assoc window items :test #'eq)
+                     when entry collect (cdr entry)))
+        (placement (plan-placement plan (first windows))))
+    (cond (shown (reduce #'rect-union shown))
+          (placement (window-item-rect (first windows) placement bars (plan-style plan))))))
+
 (defun plan-neighbour (plan windows side &key into-folds)
   "The visible window nearest WINDOWS, a run of windows, towards SIDE in PLAN, or
 nil. Only windows of the first window's layer (see PLAN-LAYER) are candidates,
 so a tile ignores the floats over it and a float ignores the tiles beneath it,
-and no window of WINDOWS is one. The direction is measured from the union of the
-item rects of those of WINDOWS that PLAN-ITEM-RECTS shows; when it shows none,
-from the first window's own placement, as one window's is, and the answer is nil
-when that has none. The pool is the stops of the other visible items (what the
+and no window of WINDOWS is one. The direction is measured from their STEP-ORIGIN, and
+the answer is nil without one. The pool is the stops of the other visible items (what the
 picture shows, so a folded leaf's strip is a candidate and a window inside a
 folded container is not), and with INTO-FOLDS the strip of each folded
 container too, standing for the window a press on that strip focuses
@@ -218,16 +228,7 @@ there is one. Returns (values window folded): FOLDED is the container that
 strip folds when WINDOW was found through a strip, else nil."
   (let* ((bars (placed-bars plan))
          (items (plan-item-rects plan bars))
-         (style (plan-style plan))
-         (first-window (first windows))
-         (placement (plan-placement plan first-window))
-         (shown (loop for window in windows
-                      for entry = (assoc window items :test #'eq)
-                      when entry collect (cdr entry)))
-         (origin (cond (shown (reduce #'rect-union shown))
-                       (placement
-                        (window-item-rect first-window placement bars style))
-                       (t nil))))
+         (origin (step-origin plan windows bars items)))
     (when origin
       (let* ((stops (append (loop for (window . rect) in items
                                   collect (focus-stop window window rect))
@@ -237,8 +238,8 @@ strip folds when WINDOW was found through a strip, else nil."
                                              (member (focus-stop-window stop) windows
                                                      :test #'eq))
                                            stops)
-                                first-window))
-             (answer (step-towards pool origin side style)))
+                                (first windows)))
+             (answer (step-towards pool origin side (plan-style plan))))
         (values (and answer (focus-stop-window answer))
                 (and answer
                      (let ((subject (focus-stop-subject answer)))

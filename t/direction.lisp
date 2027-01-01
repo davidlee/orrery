@@ -1931,3 +1931,566 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
               (loop for window in '(a b c)
                     append (loop for side in *sides*
                                  collect `(:step ,window ,side nil)))))
+
+;;; From one display to the next: what focus and move do at the edge of a display, beside
+;;; another, and what join, reach, split and group do there. Which display lies on a side
+;;; and where a step between two lands are pure (CROSSING, t/monitor-model.lisp).
+
+(def-suite* direction-across-displays :in :unit)
+
+(defun tiled-displays-wm (focus &rest displays)
+  "A WM over DISPLAYS, each (CONNECTOR (x y width height) FORM . FLOATS), as MAKE-TEST-WM's
+:outputs: the current context's cell there has the tree of FORM, a blank one when NIL, and
+floats each of FLOATS in *FLOAT-BOX*. A symbol is one window, of its keyword's proxy, in
+every cell that names it. FOCUS, (CONNECTOR . NAMES), is where the keyboard ends, having
+focused NAMES there in order."
+  (let* ((names (remove-duplicates
+                 (loop for (nil nil form . floats) in displays
+                       append (and form (tree-windows (tree-of form)))
+                       append floats)))
+         (by-name (pairlis names
+                           (apply #'adopted-windows
+                                  (mapcar #'alexandria:make-keyword names))))
+         (wm (apply #'register-windows
+                    (make-test-wm :outputs (loop for (connector rect) in displays
+                                                 collect (list connector rect)))
+                    (mapcar #'cdr by-name))))
+    (loop for (connector nil form . floats) in displays
+          for cell = (cell-of wm (current-context wm) connector)
+          do (when form
+               (edit-tree cell (constantly (tree-of (sublis by-name form)))))
+             (add-floats cell (apply #'floats-in-box (windows-named floats by-name))))
+    (destructuring-bind (connector . names) focus
+      (focus-output-from wm connector)
+      (focus-names wm connector names))
+    wm))
+
+(defun focus-names (wm connector names)
+  "Focus the windows called NAMES, symbols, in turn in the current context's cell on
+CONNECTOR of WM."
+  (focus-in-order (wm-seat wm) (cell-of wm (current-context wm) connector)
+                  (loop for name in names
+                        collect (called wm (alexandria:make-keyword name)))
+                  wm))
+
+(defun side-by-side (focus near far)
+  "A TILED-DISPLAYS-WM of A, 400 by 300 with the tree of NEAR, and B, its like to the
+right, with FAR. FOCUS is the window focused on A."
+  (tiled-displays-wm (list "A" focus)
+                     (list "A" '(0 0 400 300) near) (list "B" '(400 0 400 300) far)))
+
+(defun keyboard-place-on (wm &optional (seat (wm-seat wm)))
+  "Where SEAT's keyboard is, as (NAME CONNECTOR)."
+  (destructuring-bind (window connector) (keyboard-on wm seat)
+    (list (and window (window-proxy window)) connector)))
+
+(defun places-after (wm function side count)
+  "KEYBOARD-PLACE-ON after each of COUNT calls of FUNCTION on SIDE."
+  (loop repeat count
+        do (run-command wm function side)
+        collect (keyboard-place-on wm)))
+
+(defun tiles-on (wm connector &optional (context (current-context wm)))
+  "The tree of CONTEXT's cell on CONNECTOR, windows by name."
+  (cell-proxy-form (cell-of wm context connector)))
+
+;;; focus
+
+(test focus-crosses-to-the-window-nearest-the-edge-and-level-with-the-one-left
+  (with-manage-config
+    (loop
+      for (side from expected . displays)
+        in '((:right ("A" b) (:c "B")
+              ("A" (0 0 400 300) (share-h () a b)) ("B" (400 0 400 300) (share-h () c d)))
+             (:left ("B" c) (:b "A")
+              ("A" (0 0 400 300) (share-h () a b)) ("B" (400 0 400 300) (share-h () c d)))
+             (:right ("A" a) (:c "B")
+              ("A" (0 0 400 300) (share-v () a b)) ("B" (400 0 400 300) (share-v () c d)))
+             (:right ("A" b) (:d "B")
+              ("A" (0 0 400 300) (share-v () a b)) ("B" (400 0 400 300) (share-v () c d)))
+             (:bottom ("A" b) (:d "B")
+              ("A" (0 0 400 300) (share-h () a b)) ("B" (0 300 400 300) (share-h () c d)))
+             (:top ("B" c) (:a "A")
+              ("A" (0 0 400 300) (share-h () a b)) ("B" (0 300 400 300) (share-h () c d)))
+             ;; of unequal size, and not aligned
+             (:right ("A" a) (:c "B")
+              ("A" (0 0 400 600) (share-v () a b)) ("B" (400 200 200 300) (share-v () c d)))
+             (:right ("A" b) (:d "B")
+              ("A" (0 0 400 600) (share-v () a b)) ("B" (400 200 200 300) (share-v () c d)))
+             ;; level with none of them, and with a space between the displays
+             (:right ("A" a) (:c "B")
+              ("A" (0 0 400 600) (share-v () a b)) ("B" (500 400 200 200) (share-v () c d)))
+             ;; as near to two of them: the first
+             (:right ("A" a) (:c "B")
+              ("A" (0 0 400 300) (share-h () a)) ("B" (400 0 400 300) (share-v () c d)))
+             ;; what lies on that side here comes first
+             (:right ("A" a) (:b "A")
+              ("A" (0 0 400 300) (share-h () a b)) ("B" (400 0 400 300) (share-h () c d))))
+      do (let ((wm (apply #'tiled-displays-wm from displays)))
+           (is (null (command-warnings wm #'focus side)))
+           (is (equal expected (keyboard-place-on wm))
+               "~S from ~S over ~S" side from displays)))))
+
+(test focus-reaches-every-column-of-a-strip-before-the-next-display
+  ;; the third column, off screen, lies where the next display is
+  (with-manage-config
+    (let ((wm (side-by-side 'a '(run-h (:width 1/2) a b c) '(share-h () d e))))
+      (is (equal '((:b "A") (:c "A") (:d "B")) (places-after wm #'focus :right 3)))
+      (is (equal '((:c "A") (:b "A") (:a "A") (:a "A"))
+                 (places-after wm #'focus :left 4))))))
+
+(test focus-enters-a-strip-at-the-columns-in-sight
+  (with-manage-config
+    (let ((wm (side-by-side 'a '(share-h () a) '(run-h (:width 1/2) c d e))))
+      (focus-names wm "B" '(e))
+      (focus-names wm "A" '(a))
+      (run-command wm #'focus :right)
+      (is (equal '(:d "B") (keyboard-place-on wm))))))
+
+(test focus-crosses-from-a-float-and-onto-one
+  (with-manage-config
+    (flet ((crossed-to (from side)
+             (let ((wm (tiled-displays-wm from
+                                    '("A" (0 0 400 300) (share-h () a) f)
+                                    '("B" (400 0 400 300) nil g))))
+               (run-command wm #'focus side)
+               (keyboard-place-on wm))))
+      (is (equal '(:g "B") (crossed-to '("A" a f) :right)))
+      (is (equal '(:g "B") (crossed-to '("A" f a) :right)))
+      ;; as near as the tile beneath it, which is not where the eye is
+      (is (equal '(:f "A") (crossed-to '("B" g) :left))))))
+
+(test focus-crosses-from-a-shown-pad-and-onto-one
+  (with-manage-config
+    (destructuring-bind (b p) (adopted-windows :b :p)
+      (multiple-value-bind (wm seat pad a) (app-pad-wm)
+        (add-floats (cell-of wm pad "DP-1") (floats-in-box p))
+        (tile-last (cell-of wm (current-context wm) "DP-2") b)
+        (register-also wm b p)
+        (summon-pad pad seat wm p)
+        (is (equal '(:p "DP-1") (keyboard-place-on wm)) "fixture")
+        (run-command wm #'focus :right)
+        (is (equal '(:b "DP-2") (keyboard-place-on wm)))
+        ;; the pad is over the middle of A, so its middle is as near: what is above wins
+        (focus-in-order seat (cell-of wm (current-context wm) "DP-1") (list a) wm)
+        (run-command wm #'focus :right)
+        (run-command wm #'focus :left)
+        (is (equal '(:p "DP-1") (keyboard-place-on wm)))))
+    (multiple-value-bind (wm seat pad a)
+        (app-pad-wm :window (first (adopted-windows :p)))
+      (show-on wm pad "DP-2")
+      (focus-in-order seat (cell-of wm (current-context wm) "DP-1") (list a) wm)
+      (run-command wm #'focus :right)
+      (is (equal '(:p "DP-2") (keyboard-place-on wm)))
+      (is-true (eq (cell-of wm pad "DP-2") (nth-value 1 (keyboard-focus seat wm)))))))
+
+(test focus-crosses-onto-a-pin-shown-there-and-not-onto-a-hidden-one
+  (loop for (shown-p . expected) in '((t :p "DP-2") (nil nil "DP-2"))
+        do (with-manage-config
+             (destructuring-bind (a p) (adopted-windows :a :p)
+               (let ((wm (register-windows
+                          (two-monitor-wm :tree (list 'share-h nil a) :focus (list a)) a p)))
+                 (add-floats (cell-of wm (pinned-context wm) "DP-2") (floats-in-box p))
+                 (setf (tier-shown-p :pinned wm) shown-p)
+                 (run-command wm #'focus :right)
+                 (is (equal expected (keyboard-place-on wm)) "shown: ~S" shown-p))))))
+
+(test focus-crosses-from-an-empty-display-and-to-one
+  (with-manage-config
+    (let ((wm (side-by-side 'a '(share-h () a) nil)))
+      (is (equal '((nil "B") (nil "B")) (places-after wm #'focus :right 2)))
+      (is (equal '((:a "A")) (places-after wm #'focus :left 1))))
+    ;; level with the whole edge, so its middle is nearest
+    (let ((wm (tiled-displays-wm '("A") '("A" (0 0 400 300) nil)
+                           '("B" (400 0 400 300) (share-v () c d e)))))
+      (is (equal '((:d "B")) (places-after wm #'focus :right 1))))))
+
+(test focus-crosses-only-onto-what-is-in-sight
+  (with-manage-config
+    (loop for (far used zoom expected)
+            in '(((tabbed () c d) d nil :d)
+                 ((share-h () (:minimised c) d) d nil :d)
+                 ((share-h () (:minimised (share-v () c e)) d) d nil :d)
+                 ((share-h () c d) d toggle-fullscreen :d)
+                 ((share-h () c d) d toggle-maximized :d)
+                 ((share-h () c d) d nil :c))
+          do (let ((wm (side-by-side 'a '(share-h () a) far)))
+               (focus-names wm "B" (list used))
+               (when zoom
+                 (run-command wm zoom))
+               (focus-names wm "A" '(a))
+               (run-command wm #'focus :right)
+               (is (equal (list expected "B") (keyboard-place-on wm)) "~S ~S" far zoom)))))
+
+(test focus-crosses-onto-the-fullscreen-window-whatever-is-above-or-below-it
+  ;; C and the pin are both nearer the edge than the middle of the display
+  (with-manage-config
+    (loop for fullscreen in '(:d :p)
+          do (destructuring-bind (p) (adopted-windows :p)
+               (let* ((wm (side-by-side 'a '(share-h () a) '(share-h () c d)))
+                      (pins (cell-of wm (pinned-context wm) "B")))
+                 (register-also wm p)
+                 (add-floats pins (list (list p '(0 1/4 1/2 1/2))))
+                 (take-focus (wm-seat wm) (called wm fullscreen) wm)
+                 (run-command wm #'toggle-fullscreen)
+                 (focus-names wm "A" '(a))
+                 (run-command wm #'focus :right)
+                 (is (equal (list fullscreen "B") (keyboard-place-on wm))))))))
+
+(test focus-crosses-onto-a-maximised-pin-and-not-onto-the-tiles-it-covers
+  (with-manage-config
+    (destructuring-bind (p) (adopted-windows :p)
+      (let ((wm (side-by-side 'a '(share-h () a) '(share-h () c d))))
+        (register-also wm p)
+        (add-floats (cell-of wm (pinned-context wm) "B") (floats-in-box p))
+        (take-focus (wm-seat wm) p wm)
+        (run-command wm #'toggle-maximized)
+        (focus-names wm "A" '(a))
+        (run-command wm #'focus :right)
+        (is (equal '(:p "B") (keyboard-place-on wm)))))))
+
+(test focus-crosses-onto-a-window-that-both-displays-hold
+  ;; A shows W, as the display used last; focused on B, it is drawn there
+  (with-manage-config
+    (let ((wm (side-by-side 'a '(share-h () w a) '(share-h () w d))))
+      (run-command wm #'focus :right)
+      (is (equal '(:w "B") (keyboard-place-on wm))))))
+
+(test focus-crosses-past-a-window-minimised-in-a-pin-above-the-tile-it-also-is
+  (with-manage-config
+    (let* ((wm (side-by-side 'a '(share-h () a) '(share-h () c d)))
+           (pins (cell-of wm (pinned-context wm) "B")))
+      (add-floats pins (floats-in-box (called wm :c)))
+      (run-command wm #'minimise-item wm pins (called wm :c))
+      (run-command wm #'focus :right)
+      (is (equal '(:d "B") (keyboard-place-on wm))))))
+
+(test focus-onto-a-display-with-nothing-in-sight-focuses-the-display
+  (with-manage-config
+    (loop for far in '((share-h () (:minimised c)) (share-h () (:minimised (share-v () c d))))
+          do (let ((wm (side-by-side 'a '(share-h () a) far)))
+               (is (equal '((nil "B")) (places-after wm #'focus :right 1)))
+               (is (equal far (sublis '((:c . c) (:d . d)) (tiles-on wm "B"))))))))
+
+(test focus-goes-along-a-row-of-displays-one-at-a-time
+  (with-manage-config
+    (let ((wm (tiled-displays-wm '("A" a) '("A" (0 0 400 300) (share-h () a))
+                           '("B" (400 0 400 300) nil) '("C" (800 0 400 300) (share-h () c)))))
+      (is (equal '((nil "B") (:c "C") (:c "C")) (places-after wm #'focus :right 3)))
+      (is (equal '((nil "B") (:a "A") (:a "A")) (places-after wm #'focus :left 3))))))
+
+(test a-display-above-another-lies-on-no-other-side-of-it
+  ;; of unequal width, so the middle of each is to one side of the other's
+  (with-manage-config
+    (let ((displays '(("T" (0 0 500 300) (share-h () a)) ("L" (0 300 400 300) (share-h () b)))))
+      (loop for (from side expected) in '(("L" :right (:b "L")) ("L" :left (:b "L"))
+                                          ("L" :bottom (:b "L")) ("L" :top (:a "T"))
+                                          ("T" :left (:a "T")) ("T" :right (:a "T"))
+                                          ("T" :top (:a "T")) ("T" :bottom (:b "L")))
+            do (dolist (command (list #'focus #'move))
+                 (let ((wm (apply #'tiled-displays-wm
+                                  (list from (if (equal from "T") 'a 'b)) displays)))
+                   (run-command wm command side)
+                   (is (equal (if (eq command #'focus)
+                                  expected
+                                  (list (if (equal from "T") :a :b) (second expected)))
+                              (keyboard-place-on wm))
+                       "~S of ~S by ~S" side from command)))))))
+
+(test focus-enters-the-context-a-display-holds
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a) (two-display-wm :contexts '((:name "web")))
+      (declare (ignore far))
+      (destructuring-bind (w) (adopted-windows :w)
+        (register-also wm w)
+        (tile-last (cell-of wm "web" "DP-2") w)
+        (hold wm "web" "DP-2")
+        (focus-in-order seat near (list a) wm)
+        (run-command wm #'focus :right)
+        (is (equal '(:w "DP-2") (keyboard-place-on wm)))
+        (is (eq (find-context wm "web") (current-context wm)))))))
+
+(test focus-of-another-seat-crosses-from-the-display-its-keyboard-is-on
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :seats (list (make-seat :one) (make-seat :two)))
+      (declare (ignore far))
+      (let ((other (second (wm-seats wm))))
+        (take-focus other b wm (monitor-on wm "DP-2"))
+        (focus-in-order seat near (list a) wm)
+        (run-command-as wm other #'focus :left)
+        (is (equal '(:a "DP-1") (keyboard-place-on wm other)))))))
+
+;;; move
+
+(test move-crosses-at-the-end-of-the-root-into-the-first-or-last-place
+  (with-manage-config
+    (dolist (rule '(share-h share-v tabbed accordion overlay master-stack run-h))
+      (let ((wm (side-by-side 'b '(share-h () a b) `(,rule () c d))))
+        (is (null (command-warnings wm #'move :right)))
+        (is (equal '(share-h () :a) (tiles-on wm "A")))
+        (is (equal `(,rule () :b :c :d) (tiles-on wm "B")))
+        (is (equal '(:b "B") (keyboard-place-on wm)) "~S" rule))
+      (let ((wm (tiled-displays-wm '("B" c) `("A" (0 0 400 300) (,rule () a b))
+                             '("B" (400 0 400 300) (share-h () c d)))))
+        (run-command wm #'move :left)
+        (is (equal `(,rule () :a :b :c) (tiles-on wm "A")))
+        (is (equal '(share-h () :d) (tiles-on wm "B")))
+        (is (equal '(:c "A") (keyboard-place-on wm)) "~S" rule)))))
+
+(test move-crosses-down-into-the-first-place-and-up-into-the-last
+  (with-manage-config
+    (flet ((moved (from side)
+             (let ((wm (tiled-displays-wm from '("T" (0 0 400 300) (share-v () a b))
+                                    '("L" (0 300 400 300) (share-v () c d)))))
+               (run-command wm #'move side)
+               (list (tiles-on wm "T") (tiles-on wm "L") (keyboard-place-on wm)))))
+      (is (equal '((share-v () :a) (share-v () :b :c :d) (:b "L")) (moved '("T" b) :bottom)))
+      (is (equal '((share-v () :a :b :c) (share-v () :d) (:c "T")) (moved '("L" c) :top))))))
+
+(test move-does-all-it-does-on-one-display-before-it-crosses
+  (with-manage-config
+    (flet ((steps (form focus count)
+             (let ((wm (side-by-side focus form nil)))
+               (loop repeat count
+                     do (run-command wm #'move :right)
+                     collect (tiles-on wm "A")
+                     collect (tiles-on wm "B")))))
+      ;; past a sibling
+      (is (equal '((share-h () :b :a) (share-h ()) (share-h () :b) (share-h () :a))
+                 (steps '(share-h () a b) 'a 2)))
+      ;; out of a container, the last of its windows too
+      (is (equal '((share-h () :a :c :b) (share-h ()) (share-h () :a :c) (share-h () :b))
+                 (steps '(share-h () a (share-v () b c)) 'b 2)))
+      (is (equal '((share-h () :a :b) (share-h ()) (share-h () :a) (share-h () :b))
+                 (steps '(share-h () a (tabbed () b)) 'b 2)))
+      ;; beside the whole of a root that runs the other way
+      (is (equal '((share-h () :b :a) (share-h ()) (share-h () :b) (share-h () :a))
+                 (steps '(share-v () a b) 'a 2))))))
+
+(test move-takes-the-only-window-across-on-every-side
+  (with-manage-config
+    (loop for (side rect) in '((:right (400 0 400 300)) (:left (-400 0 400 300))
+                               (:top (0 -300 400 300)) (:bottom (0 300 400 300)))
+          do (dolist (rule '(share-h run-h))
+               (let ((wm (tiled-displays-wm '("A" a) `("A" (0 0 400 300) (,rule () a))
+                                      (list "B" rect nil))))
+                 (is (null (command-warnings wm #'move side)))
+                 (is (equal `(,rule ()) (tiles-on wm "A")))
+                 (is (equal '(share-h () :a) (tiles-on wm "B")))
+                 (is (equal '(:a "B") (keyboard-place-on wm)) "~S ~S" side rule))))))
+
+(test move-crosses-from-a-strip-and-refuses-only-where-no-display-lies
+  (with-manage-config
+    (let ((displays '(("A" (0 0 400 300) (run-h (:width 1/2) a b c))
+                      ("R" (400 0 400 300) (share-h () r)) ("T" (0 -300 400 300) (share-h () u)))))
+      (loop for (focus side near to there)
+              in '((c :right (run-h (:width 1/2) :a :b) "R" (share-h () :c :r))
+                   (b :top (run-h (:width 1/2) :a :c) "T" (share-h () :u :b)))
+            do (let ((wm (apply #'tiled-displays-wm (list "A" focus) displays)))
+                 (is (null (command-warnings wm #'move side)))
+                 (is (equal near (tiles-on wm "A")))
+                 (is (equal there (tiles-on wm to)))))
+      (let ((wm (apply #'tiled-displays-wm '("A" b) displays)))
+        (is-refused-unchanged wm "run-h" #'move :bottom))
+      (let ((wm (apply #'tiled-displays-wm '("A" a) displays)))
+        (is (null (command-warnings wm #'move :left)))
+        (is (equal '(run-h (:width 1/2) :a :b :c) (tiles-on wm "A")))))))
+
+(defun selected-forms (wm)
+  "What the seat's selection covers in the focused cell: a window by name, a container by
+its literal."
+  (let ((items (run-command wm #'orrery.commands::selected-run)))
+    (named-by-proxy (wm-windows wm) (mapcar #'item-form items))))
+
+(test move-takes-a-container-across-whole-and-selected
+  (with-manage-config
+    (loop for (near focus far left there)
+            in '(((share-h () a (share-v () b c)) b (share-h () d)
+                  (share-h () :a) (share-h () (share-v () :b :c) :d))
+                 ;; the whole of what is there, into a display with nothing
+                 ((share-h () (share-v () b c)) c nil
+                  (share-h ()) (share-h () (share-v () :b :c))))
+          do (let ((wm (side-by-side focus near far)))
+               (select-up wm 1)
+               (is (equal '((share-v () :b :c)) (selected-forms wm)) "fixture")
+               (run-command wm #'move :right)
+               (is (equal left (tiles-on wm "A")))
+               (is (equal there (tiles-on wm "B")))
+               (is (equal '((share-v () :b :c)) (selected-forms wm)))
+               (is (equal "B" (second (keyboard-place-on wm))))))))
+
+(test move-takes-a-run-across-in-its-order-and-selected
+  (with-manage-config
+    (loop for (from focus side near far)
+            in '(("A" b :right (share-h () :a) (share-h () :b :c :d :e :f))
+                 ("B" d :left (share-h () :a :b :c :d :e) (share-h () :f)))
+          do (let ((wm (tiled-displays-wm (list from focus)
+                                    '("A" (0 0 400 300) (share-h () a b c))
+                                    '("B" (400 0 400 300) (share-h () d e f)))))
+               (run-command wm #'start-span)
+               (run-command wm #'span-forward)
+               (let ((run (selected-forms wm)))
+                 (is (= 2 (length run)) "fixture")
+                 (run-command wm #'move side)
+                 (is (equal near (tiles-on wm "A")))
+                 (is (equal far (tiles-on wm "B")))
+                 (is (equal run (selected-forms wm))))))))
+
+(test move-into-a-display-that-holds-the-window-leaves-it-where-it-is-there
+  (with-manage-config
+    (let ((wm (side-by-side 'w '(share-h () a w) '(share-h () c w d))))
+      (run-command wm #'move :right)
+      (is (equal '(share-h () :a) (tiles-on wm "A")))
+      (is (equal '(share-h () :c :w :d) (tiles-on wm "B")))
+      (is (equal '(:w "B") (keyboard-place-on wm))))))
+
+(test move-enters-the-context-a-display-holds-and-leaves-its-pending-split
+  (with-manage-config
+    (multiple-value-bind (wm seat near far a b) (two-display-wm :contexts '((:name "web")))
+      (destructuring-bind (w) (adopted-windows :w)
+        (register-also wm w)
+        (let ((web (cell-of wm "web" "DP-2")))
+          (tile-last web w)
+          (set-hint web w :bottom)
+          (hold wm "web" "DP-2")
+          (focus-in-order seat near (list a) wm)
+          (run-command wm #'move :right)
+          (is (null (cell-windows near)))
+          (is (equal (list b) (cell-windows far)))
+          (is (equal '(share-h () :a :w) (tiles-on wm "DP-2" (find-context wm "web"))))
+          (is (equal (list w :bottom) (hint-data (cell-hint web))))
+          (is (equal '(:a "DP-2") (keyboard-place-on wm))))))))
+
+(test move-at-an-embeds-edge-leaves-the-embed-and-not-the-display
+  (with-manage-config
+    (multiple-value-bind (wm host web w1) (two-cell-web-wm)
+      (tile-last host (embed-of wm web "DP-1"))
+      (focus-in-order (wm-seat wm) host (list w1) wm)
+      (run-command wm #'move :right)
+      (is (equal (list w1) (cell-windows host)))
+      (is (null (cell-windows (cell-of wm (current-context wm) "DP-2"))))
+      ;; now a tile of the host's own, at the end of its root
+      (run-command wm #'move :right)
+      (is (null (cell-windows host)))
+      (is (equal '("DP-2") (holds-on wm (current-context wm) w1)))
+      (is (equal '("DP-1") (holds-on wm web w1)) "its home keeps it"))))
+
+(test move-takes-neither-a-whole-embed-nor-the-root-across
+  (with-manage-config
+    (loop for (rule side fragment) in '((share-h :right nil) (run-h :right nil)
+                                        (run-h :bottom "run-h"))
+          do (multiple-value-bind (wm host web w1)
+                 (two-cell-web-wm)
+               (set-up-monitor wm "DP-3" :area '(0 100 100 100))
+               (destructuring-bind (a) (adopted-windows :a)
+                 (register-also wm a)
+                 (edit-tree host (constantly (tree-of (list rule nil a))))
+                 (tile-last host (embed-of wm web "DP-1")))
+               (focus-in-order (wm-seat wm) host (list w1) wm)
+               (select-up wm 1)
+               (let ((before (context-state wm))
+                     (warnings (command-warnings wm #'move side)))
+                 (is (equal before (context-state wm)) "~S ~S" rule side)
+                 (is (if fragment
+                         (search fragment (first warnings))
+                         (null warnings))))))
+    (let ((wm (side-by-side 'a '(share-h () a b) nil)))
+      (select-up wm 1)
+      (let ((before (context-state wm)))
+        (is (null (command-warnings wm #'move :right)))
+        (is (equal before (context-state wm)))))))
+
+(test move-of-what-floats-stays-on-its-display
+  (with-manage-config
+    (destructuring-bind (p q) (adopted-windows :p :q)
+      (loop for (place kind)
+              in '((:base :window) (:base :container) (:base :inside)
+                   (:pins :window) (:pins :inside) (:pad :window) (:pad :inside))
+            do (multiple-value-bind (wm seat pad) (app-pad-wm)
+                 (let ((context (ecase place
+                                  (:base (current-context wm))
+                                  (:pins (pinned-context wm))
+                                  (:pad pad))))
+                   (flet ((cell (connector) (cell-of wm context connector)))
+                     (add-floats (cell "DP-1")
+                                 (floats-in-box
+                                  (list (if (eq kind :window) p (list 'share-h nil q p)))))
+                     (register-also wm p q)
+                     (if (eq place :pad)
+                         (summon-pad pad seat wm p)
+                         (focus-in-order seat (cell "DP-1") (list p) wm))
+                     (when (eq kind :container)
+                       (select-up wm 1))
+                     (let ((windows (cell-windows (cell "DP-1")))
+                           (box (floating-box (cell "DP-1") p)))
+                       (is (null (command-warnings wm #'move :right)))
+                       (is (equal windows (cell-windows (cell "DP-1"))) "~S ~S" place kind)
+                       (is (null (cell-windows (cell "DP-2"))))
+                       (is (equal '(:p "DP-1") (keyboard-place-on wm)) "~S ~S" place kind)
+                       (is (eq (eq kind :inside)
+                               (equalp box (floating-box (cell "DP-1") p)))
+                           "~S ~S: the box moves unless one inside it does" place kind)))))))))
+
+(test move-while-a-switch-previews-crosses-from-the-display-of-the-window-it-moves
+  ;; right of C's display there is none; right of A's, where the focus is, there is B
+  (with-manage-config
+    (let ((wm (tiled-displays-wm '("A" a) '("A" (0 0 400 300) (share-h () a))
+                           '("B" (400 0 400 300) nil) '("C" (800 0 400 300) (share-h () c)))))
+      (focus-names wm "C" '(c))
+      (focus-names wm "A" '(a))
+      (start-previewing wm (wm-seat wm) :switch :c)
+      (run-command wm #'move :right)
+      (is (equal '(share-h () :c) (tiles-on wm "C")))
+      (is (equal '(share-h ()) (tiles-on wm "B"))))))
+
+;;; What stays within its display
+
+(defun edge-outcome (wm function side)
+  "What FUNCTION, called on SIDE, leaves on display A of WM and says, as data: the tiles,
+the pending split, what the switcher or a reach previews, the keyboard and the messages."
+  (let ((warnings (command-warnings wm function side))
+        (cell (cell-of wm (current-context wm) "A")))
+    (list warnings
+          (cell-proxy-form cell)
+          (named-by-proxy (wm-windows wm) (hint-data (cell-hint cell)))
+          (let ((window (pending-subject (wm-seat wm) wm)))
+            (and window (window-proxy window)))
+          (keyboard-place-on wm))))
+
+(test join-reach-split-and-group-at-the-edge-do-what-they-do-on-one-display
+  (with-manage-config
+    (with-column-rule ('share-v)
+      (loop for form in '((share-h () a b) (share-v () a b) (share-h () b) (tabbed () a b)
+                          (run-h (:width 1/2) a b) (share-h () a (share-v () c b)))
+            do (dolist (function '(join reach split group))
+                 (dolist (side *sides*)
+                   (let ((one (tiled-displays-wm '("A" b) (list "A" '(0 0 400 300) form)))
+                         (several (tiled-displays-wm
+                                   '("A" b) (list "A" '(0 0 400 300) form)
+                                   '("R" (400 0 400 300) (share-h () r))
+                                   '("L" (-400 0 400 300) (share-h () l))
+                                   '("T" (0 -300 400 300) (share-h () u))
+                                   '("D" (0 300 400 300) (share-h () d)))))
+                     (is (equal (edge-outcome one function side)
+                                (edge-outcome several function side))
+                         "~S ~S in ~S" function side form)
+                     (is (equal '((share-h () :r) (share-h () :l) (share-h () :u)
+                                  (share-h () :d))
+                                (loop for connector in '("R" "L" "T" "D")
+                                      collect (tiles-on several connector)))))))))))
+
+(test with-one-display-focus-and-move-at-its-edge-change-nothing
+  (with-manage-config
+    (loop for (form focus . refusing) in '(((share-h () a) a) (nil nil)
+                                           ((share-h () a b) b :left :top :bottom)
+                                           ((run-h (:width 1/2) b) b))
+          do (dolist (side (set-difference *sides* refusing))
+               (dolist (function (list #'focus #'move))
+                 (let* ((wm (tiled-displays-wm (if focus (list "A" focus) '("A"))
+                                         (list "A" '(0 0 400 300) form)))
+                        (before (context-state wm))
+                        (owned (owned-state wm)))
+                   (is (null (command-warnings wm function side)))
+                   (is (equal before (context-state wm)) "~S ~S" form side)
+                   (is (equal owned (owned-state wm)) "~S ~S" form side)))))))
