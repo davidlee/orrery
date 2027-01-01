@@ -1397,3 +1397,50 @@ code, standard output and standard error."
         (is (eql 1 (third answers)))
         (is-true (fourth answers))
         (is (equal '(("a" . "1")) (fifth answers)))))))
+
+;;; The feed of two displays, as a client of the socket reads it
+
+(defun await-said (stream name said expected)
+  "Read STREAM until an event NAME of which SAID answers EXPECTED, and answer it; an error
+when the stream ends or falls silent first."
+  (loop for event = (or (next-event stream)
+                        (error "The stream ended before ~A said ~S." name expected))
+        when (and (equal name (event-name event))
+                  (equal expected (funcall said event)))
+          return event))
+
+(defun outputs-said (event)
+  "(name held focused) of each output EVENT lists."
+  (map 'list (lambda (output)
+               (list (fact output "name") (fact output "held") (fact output "focused")))
+       (fact event "outputs")))
+
+(test the-feed-tells-of-two-displays
+  (with-two-displays (display)
+    (with-orrery (display)
+      (await-displays)
+      (let ((window (open-window-on "HEADLESS-1")))
+        (with-control-socket (server)
+          (with-event-stream (stream server)
+            (flet ((told (&rest outputs)
+                     (is-true (await-said stream "outputs" #'outputs-said outputs))))
+              (let ((snapshot (next-event stream)))
+                (is (equal '(("HEADLESS-1" nil t) ("HEADLESS-2" nil nil))
+                           (outputs-said snapshot)))
+                (is (equal '("HEADLESS-1")
+                           (map 'list (lambda (each) (fact each "output"))
+                                (fact snapshot "windows")))))
+              (in-wm (focus-output :next))
+              (told '("HEADLESS-1" nil nil) '("HEADLESS-2" nil t))
+              (in-wm (toggle-hold))
+              (told '("HEADLESS-1" nil nil) '("HEADLESS-2" t t))
+              (switch-output display "HEADLESS-2" nil)
+              (told '("HEADLESS-1" nil t))
+              (place-displays display "--output" "HEADLESS-2" "--on")
+              ;; back, it is the one used last again
+              (told '("HEADLESS-1" nil nil) '("HEADLESS-2" t t))
+              (in-wm (focus-window window)
+                     (move-to-output :next))
+              (is-true (await-said stream "window_changed"
+                                   (lambda (event) (fact event "window" "output"))
+                                   "HEADLESS-2")))))))))

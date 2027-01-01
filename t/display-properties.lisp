@@ -1,5 +1,6 @@
 ;;;; Property tests of displays coming and going: random runs of steps over a WM built by
-;;;; hand, each step followed by a settling, as in a manage sequence. See SL-058's design
+;;;; hand, each step followed by a settling, as in a manage sequence, and by the publishing
+;;;; that sequence ends with, whose events are checked too (FEED-FAULT). See SL-058's design
 ;;;; § Displays that come and go, under Tests.
 ;;;;
 ;;;; A run is made from its seed alone, so a run that fails needs none of those before it. It
@@ -227,6 +228,7 @@ connector, a context by its id, and a window by river's identifier, which a rest
   (parked '())   ; and those of them identified: new, they may take over one not identified yet
   (held-away '()) ; the displays that held a context when they were unplugged
   (fault nil)    ; what a step found wrong in what it did
+  (said '())     ; (SNAPSHOT . EVENT), the snapshot event made last, for SNAPSHOT-SAID
   (opened 0)     ; how many windows were made
   (tags 0))      ; how many displays went
 
@@ -693,6 +695,7 @@ stays (a fault with one display too)."
         (:side '(:left :right :top :bottom))
         ;; the displays stand side by side, so most go where there can be one
         (:sideways-first '(:left :right :left :right :top :bottom))
+        (:alteration '(:position :description))
         (:context (context-sequence wm))
         (:overlay (orrery.wm::wm-overlays wm))
         (:pad (wm-pads wm))
@@ -770,6 +773,28 @@ are known at once, and those ANNOUNCED say only later which they are."
   (announce-displays desk names)
   (identify-displays desk names))
 
+(defun alter-display (desk name what)
+  "Change one thing of the connected display NAME of DESK, as WHAT says: its :POSITION, by a
+little downwards, so that it stays beside the others, or its :DESCRIPTION, if it has one,
+by the connector that may end it, which leaves it the same display. river's new description
+reaches the monitor only with another output, so the display goes and comes back before the
+WM settles."
+  (let* ((wm (desk-wm desk))
+         (output (output-of-display wm name))
+         (description (monitor-description (monitor-on wm name))))
+    (ecase what
+      (:position
+       (note-reached :an-output-moved)
+       (setf (orrery.wm::output-y output) (mod (+ (orrery.wm::output-y output) 10) 30)))
+      (:description
+       (when description
+         (note-reached :a-display-described-anew)
+         (remove-outputs wm (list name))
+         (announce wm name :description (if (equal description name)
+                                            (format nil "~A (~:*~A)" name)
+                                            name))
+         (identify-outputs wm (list name)))))))
+
 (defmacro display-step (name weight (desk &rest arguments) &body body)
   "An entry of *DISPLAY-STEPS*: the step NAME, drawn WEIGHT times as often as one of weight 1.
 BODY does it to DESK's WM and then to its record, with each of ARGUMENTS, (VARIABLE KIND),
@@ -807,6 +832,8 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
      (identify-displays desk names))
    (display-step :restart 2 (desk (identified :any-displays) (announced :any-displays))
      (restart-desk desk identified announced))
+   (display-step :alter 1 (desk (name :connected) (what :alteration))
+     (alter-display desk name what))
    ;; Windows. What opens or is sent without naming a display goes where the WM says.
    (display-step :open 3 (desk)
      (let* ((wm (desk-wm desk))
@@ -931,7 +958,7 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
                (homes-once-summoned (desk-homes desk) (context-id pad) name))))))
   "Each step a run may take (DISPLAY-STEP). To add one, add its entry.")
 
-(defparameter *coming-and-going* '(:unplug :plug :announce :identify :restart)
+(defparameter *coming-and-going* '(:unplug :plug :announce :identify :restart :alter)
   "The steps of a run without edits.")
 
 (defparameter *marking* '(:minimise :restore :toggle-zoom)
@@ -996,10 +1023,268 @@ has of it, or NIL."
     (when (or wrong missing (repeated-p found))
       (format nil "not ~A: ~S, missing: ~S" what wrong missing))))
 
+;;; What the queries and the feed say of each step. The client below keeps what the events
+;;; tell it and nothing else; only what the design lets it miss is left out (FEED-FAULT).
+
+(defun expected-outputs (wm)
+  "The items the outputs of WM should have, worked out from the running WM and not from a
+snapshot."
+  (loop for monitor in (monitors-by-position
+                        (loop for monitor in (wm-monitors wm)
+                              when (monitor-output monitor)
+                                collect (cons monitor (orrery.wm::monitor-rect monitor))))
+        for rect = (orrery.wm::monitor-rect monitor)
+        for pad = (shown-pad wm monitor)
+        collect (list :name (monitor-connector monitor)
+                      :description (monitor-description monitor)
+                      :x (rect-x rect) :y (rect-y rect)
+                      :width (rect-width rect) :height (rect-height rect)
+                      :context (context-id (cell-context wm (presented-cell wm monitor)))
+                      :held (and (monitor-held-context monitor) t)
+                      :focused (eq monitor (focused-monitor wm))
+                      :pad (and pad (context-id pad)))))
+
+(defstruct (client (:constructor make-client ()))
+  "What a subscriber of the feed keeps: CONTEXTS and WINDOWS by id, as the events give them,
+ORDER the ids of the sequence, and FACTS, a plist of the rest."
+  (contexts '())
+  (windows '())
+  (order '())
+  (facts '()))
+
+(defun known (items id)
+  "The item of ITEMS whose id is ID; an error when there is none."
+  (or (find id items :key (lambda (item) (getf item :id)) :test #'equal)
+      (error "An event tells of ~S, which the client does not know." id)))
+
+(defun replaced-item (items item)
+  "ITEMS with ITEM for the one of its id, which must be there."
+  (substitute item (known items (getf item :id)) items))
+
+(defun with-item (item key value)
+  "A copy of ITEM with VALUE for KEY."
+  (let ((item (copy-list item)))
+    (setf (getf item key) value)
+    item))
+
+(defun sequence-item-p (context)
+  (eq :sequence (getf context :role)))
+
+(defun focus-kept (facts)
+  "What a client keeps of the focus FACTS tell: the ids of the window and the context, and
+the rest."
+  (list (getf (getf facts :window) :id) (getf (getf facts :context) :id)
+        (getf facts :layer) (getf facts :locked) (getf facts :since)))
+
+(defun snapshot-said (desk snapshot)
+  "The snapshot event of SNAPSHOT, made once for the snapshot DESK asked about last, which is
+as a rule the one the next step starts from."
+  (unless (eq snapshot (car (desk-said desk)))
+    (setf (desk-said desk) (cons snapshot (first (change-events nil snapshot)))))
+  (cdr (desk-said desk)))
+
+(defun client-of (event)
+  "The client that has only read EVENT, a snapshot event."
+  (destructuring-bind (name &key contexts windows outputs current current-since keymap focus
+                              tiers idle config-loaded &allow-other-keys)
+      event
+    (assert (eq :snapshot name))
+    (let ((client (make-client)))
+      (setf (client-contexts client) contexts
+            (client-windows client) windows
+            (client-order client) (loop for context in contexts
+                                        when (sequence-item-p context)
+                                          collect (getf context :id))
+            (client-facts client)
+            (list :outputs outputs :current (getf current :id) :current-since current-since
+                  :keymap keymap :focus (focus-kept focus)
+                  :tiers (loop for tier in tiers
+                               collect (cons (getf tier :tier) (getf tier :shown)))
+                  :idle (list (getf idle :idle) (getf idle :since))
+                  :config-loaded config-loaded))
+      client)))
+
+(defun hear (client event)
+  "Have CLIENT read EVENT. An item an event carries replaces the client's, but for the
+contexts a window is attached to, which only window_attached and window_detached change."
+  (destructuring-bind (name &rest facts &key context window &allow-other-keys) event
+    (flet ((fact (key value) (setf (getf (client-facts client) key) value))
+           (attached (function)
+             (let ((before (getf (known (client-windows client) (getf window :id)) :contexts)))
+               (setf (client-windows client)
+                     (replaced-item (client-windows client)
+                                    (with-item window :contexts
+                                      (funcall function before (list (getf context :id)))))))))
+      (ecase name
+        (:context-opened
+         (push context (client-contexts client))
+         (when (sequence-item-p context)
+           (let ((at (min (1- (getf context :position)) (length (client-order client)))))
+             (setf (client-order client)
+                   (append (subseq (client-order client) 0 at)
+                           (list (getf context :id))
+                           (nthcdr at (client-order client)))))))
+        ((:context-renamed :context-changed)
+         (setf (client-contexts client) (replaced-item (client-contexts client) context)))
+        (:context-closed
+         (setf (client-contexts client)
+               (remove (known (client-contexts client) (getf context :id))
+                       (client-contexts client))
+               (client-order client)
+               (remove (getf context :id) (client-order client) :test #'equal)))
+        (:contexts-reordered (setf (client-order client) (getf facts :contexts)))
+        (:window-opened (push window (client-windows client)))
+        (:window-closed
+         (setf (client-windows client)
+               (remove (known (client-windows client) (getf window :id))
+                       (client-windows client))))
+        ((:window-title :window-changed :window-minimised :window-restored :window-zoomed)
+         (let ((before (known (client-windows client) (getf window :id))))
+           (setf (client-windows client)
+                 (replaced-item (client-windows client)
+                                (with-item window :contexts (getf before :contexts))))))
+        (:window-attached (attached #'union-of-ids))
+        (:window-detached (attached #'difference-of-ids))
+        (:layout-changed)
+        (:outputs (fact :outputs (getf facts :outputs)))
+        (:context-switched
+         (fact :current (getf context :id))
+         (fact :current-since (getf facts :since)))
+        (:tier-changed
+         (setf (rest (assoc (getf facts :tier) (getf (client-facts client) :tiers)))
+               (getf facts :shown)))
+        (:idle (fact :idle (list (getf facts :idle) (getf facts :since))))
+        (:keymap (fact :keymap facts))
+        (:focus (fact :focus (focus-kept facts)))
+        (:config-loaded (fact :config-loaded (getf facts :config-loaded)))))))
+
+(defun union-of-ids (ids more)
+  (union ids more :test #'equal))
+
+(defun difference-of-ids (ids less)
+  (set-difference ids less :test #'equal))
+
+(defun holding-monitors (snapshot window context)
+  "The ids of the monitors whose cell of the context of the id CONTEXT holds the window of
+the id WINDOW in SNAPSHOT."
+  (let ((struct (car (find window (orrery.model::snapshot-windows snapshot)
+                           :key (lambda (entry) (orrery.model::window-facts-id (cdr entry)))
+                           :test #'equal)))
+        (live (find context (orrery.model::snapshot-contexts snapshot)
+                    :key #'orrery.model::live-context-id :test #'equal)))
+    (and struct live
+         (loop for cell in (orrery.model::live-context-cells live)
+               when (member struct (orrery.model::cell-facts-windows cell))
+                 collect (orrery.model::cell-facts-monitor cell)))))
+
+(defun same-ids-p (a b)
+  (null (set-exclusive-or a b :test #'equal)))
+
+(defun window-difference (kept fresh old new said)
+  "The first fact of the window item FRESH, of the snapshot NEW, that the client's KEPT does
+not have, or NIL; OLD is the snapshot before. Left out is what the design lets a client
+miss: its width, height, pid and identifier, which no event tells of; its output when it
+came into sight or went out of it, and so had or has none (SAID is the snapshot event of OLD); and its marks
+in a context where the cells that hold it are not those of OLD, since marks are compared between cells
+that hold it in both, and one that arrives marked, or leaves where it was, has no event."
+  (let ((id (getf fresh :id)))
+    (cond ((find-if-not (lambda (key) (equal (getf kept key) (getf fresh key)))
+                        '(:app-id :title :attributes :classifications
+                          :classification-sources)))
+          ((not (same-ids-p (getf kept :contexts) (getf fresh :contexts))) :contexts)
+          ((and (not (equal (getf kept :output) (getf fresh :output)))
+                (getf fresh :output)
+                (let ((before (find id (getf (rest said) :windows)
+                                    :key (lambda (item) (getf item :id)) :test #'equal)))
+                  (or (null before) (getf before :output))))
+           :output)
+          (t (loop for key in '(:minimised :fullscreen :maximised)
+                   when (loop for context in (set-exclusive-or (getf kept key) (getf fresh key)
+                                                               :test #'equal)
+                              thereis (same-ids-p (holding-monitors old id context)
+                                                  (holding-monitors new id context)))
+                     return key)))))
+
+(defun client-difference (client desk old new)
+  "What CLIENT, which read the events from the snapshot OLD of DESK's WM to NEW, has wrong of
+NEW, a string, or NIL. Besides what WINDOW-DIFFERENCE leaves out, the positions of the contexts
+are, when the sequence gained or lost one: context_opened gives the new one's alone."
+  (let* ((said (snapshot-said desk old))
+         (before (client-of said))
+         (fresh (client-of (snapshot-said desk new))))
+    (flet ((by-id (items)
+             (sort (copy-list items) #'string< :key (lambda (item) (getf item :id))))
+           (unplaced (context) (with-item context :position nil))
+           (wrong (what kept now)
+             (format nil "the client's ~(~A~) are ~S, not ~S" what kept now)))
+      (let ((contexts (by-id (mapcar #'unplaced (client-contexts client))))
+            (contexts-now (by-id (mapcar #'unplaced (client-contexts fresh))))
+            (windows (by-id (client-windows client)))
+            (windows-now (by-id (client-windows fresh))))
+        (cond ((not (equal contexts contexts-now)) (wrong :contexts contexts contexts-now))
+              ((and (same-ids-p (client-order before) (client-order fresh))
+                    (not (equal (client-order client) (client-order fresh))))
+               (wrong :order (client-order client) (client-order fresh)))
+              ((not (equal (mapcar (lambda (window) (getf window :id)) windows)
+                           (mapcar (lambda (window) (getf window :id)) windows-now)))
+               (wrong :windows windows windows-now))
+              ((loop for kept in windows
+                     for now in windows-now
+                     for key = (window-difference kept now old new said)
+                     when key
+                       return (format nil "the client's ~(~A~) of ~A is ~S, not ~S" key
+                                      (getf now :id) (getf kept key) (getf now key))))
+              (t (loop for (key value) on (client-facts fresh) by #'cddr
+                       for kept = (getf (client-facts client) key)
+                       unless (equal kept value)
+                         return (wrong key kept value))))))))
+
+(defun outputs-event-fault (events old new)
+  "What is wrong with the outputs events among EVENTS, those from the snapshot OLD to NEW:
+there is one, with the items of NEW, exactly when OUTPUTS-FACT differs."
+  (let ((sent (remove :outputs events :key #'first :test-not #'eq))
+        (items (outputs-fact new)))
+    (cond ((/= (length sent) (if (equal (outputs-fact old) items) 0 1))
+           (format nil "~D outputs events from ~S to ~S" (length sent) (outputs-fact old) items))
+          ((and sent (not (equal (getf (rest (first sent)) :outputs) items)))
+           (format nil "the outputs event has ~S, not ~S" sent items)))))
+
+(defun feed-fault (desk old)
+  "Publish the state of DESK's WM, as the manage sequence that ends a step does, and answer
+what is wrong with what the queries and the feed then say, a string, or NIL. OLD is what the
+WM had published before the step, or NIL, as at the start and after a restart. The query
+itself is asked only then: it serves OUTPUTS-FACT, which is checked after every step."
+  (let* ((wm (desk-wm desk))
+         (*wm* wm)
+         (orrery.wm::*linger-margin* 15000))
+    (orrery.wm::publish-state wm)
+    (let* ((published (orrery.wm::wm-published-state wm))
+           ;; where nothing was published, taken anew, so that a change let pass is seen
+           (new (if (eq old published)
+                    (orrery.model::snapshot-with
+                     (orrery.wm::state-snapshot wm)
+                     :lingers (orrery.model::snapshot-lingers published))
+                    published))
+           (items (expected-outputs wm)))
+      (cond ((not (equal items (outputs-fact new)))
+             (format nil "the outputs are ~S, not ~S" (outputs-fact new) items))
+            ((not old)
+             (unless (equal items (orrery.commands::outputs))
+               (format nil "the query answers ~S, not ~S" (orrery.commands::outputs) items)))
+            (t
+             (let ((events (unless (eq old published) (change-events old published))))
+               (or (outputs-event-fault events old new)
+                   (let ((client (client-of (snapshot-said desk old))))
+                     (dolist (event events)
+                       (hear client event))
+                     (client-difference client desk old new)))))))))
+
 (defun step-fault (desk step &optional (check (constantly nil)))
   "Take STEP in DESK and settle. What is wrong then, a string, or NIL: a failure anywhere, a
-SETTLING-FAULT, or what CHECK, a function of DESK, answers."
+SETTLING-FAULT, what CHECK, a function of DESK, answers, or a FEED-FAULT."
   (let* ((fault nil)
+         (wm (desk-wm desk))
+         (published (orrery.wm::wm-published-state wm))
          (requests (requests-sent
                     *reap-requests*
                     (lambda ()
@@ -1007,7 +1292,10 @@ SETTLING-FAULT, or what CHECK, a function of DESK, answers."
                         (take-step desk step))
                       ;; a restart makes another WM
                       (let ((*wm* (desk-wm desk)))
-                        (setf fault (or (settling-fault desk) (funcall check desk)))))))
+                        (setf fault (or (settling-fault desk)
+                                        (funcall check desk)
+                                        (feed-fault desk (and (eq wm (desk-wm desk))
+                                                              published))))))))
          (defect (harness-defect requests)))
     (when (or defect fault)
       (format nil "after ~S: ~@[~S ~]~@[~A~]" step defect fault))))
@@ -1072,6 +1360,9 @@ have marks (MARK-AT-RANDOM)."
                                  collect (list name connected-p nil))))
          (near (current-context wm))
          (pads (list (ensure-pad "app" wm) (ensure-pad "notes" wm))))
+    ;; a display first met here has a description, one plugged in later none
+    (dolist (name names)
+      (setf (monitor-description (monitor-on wm name)) name))
     (labels ((window ()
                (let ((window (new-window desk)))
                  (setf (orrery.wm::window-new-p window) nil)
@@ -1197,7 +1488,7 @@ STEPS when given."
                 :sent-by-command :moved-across :taken-over :waits-to-take-over
                 :new-beside-another :a-hold-set :a-hold-released :a-held-display-unplugged
                 :a-held-display-returned :released-to-another-context :brought-by-a-jump
-                :a-jump-refused)))
+                :a-jump-refused :an-output-moved :a-display-described-anew)))
 
 ;;; The second: displays come and go, nothing is edited, and all is as at first
 
@@ -1269,4 +1560,5 @@ which are STEPS when given. Then every display is connected again."
                 :returns-before-its-guest :two-homes-on-one-of-them :all-displays-gone
                 :restart-with-a-display-away :saved-with-a-hold-away
                 :an-identity-comes-late :home-in-a-minimised-container :taken-over
-                :waits-to-take-over :new-beside-another)))
+                :waits-to-take-over :new-beside-another :an-output-moved
+                :a-display-described-anew)))
