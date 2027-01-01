@@ -115,9 +115,10 @@ check-config *args:
 promote rev="@-":
     scripts/promote '{{rev}}'
 
-# Nested river in a window on the current desktop, for REPL sessions.
-nested:
-    river -no-xwayland -c 'echo "orrery: WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; exec sleep infinity'
+# Nested river in a window on the current desktop, for REPL sessions; OUTPUTS of
+# them, each a display of its own.
+nested outputs="1":
+    WLR_WL_OUTPUTS='{{outputs}}' river -no-xwayland -c 'echo "orrery: WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; exec sleep infinity'
 
 # Delete cached generated bindings. ASDF does not regenerate them when the
 # generator changes, so run this after editing vendor/cl-wayland-client.
