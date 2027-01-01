@@ -153,3 +153,23 @@ having by itself: it needs no key events, so it can come first.
   must not count as use.
 - **Open:** filter at read time, which keeps DEC-095's one full list, or keep short
   visits out of the history. Filtering at read time fits DEC-095.
+
+## Prototype: a mark that a visit clears (2027-01-01)
+
+In the user's config (`classify.lisp`, `init.lisp`). The red of a blocked agent's
+window now comes from a second classifier, `attention`, which answers `wanted`
+from the moment the agent blocks until the window has the focus. Another turn that
+ends blocked marks it again. `state` still says `blocked` throughout, so pickers
+and `restore-blocked` find agents that were seen and not answered.
+
+Checked on a headless river with the deployed build: block, focus, leave, work,
+block again.
+
+Gaps it marks:
+
+- the classifier keeps state of its own (the windows visited since they blocked),
+  since orrery offers no "when did this window last have the focus";
+- that state is lost at a restart, so every blocked window is marked again;
+- it reaches `orrery.commands::focused-window` and `orrery.wm::pending-candidate`,
+  the second so that a switch's preview does not count as a visit;
+- any focus counts, however brief: the linger filter above would refine it.
