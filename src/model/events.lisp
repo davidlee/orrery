@@ -546,13 +546,18 @@ A window that arrives zoomed, or leaves where it was zoomed, has none."
                                                   :zoom zoom)))))
 
 (defun layout-changed-events (old new)
-  "The layout_changed events, one for each cell (PAIRED-CELLS) of a context both snapshots
-hold whose tree has changed containers, in NEW's display order."
+  "The layout_changed events, one for each cell of a context both snapshots hold whose
+tree has changed containers, in NEW's display order. A cell OLD lacks has them all, when its
+tree holds windows."
   (loop for context in (contexts-in-both old new)
-        append (loop for (cell . twin) in (paired-cells context old)
-                     for old-tree = (cell-facts-tree twin)
+        append (loop with pairs = (paired-cells context old)
+                     for cell in (live-context-cells context)
+                     for twin = (cdr (assoc cell pairs))
+                     for old-tree = (and twin (cell-facts-tree twin))
                      for new-tree = (cell-facts-tree cell)
-                     for changed = (and (not (eq old-tree new-tree))
+                     for changed = (and (if twin
+                                            (not (eq old-tree new-tree))
+                                            (tree-windows new-tree))
                                         (changed-containers old-tree new-tree))
                      when changed
                        collect (list :layout-changed
@@ -583,12 +588,12 @@ hold whose tree has changed containers, in NEW's display order."
   "\"NAME held\" or \"NAME released\" for the first monitor of the snapshot NEW whose hold
 is not what it was in OLD, NAME the CONTEXT-LABEL of the context that is or was held, as it
 is in NEW or, when gone, was in OLD. NIL when there is no such monitor; a monitor only one
-of the two has is none."
+of the two has is none, and so is one not connected in NEW."
   (loop for monitor in (snapshot-monitors new)
         for before = (snapshot-monitor old (monitor-facts-id monitor))
         for was = (and before (monitor-facts-held before))
         for held = (monitor-facts-held monitor)
-        when (and before (not (equal was held)))
+        when (and before (live-monitor-connected-p monitor) (not (equal was held)))
           return (destructuring-bind (&key name position &allow-other-keys)
                      (context-fact-in new old (or held was))
                    (format nil "~A ~:[released~;held~]" (context-label name position) held))))

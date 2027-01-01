@@ -27,9 +27,10 @@ installed and a rule that shares a display among its windows."
                        collect (monitor-connector monitor))
                #'string<)))
 
-(defun await-displays ()
-  (is-eventually (equal '("HEADLESS-1" "HEADLESS-2") (connected-displays))
-                 "river's two displays were not both matched"))
+(defun await-displays (&optional (connectors '("HEADLESS-1" "HEADLESS-2")))
+  "Wait until the WM has matched CONNECTORS, by default river's two, to monitors."
+  (is-eventually (equal connectors (connected-displays))
+                 "river's displays were not all matched"))
 
 (defun focus-display (connector)
   (in-wm (focus-monitor (current-seat) (monitor-on *wm* connector))))

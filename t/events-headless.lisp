@@ -84,6 +84,14 @@ current once it is read, as does the time until the next one."
                          events)))
     (format nil "@~A" (fact opened "window" "id"))))
 
+;;; Before a subscription
+
+(defun await-one-display ()
+  "Wait for the seat and for river's one display. A subscriber that came before the
+display was matched would be told of it in an outputs event, among the script's."
+  (wait-for-seat)
+  (await-displays '("HEADLESS-1")))
+
 ;;; The script
 
 (defun read-step (stream what count)
@@ -107,7 +115,7 @@ lines alone."
           *new-window-policy* :after-focused
           *resize-step* 1/10)
     (with-session ()
-      (wait-for-seat)
+      (await-one-display)
       (with-control-socket (server)
         (with-event-stream (stream server)
           (let ((events '()) (times '()))
@@ -259,7 +267,7 @@ config_loaded event."
   ;; rejects: no event for a metadata-only write, one per write that changed
   ;; nothing or was refused, and the rename and the change out of order
   (with-session ()
-    (wait-for-seat)
+    (await-one-display)
     (with-control-socket (server)
       (with-event-stream (stream server)
         (read-step stream "subscribe" 1)
@@ -295,7 +303,7 @@ config_loaded event."
   ;; changed event before the opened one, and a context_changed told for a
   ;; context that clearing its last key closes
   (with-session ()
-    (wait-for-seat)
+    (await-one-display)
     (with-control-socket (server)
       (with-event-stream (stream server)
         (read-step stream "subscribe" 1)

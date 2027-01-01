@@ -353,7 +353,7 @@
                 :depends-on ("headless" "fixtures/restart" "fixtures/two-displays"))
                (:file "session-script" :depends-on ("headless" "fixtures/restart"))
                (:file "control-headless" :depends-on ("headless" "fixtures/two-displays"))
-               (:file "events-headless" :depends-on ("headless"))
+               (:file "events-headless" :depends-on ("headless" "fixtures/two-displays"))
                (:file "fixtures/pointer" :depends-on ("headless"))
                (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "fixtures/restart" :depends-on ("headless"))

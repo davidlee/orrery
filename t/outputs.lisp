@@ -104,6 +104,7 @@ NEAR FAR A B)."
       (is (eq :done (first (ask "DP-2"))))
       (is (equal "DP-2" (keyboard-connector wm)))
       (is (eq :refused (first (ask "HDMI-9"))))
+      (is (null (orrery.model:parse-output-designator "")) "no connector has no name")
       (is (request-error-named-p
            :bad-arguments
            (validate-request (make-request :command "focus-output" :arguments '(""))

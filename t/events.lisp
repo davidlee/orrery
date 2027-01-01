@@ -1862,6 +1862,12 @@ second one \"manb\", they holding the contexts of the ids NEAR and FAR."
     (is (null (context-change-message two one)) "it goes")
     (is (null (context-change-message two (with-monitor two "manb" :connected-p nil)))
         "unplugged")
+    (is (null (context-change-message
+               (with-monitor two "manb" :connected-p nil)
+               (with-monitor (without-event-context (with-monitor two "manb" :connected-p nil)
+                                                    "ctxc")
+                             "manb" :held nil)))
+        "the context it holds is closed while it is unplugged")
     (is (null (context-change-message nil two)) "a first state")))
 
 ;;; Two monitors
@@ -2000,6 +2006,26 @@ first connected one, or when none is, the first with no host."
                                         :cells (list (first (live-context-cells context))))))))
     (is (equal '(:outputs) (mapcar #'first (change-events one two))))))
 
+(test a-cell-that-comes-with-windows-is-told-with-all-its-containers
+  "A display that is new gets a window in the change it comes in."
+  (let* ((two (two-monitor-snapshot :far '(share-h () (tabbed () b))))
+         (near (with-cell two "ctxa" "mana" :tree (tree-of '(share-h () a b))))
+         (one (snapshot-with
+               near
+               :monitors (list (first (snapshot-monitors near)))
+               :contexts (loop for context in (snapshot-contexts near)
+                               collect (context-with
+                                        context
+                                        :cells (list (first (live-context-cells context)))))))
+         (events (events-named :layout-changed (change-events one two))))
+    (is (equal '("DP-1" "DP-2") (event-outputs events)))
+    (is (equal (mapcar #'container-rule
+                       (tree-containers
+                        (cell-facts-tree (monitor-cell (event-context two "ctxa") "manb"))))
+               (mapcar (lambda (container) (getf container :rule))
+                       (event-fact (second events) :containers))))
+    (is (every #'event-of-the-table-p events))))
+
 (test a-window-minimised-on-arriving-on-the-other-monitor-gives-no-mark-event
   (let* ((base (two-monitor-snapshot :far '(share-h () b)))
          (sent (with-cell (with-cell base "ctxa" "mana" :tree (tree-of '(share-h ())))
@@ -2068,7 +2094,10 @@ one it holds, else the shared one."
                                   :context "ctxb" :held t :focused nil)
                      (output-said :name "DP-2" :description nil :x 100 :y -5
                                   :width 200 :height 50 :pad nil))
-               (outputs-fact snapshot)))))
+               (outputs-fact snapshot)))
+    (is (equal (outputs-fact snapshot)
+               (event-fact (first (change-events nil snapshot)) :outputs))
+        "the snapshot event has them in that order")))
 
 (test a-window-that-goes-to-another-display-is-told-once-whatever-else-changed
   (let* ((base (event-snapshot))
@@ -2106,6 +2135,13 @@ one it holds, else the shared one."
         (is-told '(:window-restored :window-restored) minimised base)
         (let ((events (change-events base (with-monitor minimised "manb" :connector "DP-9"))))
           (is (equal '("DP-1" "DP-9") (event-outputs events)) "the older connector")))
+      (let ((events (change-events
+                     base (with-monitor (funcall both (lambda (snapshot monitor)
+                                                        (with-cell snapshot "ctxa" monitor
+                                                          :tree (tree-of '(share-v () a)))))
+                                        "manb" :connector "DP-9"))))
+        (is (equal '("DP-1" "DP-9") (event-outputs (events-named :layout-changed events)))
+            "a display taken over, its layout changed at once"))
       (is-told '(:window-zoomed :window-zoomed)
                base (funcall both (lambda (snapshot monitor)
                                     (with-zoom-mark snapshot "ctxa" 'a :maximized :on monitor))))

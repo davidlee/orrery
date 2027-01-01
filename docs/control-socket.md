@@ -626,8 +626,10 @@ A window that opens has no `window_attached`: its `contexts` say where it is, an
 minimised container sends an event for each window in it. A window that enters a
 context minimised has no `window_minimised`, and one that leaves a context where it was
 minimised has no `window_restored`. Likewise, a window that enters or leaves a
-context zoomed has no `window_zoomed` there. A context that opens has no
-`layout_changed`. A context switch sends `tier_changed` for `floats` when one of
+context zoomed has no `window_zoomed` there. The same holds for a window that
+enters or leaves a display's layout while another display has it in the same
+context; read `windows` again after `layout_changed` if it matters. A context that
+opens has no `layout_changed`. A context switch sends `tier_changed` for `floats` when one of
 the two contexts shows its floats and the other hides them. Use
 the `tree` query for the containers of a new context, or of those in the snapshot.
 

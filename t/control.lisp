@@ -2314,12 +2314,13 @@ unnamed context."
 wide, b at weight 2, an embed of \"web\" and one of an unnamed context, and whose pad
 floats p."
   (destructuring-bind (a b p u w) (mapcar #'identified-window '("a" "b" "p" "u" "w"))
-    (let* ((wm (make-pad-wm :minter (string-minter) :pads (floats-in-box p) :pinned '()
-                            :tree `(share-h nil (,a 1 1/3) (,b 2)) :focus (list b a)
-                            :outputs '(("DP-1" (0 0 100 100)))
-                            :contexts (list (list :name "web" :tree `(share-h nil ,w)
-                                                  :focus (list w))
-                                            (list :tree `(share-h nil ,u) :focus (list u))))))
+    (let* ((*default-rule* 'master-stack) ; the pad's tree
+           (wm (make-pad-wm :minter (string-minter) :pads (floats-in-box p) :pinned '()
+                             :tree `(share-h nil (,a 1 1/3) (,b 2)) :focus (list b a)
+                             :outputs '(("DP-1" (0 0 100 100)))
+                             :contexts (list (list :name "web" :tree `(share-h nil ,w)
+                                                   :focus (list w))
+                                             (list :tree `(share-h nil ,u) :focus (list u))))))
       (tile-last (presented-cell wm)
                  (embed-of wm "web")
                  (embed-of wm (third (context-sequence wm))))
@@ -2384,7 +2385,9 @@ the containers left out."
   "A TWO-MONITOR-WM whose current context tiles the window a, focused, on DP-1 and the
 window b on DP-2."
   (destructuring-bind (a b) (mapcar #'identified-window '("a" "b"))
-    (let ((wm (register-windows (two-monitor-wm :tree `(share-h nil ,a) :focus (list a)) a b)))
+    (let* ((*default-rule* 'master-stack) ; DP-2's tree
+           (wm (register-windows (two-monitor-wm :tree `(share-h nil ,a) :focus (list a))
+                                 a b)))
       (tile-last (cell-of wm (current-context wm) "DP-2") b)
       wm)))
 

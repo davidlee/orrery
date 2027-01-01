@@ -14,7 +14,8 @@
 # the box is on the output (noctalia's, filling the output; plain dark without
 # one). A context's areas are those of every display (`orrery --json outputs`,
 # then the plan for each), placed as they lie in river's coordinates, dark
-# between; a container's rect is on the focused one. `PREVIEW_PLAN`,
+# between, each display's windows cut at its edge; a display whose plan is
+# refused is left out; a container's rect is on the focused one. `PREVIEW_PLAN`,
 # `PREVIEW_WINDOWS` and `PREVIEW_OUTPUTS` stand in for the replies when trying it
 # with fake sources: `$PREVIEW_PLAN.OUTPUT`, where there is one, is OUTPUT's plan.
 #
@@ -92,15 +93,16 @@ background() { # OW OH BX BY BW BH [OUTPUT]
 }
 
 box() { # CONTEXT CONTAINER OUT
-  local out=$3 rows lines names=() heads=() windows=() canvas=() part=() parts=() layers=() n=0
+  local out=$3 rows lines names=() heads=() windows=() canvas=() part=() parts=() n=0 from to
   local left top right bottom ow oh cx cy bw bh bx by name head identifier cw ch x y w h line
   [[ -n $2 ]] || mapfile -t names < <(output_names)
   for name in "${names[@]:-}"; do
-    rows=$(box_rows "$1" "$2" "$name")
+    rows=$(box_rows "$1" "$2" "$name") || continue
     [[ -n $rows ]] || continue
     mapfile -t lines <<<"$rows"
-    heads+=("${lines[0]}"$'\t'"$name")
+    from=${#windows[@]}
     windows+=("${lines[@]:1}")
+    heads+=("${lines[0]}"$'\t'"$from"$'\t'"${#windows[@]}"$'\t'"$name")
   done
   ((${#heads[@]})) || return 1
 
@@ -112,19 +114,8 @@ box() { # CONTEXT CONTAINER OUT
     left=$((bx < left ? bx : left)) top=$((by < top ? by : top))
     right=$((bx + bw > right ? bx + bw : right)) bottom=$((by + bh > bottom ? by + bh : bottom))
   done
-  if ((${#heads[@]} == 1)); then
-    IFS=$'\t' read -r ow oh cx cy bw bh _ <<<"${heads[0]}"
-    mapfile -t canvas < <(background "$ow" "$oh" "$cx" "$cy" "$bw" "$bh")
-  else
-    canvas=(-size "$((right - left))x$((bottom - top))" xc:'#111111')
-    for head in "${heads[@]}"; do
-      IFS=$'\t' read -r ow oh cx cy bw bh bx by name <<<"$head"
-      mapfile -t part < <(background "$ow" "$oh" "$cx" "$cy" "$bw" "$bh" "$name")
-      canvas+=("(" "${part[@]}" ")" -geometry "+$((bx - left))+$((by - top))" -composite)
-    done
-  fi
-
   trap 'rm -f -- "${parts[@]}"' RETURN
+  n=0
   for line in "${windows[@]}"; do
     IFS=$'\t' read -r identifier cw ch _ <<<"$line"
     n=$((n + 1))
@@ -132,13 +123,21 @@ box() { # CONTEXT CONTAINER OUT
     capture "$identifier" "$cw" "$ch" "$out.$n.ppm" &
   done
   wait || true # a window that fails to capture is left out
-  n=0
-  for line in "${windows[@]}"; do
-    IFS=$'\t' read -r _ _ _ x y w h <<<"$line"
-    n=$((n + 1))
-    [[ -s $out.$n.ppm ]] && layers+=("(" "$out.$n.ppm" -resize "${w}x${h}!" ")" -geometry "$(printf "%+d%+d" "$((x - left))" "$((y - top))")" -composite)
+  # each display's part is its background and its windows, cut at its edge
+  canvas=(-size "$((right - left))x$((bottom - top))" xc:'#111111')
+  for head in "${heads[@]}"; do
+    IFS=$'\t' read -r ow oh cx cy bw bh bx by from to name <<<"$head"
+    ((${#heads[@]} > 1)) || name=
+    mapfile -t part < <(background "$ow" "$oh" "$cx" "$cy" "$bw" "$bh" "$name")
+    for ((n = from; n < to; n++)); do
+      [[ -s $out.$((n + 1)).ppm ]] || continue
+      IFS=$'\t' read -r _ _ _ x y w h <<<"${windows[n]}"
+      part+=("(" "$out.$((n + 1)).ppm" -resize "${w}x${h}!" ")" -geometry "$(printf "%+d%+d" "$((x - bx))" "$((y - by))")" -composite)
+    done
+    canvas+=("(" "${part[@]}" ")" -geometry "+$((bx - left))+$((by - top))" -composite)
   done
-  magick "${canvas[@]}" "${layers[@]}" "$out"
+  ((${#heads[@]} > 1)) || canvas=("${part[@]}") # one display: its part is the image
+  magick "${canvas[@]}" "$out"
 }
 
 case "${1:-}:$#" in
