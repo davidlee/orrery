@@ -1138,6 +1138,149 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
         (is (equal (identifier-named "q")
                    (window-identifier (keyboard-focus (wm-seat again) again))))))))
 
+;;; The marks a window comes home with
+
+(defun marks-wm ()
+  "A WM a restart file can hold, whose current context has \"a\" on DP-1, and on DP-2, which
+has the focus, \"b\" beside a container of \"c\" and \"d\", and \"f\" floating."
+  (let* ((mint (alphabet-minter))
+         (windows (mapcar (lambda (name) (snapshot-window mint name)) '("a" "b" "c" "d" "f"))))
+    (destructuring-bind (a b c d f) windows
+      (let* ((wm (apply #'register-windows
+                        (two-monitor-wm :minter mint :tree `(share-h () ,a)) windows))
+             (far (cell-of wm (current-context wm) "DP-2")))
+        (edit-tree far (constantly (tree-of `(share-h () ,b (share-v () ,c ,d)))))
+        (add-floats far (floats-in-box f))
+        (focus-in-order (wm-seat wm) far (list c d f b) wm)
+        wm))))
+
+(defun once-home (act-before act-away &key restarted-p)
+  "MARKS-WM once ACT-BEFORE was done, DP-2 went, ACT-AWAY was done and DP-2 came back and was
+focused, each act a function of the WM; with RESTARTED-P orrery restarted while it was away."
+  (let ((wm (marks-wm)))
+    (funcall act-before wm)
+    (unplug wm "DP-2")
+    (funcall act-away wm)
+    (when restarted-p
+      (setf wm (restored-as-saved (saved-of (state-snapshot wm))))
+      (plug wm "DP-1"))
+    (plug wm "DP-2")
+    (focus-monitor (wm-seat wm) (monitor-on wm "DP-2") wm)
+    wm))
+
+(defun window-identified (wm name)
+  "The window of WM whose identifier is that of NAME, which a restart keeps."
+  (find (identifier-named name) (wm-windows wm) :key #'window-identifier :test #'equal))
+
+(defun shown-at-home (wm name)
+  "How the window NAME shows in the current context on DP-2 of WM: :MINIMISED, or its zoom,
+:NONE when it has none."
+  (let ((cell (cell-of wm (current-context wm) "DP-2"))
+        (window (window-identified wm name)))
+    (if (member window (cell-suppressed-windows cell))
+        :minimised
+        (orrery.model:held-zoom (cell-tree cell) (cell-floating cell) window
+                                #'orrery.wm::window-zoom-requested-p))))
+
+(defun running (command &optional name)
+  "An act: COMMAND, with the keyboard on the window NAME when one is given."
+  (lambda (wm)
+    (when name
+      (user-focus (wm-seat wm) (window-identified wm name) wm))
+    (run-command wm command)))
+
+(defun client-asking (zoom on-p name)
+  "An act: the client of the window NAME asks to enter (ON-P) or leave ZOOM."
+  (lambda (wm) (orrery.wm::client-requests wm (window-identified wm name) zoom on-p)))
+
+(defun in-turn (&rest acts)
+  (lambda (wm) (dolist (act acts) (funcall act wm))))
+
+(test a-window-comes-home-with-the-marks-the-user-or-its-client-gave-it-on-the-host
+  (dolist (restarted-p '(nil t))
+    (dolist (name '("b" "c" "f"))
+      (loop for (what before away shown) in
+            (list (list "minimised before, restored on the host"
+                        (running #'minimise name) (running #'restore-last) :none)
+                  (list "minimised on the host"
+                        #'identity (running #'minimise name) :minimised)
+                  (list "its client left the fullscreen the user gave it"
+                        (running #'toggle-fullscreen name) (client-asking :fullscreen nil name)
+                        :none)
+                  (list "its client asked for the fullscreen the user had ended"
+                        (in-turn (client-asking :fullscreen t name)
+                                 (running #'toggle-fullscreen name))
+                        (client-asking :fullscreen t name)
+                        :fullscreen)
+                  (list "maximised on the host"
+                        #'identity (running #'toggle-maximized name) :maximized)
+                  (list "nothing was done on the host"
+                        (running #'toggle-fullscreen name) #'identity :fullscreen))
+            do (let ((wm (once-home before away :restarted-p restarted-p)))
+                 (is (eq shown (shown-at-home wm name))
+                     "~A, ~A, restarted ~A: ~S" name what restarted-p
+                     (shown-at-home wm name))
+                 (dolist (other (remove name '("b" "c" "d" "f") :test #'equal))
+                   (is (eq :none (shown-at-home wm other))
+                       "~A with ~A, ~A" other name what)))))))
+
+(test a-window-restored-on-the-host-takes-the-keyboard-at-home
+  (dolist (restarted-p '(nil t))
+    (dolist (name '("b" "c" "f"))
+      (let ((wm (once-home (running #'minimise name) (running #'restore-last)
+                           :restarted-p restarted-p)))
+        (is (eq (window-identified wm name) (keyboard-focus (wm-seat wm) wm))
+            "~A, restarted ~A" name restarted-p)))))
+
+(defun shading (mark item-of)
+  "An act: the minimised mark of the item ITEM-OF answers, for the cell of the current context
+on the focused display, set to MARK."
+  (lambda (wm)
+    (let* ((*wm* wm)
+           (cell (presented-cell wm))
+           (item (funcall item-of wm cell)))
+      (if mark
+          (minimise-item wm cell item)
+          (restore-item cell item wm)))))
+
+(defun container-round (name)
+  "For SHADING: the container that holds the window NAME."
+  (lambda (wm cell) (second (lineage (cell-tree cell) (window-identified wm name)))))
+
+(test a-minimised-group-comes-home-as-minimised-windows-and-a-container-open-when-one-was
+  (dolist (restarted-p '(nil t))
+    (flet ((is-home (expected before away)
+             (let ((wm (once-home before away :restarted-p restarted-p)))
+               (is (equal expected (mapcar (lambda (name) (shown-at-home wm name))
+                                           '("b" "c" "d" "f"))))
+               wm)))
+      (let ((shut (shading :on (container-round "c")))
+            (one-back (shading nil (lambda (wm cell)
+                                     (declare (ignore cell))
+                                     (window-identified wm "d")))))
+        ;; the whole group: its tiles alone, and no container of the display is marked
+        (let ((wm (is-home '(:minimised :minimised :minimised :none)
+                           #'identity (shading :on (container-round "b")))))
+          (funcall one-back wm)
+          (is (equal '(:minimised :minimised :none)
+                     (mapcar (lambda (name) (shown-at-home wm name)) '("b" "c" "d")))))
+        (is-home '(:none :none :none :none) shut one-back)
+        ;; untouched, it is one act that opens both again
+        (let ((wm (is-home '(:none :minimised :minimised :none) shut #'identity)))
+          (funcall one-back wm)
+          (is (equal '(:none :none)
+                     (mapcar (lambda (name) (shown-at-home wm name)) '("c" "d")))))))))
+
+(test a-window-fullscreen-on-the-host-that-stays-there-is-not-fullscreen-at-home
+  (multiple-value-bind (wm seat near far a) (two-display-wm)
+    (declare (ignore seat))
+    (tile-last far a)
+    (unplug wm "DP-2")
+    (mark-in-cell near a :fullscreen :on)
+    (plug wm "DP-2")
+    (is (equal '(:on) (remove nil (marks-in-cells wm a :fullscreen))))
+    (is (null (occurrence-marks (cell-tree far) '() a)))))
+
 ;; Found by the property tests of displays; one display is enough for it.
 (test a-container-whose-tile-is-all-gap-floats-in-a-box-the-file-can-hold
   (let ((*style* (test-style :inner-gap 20)))

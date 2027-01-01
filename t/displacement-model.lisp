@@ -355,6 +355,169 @@ there; return what :B holds then."
     (is (equal '(:a) (held-form back)))
     (is (equal '((:b :a)) (held-form left)))))
 
+;;; The marks a leaf comes back with: the ones it has on the host, where the newer act is
+
+(defun marks-on (stands id leaf)
+  "The marks of LEAF's occurrence on the stand of ID."
+  (let ((contents (contents-on stands id)))
+    (occurrence-marks (contents-tree contents) (contents-floating contents) leaf)))
+
+(defun shutting (tree floating item)
+  "TREE and FLOATING with the occurrence of ITEM marked minimised, as the user does it."
+  (with-occurrence-marks tree floating item (lambda (marks) (with-mark marks :minimised :on))))
+
+(defun shutting-around (tree floating leaf)
+  "TREE and FLOATING with the innermost container that holds LEAF marked minimised."
+  (shutting tree floating (second (lineage (holding-tree tree floating leaf) leaf))))
+
+(defparameter *some-marks*
+  '(() (:minimised :on) (:fullscreen :on) (:maximized :on) (:fullscreen :off :minimised :on))
+  "Marks an occurrence may have: each key, and two at once.")
+
+(test a-leaf-that-goes-home-has-the-marks-it-has-on-the-host-and-its-old-place
+  (let ((embed (embed "web" "m")))
+    (alexandria:map-product
+     (lambda (saved now)
+       (let ((stands (stands :a (contents-of `(share-h () :u (,embed 3) (share-v () :v (:t 2)))
+                                             :floating `((:f (1/8 1/8 1/3 1/3) ,saved)))
+                             :b (contents-of '(share-h () :x)))))
+         (flet ((mark (id marks &rest leaves)
+                  (dolist (leaf leaves)
+                    (edit-on stands id (lambda (tree floating)
+                                         (with-occurrence-marks tree floating leaf
+                                                                (constantly marks)))))))
+           (mark :a saved :t embed)
+           (let ((before (contents-on stands :a)))
+             (settle stands :b)
+             (mark :b now :t embed :f)
+             (settle stands :a :b)
+             (dolist (leaf (list :t embed :f))
+               (is-marks now (marks-on stands :a leaf)))
+             (is (null (marks-on stands :a :u)))
+             ;; its place: once marked as before, all is as before
+             (mark :a saved :t embed :f)
+             (is (equalp before (contents-on stands :a)))))))
+     *some-marks* *some-marks*)))
+
+(test a-leaf-has-its-marks-at-home-also-when-the-user-moved-it-between-tiles-and-floats
+  (let ((stands (stands :a (contents-of '(share-h () :t :u) :floating `((:f ,*float-box*)))
+                        :b (contents-of '(share-h () :x)))))
+    (settle stands :b)
+    (edit-on stands :b (lambda (tree floating)
+                         (floated tree floating :t (apply #'rect *float-box*))))
+    (edit-on stands :b (lambda (tree floating) (unfloated tree floating :f :last)))
+    (dolist (leaf '(:t :f))
+      (edit-on stands :b (lambda (tree floating) (shutting tree floating leaf))))
+    (settle stands :a :b)
+    (is-tree-on '(share-h () (:minimised :t) :u) stands :a)
+    (is (equal '((:f :minimised :on))
+               (floating-list-form (contents-floating (contents-on stands :a)))))))
+
+(test an-embed-read-from-a-file-has-its-marks-at-home-too
+  ;; the displacement and the host have each an object of their own for it
+  (flet ((embed-in (marks)
+           `((,(embed "web" "m") ,*float-box* ,marks))))
+    (dolist (now *some-marks*)
+      (let ((back (take-back (displacement (tree-of '(share-h () :u))
+                                           (boxed-floating-list (embed-in '())))
+                             :a '(:a)
+                             (contents-of '(share-h () :x :u)
+                                          :floating (embed-in now)
+                                          :guests `((:u :a) (,(embed "web" "m") :a)))
+                             :b)))
+        (is-marks now (child-marks (first (contents-floating back))))))))
+
+(test a-leaf-that-returns-and-stays-too-has-the-marks-it-had-on-each
+  (alexandria:map-product
+   (lambda (saved own)
+     (let ((stands (stands :a (contents-of '(share-h () :u) :floating `((:s ,*float-box* ,saved)))
+                           :b (contents-of '(share-h () :x)
+                                           :floating `((:s ,*float-box* ,own))))))
+       (settle stands :b)
+       (is-marks own (marks-on stands :b :s))
+       (settle stands :a :b)
+       (is-marks saved (marks-on stands :a :s))
+       (is-marks own (marks-on stands :b :s))))
+   *some-marks* *some-marks*))
+
+(test a-container-comes-back-minimised-only-when-no-window-it-hides-was-in-view
+  (loop for (what saved edits home) in
+        `(("nothing was done"
+           (share-h () :u (:minimised (share-v () :a (:minimised :b)))) ()
+           (share-h () :u (:minimised (share-v () :a (:minimised :b)))))
+          ("a window was restored: the other comes in view with it"
+           (share-h () :u (:minimised (share-v () :a :b))) ((unsuppressing :a))
+           (share-h () :u (share-v () :a :b)))
+          ("and one with a mark of its own stays minimised"
+           (share-h () :u (:minimised (share-v () :a (:minimised :b)))) ((unsuppressing :a))
+           (share-h () :u (share-v () :a (:minimised :b))))
+          ("the inner of two stays when only what is beside it was restored"
+           (share-h () :u (:minimised (share-v () :a (:minimised (tabbed () :b :c)))))
+           ((unsuppressing :a))
+           (share-h () :u (share-v () :a (:minimised (tabbed () :b :c)))))
+          ("both go when what is in the inner was"
+           (share-h () :u (:minimised (share-v () :a (:minimised (tabbed () :b :c)))))
+           ((unsuppressing :b))
+           (share-h () :u (share-v () :a (tabbed () :b :c))))
+          ("restored, and one of its windows minimised again"
+           (share-h () :u (:minimised (share-v () :a :b))) ((unsuppressing :a) (shutting :b))
+           (share-h () :u (share-v () :a (:minimised :b))))
+          ("the user minimised the display's group"
+           (share-h () (:u 2) (share-v () :a :b)) ((shutting-around :u))
+           (share-h () ((:minimised :u) 2) (share-v () (:minimised :a) (:minimised :b))))
+          ("the user minimised a container of it"
+           (share-h () :u (share-v () :a :b)) ((shutting-around :a))
+           (share-h () :u (share-v () (:minimised :a) (:minimised :b))))
+          ("the user minimised the group round one that was minimised"
+           (share-h () :u (:minimised (share-v () :a :b))) ((shutting-around :u))
+           (share-h () (:minimised :u) (:minimised (share-v () :a :b))))
+          ("what it hides has become one window there, which has its mark"
+           (share-h () :u (:minimised (share-v () :a :s))) ()
+           (share-h () :u (:minimised (share-v () :a :s))))
+          ("and that one was restored"
+           (share-h () :u (:minimised (share-v () :a :s))) ((unsuppressing :a))
+           (share-h () :u (share-v () :a :s)))
+          ("a window in view on the host that stays there opens nothing"
+           (share-h () :u (:minimised :s)) ()
+           (share-h () :u (:minimised :s))))
+        do (let ((stands (away-stands saved '(share-h () :x :s))))
+             (loop for (edit leaf) in edits
+                   do (edit-on stands :b (lambda (tree floating)
+                                           (funcall edit tree floating leaf))))
+             (home-stands stands)
+             (is (equal home (tree-form (contents-tree (contents-on stands :a))))
+                 "~A: ~S" what (tree-form (contents-tree (contents-on stands :a))))
+             (is-tree-on '(share-h () :x :s) stands :b))))
+
+(test a-floating-container-comes-back-minimised-by-the-same-rule
+  (loop for (marks edits expected inside) in
+        '(((:minimised :on) () (:minimised :on) (tabbed () :a :b))
+          ((:minimised :on) ((unsuppressing :a)) () (tabbed () :a :b))
+          (() ((shutting-around :a)) () (tabbed () (:minimised :a) (:minimised :b))))
+        do (let ((stands (stands :a (contents-of '(share-h ())
+                                                 :floating `(((tabbed () :a :b) ,*float-box*
+                                                              ,marks)))
+                                 :b (contents-of '(share-h () :x)))))
+             (settle stands :b)
+             (loop for (edit leaf) in edits
+                   do (edit-on stands :b (lambda (tree floating)
+                                           (funcall edit tree floating leaf))))
+             (home-stands stands)
+             (let ((entry (first (contents-floating (contents-on stands :a)))))
+               (is-marks expected (child-marks entry))
+               (is-tree inside (child-item entry))))))
+
+(test the-marks-a-window-has-on-one-host-go-with-it-to-the-next
+  (let ((stands (stands :a (contents-of '(share-h () :u (:minimised :w)))
+                        :b (contents-of '(share-h () :x))
+                        :c (contents-of '(share-h () :y)))))
+    (settle stands :b :c)
+    (edit-on stands :b (lambda (tree floating) (unsuppressing tree floating :w)))
+    (edit-on stands :b (lambda (tree floating) (shutting tree floating :u)))
+    (settle stands :c)
+    (settle stands :a :c)
+    (is-tree-on '(share-h () (:minimised :u) :w) stands :a)))
+
 ;;; Any order
 
 (defun random-contents ()

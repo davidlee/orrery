@@ -117,16 +117,115 @@ holds one."
                                 (("s" "B") ("t" "C")))
                               at-first))))))
 
+;;; The record of marks: what each leaf has of them in each cell, kept beside the WM from
+;;; what was done to it, and never read from it after a settling (NOTE-LAYOUT). An entry is
+;;; (KEY . FACTS): KEY is (LEAF CONTEXT NAME), its cell's, and FACTS (FULLSCREEN MAXIMIZED
+;;; MINIMISED-P . SHADES): its two zoom marks, whether it is marked minimised itself, and a
+;;; token for each minimised container that holds it there.
+
+(defun out-of-view-p (facts)
+  "True when FACTS say that the leaf is minimised, itself or with a container."
+  (and (or (third facts) (nthcdr 3 facts)) t))
+
+(defun marks-once-displaced (shown name host tag)
+  "SHOWN, the entries of all cells, once what the display NAME has went to HOST; second the
+entries NAME had. A leaf HOST has already keeps the marks it has there. The containers that
+enter are others, so TAG, used once, is added to their tokens."
+  (flet ((of-name-p (entry) (equal name (third (first entry)))))
+    (let ((saved (remove-if-not #'of-name-p shown))
+          (others (remove-if #'of-name-p shown)))
+      (values (append others
+                      (loop for ((leaf context) fullscreen maximized minimised-p . shades)
+                              in saved
+                            for key = (list leaf context host)
+                            unless (assoc key others :test #'equal)
+                              collect (list* key fullscreen maximized minimised-p
+                                             (mapcar (lambda (shade) (cons tag shade)) shades))))
+              saved))))
+
+(defun marks-once-returned (shown saved host owed-p stays-p)
+  "SHOWN once a display took back from HOST each leaf OWED-P accepts, of SAVED, the entries it
+had when it went; OWED-P and STAYS-P are functions of a KEY. One that STAYS-P accepts is on
+HOST too, and returns with the marks it had. Any other leaves HOST, with the zoom marks it
+has there, and in view when it is in view there: each container that hides it at home is
+opened. Out of view there, it is so at home, by itself where no container does it."
+  (flet ((there (key)
+           (assoc (list (first key) (second key) host) shown :test #'equal)))
+    (let* ((back (remove-if-not owed-p saved :key #'car))
+           (going (remove-if stays-p back :key #'car))
+           (opened (loop for (key . facts) in going
+                         unless (out-of-view-p (rest (there key)))
+                           append (nthcdr 3 facts))))
+      (append (only-in shown (loop for (key) in going collect (there key)))
+              (loop for entry in back
+                    for (key fullscreen maximized minimised-p . its-shades) = entry
+                    for shades = (only-in its-shades opened)
+                    for now = (rest (there key))
+                    collect (cond ((not (member entry going))
+                                   (unless (equal (rest entry) now)
+                                     (note-reached :returns-with-marks-of-its-own))
+                                   (list* key fullscreen maximized minimised-p shades))
+                                  (t
+                                   (note-home-coming (rest entry) now shades)
+                                   (list* key (first now) (second now)
+                                          (if shades minimised-p (out-of-view-p now))
+                                          shades))))))))
+
+(defun note-home-coming (saved now shades)
+  "Note what is special about a leaf that had SAVED when its display went, has NOW on the host,
+and is hidden at home by the containers of SHADES."
+  (loop for event in '(:home-in-another-zoom :home-minimised :home-in-view
+                       :home-in-a-minimised-container)
+        for reached-p in (list (not (equal (subseq saved 0 2) (subseq now 0 2)))
+                               (and (out-of-view-p now) (not (out-of-view-p saved)))
+                               (and (out-of-view-p saved) (not (out-of-view-p now)))
+                               shades)
+        when reached-p do (note-reached event)))
+
+(defun zooms-toggled (zoom fullscreen maximized)
+  "The zoom marks FULLSCREEN and MAXIMIZED, as a list, once the user toggled ZOOM for a window
+whose client asks for neither. To maximise a fullscreen window ends its fullscreen."
+  (let ((fullscreen-p (eq fullscreen :on)))
+    (if (eq zoom :fullscreen)
+        (list (if fullscreen-p :off :on) maximized)
+        (list (if fullscreen-p :off fullscreen)
+              (if (and (eq maximized :on) (not fullscreen-p)) :off :on)))))
+
+(test the-record-of-marks-has-the-newer-act-win-for-what-leaves-the-host
+  ;; "b" and "c" are in a minimised container of A, and "s" is on B too
+  (multiple-value-bind (shown saved)
+      (marks-once-displaced '((("a" "x" "A") nil nil nil) (("b" "x" "A") nil nil nil "1")
+                              (("c" "x" "A") nil nil t "1") (("s" "x" "A") :on nil nil)
+                              (("s" "x" "B") nil nil t))
+                            "A" "B" 7)
+    (flet ((returned (shown)
+             (marks-once-returned shown saved "B" (constantly t)
+                                  (lambda (key) (equal "s" (first key)))))
+           (is-entries (expected entries)
+             (is (null (set-exclusive-or expected entries :test #'equal)) "~S" entries)))
+      (is-entries '((("s" "x" "B") nil nil t) (("a" "x" "B") nil nil nil)
+                    (("b" "x" "B") nil nil nil (7 . "1")) (("c" "x" "B") nil nil t (7 . "1")))
+                  shown)
+      (is-entries (cons '(("s" "x" "B") nil nil t) saved) (returned shown))
+      (is-entries '((("s" "x" "B") nil nil t) (("s" "x" "A") :on nil nil)
+                    (("a" "x" "A") :on nil t) (("b" "x" "A") nil nil nil)
+                    (("c" "x" "A") nil nil t))
+                  (returned '((("s" "x" "B") nil nil t) (("a" "x" "B") :on nil nil (7 . "2"))
+                              (("b" "x" "B") nil nil nil) (("c" "x" "B") nil nil t)))))))
+
 ;;; The desk of a run: a WM, and the record beside it
 
 (defstruct (desk (:constructor make-desk (wm displays)))
-  "A WM under test and the record of homes of its windows. A display is named by its
+  "A WM under test and the record of homes and marks of its windows. A display is named by its
 connector, a context by its id, and a window by river's identifier, which a restart keeps."
   wm
   displays       ; as SETTLED-HOSTS answers them: every display a run may plug in
   (homes '())
+  (marks '())    ; the record of marks: what each cell has,
+  (saved '())    ; and (NAME . ENTRIES), what the display NAME had when it went
   (waiting '())  ; the displays announced and not yet identified
-  (opened 0))    ; how many windows were made
+  (opened 0)     ; how many windows were made
+  (tags 0))      ; how many displays went
 
 (defparameter *display-names* '("DP-1" "DP-2" "DP-3" "DP-4")
   "The displays a run may plug in.")
@@ -159,6 +258,32 @@ connector, a context by its id, and a window by river's identifier, which a rest
                      append (loop for leaf in (leaves-of cell)
                                   collect (list (leaf-name leaf) (context-id context)
                                                 (monitor-connector monitor))))))
+
+(defun marks-of-cells (wm)
+  "The entries of a record of marks that the cells of WM make now."
+  (labels ((entries (child shades place)
+             (let* ((item (child-item child))
+                    (marks (child-marks child))
+                    (minimised-p (eq :on (getf marks :minimised))))
+               (if (container-p item)
+                   (loop with shades = (if minimised-p (cons (container-id item) shades) shades)
+                         for child in (container-children item)
+                         append (entries child shades place))
+                   (list (list* (cons (leaf-name item) place)
+                                (getf marks :fullscreen) (getf marks :maximized)
+                                minimised-p shades))))))
+    (loop for context in (all-contexts wm)
+          append (loop for (monitor . cell) in (orrery.wm::context-cells context)
+                       for place = (list (context-id context) (monitor-connector monitor))
+                       append (loop for child in (append (container-children (cell-tree cell))
+                                                         (cell-floating cell))
+                                    append (entries child '() place))))))
+
+(defun marks-in-sight (entries)
+  "What ENTRIES of a record of marks say that can be seen: each KEY, the two zoom marks, and
+whether the leaf is out of view."
+  (loop for (key . facts) in entries
+        collect (list key (first facts) (second facts) (out-of-view-p facts))))
 
 (defun connected-names (desk)
   "The displays of DESK that are connected."
@@ -222,6 +347,42 @@ named before."
                    ((not (member host (connected-names desk) :test #'equal))
                     (note-reached :returns-before-its-host))))))
 
+(defun change-marks (desk cell leaves function)
+  "Replace the FACTS of each of LEAVES in CELL of DESK's WM by FUNCTION of them."
+  (destructuring-bind (context . name) (cell-name desk cell)
+    (let ((keys (loop for leaf in leaves collect (list (leaf-name leaf) context name))))
+      (setf (desk-marks desk)
+            (loop for entry in (desk-marks desk)
+                  collect (if (member (first entry) keys :test #'equal)
+                              (cons (first entry) (apply function (rest entry)))
+                              entry))))))
+
+(defun settle-marks (desk settled order)
+  "Do to the record of marks of DESK what a settling does that makes its displays SETTLED, ORDER
+their names, used last first: each connected again takes back what it had, then each that
+went gives what it has to its host."
+  (let ((hosts (loop for (name nil host) in (desk-displays desk) collect (list name nil host))))
+    (dolist (name order)
+      (destructuring-bind (connected-p host) (rest (assoc name (desk-displays desk) :test #'equal))
+        (when (and connected-p host)
+          ;; by the hosts alone: another that returns too has not taken its own back yet
+          (let ((stand (stands-on hosts name)))
+            (setf (third (assoc name hosts :test #'equal)) nil)
+            (flet ((stands-there (there)
+                     (lambda (key)
+                       (homes-at (desk-homes desk) hosts (first key) (cons (second key) there)))))
+              (setf (desk-marks desk)
+                    (marks-once-returned (desk-marks desk)
+                                         (rest (assoc name (desk-saved desk) :test #'equal))
+                                         stand (stands-there name) (stands-there stand))))))))
+    (dolist (name order)
+      (let ((host (third (assoc name settled :test #'equal))))
+        (when (and host (null (third (assoc name hosts :test #'equal))))
+          (multiple-value-bind (marks saved)
+              (marks-once-displaced (desk-marks desk) name host (incf (desk-tags desk)))
+            (setf (desk-marks desk) marks)
+            (push (cons name saved) (desk-saved desk))))))))
+
 ;;; What a step may take. Each raw integer of a step is resolved, modulo how many there are,
 ;;; among the values of its kind when the step is taken.
 
@@ -237,6 +398,19 @@ named before."
   (append (cell-windows cell)
           (rest (orrery.model::tree-containers (cell-tree cell)))
           (remove-if-not #'container-p (mapcar #'child-item (cell-floating cell)))))
+
+(defun restorable-in (wm cell)
+  "The minimised windows of CELL that RESTORE-ITEM opens: not one in a container that CELL does
+not show as one, since all it has beside the window is an embed with nothing to show. Its mark
+stays (a fault with one display too)."
+  (flet ((containers-above (forest window)
+           (mapcar #'container-id
+                   (rest (lineage (holding-tree (car forest) (cdr forest) window) window)))))
+    (remove-if-not (lambda (window)
+                     (subsetp (containers-above (orrery.wm::cell-forest cell) window)
+                              (containers-above (orrery.wm::shown-forest wm cell) window)
+                              :test #'equal))
+                   (cell-suppressed-windows cell))))
 
 (defun step-choices (desk kind)
   "The values a raw integer of KIND may stand for in DESK now."
@@ -255,6 +429,8 @@ named before."
                                          append (loop for window in (cell-windows from)
                                                       when (cell-holds-window-p to window)
                                                         collect (list window from to))))))
+        (:out-of-view (places-of (lambda (cell) (restorable-in wm cell)))) ; (WINDOW . CELL)
+        (:zoom '(:fullscreen :maximized))
         (:side '(:left :right :top :bottom))
         (:context (context-sequence wm))
         (:overlay (orrery.wm::wm-overlays wm))
@@ -417,6 +593,40 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
          (send-recorded
           desk (item-windows item) from to
           (lambda () (orrery.commands::send-to-overlay (list item) from to))))))
+   ;; Marks (*MARKING*)
+   (display-step :minimise 4 (desk (place :item))
+     (destructuring-bind (item . cell) place
+       (minimise-item (desk-wm desk) cell item)
+       (change-marks desk cell (orrery.model::item-leaves item)
+                     (lambda (fullscreen maximized minimised-p &rest shades)
+                       (if (container-p item)
+                           (list* fullscreen maximized minimised-p (container-id item) shades)
+                           (list* fullscreen maximized t shades))))))
+   (display-step :restore 4 (desk (place :out-of-view))
+     (destructuring-bind (window . cell) place
+       (destructuring-bind (context . name) (cell-name desk cell)
+         (let ((opened (nthcdr 4 (assoc (list (leaf-name window) context name)
+                                        (desk-marks desk) :test #'equal))))
+           (restore-item cell window (desk-wm desk))
+           (change-marks desk cell (list window)
+                         (lambda (fullscreen maximized minimised-p &rest shades)
+                           (declare (ignore minimised-p))
+                           (list* fullscreen maximized nil shades)))
+           (change-marks desk cell (leaves-of cell)
+                         (lambda (fullscreen maximized minimised-p &rest shades)
+                           (list* fullscreen maximized minimised-p
+                                  (only-in shades opened))))))))
+   (display-step :toggle-zoom 4 (desk (place :place) (zoom :zoom))
+     (destructuring-bind (window . cell) place
+       (edit-marks cell window
+                   (lambda (marks)
+                     (toggled-marks marks
+                                    (orrery.model::occurrence-zoom
+                                     window marks #'orrery.wm::window-zoom-requested-p)
+                                    zoom)))
+       (change-marks desk cell (list window)
+                     (lambda (fullscreen maximized &rest others)
+                       (append (zooms-toggled zoom fullscreen maximized) others)))))
    ;; What is shown, and where the user is, which changes no home but a travelling pad's.
    (display-step :switch 2 (desk (context :context))
      (switch-to-context (desk-wm desk) context))
@@ -440,6 +650,17 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
 (defparameter *coming-and-going* '(:unplug :plug :announce :identify :restart)
   "The steps of a run without edits.")
 
+(defparameter *marking* '(:minimise :restore :toggle-zoom)
+  "The steps that change marks and no place.")
+
+(defun note-layout (desk name)
+  "Once the step NAME was done to DESK's WM, and before it settles: when it was an edit that
+puts windows elsewhere, have the record of marks say how its cells have them. All were as the
+record said before it. The step of a display that comes or goes, or that changes marks, is
+told to the record alone."
+  (unless (member name (append '(:nothing :connect-all) *coming-and-going* *marking*))
+    (setf (desk-marks desk) (marks-of-cells (desk-wm desk)))))
+
 (defun take-step (desk step)
   "Do STEP, (NAME RAW...), to DESK."
   (destructuring-bind (name &rest raws) step
@@ -448,36 +669,43 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
       (let ((choices (mapcar (lambda (kind) (step-choices desk kind)) kinds)))
         (when (every #'identity choices)
           (apply function desk (mapcar (lambda (values raw) (values (nth-modulo values raw)))
-                                      choices raws)))))))
+                                       choices raws))
+          (note-layout desk name))))))
 
 ;;; What is checked after each step
 
 (defun settling-fault (desk)
   "Settle DESK's WM and its record. What is wrong then, or NIL: what SETTLED-FAULT finds, an
-order of use that the settling changed, or a leaf that is not where its homes stand."
+order of use that the settling changed, or a leaf that is not where its homes stand or not
+marked as the record says."
   (flet ((order () (mapcar #'monitor-connector (wm-monitors (desk-wm desk)))))
     (let* ((before (order))
            ;; a display that is new to the WM is the one used least, by connector
            (order (append before (only-in (connected-names desk) before)))
            (fault (fault-once-settled (desk-wm desk)))
-           (after (order)))
-      (setf (desk-displays desk)
-            (settled-hosts (desk-displays desk) order (desk-waiting desk)))
+           (after (order))
+           (settled (settled-hosts (desk-displays desk) order (desk-waiting desk))))
+      (settle-marks desk settled order)
+      (setf (desk-displays desk) settled)
       (when (loop for (host . homes) in (stays desk)
                   thereis (member host homes :test #'equal))
         (note-reached :two-homes-on-one-of-them))
       (or fault
           (unless (equal after (only-in order (only-in order after)))
             (format nil "the settling changed the order of use from ~S to ~S" order after))
-          (places-fault (places (desk-wm desk))
-                        (expected-places (desk-homes desk) (desk-displays desk)))))))
+          (record-fault "where their homes stand" (places (desk-wm desk))
+                        (expected-places (desk-homes desk) (desk-displays desk)))
+          (record-fault "marked as they should be"
+                        (marks-in-sight (marks-of-cells (desk-wm desk)))
+                        (marks-in-sight (desk-marks desk)))))))
 
-(defun places-fault (found expected)
-  "What is wrong with the places FOUND, those EXPECTED being the record's, or NIL."
+(defun record-fault (what found expected)
+  "What is wrong with what was FOUND, WHAT the record says of the leaves and EXPECTED what it
+has of it, or NIL."
   (let ((wrong (only-in found expected))
         (missing (only-in expected found)))
     (when (or wrong missing (repeated-p found))
-      (format nil "not where their homes stand: ~S, missing: ~S" wrong missing))))
+      (format nil "not ~A: ~S, missing: ~S" what wrong missing))))
 
 (defun step-fault (desk step &optional (check (constantly nil)))
   "Take STEP in DESK and settle. What is wrong then, a string, or NIL: a failure anywhere, a
@@ -521,13 +749,31 @@ the last two are in a container."
                                (and pair (list (list* inner (random-params inner)
                                                       (children pair))))))))))
 
+(defun mark-at-random (wm)
+  "Give some windows of WM zooms, or minimise them, each the same in every cell that holds it,
+and minimise some containers and embeds."
+  (flet ((mark (cell item marks) (edit-marks cell item (constantly marks))))
+    (dolist (window (wm-windows wm))
+      (when (chance-p 3)
+        (let ((marks (alexandria:random-elt
+                      '((:minimised :on) (:fullscreen :on) (:maximized :on)
+                        (:maximized :on :fullscreen :off) (:minimised :on :maximized :on)))))
+          (dolist (cell (window-cells wm window))
+            (mark cell window marks)))))
+    (dolist (cell (wm-cells wm))
+      (dolist (item (append (remove-if-not #'container-p (items-in cell))
+                            (tree-embeds (cell-tree cell))))
+        (when (chance-p 3)
+          (mark cell item '(:minimised :on)))))))
+
 (defun started-run (held-p)
   "A run on two to four displays, by the random state. Each display tiles one to three windows
 of the first context; other windows have two homes in a context, or three, or are in a second
 context too; two float there in a container, one is pinned and floats there too, one is in a
 pad that travels and others in one that does not. Sometimes the first context embeds a cell
 of another. With HELD-P, and at times without, one display holds the context \"web\", which
-the others do not show, and the pad that travels is shown where its window is."
+the others do not show, and the pad that travels is shown where its window is. Some
+have marks (MARK-AT-RANDOM)."
   (let* ((names (subseq *display-names* 0 (random-between 2 4)))
          (wm (make-test-wm
               :outputs (loop for name in names collect (list name (display-area name)))
@@ -566,6 +812,7 @@ the others do not show, and the pad that travels is shown where its window is."
       (loop repeat (random-between 0 2) do (float-in (second pads)))
       (when (chance-p 2)
         (tile-last (cell near (one-of names)) (embed-of wm "web" (one-of names))))
+      (mark-at-random wm)
       (focus-monitor (wm-seat wm) (monitor-on wm (one-of names)) wm)
       (let ((name (float-in (first pads))))
         (when (or held-p (chance-p 3))
@@ -576,6 +823,7 @@ the others do not show, and the pad that travels is shown where its window is."
           for homes = (desk-homes desk)
           do (setf (desk-homes desk)
                    (with-homes homes leaf context (cons name (homes-in homes leaf context)))))
+    (setf (desk-marks desk) (marks-of-cells wm))
     desk))
 
 (defun random-steps (names)
@@ -655,7 +903,8 @@ STEPS when given."
                 :returns-before-its-guest :guest-sent-away :sent-to-where-it-is-a-guest
                 :guest-detached :guest-closed :two-homes-on-one-of-them :all-displays-gone
                 :restart-with-a-display-away :pad-summoned-while-its-display-is-away
-                :an-identity-comes-late)))
+                :an-identity-comes-late :home-in-another-zoom :home-minimised :home-in-view
+                :home-in-a-minimised-container :returns-with-marks-of-its-own)))
 
 ;;; The second: displays come and go, nothing is edited, and all is as at first
 
@@ -720,9 +969,9 @@ which are STEPS when given. Then every display is connected again."
                 steps)))))
 
 (test what-was-there-at-first-is-there-once-every-display-is-back
-  ;; the trees, the floats, the held-context and the pads, and no guest
+  ;; the trees and the floats with their marks, the held context and the pads, and no guest
   (check-runs 'return-fault
               '(:a-host-with-guests-goes :two-return-in-one-step :returns-before-its-host
                 :returns-before-its-guest :two-homes-on-one-of-them :all-displays-gone
                 :restart-with-a-display-away :saved-with-a-hold-away
-                :an-identity-comes-late)))
+                :an-identity-comes-late :home-in-a-minimised-container)))

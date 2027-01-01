@@ -14,7 +14,8 @@ cell alone."
 
 (defstruct (displacement (:copier nil) (:constructor displacement (tree floating)))
   "The TREE and FLOATING list an emptied cell had when its display went, kept for its
-return. A record, not a membership: the cell holds none of their windows."
+return: the places of what comes back, and the marks of what does not leave the host
+\(TAKE-BACK). A record, not a membership: the cell holds none of their windows."
   (tree nil :type container :read-only t)
   (floating '() :type list :read-only t))
 
@@ -29,6 +30,14 @@ return. A record, not a membership: the cell holds none of their windows."
   (append (tree-leaves (contents-tree contents))
           (loop for entry in (contents-floating contents)
                 append (item-leaves (child-item entry)))))
+
+(defun contents-open-leaves (contents)
+  "Those of CONTENTS-LEAVES that no minimised mark puts out of view, their own or that of a
+container above them."
+  (append (open-leaves (contents-tree contents))
+          (loop for entry in (contents-floating contents)
+                unless (marked-minimised-p entry)
+                  append (open-leaves (child-item entry)))))
 
 (defun leaves-in (leaves others)
   "Those of LEAVES that are also among OTHERS (SAME-LEAF-P)."
@@ -107,17 +116,44 @@ containers that enter have no ids, and a float may be left for SETTLED-ENTRY to 
                                 (append (owed-to host leaf host-id)
                                         (owed-to going leaf id))))))))
 
+(defun marked-as-in (contents host leaves)
+  "The tree and the floating list of CONTENTS, as two values, where each of LEAVES, in both
+CONTENTS and HOST, has the marks it has in HOST: its zooms, and whether it is minimised. In
+view in HOST, it is in view here: each container above it is opened. Out of view in HOST, it
+is so here, by a container that stays minimised, where its own mark is kept, or by a mark of
+its own: in HOST a container may have given its mark to the one window left in it."
+  (let ((tree (contents-tree contents))
+        (floating (contents-floating contents))
+        (held (contents-leaves host))
+        (open (contents-open-leaves host)))
+    (flet ((mark (leaf function)
+             (setf (values tree floating)
+                   (with-occurrence-marks tree floating leaf function))))
+      (dolist (leaf leaves)
+        (let ((there (occurrence-marks (contents-tree host) (contents-floating host)
+                                       (find leaf held :test #'same-leaf-p))))
+          (mark leaf (lambda (marks)
+                       (with-mark there :minimised (getf marks :minimised))))))
+      (dolist (leaf (leaves-in leaves open))
+        (setf (values tree floating) (unsuppressing tree floating leaf)))
+      (dolist (leaf (only-in (leaves-in leaves (contents-open-leaves (contents tree floating)))
+                             open :test #'same-leaf-p))
+        (mark leaf (lambda (marks) (with-mark marks :minimised :on)))))
+    (values tree floating)))
+
 (defun take-back (displacement id standing host host-id)
   "What the emptied cell of the monitor of ID has when that returns, and what the cell of
 the monitor of HOST-ID, which has HOST, has then: two CONTENTS. STANDING are the ids of
 the monitors whose windows went where ID's did, ID among them. Each leaf HOST owes to one
-of those returns, wherever HOST has it, to its place in DISPLACEMENT, whose ids and marks
-are kept, and takes with it what it is owed to there. It stays in HOST too while it is
-owed to another monitor; and one that DISPLACEMENT lacks has no place, so it only stays.
-A float may be left for SETTLED-ENTRY to settle."
-  (let* ((tree (displacement-tree displacement))
-         (floating (displacement-floating displacement))
-         (saved (contents-leaves (contents tree floating)))
+of those returns, wherever HOST has it, to its place in DISPLACEMENT, whose ids are kept,
+and takes with it what it is owed to there. One that leaves HOST so has the marks it has
+there, the newer (MARKED-AS-IN). It stays in HOST too while it is owed to another monitor,
+and then the one that returns has the marks of DISPLACEMENT: they are two occurrences. One
+that DISPLACEMENT lacks has no place, so it only stays. A float may be left for
+SETTLED-ENTRY to settle."
+  (let* ((had (contents (displacement-tree displacement)
+                        (displacement-floating displacement)))
+         (saved (contents-leaves had))
          (held (contents-leaves host)))
     (labels ((going (leaf)
                (when (member leaf saved :test #'same-leaf-p)
@@ -128,6 +164,8 @@ A float may be left for SETTLED-ENTRY to settle."
                (multiple-value-call #'contents
                  (without-windows tree floating (remove-if ids-of leaves))
                  (guests-among (remove-if-not ids-of leaves) id ids-of))))
-      (values (contents-owed tree floating saved id #'going)
-              (contents-owed (contents-tree host) (contents-floating host) held
-                             host-id #'left)))))
+      (multiple-value-bind (tree floating)
+          (marked-as-in had host (remove-if #'left (remove-if-not #'going saved)))
+        (values (contents-owed tree floating saved id #'going)
+                (contents-owed (contents-tree host) (contents-floating host) held
+                               host-id #'left))))))
