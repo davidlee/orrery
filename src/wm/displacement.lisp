@@ -217,13 +217,20 @@ be that monitor's."
 
 ;;; 5. The keyboard
 
-(defun settle-primary-seat (wm)
+(defun settle-primary-seat (wm changed-p)
   "Have WM's primary seat give up the cell it last took the focus in when that is not on the
-focused monitor. The order of use is not written."
-  (let ((seat (primary-seat wm)))
+focused monitor. When a display came or went, CHANGED-P, and the base there has no window for
+the keyboard (FALLBACK-FOCUS), the seat takes the cell of the one it used last of those in
+sight, such as a pin (MONITOR-FOCUS). The order of use is not written."
+  (let ((seat (primary-seat wm))
+        (monitor (focused-monitor wm)))
     (when (and seat (displays-known-p wm))
-      (forget-active-cell seat (lambda (cell)
-                                 (not (eq (cell-monitor wm cell) (focused-monitor wm))))))))
+      (forget-active-cell seat (lambda (cell) (not (eq (cell-monitor wm cell) monitor))))
+      (when (and changed-p (not (keyboard-focus seat wm)) (not (fallback-focus seat wm)))
+        (multiple-value-bind (window cell) (monitor-focus seat monitor wm)
+          (when window
+            ;; no WM given: with one the order of use is written
+            (setf (seat-stored-cell seat nil) cell)))))))
 
 ;;; The whole
 
@@ -235,7 +242,8 @@ focused monitor. The order of use is not written."
 2. a monitor that is connected again takes back what its cells had;
 3. one that is not connected gives what its cells hold to the connected one used last;
 4. what no display is owed goes, and the monitors nothing needs;
-5. the primary seat's keyboard leaves a cell that is not on the focused monitor.
+5. the primary seat's keyboard leaves a cell that is not on the focused monitor, and is on a
+   window in sight there when a display came or went.
 
 3, 5 and the forgetting wait until it is known which display each output is
 \(DISPLAYS-KNOWN-P). Answer true, or NIL when the unit failed: WM is then as it was, but that
@@ -250,16 +258,19 @@ asks for (ASK-FOR-SETTLING-RETRY). A second run changes nothing."
            (dolist (monitor (homeless-monitors wm))
              (displace-monitor wm monitor (preferred-monitor wm (constantly t))))
            (drop-settled-debts wm)
-           (forget-unneeded-monitors wm)
-           (settle-primary-seat wm)
-           t))
+           (forget-unneeded-monitors wm)))
     (let ((settled-p
             (call-unit "settling the displays"
                        (lambda ()
                          ;; only a display that came or went ends a gesture
-                         (if (or (lost-monitors wm) (new-outputs wm) (homeless-monitors wm))
-                             (with-departures (wm) (settle))
-                             (settle))))))
+                         (let ((changed-p (or (lost-monitors wm) (new-outputs wm)
+                                              (homeless-monitors wm))))
+                           (if changed-p
+                               (with-departures (wm) (settle))
+                               (settle))
+                           ;; last: a gesture that the departures end had the keyboard till then
+                           (settle-primary-seat wm changed-p))
+                         t))))
       ;; a unit that failed has put them back
       (drop-lost-outputs wm)
       (unless (or settled-p (wm-settling-retry wm))

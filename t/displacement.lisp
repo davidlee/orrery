@@ -1311,6 +1311,80 @@ the zero style and an empty root keymap (STD-001)."
        (with-test-root ((test-keymap))
          ,@body))))
 
+(defun overlay-keyboard-wm (role connectors &key base-p)
+  "A WM on the displays CONNECTORS, whose seat has the keyboard on p, a float on the last of
+them of the pins or, when ROLE is :PAD, of the pad shown there. With BASE-P the current
+context tiles a, which the seat never used, on the first. Nothing else is in a cell."
+  (destructuring-bind (a p) (loop for name in '(:a :p)
+                                  collect (adopted-window name name 50 50))
+    (let* ((wm (make-test-wm :outputs (subseq *three-outputs* 0 (length connectors))))
+           (seat (wm-seat wm))
+           (overlay (if (eq role :pad) (ensure-pad "app" wm) (pinned-context wm)))
+           (cell (cell-of wm overlay (first (last connectors)))))
+      (register-windows wm a p)
+      (when base-p
+        (tile-last (cell-of wm) a))
+      (add-floats cell (floats-in-box p))
+      (when (eq role :pad)
+        (show-on wm overlay (first (last connectors))))
+      (focus-in-order seat cell (list p) wm)
+      wm)))
+
+(defun keyboard-once-managed (wm)
+  "The name of the window WM's seat has the keyboard on after a manage sequence, and the
+display it is on, or NIL when it is on none."
+  (manage-sent wm)
+  (destructuring-bind (window connector) (keyboard-on wm (wm-seat wm))
+    (and window (list (window-proxy window) connector))))
+
+(test the-keyboard-is-on-a-window-in-sight-after-an-unplug-and-after-the-return
+  ;; (ROLE BASE-P AWAY): where the keyboard is while DP-2, which has p, is away. An unplug
+  ;; hides a pad, so with no tile on the host nothing is in sight then.
+  (with-managed-displays
+    (loop for (role base-p away) in '((:pinned nil (:p "DP-1")) (:pinned t (:a "DP-1"))
+                                      (:pad nil nil) (:pad t (:a "DP-1")))
+          do (let* ((wm (overlay-keyboard-wm role '("DP-1" "DP-2") :base-p base-p))
+                    (order (copy-list (wm-monitors wm))))
+               (is (equal '(:p "DP-2") (keyboard-once-managed wm)) "fixture: ~A" role)
+               (unplug wm "DP-2")
+               (is (equal away (keyboard-once-managed wm)) "~A, tile ~A: away" role base-p)
+               (plug wm "DP-2")
+               (is (equal '(:p "DP-2") (keyboard-once-managed wm))
+                   "~A, tile ~A: back" role base-p)
+               (is (equal order (wm-monitors wm)) "the order of use was written")))))
+
+(test the-keyboard-is-on-a-pin-in-sight-after-an-unplug-that-ends-a-switch
+  (with-managed-displays
+    (let* ((wm (overlay-keyboard-wm :pinned '("DP-1" "DP-2")))
+           (cell (cell-of wm (pinned-context wm) "DP-2"))
+           (a (called wm :a)))
+      (add-floats cell (floats-in-box a))
+      (focus-in-order (wm-seat wm) cell (list a) wm)
+      (start-previewing wm (wm-seat wm) :switch :p)
+      (unplug wm "DP-2")
+      (is (null (seat-gesture (wm-seat wm))) "fixture: the switch goes on")
+      (is (equal '(:a "DP-1") (keyboard-once-managed wm))))))
+
+(test only-a-display-that-comes-or-goes-takes-the-keyboard-from-an-empty-layout-to-a-pin
+  (with-managed-displays
+    (let ((wm (overlay-keyboard-wm :pinned '("DP-1"))))
+      (setf (seat-stored-cell (wm-seat wm) wm) (cell-of wm))
+      (is (null (keyboard-once-managed wm)))
+      (unplug wm "DP-1")
+      (plug wm "DP-1")
+      (is (equal '(:p "DP-1") (keyboard-once-managed wm))))))
+
+(test the-keyboard-is-on-a-pin-in-sight-after-a-restart-with-an-empty-layout
+  (let* ((mint (alphabet-minter))
+         (p (snapshot-window mint "p"))
+         (wm (register-windows (make-test-wm :minter mint) p))
+         (cell (cell-of wm (pinned-context wm))))
+    (add-floats cell (floats-in-box p))
+    (focus-in-order (wm-seat wm) cell (list p) wm)
+    (let ((again (restored-as-saved (saved-of (state-snapshot wm)))))
+      (plug again "DP-1")
+      (is (eq (window-identified again "p") (keyboard-focus (wm-seat again) again))))))
+
 (test nothing-is-laid-out-until-its-display-is-identified
   (with-managed-displays
     (let* ((a (adopted-window :a :a-node))
