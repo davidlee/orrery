@@ -146,9 +146,6 @@ SHOWING-CELL — and not the cell the last render drew — that is WM-RENDERED-L
 WM thread only."
   (context-cell (monitor-context monitor wm) monitor))
 
-;; The monitor's structure loads after this file.
-(declaim (notinline monitor-held-context (setf monitor-held-context)))
-
 (defun would-show-p (monitor context)
   "True when MONITOR would show CONTEXT: one that holds none, or that one; any for an
 overlay."

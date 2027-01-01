@@ -130,6 +130,33 @@ strings; NIL when there is none."
   (wl-output nil)                    ; its DESCRIBED-WL-OUTPUT, or NIL
   (identity nil))                    ; its DISPLAY-IDENTITY, once described
 
+(defstruct (monitor (:constructor make-monitor (id)) (:copier nil))
+  "A display, connected or not. The WM's first has no identity until an output takes it."
+  (id nil :read-only t)  ; minted by the WM's minter
+  (description nil)      ; as river gives it, or nil
+  (connector nil)        ; the socket it is on, or was last, or nil
+  (output nil)           ; its live OUTPUT while connected, or nil
+  (held-context nil)     ; the context it keeps showing, or nil: it follows the shared one
+  (host nil)             ; the monitor that has its windows while it is not connected, or nil
+  ;; Its pad position (design § Pads), written only by pads.lisp and restore.
+  ;; The current pad: a context of role :PAD out of WM-OVERLAYS, or nil.
+  (current-pad nil)
+  ;; True while the current pad is drawn here (SHOWN-PAD). True only with one.
+  (pad-shown-p nil)
+  ;; The last summon here: (SEAT WINDOW CELL), the seat that asked and both values of
+  ;; KEYBOARD-FOCUS read after the summon settled, WINDOW nil while its keyboard is on
+  ;; none; nil before any summon and after a hide.
+  (pad-summoner nil))
+
+(define-owned-slots monitor
+  :owned (description connector output held-context host current-pad pad-shown-p
+          pad-summoner))
+
+(defmethod print-object ((monitor monitor) stream)
+  ;; Short: a monitor and the context it holds each lead to the other.
+  (print-unreadable-object (monitor stream :type t)
+    (format stream "~A~@[ on ~A~]" (monitor-id monitor) (monitor-connector monitor))))
+
 (defclass described-wl-output (wl-output)
   ((connector :initform nil :accessor pending-connector)
    (description :initform nil :accessor pending-description))
@@ -447,7 +474,6 @@ included."
 focused monitor's the default when it is not already, when WM has the
 layer-shell global. Each is stored before its request is sent, so a failed
 send is not repeated."
-  (declare (notinline monitor-output))  ; monitor.lisp loads after this file
   (let ((layer-shell (wm-layer-shell wm)))
     (when layer-shell
       (dolist (output (wm-outputs wm))
@@ -1082,7 +1108,6 @@ SHOWN-PLAN-INPUTS. On the WM thread only."
   "True when the display of WINDOW of WM may be one river has announced and orrery not yet
 identified: an output is no monitor's, and each cell that holds WINDOW is that of a monitor
 that is not connected."
-  (declare (notinline monitor-output))  ; monitor.lisp loads after this file
   (let ((cells (and (unmatched-outputs wm) (window-cells wm window))))
     (and cells
          (notany (lambda (cell) (monitor-output (cell-monitor wm cell))) cells))))
@@ -1098,7 +1123,6 @@ One on a display not yet identified waits for it (AWAITING-DISPLAY-P).
 Every shown cell is replanned, an empty one too, so no stale plan is drawn: a cell
 whose evaluation fails, its inputs included, is reported and given the empty plan,
 and keeps its camera, the others still arranged."
-  (declare (notinline monitor-output))  ; monitor.lisp loads after this file
   (dolist (cell (shown-cells wm))
     (call-contained "arranging a cell"
                     (lambda () (replan cell (shown-plan-inputs wm cell)))
@@ -1253,7 +1277,6 @@ and each monitor's tier of the pad it shows also asks for the dim of that monito
 the front of its first part, while it is drawn and its plan places a visible window
 where the output and style are known. WINDOW and CELL are the pair the primary seat's
 SHOWN-FOCUS answers."
-  (declare (notinline monitor-id))  ; monitor.lisp loads after this file
   (let* ((seat (primary-seat wm))
          (carry (running-carry wm))
          (split (pending-split wm seat))

@@ -1,37 +1,10 @@
 (in-package #:orrery.wm)
 
 ;;; Monitors: a display as the user knows it, which outlives its cable, and which another
-;;; display can take over. The WM holds them last used first and always has one. Which is
-;;; focused and what each shows are worked out when asked, by the pure rules of
-;;; src/model/monitor.lisp. Every context has a cell for each (context.lisp). See SL-058's
-;;; design § Monitors, contexts and cells.
-
-(defstruct (monitor (:constructor make-monitor (id)) (:copier nil))
-  "A display, connected or not. The WM's first has no identity until an output takes it."
-  (id nil :read-only t)  ; minted by the WM's minter
-  (description nil)      ; as river gives it, or nil
-  (connector nil)        ; the socket it is on, or was last, or nil
-  (output nil)           ; its live OUTPUT while connected, or nil
-  (held-context nil)     ; the context it keeps showing, or nil: it follows the shared one
-  (host nil)             ; the monitor that has its windows while it is not connected, or nil
-  ;; Its pad position (design § Pads), written only by pads.lisp and restore.
-  ;; The current pad: a context of role :PAD out of WM-OVERLAYS, or nil.
-  (current-pad nil)
-  ;; True while the current pad is drawn here (SHOWN-PAD). True only with one.
-  (pad-shown-p nil)
-  ;; The last summon here: (SEAT WINDOW CELL), the seat that asked and both values of
-  ;; KEYBOARD-FOCUS read after the summon settled, WINDOW nil while its keyboard is on
-  ;; none; nil before any summon and after a hide.
-  (pad-summoner nil))
-
-(define-owned-slots monitor
-  :owned (description connector output held-context host current-pad pad-shown-p
-          pad-summoner))
-
-(defmethod print-object ((monitor monitor) stream)
-  ;; Short: a monitor and the context it holds each lead to the other.
-  (print-unreadable-object (monitor stream :type t)
-    (format stream "~A~@[ on ~A~]" (monitor-id monitor) (monitor-connector monitor))))
+;;; display can take over. The record itself is beside OUTPUT's in wm.lisp. The WM holds
+;;; them last used first and always has one. Which is focused and what each shows are worked
+;;; out when asked, by the pure rules of src/model/monitor.lisp. Every context has a cell
+;;; for each (context.lisp). See SL-058's design § Monitors, contexts and cells.
 
 (defun add-monitor (wm)
   "Add to WM a monitor with no identity, last in order of use, and to every context a cell
