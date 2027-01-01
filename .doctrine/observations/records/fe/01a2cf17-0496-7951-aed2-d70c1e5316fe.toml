@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2cf17-0496-7951-aed2-d70c1e5316fe"
+recorded_at = "2027-01-01T02:32:01.942181001Z"
+kind = "friction"
+summary = "Workers share one scratch directory"
+detail = "SL-058 PHASE-12: a worker appended to another's impl.py in the shared scratchpad; prompts now ask for a prefix per task."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

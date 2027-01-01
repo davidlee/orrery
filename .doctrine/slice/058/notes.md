@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-12, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-19, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -387,6 +387,30 @@ An Opus reader who wrote none of it found no fault. 3,500 random sessions with o
 nothing outside the output, clip boxes and input regions right, nothing drawn again that had not changed. 445 injected failures of a cut item cleaned up as those of an uncut one. Of its 37 mutations one that mattered had no test and has one now. Text cut inside a letter can differ from the whole bar's by a pixel's shade (cairo's rounding).
 After its runs `cut-rect` was shortened to a form that it had run as a mutation with no difference.
 
+### PHASE-12, done (2027-01-01)
+
+Commit afe2f445. At it `nix develop -c just gate` green from an empty cache: 5593 unit tests, 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.9 s. The `verify-vt` rows of the phase pass. Nothing live calls `settle-monitors`.
+
+For later phases:
+
+- `(settle-monitors wm)` (src/wm/displacement.lisp) opens its own unit and answers true, or NIL when it failed and was put back: PHASE-13/EX-12 reads that. An output that river removed is taken from its monitor even then. With nothing to do it writes nothing and ends no gesture.
+- `(displays-known-p wm)` (monitor.lisp): some monitor is connected and each output is a monitor's. Steps 3 and 5 and the forgetting wait for it. An output with an identity and no size is waited for too. `unmatched-outputs` are the outputs to leave out of the layout (PHASE-13/EX-2).
+- The stored cell of the primary seat outlives the wait: `pointer-shown-p` (departures.lisp) keeps one that is on a display not yet identified, so a restart gives the keyboard back to a pad there.
+- `forget-output` (wm.lisp) is what river's removal does to the WM. `standing-monitor` is for an embed's home, its title, a waiting claim, and a saved focus through an embed (`shown-among-p`); the settling goes by `host` alone (`hosts-from`).
+- Fixtures (t/fixtures/wm.lisp): `announce`, `identify` (several at once), `plug`, `unplug` (several at once), and `settle-displays`, for a change of your own. Each runs the shared check, `settled-fault`, after the settling: no leaf lost, held twice or held by a hosted monitor, no id twice, a cell for each monitor, no stale debt or record, the keyboard, a second settling changes nothing, the file is accepted and a restart makes the same.
+  It does not know a window's homes: a window lost from one of its two cells passes. That is PHASE-19's record. `leave-hosted` only sets slots.
+- PHASE-19: a guest keeps its debt when a window is sent away and back between two settlings, so a step of the property test must end with one, as a manage sequence does. "The saved state equals what was saved" does not hold in the strict form while a displacement holds a closed window or an embed of a removed context (the restart drops it), nor for a remembered focus
+  of a window that an embed has stopped showing (older than the phase). Nor is a focus history always in its old order after a round trip, when a window is on two displays. Each file is accepted, and no window is lost.
+- PHASE-13: windows that were fullscreen on two displays are in one cell after an unplug, which shows one of them: the other is told that it is not.
+- An empty display that shows a pad is forgotten like any other (rule 3), and the shown pad with it.
+- After a settling that failed while an output waited, a second seat keeps a cell of the absent display until the wait ends. Left.
+
+An Opus reader who wrote none of it ran about 70,000 random sessions on one to four displays with a record of homes beside the WM, restarts at any point, late and missing identities, 60 kinds of edits; 16,000 round trips; 4,500 sessions with injected faults. No sequence lost a window, doubled one or left one on the wrong display.
+It found two faults, both repaired: the record of a display that was back stayed while another was hosted through it, which could put one id in two records and have every save refused; and a focus through an embed of an absent display was lost at a restart. 3,200 sessions and 2,400 round trips on the final source: no window lost and no file refused.
+3,150 sessions with one display (163,757 steps, before the last repairs) ran the same through 2aa8e41b and the phase's code. 69 mutations: the two that survived have a test, or the line is gone. The harness's `p12/` has its scripts; their paths name the scratch directory.
+Of the core, much of the source was written before its tests. Red was shown afterwards: 27 of 30 tests failed with a settling that does nothing, and 65 one-line mutations were each killed. The later tests of the list were each seen to fail with one line broken.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -489,6 +513,17 @@ After its runs `cut-rect` was shortened to a form that it had run as a mutation 
 - PHASE-11, accepted (sub-orchestrator): with a second display, a window wholly outside is hidden with its shadow, so a shadow that would reach in from outside does not show. The design hides such a window.
 - PHASE-11, left: ISS-093. The cut does not meet it: the error is in composing the outline, before the cut, as often as before.
 - PHASE-11, decided (sub-orchestrator): the capture test stays PHASE-13's, as EX-6 says. What a capture shows was checked by hand with the harness's `p11/`.
+
+- PHASE-12, decided (sub-orchestrator): the unit's own failure leaves no monitor with an output that river removed: a second, unconditional pass takes it away after the rollback.
+- PHASE-12, decided (worker, accepted): forgetting a monitor waits with steps 3 and 5. Else a restart would forget an empty display before its output says which it is. The design gives the wait to 3 and 5 only.
+- PHASE-12, decided (worker, accepted): departures run only when a display came or went. In every sequence they would end any switch whose candidate does not resolve at that moment.
+- PHASE-12, decided (worker, accepted): a window of the pins or a pad owed to two displays goes with the first to return and leaves the others (EX-12).
+- PHASE-12, decided (sub-orchestrator): src/wm/restore.lisp joined the file set, for `shown-among-p`. VT-2's keywords `standing-monitor` and `bring-pad` became `item-caption` and `summon-pad`, VT-4's `second seat` and `one home` became `another-seat` and `two-embeds`: what the tests use.
+- PHASE-12, accepted (sub-orchestrator): a window sent away and back between two settlings still goes home when its display returns. Section 9's table says it stays. It takes two commands in one manage sequence, and loses nothing.
+- PHASE-12, changed tests: t/zoom.lisp's `removing-an-output-records-fullscreen-lost-for-what-was-told-of-it-alone` no longer disconnects before its last assertion (once settled both windows are in one cell); its assertions are unchanged, and t/displacement.lisp has the settled case with three displays. t/context.lisp compares ids with EQUAL.
+  `make-test-wm` with `:outputs` mints ids a file can hold.
+- PHASE-12, open, for a ruling: *marks come back with the saved tree.* A window minimised on a display that goes, restored by the user on the host, is minimised again when the display returns, and the keyboard can then have no window. One that left fullscreen on the host by its client's own act is marked fullscreen again.
+  The design says that the saved tree goes back, and does not name marks; DEC-157 says of a client's request that the newer act wins everywhere. Alternative: a leaf that goes home takes its marks from the host, and only its place from the saved tree.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
