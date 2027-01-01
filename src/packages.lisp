@@ -101,8 +101,7 @@ caller-owned memory, shared memory, and statx."))
    #:guest #:guest-leaf #:guest-owed-to
    #:displacement #:displacement-tree #:displacement-floating
    #:contents #:contents-tree #:contents-floating #:contents-guests #:contents-leaves
-   #:displace #:take-back #:owed-only-to #:settled-guests #:settled-root
-   #:displacement-without-ids
+   #:displace #:take-back #:settled-guests #:settled-root
    #:shown-tree #:shown-embeds
    #:embedded-p #:embedded-context-id #:embedded-monitor-id
    #:tree-windows #:inside-p #:tree-container-of

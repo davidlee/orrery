@@ -59,19 +59,6 @@ IDS-OF answers for it: none for a leaf owed to no other monitor."
         when (remove id ids :test #'equal)
           collect (guest leaf ids)))
 
-(defun displacement-without-ids (displacement taken-p)
-  "DISPLACEMENT without the container ids TAKEN-P accepts."
-  (flet ((without (child) (without-ids child taken-p)))
-    (displacement (child-item (without (child (displacement-tree displacement))))
-                  (mapcar #'without (displacement-floating displacement)))))
-
-(defun owed-only-to (contents ids)
-  "CONTENTS with each leaf that is owed to some of the monitors of IDS owed to those alone."
-  (contents (contents-tree contents) (contents-floating contents)
-            (loop for guest in (contents-guests contents)
-                  for owed = (also-in (guest-owed-to guest) ids)
-                  collect (if owed (guest (guest-leaf guest) owed) guest))))
-
 (defun settled-guests (contents id owed-p)
   "The guests of CONTENTS, those of a cell of the monitor of ID, less the leaves it does not
 hold and the monitors, other than its own, whose id OWED-P does not accept: the same list

@@ -613,13 +613,6 @@ list from id to leaves: a list of strings, NIL when nothing is."
 
 ;;; What the WM asks before and after
 
-(test what-is-owed-to-some-of-the-returning-is-owed-to-them-alone
-  (let ((host (contents (tree-of '(share-h () :p :q :r)) '()
-                        (list (guest :p '(:a :b :c)) (guest :q '(:b))))))
-    (is (equal '((:p :a :c) (:q :b))
-               (mapcar (lambda (guest) (cons (guest-leaf guest) (guest-owed-to guest)))
-                       (contents-guests (owed-only-to host '(:a :c))))))))
-
 (test guests-that-owe-nothing-go
   (flet ((settled (&rest guests)
            (settled-guests (contents (tree-of '(share-h () :p :q)) '() guests) :here
@@ -636,14 +629,3 @@ list from id to leaves: a list of strings, NIL when nothing is."
     (let ((guests (list (guest :p '(:away)) (guest :q '(:here :away)))))
       (is (eq guests (settled-guests (contents (tree-of '(share-h () :p :q)) '() guests) :here
                                      (lambda (id) (eq id :away))))))))
-
-(test a-displacement-without-the-ids-that-are-taken-keeps-the-others
-  (let* ((stored (stored-contents (contents-of '(share-h () :a (share-v () :b :c))
-                                               :floating `(((tabbed () :d :e) ,*float-box*)))
-                                  (counting-minter)))
-         (taken (container-id (child-item (first (contents-floating stored)))))
-         (left (displacement-without-ids
-                (displacement (contents-tree stored) (contents-floating stored))
-                (lambda (id) (eql id taken)))))
-    (is (eq (contents-tree stored) (displacement-tree left)))
-    (is (null (container-id (child-item (first (displacement-floating left))))))))

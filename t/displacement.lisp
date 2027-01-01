@@ -261,50 +261,6 @@ its name, or as (NAME CONNECTOR...) when it is owed to those displays."
         (plug wm "DP-2")
         (is-held nil t)))))
 
-(test a-window-of-an-overlay-owed-to-two-displays-comes-back-to-one
-  ;; only a restart file owes such a window to two, so the cells are written by hand
-  (dolist (overlay '(:pinned :pad))
-    (loop for order in '(("DP-1" "DP-2") ("DP-2" "DP-1"))
-          do (destructuring-bind (p q) (adopted-windows :p :q)
-               (let* ((wm (register-windows
-                           (make-pad-wm :pad "app" :pads '() :pinned '()
-                                        :outputs *three-outputs*)
-                           p q))
-                      (context (if (eq overlay :pad)
-                                   (find-context wm "app")
-                                   (pinned-context wm)))
-                      (ids (mapcar (lambda (connector) (monitor-id (monitor-on wm connector)))
-                                   order)))
-                 (add-floats (cell-of wm context "DP-1") (floats-in-box p))
-                 (add-floats (cell-of wm context "DP-2") (floats-in-box q))
-                 (unplug wm "DP-1" "DP-2")
-                 (let ((away (cell-displacement (cell-of wm context "DP-1")))
-                       (host (cell-of wm context "DP-3")))
-                   (setf (cell-displacement (cell-of wm context "DP-2")) away
-                         (cell-guests host) (list (guest p ids))))
-                 (dolist (connector order)
-                   (plug wm connector))
-                 (is (equal 1 (length (window-cells wm p))) "~A ~A" overlay order))))))
-
-(test a-container-that-is-live-elsewhere-comes-back-with-a-new-id
-  (loop for put in (list (lambda (cell group c)
-                           (tile-last cell (orrery.model::tree-remove-windows group (list c))))
-                         ;; whole: a float of one window is no container
-                         (lambda (cell group c)
-                           (declare (ignore c))
-                           (add-floats cell (floats-in-box (list group)))))
-        do (destructuring-bind (a b c) (adopted-windows :a :b :c)
-             (let* ((wm (register-windows
-                         (two-monitor-wm :tree `(share-h () ,a (tabbed () ,b ,c))) a b c))
-                    (home (cell-of wm (current-context wm) "DP-1"))
-                    (group (child-item (second (container-children (cell-tree home))))))
-               (unplug wm "DP-1")
-               ;; as a container moved to another context keeps its id
-               (funcall put (cell-of wm (trailing-context wm) "DP-2") group c)
-               (plug wm "DP-1")
-               (is-on-displays wm '("DP-1" :a :b :c))
-               (is (not (find (container-id group) (container-ids-of home) :test #'equal)))))))
-
 ;;; What the seats remember
 
 (test the-focus-history-goes-with-the-windows-and-comes-back

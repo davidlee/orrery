@@ -85,24 +85,6 @@ none MONITOR-FOR-UNKNOWN, which may leave it for a later run."
               (eq leaf window)))
         leaves))
 
-(defun displacement-to-take-back (wm cell)
-  "CELL's displacement, without the ids of the containers that another cell of WM has: one
-moved there keeps its id."
-  (displacement-without-ids
-   (cell-displacement cell)
-   (lambda (id)
-     (some (lambda (other) (forest-container (cell-tree other) (cell-floating other) id))
-           (remove cell (wm-cells wm))))))
-
-(defun contents-to-take-back (context cell standing)
-  "What CELL, of CONTEXT, has for the monitors of the ids STANDING to take from. A window is
-in one cell of the pins or of a pad: it goes with the first of its displays to return, and
-leaves the others."
-  (let ((held (cell-contents cell)))
-    (if (overlay-context-p context)
-        (owed-only-to held standing)
-        held)))
-
 (defun take-windows-back (wm monitor)
   "Give MONITOR of WM, connected again, what its cells had, from the cells that have it; it
 has no host then, which ends its displacements (DROP-SETTLED-DEBTS)."
@@ -116,10 +98,8 @@ has no host then, which ends its displacements (DROP-SETTLED-DEBTS)."
             (from (context-cell context host)))
         (when (cell-displacement home)
           (multiple-value-bind (back left)
-              (take-back (displacement-to-take-back wm home)
-                         (monitor-id monitor) standing
-                         (contents-to-take-back context from standing)
-                         (monitor-id host))
+              (take-back (cell-displacement home) (monitor-id monitor) standing
+                         (cell-contents from) (monitor-id host))
             (store-contents from left)
             (store-contents home back)
             (flet ((of-p (contents)
