@@ -255,11 +255,13 @@ overlay which windows it holds hidden."
 
 (defun resume-pad-focus (wm seat)
   "Return SEAT's keyboard to the focused monitor's shown pad, leaving its history as restored;
-change nothing when no pad is shown or SEAT has no focus there (DEC-296)."
+change nothing when no pad is shown or SEAT has no focus there (DEC-296). The order of use
+stays the file's: the display used last may be away."
   (let* ((pad (shown-pad wm))
          (cell (and pad (context-cell pad (focused-monitor wm)))))
     (when (and cell (seat-focus seat cell wm))
-      (setf (seat-stored-cell seat wm) cell))))
+      ;; no WM given: with one the order of use is written
+      (setf (seat-stored-cell seat nil) cell))))
 
 (defun install-restore (wm built)
   "Write BUILT, a built-restore, into WM, in the design's steps 5 to 10 (design

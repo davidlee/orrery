@@ -879,6 +879,26 @@ tree and HOST the cell on DP-2."
                (plug wm "DP-1")
                (is (equal (append expected (list d)) (tree-form (cell-tree host))))))))
 
+(test a-second-layout-enters-whole-where-only-a-float-of-the-first-is-left
+  (let* ((wm (wm-on-displays '("DP-1") '("DP-2" :a) '("DP-3" :b :c)))
+         (host (cell-of wm (current-context wm) "DP-1"))
+         (id (container-id (cell-tree host)))
+         (f (first (adopted-windows :f))))
+    (register-also wm f)
+    (add-floats (cell-of wm (current-context wm) "DP-2") (floats-in-box f))
+    (edit-tree (cell-of wm (current-context wm) "DP-3")
+               (lambda (tree) (tree-set-rule tree :root 'run-h)))
+    (unplug wm "DP-2")
+    (cell-remove-windows host (list (called wm :a)))
+    (settle-displays wm)
+    (unplug wm "DP-3")
+    (is (eq 'run-h (container-rule (cell-tree host))))
+    (is-on-displays wm '("DP-1" (:b "DP-3") (:c "DP-3") (:f "DP-2")))
+    (plug wm "DP-3")
+    (plug wm "DP-2")
+    (is-as-new host id)
+    (is-on-displays wm '("DP-1") '("DP-2" :f) '("DP-3" :b :c))))
+
 ;; Each display keeps what it has, whatever goes and returns, in any order. ONE has a layout
 ;; of its own or none, and the user works on OTHER.
 
@@ -1411,6 +1431,30 @@ context tiles a, which the seat never used, on the first. Nothing else is in a c
     (let ((again (restored-as-saved (saved-of (state-snapshot wm)))))
       (plug again "DP-1")
       (is (eq (window-identified again "p") (keyboard-focus (wm-seat again) again))))))
+
+(test the-keyboard-goes-back-to-a-returning-display-also-after-a-restart-in-a-pad
+  ;; DP-2, used last, has nothing on it: while it is away the keyboard is in the pad on DP-1
+  (dolist (restarted-p '(nil t))
+    (let* ((mint (alphabet-minter))
+           (p (snapshot-window mint "p"))
+           (wm (register-windows (two-monitor-wm :minter mint) p))
+           (pad (ensure-pad "app" wm))
+           (cell (cell-of wm pad "DP-1")))
+      (add-floats cell (floats-in-box p))
+      (show-on wm pad "DP-1")
+      (focus-in-order (wm-seat wm) cell (list p) wm)
+      (use-monitor wm (monitor-on wm "DP-2"))
+      (settle-displays wm)
+      (unplug wm "DP-2")
+      (when restarted-p
+        (setf wm (restored-as-saved (saved-of (state-snapshot wm))))
+        (plug wm "DP-1"))
+      (is (eq (window-identified wm "p") (keyboard-focus (wm-seat wm) wm))
+          "restarted ~A: the keyboard is not in the pad" restarted-p)
+      (is (equal '("DP-2" "DP-1") (mapcar #'monitor-connector (wm-monitors wm)))
+          "restarted ~A: the order of use was written" restarted-p)
+      (plug wm "DP-2")
+      (is (equal '(nil "DP-2") (keyboard-place-on wm)) "restarted ~A" restarted-p))))
 
 (test nothing-is-laid-out-until-its-display-is-identified
   (with-managed-displays

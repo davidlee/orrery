@@ -125,9 +125,9 @@ orrery recognises a display by the description it gives of itself, such as its m
 whichever socket it is. One with no description is recognised by its socket, and so are two with
 the same description: if both change sockets, their layouts can change places.
 
-orrery remembers every display that it has met, also one that had no windows when it went. So two
-displays keep their own layouts in whatever order they go and come back, as when they sleep or you
-dock a laptop.
+orrery remembers every display that it has met, also one that had no windows when it went, unless
+another took its place, as below. So two displays keep their own layouts in whatever order they go
+and come back, as when they sleep or you dock a laptop.
 
 A display that orrery has not met starts empty beside another. But if you first plug it in when none
 is connected, as when you swap your only one, it takes over the layout, pads and hold of the display
