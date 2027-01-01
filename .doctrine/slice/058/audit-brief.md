@@ -6,8 +6,9 @@ the seat's proposal. The auditor adjusts it to the final diff.
 
 ## Size
 
-From 5c255043 (the baseline) to the end of PHASE-13: source 40 files, +3976 -1777; tests 67 files, +12193 -1174.
-PHASE-14 to 17 are not counted. Measure again first.
+From 5c255043 (the baseline) to the end of PHASE-17: source 44 files, +4640 -1948; tests 74 files, +15619 -1244. Notes.md, "For
+the audit", has it by area, and what the run itself thinks most worth a second look. The `evidence-*` files beside this one
+hold the proofs, the map from rules to tests, the changed assertions and the list for reconcile.
 
 ## Threads
 
@@ -47,7 +48,7 @@ the orchestrator.
 ## Give every reviewer
 
 - The user's rulings in notes.md ("Implementation run"): they override the locked design where they differ.
-- What is known already, so that it is not found again: ISS-091, ISS-093 to ISS-099, CHR-062, IMP-276, and the "accepted"
+- What is known already, so that it is not found again: ISS-091, ISS-093 to ISS-101, CHR-062 to CHR-064, IMP-276, IMP-277, and the "accepted"
   and "deferred" lines of the Autonomy log.
 - The trial on two real displays is deferred by the user until after the slice. It is not a finding.
 

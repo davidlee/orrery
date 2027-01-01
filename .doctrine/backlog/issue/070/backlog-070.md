@@ -13,3 +13,7 @@ therefore takes a context as a `string` designator, and `@id` does not resolve.
 docs/control-socket.md "Adding your own commands" shows `(window window …)` as if
 config could write it. Fix: export the shipped type names from the facade (and
 document them; see CHR-051), or document the `orrery::` reach.
+
+Seen again by SL-058 PHASE-17, which added the type `output`: the same holds for it, and orrery does not export
+`define-parameter-type` either. docs/control-socket.md says that commands of one's own may use all of these, which is wrong
+until this is repaired. Until then `orrery.commands::output` and its like work.

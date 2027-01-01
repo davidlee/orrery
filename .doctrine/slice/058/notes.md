@@ -857,6 +857,8 @@ The copies and restarts were run in the sandbox, there and back (`p17/docs-run/s
   `orrery.commands::output` works. Older than the slice, which only added `output` to the list. Repair: export them, or look a type up by its name.
 - PHASE-17, deferred, for the seat to mint: *`scripts/check-config` passes a config that has a command which cannot work.* A call with the wrong number of arguments gives a compiler's STYLE-WARNING at load; the check says "loads and runs clean" and exits 0. So `just promote` would not have told the user of the change that this slice's config needs. Repair: report the warnings of compiling the config's own files.
 - PHASE-17, deferred, for the seat to mint, a chore for the user's config after the promotion: *`restore-blocked`, `visit-emacs-window` and `emacs-editor` see only the focused display.*
+- Minted by the seat, from PHASE-17: ISS-101, `check-config`; CHR-064, the user's config with two displays. The parameter types were ISS-070 already, which now names `output` too.
+- The run is over: all 19 phases done, the gate run once more by the seat at 6d3f9fa3, green. Halted before `/audit`.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
