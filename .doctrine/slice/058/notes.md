@@ -557,6 +557,34 @@ Commits 37d595b2 (`raise-or-run` and a pad on another display) and 30440854 (a d
 - `show-cell` gives `before` the cell that will be shown, and `leave-pad-for` hides the pad only when that cell is on the keyboard's display. In t/outputs.lisp two rows of the test of `raise-or-run` from a pad changed what they expect, as the ruling asks: with `:bring` and the window taken to the other display the pad stays open.
 - `context-change-message` (src/model/events.lisp) gives the text for the screen: "NAME held" or "NAME released", else the name of the context switched to. `switched-context-label` is no longer exported. If two holds change in one sequence, one is told.
 
+### PHASE-16, done (2027-01-01)
+
+Commits cbb70460 (the `outputs` query and event, `output` of windows and cells), 60cbfe06 (`tree`, `plan`, the picker's preview), 2ef1bb0d (property tests of the feed, river test), 3871b6d8 (repairs from the review). At the last `nix develop -c just gate` green: 5771 unit tests, 0 failed, 19.5 s, lint 0 warnings, also with an empty cache;
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green twice: 257 tests, 0 failed, 21.1 s; `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just perturb`: pass. The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `outputs-fact` (src/model/events.lisp) makes the items for the query and the feed, from a snapshot. `outputs` comes right after `context_opened`, before whatever names an output. `window-outputs` (src/wm/tiers.lisp) says which display shows each window, for both as well; with no display connected it is still the one used last.
+- `several-connected-p` decides whether `tree`'s first line and an embed's line name the display. `embed-caption` is the title of an embed, whether or not it shows anything.
+- A picked line of `outputs` names its display: `parse-output-designator` reads the last tab-separated field, as the other designators do.
+- PHASE-17: docs/control-socket.md has the fields, the event and the order; docs/contexts.md rulings 9 and 11. docs/outputs.md should lead to both. The sentence on what a client can miss (marks of a window that enters or leaves a display's layout) stands in control-socket.md. REQ-008 and REQ-018 are the two rows of `verify-vt` still red, as planned.
+- A river test that reads events by number must wait first until the display is matched: `await-one-display` (t/events-headless.lisp), or `await-displays` with connectors (t/fixtures/two-displays.lisp, where `with-two-displays` is now). Otherwise its arrival comes as an `outputs` event.
+- A random session that calls `paste-windows` tries to open noctalia's picker: stub the launchers (`harness/p16/read/feed.lisp`), or unset the display.
+
+**One display, old and new** (a Sonnet worker; 5c255043 with ISS-092 repaired, against 60cbfe06; real `manage` and `render`): 4,000 random sessions of about 40 steps, 1,243 restarts, some 1,400 unplugs, 225,000 lines of the feed and every query at each step, byte for byte, after taking out `outputs` and `output` on the new side: no difference. Against plain 5c255043 only ISS-092 differs. Repeated on 3871b6d8 by the sub-orchestrator: 800 sessions, no difference. Three mutants are seen.
+A display that returns on another connector gives each window in sight a `window_changed` (1,205 in 400 sessions), as the design's table says. New keys and commands are the slice's only ones. Left out: a different monitor, commands between announcement and identity, `skipped-errors`, the project queries.
+
+**`window_closed` sizes, settled:** no fault. The size is the client's last, as published at the last manage sequence; the harness closed a window before the sequence that would publish its newest. The two builds differ there because the old one draws on a returning display before the panel's area is known, so it proposes the full height once; since PHASE-13 a display waits for its identity, and that size is not proposed. `harness/p16/one/min.lisp`.
+
+**Preview (VA-1), run in a bwrap sandbox** (empty home and runtime directory, no socket of the desktop in sight, one writable directory for the results; river headless with two outputs, orrery, three foot windows, real `grim -T` and `magick`): side by side 2560 by 720, and with a gap between the displays 2760 by 1020. Each window's colour is where `plan` says, on both displays; 439,400 of 439,452 pixels of two of them. The Luau tests: 223 passed. Not run with noctalia itself. Its exit status is 0 when every capture failed, as before: look at the pixels.
+Scripts and images: `harness/p16/preview/`.
+
+**Checked.** An Opus reader who wrote none of it ran some 27,000 random sessions of 40 to 60 steps with two to four displays, two seats in a fifth, and built cases: no wrong order, no doubled event, nothing named before the client knew it, `output` the display where the window is drawn. Of 58 mutants 52 were killed and three of the rest have a test now.
+Repaired from it: the preview painted a window that runs past its display over the neighbour; "released" was said of a display that is not connected; a layout that arrives on a new display in the same change had no `layout_changed`. The rest is in the Autonomy log. It restarted by the file only, and changed displays by the fixtures, not by river's handlers.
+The property tests compare, after each step, `outputs` with what the running WM's own functions say, and a client that only reads the events with a fresh snapshot: 10,000 runs of 12 steps from seed 60,000,000 and 3,000 of 40 from 61,000,000 of each test, and 3,000 on the final source from 62,000,000: no fault. Seven mutants each fail within the suite's runs.
+
+Of the tests, some were green at once (what the other queries join, the bar's refusal, the message at a held display, the silent rows): each kills a mutant. Changed assertions: whole events and window items have the new fields; rows where the context, the pad, the focus or the connection changes expect `outputs` too, in the unit tests and in t/events-headless.lisp; two tests whose names said "no event" are renamed.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -730,6 +758,13 @@ Commits 37d595b2 (`raise-or-run` and a pad on another display) and 30440854 (a d
   A hold that a jump releases gives the same message as the key: the user did not ask for that change, and this is what tells them.
 - Ruling 7, looked into (sub-orchestrator, by reading river of 2026-12-24 and wlroots): *can an output stay without an identity and keep an unknown display dark?* No case found. `river_output_v1.wl_output` is withheld only until the output's first mode is committed (`commitOutputState`, river/OutputManager.zig; wlroots makes the global at that commit).
   If that commit fails, as with a bad cable or too little bandwidth, `modesetFailed` puts the new output back to `disabled_hard`, and the next manage sequence sends `removed`: the wait ends after one sequence. If it is the first commit of all, river exits. wlroots sends name, description and done at each bind, and river never sends a size of 0. What is left is river out of memory. Nothing changed.
+- PHASE-16, decided (sub-orchestrator): `outputs` stands right after `context_opened`, earlier than the design asks ("before `context_switched`"), so that no event names an output before the client knows it.
+- PHASE-16, decided (sub-orchestrator): with one display connected `tree` keeps its text to the byte, an embed's name included; the title with the connector comes when several are. An unnamed context's embed then reads `" · DP-1"`, as its title on the bar does.
+- PHASE-16, decided (worker, accepted): for `tree` and `plan`, `next` and the sides are reckoned from the focused display, which a previewed switch does not move. With nothing connected a window's `output` stays the display used last, so a cable pulled and put back tells no window.
+- PHASE-16, decided (sub-orchestrator): the preview of a context shows every display where it lies in river's coordinates, dark between, each display's windows cut at its edge. An embed in the tree kind previews its context, so all displays, though it shows one display's cell.
+- PHASE-16, accepted (sub-orchestrator): *marks that change with no event.* A window in two displays' cells of one context, fullscreen or minimised in one of them, leaves that cell (the display unplugged, or `detach-minimised`): the context's id goes from its list and nothing says so. EX-5 and an existing test want marks compared only where both snapshots hold the window. docs/control-socket.md says so now.
+  Alternative, tried by the reader: a `window_changed` when the lists differ and no other event names the window.
+- PHASE-16, left: river gives a connected display a new description. The monitor keeps the old one, since `match-outputs` reads it only for an output that no monitor has. Neither river nor wlroots' backends change a description while the display is connected.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
