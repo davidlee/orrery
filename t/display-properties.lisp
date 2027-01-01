@@ -1408,7 +1408,10 @@ have marks (MARK-AT-RANDOM)."
 ;;; Many runs, and the fewest steps of one that fails
 
 (defparameter *display-runs* 120
-  "How many runs each property makes in the ordinary suite, which reach all they must.")
+  "How many runs each property makes at least in the ordinary suite.")
+
+(defparameter *display-run-cap* 1000
+  "How many runs a property makes at most to reach all it must.")
 
 (defun fewest-steps (steps fails-p)
   "STEPS less all that can go, halves first and then one at a time, while FAILS-P accepts
@@ -1424,12 +1427,16 @@ what is left."
 
 (defun check-runs (fault-of required)
   "Check that FAULT-OF, the name of a function of a seed and steps, finds no fault in run
-after run, and that together they reach each event of REQUIRED. The first fault ends it, and
-is reported with the form that gives it again in the fewest steps."
+after run, and that together they reach each event of REQUIRED: a full set of *DISPLAY-RUNS*
+goes on until they do, to *DISPLAY-RUN-CAP* at most. The first fault ends it, and is reported
+with the form that gives it again in the fewest steps."
   (let ((count (number-from "ORRERY_DISPLAY_RUNS" *display-runs*))
         (*reached* '()))
-    (loop for seed from (number-from "ORRERY_DISPLAY_SEED" 1)
-          repeat count
+    (loop with full-p = (>= count *display-runs*)
+          with cap = (if full-p (max count *display-run-cap*) count)
+          for run below cap
+          for seed from (number-from "ORRERY_DISPLAY_SEED" 1)
+          until (and (>= run count) (subsetp required *reached*))
           do (multiple-value-bind (fault steps) (funcall fault-of seed)
                (when fault
                  (let ((fewest (fewest-steps steps (lambda (steps)
@@ -1438,7 +1445,7 @@ is reported with the form that gives it again in the fewest steps."
                    (fail "~A~%To run it again: ~S" (funcall fault-of seed fewest)
                          `(,fault-of ,seed ',fewest))
                    (return))))
-          finally (if (>= count *display-runs*)
+          finally (if full-p
                       (is (null (set-difference required *reached*)) "no run reached ~S"
                           (set-difference required *reached*))
                       (pass)))))
