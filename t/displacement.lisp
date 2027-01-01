@@ -855,6 +855,29 @@ tree and HOST the cell on DP-2."
                     (settle-displays wm)))
                  (is-as-new (cell-of wm (current-context wm) "DP-2") id))))))
 
+(test a-display-without-tiles-that-goes-with-its-guests-is-as-new-when-it-returns
+  ;; DP-1's tiles go to DP-2 and with it to DP-3. DP-2 returns with DP-1, or after it with a
+  ;; float of its own.
+  (dolist (returns '((("DP-1" "DP-2")) (("DP-1") ("DP-2"))))
+    (let* ((wm (wm-on-displays '("DP-1" :a :b) '("DP-2") '("DP-3")))
+           (context (current-context wm))
+           (host (cell-of wm context "DP-2"))
+           (id (container-id (cell-tree host)))
+           (f (first (adopted-windows :f))))
+      (edit-tree (cell-of wm context "DP-1") (lambda (tree) (tree-set-rule tree :root 'run-h)))
+      (when (rest returns)
+        (register-also wm f)
+        (add-floats host (floats-in-box f)))
+      (unplug wm "DP-1")
+      (unplug wm "DP-2")
+      (is (eq 'run-h (container-rule (cell-tree (cell-of wm context "DP-3")))) "fixture")
+      (dolist (connectors returns)
+        (dolist (connector connectors)
+          (announce wm connector))
+        (apply #'identify wm connectors))
+      (is-on-displays wm '("DP-1" :a :b) (if (rest returns) '("DP-2" :f) '("DP-2")) '("DP-3"))
+      (is-as-new host id))))
+
 (test a-display-without-tiles-that-was-no-host-keeps-the-rule-the-user-set
   (multiple-value-bind (wm strip host) (strip-beside-a-blank-display)
     (declare (ignore strip))

@@ -101,9 +101,9 @@ you ask for it, or has separate windows on each: see
 
 The windows of a display that goes move to the connected one you used last, each in the context it
 was in. In each context the tiles arrive as one group at the end of the layout. Where that display
-has no tiles, the whole layout arrives as it was, such as a strip with its columns. Once those tiles
-have left, an empty layout there has the default rule, even if you had set another. Floating windows
-keep their place and size relative to the screen.
+has no tiles, the whole layout arrives as it was, such as a strip with its columns. Floating
+windows keep their place and size relative to the screen. Once the windows that came have left, an
+empty layout there has the default rule, even if you had set another.
 
 When the display comes back, so does its layout, and the windows go home to their places in it:
 

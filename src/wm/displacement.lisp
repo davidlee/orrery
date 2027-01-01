@@ -110,7 +110,11 @@ has no host then, which ends its displacements (DROP-SETTLED-DEBTS)."
               (take-back (cell-displacement home) (monitor-id monitor) standing
                          (cell-contents from) (monitor-id host))
             (store-contents from left)
-            (store-contents home back)
+            ;; without tiles HOME keeps its own root: its displacement may have a guest's
+            (store-contents home (if (container-children (contents-tree back))
+                                     back
+                                     (contents (cell-tree home) (contents-floating back)
+                                               (contents-guests back))))
             (flet ((of-p (contents)
                      (let ((leaves (contents-leaves contents)))
                        (lambda (window) (shows-one-of-p wm window leaves)))))
