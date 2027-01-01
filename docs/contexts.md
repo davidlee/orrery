@@ -129,7 +129,7 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:send-to-pad name)` | send the selection to the pad of that name, as one float. The pad is made if there isn't one, and it is neither shown nor hidden |
 | `(orrery:carry-to-pad name)` | the same, then show the pad; you follow, with the keyboard on the same window |
 | `(orrery:focus-window window [context])` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused. Given a context, focus it there: a sequence context becomes current, and the pins or a pad are shown. Refused if that context doesn't hold it. A shown pin or pad that holds the window too still covers it, and takes the keyboard |
-| `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, ignoring case, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it |
+| `(orrery:raise-or-run app-id command [pads])` | focus the next window with that app id, ignoring case, or run the shell command if there isn't one. Windows in a hidden pad are passed over, unless `pads` is `:show`: then the pad is shown for its window, and hidden again when you cycle on to a window outside it on the pad's display. It stays open when that window is on another display |
 
 A context argument can be the context itself, its name as a string, or its
 position in the sequence, counting from 1. Left out, it's the current context,

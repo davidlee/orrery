@@ -731,25 +731,71 @@ on DP-1: (values WM SEAT X)."
       (summon-pad pad seat wm p)
       (values wm seat x))))
 
-(test raise-or-run-from-a-pad-hides-it-only-when-the-jump-goes-through
+(test raise-or-run-from-a-pad-hides-it-only-for-a-jump-to-its-display
+  ;; (OPTION HELD PLACE DISPLAY OPEN): :X is in the cell of "web" on PLACE, DISPLAY is where it
+  ;; then has the keyboard, NIL when the jump is refused, and OPEN whether the pad on DP-1 stays.
   (with-manage-config
-    (loop for (option held outcome)
-            in '((:release (("DP-1" "here")) "DP-1")
-                 (:release (("DP-1" "here") ("DP-2" "other")) "DP-1")
-                 (:bring (("DP-1" "here")) "DP-2")
-                 (:bring (("DP-1" "here") ("DP-2" "web")) "DP-2")
-                 (:bring (("DP-1" "here") ("DP-2" "other")) nil)
-                 (:refuse (("DP-1" "here")) nil))
-          do (multiple-value-bind (wm seat x) (pad-keyboard-wm held '("web" "DP-1"))
+    (loop for (option held place display open)
+            in '((:release (("DP-1" "here")) "DP-1" "DP-1" nil)
+                 (:release (("DP-1" "here") ("DP-2" "other")) "DP-1" "DP-1" nil)
+                 (:release (("DP-2" "other")) "DP-2" "DP-2" t)
+                 (:bring (("DP-1" "here")) "DP-1" "DP-2" t)
+                 (:bring (("DP-1" "here") ("DP-2" "web")) "DP-1" "DP-2" t)
+                 (:bring (("DP-2" "other")) "DP-2" "DP-1" nil)
+                 (:bring (("DP-1" "here") ("DP-2" "other")) "DP-1" nil t)
+                 (:refuse (("DP-1" "here")) "DP-1" nil t)
+                 (:refuse (("DP-2" "other")) "DP-2" nil t))
+          do (multiple-value-bind (wm seat x) (pad-keyboard-wm held (list "web" place))
                (let ((*jump-behind-hold* option))
-                 (if outcome
+                 (if display
                      (run-command wm #'raise-or-run "app" "false" :show)
                      (is-refused-unchanged wm "held" #'raise-or-run "app" "false" :show)))
-               (is (eq (null outcome) (and (pad-shown-flag-of wm "DP-1") t))
-                   "~A ~A: the pad" option held)
-               (when outcome
-                 (is (equal (list x outcome) (keyboard-on wm seat))
-                     "~A ~A: the keyboard" option held))))))
+               (is (eq open (and (pad-shown-flag-of wm "DP-1") t))
+                   "~A ~A ~A: the pad" option held place)
+               (when display
+                 (is (equal (list x display) (keyboard-on wm seat))
+                     "~A ~A ~A: the keyboard" option held place))))))
+
+(test raise-or-run-from-a-pad-goes-by-the-display-the-window-is-focused-on
+  ;; (PLACES FOCUSED DISPLAY OPEN): the keyboard is in the pad on DP-1, the display FOCUSED
+  ;; the one used last, and :X is in the cells of the current context on PLACES.
+  (with-manage-config
+    (loop for (places focused display open)
+            in '((("DP-2") "DP-1" "DP-2" t)
+                 (("DP-1" "DP-2") "DP-1" "DP-1" nil)
+                 ;; the pad is the keyboard's, whichever display was used last
+                 (("DP-1") "DP-2" "DP-1" nil)
+                 (("DP-1" "DP-2") "DP-2" "DP-2" t))
+          do (multiple-value-bind (wm seat x)
+                 (apply #'pad-keyboard-wm '()
+                        (loop for place in places collect (list "here" place)))
+               (when (equal focused "DP-2")
+                 (use-other-display wm))
+               (is (equal (list (called wm :p) "DP-1") (keyboard-on wm seat))
+                   "fixture: keyboard")
+               (run-command wm #'raise-or-run "app" "false" :show)
+               (is (equal (list x display) (keyboard-on wm seat))
+                   "~A ~A: the keyboard" places focused)
+               (is (eq open (and (pad-shown-flag-of wm "DP-1") t))
+                   "~A ~A: the pad" places focused)))))
+
+(test raise-or-run-from-a-pad-goes-by-where-another-pad-shows-the-window
+  ;; "second" travels: hidden, it comes to the display of the keyboard and takes the place of
+  ;; the pad there; shown on DP-2, it stays there and covers nothing.
+  (dolist (shown '(nil t))
+    (let ((*pads* '()))
+      (define-pad "second" :app-id "app" :command "false")
+      (multiple-value-bind (wm seat x) (pad-keyboard-wm '())
+        (let ((pad (current-pad-of wm "DP-1"))
+              (second (ensure-pad "second" wm)))
+          (add-floats (cell-of wm second "DP-2") (floats-in-box x))
+          (when shown
+            (show-on wm second "DP-2"))
+          (run-command wm #'raise-or-run "app" "false" :show)
+          (is (equal (list x (if shown "DP-2" "DP-1")) (keyboard-on wm seat))
+              "~A: the keyboard" shown)
+          (is (eq (if shown pad second) (current-pad-of wm "DP-1")) "~A: the pad" shown)
+          (is-true (pad-shown-flag-of wm "DP-1") "~A: shown" shown))))))
 
 (test raise-or-run-from-a-pad-hides-it-before-anything-is-focused
   ;; The order the switcher offers later: :W, which the switch focuses on the way to :X, is
@@ -765,6 +811,23 @@ on DP-1: (values WM SEAT X)."
         (run-command wm #'raise-or-run "app" "false" :show)
         (is (equal (list x w p)
                    (subseq (mapcar #'occurrence-window (seat-stored-history seat)) 0 3)))))))
+
+(test raise-or-run-from-a-pad-keeps-it-for-a-window-it-switches-to-on-another-display
+  (with-manage-config
+    (multiple-value-bind (wm seat x) (pad-keyboard-wm '() '("web" "DP-2"))
+      (run-command wm #'raise-or-run "app" "false" :show)
+      (is (equal (list x "DP-2") (keyboard-on wm seat)))
+      (is-true (pad-shown-flag-of wm "DP-1")))))
+
+(test raise-or-run-leaves-a-pad-shown-that-the-keyboard-is-not-in
+  ;; on the display of the window asked for, the keyboard in the base below it
+  (with-manage-config
+    (multiple-value-bind (wm seat a x) (behind-hold-wm 2 '() '("web" "DP-1"))
+      (show-on wm (ensure-pad "pad" wm) "DP-1")
+      (is (equal (list a "DP-1") (keyboard-on wm seat)) "fixture: keyboard")
+      (run-command wm #'raise-or-run "app" "false" :show)
+      (is (equal (list x "DP-1") (keyboard-on wm seat)))
+      (is-true (pad-shown-flag-of wm "DP-1")))))
 
 (test raise-or-run-leaves-a-pad-shown-when-it-jumps-into-a-hidden-pad
   ;; on DP-2, so the pad on DP-1 covers nothing and is not hidden first

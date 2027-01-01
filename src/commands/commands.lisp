@@ -1534,7 +1534,8 @@ to (BRING-CELL). NIL after a refusal. Writes nothing."
 (defun show-cell (cell window &optional (before (constantly nil)))
   "Show CELL, which holds WINDOW, for a jump there, and the floats WINDOW is among in it.
 The cell where WINDOW then is, or NIL when refused, when nothing is written. BEFORE, a
-function, is called before the first write, once the jump is sure to go through.
+function, is called before the first write, once the jump is sure to go through, with the
+cell CELL-TO-SHOW answers: for a pad that travels, the one it comes from.
 
 The pins are shown when hidden, and a pad is summoned: a pad that travels and is not on
 display there is brought to the focused monitor. A cell of the sequence that is not on
@@ -1544,7 +1545,7 @@ another, WINDOW moved to it; or the jump is refused."
   (let ((context (cell-context *wm* cell))
         (place (cell-to-show cell)))
     (when place
-      (funcall before)
+      (funcall before place)
       (ecase (context-role context)
         (:sequence
          (unless (eq place cell)
@@ -1626,25 +1627,28 @@ when PADS, one of *PAD-MODES*, is :SKIP."
                             (and place (not (and skip-p (hidden-pad-p place)))))))
                    (wm-windows wm))))
 
-(defun leave-pad-for (window)
-  "Hide the shown pad when the keyboard is in it and it does not hold WINDOW, so
-that it does not cover WINDOW."
-  (let ((pad (shown-pad)))
+(defun leave-pad-for (window destination)
+  "Hide the pad that shows the keyboard's window when WINDOW is to be focused in the cell
+DESTINATION, on the same display, and the pad does not hold it, so that the pad does not
+cover WINDOW."
+  (let* ((monitor (keyboard-monitor))
+         (pad (shown-pad *wm* monitor)))
     (when (and pad
                (eq pad (holding-context (focused-window)))
-               (not (cell-holds-window-p (context-cell pad (focused-monitor)) window)))
-      (setf (pad-shown-p) nil))))
+               (eq monitor (cell-monitor *wm* destination))
+               (not (cell-holds-window-p (context-cell pad monitor) window)))
+      (setf (pad-shown-p *wm* monitor) nil))))
 
 (defun raise-through-pads (window)
   "Focus WINDOW as FOCUS-WINDOW does, or in the hidden pad that alone holds it,
-which is shown. A pad the keyboard leaves is hidden (LEAVE-PAD-FOR), unless the jump is
-refused."
+which is shown. A pad the keyboard leaves for a window on its display is hidden
+\(LEAVE-PAD-FOR), unless the jump is refused."
   (when (current-seat)
-    (let ((place (window-place window)))
-      (flet ((leave-pad () (leave-pad-for window)))
-        (cond ((hidden-pad-p place) (focus-at window place))
-              ((showing-cell window) (leave-pad) (open-and-focus window))
-              (t (focus-at window place #'leave-pad)))))))
+    (let ((place (window-place window))
+          (shown (showing-cell window)))
+      (cond ((hidden-pad-p place) (focus-at window place))
+            (shown (leave-pad-for window shown) (open-and-focus window))
+            (t (focus-at window place (alexandria:curry #'leave-pad-for window)))))))
 
 (defcommand raise-or-run ((app-id string) (command string)
                           &optional (pads pad-mode :skip))
@@ -1652,8 +1656,9 @@ refused."
 stable order and wrapping, as FOCUS-WINDOW does; start the shell COMMAND when
 there is none to focus. PADS says what to do with a window only a hidden pad
 holds: skip, the default, passes over it; show shows the pad and focuses the
-window there, and hides the pad again when the next window is outside it. A window behind a
-display's hold is reached as *JUMP-BEHIND-HOLD* says."
+window there, and hides the pad again when the next window is outside it and is focused on
+the pad's display; on another display the pad stays. A window behind a display's hold is
+reached as *JUMP-BEHIND-HOLD* says."
   (let ((windows (app-windows *wm* app-id pads)))
     (if windows
         (let ((window (cycle-after windows (focused-window))))
