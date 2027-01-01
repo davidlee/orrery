@@ -172,6 +172,12 @@ of one of WM's, holds WINDOW."
   (embed (context-id (if (typep context 'context) context (find-context wm context)))
          (monitor-id (named-monitor wm connector))))
 
+(defun layout-on (wm connector)
+  "The layout WM's current context has on the display on CONNECTOR: the literal of its tree,
+each window by its identifier."
+  (named-by-identifier (wm-windows wm)
+                       (tree-form (cell-tree (cell-of wm (current-context wm) connector)))))
+
 ;;; Displays that come and go. UNPLUG and PLUG do to a WM what river's events do, then
 ;;; settle it (SETTLE-MONITORS) and check what that left (SETTLED-FAULT). Every test of a
 ;;; display that comes or goes uses them.

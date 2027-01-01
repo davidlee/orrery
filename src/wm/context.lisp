@@ -431,14 +431,13 @@ the init file has yet to load."
       (mapc #'follow-default-rule (wm-cells wm)))
     context))
 
-(defun drop-homeless-embeds (contexts)
-  "Take out of the tiles of each of CONTEXTS, in every cell, every embed whose home is not
-another of them."
+(defun drop-homeless-embeds (contexts monitors)
+  "Take out of the tiles of each of CONTEXTS, in every cell, every embed that shows no cell
+of another of them for one of MONITORS (EMBED-HOME-AMONG)."
   (dolist (context contexts)
-    (let ((ids (mapcar #'context-id (remove context contexts :test #'eq))))
+    (let ((others (remove context contexts :test #'eq)))
       (dolist (cell (cells-of context))
-        (let ((homeless (remove-if (lambda (embed)
-                                     (member (embed-context-id embed) ids :test #'equal))
+        (let ((homeless (remove-if (lambda (embed) (embed-home-among embed others monitors))
                                    (tree-embeds (cell-tree cell)))))
           (when homeless
             (edit-tree cell (lambda (tree) (tree-remove-windows tree homeless)))))))))
@@ -447,7 +446,7 @@ another of them."
   "Apply the sequence rules to WM's contexts: drop the embeds of those that are gone,
 then the blank contexts that are neither shared, held by a monitor nor last, until neither
 leaves any, then add a trailing context when the last kept one is not blank."
-  (drop-homeless-embeds (all-contexts wm))
+  (drop-homeless-embeds (all-contexts wm) (wm-monitors wm))
   (multiple-value-bind (kept add-p)
       (tidy-sequence (context-sequence wm)
                      (cons (shared-context wm)

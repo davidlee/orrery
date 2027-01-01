@@ -395,7 +395,7 @@ caller-owned memory, shared memory, and statx."))
    #:saved-state-ids #:restored-minter #:restart-state-fault
    #:partitioned-contexts #:restored-pad
    #:+monitors-format+ #:+upgraded-monitor-id+ #:monitors-body #:decode-monitors-body
-   #:upgraded-body #:saved-embed-monitor #:settled-references
+   #:upgraded-body #:saved-embed-monitor
    #:tree-from-saved #:floating-from-saved #:guests-from-saved #:snapshot-equal
    #:same-saved-state-p
    ;; events

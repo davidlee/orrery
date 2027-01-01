@@ -704,9 +704,7 @@ names stay unique across the whole file."
 
 (defun saved-context-with (context &key (role (saved-context-role context))
                                      (ordinal (saved-context-ordinal context))
-                                     (floats-shown-p (saved-context-floats-shown-p context))
-                                     (last-monitor (context-facts-last-monitor context))
-                                     (cells (saved-context-cells context)))
+                                     (floats-shown-p (saved-context-floats-shown-p context)))
   "A new saved-context like CONTEXT with the given parts replaced."
   (make-saved-context :id (saved-context-id context)
                       :role role
@@ -717,8 +715,8 @@ names stay unique across the whole file."
                       :floats-shown-p floats-shown-p
                       :style-changes (saved-context-style-changes context)
                       :attributes (saved-context-attributes context)
-                      :last-monitor last-monitor
-                      :cells cells))
+                      :last-monitor (context-facts-last-monitor context)
+                      :cells (saved-context-cells context)))
 
 (defun partitioned-contexts (contexts)
   "CONTEXTS, saved-contexts in file order, split by role: (values sequence pin
@@ -1340,105 +1338,6 @@ Total: it does not prune or normalise the trees, and it reads no rule trait."
                         stream)
     (print-restart-form body stream)
     notes))
-
-;;; References that lead nowhere, dropped for a restore
-
-(defun saved-leaf-equal-p (one other)
-  "True when saved leaves ONE and OTHER are the same: one identifier, or two embeds of one
-context and monitor."
-  (if (saved-embed-p one)
-      (and (saved-embed-p other)
-           (equal (second one) (second other))
-           (equal (saved-embed-monitor one) (saved-embed-monitor other)))
-      (equal one other)))
-
-(defun saved-item-with (item function)
-  "ITEM, a saved item, with each embed in it what FUNCTION answers for it; its containers
-are new."
-  (cond ((saved-embed-p item) (funcall function item))
-        ((saved-container-p item)
-         (destructuring-bind (kind id rule params children) item
-           (list kind id rule params
-                 (mapcar (lambda (child)
-                           (multiple-value-bind (weight marks place item)
-                               (saved-child-fields child)
-                             (saved-child weight marks place
-                                          (saved-item-with item function))))
-                         children))))
-        (t item)))
-
-(defun settled-cell (cell context-id context-ids monitor-ids)
-  "CELL, a saved state's, of the context of CONTEXT-ID, without what leads nowhere among
-CONTEXT-IDS and MONITOR-IDS: an embed becomes :GONE, which a rebuild drops; a guest loses the
-monitors that are not there, and goes when none but the cell's own is left or the cell does
-not hold its item."
-  (flet ((known-p (id ids) (member id ids :test #'equal))
-         (mine-p (id) (equal id (cell-facts-monitor cell))))
-    (let* ((embedded (lambda (embed)
-                       (if (and (known-p (second embed) context-ids)
-                                (not (equal (second embed) context-id))
-                                (known-p (saved-embed-monitor embed) monitor-ids))
-                           embed
-                           :gone)))
-           (tree (saved-item-with (cell-facts-tree cell) embedded))
-           (leaves (layout-leaves tree (cell-facts-floating cell)))
-           (displaced (cell-facts-displacement cell)))
-      (make-cell-facts
-       :monitor (cell-facts-monitor cell)
-       :tree tree
-       :floating (cell-facts-floating cell)
-       :guests (loop for (item . ids) in (cell-facts-guests cell)
-                     for known = (remove-if-not (lambda (id) (known-p id monitor-ids)) ids)
-                     when (and (notevery #'mine-p known)
-                               (member item leaves :test #'saved-leaf-equal-p))
-                       collect (cons item known))
-       :displacement (and displaced
-                          (list :tree (saved-item-with (getf displaced :tree) embedded)
-                                :floating (getf displaced :floating)))))))
-
-(defun settled-references (saved)
-  "SAVED, a saved state, without the references that lead nowhere, each costing only itself:
-\(values saved-state notes). A hold of no context of the sequence, as PARTITIONED-CONTEXTS
-leaves it, a last monitor or focus entry whose context or monitor is not there, what
-SETTLED-CELL drops, and a pad that RESTORED-PAD does not honour, whose note is the only one.
-SAVED is not changed."
-  (multiple-value-bind (sequence pin pads) (partitioned-contexts (saved-state-contexts saved))
-    (declare (ignore pin))
-    (let ((context-ids (mapcar #'saved-context-id (saved-state-contexts saved)))
-          (sequence-ids (mapcar #'saved-context-id sequence))
-          (monitor-ids (mapcar #'monitor-facts-id (saved-state-monitors saved)))
-          (notes '()))
-      (flet ((known (id ids) (and (member id ids :test #'equal) id)))
-        (values
-         (make-saved-state
-          :contexts (mapcar (lambda (context)
-                              (saved-context-with
-                               context
-                               :last-monitor (known (context-facts-last-monitor context)
-                                                    monitor-ids)
-                               :cells (mapcar (lambda (cell)
-                                                (settled-cell cell (saved-context-id context)
-                                                              context-ids monitor-ids))
-                                              (saved-context-cells context))))
-                            (saved-state-contexts saved))
-          :windows (saved-state-windows saved)
-          :focus (remove-if-not (lambda (entry)
-                                  (and (known (first entry) context-ids)
-                                       (known (second entry) monitor-ids)))
-                                (saved-state-focus saved))
-          :monitors (mapcar (lambda (monitor)
-                              (multiple-value-bind (pad note)
-                                  (restored-pad (monitor-facts-pad monitor) pads)
-                                (when note (push note notes))
-                                (make-monitor-facts
-                                 :id (monitor-facts-id monitor)
-                                 :description (monitor-facts-description monitor)
-                                 :connector (monitor-facts-connector monitor)
-                                 :held (known (monitor-facts-held monitor) sequence-ids)
-                                 :host (monitor-facts-host monitor)
-                                 :pad pad)))
-                            (saved-state-monitors saved)))
-         (nreverse notes))))))
 
 ;;; Rebuilding a saved state's trees, at restore, through the caller's
 ;;; resolvers: a saved rule and a saved identifier mean something only once the

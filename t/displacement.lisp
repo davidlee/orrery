@@ -932,16 +932,6 @@ trees."
         (edit-tree far (constantly (container 'master-stack :params *own-params*)))
         (values wm (cell-tree (cell-of wm (current-context wm) "DP-1")) (cell-tree far))))))
 
-(defun layout-on (wm connector)
-  "The layout WM's current context has on the display on CONNECTOR: the literal of its tree,
-each window by its identifier."
-  (labels ((named (form)
-             (typecase form
-               (orrery.wm::window (window-identifier form))
-               (cons (mapcar #'named form))
-               (t form))))
-    (named (tree-form (cell-tree (cell-of wm (current-context wm) connector))))))
-
 (test a-layout-stays-whole-when-both-displays-are-on-for-a-moment
   (multiple-value-bind (wm strip blank) (strip-beside-a-blank-display)
     (let ((home (cell-of wm (current-context wm) "DP-1"))

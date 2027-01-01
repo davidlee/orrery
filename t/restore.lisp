@@ -3923,12 +3923,206 @@ q, on DP-3, in the pad notes. FIRST and SECOND override the two monitors' litera
         (is (equal (list b) (cell-windows (cell-of wm (context-by-id wm "ctxa") "DP-3"))))
         (is (null (tree-embeds (cell-tree (cell-of wm (context-by-id wm "ctxa") "DP-1"))))
             "the embed stayed")
+        ;; as the release does next
+        (let ((*wm* wm))
+          (settle-monitors wm))
         (is (null (cell-guests (cell-of wm (context-by-id wm "ctxa") "DP-1"))) "the guest stayed")
         (is (null (monitor-held-context (monitor-on wm "DP-1"))))
         (is (null (current-pad-of wm "DP-1")))
         (is (null (orrery.wm::context-last-monitor (context-by-id wm "ctxa"))))
         (is (equal '(("ctxa" . "b") ("ctxa" . "a")) (focus-pairs wm)))
         (is (= 1 (length (restart-lines report))) "the report is ~S" report)))))
+
+;; What leads nowhere in a file, by kind. The bodies are the monitors' ones: k7m2xpa on DP-1,
+;; which has the windows of q4hd9tz on DP-3, for the context k3m9q2x.
+
+(defun restored-body (body)
+  "The WM restored from BODY, which names its monitors, once its displays have settled, and
+what the restore reported, a list of lines."
+  (multiple-value-bind (wm windows report) (restored-as-saved (decoded-state body))
+    (declare (ignore windows))
+    (let ((*wm* wm))
+      (is-true (settle-monitors wm)))
+    (values wm (restart-lines report))))
+
+(defun blank-context-literal (id role &rest overrides)
+  "A context of ID and ROLE that holds nothing."
+  (flet ((empty (end)
+           (split-tree-literal (format nil "~A~A" (subseq id 0 6) end))))
+    (apply #'monitors-context-literal
+           (append overrides
+                   (list :id id :role role :ordinal 2 :last-monitor nil
+                         :cells (list (cell-literal :tree (empty "p") :guests nil)
+                                      (hosted-cell-literal :tree (empty "q") :displaced nil)))))))
+
+(defun body-with-cell (cell &rest contexts)
+  "A body whose default context has CELL for the first monitor, with CONTEXTS after it."
+  (monitors-body-literal
+   :contexts (cons (monitors-context-literal :cells (list cell (hosted-cell-literal)))
+                   contexts)))
+
+(test a-hold-is-restored-when-its-context-is-in-the-sequence
+  (loop for (what held expected . contexts)
+          in (list
+              (list "a context of the sequence" "k3m9q2x" "k3m9q2x")
+              (list "a context not in the file" "b8r5y3z" nil)
+              (list "a pad" "b8r5y3z" nil (blank-context-literal "b8r5y3z" :pad :name "term"))
+              (list "the pin" "b8r5y3z" nil (blank-context-literal "b8r5y3z" :pinned))
+              (list "a second pin, which is put in the sequence" "c8r5y3z" "c8r5y3z"
+                    (blank-context-literal "b8r5y3z" :pinned)
+                    (blank-context-literal "c8r5y3z" :pinned :ordinal 3)))
+        do (let* ((wm (restored-body
+                       (monitors-body-literal
+                        :monitors (list (monitor-literal :held held) (hosted-monitor-literal))
+                        :contexts (cons (monitors-context-literal) contexts))))
+                  (holds (monitor-held-context (monitor-by-id wm "k7m2xpa"))))
+             (is (equal expected (and holds (context-id holds))) "~A" what))))
+
+(test a-current-pad-that-is-no-pad-of-the-file-is-dropped-with-its-note
+  (loop for (id kept-p) in '(("b8r5y3z" t) ("k3m9q2x" nil))
+        do (multiple-value-bind (wm lines)
+               (restored-body
+                (monitors-body-literal
+                 :monitors (list (monitor-literal :pad (pad-literal :id id))
+                                 (hosted-monitor-literal))
+                 :contexts (list (monitors-context-literal)
+                                 (blank-context-literal "b8r5y3z" :pad :name "term"))))
+             (let* ((monitor (monitor-by-id wm "k7m2xpa"))
+                    (pad (orrery.wm::monitor-current-pad monitor)))
+               (is (equal (and kept-p id) (and pad (context-id pad))))
+               (is (eq kept-p (monitor-pad-shown-p monitor)))
+               (is (= (if kept-p 0 1) (count-if (lambda (line) (search id line)) lines))
+                   "~S" lines)))))
+
+(test a-last-monitor-is-restored-when-the-file-has-it
+  (loop for (id expected) in '(("q4hd9tz" "q4hd9tz") ("b8r5y3z" nil))
+        do (let* ((wm (restored-body (monitors-body-literal
+                                      :contexts (list (monitors-context-literal
+                                                       :last-monitor id)))))
+                  (last (orrery.wm::context-last-monitor (context-by-id wm "k3m9q2x"))))
+             (is (equal expected (and last (monitor-id last)))))))
+
+(test an-embed-is-restored-when-its-home-is-in-the-file-and-not-its-own-context
+  ;; in the cell of the first display, below its root, and owed to the second, whose layout
+  ;; has it too
+  (loop for (what embed kept-p)
+          in '(("a home in the file" (:embed "b8r5y3z" "q4hd9tz") t)
+               ("no such context" (:embed "c8r5y3z" "q4hd9tz") nil)
+               ("its own context" (:embed "k3m9q2x" "q4hd9tz") nil)
+               ("no such monitor" (:embed "b8r5y3z" "c8r5y3z") nil)
+               ("no monitor id, and no monitor m" (:embed "b8r5y3z") nil))
+        do (let ((wm (restored-body
+                      (monitors-body-literal
+                       :contexts (list (monitors-context-literal
+                                        :cells (list (cell-literal
+                                                      :tree (split-tree-literal
+                                                             "p7w4n8d"
+                                                             (saved-child-literal "a3")
+                                                             (saved-child-literal
+                                                              (split-tree-literal
+                                                               "h5t2v6c"
+                                                               (saved-child-literal "a1")
+                                                               (saved-child-literal embed))))
+                                                      :guests (list (list (list* :embed
+                                                                                 (second embed)
+                                                                                 (or (cddr embed)
+                                                                                     '("m")))
+                                                                          "q4hd9tz")))
+                                                     (hosted-cell-literal
+                                                      :displaced (displaced-literal
+                                                                  :tree (split-tree-literal
+                                                                         "m2k7j4g"
+                                                                         (saved-child-literal
+                                                                          embed))))))
+                                       (blank-context-literal "b8r5y3z" :sequence))))))
+             (flet ((embeds ()
+                      (loop for connector in '("DP-1" "DP-3")
+                            for cell = (cell-of wm (context-by-id wm "k3m9q2x") connector)
+                            collect (length (tree-embeds (cell-tree cell)))))
+                    (windows ()
+                      (length (cell-windows (cell-of wm (context-by-id wm "k3m9q2x") "DP-1")))))
+               (is (equal (if kept-p '(1 0) '(0 0)) (embeds)) "~A, while away: ~S" what (embeds))
+               (is (= 2 (windows)) "~A" what)
+               (plug wm "DP-1")
+               (plug wm "DP-3")
+               (is (equal (if kept-p '(0 1) '(0 0)) (embeds)) "~A, back: ~S" what (embeds))
+               (is (= 2 (windows)) "~A" what)))))
+
+(test an-embed-that-leads-nowhere-costs-the-layout-nothing-else
+  ;; as if the file had said its window is gone
+  (flet ((layout (item)
+           (let ((master (saved-tree-literal
+                          :id "h5t2v6c" :params '(:master-stack (:ratio 3/5))
+                          :children (list (saved-child-literal item :weight 3 :width 1/4)
+                                          (saved-child-literal "a1")
+                                          (saved-child-literal "a2")))))
+             (layout-on
+              (restored-body
+               (body-with-cell
+                (cell-literal
+                 :guests nil
+                 :tree (saved-tree-literal
+                        :rule '("ORRERY.MODEL" "SHARE-H") :params '(:share-h (:gap 2))
+                        :children (list (saved-child-literal master :weight 2 :width 1/2
+                                                                    :marks '(:minimised :on))
+                                        (saved-child-literal "a3"))))))
+              "DP-1"))))
+    (is (equal (layout :gone) (layout '(:embed "c8r5y3z" "q4hd9tz"))))))
+
+(test a-guest-is-restored-when-its-cell-holds-it-and-a-display-of-the-file-is-owed-it
+  (flet ((guests (&rest guests)
+           (let ((wm (restored-body
+                      (body-with-cell
+                       (cell-literal :tree (split-tree-literal
+                                            "p7w4n8d" (saved-child-literal "a1")
+                                            (saved-child-literal '(:embed "b8r5y3z" "q4hd9tz")))
+                                     :floating (list (floating-literal "a2"))
+                                     :guests guests)
+                       (blank-context-literal "b8r5y3z" :sequence)))))
+             (loop for guest in (cell-guests (cell-of wm (context-by-id wm "k3m9q2x") "DP-1"))
+                   for leaf = (guest-leaf guest)
+                   collect (cons (if (embed-p leaf) :embed (window-identifier leaf))
+                                 (guest-owed-to guest))))))
+    (loop for (what guest expected)
+            in '(("an unknown monitor goes" ("a1" "b8r5y3z" "q4hd9tz") ("a1" "q4hd9tz"))
+                 ("the cell's own stays beside another" ("a1" "q4hd9tz" "k7m2xpa")
+                  ("a1" "q4hd9tz" "k7m2xpa"))
+                 ("only the cell's own is left" ("a1" "k7m2xpa" "b8r5y3z") nil)
+                 ("none is left" ("a1" "b8r5y3z") nil)
+                 ("the cell does not hold it" ("a3" "q4hd9tz") nil)
+                 ("a float is held" ("a2" "q4hd9tz") ("a2" "q4hd9tz"))
+                 ("an embed by both ids" ((:embed "b8r5y3z" "q4hd9tz") "q4hd9tz")
+                  (:embed "q4hd9tz"))
+                 ("another monitor's cell" ((:embed "b8r5y3z" "k7m2xpa") "q4hd9tz") nil)
+                 ("another context" ((:embed "c8r5y3z" "q4hd9tz") "q4hd9tz") nil))
+          do (is (equal (and expected (list expected)) (guests guest))
+                 "~A: ~S" what (guests guest)))))
+
+(test an-embed-with-no-monitor-id-is-a-guest-as-one-of-the-constant-monitor
+  (flet ((cells (own away)
+           (list own (apply #'hosted-cell-literal :monitor "m" away))))
+    (let* ((embed (saved-child-literal '(:embed "b8r5y3z")))
+           (wm (restored-body
+                (monitors-body-literal
+                 :monitors (list (monitor-literal) (hosted-monitor-literal :id "m"))
+                 :contexts (list (monitors-context-literal
+                                  :last-monitor nil
+                                  :cells (cells (cell-literal
+                                                 :tree (split-tree-literal "p7w4n8d" embed)
+                                                 :guests '(((:embed "b8r5y3z" "m") "m")))
+                                                (list :displaced (displaced-literal
+                                                                  :tree (split-tree-literal
+                                                                         "m2k7j4g" embed)))))
+                                 (blank-context-literal
+                                  "b8r5y3z" :sequence
+                                  :cells (cells (cell-literal :tree (split-tree-literal "j4k5n6p")
+                                                              :guests nil)
+                                                (list :tree (split-tree-literal "j4k5n6q")
+                                                      :displaced nil))))
+                 :focus nil)))
+           (guests (cell-guests (cell-of wm (context-by-id wm "k3m9q2x") "DP-1"))))
+      (is (equal '(("m")) (mapcar #'guest-owed-to guests)))
+      (is (embed-p (guest-leaf (first guests)))))))
 
 (test a-file-with-no-pin-or-sequence-context-gets-cells-for-every-monitor-of-the-file
   (let* ((snapshot (snapshot-of

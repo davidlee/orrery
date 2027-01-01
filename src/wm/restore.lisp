@@ -133,17 +133,17 @@ output. What refers to a context or another monitor is set once those are built
           (monitor-connector monitor) (monitor-facts-connector facts))
     monitor))
 
-(defun bind-monitor (monitor facts monitors contexts pads)
+(defun bind-monitor (monitor facts pad monitors contexts pads)
   "Give MONITOR, built from FACTS, the context it held among CONTEXTS, its host among
-MONITORS and its current pad among PADS, shown or not."
+MONITORS and its current pad among PADS, shown or not, as PAD, honoured of FACTS's
+\(RESTORED-PAD), says."
   (flet ((context-of (id among)
            (find id among :key #'context-id :test #'equal)))
-    (let ((pad (monitor-facts-pad facts)))
-      (setf (monitor-held-context monitor)
-            (context-of (monitor-facts-held facts) contexts)
-            (monitor-host monitor) (built-monitor monitors (monitor-facts-host facts))
-            (monitor-current-pad monitor) (context-of (getf pad :id) pads)
-            (monitor-pad-shown-p monitor) (getf pad :shown)))))
+    (setf (monitor-held-context monitor)
+          (context-of (monitor-facts-held facts) contexts)
+          (monitor-host monitor) (built-monitor monitors (monitor-facts-host facts))
+          (monitor-current-pad monitor) (context-of (getf pad :id) pads)
+          (monitor-pad-shown-p monitor) (getf pad :shown))))
 
 (defun shown-among-p (window cell contexts monitors)
   "True when CELL, of one of the built contexts CONTEXTS, holds WINDOW or has an embed of
@@ -198,10 +198,11 @@ the overlay as OVERLAY-DESCRIPTION does. It neither moves nor refuses them."
   "Build what SAVED, a saved state, asks of WM, as a built-restore: its monitors, its
 contexts with a cell for each of them, the windows it matched by identifier, its focus as
 occurrences in the sequence, the pin and the pads, and its overlays: the pin, the saved one
-or a fresh, empty one from WM's minter, then the pads in file order. SAVED's references that
-lead nowhere are dropped first (SETTLED-REFERENCES), and its contexts split by
-PARTITIONED-CONTEXTS; the notes of both are reported, and a file with no sequence context
-gets a blank, visited one. Never NIL: it signals instead, and writes nothing but the minter,
+or a fresh, empty one from WM's minter, then the pads in file order. SAVED's contexts are
+split by PARTITIONED-CONTEXTS, whose notes are reported, and a file with no sequence context
+gets a blank, visited one. A reference that leads nowhere costs only itself: an id that
+names nothing built is NIL, such an embed is dropped (DROP-HOMELESS-EMBEDS), and such a pad
+with a note (RESTORED-PAD); a guest goes when the displays settle. Never NIL: it signals instead, and writes nothing but the minter,
 so a build that fails installs nothing. Says as it builds which rules fell back, once how
 many saved windows did not come back, and once per overlay which windows it holds hidden."
   (let* ((index (restore-index wm))
@@ -209,43 +210,47 @@ many saved windows did not come back, and once per overlay which windows it hold
          (facts (saved-state-windows saved))
          (matched (matched-windows facts index)))
     (report-unmatched-windows (- (length facts) (length matched)))
-    (multiple-value-bind (saved settled-notes) (settled-references saved)
-      (multiple-value-bind (sequence pin pads partition-notes)
-          (partitioned-contexts (saved-state-contexts saved))
-        (dolist (note (append partition-notes settled-notes))
-          (say-guarded "restart state: ~A" note))
-        ;; minted in this order: the sequence, the saved pin, the pads, then a
-        ;; blank base when there is no sequence, then a fresh pin when there is
-        ;; none
-        (let* ((monitor-facts (saved-state-monitors saved))
-               (monitors (mapcar #'restored-monitor monitor-facts)))
-          (flet ((build (saved-context)
-                   (build-saved-context wm saved-context monitors resolve-window)))
-            (let* ((built-sequence (mapcar #'build sequence))
-                   (built-pin (and pin (build pin)))
-                   (built-pads (mapcar #'build pads))
-                   (contexts (or built-sequence
-                                 (list (blank-sequence-context wm monitors))))
-                   (overlays (cons (or built-pin
-                                       (make-overlay-context wm :pinned monitors))
-                                   built-pads)))
-              (loop for monitor in monitors
-                    for one in monitor-facts
-                    do (bind-monitor monitor one monitors contexts built-pads))
-              (report-overlay-tiles overlays matched)
-              (make-built-restore
-               :monitors monitors
-               :contexts contexts
-               :matched matched
-               :focus (built-focus saved monitors (append contexts overlays)
-                                   resolve-window)
-               :overlays overlays
-               ;; none of them has an output yet, so this is who will be focused
-               :pad-keyboard-p
-               (getf (monitor-facts-pad
-                      (focused-among monitor-facts :connected-p (constantly nil)
-                                                   :host #'monitor-facts-host))
-                     :keyboard)))))))))
+    (multiple-value-bind (sequence pin pads partition-notes)
+        (partitioned-contexts (saved-state-contexts saved))
+      (dolist (note partition-notes)
+        (say-guarded "restart state: ~A" note))
+      ;; minted in this order: the sequence, the saved pin, the pads, then a
+      ;; blank base when there is no sequence, then a fresh pin when there is
+      ;; none
+      (let* ((monitor-facts (saved-state-monitors saved))
+             (monitors (mapcar #'restored-monitor monitor-facts)))
+        (flet ((build (saved-context)
+                 (build-saved-context wm saved-context monitors resolve-window)))
+          (let* ((built-sequence (mapcar #'build sequence))
+                 (built-pin (and pin (build pin)))
+                 (built-pads (mapcar #'build pads))
+                 (contexts (or built-sequence
+                               (list (blank-sequence-context wm monitors))))
+                 (overlays (cons (or built-pin
+                                     (make-overlay-context wm :pinned monitors))
+                                 built-pads)))
+            (loop for monitor in monitors
+                  for one in monitor-facts
+                  do (multiple-value-bind (pad note)
+                         (restored-pad (monitor-facts-pad one) pads)
+                       (when note
+                         (say-guarded "restart state: ~A" note))
+                       (bind-monitor monitor one pad monitors contexts built-pads)))
+            (drop-homeless-embeds (append contexts overlays) monitors)
+            (report-overlay-tiles overlays matched)
+            (make-built-restore
+             :monitors monitors
+             :contexts contexts
+             :matched matched
+             :focus (built-focus saved monitors (append contexts overlays)
+                                 resolve-window)
+             :overlays overlays
+             ;; none of them has an output yet, so this is who will be focused
+             :pad-keyboard-p
+             (getf (monitor-facts-pad
+                    (focused-among monitor-facts :connected-p (constantly nil)
+                                                 :host #'monitor-facts-host))
+                   :keyboard))))))))
 
 (defun resume-pad-focus (wm seat)
   "Return SEAT's keyboard to the focused monitor's shown pad, leaving its history as restored;
