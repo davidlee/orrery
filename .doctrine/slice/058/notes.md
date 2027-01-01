@@ -611,6 +611,8 @@ What "PHASE-10, done" left open is answered: over 960 files of two to four monit
 - PHASE-13, for PHASE-14: `raise-or-run` with `:show` hides the pad of the focused display also when the window it raises is on another, where the pad covers nothing (`leave-pad-for`).
 - PHASE-13, deferred, for the seat to mint: *With the only display gone during a carry, every manage sequence fails until the button is released.* `write-carried-boxes` (a float) or `propose-drops` (a tile) meets an area of NIL and signals "NIL is not of type RECT"; the steps after it are skipped, the exit request among them. No window is lost, and the release ends it.
   Older than the slice. Repair, tried: `drag-live-in-p` also asks that the drag's cell has an area, so the drag ends. Near ISS-095, which `write-float-box` with no area would repair. Reproduction: `read-r1.lisp` and `read-patch2.lisp` in the harness's `p13/`.
+- Minted by the seat, from the ruling on marks and PHASE-13: ISS-098, `restore-last` and a minimised container with nothing else to show; ISS-099, the only display gone during a drag.
+- PHASE-13, open, with the user: one monitor replaced by another (above). Built as the design's table says until the user rules; no phase waits for it.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
