@@ -3197,12 +3197,6 @@ of its tree: membership, never the tree alone, so a pin reads as placed."
   (some (lambda (entry) (member window (rest entry)))
         (observation-memberships observation)))
 
-(defun harness-defect (requests)
-  "0. NIL, or the first recorded error or contained failure of a command that
-signalled inside the mailbox (a containment point reports it)."
-  (find-if (lambda (request) (member (first request) '(:error :contained)))
-           requests))
-
 (defun orphan-defect (observation live step)
   "1. A window of LIVE in no cell and no orphan; or an orphan left after an
 attach-orphans STEP."

@@ -166,33 +166,6 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
   "An 800 by 600 WM whose cell tiles TREE, its focus on Y."
   (wm-with-output (make-test-wm :tree tree :focus '(y)) :out 800 600))
 
-(defun arriving-dialog (wm &key (parent 'x) remembered minimised-p)
-  "The window n, new and with PARENT, after one adoption of WM. It last floated in
-REMEMBERED, a rect, when given, and its client asked to be minimised when MINIMISED-P.
-Second, the requests that sent (ADOPT-WINDOWS)."
-  (let ((new (make-window (make-instance 'rwm:river-window-v1) :n-node 'n)))
-    (setf (window-parent new) parent
-          (orrery.wm::window-remembered-box new) remembered
-          (orrery.wm::window-minimize-requested-p new) minimised-p)
-    (register-also wm new)
-    (let ((sent (adopt-windows wm)))
-      (values new sent))))
-
-(defun size-reported (wm window width height)
-  "The requests WM sends when river reports WINDOW's size, WIDTH by HEIGHT."
-  (requests-sent '((:manage-dirty . rwm:river-window-manager-v1-manage-dirty))
-                 (lambda ()
-                   (deliver-window-event wm 'rwm:river-window-v1-dimensions window
-                                         width height))))
-
-(defun opened-dialog (wm &rest arguments &key (size '(400 300)) &allow-other-keys)
-  "ARRIVING-DIALOG of WM with ARGUMENTS, after its client took SIZE, (width height), and
-the adoption that follows. Second, the requests both adoptions sent."
-  (multiple-value-bind (new sent)
-      (apply #'arriving-dialog wm (alexandria:remove-from-plist arguments :size))
-    (apply #'size-reported wm new size)
-    (values new (append sent (adopt-windows wm)))))
-
 (defun floats-bottom-up (wm cell)
   "The windows floating in CELL as a fresh plan stacks them, the lowest first."
   (let ((floats (mapcan #'item-windows (mapcar #'child-item (cell-floating cell)))))

@@ -86,3 +86,11 @@ without it every container has at least one."
                        (width (funcall width)))
                    (child-literal item weight width))))
         (container-form max-depth root-rule)))))
+
+;;; What a run records of the harness itself
+
+(defun harness-defect (requests)
+  "NIL, or the first recorded error or contained failure of a command that
+signalled inside the mailbox (a containment point reports it)."
+  (find-if (lambda (request) (member (first request) '(:error :contained)))
+           requests))

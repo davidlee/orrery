@@ -228,6 +228,7 @@
                              (:file "publish")
                              (:file "saver")
                              (:file "restore")
+                             (:file "displays")
                              (:file "running-wm")
                              (:file "startable-session")
                              (:file "projects")

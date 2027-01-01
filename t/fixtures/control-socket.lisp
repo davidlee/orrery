@@ -228,3 +228,6 @@ pair made here."
 (defun succeeded-p (reply)
   "True when REPLY is a success."
   (and (hash-table-p reply) (nth-value 1 (gethash "ok" reply)) t))
+
+(defun request-error-named-p (name result)
+  (and (request-error-p result) (eq name (request-error-name result))))

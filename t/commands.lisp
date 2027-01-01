@@ -5567,13 +5567,6 @@ one too): (values WM SEAT NEAR FAR A B)."
     (focus-in-order seat near (list a) wm)
     (values wm seat near far a b)))
 
-(defun is-jumped-to (wm connector context window &optional label)
-  "Check that the first seat's keyboard is on WINDOW, that the display on CONNECTOR is the
-focused one, and that CONTEXT, a designator, is the current one."
-  (is (eq window (primary-focus wm)) "~@[~A: ~]keyboard" label)
-  (is (equal connector (monitor-connector (focused-monitor wm))) "~@[~A: ~]display" label)
-  (is (eq (find-context wm context) (current-context wm)) "~@[~A: ~]context" label))
-
 (defun float-here (wm seat cell item &optional (focused item))
   "Register the windows of ITEM, a window or a list (RULE PARAMS . WINDOWS) of them, float
 it in CELL and focus FOCUSED."

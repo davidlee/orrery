@@ -598,12 +598,6 @@ pad's P, then A in the base, then the pad's Q, which closes."
 
 ;;; A held window (SL-052): queries see it, the restart file does not
 
-(defun give-identifiers (&rest windows-and-names)
-  "Give each window of WINDOWS-AND-NAMES, alternately windows and names, the
-identifier river gives the window of that name."
-  (loop for (window name) on windows-and-names by #'cddr
-        do (setf (window-identifier window) (identifier-named name))))
-
 (test a-held-window-a-command-attached-is-saved-as-attached
   (with-attached-bound-window (wm failing attached now ran)
     (give-identifiers failing "f" attached "t")
@@ -3766,22 +3760,6 @@ then the overlays."
 ;;; The checked-in files tree their pad's one window, which a pad does not draw, so the
 ;;; keyboard stays in the base. Each is also read with that window floating.
 
-(defun old-file (name pad-floats-p)
-  "The text of the checked-in restart file NAME; with PAD-FLOATS-P, its pad floating p where
-the file trees it."
-  (let* ((text (restart-file-fixture name))
-         (tiled "((1 COMMON-LISP:NIL COMMON-LISP:NIL \"p\"))")
-         (none ":FLOATING COMMON-LISP:NIL")
-         (at (search tiled text))
-         (floating (and at (search none text :start2 at))))
-    (assert floating () "~A trees no p" name)
-    (if pad-floats-p
-        (format nil "~A()~A:FLOATING ((1 COMMON-LISP:NIL (1/4 1/4 1/2 1/2) \"p\"))~A"
-                (subseq text 0 at)
-                (subseq text (+ at (length tiled)) floating)
-                (subseq text (+ floating (length none))))
-        text)))
-
 (defun restored-after-release (text identifiers)
   "The file TEXT restored as a start does it: read, its ids given to the minter, a held WM
 of one display with the windows of IDENTIFIERS, released and run through one manage.
@@ -3797,43 +3775,6 @@ of one display with the windows of IDENTIFIERS, released and run through one man
         (post-all wm (releasing-item wm))
         (manage-recorded wm)
         (values wm windows)))))
-
-(defun check-pad-and-focus (wm pad-floats-p description)
-  "Check the shown pad, the keyboard and the focus order the old files hold."
-  (is (eq (find-context wm "term") (shown-pad wm)) "~A: the pad is not shown" description)
-  (is (equal (if pad-floats-p '("p" "k3m9q2x") '("a" "ctxa"))
-             (keyboard-place (wm-seat wm) wm))
-      "~A: the keyboard" description)
-  (is (equal '(("k3m9q2x" . "p") ("ctxa" . "a")) (focus-pairs wm))
-      "~A: the focus order" description))
-
-(defun check-pad-window (wm window pad-floats-p description)
-  (let ((cell (cell-of wm "term")))
-    (is (equal (list window)
-               (if pad-floats-p
-                   (mapcar #'child-item (cell-floating cell))
-                   (tree-windows (cell-tree cell))))
-        "~A: the pad's window" description)))
-
-(defun check-format-14 (wm windows pad-floats-p description)
-  "Check WM, restored from the format 14 file or from what it saved, its WINDOWS a f b p."
-  (destructuring-bind (a f b p) windows
-    (check-pad-and-focus wm pad-floats-p description)
-    (check-pad-window wm p pad-floats-p description)
-    (is (equal '("wa" "wf" "wb" "wp") (mapcar #'window-id windows)) "~A: ids" description)
-    (let ((mail (cell-of wm "mail")))
-      (is (equal '("222" "223" "224")
-                 (list (container-id (cell-tree mail))
-                       (container-id (cell-tree (cell-of wm "home")))
-                       (container-id (cell-tree (cell-of wm "term")))))
-          "~A: container ids" description)
-      (is (equal (list a) (tree-windows (cell-tree mail))) "~A: the tile" description)
-      (is (equal (list f) (mapcar #'child-item (cell-floating mail)))
-          "~A: the float" description)
-      (is (equalp (rect 1/4 1/4 1/2 1/2) (child-box (first (cell-floating mail))))
-          "~A: its box" description)
-      (is (null (set-exclusive-or (list a b f) (held-windows wm mail)))
-          "~A: the embed does not show its home" description))))
 
 (defun check-format-8 (wm windows pad-floats-p description)
   "Check WM, restored from the format 8 file or from what it saved, its WINDOWS a b f p."

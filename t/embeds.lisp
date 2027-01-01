@@ -1847,19 +1847,6 @@ context named in EMBEDDED."
         (use-other-display wm)
         (is (equal (list '() (list w1)) (owners)) "and back")))))
 
-(defun two-cell-web-wm (&rest arguments)
-  "A WM on DP-1, focused, and DP-2 whose context \"web\" tiles :W1 on DP-1 and :W2 on DP-2,
-and whose current context tiles nothing: (values WM HOST WEB W1 W2), HOST the current
-context's cell on DP-1. ARGUMENTS are MAKE-TEST-WM's."
-  (destructuring-bind (w1 w2) (adopted-windows :w1 :w2)
-    (let* ((wm (register-windows
-                (apply #'two-monitor-wm :contexts '((:name "web")) arguments)
-                w1 w2))
-           (web (find-context wm "web")))
-      (tile-last (cell-of wm web "DP-1") w1)
-      (tile-last (cell-of wm web "DP-2") w2)
-      (values wm (cell-of wm (current-context wm) "DP-1") web w1 w2))))
-
 (test embed-context-shows-the-cell-of-the-display-its-context-was-last-used-on
   (loop for (last connected shows why)
           in '(("DP-2" t :w2 "a connected one")

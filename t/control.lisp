@@ -47,9 +47,6 @@
   (make-call :entry (find-entry table name) :arguments arguments
              :lines-p lines-p))
 
-(defun request-error-named-p (name result)
-  (and (request-error-p result) (eq name (request-error-name result))))
-
 ;;; refuse
 
 (test refuse-signals-a-warning-that-handlers-see-as-a-refusal

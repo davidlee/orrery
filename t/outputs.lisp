@@ -19,10 +19,6 @@
     (focus-output-from wm from)
     wm))
 
-(defun focus-output-from (wm connector)
-  "Put the keyboard of WM's seat on the display on CONNECTOR."
-  (focus-monitor (wm-seat wm) (monitor-on wm connector) wm))
-
 (defun focused-window-wm (&rest arguments)
   "A TWO-DISPLAY-WM built from ARGUMENTS with the keyboard on :A, on DP-1: (values WM SEAT
 NEAR FAR A B)."

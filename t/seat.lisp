@@ -4189,11 +4189,6 @@ of OPTIONS, have their keyboards on BEFORE, and on AFTER once CHANGE ran."
 
 ;;; Seats and two monitors
 
-(defun switch-over-history (wm seat)
-  "Start a switch on SEAT of WM over its stored history, previewing the window before."
-  (let ((*wm* wm))
-    (enter-mode seat '*test-release-keymap* (start-switch (seat-stored-history seat)))))
-
 (test the-primary-seat-taking-the-focus-on-a-monitor-focuses-it
   (loop for (route take)
           in (list (list "the seat's focus"

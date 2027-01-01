@@ -1938,61 +1938,11 @@ window: (FORM WINDOW SIDE SHOWN LEFT-MAX).")
 
 (def-suite* direction-across-displays :in :unit)
 
-(defun tiled-displays-wm (focus &rest displays)
-  "A WM over DISPLAYS, each (CONNECTOR (x y width height) FORM . FLOATS), as MAKE-TEST-WM's
-:outputs: the current context's cell there has the tree of FORM, a blank one when NIL, and
-floats each of FLOATS in *FLOAT-BOX*. A symbol is one window, of its keyword's proxy, in
-every cell that names it. FOCUS, (CONNECTOR . NAMES), is where the keyboard ends, having
-focused NAMES there in order."
-  (let* ((names (remove-duplicates
-                 (loop for (nil nil form . floats) in displays
-                       append (and form (tree-windows (tree-of form)))
-                       append floats)))
-         (by-name (pairlis names
-                           (apply #'adopted-windows
-                                  (mapcar #'alexandria:make-keyword names))))
-         (wm (apply #'register-windows
-                    (make-test-wm :outputs (loop for (connector rect) in displays
-                                                 collect (list connector rect)))
-                    (mapcar #'cdr by-name))))
-    (loop for (connector nil form . floats) in displays
-          for cell = (cell-of wm (current-context wm) connector)
-          do (when form
-               (edit-tree cell (constantly (tree-of (sublis by-name form)))))
-             (add-floats cell (apply #'floats-in-box (windows-named floats by-name))))
-    (destructuring-bind (connector . names) focus
-      (focus-output-from wm connector)
-      (focus-names wm connector names))
-    wm))
-
-(defun focus-names (wm connector names)
-  "Focus the windows called NAMES, symbols, in turn in the current context's cell on
-CONNECTOR of WM."
-  (focus-in-order (wm-seat wm) (cell-of wm (current-context wm) connector)
-                  (loop for name in names
-                        collect (called wm (alexandria:make-keyword name)))
-                  wm))
-
-(defun side-by-side (focus near far)
-  "A TILED-DISPLAYS-WM of A, 400 by 300 with the tree of NEAR, and B, its like to the
-right, with FAR. FOCUS is the window focused on A."
-  (tiled-displays-wm (list "A" focus)
-                     (list "A" '(0 0 400 300) near) (list "B" '(400 0 400 300) far)))
-
-(defun keyboard-place-on (wm &optional (seat (wm-seat wm)))
-  "Where SEAT's keyboard is, as (NAME CONNECTOR)."
-  (destructuring-bind (window connector) (keyboard-on wm seat)
-    (list (and window (window-proxy window)) connector)))
-
 (defun places-after (wm function side count)
   "KEYBOARD-PLACE-ON after each of COUNT calls of FUNCTION on SIDE."
   (loop repeat count
         do (run-command wm function side)
         collect (keyboard-place-on wm)))
-
-(defun tiles-on (wm connector &optional (context (current-context wm)))
-  "The tree of CONTEXT's cell on CONNECTOR, windows by name."
-  (cell-proxy-form (cell-of wm context connector)))
 
 ;;; focus
 

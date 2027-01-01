@@ -10,6 +10,12 @@
   "The identifier river gave the window called NAME, a string."
   (format nil "river-~A" name))
 
+(defun give-identifiers (&rest windows-and-names)
+  "Give each window of WINDOWS-AND-NAMES, alternately windows and names, the
+identifier river gives the window of that name."
+  (loop for (window name) on windows-and-names by #'cddr
+        do (setf (window-identifier window) (identifier-named name))))
+
 (defun saved-id-named (name)
   "The orrery id a saved state holds for the window called NAME: a valid minted
 id, unlike the one the window was announced with."
@@ -261,3 +267,58 @@ matched to it; return its output."
 (defun saved-text (wm)
   "The restart file WM's state makes."
   (encode-snapshot (state-snapshot wm)))
+
+;;; The checked-in files of older formats, and what the WM restored from one has
+
+(defun old-file (name pad-floats-p)
+  "The text of the checked-in restart file NAME; with PAD-FLOATS-P, its pad floating p where
+the file trees it."
+  (let* ((text (restart-file-fixture name))
+         (tiled "((1 COMMON-LISP:NIL COMMON-LISP:NIL \"p\"))")
+         (none ":FLOATING COMMON-LISP:NIL")
+         (at (search tiled text))
+         (floating (and at (search none text :start2 at))))
+    (assert floating () "~A trees no p" name)
+    (if pad-floats-p
+        (format nil "~A()~A:FLOATING ((1 COMMON-LISP:NIL (1/4 1/4 1/2 1/2) \"p\"))~A"
+                (subseq text 0 at)
+                (subseq text (+ at (length tiled)) floating)
+                (subseq text (+ floating (length none))))
+        text)))
+
+(defun check-pad-and-focus (wm pad-floats-p description)
+  "Check the shown pad, the keyboard and the focus order the old files hold."
+  (is (eq (find-context wm "term") (shown-pad wm)) "~A: the pad is not shown" description)
+  (is (equal (if pad-floats-p '("p" "k3m9q2x") '("a" "ctxa"))
+             (keyboard-place (wm-seat wm) wm))
+      "~A: the keyboard" description)
+  (is (equal '(("k3m9q2x" . "p") ("ctxa" . "a")) (focus-pairs wm))
+      "~A: the focus order" description))
+
+(defun check-pad-window (wm window pad-floats-p description)
+  (let ((cell (cell-of wm "term")))
+    (is (equal (list window)
+               (if pad-floats-p
+                   (mapcar #'child-item (cell-floating cell))
+                   (tree-windows (cell-tree cell))))
+        "~A: the pad's window" description)))
+
+(defun check-format-14 (wm windows pad-floats-p description)
+  "Check WM, restored from the format 14 file or from what it saved, its WINDOWS a f b p."
+  (destructuring-bind (a f b p) windows
+    (check-pad-and-focus wm pad-floats-p description)
+    (check-pad-window wm p pad-floats-p description)
+    (is (equal '("wa" "wf" "wb" "wp") (mapcar #'window-id windows)) "~A: ids" description)
+    (let ((mail (cell-of wm "mail")))
+      (is (equal '("222" "223" "224")
+                 (list (container-id (cell-tree mail))
+                       (container-id (cell-tree (cell-of wm "home")))
+                       (container-id (cell-tree (cell-of wm "term")))))
+          "~A: container ids" description)
+      (is (equal (list a) (tree-windows (cell-tree mail))) "~A: the tile" description)
+      (is (equal (list f) (mapcar #'child-item (cell-floating mail)))
+          "~A: the float" description)
+      (is (equalp (rect 1/4 1/4 1/2 1/2) (child-box (first (cell-floating mail))))
+          "~A: its box" description)
+      (is (null (set-exclusive-or (list a b f) (held-windows wm mail)))
+          "~A: the embed does not show its home" description))))

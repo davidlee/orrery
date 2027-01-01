@@ -3827,19 +3827,6 @@ clearing the record directly, so only a tidy run later would collect it."
 
 ;;; Switching across displays: the context goes to a display that holds none
 
-(defun displays-wm (count &rest arguments)
-  "A WM as MAKE-TEST-WM builds it from ARGUMENTS, on COUNT connected displays DP-1, DP-2 and
-so on, side by side, DP-1 focused, its current context named \"here\", with further ones
-named \"web\" and \"other\"."
-  (let ((wm (apply #'make-test-wm
-                   :outputs (loop for i below count
-                                  collect (list (format nil "DP-~D" (1+ i))
-                                                (list (* 100 i) 0 100 100)))
-                   :contexts '((:name "web") (:name "other"))
-                   arguments)))
-    (name-context wm (current-context wm) "here")
-    wm))
-
 (test switching-focuses-the-first-display-that-follows
   ;; (LABEL COUNT &key HELD LAST UNPLUGGED ORDER CALLER EXPECT): from DP-1, to "web", with
   ;; HELD the displays that hold "other", LAST web's last-monitor, ORDER the order of use
