@@ -9,7 +9,7 @@ different mandates and files, and has said which models to use.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2027-01-02 · audited and repaired (RV-329); next is `/reconcile`, from its Reconciliation Brief
+fresh-as-of: 2027-01-02 · audited and repaired (RV-329), status reconcile, at 2b6e3a08; next is `/reconcile`, from its Reconciliation Brief
 
 ### Produced
 - DEC-517 to DEC-532 (DEC-526, DEC-527, DEC-532 amended); plan.toml, plan.md, commitment-ledger.toml; design.md, locked
@@ -27,13 +27,13 @@ fresh-as-of: 2027-01-02 · audited and repaired (RV-329); next is `/reconcile`, 
 - "PHASE-14, done": a test helper's name is unique over t/ and t/fixtures/
 - An unplug's return is a fact about each window (which monitors it is owed to), not about the group it
   sits in: two repairs that worked it out from the group failed when a window was on two displays
-
 - "Audit, done", below: what it taught about checks
 
 ### Open
 - CHR-063: the trial on two real displays, deferred by the user
 - the promotion of the audit's repairs: the deployed build, 8907e169, lacks them. The config's one change is made
 - RV-329 F-22: whether to waive seven keyword rows of `verify-vt`
+- RV-329 F-3: a blank layout that was host gets the default rule. The audit's choice; the user was told and has not ruled
 - for reconcile: evidence-reconcile.md. ASM-004 ends; IMP-102 and IMP-004 are ready to resolve; REQ-008 and REQ-018 to change status
 
 ## Implementation run
