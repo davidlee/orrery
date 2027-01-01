@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-14, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-15, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7: done, no fault found
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -473,6 +473,40 @@ which the outer orrery tiles; each is a display. An orrery in it lays out both (
 An Opus reader who wrote none of it attacked the order of events with the real `manage`, `render` and river's handlers, 1,440 to 1,920 sessions of 25 steps a run: outputs removed before their identity, announced again in one sequence, resized, renamed, restarts by both paths at any point, a fault in the settling, once and always. No window lost, one retry each time, no loop.
 What "PHASE-10, done" left open is answered: over 960 files of two to four monitors a jump to a window showed it or refused, but behind a hold (PHASE-15; of the misses with two displays it read the first 40) and, while an output waits, on a display that has just gone. Its other findings are in the Autonomy log. The harness's `p13/` has the scripts of both.
 
+### PHASE-14, done (2027-01-01)
+
+Commits 81a49374 (two test helpers), 2fb0aba3 (the commands), a59b7062 (direction), 04f3b692 (property steps, river test), 494a248f and b9f7672b (repairs from the review). At the last of them `nix develop -c just gate` green, also from an empty cache: 5701 unit tests, 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green twice: 256 tests, 0 failed, 21.4 s and 22.1 s. The unit suite takes 19.6 to 22.8 s, where 11f1d754 takes 19.4 to 19.7 s on the same day. `flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just perturb`: pass (VA-1). The `verify-vt` rows of the phase pass.
+
+**State of the build for a promotion (EX-9).** Both displays are laid out, survive a cable, and are reached by key, by direction and by the control socket.
+
+- **Missing:** a hold (`toggle-hold`, PHASE-15), and with it what a jump to a window behind one does; the query `outputs`, and events that say which display they are about (PHASE-16). `tree`, `plan` and the picker's preview show the focused display only. Most documents (PHASE-17). Nobody has yet used it on two real displays (PHASE-17/VH-1).
+- **Going back means a fresh start.** This build writes format 15. An older one refuses it, starts with an empty state, and its first save overwrites the file without a copy. Copy the state file before the promotion.
+- **The config needs one change, at the promotion and not before:** in `~/.config/orrery/commands.lisp`, `embeds-current-p` calls `context-cell` with one argument (line 73). Replace the expression `(orrery.model:tree-embeds (cell-tree (orrery.wm:context-cell context)))` by `(orrery.wm:context-embeds context)`, the rest as it is. Tried against this source with an embed on the second display only: true for its host, false for the context itself.
+  Without the change the file loads, and the command that calls it signals an error.
+- New keys in the root keymap: Super+u, Super+Shift+u, Super+Ctrl+Shift+u.
+
+For later phases:
+
+- **A test helper's name must be unique over t/ and t/fixtures/, the river tests included:** `just perturb` loads both suites into one image, and the later definition wins. PHASE-13's `places` and `sizes-of` failed 18 tests so, which no other run shows.
+- src/commands/outputs.lisp loads before commands.lisp. `(designated-monitor designator &optional from)` refuses by itself; `(keyboard-monitor)` is the display of the cell the keyboard is in, a previewed window's too; `output-cell` gives the presented cell or, for a pin, the pins'. `(monitor-rects wm)` are the connected ones, in order of use.
+- PHASE-15: `toggle-hold` belongs in that file, and its key in the group "Output" of keymaps.lisp. Its step is one entry of `*display-steps*`; `:sent-by-command` and `:moved-across` are events the first property test now requires. A send to a held display is tested already, with `hold` of the fixtures.
+- PHASE-15: a float sent by `move-to-output` to a display held on another context whose floats are hidden is not in sight there; `carry-to-output` shows it. It is EX-12's test.
+- PHASE-16: the parameter type `output` takes `next`, `previous`, `left`, `right`, `up`, `down` or a connector, and is listed by `commands`; use it for the output that `tree` and `plan` take.
+- `*top-monitor*` (src/wm/tiers.lisp) is bound by `windows-in-sight` alone: who owns a window is asked as if that display were the one used last. Give `shown-cells` a TOP where one call will do.
+- `entry-cell` (src/commands/pads.lisp) is the cell a move to a context enters; `landing-cell` knows nothing of pads that travel.
+- For reconcile: section 5's table (`move-to-context` and a pad that travels); section 5 "Direction" says that `monitor-towards` only gives rects to `step-towards`, but a display counts only when it is wholly past the edge.
+
+**Checked.** An Opus reader who wrote none of it ran 4,800 random sessions of 40 steps with two and three displays and the real `manage` and `render`, 6,000 more after the first repairs, and 3,000 on the final source, with holds, pads, pins, embeds, zoom, plugging and a second seat: no window lost or doubled, no file refused, the keyboard always on what is shown, no focus landing under another window. It made 64 mutations; 10 survived, of which the three that mattered have a test.
+It found four faults, all repaired: focus landed on a pin under a fullscreen window that both displays hold; `carry-to-output` from an embed of the target did nothing; the output commands measured from another display than `move` during a preview; and a refused `focus-output` dropped the preview (that one came with a repair).
+The worker of direction found a fifth, in PHASE-01's `monitor-towards`: a display above was also "to the right" when its middle was.
+
+The property tests send by the three commands and move across by direction. Long runs of each of the two tests, no fault: 63,000 of 12 steps (from seeds 5,000,000 to 5,500,000) and 15,600 of 40 (6,000,000 to 6,500,000) before the repairs; on the final source 21,000 of 12 (from 20,000,000, 20,100,000 and 20,200,000) and 5,100 of 40 (21,000,000 to 21,200,000). The suite's own runs are as many and as long as before. Eight mutants of the commands all fail within the suite's 120 runs.
+
+**One display, old and new** (11f1d754 and the phase's source, real `manage` and `render`; requests, messages, state, file, feed and focus compared): 6,000 random sessions, 293,907 steps, 4,387 restarts, at a59b7062; 3,000 at 494a248f; 1,800 at b9f7672b: nothing differs. The three commands with `next` and `previous` at random places, 80,584 times: nothing but that `focus-output` now drops a pending step or switch, as every focus command does.
+
+Of the tests, `focus-output-drops-a-pending-step` was never seen red at the time; the later preview tests were. The guards (what does not cross, what stays as with one display) were green from the start and each is killed by a mutant, but for `reach`, `split` and `group`, whose code the phase does not touch. The harness's `p14/` has the scripts: `one/` for one display, `read/` for several.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -613,6 +647,22 @@ What "PHASE-10, done" left open is answered: over 960 files of two to four monit
   Older than the slice. Repair, tried: `drag-live-in-p` also asks that the drag's cell has an area, so the drag ends. Near ISS-095, which `write-float-box` with no area would repair. Reproduction: `read-r1.lisp` and `read-patch2.lisp` in the harness's `p13/`.
 - Minted by the seat, from the ruling on marks and PHASE-13: ISS-098, `restore-last` and a minimised container with nothing else to show; ISS-099, the only display gone during a drag.
 - PHASE-13, open, with the user: one monitor replaced by another (above). Built as the design's table says until the user rules; no phase waits for it.
+- PHASE-14, criteria appended (sub-orchestrator): EX-11 and VT-6, the user's ruling on `move-to-context` and a pad that travels, which overrides section 5's table, for audit and reconcile; EX-12 and VT-7, one test for revealing a float; VT-8, `reach`, `join`, `split` and `group` stay (ledger C-301 was weak). VT-3's keyword `crossing` became `focus-crosses`; the function's own tests are in t/monitor-model.lisp.
+- PHASE-14, finding (worker): the ruling changes nothing for `attach-window`. A pad draws no tiles, so attaching to one is refused, whichever display it is on.
+- PHASE-14, decided (sub-orchestrator): the sides of an output designator are `up` and `down`, as in `focus-up`, not the model's `top` and `bottom`.
+- PHASE-14, decided (sub-orchestrator): the three commands do nothing when the output named is the one the keyboard is on, by whatever name; a pad's window is so not sent to its own display's tiles by them.
+- PHASE-14, decided (sub-orchestrator): a move by direction takes across only what tiles. A window inside a floating container stops at the float's edge: EX-5 says that a float does not cross, and what is in one floats. A whole selected embed does not cross either, since no move takes an embed to another cell.
+- PHASE-14, decided (worker, accepted): what is "in sight" on the next display: not what a fullscreen window covers, nor what lies below a maximised one. Of windows equally near, the higher layer's. From a float, a pin or a pad, `focus` crosses as soon as its own layer has nothing on that side, since a step never leaves its layer.
+- PHASE-14, decided (sub-orchestrator): of two displays equally near on a side, the one used last. By position alone, which was tried, a step one way and back could end on the other.
+- PHASE-14, decided (sub-orchestrator): with one display, `focus-output next` moves nothing and says nothing, but ends a previewed switch, as docs/keys.md says of every focus command.
+- PHASE-14, accepted (sub-orchestrator): a special variable, `*top-monitor*`, rather than one more argument through some seven functions. The reader found nothing that keeps an answer made under it.
+- PHASE-14, open, for a ruling: *the next display and the height of the window.* With two displays one above the other at the right of a tall one, `focus-right` from a window at the bottom goes to the display nearest to the middle of the edge, or to the one used last when they are equally near, not to the one beside that window. The design asks for "the monitor next to one on a given side" and for level only among windows.
+  Alternative: choose the display by the window's place along the edge too. Three displays are needed to meet it.
+- PHASE-14, open, for a ruling: *`raise-or-run` with `show`, and a pad on another display.* The pad the keyboard is in is hidden when the window raised is outside it, also when that window is on another display, which the pad does not cover. docs/contexts.md says that it is hidden; the design does not speak of two displays. Left as it was. Alternative: hide it only when the window is on the pad's display.
+- PHASE-14, deferred, for the seat to mint: *A second seat's `move-to-output` takes its keyboard along.* With the primary seat on display A and a second seat on B, `move-to-output next` by the second leaves its keyboard on A, where it should stay. `arrival-focused-p` and the like test in `move-float-to-cell` (src/wm/membership.lisp) ask for the presented cell of the focused monitor, which is the primary seat's.
+  Repair: ask for that of the seat's own monitor (`seat-monitor`). Two seats and two displays are needed. Reproduction: the last scenario of `d5.lisp` in the harness's `p14/read/`.
+- PHASE-14, seen again: ISS-095 (a float moved by key with no display connected signals an error), which the property step `:move-across` therefore leaves out; and ISS-097 (the fold animation's rect of negative extent), `rnd3.lisp`, seed 30662.
+- PHASE-14, left: no way down by direction out of a master-stack's stack, whose last window `move-down` exchanges with its neighbour for ever, as with one display. And a move that wraps the root first needs a second press to cross. `carry-to-output` does it in one.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
