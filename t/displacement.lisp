@@ -1331,18 +1331,16 @@ context tiles a, which the seat never used, on the first. Nothing else is in a c
       wm)))
 
 (defun keyboard-once-managed (wm)
-  "The name of the window WM's seat has the keyboard on after a manage sequence, and the
-display it is on, or NIL when it is on none."
+  "Where the keyboard of WM's seat is after a manage sequence (KEYBOARD-PLACE-ON)."
   (manage-sent wm)
-  (destructuring-bind (window connector) (keyboard-on wm (wm-seat wm))
-    (and window (list (window-proxy window) connector))))
+  (keyboard-place-on wm))
 
 (test the-keyboard-is-on-a-window-in-sight-after-an-unplug-and-after-the-return
   ;; (ROLE BASE-P AWAY): where the keyboard is while DP-2, which has p, is away. An unplug
   ;; hides a pad, so with no tile on the host nothing is in sight then.
   (with-managed-displays
     (loop for (role base-p away) in '((:pinned nil (:p "DP-1")) (:pinned t (:a "DP-1"))
-                                      (:pad nil nil) (:pad t (:a "DP-1")))
+                                      (:pad nil (nil "DP-1")) (:pad t (:a "DP-1")))
           do (let* ((wm (overlay-keyboard-wm role '("DP-1" "DP-2") :base-p base-p))
                     (order (copy-list (wm-monitors wm))))
                (is (equal '(:p "DP-2") (keyboard-once-managed wm)) "fixture: ~A" role)
@@ -1369,7 +1367,7 @@ display it is on, or NIL when it is on none."
   (with-managed-displays
     (let ((wm (overlay-keyboard-wm :pinned '("DP-1"))))
       (setf (seat-stored-cell (wm-seat wm) wm) (cell-of wm))
-      (is (null (keyboard-once-managed wm)))
+      (is (equal '(nil "DP-1") (keyboard-once-managed wm)))
       (unplug wm "DP-1")
       (plug wm "DP-1")
       (is (equal '(:p "DP-1") (keyboard-once-managed wm))))))
