@@ -55,10 +55,6 @@ selector = "src/model/tree.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/model/direction.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/model/display.lisp"
 intent = "design-target"
 
@@ -172,10 +168,6 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/commands/projects.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "src/commands/file-actions.lisp"
 intent = "design-target"
 
 [[selector]]

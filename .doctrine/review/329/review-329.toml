@@ -234,5 +234,18 @@ detail = "All 16 are fair touches the design's table did not list; none is scope
 act = "raise"
 role = "raiser"
 
+[[finding]]
+id = "F-21"
+status = "open"
+severity = "nit"
+title = "The test of an embed that would show its own cell should fail when the guard goes; it cannot"
+detail = """
+t/embeds.lisp an-embed-that-would-show-its-own-cell-shows-nothing; src/wm/embeds.lisp embed-home. With the guard replaced, the unit suite has no new failure: shown-embeds already excludes what the host holds. One of about 170 mutants of these files, the only one not caught. Raised by Sonnet (T2-2, findings/T2.md); not tried by another. Its T2-1 (helpers outside t/fixtures) is F-16.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

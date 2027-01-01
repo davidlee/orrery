@@ -1,5 +1,5 @@
 commitment	verdict	proof	remark
-C-001	test	t/outputs-headless.lisp: two-displays-are-laid-out-from-the-start; t/displacement.lisp: each-identified-display-is-laid-out-in-what-its-panels-leave
+C-001	test	t/outputs-headless.lisp: the-windows-of-a-display-switched-off-are-shown-on-the-other-and-go-back; t/displacement.lisp: each-identified-display-is-laid-out-in-what-its-panels-leave	
 C-002	test	t/outputs.lisp: toggle-hold-keeps-the-context-of-the-focused-display-while-the-others-switch; t/monitor.lisp: every-context-has-a-cell-for-every-monitor-whichever-came-first
 C-003	test	t/outputs.lisp: carry-to-output-takes-the-keyboard-with-the-window; t/outputs.lisp: move-to-output-sends-the-window-and-leaves-the-keyboard; t/outputs-headless.lisp: a-client-sent-to-the-other-display-is-told-its-size-and-typed-to-there
 C-004	test	t/outputs-headless.lisp: the-windows-of-a-display-switched-off-are-shown-on-the-other-and-go-back; t/displacement.lisp: the-worked-table
@@ -18,11 +18,11 @@ C-016	test	t/displacement.lisp: the-first-output-takes-the-monitor-that-was-no-d
 C-017	test	t/monitor.lisp: a-new-wm-has-one-monitor-with-no-identity; t/restart-state.lisp: upgraded-body-gives-an-old-body-one-monitor-with-the-pad-and-the-focus; t/restore.lisp: a-format-14-file-is-upgraded-and-comes-back-whole-through-a-save-and-a-second-read
 C-018	test	t/monitor.lisp: every-context-has-a-cell-for-every-monitor-whichever-came-first
 C-019	test	t/monitor.lisp: every-context-has-a-cell-for-every-monitor-whichever-came-first; t/monitor.lisp: a-context-has-no-cell-for-another-wms-monitor
-C-020	test	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it; t/displacement.lisp: a-display-whose-cell-holds-a-window-is-needed; t/displacement.lisp: what-nothing-is-owed-to-is-dropped
-C-021	test	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it	row "an embed shows its cell"
-C-022	test	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it	row "a claim waits for it"
-C-023	test	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it	row "it is the host of another"
-C-024	test	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it; t/displacement.lisp: the-focused-display-with-no-window-is-focused-again-unless-another-was-meanwhile
+C-020	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket; t/displacement.lisp: each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order	user ruling 2027-01-02, RV-329 F-2: every display met is remembered
+C-021	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket; t/displacement.lisp: each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order	user ruling 2027-01-02, RV-329 F-2: every display met is remembered
+C-022	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket; t/displacement.lisp: each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order	user ruling 2027-01-02, RV-329 F-2: every display met is remembered
+C-023	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket; t/displacement.lisp: each-display-has-its-own-layout-back-whatever-goes-and-returns-in-any-order	user ruling 2027-01-02, RV-329 F-2: every display met is remembered
+C-024	test	t/displacement.lisp: the-focused-display-with-no-window-is-focused-again-unless-another-was-meanwhile; t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket	
 C-025	test	t/context.lisp: removing-a-held-context-releases-every-display-that-holds-it
 C-026	test	t/context.lisp: a-blank-held-context-is-kept-until-released; t/context.lisp: a-blank-shared-context-survives-while-the-user-is-on-a-held-display; t/context.lisp: a-blank-context-left-behind-is-collected-and-a-named-empty-one-is-kept
 C-027	test	t/monitor-model.lisp: the-focused-monitor-is-the-first-connected-else-the-first-without-a-host
@@ -70,7 +70,7 @@ C-068	test	t/displacement.lisp: nothing-moves-while-an-output-has-not-said-which
 C-069	test	t/displacement.lisp: the-worked-table; t/displacement.lisp: displays-that-go-in-one-step-have-one-host
 C-070	test	t/displacement.lisp: what-nothing-is-owed-to-is-dropped; t/displacement.lisp: a-debt-to-a-display-that-has-no-record-is-dropped
 C-071	test	t/displacement.lisp: what-nothing-is-owed-to-is-dropped; t/displacement.lisp: a-record-is-dropped-while-another-display-is-still-owed; t/displacement.lisp: a-record-is-kept-while-one-hosted-through-its-display-needs-it
-C-072	variance	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it; t/displacement.lisp: no-display-is-forgotten-while-an-output-may-be-it	Autonomy log PHASE-12 (accepted): forgetting also waits as steps 3 and 5 do
+C-072	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket	user ruling 2027-01-02, RV-329 F-2: every display met is remembered
 C-073	test	t/displacement.lisp: the-primary-seat-gives-up-a-cell-that-is-not-on-the-focused-display; t/displacement.lisp: the-keyboard-goes-to-the-focused-display-and-back-with-the-one-that-returns
 C-074	test	t/displacement.lisp: another-seat-gives-up-a-cell-of-a-display-that-went-even-while-one-waits; t/displacement.lisp: with-no-display-nothing-moves-and-no-seat-gives-up-its-cell
 C-075	test	t/displacement.lisp: with-no-display-nothing-moves-and-no-seat-gives-up-its-cell
@@ -78,8 +78,8 @@ C-076	test	t/monitor-model.lisp: the-focused-monitor-is-the-first-connected-else
 C-077	test	t/displacement.lisp: no-window-enters-a-cell-of-a-display-that-is-away; t/displacement.lisp: the-check-of-a-settled-wm-finds-each-fault
 C-078	test	t/displacement.lisp: the-worked-table
 C-079	test	t/displacement-model.lisp: an-embed-goes-and-comes-back-as-a-window-does; t/displacement.lisp: an-embed-comes-back-with-its-display-unless-the-user-removed-it-from-the-host
-C-080	test	t/displacement-model.lisp: the-group-keeps-the-rule-and-params-of-the-root-it-was; t/displacement-model.lisp: a-displaced-strip-is-a-row-of-shares-and-comes-back-a-strip
-C-081	test	t/displacement-model.lisp: a-displaced-strip-is-a-row-of-shares-and-comes-back-a-strip; t/displacement-model.lisp: the-group-keeps-the-rule-and-params-of-the-root-it-was
+C-080	variance	t/displacement-model.lisp: the-group-keeps-the-rule-and-params-of-the-root-it-was; t/displacement-model.lisp: a-displaced-strip-is-a-row-of-shares-and-comes-back-a-strip; t/displacement-model.lisp: what-enters-a-blank-host-enters-whole	user ruling 2027-01-02, RV-329 F-3: a blank host takes the layout whole
+C-081	variance	t/displacement-model.lisp: a-displaced-strip-is-a-row-of-shares-and-comes-back-a-strip; t/displacement-model.lisp: the-group-keeps-the-rule-and-params-of-the-root-it-was; t/displacement-model.lisp: what-enters-a-blank-host-enters-whole	user ruling 2027-01-02, RV-329 F-3: a blank host takes the layout whole
 C-082	test	t/displacement.lisp: a-strips-columns-are-a-row-of-shares-while-away-and-the-strip-is-back-after
 C-083	test	t/displacement-model.lisp: floats-go-with-their-boxes-and-marks-after-the-hosts-and-come-back
 C-084	test	t/displacement-model.lisp: no-container-that-is-displaced-keeps-its-id
@@ -96,7 +96,7 @@ C-094	test	t/displacement-model.lisp: embeds-of-one-home-are-one-leaf-and-of-two
 C-095	test	t/displacement-model.lisp: embeds-of-one-home-are-one-leaf-and-of-two-are-two; t/displacement.lisp: displays-that-go-in-one-step-have-one-host; t/displacement.lisp: the-worked-table
 C-096	variance	t/displacement.lisp: displays-that-return-in-one-step-each-take-their-own-in-any-order; t/displacement-model.lisp: the-display-displaced-first-returns-before-its-host	Autonomy log PHASE-12 (ruled by the seat): follows host alone, not standing-monitor
 C-097	variance	t/displacement.lisp: a-window-comes-home-with-the-marks-the-user-or-its-client-gave-it-on-the-host; t/displacement-model.lisp: a-window-that-left-the-host-leaves-a-gap-that-closes; t/displacement-model.lisp: a-leaf-that-goes-home-has-the-marks-it-has-on-the-host-and-its-old-place	User ruling 6 (charter): the saved tree gives the place only; marks are those on the host
-C-098	variance	t/displacement-model.lisp: a-leaf-owed-to-two-returns-to-one-and-stays-for-the-other; t/displacement.lisp: a-window-of-an-overlay-owed-to-two-displays-comes-back-to-one	Autonomy log PHASE-12 (accepted, PHASE-12/EX-12): a pin or pad window goes with the first to return and does not stay
+C-098	test	t/displacement-model.lisp: a-leaf-owed-to-two-returns-to-one-and-stays-for-the-other	RV-329 F-13 cut the PHASE-12/EX-12 guard: the WM owes no window of a pin or pad to two displays
 C-099	test	t/displacement.lisp: a-window-moved-within-the-hosts-layout-goes-home-to-its-old-place; t/displacement-model.lisp: a-window-the-user-moved-in-the-host-goes-home-from-there
 C-100	variance	t/displacement.lisp: what-nothing-is-owed-to-is-dropped; t/displacement.lisp: a-window-removed-from-the-host-returns-to-neither-display; t/displacement.lisp: a-display-back-while-another-is-hosted-through-it-keeps-no-record	Autonomy log PHASE-12 (accepted): a window sent away and back between two settlings still goes home
 C-101	test	t/displacement.lisp: an-embed-comes-back-with-its-display-unless-the-user-removed-it-from-the-host
@@ -240,14 +240,14 @@ C-327	test	t/claims.lisp: a-claim-with-a-monitor-puts-its-window-in-that-monitor
 C-328	test	t/pads.lisp: a-second-summon-from-another-display-starts-no-other-instance-of-a-pad-that-travels; t/pads.lisp: a-second-summon-of-a-pad-that-does-not-travel-starts-another-instance
 C-329	test	t/pads.lisp: a-second-summon-of-a-pad-that-does-not-travel-starts-another-instance; t/pads.lisp: a-pad-that-does-not-travel-waits-and-gives-up-on-each-display-by-itself; t/pads.lisp: the-first-of-two-claims-takes-the-first-window-and-no-keyboard-from-another-display
 C-330	test	t/pads.lisp: a-second-summon-from-another-display-starts-no-other-instance-of-a-pad-that-travels; t/pads.lisp: the-window-opens-where-the-pad-was-last-summoned-and-takes-no-keyboard-once-hidden; t/pads.lisp: bring-pad-moves-every-float-here-as-it-was-and-stops-the-other-displays-showing-it
-C-331	test	t/claims.lisp: a-claim-whose-monitor-is-away-puts-its-window-on-the-monitor-that-has-its-windows; t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it
+C-331	test	t/claims.lisp: a-claim-whose-monitor-is-away-puts-its-window-on-the-monitor-that-has-its-windows	
 C-332	test	t/pads.lisp: pad-arrival-focuses-the-window-on-the-display-it-lands-on-where-the-summon-left-the-keyboard; t/pads.lisp: the-window-opens-where-the-pad-was-last-summoned-and-takes-no-keyboard-once-hidden; t/pads.lisp: pad-arrival-on-an-empty-display-does-not-pull-the-keyboard-from-another-empty-one
 C-333	source	src/model/tree.lisp: embed (context-id monitor-id) and embedded, monitor-id read-only; t/embeds.lisp: what-an-embed-shows-does-not-change-with-the-focused-display
 C-334	source	src/wm/embeds.lisp: embed-home; t/embeds.lisp: an-embed-whose-home-is-away-shows-the-whole-cell-of-the-monitor-that-has-its-windows
 C-335	source	src/wm/embeds.lisp: embed-target and its callers go through embed-home; t/embeds.lisp: an-edit-through-an-embed-whose-home-is-away-changes-the-cell-on-view
 C-336	test	t/embeds.lisp: embed-context-shows-the-cell-of-the-display-its-context-was-last-used-on; t/embeds.lisp: embed-context-shows-the-cell-of-the-output-named
 C-337	test	t/embeds.lisp: paste-embed-shows-the-cell-whose-root-was-copied; t/embeds.lisp: a-root-copied-in-an-embed-names-the-display-whose-cell-the-embed-shows
-C-338	test	t/embeds.lisp: paste-embed-of-a-display-that-is-gone-chooses-as-embed-context-does
+C-338	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket	user ruling 2027-01-02, RV-329 F-2: every display met is remembered; no monitor is forgotten during a run
 C-339	test	t/embeds.lisp: an-embed-is-refused-for-each-reason-and-changes-nothing
 C-340	test	t/embeds.lisp: one-context-embeds-two-cells-of-another; t/embeds.lisp: an-embed-is-refused-for-each-reason-and-changes-nothing
 C-341	test	t/embeds.lisp: a-window-leaves-an-embed-while-the-display-of-its-home-has-the-keyboard
@@ -257,7 +257,7 @@ C-344	test	t/embeds.lisp: an-embed-whose-home-is-away-shows-the-whole-cell-of-th
 C-345	test	t/embeds.lisp: of-two-embeds-that-have-one-home-the-first-shows-it; t/displacement.lisp: of-two-embeds-whose-homes-an-unplug-made-one-the-first-shows-it
 C-346	test	t/embeds.lisp: an-embed-that-would-show-its-own-cell-shows-nothing; t/displacement.lisp: an-embed-an-unplug-leaves-showing-its-own-cell-shows-nothing
 C-347	test	t/embeds.lisp: two-leaves-are-the-same-window-or-embeds-of-one-home
-C-348	test	t/displacement.lisp: an-embed-whose-context-is-gone-does-not-come-back; t/monitor.lisp: an-embed-on-the-second-monitor-keeps-its-host-until-its-home-goes; t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it
+C-348	test	t/displacement.lisp: an-embed-whose-context-is-gone-does-not-come-back; t/monitor.lisp: an-embed-on-the-second-monitor-keeps-its-host-until-its-home-goes; t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket	
 C-349	test	t/embeds.lisp: the-title-of-an-embed-names-its-display-only-beside-another; t/embeds.lisp: the-title-of-an-embed-whose-home-is-away-names-the-display-on-view
 C-350	source	src/wm/embeds.lisp: item-caption calls embed-caption, the one function that composes an embed title; t/embeds.lisp: the-title-of-an-embed-names-its-display-only-beside-another	the deciding function is embed-caption since PHASE-16; item-caption delegates
 C-400	run	.doctrine/slice/058/notes.md "PHASE-16, done": One display, old and new; t/control.lisp: one-display-tree-and-plan-answer-as-before	whole-feed byte comparison with one display, 4,000 sessions
@@ -301,8 +301,8 @@ C-437	test	t/restart-state.lisp: each-monitor-check-is-made; t/restart-state.lis
 C-438	test	t/restart-state.lisp: each-host-check-is-made
 C-439	test	t/restart-state.lisp: each-check-of-what-a-cell-holds-is-made
 C-440	test	t/restart-state.lisp: each-check-of-what-a-cell-holds-is-made; t/restart-state.lisp: the-valid-body-of-two-monitors-decodes
-C-441	test	t/restart-state.lisp: a-hold-of-no-context-of-the-sequence-is-dropped; t/restart-state.lisp: a-last-monitor-of-no-monitor-is-dropped; t/restart-state.lisp: a-pad-that-is-not-restored-is-dropped-with-its-note; t/restart-state.lisp: an-embed-that-leads-nowhere-is-gone; t/restart-state.lisp: a-focus-entry-that-leads-nowhere-is-dropped; t/restart-state.lisp: a-guest-that-leads-nowhere-is-dropped
-C-442	test	t/restart-state.lisp: a-last-monitor-of-no-monitor-is-dropped
+C-441	test	t/restore.lisp: a-hold-is-restored-when-its-context-is-in-the-sequence; t/restore.lisp: a-last-monitor-is-restored-when-the-file-has-it; t/restore.lisp: a-current-pad-that-is-no-pad-of-the-file-is-dropped-with-its-note; t/restore.lisp: an-embed-is-restored-when-its-home-is-in-the-file-and-not-its-own-context; t/restore.lisp: a-focus-entry-naming-an-absent-context-or-window-is-dropped; t/restore.lisp: a-guest-is-restored-when-its-cell-holds-it-and-a-display-of-the-file-is-owed-it; t/restore.lisp: a-reference-that-leads-nowhere-costs-only-itself-and-the-pads-note-is-said-once	
+C-442	test	t/restore.lisp: a-last-monitor-is-restored-when-the-file-has-it	since RV-329 F-2 only a file of an older build, or an edited one, names a monitor it lacks
 C-443	test	t/restore.lisp: a-restore-gives-each-context-a-cell-for-every-monitor-of-the-file-and-each-its-saved-tree; t/restart-state.lisp: each-check-of-a-context-s-cells-is-made
 C-444	test	t/restart-state.lisp: each-displacement-check-is-made; t/restart-state.lisp: each-check-of-what-a-cell-holds-is-made; t/displacement.lisp: a-format-15-file-is-taken-over-by-a-different-display; t/restart-state.lisp: a-snapshot-of-two-monitors-comes-back-through-the-body	all displacements of a file share one id table (Autonomy log PHASE-18)
 C-445	test	t/restore.lisp: a-restored-minter-never-gives-the-id-of-a-displacement-or-of-a-monitor
@@ -312,7 +312,7 @@ C-448	test	t/restart-state.lisp: upgraded-body-gives-an-old-body-one-monitor-wit
 C-449	source	src/model/restart-state.lisp: decode-monitors-body runs upgraded-body first, then the one set of checks; t/restart-state.lisp: upgraded-body-gives-an-old-body-one-monitor-with-the-pad-and-the-focus; t/restore.lisp: a-format-14-file-is-upgraded-and-comes-back-whole-through-a-save-and-a-second-read
 C-450	test	t/restart-state.lisp: each-check-of-the-focus-and-the-body-is-made; t/restart-state.lisp: an-old-body-is-checked-by-the-old-rules-before-it-is-rewritten
 C-451	test	t/restart-state.lisp: upgraded-body-gives-an-old-body-one-monitor-with-the-pad-and-the-focus; t/restart-state.lisp: an-old-body-is-checked-by-the-old-rules-before-it-is-rewritten
-C-452	test	t/restart-state.lisp: an-embed-with-no-monitor-id-is-of-the-constant-monitor; t/restart-state.lisp: the-live-reader-takes-an-embed-with-or-without-its-monitor; t/restart-state.lisp: an-embed-guest-with-no-monitor-id-is-of-the-constant-monitor
+C-452	test	t/restart-state.lisp: the-live-reader-takes-an-embed-with-or-without-its-monitor; t/restart-state.lisp: an-embed-with-no-monitor-id-is-of-the-constant-monitor; t/restore.lisp: an-embed-with-no-monitor-id-is-a-guest-as-one-of-the-constant-monitor	
 C-453	source	src/model/restart-state.lisp: monitor-facts; live-monitor (:include monitor-facts); t/restore.lisp: a-snapshot-holds-every-cell-and-every-monitor
 C-454	source	src/model/restart-state.lisp: cell-facts; t/restore.lisp: a-snapshot-holds-every-cell-and-every-monitor; t/restart-state.lisp: a-snapshot-of-two-monitors-comes-back-through-the-body
 C-455	test	t/saver.lisp: a-change-of-a-monitor-or-of-a-cell-not-shown-is-a-change-to-save
@@ -324,7 +324,7 @@ C-460	test	t/displacement.lisp: what-happened-to-the-displays-while-no-orrery-ra
 C-461	test	t/displacement.lisp: a-message-behind-a-displays-arrival-sees-it-matched
 C-462	variance	user ruling 7: with no monitor connected, an unknown display takes over the monitor used last, not a new empty one; t/displacement.lisp: what-happened-to-the-displays-while-no-orrery-ran-is-settled; t/displacement.lisp: a-display-taken-over-has-all-as-it-was; t/displacement.lisp: with-another-connected-none-is-taken-over	the other rows are proved as written
 C-463	test	t/restore.lisp: a-restored-cells-camera-follows-the-window-used-last-there
-C-464	source	t/outputs-headless.lisp (river) beside the pure unit files t/monitor-model.lisp, t/displacement-model.lisp; t/outputs-headless.lisp: two-displays-are-laid-out-from-the-start
+C-464	source	t/outputs-headless.lisp (river) beside the pure unit files t/monitor-model.lisp, t/displacement-model.lisp; t/outputs-headless.lisp: the-windows-of-a-display-switched-off-are-shown-on-the-other-and-go-back	
 C-465	document	evidence-assertions.md
 C-466	test	t/layer-shell.lisp: default-follows-the-focused-monitor; t/zoom.lisp: a-lost-fullscreen-the-client-still-asks-for-starts-again-on-the-surviving-display
 C-467	source	t/fixtures/wm.lisp: make-test-wm :outputs and :area, sized-output with :connector
@@ -338,12 +338,12 @@ C-474	test	t/chrome-applier.lisp: a-vertical-bar-cut-at-its-top-or-bottom-shows-
 C-475	test	t/monitor-model.lisp: crossing-reaches-the-next-display-from-an-off-screen-column; t/monitor-model.lisp: a-step-starts-at-the-edge-of-the-output-being-left; t/monitor-model.lisp: crossing-between-displays-of-unequal-height; t/monitor-model.lisp: crossing-to-a-display-with-nothing-lands-nowhere
 C-476	test	t/monitor-model.lisp: monitor-towards-answers-the-next-one-on-a-side
 C-477	test	t/restart-state.lisp: the-checked-in-old-files-read-through-upgraded-body; t/restart-state.lisp: an-old-body-is-checked-by-the-old-rules-before-it-is-rewritten
-C-478	test	t/restart-state.lisp: each-monitor-check-is-made; t/restart-state.lisp: each-id-check-of-a-body-that-names-monitors-is-made; t/restart-state.lisp: each-host-check-is-made; t/restart-state.lisp: each-check-of-a-context-s-cells-is-made; t/restart-state.lisp: each-check-of-what-a-cell-holds-is-made; t/restart-state.lisp: each-guest-check-is-made; t/restart-state.lisp: each-displacement-check-is-made; t/restart-state.lisp: a-guest-that-leads-nowhere-is-dropped
+C-478	test	t/restart-state.lisp: each-monitor-check-is-made; t/restart-state.lisp: each-id-check-of-a-body-that-names-monitors-is-made; t/restart-state.lisp: each-host-check-is-made; t/restart-state.lisp: each-check-of-a-context-s-cells-is-made; t/restart-state.lisp: each-check-of-what-a-cell-holds-is-made; t/restart-state.lisp: each-guest-check-is-made; t/restart-state.lisp: each-displacement-check-is-made; t/restore.lisp: a-guest-is-restored-when-its-cell-holds-it-and-a-display-of-the-file-is-owed-it	
 C-479	test	t/saver.lisp: a-change-of-a-monitor-or-of-a-cell-not-shown-is-a-change-to-save; t/saver.lisp: a-monitors-rect-and-connection-are-published-and-not-saved
 C-480	test	t/events.lisp: each-change-in-one-fact-sends-its-events-and-no-other; t/events.lisp: a-mark-or-a-layout-that-changed-names-the-display-of-its-cell; t/events.lisp: each-way-a-display-changes-is-published-as-the-outputs-the-query-then-serves; t/events.lisp: a-window-sent-to-the-contexts-other-monitor-is-neither-attached-nor-detached; t/events.lisp: tier-events-follow-the-focused-monitor
 C-481	test	t/displacement.lisp: the-worked-table
 C-482	test	t/displacement.lisp: a-window-removed-from-the-host-returns-to-neither-display; t/displacement.lisp: what-nothing-is-owed-to-is-dropped; t/displacement.lisp: a-window-moved-within-the-hosts-layout-goes-home-to-its-old-place
-C-483	test	t/displacement.lisp: a-strips-columns-are-a-row-of-shares-while-away-and-the-strip-is-back-after; t/displacement-model.lisp: a-displaced-strip-is-a-row-of-shares-and-comes-back-a-strip
+C-483	variance	t/displacement.lisp: a-strips-columns-are-a-row-of-shares-while-away-and-the-strip-is-back-after; t/displacement-model.lisp: a-displaced-strip-is-a-row-of-shares-and-comes-back-a-strip; t/displacement-model.lisp: what-enters-a-blank-host-enters-whole	user ruling 2027-01-02, RV-329 F-3: a blank host takes the layout whole
 C-484	test	t/displacement.lisp: with-no-display-nothing-moves-and-no-seat-gives-up-its-cell; t/displacement.lisp: a-window-opened-with-every-display-gone-stays-on-the-one-that-went-last
 C-485	test	t/displacement.lisp: nothing-reaches-a-window-of-a-display-not-yet-identified-after-a-restart
 C-486	test	t/displacement.lisp: the-focused-display-with-no-window-is-focused-again-unless-another-was-meanwhile
@@ -354,20 +354,20 @@ C-490	test	t/displacement.lisp: a-pad-that-travels-stays-where-it-was-summoned-w
 C-491	test	t/displacement.lisp: a-window-sent-to-a-cell-where-it-is-a-guest-is-held-once-and-still-goes-home
 C-492	test	t/displacement.lisp: an-embed-follows-the-windows-of-its-home-from-host-to-host-and-back
 C-493	test	t/displacement.lisp: a-window-on-both-displays-is-on-both-again-when-one-returns-after-a-restart; t/displacement.lisp: a-window-removed-from-the-host-returns-to-neither-display
-C-494	test	t/displacement.lisp: a-display-is-forgotten-once-nothing-needs-it; t/displacement.lisp: what-nothing-is-owed-to-is-dropped
+C-494	variance	t/displacement.lisp: a-display-with-nothing-on-it-is-known-again-by-its-socket	user ruling 2027-01-02, RV-329 F-2: every display met is remembered
 C-495	test	t/displacement.lisp: a-format-14-file-comes-through-a-display-identified-late-a-save-and-a-second-read
 C-496	test	t/saver.lisp: a-float-changed-on-a-display-without-the-focus-is-in-the-file
 C-497	test	t/display-properties.lisp: each-window-is-where-its-homes-stand-whatever-comes-and-goes
 C-498	test	t/display-properties.lisp: each-window-is-where-its-homes-stand-whatever-comes-and-goes; t/display-properties.lisp: the-record-of-homes-gives-the-worked-table	record functions homes-once-sent, homes-once-summoned
 C-499	variance	Autonomy log PHASE-19: item 6 lets two known differences of a restart pass (fixture text-restarted); t/display-properties.lisp: each-window-is-where-its-homes-stand-whatever-comes-and-goes	items 1 to 5 as written: t/fixtures/wm.lisp settled-fault
 C-500	test	t/display-properties.lisp: each-window-is-where-its-homes-stand-whatever-comes-and-goes	started-run makes the two and three homes
-C-501	test	t/display-properties.lisp: what-was-there-at-first-is-there-once-every-display-is-back	steps also announce, identify late and alter a display
+C-501	variance	t/display-properties.lisp: what-was-there-at-first-is-there-once-every-display-is-back; t/displacement-model.lisp: displays-that-go-and-return-in-any-order-end-as-they-began	RV-329 F-3, the audit's choice in carrying out the user ruling of 2027-01-02: a blank host takes the layout whole; a blank cell has the default rule after
 C-502	document	evidence-rows.md; t/outputs.lisp: a-jump-behind-a-hold-does-what-the-option-says; t/pads.lisp: a-pad-that-travels-comes-to-the-display-that-summons-it-and-any-other-does-not
 C-503	source	t/outputs.lisp binds *jump-behind-hold* with let in each test of it; t/outputs.lisp: a-jump-behind-a-hold-does-what-the-option-says	perturb recorded in notes "PHASE-15, done"
 C-504	source	scripts/perturb-defaults.lisp: rows jump-behind-hold and the Super+u, Super+Shift+u, Super+Ctrl+Shift+u, Super+Ctrl+u bindings
 C-505	document	evidence-rows.md; t/outputs.lisp: a-jump-behind-a-hold-does-what-the-option-says
 C-506	source	t/outputs-headless.lisp, each test with two outputs
-C-507	test	t/outputs-headless.lisp: two-displays-are-laid-out-from-the-start
+C-507	test	t/outputs-headless.lisp: two-displays-are-identified-and-one-switched-off-and-on-is-identified-again; t/outputs-headless.lisp: the-windows-of-a-display-switched-off-are-shown-on-the-other-and-go-back	
 C-508	test	t/outputs-headless.lisp: the-windows-of-a-display-switched-off-are-shown-on-the-other-and-go-back; t/outputs-headless.lisp: two-displays-are-identified-and-one-switched-off-and-on-is-identified-again
 C-509	test	t/outputs-headless.lisp: no-window-is-lost-while-both-displays-are-off
 C-510	test	t/outputs-headless.lisp: a-restart-with-two-displays-tells-no-client-another-size

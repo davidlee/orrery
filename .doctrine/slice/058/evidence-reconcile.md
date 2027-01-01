@@ -150,6 +150,12 @@ comes back** (host, displacement, guests, when it waits); **hold**; **where a wi
 | § Focus, `raise-or-run` | “told to show pads, does” | Add: it hides the pad the keyboard was in only when the window raised is on the same display (ruling 9). |
 | § Focus, commands | “the most recently used suppressed window of the shown cells” | Of the focused display's shown cells (ruling 2). |
 | § Focus, departures | “else its pointer returns to the base” | The same display's base. Add: when a display goes, the keyboard goes to the focused one, and a previewed switch there ends. |
+| § Focus, **Commands** | “`detach-minimised` detaches every suppressed window of the current context” | Every window minimised in the focused display's cell of the current context. One shown there through an embed leaves the embed's home (RV-329 F-18). |
+| responsibilities | “each a context with one cell” | With one cell for each monitor (RV-329 F-18). |
+| § Contexts; § Contexts outside the sequence | “its style changes, one cell”; “id, name, cell, floating list” | A cell for each monitor (RV-329 F-18). |
+| § Attach, **Attach** | (nothing) | Add: `attach-to-context` leaves alone a window that another cell of the context holds. “A held window in another context is left alone” stays true (RV-329 F-18). |
+| § Window claims, Placement | “takes the focus only when that context is current or has the keyboard” | Only when the cell it enters is the focused display's presented one, or has the keyboard (RV-329 F-18). |
+| § Focus, departures; the keyboard after a display goes or comes | (nothing) | Add: when the layout of the focused display is empty and a pin or pad of it is in sight, the keyboard takes that (RV-329 F-1). |
 | same | (nothing) | `focus-other-layer` and `toggle-pinned-focus` stay within one display. |
 | § Pads, slot and flag | “The WM holds `wm-current-pad` (the slot), `wm-pad-shown-p` (the flag) and `wm-pad-summoner`” | Each monitor holds `current-pad`, `pad-shown-p`, `pad-summoner`. |
 | § Pads, primitives | “`summon-pad` makes a pad current, shows it, and focuses it by the summon rule.” | On a monitor, by default the focused one; told to travel, it first brings the pad's windows from every other (`bring-pad`). |
@@ -166,7 +172,7 @@ comes back** (host, displacement, guests, when it waits); **hold**; **where a wi
 | REQ-049 | “when source and destination are one context” | one cell. |
 | REQ-050 | “points at the presented cell” | of the seat's display. Add a display that goes to what runs the rules. |
 | REQ-051 | | No change but: on the display it is summoned to. |
-| REQ-052 | “in its context” | Right; add the cell (above). |
+| REQ-052 | “in its context”; and its criterion “takes the focus only when that context is current” | Add the cell. The criterion is false: the focus is taken only when the cell entered is the focused display's presented one, or has the keyboard (RV-329 F-18). |
 | REQ-053 | “no other blank context exists unless current” | unless shared or held. The last criterion's “kept while current or last” likewise. |
 | REQ-074 | “shows the tiled windows of another context (the home)” | of one cell of another context. |
 
@@ -200,6 +206,7 @@ comes back** (host, displacement, guests, when it waits); **hold**; **where a wi
 | same, commands layer | “`*pads*`, `*default-pad-box*`, `*entry-policy*`” | Add `*jump-behind-hold*`, and the query function `outputs`. |
 | § Commands | “`toggle-floating-in-context`”; “as `move-window-to-context` does” | `toggle-floating-in-cell`; `move-window-to-cell`. |
 | same | “recently used suppressed window of the current context, the shown pins and the shown pad” | on the focused display. |
+| § Commands | “`detach-minimised` takes every suppressed window of the current context out of it” | Of the focused display's cell of the current context (RV-329 F-18). |
 | § Defaults | table | Add `*jump-behind-hold*`; `define-pad` has `:travels`. |
 | § Concerns | “`move-window-to-context`, `toggle-floating-in-context` and `current-seat`” | A record of old reaches: leave, or note the new names. |
 | gap to state | | The facade has no name for a monitor. `context-cell` needs one, so a config that calls it reaches inside. |
@@ -275,6 +282,8 @@ A dated line each, or leave those that only name an old symbol.
 | DEC-287 | The claim's key and cell, as SPEC-003 § Claims above. |
 | DEC-290, DEC-291, DEC-295 | “The body gains a required key :pad”: each monitor has it, and the body does not. |
 | DEC-296 | The pad is that of the focused monitor. |
+| DEC-335 | “removes every suppressed occurrence in the current context”: those of the focused display's cell of it (PHASE-06/EX-9) (RV-329 F-18). |
+| DEC-345 | `restore-last` and “minimisation in the current context”: on the focused display only (ruling 2). `detach-minimised` still acts on the current context alone (RV-329 F-18). |
 | DEC-365 | “output (the laid-out output's rect)”: the asked display's; the query takes an output. |
 | DEC-418 | “Extend readable formats to 8 through 13”: 8 to 15. |
 | DEC-481 | “An embed names a whole context and by its id.”: one cell of it. DEC-519 amends it. |
@@ -304,6 +313,15 @@ A dated line each, or leave those that only name an old symbol.
 | 11. `toggle-hold` says so | §7 The state feed: “Orrery's own message with the name of a context, shown when the current one changes” | Also when a hold begins or ends: "NAME held", "NAME released". Adds to §5's `toggle-hold`, which says nothing of a message. |
 | 12. Marks lost with a display | §7 The state feed: “So marks are compared cell by cell, between cells that hold the window in both snapshots”; the table's row for `window_changed`, “is also sent when a window goes from one display to another” (PHASE-16/EX-4 and EX-5 follow it) | Still so for the mark events. But a window that loses a mark it had only in the layout of a display that is unplugged gets one `window_changed`, which carries the whole window. |
 | Variance on C-278, and DEC-532 as amended | §5 Reaching a window that is not shown: “With `:bring` and every monitor held, there is no landing monitor that would show the context, and the jump is refused as a switch is.” | Refused only when no connected display shows the context or would. When one is held on that context, the window goes there and nothing switches. |
+| Every display met is remembered (RV-329 F-2) | §2 rule 3: “A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed) and have no displacement (below), is forgotten with those cells”; “Displays met once do not pile up.” | No monitor is forgotten, so a display that returns has its own layout back in any order. The exceptions listed after rule 3 go with it. “an empty display that had the focus has it again on return” still holds. |
+| the same (RV-329 F-2) | §3 One step, step 4: “Then forget the monitors that rule 3 of the model allows.” | Step 4 only drops guest entries and displacements. |
+| the same (RV-329 F-2) | §6 An embed names a cell: “When that monitor has been forgotten since, the paste chooses as `embed-context` does without an output. The cell was empty, or the monitor would have been kept.” | It does not happen in a run. Delete. |
+| the same (RV-329 F-2) | §6 An embed whose home is displaced: “Its monitor cannot go first, by rule 3 of the model.” | Its monitor cannot go: no monitor is forgotten. |
+| the same (RV-329 F-2) | §8 What is checked: “`last-monitor` can do this in a sound file, when its monitor was forgotten.” | Only a file of an older build, or an edited one, names a monitor it lacks. It is still dropped. |
+| the same (RV-329 F-2) | §9 Displays that come and go: “- a display met once is forgotten when its windows have been closed and another display has been focused.” | Gone. It is remembered. |
+| A layout enters a blank host whole (RV-329 F-3) | §3 Displacing a cell: “For each context, the tiles of the cell enter the host's cell as one container, the **group**, last in its root, so their arrangement is kept inside it.” and “a strip can only be a root, so its columns become a row of shares.” | A host cell with no tiles takes the root that enters, with its rule and params, and keeps its own id: a strip stays a strip. Any other host gets one group, as written. |
+| the same (RV-329 F-3) | §9 Displays that come and go: “- a strip's columns are a row of shares while away, and the strip is back after;” | Only where the host had tiles. |
+| A host left blank is as new (RV-329 F-3) | §9: “ends with all displays connected: the trees, floats, holds and pads are those it began with.” §3 says nothing of the host's rule. | A cell that had guests and is left with none and no tiles has `*default-rule*` without params, whatever it had before. The property test compares a root's rule and params only where the cell has tiles. |
 
 Three readings the user accepted with the plan, where the design is silent: a pasted window can be in both displays' cells of a context; a
 dialog opens on its parent's display; a failed settling is tried once more.
@@ -315,14 +333,16 @@ dialog opens on its parent's display; a failed settling is tried once more.
 | section | design | built | phase |
 |---|---|---|---|
 | §3 Taking windows back | “or to a monitor that now stands on it (`standing-monitor`, section 6)” | Settling follows `host` alone, and clears it only after the windows are back. Followed literally, two displays that return together lose windows from sight. `standing-monitor` stays for an embed's home and a pad's claim. Ruled by the coordinating agent. | 12 |
-| §3 One step, step 3 | waits are given to steps 3 and 5 | Forgetting (step 4) waits too, or a restart forgets an empty display. The wait also covers an output with no size, and needs one display connected. | 12 |
+| §3 One step, step 3 | waits are given to steps 3 and 5 | The wait also covers an output with no size, and needs one display connected. | 12 |
 | §3 Displacing | “`settle-monitors` runs inside `with-departures`” | Only when a display came or went. | 12 |
-| §3 | silent | A window of the pins or a pad that is owed to two displays goes with the first to return. | 12 |
 | §3 | silent | After a failed settling a second pass still drops outputs that river removed; one retry. | 12, 13 |
 | §3 From an output | “not identified: not laid out” | Also: a window whose display may be the unidentified one is told no size at all. | 13 |
 | §2 Where a window lands; §5 Switching | “the connected monitor used last” | The one used last *of those that qualify*. | 5 |
 | §5 The focused monitor | “They do it through one, which calls `use-monitor`, and nothing else writes the order.” | A switch of context (`enter-context`) and closing a context (`remove-context`) call `use-monitor` themselves. Recorded in the notes, not as a decision. | 5 |
 | §5 Switching | silent | A switch that changes display gives the keyboard to the context's own window, not to a pin there. | 5 |
+| §5 Switching context | “the keyboard is on a pin there, it stays on the pin” | It stays in a shown pad too. With the keyboard in a pinned window or a pad, on a display that is not on hold, it stays there (RV-329 F-19). | 5 |
+| §5 Moves | “`detach-window` is about the context”; silent on `detach-minimised` | `detach-minimised` takes out only what is minimised on the focused display (RV-329 F-18). | 6 |
+| §3 One step, step 5; Displacing a cell | “Its keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).”; “It never stays on one that is out of sight.” | Also, when a display came or went, the keyboard is on no window and the base shows none, it takes a pin or shown pad in sight. The order of use is not written (RV-329 F-1). | audit |
 | §4, table | “each with the same windows” | The same *open* windows: one that closes does not stop a drop. | 4 |
 | §4 Cutting | “nil when no other output is connected” | River's outputs are counted, identified or not. The message is not cut. | 11 |
 | §4 Keys of chrome | “Each can draw the container, for the windows it owns.” | A display that owns none of its windows, another one having them, does not draw the container. | 8 |
@@ -337,9 +357,11 @@ dialog opens on its parent's display; a failed settling is tried once more.
 | §7 The state feed | “`outputs` comes before `context_switched`” | Right after `context_opened`, so no event names a display the client has not heard of. | 16 |
 | §7 Queries | “by default the focused monitor” | `next` and sides are reckoned from it too. With nothing connected a window's `output` stays the last display's. | 16 |
 | §7 Queries | silent | A preview shows all displays as they lie. | 16 |
-| §8 What is checked | “**Dropped**” as part of checking | By a separate function after the decoder (`settled-references`); only a pad leaves a note. | 18 |
+| §8 What is checked | “**Dropped**” as part of checking | After the decoder, each where the reference is used: the restore drops what names nothing built, and a guest goes when the displays settle. Only a pad leaves a note (RV-329 F-12). | 18, audit |
 | §8 What is checked | “So it has a table of ids of its own” | One table for *all* displacements of a file. | 18 |
 | §8 Formats 8 to 14 | silent on the last monitor | Every context of an old file gets `"m"`. | 18 |
+| §9 On river | “two displays are laid out from the start | both identities arrive, and a client on each is given its size” | The test is gone, as the start of two others that show both (RV-329 F-17). | audit |
+| PHASE-12/EX-12 (plan) | guards for a container id live elsewhere and for an overlay window owed to two | Cut: the WM writes neither state, and the reader refuses such a file or only a hand can write it. The criterion is superseded (RV-329 F-13). | audit |
 
 ---
 

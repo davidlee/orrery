@@ -99,3 +99,28 @@ Helpers that changed what a test is given, not what it asserts:
 ## As they were
 
 The seed, the 300 trials and the generators of the property tests (some moved to t/fixtures/random-trees.lisp, unchanged); every other invariant; every time limit, and the budget of the river suite. No `signals` was narrowed or widened. The only surviving test with fewer checks in its own text is the one of user ruling 3, whose checks are in its helper.
+
+## Changed by the audit's repairs (RV-329)
+
+Against 672551ef, head a0e3c1d9. Older than the audit means written before it, most by the slice itself.
+
+| Test | Change | Finding |
+|---|---|---|
+| `what-nothing-is-owed-to-is-dropped` | DP-2 is known in every row; it was known only while something was owed | F-2, ruling 2027-01-02 |
+| `settling-fault` (t/display-properties.lisp) | the order of use must be exactly as it was; monitors could disappear from it | F-2 |
+| `displays-that-go-and-return-in-any-order-end-as-they-began` | a root's rule and params are compared only where the cell has tiles; ids, floats and guests everywhere. **Looser**: the audit's choice, with the reset to the default rule; not put to the user | F-3 |
+| `a-blank-host-shows-the-group-alone-and-is-blank-again` | replaced by `what-enters-a-blank-host-enters-whole` | F-3 |
+| `a-reference-that-leads-nowhere-costs-only-itself-and-the-pads-note-is-said-once` | the displays are settled before the assertion on the guest; the assertion is unchanged | F-12 |
+| `an-embed-that-would-show-its-own-cell-shows-nothing` | asks the switcher, so that it fails without the guard | F-21 |
+| a test of the decoder that calls `upgraded-body` | one dead `(is (null problem))` removed | F-8 |
+| the display property test | runs past 120 seeds until it reaches every event, at most 1000 | F-14 |
+| `a-monitor-added-while-held…` (t/monitor.lisp) | `*wm*` bound, so a failed settling is seen | F-17 |
+
+Tests gone:
+
+- with forgetting (F-2): `a-display-whose-cell-holds-a-window-is-needed`, `a-display-is-forgotten-once-nothing-needs-it`, `no-display-is-forgotten-while-an-output-may-be-it`, `a-forgotten-display-leaves-nothing-behind`, `paste-embed-of-a-display-that-is-gone-chooses-as-embed-context-does`;
+- with the guards (F-13): `what-is-owed-to-some-of-the-returning-is-owed-to-them-alone`, `a-displacement-without-the-ids-that-are-taken-keeps-the-others`, `a-window-of-an-overlay-owed-to-two-displays-comes-back-to-one`, `a-container-that-is-live-elsewhere-comes-back-with-a-new-id`;
+- with `settled-references` (F-12): the cases moved from t/restart-state.lisp to seven tests in t/restore.lisp; the two tests about the function itself have no successor;
+- `two-displays-are-laid-out-from-the-start` (F-17), the start of two other river tests.
+
+Helpers that several test files use moved to t/fixtures, those of several displays to `t/fixtures/displays.lisp` (F-16): a pure move.

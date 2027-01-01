@@ -5431,3 +5431,102 @@ basis = "the user, 2026-12-31 (RV-327 F-8); DEC-532 as amended"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-020"
+class = "intent"
+change = "No monitor is forgotten. Every display met is remembered with its cells, also one that had no window."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-021"
+class = "intent"
+change = "The exception for an embed goes with the rule: no monitor is forgotten."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-022"
+class = "intent"
+change = "The exception for a waiting pad's claim goes with the rule: no monitor is forgotten."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-023"
+class = "intent"
+change = "The exception for a host goes with the rule: no monitor is forgotten."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-072"
+class = "intent"
+change = "The settling forgets no monitor."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-338"
+class = "intent"
+change = "No monitor is forgotten during a run, so a paste has no forgotten monitor to choose for."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-494"
+class = "intent"
+change = "A display met once is remembered, also when its windows are closed and another display is focused."
+basis = "user ruling 2027-01-02, RV-329 F-2"
+phase = "audit"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-080"
+class = "intent"
+change = "A host with no tiles takes the root that enters, with its rule and params, not a group. Any other host gets the group."
+basis = "user ruling 2027-01-02, RV-329 F-3"
+phase = "audit"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-081"
+class = "intent"
+change = "The run rule applies only where a group is made. On a host with no tiles a strip stays a strip."
+basis = "user ruling 2027-01-02, RV-329 F-3"
+phase = "audit"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-483"
+class = "intent"
+change = "A strip is a row of shares while away only where the host had tiles. On a host with none it stays a strip."
+basis = "user ruling 2027-01-02, RV-329 F-3"
+phase = "audit"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-501"
+class = "intent"
+change = "A cell that had guests and is left with none and no tiles has the default rule, whatever rule or params it had before."
+basis = "RV-329 F-3: the audit's choice in carrying out the user ruling of 2027-01-02"
+phase = "audit"
+retires = false
+successor = ""
