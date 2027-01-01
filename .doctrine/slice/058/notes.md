@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-18, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-11, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -343,6 +343,29 @@ A container that moves by `move-items-to-cell` and leaves an embed behind arrive
 predicate on the ids to lose. No other path leaves a part of a container behind: an Opus worker read each and ran 14,000 random sessions, half with two displays, with an id check after every step: no id was live twice (39 times in 160 sessions before).
 Its scripts, which put embeds in containers and move them, are in the harness's `p10/`; those of `p18/` hardly reach the fault.
 
+### PHASE-10, done (2027-01-01)
+
+Commit 00443cc2. At it `nix develop -c just gate` green from an empty cache: 5494 unit tests, 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 21.0 s. The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `+restart-state-format+` is 15. `(decode-restart-state stream format)` takes the header's format; `encode-restart-state` prints `monitors-body`. `tree-from-saved` has lost `:embed-monitor`; `guests-from-saved` is new. t/fixtures/format-15.restart holds the writer's bytes.
+- src/wm/restore.lisp: `restored-monitor`, then `build-saved-context` with a `restored-cell` for each, then `bind-monitor` sets what refers to either. `install-restore` replaces `wm-monitors`: none has an output. `minted-context` and `make-overlay-context` take the monitors to make cells for.
+- **An upgraded file's monitor keeps the id "m"** and is saved as such from then on.
+- `drawn-output` draws the *focused* monitor on the first sized output when it has none of its own; any other gets NIL. Interim: PHASE-13 removes it.
+- A file of several monitors with one display, which no build before PHASE-13 writes: nothing leaves the state, and the first monitor with no host is drawn. The windows of the others are in the state and the queries, not on the display. `focus-window` brings most of them
+  (45 of 54 in a probe) and may change the focused monitor; it refuses one that is only in another monitor's pad or pin, and behind a hold. In 2 of the 54 it neither refused nor showed the window; that is the jump behind a hold of PHASE-15.
+- PHASE-12: **a leaf in a live cell of a monitor that has a host makes every later save refused**: the file is as the reader forbids, so the old one stays and nothing more is saved. PHASE-12/EX-13 and VT-5 are appended.
+  Also there: an embed in a displacement whose home context has gone is dropped at the next restart, while `drop-homeless-embeds` reads only live tiles. The design does not mention it.
+- A restored context has its cells in the order of the file's monitors, so the first save after a restart can differ from the last before it in that order alone.
+- **Going back:** a build before this one refuses a file of format 15, starts fresh, and its first save overwrites the file without setting it aside (design, "What a rollback puts back"). Copy the state file before promoting.
+- For reconcile, SPEC-004 is behind: the header and the format history (it stops before 14), the body, "what is saved", "a format other than 8 to 13", the lists of what is refused and repaired, `restored-pad` once for each monitor, the pairs of the focus.
+
+An Opus reader who wrote none of it found no fault. 8,670 random sessions with one display (450,000 steps, 17,000 restarts), 5,670 of them starting from a format 14 file that the old code wrote, ran the same through b8e69272 and the phase's code: what was restored, what river was sent and the feed. After the last repair 5,670 more, no difference.
+5,220 sessions with files of two to four monitors on one display (1,260 more after the last repair): no window left the state but by a command that removes it, no id was live twice, every save decoded. A build forced to fail after each of its steps changed nothing. Of its 66 mutations three that mattered have a test now.
+The harness's `p10/` has its scripts; the head of `cmp10.sh` says how to run it.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -427,6 +450,15 @@ Its scripts, which put embeds in containers and move them, are in the harness's 
 - PHASE-18, deferred, for the seat to mint: *A restart file nested thousands deep can end orrery at start.* `restart-datum-p` recurses over a param or header with no depth bound: 7,000 deep signals, which the read contains, and at 10,000 SBCL itself died ("exhausted while pseudo-atomic") in a test process.
   Older than the slice; no writer makes one (trees are bounded at 64). Repair: a depth bound in `restart-datum-p`, or a count of open parentheses before the read.
 - Minted by the seat, from PHASE-18: ISS-096, a restart file nested thousands deep can end orrery at start.
+- ISS-092, decided (worker, accepted): only a container whose id still stands in the source arrives without it, not every container that held an embed. So one that is dissolved there, or an inner one that moves whole, keeps its id.
+- PHASE-10, decided (sub-orchestrator): with several monitors and no output of their own, the focused one is drawn (EX-4); PHASE-03's function drew none of them.
+- PHASE-10, decided (sub-orchestrator): the byte test of format 14 and the test that the encoder refuses a second cell went with the code they covered; a format 15 file is checked in instead. The format 14 and format 8 files are unchanged, and go through the live reader.
+- PHASE-10, decided, changed tests: `the-only-monitor-is-drawn-on-the-first-sized-output` asserted that neither of two monitors has an area, now that the focused one alone has; `a-restore-gives-each-context-a-cell-for-every-monitor…` has the file's monitors, not the WM's;
+  two tests of a decoded old file and two of ids expect the monitor "m"; the file holds each monitor's pad, not the focused one's alone. Test monitors are named "mana", "manb": "mona" is no minted id.
+- PHASE-10, decided (sub-orchestrator): PHASE-12/EX-13 and VT-5 appended, from the review.
+- PHASE-10, accepted (sub-orchestrator): the pad's window in the format 14 and 8 files is a tile, which a pad does not draw, so the tests of the upgrade read each file once more with that window floating.
+- PHASE-10, deferred, for the seat to mint: *An accordion's fold animation can ask for a rect of negative height.* `fold-placements` (src/model/animation.lisp) makes a rect from two fold edges that have crossed, as `(rect 0 2101/7 1000 -2/7)`, which signals a TYPE-ERROR. It is contained and reported, and that cell is
+  drawn at rest for the frame. Seen about 6 times in 271,000 random steps. Older than the slice by the diff, not by a run. Repair: a height of at least 0, or edges that cannot cross. Reproduction: `trace10.lisp` in the harness's `p10/`, seed 3524.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
