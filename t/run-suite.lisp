@@ -7,9 +7,10 @@
 reported, not failed: a loaded machine runs slower. To find the tests that
 pushed a run over: scripts/time-tests.lisp.")
 
-(defparameter *suite-workers* '((:integration . 6) (:external . 6))
+(defparameter *suite-workers* '((:unit . 8) (:integration . 6) (:external . 6))
   "How many processes each suite's tests are split over (CHR-028); one, when a
-suite has no entry. The integration tests mostly wait, each on its own river.")
+suite has no entry. The unit tests are many and short; the integration tests mostly wait,
+each on its own river.")
 
 (defgeneric suite-heading (suite)
   (:documentation "The line that says what a run of SUITE exercises, or NIL.")
