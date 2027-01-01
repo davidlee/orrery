@@ -439,6 +439,16 @@ For later phases:
 A second worker, who had not written them, made 104 more mutations: 53 caught by the normal run, 1 by 3000 runs, 33 by the cases of t/displacement.lisp and t/displacement-model.lisp, 8 by other unit tests. Of the last 9, four have a test now, four change no behaviour,
 and one is left: nothing checks that `move-occurrences` reaches a removed seat. The harness's `p19/` has the scripts.
 
+### Ruling 6, marks on return, done (2027-01-01), before PHASE-13
+
+`take-back` gives each leaf that leaves the host the marks it has there (`marked-as-in`, src/model/displacement.lisp); the restart file is unchanged. PHASE-12/EX-14 and VT-6 are appended. `nix develop -c just gate` green, also from an empty cache (lint 0 warnings);
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 21.7 s.
+
+- The property tests have marks now, in the starting state and as steps (`:minimise`, `:restore`, `:toggle-zoom`), against a record of their own. 50,000 runs of each of 12 steps and 22,000 of 40, no fault. Not in the runs: a client's requests, restoring a container as such. Eleven mutants each fail a test.
+- **A known loss:** a window on A and B with different marks, both away on C, its copy there from A: when A returns first, B's copy later comes back with A's marks (and a minimised container around it may open). The cure needs more stored state.
+- A client's newer request still clears marks in cells only, not in a saved tree. A window that returns and also stays on the host can so come back with an older mark.
+- Design section 3, "Taking windows back", does not mention marks: for reconcile.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -560,6 +570,10 @@ and one is left: nothing checks that `move-occurrences` reaches a removed seat. 
   The later definition wins for both files, and a load warns of it. One of each, in t/fixtures/ (STD-003). Older than the slice's last phases; not looked at further.
 - PHASE-19, left: nothing checks that `move-occurrences` also moves what a removed seat remembers.
 - Minted by the seat, from PHASE-19: CHR-062, two test helpers are each defined twice.
+- Ruling 6, decided (sub-orchestrator): a leaf that returns and also stays on the host keeps its saved marks, as another occurrence. Else a window fullscreen on B would become fullscreen on A when A is plugged in.
+- Ruling 6, decided (sub-orchestrator): a saved container's minimised mark goes when a window in it was in view on the host; a window out of view there only by a container minimised there comes home minimised itself.
+- Ruling 6, deferred, for the seat to mint: *`restore-last` cannot open a window whose minimised container has nothing else to show.* A minimised container with one window and an embed of an empty or absent cell: `restore-item` (src/wm/membership.lisp) walks the shown tree, where that container has collapsed into the window, so the
+  stored container keeps its mark and the window stays out of view. One display is enough; older than the slice by the diff. Repair: clear the marks above the window in the stored forest. The property tests leave such windows out (`restorable-in`).
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
