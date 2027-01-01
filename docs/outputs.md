@@ -10,7 +10,8 @@ change that display's.
 
 When you switch context, every display switches, except one that is
 [on hold](#holding-a-display). The keyboard goes to the display where you last used the
-context, or stays where it is if there is none.
+context, or stays where it is if there is none. In a pinned window or a pad, on a display that
+isn't on hold, it stays there.
 
 A fullscreen window stays fullscreen on its display while you work on another.
 
@@ -85,7 +86,12 @@ context. A second `toggle-hold` lets the display go, and it shows what the other
 ## Windows on two displays
 
 A window is drawn once. When two displays could show it, because both hold it in the contexts
-they show, it is on the one you used last, and moves over when you go to the other.
+they show, it is on the one you used last, and moves over when you go to the other. If you
+minimise it on the one you used last, the other doesn't show it either until you go there.
+
+A window in two contexts can come to be on both: sent to another display from one context, it
+stays in the first display's layout of the other, and joins the second's when you carry it to
+that context there.
 
 A pinned window shows only on the display where you pinned it. A pad comes to the display where
 you ask for it, or has separate windows on each: see
@@ -100,10 +106,14 @@ keep their place and size relative to the screen.
 When the display comes back, so does its layout, and the windows go home to their places in it:
 
 - A window goes home even if you moved it within the other display's layout, floated it or tiled it.
+  To make it belong to the other display, send it there with `carry-to-output` while both are
+  connected, or send it to another context and back.
 - It stays away if you sent it to another display or context, or detached it.
 - One that you minimised meanwhile comes home minimised, and one that you opened comes home open.
   Fullscreen and maximised go the same way.
-- A window you opened meanwhile stays where it is.
+- A window you opened meanwhile stays where it is. If you opened it in an [embed](keys.md) that
+  showed the missing display's layout, it is no longer in the embed, but in the other display's
+  layout of that context.
 - The keyboard goes back too, if it was there and you haven't focused another window since.
 
 With no display connected nothing moves. When one returns, its own layout is in its place, and the

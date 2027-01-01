@@ -597,7 +597,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 | `context_renamed` | a context's name changes | `context` |
 | `context_changed` | the attributes of a context that stays open change | `context` |
 | `contexts_reordered` | the contexts of the sequence change places | `contexts`: the ids of every context of the sequence, in order |
-| `outputs` | a display comes, goes, moves or changes size or description, is held or released, shows another context or pad, or gets the focus | `outputs`: every connected display, as the `outputs` query serves them |
+| `outputs` | a display comes, goes, moves or changes size, is held or released, shows another context or pad, or gets the focus | `outputs`: every connected display, as the `outputs` query serves them |
 | `window_opened` | a window appears | `window` |
 | `window_closed` | a window goes | `window` |
 | `window_title` | a window's title changes | `window` |
