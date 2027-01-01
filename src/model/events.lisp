@@ -225,6 +225,18 @@ pad it shows. The OUTPUTS query serves these too."
         when (some cell-test (live-context-cells context))
           collect (live-context-id context)))
 
+(defun window-marks-fact (snapshot window)
+  "The ids of the contexts of SNAPSHOT where WINDOW is minimised, fullscreen or maximised in
+any cell, each list in display order, as the plist WINDOW-FACT has of them."
+  (flet ((zoomed (zoom)
+           (context-ids-with
+            snapshot (lambda (cell) (eq zoom (cell-facts-zoom snapshot cell window))))))
+    (list :minimised (context-ids-with
+                      snapshot
+                      (lambda (cell) (member window (cell-facts-suppressed-windows cell))))
+          :fullscreen (zoomed :fullscreen)
+          :maximised (zoomed :maximised))))
+
 (defun window-fact (snapshot window)
   "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, identifier, pid and
 reported size, the ids of its contexts and of those where it is minimised,
@@ -232,29 +244,21 @@ fullscreen or maximised, all in display order, the connector of the display that
 shows it, attributes, classifications and their
 sources; NIL for a NIL window or one SNAPSHOT has no facts for."
   (let ((facts (and window (snapshot-window-facts snapshot window))))
-    (flet ((zoomed (zoom)
-             (context-ids-with
-              snapshot (lambda (cell) (eq zoom (cell-facts-zoom snapshot cell window))))))
-      (when facts
-        (list :id (window-facts-id facts)
-              :app-id (live-window-facts-app-id facts)
-              :title (live-window-facts-title facts)
-              :identifier (window-facts-identifier facts)
-              :pid (live-window-facts-pid facts)
-              :width (window-facts-width facts)
-              :height (window-facts-height facts)
-              :contexts (context-ids-with
-                         snapshot (lambda (cell) (member window (cell-facts-windows cell))))
-              :minimised (context-ids-with
-                          snapshot
-                          (lambda (cell) (member window (cell-facts-suppressed-windows cell))))
-              :fullscreen (zoomed :fullscreen)
-              :maximised (zoomed :maximised)
-              :output (live-window-facts-output facts)
-              :attributes (window-facts-attributes facts)
-              :classifications (live-window-facts-classifications facts)
-              :classification-sources
-              (live-window-facts-classification-sources facts))))))
+    (when facts
+      `(:id ,(window-facts-id facts)
+        :app-id ,(live-window-facts-app-id facts)
+        :title ,(live-window-facts-title facts)
+        :identifier ,(window-facts-identifier facts)
+        :pid ,(live-window-facts-pid facts)
+        :width ,(window-facts-width facts)
+        :height ,(window-facts-height facts)
+        :contexts ,(context-ids-with
+                    snapshot (lambda (cell) (member window (cell-facts-windows cell))))
+        ,@(window-marks-fact snapshot window)
+        :output ,(live-window-facts-output facts)
+        :attributes ,(window-facts-attributes facts)
+        :classifications ,(live-window-facts-classifications facts)
+        :classification-sources ,(live-window-facts-classification-sources facts)))))
 
 (defun next-linger (linger fact instant margin)
   "The linger after LINGER, or after none, when FACT holds at INSTANT: LINGER
@@ -379,15 +383,28 @@ snapshot order."
              (lambda (window) (snapshot-window-facts new window))
              readers))
 
-(defun changed-windows (old new)
+(defun untold-mark-windows (old new told)
+  "The windows both OLD and NEW hold whose WINDOW-MARKS-FACT differs, the order of its ids
+aside, and that none of TOLD, events of windows, describes."
+  (let ((ids (loop for (nil . facts) in told collect (getf (getf facts :window) :id))))
+    (remove-if (lambda (window)
+                 (or (member (window-facts-id (snapshot-window-facts new window)) ids
+                             :test #'equal)
+                     (loop for (nil before) on (window-marks-fact old window) by #'cddr
+                           for (nil after) on (window-marks-fact new window) by #'cddr
+                           never (set-exclusive-or before after :test #'equal))))
+               (windows-in-both old new))))
+
+(defun changed-windows (old new told)
   "The windows both OLD and NEW hold that are to be told as changed, in NEW's snapshot
-order: those whose app id, attributes, classifications or their sources differ, and those
-that went from one display to another. One that only comes into sight, or goes out of it,
-went nowhere."
+order: those whose app id, attributes, classifications or their sources differ, those that
+went from one display to another, and those whose marks differ though no event of TOLD says
+so (UNTOLD-MARK-WINDOWS). One that only comes into sight, or goes out of it, went nowhere."
   (flet ((output (snapshot window)
            (live-window-facts-output (snapshot-window-facts snapshot window))))
     (also-in (windows-in-both old new)
-             (append (windows-differing old new
+             (append (untold-mark-windows old new told)
+                     (windows-differing old new
                                         #'live-window-facts-app-id
                                         #'window-facts-attributes
                                         #'live-window-facts-classifications
@@ -654,30 +671,32 @@ name and a plist of facts; with NIL OLD, one snapshot event."
       ;; FOCUS comes last because whatever it names has been described by then:
       ;; opened windows and contexts come before the changes, closed ones after.
       ;; OUTPUTS names contexts, and most of what follows it names outputs.
-      (append
-       (config-loaded-events old new)
-       (context-events :context-opened new (contexts-only-in new old))
-       (outputs-events old new)
-       (window-events :window-opened new (windows-only-in new old))
-       (context-events :context-renamed new
-                       (contexts-differing old new #'live-context-name))
-       (context-events :context-changed new
-                       (contexts-differing old new #'live-context-attributes))
-       (contexts-reordered-events old new)
-       (window-events :window-title new
-                      (windows-differing old new #'live-window-facts-title))
-       (window-events :window-changed new (changed-windows old new))
-       (window-attachment-events old new)
-       (window-suppression-events old new)
-       (window-zoom-events old new)
-       (layout-changed-events old new)
-       (window-events :window-closed old (windows-only-in old new))
-       (context-events :context-closed old (contexts-only-in old new))
-       (context-switched-events old new)
-       (tier-changed-events old new)
-       (idle-events old new)
-       (keymap-events old new)
-       (focus-events old new))))
+      ;; WINDOW-CHANGED stands before the events that can spare it, TOLD.
+      (let ((told (append (window-attachment-events old new)
+                          (window-suppression-events old new)
+                          (window-zoom-events old new))))
+        (append
+         (config-loaded-events old new)
+         (context-events :context-opened new (contexts-only-in new old))
+         (outputs-events old new)
+         (window-events :window-opened new (windows-only-in new old))
+         (context-events :context-renamed new
+                         (contexts-differing old new #'live-context-name))
+         (context-events :context-changed new
+                         (contexts-differing old new #'live-context-attributes))
+         (contexts-reordered-events old new)
+         (window-events :window-title new
+                        (windows-differing old new #'live-window-facts-title))
+         (window-events :window-changed new (changed-windows old new told))
+         told
+         (layout-changed-events old new)
+         (window-events :window-closed old (windows-only-in old new))
+         (context-events :context-closed old (contexts-only-in old new))
+         (context-switched-events old new)
+         (tier-changed-events old new)
+         (idle-events old new)
+         (keymap-events old new)
+         (focus-events old new)))))
 
 ;;; The wire
 

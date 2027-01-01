@@ -1164,46 +1164,29 @@ contexts a window is attached to, which only window_attached and window_detached
 (defun difference-of-ids (ids less)
   (set-difference ids less :test #'equal))
 
-(defun holding-monitors (snapshot window context)
-  "The ids of the monitors whose cell of the context of the id CONTEXT holds the window of
-the id WINDOW in SNAPSHOT."
-  (let ((struct (car (find window (orrery.model::snapshot-windows snapshot)
-                           :key (lambda (entry) (orrery.model::window-facts-id (cdr entry)))
-                           :test #'equal)))
-        (live (find context (orrery.model::snapshot-contexts snapshot)
-                    :key #'orrery.model::live-context-id :test #'equal)))
-    (and struct live
-         (loop for cell in (orrery.model::live-context-cells live)
-               when (member struct (orrery.model::cell-facts-windows cell))
-                 collect (orrery.model::cell-facts-monitor cell)))))
-
 (defun same-ids-p (a b)
   (null (set-exclusive-or a b :test #'equal)))
 
-(defun window-difference (kept fresh old new said)
-  "The first fact of the window item FRESH, of the snapshot NEW, that the client's KEPT does
-not have, or NIL; OLD is the snapshot before. Left out is what the design lets a client
-miss: its width, height, pid and identifier, which no event tells of; its output when it
-came into sight or went out of it, and so had or has none (SAID is the snapshot event of OLD); and its marks
-in a context where the cells that hold it are not those of OLD, since marks are compared between cells
-that hold it in both, and one that arrives marked, or leaves where it was, has no event."
-  (let ((id (getf fresh :id)))
-    (cond ((find-if-not (lambda (key) (equal (getf kept key) (getf fresh key)))
-                        '(:app-id :title :attributes :classifications
-                          :classification-sources)))
-          ((not (same-ids-p (getf kept :contexts) (getf fresh :contexts))) :contexts)
-          ((and (not (equal (getf kept :output) (getf fresh :output)))
+(defun window-difference (kept fresh said)
+  "The first fact of the window item FRESH that the client's KEPT does not have, or NIL; SAID
+is the snapshot event of the state before. Left out is what the design lets a client miss:
+its width, height, pid and identifier, which no event tells of; and its output when it came
+into sight or went out of it, and so had or has none."
+  (flet ((same-p (key)
+           (let ((before (getf kept key))
+                 (now (getf fresh key)))
+             (if (member key '(:contexts :minimised :fullscreen :maximised))
+                 (same-ids-p before now)
+                 (equal before now)))))
+    (cond ((find-if-not #'same-p '(:app-id :title :attributes :classifications
+                                   :classification-sources :contexts
+                                   :minimised :fullscreen :maximised)))
+          ((and (not (same-p :output))
                 (getf fresh :output)
-                (let ((before (find id (getf (rest said) :windows)
+                (let ((before (find (getf fresh :id) (getf (rest said) :windows)
                                     :key (lambda (item) (getf item :id)) :test #'equal)))
                   (or (null before) (getf before :output))))
-           :output)
-          (t (loop for key in '(:minimised :fullscreen :maximised)
-                   when (loop for context in (set-exclusive-or (getf kept key) (getf fresh key)
-                                                               :test #'equal)
-                              thereis (same-ids-p (holding-monitors old id context)
-                                                  (holding-monitors new id context)))
-                     return key)))))
+           :output))))
 
 (defun client-difference (client desk old new)
   "What CLIENT, which read the events from the snapshot OLD of DESK's WM to NEW, has wrong of
@@ -1230,7 +1213,7 @@ are, when the sequence gained or lost one: context_opened gives the new one's al
                (wrong :windows windows windows-now))
               ((loop for kept in windows
                      for now in windows-now
-                     for key = (window-difference kept now old new said)
+                     for key = (window-difference kept now said)
                      when key
                        return (format nil "the client's ~(~A~) of ~A is ~S, not ~S" key
                                       (getf now :id) (getf kept key) (getf now key))))

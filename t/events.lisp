@@ -2030,8 +2030,114 @@ first connected one, or when none is, the first with no host."
   (let* ((base (two-monitor-snapshot :far '(share-h () b)))
          (sent (with-cell (with-cell base "ctxa" "mana" :tree (tree-of '(share-h ())))
                  "ctxa" "manb" :tree (tree-of '(share-h () b (:minimised a))))))
-    (is (equal '(:layout-changed :layout-changed)
+    (is (equal '(:window-changed :layout-changed :layout-changed)
                (mapcar #'first (change-events base sent))))))
+
+;;; Marks that change with no event of their own, since the window enters or leaves the
+;;; layout of one display and stays in that of another
+
+(defun marks-told (events)
+  "Those of EVENTS that carry a window, but FOCUS: each as its name, the window's id and the
+contexts where it is minimised, fullscreen and maximised."
+  (loop for (name . facts) in (remove :focus events :key #'first)
+        for window = (getf facts :window)
+        when window
+          collect (list name (getf window :id) (getf window :minimised)
+                        (getf window :fullscreen) (getf window :maximised))))
+
+(defun without-far (snapshot &rest items)
+  "SNAPSHOT with ITEMS, and nothing else, tiled in ctxa on the monitor \"manb\"."
+  (with-cell snapshot "ctxa" "manb" :tree (tree-of (list* 'share-h () items))))
+
+(test marks-that-go-with-an-unplugged-display-are-told-in-one-event
+  "Window a, on both displays in one context, loses the marks it had on the one that went;
+those it has on the other as well stay, and nothing is told of them."
+  (with-manage-config
+    (loop for (near-marks far-marks . told)
+            in '((() (:minimised) () () ())
+                 (() (:fullscreen) () () ())
+                 (() (:maximized) () () ())
+                 (() (:minimised :fullscreen) () () ())
+                 ((:maximized) (:minimised :fullscreen) () () (:here))
+                 ((:minimised) (:minimised))
+                 ((:fullscreen) (:fullscreen))
+                 ((:maximized) (:maximized))
+                 ((:minimised :fullscreen) (:minimised :fullscreen))
+                 (() ()))
+          do (multiple-value-bind (wm seat near far a) (two-display-wm)
+               (declare (ignore seat))
+               (setf (slot-value a 'orrery.wm::id) "a"
+                     (window-identifier a) "river-a")
+               (tile-last far a)
+               (loop for (cell . marks) in (list (cons near near-marks) (cons far far-marks))
+                     do (dolist (mark marks)
+                          (mark-in-cell cell a mark :on)))
+               (let ((events (first (published-events wm (lambda () (unplug wm "DP-2")))))
+                     (label (format nil "~S here, ~S there" near-marks far-marks)))
+                 (is (equal (when told
+                              (list (list* :window-changed "a"
+                                           (subst (context-id (current-context wm)) :here told))))
+                            (marks-told events))
+                     "~A: ~S" label (marks-told events))
+                 (is (equal `(:outputs ,@(when told '(:window-changed))
+                                       :layout-changed :layout-changed)
+                            (mapcar #'first events))
+                     "~A: ~S" label events)
+                 (is (every #'event-of-the-table-p events)))))))
+
+(test a-mark-that-comes-or-goes-with-one-of-two-cells-is-told-as-changed
+  "Whatever makes the window enter or leave the layout: its display comes back, or a command
+takes it out of that display's layout."
+  (let* ((both (with-zoom-mark (two-monitor-snapshot :far '(share-h () a b))
+                               "ctxa" 'a :maximized :on "manb"))
+         (one (without-far both 'b)))
+    (is (equal '((:window-changed "wa" () () ())) (marks-told (change-events both one))))
+    (is (equal '((:window-changed "wa" () () ("ctxa"))) (marks-told (change-events one both))))))
+
+(test marks-another-event-of-the-window-tells-give-no-window-changed
+  "Window a loses a mark on manb, and another event gives its marks as they are now."
+  (let* ((base (two-monitor-snapshot :far '(share-h () a b)))
+         (marked (with-zoom-mark base "ctxa" 'a :fullscreen :on "manb"))
+         (gone (without-far marked 'b))
+         (shaded (without-far (with-minimised marked "ctxa" 'a :on "mana") 'b))
+         (elsewhere (with-cell marked "ctxb" "mana" :tree (tree-of '(share-h () a)))))
+    (flet ((is-told (expected old new)
+             (is (equal expected (marks-told (change-events old new))))))
+      (is-told '((:window-minimised "wa" ("ctxa") () ()))
+               marked shaded)
+      (is-told '((:window-restored "wa" () () ()))
+               (with-minimised marked "ctxa" 'a :on "mana") gone)
+      (is-told '((:window-zoomed "wa" () () ("ctxa")))
+               marked (with-zoom-mark gone "ctxa" 'a :maximized :on "mana"))
+      (is-told '((:window-attached "wa" () () ()))
+               marked (without-far elsewhere 'b))
+      (is-told '((:window-detached "wa" () () ()))
+               elsewhere gone)
+      (is-told '((:window-changed "wa" () () ()))
+               marked (with-event-window gone 'a :app-id "a new app")))))
+
+(test marks-are-told-as-changed-though-the-title-or-another-window-has-an-event
+  "WINDOW_CHANGED keeps the order of the windows, whatever each is told for."
+  (let* ((marked (with-minimised (two-monitor-snapshot :far '(share-h () a b))
+                                 "ctxa" 'a :on "manb"))
+         (gone (without-far marked 'b)))
+    (is (equal '((:window-title "wa" () () ()) (:window-changed "wa" () () ()))
+               (marks-told (change-events marked (with-event-window gone 'a :title "new")))))
+    (is (equal '((:window-changed "wa" () () ()) (:window-changed "wb" () () ()))
+               (marks-told (change-events marked
+                                          (with-event-window gone 'b :app-id "b new app")))))
+    (is (equal '((:window-changed "wa" () () ()) (:window-minimised "wb" ("ctxa") () ()))
+               (marks-told (change-events marked
+                                          (with-minimised gone "ctxa" 'b :on "manb")))))))
+
+(test contexts-that-change-places-change-no-marks
+  "The ids of a mark stand in the contexts' order, which has an event of its own."
+  (let* ((base (event-snapshot))
+         (marked (with-minimised (with-minimised base "ctxa" 'f) "ctxb" 'f))
+         (reordered (with-event-context (with-event-context marked "ctxa" :ordinal 0)
+                                        "ctxb" :ordinal 1)))
+    (is (equal '(:contexts-reordered)
+               (mapcar #'first (change-events marked reordered))))))
 
 (test tier-events-follow-the-focused-monitor
   (let* ((base (with-event-context

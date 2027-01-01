@@ -601,7 +601,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 | `window_opened` | a window appears | `window` |
 | `window_closed` | a window goes | `window` |
 | `window_title` | a window's title changes | `window` |
-| `window_changed` | a window's app id, attributes, classifications or their sources change, or it goes from one display to another | `window` |
+| `window_changed` | a window's app id, attributes, classifications or their sources change, it goes from one display to another, or its `minimised`, `fullscreen` or `maximised` changes and none of the five events below says so | `window` |
 | `window_attached` | a window that was already open enters a context | `window`, `context` |
 | `window_detached` | a window that stays open leaves a context | `window`, `context` |
 | `window_minimised` | a window becomes minimised in a context, itself or with a container it is in | `window`, `context`, `output` |
@@ -628,9 +628,12 @@ context minimised has no `window_minimised`, and one that leaves a context where
 minimised has no `window_restored`. Likewise, a window that enters or leaves a
 context zoomed has no `window_zoomed` there. The same holds for a window that
 enters or leaves a display's layout while another display has it in the same
-context; read `windows` again after `layout_changed` if it matters. A context that
-opens has no `layout_changed`. A context switch sends `tier_changed` for `floats` when one of
-the two contexts shows its floats and the other hides them. Use
+context. If that changes its `minimised`, `fullscreen` or `maximised`, one
+`window_changed` says so, unless the window has one of those five events in the same
+change, which gives them too.
+
+A context that opens has no `layout_changed`. A context switch sends `tier_changed` for
+`floats` when one of the two contexts shows its floats and the other hides them. Use
 the `tree` query for the containers of a new context, or of those in the snapshot.
 
 In the snapshot:
