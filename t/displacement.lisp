@@ -1360,3 +1360,253 @@ the zero style and an empty root keymap (STD-001)."
       (let ((seen nil))
         (manage-after-posting wm (lambda () (setf seen (cell-holds-window-p near b))))
         (is-true seen)))))
+
+;;; A settling that fails is tried once more, in a sequence orrery asks for
+
+(defun returning-display-wm (&rest arguments)
+  "A TWO-DISPLAY-WM built from ARGUMENTS whose DP-2 went, so that DP-1 has :B, and is back:
+identified, and matched by the next settling."
+  (let ((wm (apply #'two-display-wm arguments)))
+    (unplug wm "DP-2")
+    (announce wm "DP-2")
+    (identify-outputs wm '("DP-2"))
+    wm))
+
+(defun is-before-the-return (wm)
+  "Check that RETURNING-DISPLAY-WM's WM is as its DP-2 left it."
+  (is (null (monitor-output (monitor-on wm "DP-2"))))
+  (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-2")))
+
+(defun asked-for (sent)
+  "How many manage sequences SENT, the requests of one, ask for."
+  (length (calls-named :manage-dirty sent)))
+
+(defparameter *settling-failure* '("settling the displays" injected-fault)
+  "The report of a settling a fault stopped, as CONTAINED-IN gives it.")
+
+(test a-settling-that-always-fails-asks-for-one-retry-each-time-something-starts-a-sequence
+  (with-managed-displays
+    (let ((wm (returning-display-wm)))
+      (with-fault ('orrery.wm::drop-settled-debts :at :before :repeat t)
+        (dotimes (start 3)
+          (let ((sequences (manage-while-asked wm)))
+            (is (equal '(1 0) (mapcar #'asked-for sequences)))
+            (is (equal (list (list *settling-failure*) (list *settling-failure*))
+                       (mapcar #'contained-in sequences))))
+          (is-before-the-return wm))))))
+
+(test a-settling-that-fails-once-is-done-in-the-sequence-orrery-asks-for
+  (with-managed-displays
+    (let ((wm (returning-display-wm)))
+      (flet ((fail-once ()
+               (let ((sequences '()))
+                 (with-fault ('orrery.wm::drop-settled-debts :at :before)
+                   (setf sequences (manage-while-asked wm)))
+                 (is (equal '(1 0) (mapcar #'asked-for sequences)))
+                 (is-true (quiet-p (second sequences)))
+                 (second sequences))))
+        (is (member '(:b 200 100) (sizes-told (fail-once)) :test #'equal))
+        (is-on-displays wm '("DP-1" :a) '("DP-2" :b))
+        ;; and it is as ready for the next fault
+        (fail-once)))))
+
+(test two-settlings-that-fail-in-one-sequence-ask-for-one-retry
+  ;; RELEASE-RESTORE settles too, in the sequence something starts or in the retry
+  (flet ((asked (wm &rest releases)
+           (loop for release-p in releases
+                 for sent = (if release-p
+                                (manage-after-posting wm (lambda () (release-restore wm)))
+                                (manage-sent wm))
+                 do (is (equal (make-list (if release-p 2 1)
+                                          :initial-element *settling-failure*)
+                               (contained-in sent)))
+                 collect (asked-for sent))))
+    (loop for releases in '((t nil nil) (nil t nil))
+          do (with-managed-displays
+               (let ((wm (returning-display-wm :held-p t)))
+                 (with-fault ('orrery.wm::drop-settled-debts :at :before :repeat t)
+                   (is (equal '(1 0 1) (apply #'asked wm releases)) "~S" releases))
+                 (is-before-the-return wm))))))
+
+(test the-messages-of-a-sequence-whose-settling-fails-see-the-displays-as-they-were
+  (with-managed-displays
+    (let ((wm (returning-display-wm))
+          (read-p nil)
+          (sent '()))
+      (with-fault ('orrery.wm::drop-settled-debts :at :before)
+        (setf sent (manage-after-posting wm (lambda ()
+                                              (is-before-the-return wm)
+                                              (setf read-p t)))))
+      (is-true read-p)
+      (is (equal '((:a 50 100) (:b 50 100)) (sizes-told sent))
+          "the display that failed to settle is laid out: ~S" (sizes-told sent)))))
+
+(test a-retry-river-cannot-be-asked-for-is-reported-and-asked-for-again-by-the-next
+  (with-managed-displays
+    (let ((wm (returning-display-wm)))
+      (with-fault ('orrery.wm::drop-settled-debts :at :before :repeat t)
+        (let ((sent (manage-sent wm :signals '(:manage-dirty))))
+          (is (= 1 (asked-for sent)))
+          (is (= 2 (length (contained-in sent))))
+          (is (null (calls-named :error sent))))
+        (is (equal '(1 0) (mapcar #'asked-for (manage-while-asked wm))))))))
+
+(test a-stop-asks-for-its-own-sequence-and-for-no-retry
+  (with-managed-displays
+    (let ((wm (returning-display-wm)))
+      (with-fault ('orrery.wm::drop-settled-debts :at :before :repeat t)
+        (let ((sequences (manage-while-asked wm (lambda () (orrery.wm::end-session wm)))))
+          (is (equal '(1 0) (mapcar #'asked-for sequences)))
+          (is (equal '(:stop) (kinds (second sequences)))))))))
+
+(test a-wm-whose-rollback-failed-asks-for-no-retry
+  ;; the settling fails and is put back; then a message fails and cannot be
+  (let ((wm (returning-display-wm)))
+    (flet ((one-sequence ()
+             (let ((*wm* wm))
+               (with-managed-displays (manage wm))
+               :ended)))
+      (post (wm-mailbox wm)
+            (lambda () (orrery.wm::call-unit "a message" (lambda () (error "no")))))
+      (let ((outcome nil)
+            (sent '()))
+        (call-recording-global-reports
+         (lambda ()
+           (with-fault ('orrery.wm::drop-settled-debts :at :before)
+             (with-fault ('restore-image :call 2 :at :before)
+               (setf sent (recorded-send
+                           wm (lambda ()
+                                (setf outcome (sb-thread:join-thread
+                                               (sb-thread:make-thread #'one-sequence)
+                                               :timeout 10 :default :aborted)))))))))
+        (is (eq :aborted outcome) "fixture: the rollback did not fail")
+        (is (null (member :manage-dirty sent)))))))
+
+(test a-retry-is-asked-for-before-the-request-that-ends-the-session
+  ;; nothing orrery sends may follow that one
+  (with-managed-displays
+    (let ((wm (returning-display-wm))
+          (sent '()))
+      (setf (orrery.wm::wm-exit-requested wm) t)
+      (with-fault ('orrery.wm::drop-settled-debts :at :before)
+        (setf sent (requests-sent (append *exit-session-requests* *manage-requests*)
+                                  (lambda () (let ((*wm* wm) (*cursor-theme* nil)) (manage wm))))))
+      (is (= 1 (asked-for sent)))
+      (is (equal '(:exit-session) (last (kinds sent)))))))
+
+;;; A restart, a host chain and a match that fails, together
+
+(defun host-chain-file ()
+  "The restart file of a WM on DP-3, where two displays went after it: DP-1, which has a and
+s, to DP-2, and that, which has b, to DP-3, which has c and s. Each is of its own size."
+  (let* ((mint (alphabet-minter))
+         (windows (loop for name in '("a" "b" "c" "s") collect (snapshot-window mint name)))
+         (wm (apply #'register-windows
+                    (make-test-wm :minter mint :outputs '(("DP-1" (0 0 800 600))
+                                                          ("DP-2" (800 0 1000 700))
+                                                          ("DP-3" (1800 0 1200 900))))
+                    windows)))
+    (destructuring-bind (a b c s) windows
+      (loop for (connector . held) in `(("DP-1" ,a ,s) ("DP-2" ,b) ("DP-3" ,c ,s))
+            for cell = (cell-of wm (current-context wm) connector)
+            do (edit-tree cell (constantly (tree-of '(share-h ()))))
+               (apply #'tile-last cell held)))
+    (unplug wm "DP-1")
+    (unplug wm "DP-2")
+    (is (equal '("DP-2" "DP-3" nil)
+               (loop for connector in '("DP-1" "DP-2" "DP-3")
+                     for host = (monitor-host (monitor-on wm connector))
+                     collect (and host (monitor-connector host))))
+        "fixture: no host chain")
+    (saved-of (state-snapshot wm))))
+
+(defun host-chain-restarted (&rest restoring-keys)
+  "A WM that is to restore HOST-CHAIN-FILE (RESTORING-WM, given RESTORING-KEYS), its windows
+:A, :B, :C and :S. River has announced its three displays, each of the size it had."
+  (let* ((saved (host-chain-file))
+         (wm (apply #'restoring-wm saved
+                    (mapcar #'window-facts-identifier (saved-state-windows saved))
+                    :identify #'identity
+                    :minter (restored-minter saved :generate (alphabet-minter))
+                    restoring-keys)))
+    (loop for (proxy name) in '((:a "a") (:b "b") (:c "c") (:s "s"))
+          do (setf (window-proxy (window-identified wm name)) proxy))
+    (loop for (connector . rect) in '(("DP-3" 1800 0 1200 900) ("DP-1" 0 0 800 600)
+                                      ("DP-2" 800 0 1000 700))
+          do (announce wm connector :rect rect))
+    wm))
+
+(defun is-told (sent expected label)
+  "Check that SENT tells the sizes EXPECTED, as SIZES-TOLD gives them, in any order."
+  (let ((told (sizes-told sent)))
+    (is (and (= (length expected) (length told))
+             (alexandria:set-equal expected told :test #'equal))
+        "~A: told ~S, not ~S" label told expected)))
+
+;; A size is right when it is the window's place in the layout of a display that holds it then:
+;; while it is on its host, its place there, and never yet its place at home. The sizes of the
+;; three displays make no place on one the size of a place on another.
+(test a-host-chain-whose-last-match-is-interrupted-after-a-restart-is-home-in-orrerys-own-retry
+  ;; (FIRST LAST HELD TOLD): the order the two are identified in, DP-3 having been first of
+  ;; all; then who holds each window while LAST is not matched, and the sizes told.
+  (loop with on-dp-3 = '(("DP-1") ("DP-2")
+                         ("DP-3" :c (:s "DP-3" "DP-1") (:b "DP-2") (:a "DP-1")))
+        with told-on-dp-3 = '((:c 400 900) (:s 400 900) (:b 200 900) (:a 200 900))
+        for (first last held told)
+          in '(("DP-1" "DP-2"
+                (("DP-1" :a :s) ("DP-2") ("DP-3" :c :s (:b "DP-2")))
+                ((:c 400 900) (:b 400 900) (:a 400 600) (:s 400 600)))
+               ("DP-2" "DP-1"
+                (("DP-1") ("DP-2" :b (:a "DP-1") (:s "DP-1")) ("DP-3" :c :s))
+                ((:c 600 900) (:b 500 700) (:a 250 700) (:s 250 700))))
+        do (dolist (released-p '(nil t))
+             (with-managed-displays
+               (let* ((wm (host-chain-restarted :held-p released-p))
+                      (label (format nil "~A last, by ~:[manage~;release-restore~]"
+                                     last released-p))
+                      (read-p nil)
+                      (failed '()))
+                 (flet ((is-held (places)
+                          (apply #'is-on-displays wm places))
+                        (sent-once-identified (connector)
+                          (identify-outputs wm (list connector))
+                          (manage-sent wm)))
+                   ;; before the failure; a WM that waits for its release has no window yet
+                   (is-told (sent-once-identified "DP-3")
+                            (if released-p '() told-on-dp-3) label)
+                   (unless released-p
+                     (is-held on-dp-3))
+                   (is-told (sent-once-identified first) (if released-p '() told) label)
+                   ;; the failure, once every window that goes home has gone
+                   (identify-outputs wm (list last))
+                   (is-fault-sound
+                    (with-fault ('orrery.wm::drop-settled-debts
+                                 :at :before
+                                 :call (if released-p 2 1) ; the first is MANAGE's own
+                                 :witness (lambda ()
+                                            (loop for window in (wm-windows wm)
+                                                  collect (holds-on wm (current-context wm)
+                                                                    window))))
+                      (setf failed
+                            (if released-p
+                                (manage-after-posting
+                                 wm
+                                 (lambda () (release-restore wm))
+                                 (lambda ()
+                                   (is-held on-dp-3)
+                                   (setf read-p t)))
+                                (manage-sent wm)))))
+                   (is (eq released-p read-p) "~A: the read did not run" label)
+                   (is (equal (list *settling-failure*) (contained-in failed)) "~A" label)
+                   ;; restored, no display of the released WM is matched: nothing is laid out
+                   (is-told failed (if released-p '() told) label)
+                   (is-held (if released-p on-dp-3 held))
+                   ;; the retry, which river runs only when it was asked to
+                   (is (= 1 (asked-for failed)) "~A: no retry was asked for" label)
+                   (when (plusp (asked-for failed))
+                     (let ((sent (manage-sent wm)))
+                       (is-told sent '((:c 600 900) (:b 1000 700) (:a 400 600) (:s 400 600))
+                                label)
+                       (is (zerop (asked-for sent)))))
+                   (is-held '(("DP-1" :a :s) ("DP-2" :b) ("DP-3" :c :s)))
+                   (settle-displays wm)))))))

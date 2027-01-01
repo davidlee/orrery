@@ -321,6 +321,15 @@ before reap and adoption."
     (post (wm-mailbox wm) thunk))
   (manage-sent wm))
 
+(defun manage-while-asked (wm &rest thunks)
+  "Run the manage sequence of WM that something started, THUNKS posted first, and then one
+more for as long as the last sent a manage_dirty, as river answers it: the requests of each
+sequence, in order. It gives up at ten."
+  (loop for count from 1 to 10
+        for sent = (apply #'manage-after-posting wm thunks) then (manage-sent wm)
+        collect sent
+        while (calls-named :manage-dirty sent)))
+
 (defun rendered (wm)
   "The requests one RENDER of WM sends, oldest first."
   (requests-sent *render-requests* (lambda () (render wm))))

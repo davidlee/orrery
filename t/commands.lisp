@@ -1595,7 +1595,7 @@ included."
     (values (requests-sent (append *exit-session-requests* *manage-requests*)
                            (lambda ()
                              (run-command wm #'exit-session)
-                             (manage wm)))
+                             (let ((*wm* wm)) (manage wm))))
             wm)))
 
 (test quit-ends-window-management-over-the-next-two-sequences
@@ -1657,7 +1657,7 @@ Return the outcome, the requests sent and the WM."
       (let ((sent (requests-sent (append *exit-session-requests* *manage-requests*)
                                  (lambda ()
                                    (setf outcome (perform-command wm #'exit-session))
-                                   (manage wm)))))
+                                   (let ((*wm* wm)) (manage wm))))))
         (values outcome sent wm)))))
 
 (test exit-session-is-refused-by-a-river-below-the-version-that-offers-it

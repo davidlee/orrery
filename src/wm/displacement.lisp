@@ -226,8 +226,8 @@ focused monitor. The order of use is not written."
 
 3, 5 and the forgetting wait until it is known which display each output is
 \(DISPLAYS-KNOWN-P). Answer true, or NIL when the unit failed: WM is then as it was, but that
-no monitor has an output WM has lost, and the next run does the rest. A second run changes
-nothing."
+no monitor has an output WM has lost, and the next run does the rest, in a sequence MANAGE
+asks for (ASK-FOR-SETTLING-RETRY). A second run changes nothing."
   (flet ((settle ()
            (drop-lost-outputs wm)
            (match-outputs wm)
@@ -240,11 +240,15 @@ nothing."
            (forget-unneeded-monitors wm)
            (settle-primary-seat wm)
            t))
-    (prog1 (call-unit "settling the displays"
-                      (lambda ()
-                        ;; only a display that came or went ends a gesture
-                        (if (or (lost-monitors wm) (new-outputs wm) (homeless-monitors wm))
-                            (with-departures (wm) (settle))
-                            (settle))))
+    (let ((settled-p
+            (call-unit "settling the displays"
+                       (lambda ()
+                         ;; only a display that came or went ends a gesture
+                         (if (or (lost-monitors wm) (new-outputs wm) (homeless-monitors wm))
+                             (with-departures (wm) (settle))
+                             (settle))))))
       ;; a unit that failed has put them back
-      (drop-lost-outputs wm))))
+      (drop-lost-outputs wm)
+      (unless (or settled-p (wm-settling-retry wm))
+        (setf (wm-settling-retry wm) :due))
+      settled-p)))

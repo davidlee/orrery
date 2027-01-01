@@ -190,6 +190,11 @@ never cleared. Only MANAGE writes it.")
                    :documentation "True while a request to end the whole
 session waits for the end of a manage sequence. Only REQUEST-EXIT and
 SEND-EXIT-SESSION write it.")
+   (settling-retry :initform nil :accessor wm-settling-retry
+                   :documentation "Where the one retry of a failed SETTLE-MONITORS
+stands: NIL with none; :DUE from the failure until MANAGE, past the drain, asks;
+:ASKED while the next sequence is the one asked for it. Written only by
+SETTLE-MONITORS and ASK-FOR-SETTLING-RETRY.")
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "Every window river has announced and not yet
@@ -394,6 +399,7 @@ made. Only DERIVE-CLASSIFICATIONS writes it.")))
              (activations :e6)
              (thread :e7) (mailbox :e7) (gate :e7) (wakes :e7) (project-host :e7)
              (stopping :e7) (stop-re-requested :e7) (exit-requested :e7)
+             (settling-retry :e7)
              (published-state :e7) (state-subscribers :e7)
              (windows :lifecycle) (seats :lifecycle) (started :lifecycle)
              (river-session :lifecycle)
@@ -575,6 +581,16 @@ result, only once it is whole."
   (setf (wm-derived-classifications wm)
         (classify-windows (attachable-windows wm))))
 
+(defun ask-for-settling-retry (wm)
+  "Ask river for one more manage sequence of WM when its displays failed to settle in
+this one, unless this is the sequence asked for that, or WM is stopping. So a lasting
+fault costs one more sequence each time something else starts one, and never loops."
+  (setf (wm-settling-retry wm)
+        (and (eq (wm-settling-retry wm) :due)
+             (not (wm-stopping wm))
+             (call-contained "asking to settle the displays again"
+                             (lambda () (send-manage-dirty wm) :asked)))))
+
 (defun manage (wm)
   "One manage sequence, shaped by the stop phase it starts in (design § Stop
 sequences that cannot strand the stop). :LEAVING sends stop, marks :STOPPED
@@ -593,7 +609,8 @@ thread is ending, and nothing sees the state it left.
 Of the ordinary steps, SETTLE-RESTORE and then SETTLE-MONITORS run before the
 drain, so every message and every step after them sees the restored state and the
 displays matched; the restore comes first, as it makes the monitors that are
-matched to the outputs. ACT-ON-PRESSES runs right
+matched to the outputs. ASK-FOR-SETTLING-RETRY runs once a message can settle them
+no more, and before the steps that may fail. ACT-ON-PRESSES runs right
 before ARRANGE, so a press on a bar focuses what it stands for in this
 sequence and the arrangement that follows its own. REMEMBER-FALLBACKS runs once
 closed windows and removed seats are gone and presses have acted, so each seat
@@ -628,6 +645,7 @@ REQUEST-EXIT)."
                                    (call-contained "the drain's request"
                                                    (lambda () (send-manage-dirty wm)))))
              (leave-if-requested)
+             (ask-for-settling-retry wm)
              (reap-closed-windows wm)
              (unless (wm-held-p wm)
                (adopt-new-windows wm))

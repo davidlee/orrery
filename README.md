@@ -230,7 +230,7 @@ your existing desktop.
 
 ```sh
 just nested    # prints the nested session's WAYLAND_DISPLAY;
-                # `just nested 2` has two displays
+               # `just nested 2` has two displays
 ```
 
 Then, from a Lisp REPL started in this directory (SLY, or plain `sbcl`):
