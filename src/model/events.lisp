@@ -516,29 +516,28 @@ entry for one cell gives its output too (CELL-OUTPUT)."
 SNAPSHOT has that, connected or not."
   (monitor-facts-connector (snapshot-monitor snapshot (cell-facts-monitor cell))))
 
-(defun paired-cells (context other)
-  "Each cell of CONTEXT with the cell the same context of the snapshot OTHER, which holds
-it, has for the same monitor, by its id: (cell . other-cell), in CONTEXT's order. A cell
-only one of them has is left out."
-  (let ((twins (live-context-cells (snapshot-context other (live-context-id context)))))
-    (loop for cell in (live-context-cells context)
-          for twin = (find (cell-facts-monitor cell) twins
-                           :key #'cell-facts-monitor :test #'equal)
-          when twin
-            collect (cons cell twin))))
+(defun cells-with-twins (old new)
+  "(context cell twin) for each cell of each context both snapshots hold, in NEW's display
+order: the context and the cell in NEW, and the cell OLD has for the same monitor, by its
+id, or NIL."
+  (loop for context in (contexts-in-both old new)
+        for before = (live-context-cells (snapshot-context old (live-context-id context)))
+        append (loop for cell in (live-context-cells context)
+                     collect (list context cell
+                                   (find (cell-facts-monitor cell) before
+                                         :key #'cell-facts-monitor :test #'equal)))))
 
 (defun suppression-gains (gained other)
-  "For each pair of cells (PAIRED-CELLS) of the contexts both snapshots hold, the context
-with the windows minimised in GAINED's cell and held open in OTHER's, and that
-cell: (context windows cell), in display order."
-  (loop for context in (contexts-in-both other gained)
-        append (loop for (cell . twin) in (paired-cells context other)
-                     collect (list context
-                                   (only-in (also-in (cell-facts-suppressed-windows cell)
-                                                     (cell-facts-windows twin) :test #'eq)
-                                            (cell-facts-suppressed-windows twin)
-                                            :test #'eq)
-                                   cell))))
+  "For each of CELLS-WITH-TWINS that OTHER has too, the context with the windows minimised
+in GAINED's cell and held open in OTHER's, and that cell: (context windows cell)."
+  (loop for (context cell twin) in (cells-with-twins other gained)
+        when twin
+          collect (list context
+                        (only-in (also-in (cell-facts-suppressed-windows cell)
+                                          (cell-facts-windows twin) :test #'eq)
+                                 (cell-facts-suppressed-windows twin)
+                                 :test #'eq)
+                        cell)))
 
 (defun window-suppression-events (old new)
   "The window_minimised events, then the window_restored events. A window that
@@ -547,43 +546,36 @@ arrives minimised, or leaves where it was minimised, has none."
           (window-context-events :window-restored old new (suppression-gains old new))))
 
 (defun window-zoom-events (old new)
-  "The window_zoomed events: one for each window both snapshots hold and each cell of a
-context (PAIRED-CELLS) holding it in both where its zoom differs, the window's order outer.
+  "The window_zoomed events: one for each window both snapshots hold and each of
+CELLS-WITH-TWINS holding it in both where its zoom differs, the window's order outer.
 A window that arrives zoomed, or leaves where it was zoomed, has none."
-  (loop for window in (windows-in-both old new)
-        append (loop for context in (contexts-in-both old new)
-                     append (loop for (cell . twin) in (paired-cells context old)
-                                  for zoom = (cell-facts-zoom new cell window)
-                                  for was = (cell-facts-zoom old twin window)
-                                  when (and zoom was (not (eq zoom was)))
-                                    collect (list :window-zoomed
-                                                  :window (window-fact new window)
-                                                  :context (context-fact new context)
-                                                  :output (cell-output new cell)
-                                                  :zoom zoom)))))
-
-(defun layout-changed-events (old new)
-  "The layout_changed events, one for each cell of a context both snapshots hold whose
-tree has changed containers, in NEW's display order. A cell OLD lacks has them all, when its
-tree holds windows."
-  (loop for context in (contexts-in-both old new)
-        append (loop with pairs = (paired-cells context old)
-                     for cell in (live-context-cells context)
-                     for twin = (cdr (assoc cell pairs))
-                     for old-tree = (and twin (cell-facts-tree twin))
-                     for new-tree = (cell-facts-tree cell)
-                     for changed = (and (if twin
-                                            (not (eq old-tree new-tree))
-                                            (tree-windows new-tree))
-                                        (changed-containers old-tree new-tree))
-                     when changed
-                       collect (list :layout-changed
+  (loop with cells = (cells-with-twins old new)
+        for window in (windows-in-both old new)
+        append (loop for (context cell was) in cells
+                     for zoom = (cell-facts-zoom new cell window)
+                     for before = (and was (cell-facts-zoom old was window))
+                     when (and zoom before (not (eq zoom before)))
+                       collect (list :window-zoomed
+                                     :window (window-fact new window)
                                      :context (context-fact new context)
                                      :output (cell-output new cell)
-                                     :containers
-                                     (loop for container in changed
-                                           collect (list :id (container-id container)
-                                                         :rule (container-rule container)))))))
+                                     :zoom zoom))))
+
+(defun layout-changed-events (old new)
+  "The layout_changed events, one for each of CELLS-WITH-TWINS whose tree has changed
+containers. A cell OLD lacks has them all, when its tree holds windows."
+  (loop for (context cell was) in (cells-with-twins old new)
+        for tree = (cell-facts-tree cell)
+        for before = (and was (cell-facts-tree was))
+        for changed = (and (if was (not (eq before tree)) (tree-windows tree))
+                           (changed-containers before tree))
+        when changed
+          collect (list :layout-changed
+                        :context (context-fact new context)
+                        :output (cell-output new cell)
+                        :containers (loop for container in changed
+                                          collect (list :id (container-id container)
+                                                        :rule (container-rule container))))))
 
 (defun context-switched-events (old new)
   "The context_switched event when the current context differs."
