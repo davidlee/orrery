@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-11, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-12, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -366,6 +366,27 @@ An Opus reader who wrote none of it found no fault. 8,670 random sessions with o
 5,220 sessions with files of two to four monitors on one display (1,260 more after the last repair): no window left the state but by a command that removes it, no id was live twice, every save decoded. A build forced to fail after each of its steps changed nothing. Of its 66 mutations three that mattered have a test now.
 The harness's `p10/` has its scripts; the head of `cmp10.sh` says how to run it.
 
+### PHASE-11, done (2027-01-01)
+
+Commit c789f439. At it `nix develop -c just gate` green from an empty cache: 5523 unit tests, 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 20.8 s. The `verify-vt` rows of the phase pass.
+
+For later phases:
+
+- `(cut-rect monitor wm)` (monitor.lisp) alone decides: the output's rect once `wm-outputs` has a second output, whether or not a monitor has it. **So a running orrery with two real outputs already cuts its one monitor at its edge**, before PHASE-13. IMP-276 changes this function.
+- Windows: `display-render-operations` takes `cut-of` (of a tier) and `clipped-p` (of a window) and answers `:window-clip`; `window-clipped-p` records that river holds a clip box. A window wholly outside is hidden, and a clip it has is turned off when it is next shown.
+- Chrome: `render` cuts each tier's items by its monitor (`cut-chrome`); `chrome-item-shown-box` is what an item shows; `press-boxes` of a cut item are in the surface's coordinates. `raise-operations` gets the uncut items. The message is not cut: it lies inside its monitor's area.
+- Fixtures: `add-bare-output` (an output with no monitor); `disconnect` is in t/fixtures/wm.lisp now and also takes the output out of `wm-outputs`, for PHASE-12's `unplug` to replace.
+- PHASE-13: `grim` is in the dev shell. The harness's `p11/` has `drive.sh` and `cap-count.py`: a sandboxed headless river with two outputs, captured with the cut and without, each colour counted on each output. The area is widened by the init file; with two live monitors that is not needed.
+  River announces HEADLESS-2 before HEADLESS-1, so until then orrery draws on HEADLESS-2. `wlr-randr --output … --pos` puts an output where a test wants it.
+
+On that river, outputs side by side and one below the other, tiles with rings and title bars, and a float with a shadow over the edge: the second output had 315,000 to 359,000 px of the first's windows and chrome without the cut and none with it, and the first output was the same in both, pixel for pixel.
+With the second output turned off the two captures were the same again.
+
+An Opus reader who wrote none of it found no fault. 3,500 random sessions with one display (133,000 steps, 2,614 restarts, mid-slide frames) ran the same through 269dcaaf and the phase's code: every request of manage, render and chrome, and the pixels of each buffer. 5,200 sessions with two and three displays, outputs coming and going, broke no rule:
+nothing outside the output, clip boxes and input regions right, nothing drawn again that had not changed. 445 injected failures of a cut item cleaned up as those of an uncut one. Of its 37 mutations one that mattered had no test and has one now. Text cut inside a letter can differ from the whole bar's by a pixel's shade (cairo's rounding).
+After its runs `cut-rect` was shortened to a form that it had run as a mutation with no difference.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -462,6 +483,12 @@ The harness's `p10/` has its scripts; the head of `cmp10.sh` says how to run it.
 - Minted by the seat, from PHASE-10: ISS-097, an accordion's fold animation can ask for a rect of negative height.
 - Before a build of PHASE-10 or later is promoted, copy the restart-state file: an older build refuses format 15, starts fresh, and
   its next save overwrites the file without keeping a copy. For PHASE-14/EX-9 and PHASE-17.
+- PHASE-11, decided (sub-orchestrator): "no other output is connected" counts river's outputs, not monitors. An output that no monitor has yet is on the screen too, so the cut works before PHASE-13, and while a display that has come waits to be identified.
+- PHASE-11, decided (sub-orchestrator): both clips are behind the one version test (river_window_manager_v1 version 3), though set_clip_box is from version 2.
+- PHASE-11, decided (sub-orchestrator): the message is not cut. It is laid out inside the area of its monitor.
+- PHASE-11, accepted (sub-orchestrator): with a second display, a window wholly outside is hidden with its shadow, so a shadow that would reach in from outside does not show. The design hides such a window.
+- PHASE-11, left: ISS-093. The cut does not meet it: the error is in composing the outline, before the cut, as often as before.
+- PHASE-11, decided (sub-orchestrator): the capture test stays PHASE-13's, as EX-6 says. What a capture shows was checked by hand with the harness's `p11/`.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
