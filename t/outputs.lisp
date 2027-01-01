@@ -664,15 +664,20 @@ cells PLACES, (CONTEXT CONNECTOR), name: (values WM SEAT A X)."
   (with-manage-config
     (multiple-value-bind (wm seat a x) (behind-hold-wm 2 '(("DP-2" "other")) '("web" "DP-2"))
       (let ((b (first (adopted-windows :b)))
+            (w (first (adopted-windows :w)))
             (far (cell-of wm "web" "DP-2"))
             (near (cell-of wm "here" "DP-1")))
         (register-also wm b)
+        (register-also wm w)
+        ;; DP-1 follows, to "web", and its window there is passed through too
+        (tile-last (cell-of wm "web" "DP-1") w)
         (tile-last (cell-of wm "here" "DP-2") b)
+        (focus-in-order seat (cell-of wm "web" "DP-1") (list w))
         (focus-in-order seat (cell-of wm "here" "DP-2") (list b))
         (focus-in-order seat near (list a) wm)
         (let ((*jump-behind-hold* :release))
           (run-command wm #'focus-window x))
-        (is (equal (list x a b) (mapcar #'occurrence-window (seat-stored-history seat))))
+        (is (equal (list x a b w) (mapcar #'occurrence-window (seat-stored-history seat))))
         (is (eq far (seat-stored-cell seat)))
         (is (equal '("DP-2" "DP-1") (mapcar #'monitor-connector (wm-monitors wm))))))))
 
@@ -761,6 +766,15 @@ on DP-1: (values WM SEAT X)."
         (is (equal (list x w p)
                    (subseq (mapcar #'occurrence-window (seat-stored-history seat)) 0 3)))))))
 
+(test raise-or-run-leaves-a-pad-shown-when-it-jumps-into-a-hidden-pad
+  ;; on DP-2, so the pad on DP-1 covers nothing and is not hidden first
+  (with-manage-config
+    (multiple-value-bind (wm seat x) (pad-keyboard-wm '())
+      (add-floats (cell-of wm (ensure-pad "second" wm) "DP-2") (floats-in-box x))
+      (run-command wm #'raise-or-run "app" "false" :show)
+      (is (equal (list x "DP-2") (keyboard-on wm seat)))
+      (is-true (pad-shown-flag-of wm "DP-1")))))
+
 (test raise-or-run-from-a-pad-hides-it-for-a-hidden-pin
   (with-manage-config
     (multiple-value-bind (wm seat x) (pad-keyboard-wm '())
@@ -779,6 +793,30 @@ on DP-1: (values WM SEAT X)."
           (*jump-behind-hold* :refuse))
       (run-command wm #'toggle-hold)
       (is-refused-unchanged wm "The display is held on context 1" #'focus-window x))))
+
+(test a-refusal-names-the-held-context-by-its-own-position
+  ;; unnamed, and held on a display that is not the focused one
+  (with-manage-config
+    (multiple-value-bind (wm seat a x) (behind-hold-wm 2 '(("DP-2" "other")) '("web" "DP-2"))
+      (declare (ignore seat a))
+      (setf (orrery.wm::context-name (find-context wm "other")) nil)
+      (let ((*jump-behind-hold* :refuse))
+        (is-refused-unchanged wm "DP-2 is held on context 3" #'focus-window x)))))
+
+(test a-release-is-not-refused-while-the-window-s-display-waits-for-its-identity
+  ;; Every connected display is held, DP-2 among those that are not: released first and
+  ;; switched after, the switch would be refused with the hold already gone.
+  (with-manage-config
+    (multiple-value-bind (wm seat a x)
+        (behind-hold-wm 2 '(("DP-1" "here") ("DP-2" "other")) '("web" "DP-2"))
+      (declare (ignore a))
+      (remove-outputs wm '("DP-2"))
+      (leave-hosted wm "DP-2" nil)
+      (announce wm "DP-2")
+      (let ((*jump-behind-hold* :release))
+        (is (null (command-warnings wm #'focus-window x))))
+      (identify wm "DP-2")
+      (is (equal (list x "DP-2") (keyboard-on wm seat))))))
 
 (test an-unknown-value-of-the-option-is-an-error-and-changes-nothing
   (with-manage-config

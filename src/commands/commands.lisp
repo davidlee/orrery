@@ -1516,6 +1516,21 @@ connected monitor would show CONTEXT."
             (monitor-connector monitor)
             (context-label (context-name held) (context-position *wm* held)))))
 
+(defun cell-to-show (cell)
+  "The cell for SHOW-CELL to show for a jump to CELL: CELL itself, unless it is not on
+display and its monitor holds another context, when *JUMP-BEHIND-HOLD*, which nothing else
+reads, says which: CELL, whose hold is then to be released, or the cell a window is brought
+to (BRING-CELL). NIL after a refusal. Writes nothing."
+  (let ((context (cell-context *wm* cell))
+        (monitor (cell-monitor *wm* cell)))
+    (cond ((not (would-show-p monitor context))
+           (ecase *jump-behind-hold*
+             (:release cell)
+             (:bring (bring-cell context monitor))
+             (:refuse (refuse-held monitor))))
+          ((or (overlay-context-p context) (on-display-p cell) (check-switch *wm*))
+           cell))))
+
 (defun show-cell (cell window &optional (before (constantly nil)))
   "Show CELL, which holds WINDOW, for a jump there, and the floats WINDOW is among in it.
 The cell where WINDOW then is, or NIL when refused, when nothing is written. BEFORE, a
@@ -1524,18 +1539,10 @@ function, is called before the first write, once the jump is sure to go through.
 The pins are shown when hidden, and a pad is summoned: a pad that travels and is not on
 display there is brought to the focused monitor. A cell of the sequence that is not on
 display has its context switched to on its monitor. When that monitor holds another
-context, *JUMP-BEHIND-HOLD*, which nothing else reads, says what is done: the hold is
-released (RELEASE-HOLD), or WINDOW is moved to a cell that is shown or can be (BRING-CELL),
-or the jump is refused."
-  (let* ((context (cell-context *wm* cell))
-         (monitor (cell-monitor *wm* cell))
-         (place (cond ((not (would-show-p monitor context))
-                       (ecase *jump-behind-hold*
-                         (:release cell)
-                         (:bring (bring-cell context monitor))
-                         (:refuse (refuse-held monitor))))
-                      ((or (overlay-context-p context) (on-display-p cell) (check-switch *wm*))
-                       cell))))
+context, CELL-TO-SHOW says which cell is shown: CELL, the hold released (RELEASE-HOLD), or
+another, WINDOW moved to it; or the jump is refused."
+  (let ((context (cell-context *wm* cell))
+        (place (cell-to-show cell)))
     (when place
       (funcall before)
       (ecase (context-role context)
@@ -1551,7 +1558,7 @@ or the jump is refused."
         (:pinned)
         (:pad (let* ((travel (and (pad-travels-p (context-name context))
                                   (not (on-display-p cell))))
-                     (monitor (if travel (focused-monitor) monitor)))
+                     (monitor (if travel (focused-monitor) (cell-monitor *wm* cell))))
                 ;; Opened first: a summon focuses only an open window.
                 (restore-item cell window)
                 (summon-pad context (current-seat) *wm* window monitor travel)
@@ -1565,6 +1572,8 @@ Told a CONTEXT, show its cell as FOCUS-AT does, a pad's included, and focus
 WINDOW there, on that cell's display. Refused when CONTEXT does not hold WINDOW itself: a
 window it shows through an embed is the embed's home's. No tier is hidden for it, so a
 shown pin or pad that also holds WINDOW covers it and takes the keyboard.
+When the cell to show is behind a display's hold, *JUMP-BEHIND-HOLD* says whether the hold
+is released, WINDOW is moved to another display's cell, or the jump is refused.
 Without one, focus WINDOW where a shown cell shows it, on whichever display, the pinned
 cell as readily as the base, so nothing is switched: the focus a pin takes without
 entering its context. Otherwise in the most recently used context of the sequence that
@@ -1643,7 +1652,8 @@ refused."
 stable order and wrapping, as FOCUS-WINDOW does; start the shell COMMAND when
 there is none to focus. PADS says what to do with a window only a hidden pad
 holds: skip, the default, passes over it; show shows the pad and focuses the
-window there, and hides the pad again when the next window is outside it."
+window there, and hides the pad again when the next window is outside it. A window behind a
+display's hold is reached as *JUMP-BEHIND-HOLD* says."
   (let ((windows (app-windows *wm* app-id pads)))
     (if windows
         (let ((window (cycle-after windows (focused-window))))
