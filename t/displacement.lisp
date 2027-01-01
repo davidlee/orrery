@@ -1610,3 +1610,269 @@ s, to DP-2, and that, which has b, to DP-3, which has c and s. Each is of its ow
                        (is (zerop (asked-for sent)))))
                    (is-held '(("DP-1" :a :s) ("DP-2" :b) ("DP-3" :c :s)))
                    (settle-displays wm)))))))
+
+;;; Until every output is identified, and after a restart
+
+(defun two-display-file (&key away focused)
+  "The restart file of a WM on DP-1, 800 by 600, which tiles a, and DP-2, 1000 by 700, which
+tiles b and m, m minimised, and has h in the context \"web\", which is not shown. With FOCUSED,
+a connector, that display was used last; DP-1 by default. With AWAY, a connector, that display
+went before the file was written."
+  (let* ((mint (alphabet-minter))
+         (windows (loop for name in '("a" "b" "m" "h") collect (snapshot-window mint name)))
+         (wm (apply #'register-windows
+                    (make-test-wm :minter mint :tree '(share-h ())
+                                  :outputs '(("DP-1" (0 0 800 600)) ("DP-2" (800 0 1000 700)))
+                                  :contexts '((:name "web")))
+                    windows)))
+    (destructuring-bind (a b m h) windows
+      (tile-last (cell-of wm (current-context wm) "DP-1") a)
+      (let ((far (cell-of wm (current-context wm) "DP-2")))
+        (edit-tree far (constantly (tree-of '(share-h ()))))
+        (tile-last far b m)
+        (mark-in-cell far m :minimised :on))
+      (tile-last (cell-of wm "web" "DP-2") h))
+    (when (equal focused "DP-2")
+      (use-other-display wm))
+    (when away
+      (unplug wm away))
+    (saved-of (state-snapshot wm))))
+
+(defparameter *display-rects*
+  '(("DP-1" (0 0 800 600)) ("DP-2" (800 0 1000 700)) ("DP-3" (1800 0 1200 900)))
+  "The rect of each display a restart file of these tests names, or a new one has.")
+
+(defun announce-displays-of (wm connectors)
+  "ANNOUNCE to WM the displays on CONNECTORS, each of its rect (*DISPLAY-RECTS*)."
+  (dolist (connector connectors)
+    (announce wm connector
+              :rect (second (assoc connector *display-rects* :test #'equal)))))
+
+(defun restarted-displays (saved announced &key held-p new)
+  "A WM that is to restore SAVED, held when HELD-P, each of its windows proxied by its name as
+a keyword, with the windows NEW, names, which opened while no orrery ran and so are not in the
+file, and the displays ANNOUNCED, connectors, announced and not identified."
+  (let* ((wm (restoring-wm saved (append (mapcar #'window-facts-identifier
+                                                 (saved-state-windows saved))
+                                         (mapcar #'identifier-named new))
+                           :identify #'identity :held-p held-p
+                           :minter (restored-minter saved :generate (alphabet-minter))))
+         (prefix (length (identifier-named ""))))
+    (dolist (window (wm-windows wm))
+      (setf (window-proxy window)
+            (intern (string-upcase (subseq (window-identifier window) prefix)) :keyword)))
+    (announce-displays-of wm announced)
+    wm))
+
+(defun restoring-sequence (wm released-p)
+  "The requests of the manage sequence that applies WM's restore, by MANAGE's own step, or
+with RELEASED-P by RELEASE-RESTORE."
+  (if released-p
+      (manage-after-posting wm (lambda () (release-restore wm)))
+      (manage-sent wm)))
+
+(defun reaching (wm sent &rest names)
+  "The requests of SENT that reach a window of WM proxied by one of NAMES, less those that
+greet it, which it gets on entering WM."
+  (let ((ours (loop for window in (wm-windows wm)
+                    when (member (window-proxy window) names)
+                      collect (window-proxy window)
+                      and when (orrery.wm::window-node window) collect it)))
+    (remove-if (lambda (request)
+                 (or (member (first request) '(:set-tiled :use-ssd :set-capabilities))
+                     (not (intersection ours (rest request)))))
+               sent)))
+
+(defun is-left-alone (wm names label)
+  "Check that a manage sequence of WM and the render that follows it reach none of the windows
+NAMES, but to hide them: a display not yet identified is not drawn."
+  (let ((reached (remove :hide (apply #'reaching wm (append (manage-sent wm) (rendered wm))
+                                      names)
+                         :key #'first)))
+    (is (null reached) "~A: reached ~S" label reached)))
+
+(defun windows-on (wm connector)
+  "The proxies of the windows any context of WM holds on the display on CONNECTOR, sorted."
+  (sort (loop for window in (wm-windows wm)
+              when (some (lambda (context) (member connector (holds-on wm context window)
+                                                   :test #'equal))
+                         (orrery.wm::all-contexts wm))
+                collect (window-proxy window))
+        #'string<))
+
+(test nothing-reaches-a-window-of-a-display-not-yet-identified-after-a-restart
+  ;; DP-2 was used last, so a window that opened while no orrery ran is on it until DP-1 is
+  ;; identified. (THEN ON-DP-1 ON-DP-2): what then happens to DP-2, and who is where.
+  (loop for (then on-dp-1 on-dp-2)
+          in '((:identified (:a) (:b :h :m :n))
+               (:removed (:a :b :h :m :n) ()))
+        do (dolist (released-p '(nil t))
+             (with-managed-displays
+               (let ((wm (restarted-displays (two-display-file :focused "DP-2")
+                                             '("DP-1" "DP-2") :held-p released-p :new '("n")))
+                     (theirs '(:b :m :h :n))
+                     (label (format nil "~(~A~), released ~A" then released-p)))
+                 ;; neither is identified, then DP-1 alone. The restore gives the keyboard
+                 ;; back before any is, so that sequence is held to sizes alone.
+                 (let ((sent (apply #'reaching wm (restoring-sequence wm released-p) theirs)))
+                   (is (null (calls-named :propose-dimensions sent)) "~A: ~S" label sent))
+                 (identify-outputs wm '("DP-1"))
+                 (is-left-alone wm theirs label)
+                 (is (equal '(:a) (windows-on wm "DP-1")) "~A: moved" label)
+                 (if (eq then :identified)
+                     (identify-outputs wm '("DP-2"))
+                     (remove-outputs wm '("DP-2")))
+                 (is-true (reaching wm (manage-sent wm) :b :n) "~A" label)
+                 (is (equal on-dp-1 (windows-on wm "DP-1")) "~A: DP-1" label)
+                 (is (equal on-dp-2 (if (eq then :identified) (windows-on wm "DP-2") ()))
+                     "~A: DP-2" label)
+                 (settle-displays wm))))))
+
+(test a-window-new-on-an-identified-display-is-told-while-another-is-not-identified
+  (with-managed-displays
+    (dolist (minimised-p '(nil t))
+      (let ((wm (restarted-displays (two-display-file) '("DP-1" "DP-2"))))
+        (manage-sent wm)
+        (identify-outputs wm '("DP-1"))
+        (manage-sent wm)
+        (let ((window (identified-window "new" :adopted-p nil)))
+          (register-also wm window)
+          (setf (window-proxy window) :n
+                (orrery.wm::window-minimize-requested-p window) minimised-p)
+          (let ((sent (manage-sent wm)))
+            (is (equal (if minimised-p '(:n) '()) (first-proposals sent))
+                "minimised ~A: ~S" minimised-p sent)
+            (is (eq (not minimised-p) (and (assoc :n (sizes-told sent)) t))
+                "minimised ~A: ~S" minimised-p sent)))))))
+
+(test with-no-display-a-window-never-sent-a-size-is-told-0x0
+  (with-managed-displays
+    (let ((wm (restarted-displays (two-display-file) '("DP-1" "DP-2"))))
+      (manage-sent wm)
+      (identify-outputs wm '("DP-1" "DP-2"))
+      (manage-sent wm)
+      (remove-outputs wm '("DP-1" "DP-2"))
+      (let ((window (identified-window "new" :adopted-p nil)))
+        (register-also wm window)
+        (setf (window-proxy window) :n)
+        (is (equal '(:n) (first-proposals (manage-sent wm))))))))
+
+(test an-output-announced-or-removed-before-it-is-identified-changes-nothing
+  (with-managed-displays
+    ;; DP-2 went, so DP-1 has its windows; (CONNECTOR) is it again, or one never met
+    (dolist (connector '("DP-2" "DP-3"))
+      (let ((wm (restarted-displays (two-display-file) '("DP-1" "DP-2"))))
+        (manage-sent wm)
+        (identify-outputs wm '("DP-1" "DP-2"))
+        (manage-sent wm)
+        (remove-outputs wm '("DP-2"))
+        (let ((told (sizes-told (manage-sent wm)))
+              (held (windows-on wm "DP-1")))
+          (announce-displays-of wm (list connector))
+          (dolist (step (list (constantly nil)
+                              (lambda () (remove-outputs wm (list connector)))))
+            (funcall step)
+            (let ((sent (manage-sent wm)))
+              (is (null (first-proposals sent)) "~A: ~S" connector sent)
+              (is (equal told (sizes-told sent)) "~A: ~S" connector sent)
+              (is (equal held (windows-on wm "DP-1")) "~A: moved" connector))))))))
+
+(test two-displays-announced-together-and-identified-one-at-a-time-each-wait-their-turn
+  (with-managed-displays
+    (dolist (released-p '(nil t))
+      (loop for (first last theirs) in '(("DP-1" "DP-2" (:b :m :h)) ("DP-2" "DP-1" (:a)))
+            do (let ((wm (restarted-displays (two-display-file) '("DP-1" "DP-2")
+                                             :held-p released-p))
+                     (label (format nil "~A first, released ~A" first released-p)))
+                 (restoring-sequence wm released-p)
+                 (identify-outputs wm (list first))
+                 (is-left-alone wm theirs label)
+                 (identify-outputs wm (list last))
+                 (manage-sent wm)
+                 (is (equal '(:a) (windows-on wm "DP-1")) "~A" label)
+                 (is (equal '(:b :h :m) (windows-on wm "DP-2")) "~A" label)
+                 (settle-displays wm))))))
+
+;; Each row of what may have happened while no orrery ran. (ROW AWAY ANNOUNCED ON): the
+;; display the file was written without, the displays there now, and who is on each.
+(test what-happened-to-the-displays-while-no-orrery-ran-is-settled
+  (loop for (row away announced on)
+          in '(("nothing changed" nil ("DP-1" "DP-2")
+                (("DP-1" :a) ("DP-2" :b :h :m)))
+               ("a display was unplugged" nil ("DP-1")
+                (("DP-1" :a :b :h :m)))
+               ("an unplugged one came back" "DP-2" ("DP-1" "DP-2")
+                (("DP-1" :a) ("DP-2" :b :h :m)))
+               ("a new display was plugged in" nil ("DP-1" "DP-2" "DP-3")
+                (("DP-1" :a) ("DP-2" :b :h :m) ("DP-3")))
+               ("all are off" nil ()
+                ()))
+        do (dolist (released-p '(nil t))
+             (with-managed-displays
+               (let ((wm (restarted-displays (two-display-file :away away) announced
+                                             :held-p released-p))
+                     (label (format nil "~A, released ~A" row released-p)))
+                 (restoring-sequence wm released-p)
+                 (identify-outputs wm announced)
+                 (let ((sent (manage-sent wm)))
+                   (is (quiet-p sent) "~A: ~S" label sent)
+                   (is (eq (not (null announced))
+                           (and (assoc :a (sizes-told sent)) t))
+                       "~A: ~S" label sent))
+                 (if announced
+                     (loop for (connector . held) in on
+                           do (is (equal held (windows-on wm connector)) "~A: ~A" label connector))
+                     ;; the file's monitors wait, and are matched when their displays come
+                     (progn
+                       (announce-displays-of wm '("DP-1" "DP-2"))
+                       (identify-outputs wm '("DP-1" "DP-2"))
+                       (manage-sent wm)
+                       (is (equal '(:a) (windows-on wm "DP-1")) "~A" label)
+                       (is (equal '(:b :h :m) (windows-on wm "DP-2")) "~A" label)))
+                 (settle-displays wm))))))
+
+(test a-format-14-file-comes-through-a-display-identified-late-a-save-and-a-second-read
+  (with-managed-displays
+    (dolist (pad-floats-p '(nil t))
+      (dolist (released-p '(nil t))
+        (labels ((read-through (text)
+                   (multiple-value-bind (saved problem) (decode-restart-text text)
+                     (assert saved () "~A" problem)
+                     (multiple-value-bind (wm windows)
+                         (restoring-wm saved '("a" "f" "b" "p") :identify #'identity
+                                       :held-p released-p
+                                       :minter (restored-minter saved
+                                                                :generate (alphabet-minter)))
+                       (let ((output (announce wm "DP-1" :rect '(0 0 800 600))))
+                         (restoring-sequence wm released-p)
+                         (identify-outputs wm '("DP-1"))
+                         (manage-sent wm)
+                         (is (equal (list output) (mapcar #'monitor-output (wm-monitors wm)))
+                             "not the one monitor's display"))
+                       (check-format-14 wm windows pad-floats-p
+                                        (format nil "released ~A" released-p))
+                       wm))))
+          (let ((text (saved-text (read-through (old-file "format-14" pad-floats-p)))))
+            (is (string= text (saved-text (read-through text))))))))))
+
+(test a-window-on-both-displays-is-on-both-again-when-one-returns-after-a-restart
+  (loop for restart-when in '(:away :back)
+        do (let* ((mint (alphabet-minter))
+                  (window (snapshot-window mint "w"))
+                  (wm (register-windows (two-monitor-wm :minter mint :tree `(share-h () ,window))
+                                        window)))
+             (tile-last (cell-of wm (current-context wm) "DP-2") window)
+             (flet ((restart ()
+                      (setf wm (restored-as-saved (saved-of (state-snapshot wm))))
+                      (plug wm "DP-2")))
+               (unplug wm "DP-1")
+               (when (eq restart-when :away)
+                 (restart))
+               (plug wm "DP-1")
+               (when (eq restart-when :back)
+                 (restart)
+                 (plug wm "DP-1"))
+               (is (equal '("DP-1" "DP-2")
+                          (holds-on wm (current-context wm)
+                                    (window-identified wm "w")))
+                   "restart ~(~A~)" restart-when)))))

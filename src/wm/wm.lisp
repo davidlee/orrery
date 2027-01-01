@@ -1080,6 +1080,15 @@ SHOWN-PLAN-INPUTS. On the WM thread only."
 ;; The display at rest is defined in tiers.lisp, after this file.
 (declaim (ftype (function (t) t) target-tiers))
 
+(defun awaiting-display-p (wm window)
+  "True when the display of WINDOW of WM may be one river has announced and orrery not yet
+identified: an output is no monitor's, and each cell that holds WINDOW is that of a monitor
+that is not connected."
+  (declare (notinline monitor-output))  ; monitor.lisp loads after this file
+  (let ((cells (and (unmatched-outputs wm) (window-cells wm window))))
+    (and cells
+         (notany (lambda (cell) (monitor-output (cell-monitor wm cell))) cells))))
+
 (defun arrange (wm)
   "Replan each shown cell in its monitor's area, showing the zoom its active window's
 marks and client requests resolve to for the windows its tiers own; then, for
@@ -1087,6 +1096,7 @@ each tier of the display at rest (TARGET-TIERS), propose each of its plan's
 windows' size and tell its client of the zoom it is now in, on the output of the
 tier's monitor, when that changed, recording it once sent. Last, propose 0 x 0 to each adopted window never sent a
 size, as one minimised or hidden since it arrived: river neither starts nor closes a window before.
+One on a display not yet identified waits for it (AWAITING-DISPLAY-P).
 Every shown cell is replanned, an empty one too, so no stale plan is drawn: a cell
 whose evaluation fails, its inputs included, is reported and given the empty plan,
 and keeps its camera, the others still arranged."
@@ -1107,7 +1117,8 @@ and keeps its camera, the others still arranged."
             do (setf (window-informed-zoom window)
                      (told-zoom plan window output)))))
   (dolist (window (wm-windows wm))
-    (when (and (not (window-proposed-p window)) (attachable-p wm window))
+    (when (and (not (window-proposed-p window)) (attachable-p wm window)
+               (not (awaiting-display-p wm window)))
       (propose-size window 0 0))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
