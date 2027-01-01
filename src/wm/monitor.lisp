@@ -1,10 +1,10 @@
 (in-package #:orrery.wm)
 
-;;; Monitors: a display as the user knows it, which outlives its cable. The WM holds
-;;; them last used first and always has one. Which is focused and what each shows are
-;;; worked out when asked, by the pure rules of src/model/monitor.lisp. Every context
-;;; has a cell for each (context.lisp). See SL-058's design § Monitors, contexts and
-;;; cells.
+;;; Monitors: a display as the user knows it, which outlives its cable, and which another
+;;; display can take over. The WM holds them last used first and always has one. Which is
+;;; focused and what each shows are worked out when asked, by the pure rules of
+;;; src/model/monitor.lisp. Every context has a cell for each (context.lisp). See SL-058's
+;;; design § Monitors, contexts and cells.
 
 (defstruct (monitor (:constructor make-monitor (id)) (:copier nil))
   "A display, connected or not. The WM's first has no identity until an output takes it."

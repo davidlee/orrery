@@ -223,7 +223,8 @@ connector, a context by its id, and a window by river's identifier, which a rest
   (homes '())
   (marks '())    ; the record of marks: what each cell has,
   (saved '())    ; and (NAME . ENTRIES), what the display NAME had when it went
-  (waiting '())  ; the displays announced and not yet identified
+  (waiting '())  ; the displays announced and of no monitor yet,
+  (parked '())   ; and those of them identified: new, they may take over one not identified yet
   (opened 0)     ; how many windows were made
   (tags 0))      ; how many displays went
 
@@ -326,8 +327,9 @@ named before."
                                from-name to-name :alone-p alone-p))))))
 
 (defun record-connection (desk names connected-p)
-  "The displays NAMES of DESK are connected, or not, and none of them waits for its identity."
+  "The displays NAMES of DESK are connected, or not, and none of them waits."
   (setf (desk-waiting desk) (only-in (desk-waiting desk) names)
+        (desk-parked desk) (only-in (desk-parked desk) names)
         (desk-displays desk) (loop for (name was-p host) in (desk-displays desk)
                                    collect (list name
                                                  (if (member name names :test #'equal)
@@ -382,6 +384,52 @@ went gives what it has to its host."
               (marks-once-displaced (desk-marks desk) name host (incf (desk-tags desk)))
             (setf (desk-marks desk) marks)
             (push (cons name saved) (desk-saved desk))))))))
+
+;;; A display that is new
+
+(defun record-takeover (desk old new)
+  "The display NEW of DESK has taken over OLD: all that names OLD names NEW, and OLD is a
+display that is not connected."
+  (flet ((renamed (form)
+           (subst new old form :test #'equal)))
+    (setf (desk-homes desk) (renamed (desk-homes desk))
+          (desk-marks desk) (renamed (desk-marks desk))
+          (desk-saved desk) (renamed (desk-saved desk))
+          (desk-displays desk)
+          (loop for (name connected-p host) in (desk-displays desk)
+                collect (cond ((equal name new) (list name t nil))
+                              ((equal name old) (list name nil nil))
+                              (t (list name connected-p (renamed host))))))))
+
+(defun record-new-displays (desk known)
+  "Do to the record of DESK what matching does with the identified displays that are not in
+KNOWN, the names the WM's monitors had, used last first. With a known one connected each is
+new. With none, while an output has not said which it is, they wait; else the first by name
+takes over the one used last of those with no host. Answers KNOWN, the name taken over
+replaced."
+  (let ((new (sort (union (only-in (connected-names desk) known) (desk-parked desk)
+                          :test #'equal)
+                   #'string<))
+        (unidentified (only-in (desk-waiting desk) (desk-parked desk))))
+    (cond ((null new) known)
+          ((intersection (connected-names desk) known :test #'equal)
+           (note-reached :new-beside-another)
+           (record-connection desk new t)
+           known)
+          (unidentified
+           (note-reached :waits-to-take-over)
+           (record-connection desk new nil)
+           (setf (desk-waiting desk) (append (desk-waiting desk) new)
+                 (desk-parked desk) new)
+           known)
+          (t
+           (let ((old (find-if-not (lambda (name)
+                                     (third (assoc name (desk-displays desk) :test #'equal)))
+                                   known)))
+             (note-reached :taken-over)
+             (record-connection desk new t)
+             (record-takeover desk old (first new))
+             (substitute (first new) old known :test #'equal))))))
 
 ;;; The commands that name a display, and MOVE from one display to the next
 
@@ -778,7 +826,7 @@ told to the record alone."
 order of use that the settling changed, or a leaf that is not where its homes stand or not
 marked as the record says."
   (flet ((order () (mapcar #'monitor-connector (wm-monitors (desk-wm desk)))))
-    (let* ((before (order))
+    (let* ((before (record-new-displays desk (order)))
            ;; a display that is new to the WM is the one used least, by connector
            (order (append before (only-in (connected-names desk) before)))
            (fault (fault-once-settled (desk-wm desk)))
@@ -1004,22 +1052,23 @@ STEPS when given."
                 :restart-with-a-display-away :pad-summoned-while-its-display-is-away
                 :an-identity-comes-late :home-in-another-zoom :home-minimised :home-in-view
                 :home-in-a-minimised-container :returns-with-marks-of-its-own
-                :sent-by-command :moved-across)))
+                :sent-by-command :moved-across :taken-over :waits-to-take-over
+                :new-beside-another)))
 
 ;;; The second: displays come and go, nothing is edited, and all is as at first
 
-(defun kept-facts (desk names)
-  "What a run without edits must end with as it began: for each display of NAMES its hold, its
-pad and whether that shows, and for each context what the cell there has, the containers with
-their ids, and what it owes or has displaced."
+(defun kept-facts (desk ids)
+  "What a run without edits must end with as it began: for each monitor of IDS, which another
+display may have taken over, its hold, its pad and whether that shows, and for each context
+what the cell there has, the containers with their ids, and what it owes or has displaced."
   (let ((wm (desk-wm desk)))
     (flet ((id (context) (and context (context-id context)))
            (name (form)
              (sublis (loop for window in (wm-windows wm)
                            collect (cons window (window-identifier window)))
                      form)))
-      (loop for name in names
-            for monitor = (monitor-on wm name)
+      (loop for name in ids
+            for monitor = (orrery.wm::monitor-by-id wm name)
             collect (list name
                           :hold (id (monitor-held-context monitor))
                           :pad (id (monitor-current-pad monitor))
@@ -1053,15 +1102,16 @@ which are STEPS when given. Then every display is connected again."
   (with-run-of (seed)
     (let* ((desk (started-run t))
            (steps (if given-p steps (random-steps *coming-and-going*)))
-           (names (connected-names desk))
-           (facts (kept-facts desk names))
+           (ids (loop for name in (connected-names desk)
+                      collect (monitor-id (monitor-on (desk-wm desk) name))))
+           (facts (kept-facts desk ids))
            (holder (find-if #'monitor-held-context (wm-monitors (desk-wm desk))))
            (id (monitor-id holder))
            (held (context-id (monitor-held-context holder))))
       (flet ((hold-fault (desk) (hold-fault desk id held))
              (facts-fault (desk)
                (loop for before in facts
-                     for now in (kept-facts desk names)
+                     for now in (kept-facts desk ids)
                      unless (equal before now)
                        return (format nil "not as at first: ~S~%but ~S" before now))))
         (values (or (steps-fault desk steps #'hold-fault)
@@ -1074,4 +1124,5 @@ which are STEPS when given. Then every display is connected again."
               '(:a-host-with-guests-goes :two-return-in-one-step :returns-before-its-host
                 :returns-before-its-guest :two-homes-on-one-of-them :all-displays-gone
                 :restart-with-a-display-away :saved-with-a-hold-away
-                :an-identity-comes-late :home-in-a-minimised-container)))
+                :an-identity-comes-late :home-in-a-minimised-container :taken-over
+                :waits-to-take-over :new-beside-another)))

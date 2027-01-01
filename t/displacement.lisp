@@ -1876,3 +1876,232 @@ NAMES, but to hide them: a display not yet identified is not drawn."
                           (holds-on wm (current-context wm)
                                     (window-identified wm "w")))
                    "restart ~(~A~)" restart-when)))))
+
+;;; A display taken over: one that matches none, plugged in with none connected, is the one
+;;; used last.
+
+(defun connectors-of (wm)
+  "The connectors of WM's monitors, sorted."
+  (sort (mapcar #'monitor-connector (wm-monitors wm)) #'string<))
+
+(defun layouts (wm)
+  "What each cell of WM holds."
+  (mapcar (lambda (cell) (list (cell-tree cell) (cell-floating cell) (cell-guests cell)))
+          (wm-cells wm)))
+
+(defun replaceable-wm ()
+  "A WM on DP-1, 800 by 600, which has a strip of :A, :B, fullscreen, and :C, minimised,
+floats :F, and shows the pad \"app\" with the keyboard in :P: (values WM SEAT PAD P)."
+  (destructuring-bind (a b c f p) (adopted-windows :a :b :c :f :p)
+    (let* ((wm (register-windows
+                (make-pad-wm :pad "app" :pads (floats-in-box p) :pinned '()
+                             :outputs '(("DP-1" (0 0 800 600)))
+                             :tree `(run-h () ,a ,b ,c)
+                             :floating (floats-in-box f))
+                a b c f p))
+           (seat (first (wm-seats wm)))
+           (pad (find-context wm "app"))
+           (cell (cell-of wm)))
+      (mark-in-cell cell b :fullscreen :on)
+      (mark-in-cell cell c :minimised :on)
+      (focus-in-order seat cell (list b) wm)
+      (summon-pad pad seat wm)
+      (values wm seat pad p))))
+
+(test a-display-taken-over-has-all-as-it-was
+  (with-managed-displays
+    (multiple-value-bind (wm seat pad p) (replaceable-wm)
+      (let ((monitor (focused-monitor wm)))
+        (manage-sent wm)
+        (let ((before (layouts wm)))
+          (is (eq p (keyboard-focus seat wm)) "fixture: the keyboard is not in the pad")
+          (remove-outputs wm '("DP-1"))
+          (manage-sent wm)
+          (announce wm "DP-3" :description "another" :rect '(0 0 1000 700))
+          (is (null (sizes-told (manage-sent wm))))
+          (identify-outputs wm '("DP-3"))
+          (let ((told (sizes-told (manage-sent wm))))
+            (is (member '(:b 1000 700) told :test #'equal) "~S" told)
+            (is (notany (lambda (size) (or (eql 800 (second size)) (eql 600 (third size))))
+                        told)
+                "~S" told))
+          (is (equal (list monitor) (wm-monitors wm)))
+          (is (equal '("DP-3") (connectors-of wm)))
+          (is (equal "another" (monitor-description monitor)))
+          (is (equalp before (layouts wm)))
+          (is (eq pad (shown-pad wm monitor)))
+          (is (eq p (keyboard-focus seat wm)))
+          (settle-displays wm))))))
+
+(test two-displays-gone-are-taken-over-by-one-and-come-back-as-they-can
+  ;; gone one after the other, or in one sequence
+  (dolist (gone '((("DP-2") ("DP-1")) (("DP-1" "DP-2"))))
+    (let* ((wm (two-display-wm))
+           (near (monitor-on wm "DP-1")))
+      (dolist (connectors gone)
+        (apply #'unplug wm connectors))
+      (plug wm "DP-3")
+      (is (eq near (monitor-on wm "DP-3")) "~A: not the one used last" gone)
+      (is-on-displays wm '("DP-3" :a (:b "DP-2")) '("DP-2"))
+      ;; another new one is new, and so is the old one while the one that took over stays
+      (plug wm "DP-4")
+      (plug wm "DP-1")
+      (is-on-displays wm '("DP-3" :a (:b "DP-2")) '("DP-4") '("DP-1"))
+      (plug wm "DP-2")
+      (is-on-displays wm '("DP-3" :a) '("DP-2" :b) '("DP-4") '("DP-1")))))
+
+(test the-old-display-has-its-layout-back-once-the-one-taken-over-from-it-is-gone
+  (multiple-value-bind (wm) (two-display-wm)
+    (let ((near (monitor-on wm "DP-1")))
+      (unplug wm "DP-1" "DP-2")
+      (plug wm "DP-3")
+      (unplug wm "DP-3")
+      (plug wm "DP-1")
+      (is (eq near (monitor-on wm "DP-1")))
+      (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-2")))))
+
+(test of-two-unknown-displays-at-once-the-first-by-connector-has-taken-over
+  (dolist (announced '(("DP-3" "DP-4") ("DP-4" "DP-3")))
+    (multiple-value-bind (wm) (two-display-wm)
+      (let ((near (monitor-on wm "DP-1")))
+        (unplug wm "DP-1" "DP-2")
+        (dolist (connector announced)
+          (announce wm connector))
+        (apply #'identify wm announced)
+        (is (eq near (monitor-on wm "DP-3")) "~A" announced)
+        (is-on-displays wm '("DP-3" :a (:b "DP-2")) '("DP-4"))))))
+
+(test a-remembered-display-goes-before-one-that-has-taken-over-nothing
+  ;; DP-0 sorts before DP-1, whose monitor it would have
+  (multiple-value-bind (wm) (two-display-wm)
+    (let ((near (monitor-on wm "DP-1")))
+      (unplug wm "DP-1" "DP-2")
+      (announce wm "DP-0")
+      (announce wm "DP-1")
+      (identify wm "DP-0" "DP-1")
+      (is (eq near (monitor-on wm "DP-1")))
+      (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-0")))))
+
+(test an-unknown-display-has-taken-over-nothing-while-another-output-may-be-remembered
+  ;; (FIRST SECOND): the order a new one and a remembered one are identified in
+  (loop for (first second) in '(("DP-0" "DP-1") ("DP-1" "DP-0"))
+        do (multiple-value-bind (wm) (two-display-wm)
+             (let ((near (monitor-on wm "DP-1")))
+               (unplug wm "DP-1" "DP-2")
+               (announce wm "DP-0")
+               (announce wm "DP-1")
+               (identify wm first)
+               (when (equal first "DP-0")
+                 (is (equal '("DP-1" "DP-2") (connectors-of wm))))
+               (identify wm second)
+               (is (eq near (monitor-on wm "DP-1")) "~A first" first)
+               (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-0"))))))
+
+(test a-display-that-waits-has-taken-over-once-the-other-goes-unidentified
+  ;; the other lacks its identity, or only its size
+  (dolist (identified '(nil t))
+    (multiple-value-bind (wm) (two-display-wm)
+      (let ((near (monitor-on wm "DP-1")))
+        (unplug wm "DP-1" "DP-2")
+        (announce wm "DP-4" :rect (and identified '(0 0 0 0)))
+        (when identified
+          (identify wm "DP-4"))
+        (plug wm "DP-3")
+        (is (null (known-monitor wm "DP-3")) "identified ~A" identified)
+        (unplug wm "DP-4")
+        (is (eq near (monitor-on wm "DP-3")) "identified ~A" identified)
+        (is-on-displays wm '("DP-3" :a (:b "DP-2")) '("DP-2"))))))
+
+(test with-another-connected-none-is-taken-over
+  ;; nor does a new display wait, though an output may be that of one that went
+  (multiple-value-bind (wm) (two-display-wm)
+    (unplug wm "DP-2")
+    (announce wm "DP-4")
+    (plug wm "DP-3")
+    (is-on-displays wm '("DP-1" :a (:b "DP-2")) '("DP-2") '("DP-3"))))
+
+(test a-held-display-taken-over-keeps-its-hold
+  (multiple-value-bind (wm) (two-display-wm :contexts '((:name "web")))
+    (let ((web (find-context wm "web"))
+          (far (monitor-on wm "DP-2")))
+      (hold wm web "DP-2")
+      (use-other-display wm)
+      (unplug wm "DP-1" "DP-2")
+      (plug wm "DP-3")
+      (is (eq far (monitor-on wm "DP-3")))
+      (is (eq web (orrery.wm::monitor-context far wm))))))
+
+(test a-chain-of-hosts-is-taken-over-at-its-end
+  (let ((wm (worked-wm)))
+    (unplug wm "DP-1")
+    (unplug wm "DP-2")
+    (unplug wm "DP-3")
+    (let ((last-gone (monitor-on wm "DP-3")))
+      (plug wm "DP-4")
+      (is (eq last-gone (monitor-on wm "DP-4")))
+      ;; what is owed to the monitor taken over is owed to it under its new name
+      (is-on-displays wm '("DP-4" (:t "DP-4" "DP-1") (:s "DP-2" "DP-1") (:w "DP-1")))
+      (plug wm "DP-2")
+      (plug wm "DP-1")
+      (is-on-displays wm '("DP-1" :w :s :t) '("DP-2" :s) '("DP-4" :t)))))
+
+(defun restarted-from-file (text identifiers released-p)
+  "A WM that has restored the restart file TEXT, its windows IDENTIFIERS, before any display
+is announced; held and released when RELEASED-P: (values WM WINDOWS)."
+  (multiple-value-bind (saved problem) (decode-restart-text text)
+    (assert saved () "~A" problem)
+    (multiple-value-bind (wm windows)
+        (restoring-wm saved identifiers
+                      :identify #'identity :held-p released-p
+                      :minter (restored-minter saved :generate (alphabet-minter)))
+      (restoring-sequence wm released-p)
+      (values wm windows))))
+
+(defun replace-display (wm)
+  "Announce to WM a display no file names, identify it, and run what follows."
+  (announce wm "HDMI-1" :description "another" :rect '(0 0 800 600))
+  (manage-sent wm)
+  (identify-outputs wm '("HDMI-1"))
+  (manage-sent wm))
+
+(test a-format-14-file-is-taken-over-by-a-different-display
+  (with-managed-displays
+    (dolist (released-p '(nil t))
+      (multiple-value-bind (wm windows)
+          (restarted-from-file (old-file "format-14" t) '("a" "f" "b" "p") released-p)
+        (replace-display wm)
+        (is (equal '("HDMI-1") (connectors-of wm)))
+        (check-format-14 wm windows t (format nil "released ~A" released-p))))))
+
+(test a-format-15-file-is-taken-over-by-a-different-display
+  (with-managed-displays
+    (dolist (released-p '(nil t))
+      (let ((wm (restarted-from-file (restart-file-fixture "format-15")
+                                     '("a" "b" "g" "f" "c" "p") released-p)))
+        (let ((used-last (monitor-by-id wm "k7m2xpa"))
+              (before (layouts wm)))
+          (replace-display wm)
+          (is (= 2 (length (wm-monitors wm))))
+          (is (eq used-last (monitor-on wm "HDMI-1")) "released ~A" released-p)
+          (is (eq used-last (monitor-host (monitor-on wm "DP-3"))))
+          (is (equalp before (layouts wm))))))))
+
+(test a-display-is-taken-over-by-the-retry-of-a-settling-that-failed
+  (with-managed-displays
+    (multiple-value-bind (wm) (two-display-wm)
+      (let ((near (monitor-on wm "DP-1")))
+        (remove-outputs wm '("DP-1" "DP-2"))
+        (manage-sent wm)
+        (announce wm "DP-3")
+        (identify-outputs wm '("DP-3"))
+        (let (sent)
+          (is-fault-sound
+           (with-fault ('orrery.wm::drop-settled-debts
+                        :at :before
+                        :witness (lambda () (connectors-of wm)))
+             (setf sent (manage-sent wm))))
+          (is (= 1 (asked-for sent))))
+        (is (equal '("DP-1" "DP-2") (connectors-of wm)))
+        (manage-sent wm)
+        (is (eq near (monitor-on wm "DP-3")))
+        (settle-displays wm)))))

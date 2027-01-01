@@ -45,21 +45,34 @@ each is, and its size."
                         (plusp (output-height output))))
                  (unmatched-outputs wm)))
 
+(defun monitor-for-unknown (wm)
+  "The monitor of WM for a display that is none of its own: with one connected, a new one.
+With none, the one used last, the FOCUSED-MONITOR, which that display has taken over, or NIL
+while an output is still to say which display it is, or its size: it may be that monitor's."
+  (cond ((some #'monitor-output (wm-monitors wm)) (add-monitor wm))
+        ((only-in (unmatched-outputs wm) (new-outputs wm)) nil)
+        (t (focused-monitor wm))))
+
 (defun match-outputs (wm)
-  "Give each of WM's NEW-OUTPUTS the monitor it is (MATCHED-MONITORS), or a new one."
-  (loop for (output . known)
-          in (matched-monitors
-              (loop for output in (new-outputs wm)
-                    collect (cons output (output-identity output)))
-              (loop for monitor in (wm-monitors wm)
-                    unless (monitor-output monitor)
-                      collect (cons monitor (display-identity (monitor-connector monitor)
-                                                              (monitor-description monitor)))))
-        for monitor = (or known (add-monitor wm))
-        for identity = (output-identity output)
-        do (setf (monitor-output monitor) output
-                 (monitor-connector monitor) (display-identity-connector identity)
-                 (monitor-description monitor) (display-identity-description identity))))
+  "Give each of WM's NEW-OUTPUTS the monitor it is (MATCHED-MONITORS), and then each that is
+none MONITOR-FOR-UNKNOWN, which may leave it for a later run."
+  (let ((matches (matched-monitors
+                  (loop for output in (new-outputs wm)
+                        collect (cons output (output-identity output)))
+                  (loop for monitor in (wm-monitors wm)
+                        unless (monitor-output monitor)
+                          collect (cons monitor (display-identity
+                                                 (monitor-connector monitor)
+                                                 (monitor-description monitor)))))))
+    ;; the remembered ones first: one connected then, no other takes over a monitor
+    (loop for (output . known) in (append (remove nil matches :key #'cdr)
+                                          (remove-if #'cdr matches))
+          for monitor = (or known (monitor-for-unknown wm))
+          for identity = (output-identity output)
+          when monitor
+            do (setf (monitor-output monitor) output
+                     (monitor-connector monitor) (display-identity-connector identity)
+                     (monitor-description monitor) (display-identity-description identity)))))
 
 ;;; 2. What a display that returns takes back
 
@@ -218,7 +231,7 @@ focused monitor. The order of use is not written."
   "Make WM's monitors and what their cells hold agree with its outputs, in one unit:
 
 1. a monitor whose output went has none, and each output river has identified and sized gets
-   the monitor it is;
+   the monitor it is, or one for a display that is none of them (MATCH-OUTPUTS);
 2. a monitor that is connected again takes back what its cells had;
 3. one that is not connected gives what its cells hold to the connected one used last;
 4. what no display is owed goes, and the monitors nothing needs;
