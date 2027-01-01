@@ -31,7 +31,7 @@ fresh-as-of: 2026-12-31 · design locked (run revision 119), plan approved by th
   sits in: two repairs that worked it out from the group failed when a window was on two displays
 
 ### Open
-- next: PHASE-19, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
+- next: PHASE-13, by /super-orchestrator ("Implementation run", below). The slice is not split (user, 2026-12-31)
 - plan.md, "Readings of the design": three choices the design does not state (paste, dialogs, the retry in PHASE-13/EX-12), accepted by the user with the plan
 - the combined test of "A further review pass", below, is PHASE-13/EX-7
 - the user's `~/.config/orrery/commands.lisp` calls `context-cell` with one argument: change it when the build is
@@ -411,6 +411,31 @@ It found two faults, both repaired: the record of a display that was back stayed
 3,150 sessions with one display (163,757 steps, before the last repairs) ran the same through 2aa8e41b and the phase's code. 69 mutations: the two that survived have a test, or the line is gone. The harness's `p12/` has its scripts; their paths name the scratch directory.
 Of the core, much of the source was written before its tests. Red was shown afterwards: 27 of 30 tests failed with a settling that does nothing, and 65 one-line mutations were each killed. The later tests of the list were each seen to fail with one line broken.
 
+### PHASE-19, done (2027-01-01)
+
+Commits 9b8177a3 (a fault found, and cases for rules no test checked) and bc1c5361 (the two property tests). At them `nix develop -c just gate` green from an empty cache: 5599 unit tests, 0 failed, lint 0 warnings; the build warns only of the vendored `destroy-proxy` and of the deliberate fault in the `defkeymap` test.
+`flock -w 540 /run/user/1000/orrery-river.lock nix develop -c just integration` green: 248 tests, 0 failed, 21.2 s. The `verify-vt` rows of the phase pass. Nothing live calls `settle-monitors`.
+
+t/display-properties.lisp has both tests. Each makes 120 runs of 12 steps in the normal suite, seeds 1 to 120, 0.9 s each. `ORRERY_DISPLAY_RUNS`, `ORRERY_DISPLAY_SEED` (the first) and `ORRERY_DISPLAY_STEPS` ask for more. A failure is shortened and prints a form to evaluate, such as `(run-fault 15 '((:plug 66)))`.
+
+For later phases:
+
+- **To add a step** (PHASE-14/EX-8, PHASE-15/EX-6): one entry in `*display-steps*`, `(display-step :name weight (desk (variable kind) ...) body)`. The body changes the WM, then the record by its functions (`with-homes`, `homes-once-sent`, ...); `send-item` does both for a send.
+  A new kind of argument is one clause of `step-choices`. A command that cannot be called so goes through `send-recorded`, whose function answers false for a refusal. Any new step makes each seed draw another run: a noted seed is good only for its build.
+- A hold or release changes no home. The first test starts with a hold now and then; the second always does, and checks it after each step.
+- The record asks the WM where a step lands (the arrival cell, the landing cell, the presented cell, the pad's monitor, the focused monitor), since those rules are provisional. An error in them is not seen here: each needs its own test.
+- Not in the runs: marks, a display on another socket or with a description, a pad's waiting claim, a second seat, a drag.
+- Two commands between two settlings are not in the runs either: each step settles, as a manage sequence does.
+- `saved-fault` compares a second time when the texts differ, without what notes.md (PHASE-12) says a restart leaves out: closed windows in a displacement, and the primary seat's memory of a window that an embed has stopped showing. Nothing else is let pass.
+
+**Found:** floating a container whose tile is narrower than its gap gave a box of no positive width, and the restart file was then refused at each save. One display is enough, and the fault is older than the slice by the diff. Repaired in `lifted-item-box`. No run lost a window, doubled one or put one on a wrong display.
+
+**Long runs**, of each of the two tests: 95,200 on the final source (70,000 of 12 steps from seed 1,000,000; 21,000 of 40 from 2,000,000; 4,200 of 120 from 3,000,000), no fault. Before them the worker's: about 99,900 runs of 40 steps, both tests together (the one fault), and 104,160 after the repair, clean.
+
+**They bite.** The worker broke the settling in some 30 ways. All six properties and each check of the second test were seen to fail, a lost leaf, an undone match, a dropped guest's entry and a host cleared too early among them. Property 5 (the seat's cell) fails only when the rule of departures is broken too: either of the two is enough.
+A second worker, who had not written them, made 104 more mutations: 53 caught by the normal run, 1 by 3000 runs, 33 by the cases of t/displacement.lisp and t/displacement-model.lisp, 8 by other unit tests. Of the last 9, four have a test now, four change no behaviour,
+and one is left: nothing checks that `move-occurrences` reaches a removed seat. The harness's `p19/` has the scripts.
+
 ## Autonomy log
 
 - PHASE-01, decided (worker): `src/model/neighbour.lisp` joined the file set; `across-side` was cut out of `beside-p` for `crossing`.
@@ -524,6 +549,13 @@ Of the core, much of the source was written before its tests. Red was shown afte
   `make-test-wm` with `:outputs` mints ids a file can hold.
 - PHASE-12, open, for a ruling: *marks come back with the saved tree.* A window minimised on a display that goes, restored by the user on the host, is minimised again when the display returns, and the keyboard can then have no window. One that left fullscreen on the host by its client's own act is marked fullscreen again.
   The design says that the saved tree goes back, and does not name marks; DEC-157 says of a client's request that the newer act wins everywhere. Alternative: a leaf that goes home takes its marks from the host, and only its place from the saved tree.
+- PHASE-19, decided (sub-orchestrator): the tests have a file of their own, t/display-properties.lisp; t/properties.lisp has 4,664 lines. test_file of VT-1, VT-2 and PHASE-15/VT-2 follows.
+- PHASE-19, decided (sub-orchestrator): the record takes from the WM where a step lands, for section 9 says that these tests assert no interaction rule; where a window then belongs is the record's alone.
+- PHASE-19, accepted (sub-orchestrator): the shared check of a settled WM lets two known differences of a restart pass, those notes.md names under PHASE-12 (the fixture `text-restarted`).
+- PHASE-19, decided (sub-orchestrator): the fault of the box of no width is repaired here though it needs no second display, as EX-3 says. A container whose tile is all gap floats now as a folded one does.
+- PHASE-19, deferred, for the seat to mint: *Two test helpers are defined twice in one package.* `rect-form` (t/fixtures/oracle.lisp and t/tree-literal.lisp, the same) and `focused-after` (t/pending-split.lisp and t/embeds.lisp, not the same: one answers `primary-focus`, the other `keyboard-focus`).
+  The later definition wins for both files, and a load warns of it. One of each, in t/fixtures/ (STD-003). Older than the slice's last phases; not looked at further.
+- PHASE-19, left: nothing checks that `move-occurrences` also moves what a removed seat remembers.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 

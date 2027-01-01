@@ -381,8 +381,8 @@ exit_criteria = [
   { id = "EX-4", text = "nix develop -c just gate and nix develop -c just integration are green (POL-001). With one display nothing the user sees has changed." },
 ]
 verification = [
-  { id = "VT-1", expects = "the first property test.", test_file = "t/properties.lisp", keywords = ["settle-monitors", "homes", "standing-monitor"], waived = false },
-  { id = "VT-2", expects = "the second property test.", test_file = "t/properties.lisp", keywords = ["held-context", "no guest"], waived = false },
+  { id = "VT-1", expects = "the first property test.", test_file = "t/display-properties.lisp", keywords = ["settle-monitors", "homes", "standing-monitor"], waived = false },
+  { id = "VT-2", expects = "the second property test.", test_file = "t/display-properties.lisp", keywords = ["held-context", "no guest"], waived = false },
   { id = "VA-1", expects = "The number of runs, the seeds and the time they add to just test are in notes.md, with what they found. Each property is seen to fail once, with its rule broken on purpose." },
   { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
 ]
@@ -470,7 +470,7 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "toggle-hold and a switch with one, and with every, display held; a jump under each of the three values, with a following display, with every one held on other contexts, with every one held and one of them on the window's context (:bring moves the window there and switches nothing), and with the window also in a shown cell.", test_file = "t/outputs.lisp", keywords = ["toggle-hold", "*jump-behind-hold*", ":bring", ":refuse", ":release"], waived = false },
-  { id = "VT-2", expects = "the property test's steps include a hold.", test_file = "t/properties.lisp", keywords = ["toggle-hold"], waived = false },
+  { id = "VT-2", expects = "the property test's steps include a hold.", test_file = "t/display-properties.lisp", keywords = ["toggle-hold"], waived = false },
   { id = "VT-3", expects = "the option and the four keys are perturbed.", test_file = "scripts/perturb-defaults.lisp", keywords = ["*jump-behind-hold*", "toggle-hold"], waived = false },
   { id = "VT-4", expects = "a held display unplugged and returned shows its context, also when it was empty, and its windows were meanwhile in that context's cell on the host.", test_file = "t/displacement.lisp", keywords = ["toggle-hold"], waived = false },
   { id = "VA-1", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },
