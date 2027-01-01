@@ -53,6 +53,7 @@ Currently supported:
 - MRU fast application / context switching
 - 'raise or run'
 - session restore
+- several displays, each with its own layout; unplug one and plug it back
 - project-aware contexts
 
 integrations:
@@ -310,6 +311,7 @@ most new features begin life in my configuration before being eventually migrate
 | [Pointer](docs/pointer.md) | dragging windows to move, place, swap, tab or float them; clicks on bars |
 | [Layout rules](docs/layout.md) | the built-in layouts, where new windows go, writing a rule |
 | [Contexts](docs/contexts.md) | task-named workspaces, and windows that are in several |
+| [Several displays](docs/outputs.md) | a layout on each display, moving between them, holding one, unplugging |
 | [Projects](docs/projects.md) | declaring projects, contexts that belong to one, finding files, choosing your terminal and editor, and the list for other programs |
 | [Style](docs/configuration.md) | gaps, borders, tab bars, colours |
 | [Session](docs/session.md) | starting, restarting and logging out, the log, the ready hook, the init file, attaching Emacs |

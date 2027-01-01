@@ -29,8 +29,8 @@ are the same ones the [control socket](control-socket.md) uses.
 | `.` / `,` | `focus-next-sibling` / `focus-previous-sibling` | step from the selected item to its next / previous sibling, wrapping; a container sibling is selected (outlined), with the focus on its most recent window |
 | i | `select-parent` | select the container of the selection (or of the focused window); its outline shows it |
 | Shift+i | `select-child` | select one level back down, towards the focused window |
-| Tab | `switch-window` | hold Super: Tab steps back through the focus history, Shift+Tab forward, release commits. A tap toggles to the previous window |
-| Shift+l, Alt+l | `focus-other-layer` | focus the most recent window of the other layer (tiles or floats) |
+| Tab | `switch-window` | hold Super: Tab steps back through the focus history, over every display, Shift+Tab forward, release commits. A tap toggles to the previous window |
+| Shift+l, Alt+l | `focus-other-layer` | focus the most recent window of the other layer (tiles or floats) on this display |
 
 ### Moving and arranging
 
@@ -109,8 +109,8 @@ a minimised window looks like, and for what the pointer does.
 | Shift+m | `minimise` | shrink what is selected to its bar: the focused window, the container, or each item of a run. The root can't be minimised |
 | Alt+n | `minimise-tier` with `:others` | shrink every other window of the layer the keyboard is in: the tiles, the floats, the pins or the shown pad |
 | Alt+Shift+n | `minimise-tier` with `:all` | the same, the focused window too |
-| Alt+m | `restore-last` | open the minimised window you used last, of this context, the pins and the shown pad, and focus it; pressed again, the next one. Hidden pins stay hidden |
-| Alt+Shift+m | `detach-minimised` | take every minimised window out of this context, as `detach-window` does; the pins and pads keep theirs, and no window closes |
+| Alt+m | `restore-last` | open the minimised window you used last on this display, of this context, the pins and the shown pad, and focus it; pressed again, the next one. Hidden pins stay hidden |
+| Alt+Shift+m | `detach-minimised` | take this display's minimised windows out of this context, as `detach-window` does; the pins and pads keep theirs, and no window closes |
 
 `focus-window` opens the window it focuses. Moving the focus by direction, by order or
 with the switcher passes minimised windows over.
@@ -165,7 +165,7 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 | c | `copy-windows` | copy every window selected, to paste into another context |
 | Shift+c | `cut-windows` | the same, and take them out of this context, as `detach-window` does. To put them beside another window: focus it, split-mode (Super+s) and an arrow, then paste |
 | Alt+v | `pick-embed-panel` | choose a named context in [orrery's noctalia picker](../contrib/noctalia/README.md) and show it here as one tile, an embed. Its windows stay in their own context, and an edit made in either shows in both. Closing that context removes it |
-| (none) | `embed-context` | the same, for the context you name, of its cell on the output you name, if any |
+| (none) | `embed-context` | the same, for the context you name, with the layout it has on the output you name, if any |
 | (none) | `paste-embed` | the same, for the copied context: select its root (`select-parent`) and copy first |
 | v | `paste-windows` | attach the copied windows to this context as well, or, with the focus in an embed, to the context it shows, and focus the first; with the focus on a floating window they float beside it; with the keyboard on a pad or a pin they join its floating container or split window, else go to this context; with nothing copied, choose a window in [orrery's noctalia picker](../contrib/noctalia/README.md) (`pick-window-panel`) |
 | Ctrl+o | `attach-orphans` | attach every window in no context to this one |
@@ -173,8 +173,8 @@ Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
 
 ### Outputs
 
-An output is a display. `next` goes round the connected ones, left to right and then top
-to bottom.
+An output is a display. [Several displays](outputs.md) explains holds, and the other
+displays these commands can name.
 
 | Super+ | command | does |
 |---|---|---|
@@ -182,15 +182,6 @@ to bottom.
 | Shift+u | `carry-to-output` with `:next` | move the selection there and follow it |
 | Ctrl+Shift+u | `move-to-output` with `:next` | move the selection there; you stay where you are |
 | Ctrl+u | `toggle-hold` | keep this context on this display while the others switch; again, to let the display follow |
-
-The first three take any output: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a
-connector name such as `"DP-2"`, and on the [control socket](control-socket.md) the same
-as text.
-
-A display on hold is passed by when you switch context, and the keyboard goes to one that
-isn't; with every display on hold, a switch is refused. Let go, a display shows what the
-others show. A jump to a window that a hold keeps out of sight also ends the hold, unless
-you [choose otherwise](contexts.md#jumping-to-a-window-behind-a-hold).
 
 ### Session
 

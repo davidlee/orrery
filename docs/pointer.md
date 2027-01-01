@@ -64,7 +64,7 @@ The outline's colour says which kind of drop it is:
 **No green, blue or pink outline means no drop**, and letting go changes nothing. (A float
 that is only being moved has no outline for its landing either: it is already there.)
 You can't drop on a gap, on the thing you are dragging, on a folded strip or minimised
-bar, on a pad or a pinned window, or on another screen. A tile can still be floated
+bar, on a pad or a pinned window, or on [another display](outputs.md). A tile can still be floated
 over a folded strip.
 
 ### Drags and embeds
@@ -94,7 +94,7 @@ shows. Nor can a window go into an embed whose own context floats it.
   it is a click.
 - A bar can be dragged by the left mouse button only. Touch and pen just click it.
 - While a [strip slides](layout.md#scrolling-strips), its tiles can't be dragged.
-- While a window is maximised or fullscreen, nothing can be.
+- While a window is maximised or fullscreen, nothing on its display can be.
 
 ## Clicks on bars
 

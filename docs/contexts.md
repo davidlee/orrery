@@ -2,8 +2,9 @@
 
 A *context* is a place for one task's windows. It has its own layout and
 remembers its own focus. One context is current, and only its windows are on
-screen. If you've used workspaces, you know the shape. The differences are
-that contexts are named for what you're doing rather than numbered, that there
+screen. With [several displays](outputs.md) it has a layout on each, and all of them
+show it, but for one you put on hold. If you've used workspaces, you know the shape. The
+differences are that contexts are named for what you're doing rather than numbered, that there
 are as many as you need, and that a window can be in several at once.
 
 Contexts sit in a sequence, which Super+Page Down and Super+Page Up step
@@ -22,8 +23,9 @@ this in your init file:
 ```
 
 A context without a name shows its position. The name appears in noctalia's on-screen
-display or, without noctalia, in orrery's own message near the top of the output.
-With the same setting, putting a display on [hold](#jumping-to-a-window-behind-a-hold) shows
+display or, without noctalia, in orrery's own message near the top of the display that
+has the keyboard.
+With the same setting, putting a display on [hold](outputs.md#holding-a-display) shows
 `NAME held`, and ending the hold shows `NAME released`, NAME being the context held. That
 takes the place of the context's name when the display switches context at the same time.
 
@@ -32,8 +34,8 @@ takes the place of the context's name when the display switches context at the s
 A context can carry attributes: keys with a string or a list of strings as the
 value, like a window's. They make the context occupied, so a trailing context given
 attributes stays, and orrery appends a fresh blank one after it. Deleting its last
-key lets the ordinary rules apply again: a context left blank stays while it is
-current or last, and is collected otherwise. Closing a context explicitly (`close-context`) works whatever its
+key lets the ordinary rules apply again: a context left blank stays while a display
+shows it or it is last, and is collected otherwise. Closing a context explicitly (`close-context`) works whatever its
 attributes. The pinned context and the pads, which are outside the sequence, keep
 theirs. They are saved and restored with the context, and reported in the
 [event stream](control-socket.md#the-event-stream). One of them, `project`, says which
@@ -53,7 +55,8 @@ which lets you choose one in noctalia's picker.
 
 Above the tiles, the screen has up to three more *tiers*: the current
 context's floating windows (`floats`), the pinned windows, which stay in view
-in every context (`pinned`), and the current pad (`pad`). Each can be hidden
+in every context (`pinned`), and the current pad (`pad`), a named group of windows
+laid over the rest. Each can be hidden
 and shown again. A hidden window stays where it is and keeps its place and
 size, and a restart remembers what you hid. Each context remembers for itself
 whether its floats are shown. The tiles can't be hidden.
@@ -87,6 +90,28 @@ last used among the rest. Where you have used none of a context's windows, its
 layout picks one, a tile before a float, and never a pin, a pad's window or a
 minimised one. `orrery tiers`, on the [control socket](control-socket.md), says
 which tiers are shown.
+
+### Pins and pads on several displays
+
+Each [display](outputs.md) has its own pins and its own current pad. Hiding the floats or the
+pins hides them on every display. Hiding the pad hides the one on the display with the
+keyboard, and a shown pad dims only its own display.
+
+A pad that your config defines *travels*: show it on another display and its windows come
+along. That suits one application's window. Give `:travels nil` to keep separate windows on each
+display, where showing the pad starts the command for each. A pad made without a definition,
+by `send-to-pad` say, doesn't travel either.
+
+```lisp
+(orrery:define-pad "term" :command "foot --app-id pad-term" :app-id "pad-term"
+                          :travels nil)
+(orrery:bind "Super+F4" '(orrery:toggle-show-pad "term"))
+```
+
+A window sent to a pad that travels goes to the display where the pad is, and to any other pad on
+the display with the keyboard.
+
+### Commands that show a tier
 
 A command that puts a window in view shows its tier too. `pin` shows the pins.
 `toggle-floating`, `move-window`, `unpin` and the commands that carry the
@@ -124,11 +149,7 @@ arguments, for use at the REPL or in a [binding](keys.md#binding-keys):
 | `(orrery:move-window [window destination source])` | move it from one context to another |
 | `(orrery:move-to-context context)` | move the selection there: the run, else the outlined container, else the focused window. You stay where you are. A name that no context has yet creates one |
 | `(orrery:carry-to-context context)` | the same, and you follow it there. A pad and the pins are refused |
-| `(orrery:focus-output output)` | take the keyboard to that display: `:next`, `:previous`, `:left`, `:right`, `:up`, `:down` or a connector name |
-| `(orrery:move-to-output output)` | move the selection to the context that display shows; you stay. A pin stays a pin there, and a window of a pad goes there floating |
-| `(orrery:carry-to-output output)` | the same, and you follow it there |
-| `(orrery:toggle-hold)` | keep the context this display shows there while the others switch, or let the display follow again |
-| `(orrery:embed-context context [output])` | show that context here as one tile, of its cell on that display, or on the one it was last used on |
+| `(orrery:embed-context context [output])` | show that context here as one tile, with the layout it has on [that display](outputs.md#moving-between-displays), or on the one it was last used on |
 | `(orrery:send-to-pad name)` | send the selection to the pad of that name, as one float. The pad is made if there isn't one, and it is neither shown nor hidden |
 | `(orrery:carry-to-pad name)` | the same, then show the pad; you follow, with the keyboard on the same window |
 | `(orrery:focus-window window [context])` | focus it, switching to the most recently used context that holds it if it isn't in the current one. An orphan is refused. Given a context, focus it there: a sequence context becomes current, and the pins or a pad are shown. Refused if that context doesn't hold it. A shown pin or pad that holds the window too still covers it, and takes the keyboard |
@@ -154,13 +175,16 @@ nothing.
 A new name goes to the blank context at the end of the sequence, which you
 then enter.
 
+The commands that go or send to another display are in
+[several displays](outputs.md#moving-between-displays).
+
 Each context can have its own new-window policy,
 `orrery:context-new-window-policy`. When that's `nil`, the context uses
 `orrery:*new-window-policy*` (see [layout](layout.md#where-new-windows-go)).
 
 ### Jumping to a window behind a hold
 
-A display on hold (`toggle-hold`) keeps its context, so the windows other contexts have on
+A display [on hold](outputs.md#holding-a-display) keeps its context, so the windows other contexts have on
 it are out of sight. `orrery:*jump-behind-hold*` says what `focus-window`, `raise-or-run` and
 the pickers do when asked for one of them:
 

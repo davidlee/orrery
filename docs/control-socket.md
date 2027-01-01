@@ -180,7 +180,7 @@ Each item of `orrery windows` and `orrery orphans` has these fields:
 | `contexts` | the ids of the contexts holding it: the sequence in order, then the pinned context and the pads |
 | `minimised` | the ids of the contexts where it is minimised |
 | `fullscreen`, `maximised` | the ids of the contexts where it shows fullscreen, or maximised: orrery's toggle there, else what the program asked for. Fullscreen wins over maximised |
-| `output` | the connector of the display that shows it, the one on top when several do; null for an orphan and for a window no display shows. With no display connected it is the one used last |
+| `output` | the connector of the display that shows it, the one on top when several do; null for an orphan and for a window no display shows. With no display connected, windows of the one used last still name it |
 | `attributes` | an object of the window's attributes, each a string or an array of strings; `{}` when it has none |
 | `classifications` | an object of the window's [classifications](#classifications), classifier name to string; `{}` when it has none |
 | `classification_sources` | an object of classifier name to source, what decided the classification; one with no source has no key here; `{}` when there is none |

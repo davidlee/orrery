@@ -91,7 +91,7 @@ the result of `orrery.model:parse-attributes` on the JSON text (`nil` when the
 text is no valid payload). Taking an alist, as `set-context-attributes` does, is
 the follow-up IMP-221.
 
-## Applications and projects
+## Other settings
 
 These aren't part of the style. Set each with `setf` in your init file:
 
@@ -101,6 +101,10 @@ These aren't part of the style. Set each with `setf` in your init file:
 | `orrery:*project-registry-file*`, `orrery:*project-json-export-file*`, `orrery:*project-toml-export-file*` | where [projects](projects.md#loading-and-reloading) are declared, and where orrery writes them for other programs |
 | `orrery:*file-actions*` | what you can do with a [file you find](projects.md#file-actions) |
 | `orrery:*project-file-source*` | the [program that lists](projects.md#the-program-that-lists-the-files) a project's files |
+| `orrery:*jump-behind-hold*` | what going to a window does when a display [on hold](contexts.md#jumping-to-a-window-behind-a-hold) keeps it out of sight |
+
+Whether a pad follows you to another display is part of
+[its definition](contexts.md#pins-and-pads-on-several-displays).
 
 ## What you can set
 
@@ -108,7 +112,7 @@ These aren't part of the style. Set each with `setf` in your init file:
 |---|---|
 | `:inner-gap` | pixels between neighbouring windows |
 | `:nested-gap` | the same, between the children of a nested container; `nil` (the default) uses `:inner-gap` |
-| `:padding` | `(top right bottom left)` around the whole screen area, in pixels; a side may be negative |
+| `:padding` | `(top right bottom left)` around the whole area of each display, in pixels; a side may be negative |
 | `:rings` | a list of `make-ring` values, innermost first |
 | `:inner-border` | a ring, or a `make-ring` plist, drawn inside the box a window shares with its bar; `nil` for none |
 | `:outer-border` | the same, drawn just outside that box, inside the rings |
@@ -135,7 +139,7 @@ These aren't part of the style. Set each with `setf` in your init file:
 | `:float-offset` | `(x y)`: how far a window moves from its tile's place when it first floats, in pixels; either may be negative |
 | `:float-margin` | how many pixels of a float always stay on the screen area, on each axis |
 | `:float-shadow` | `((3 6) colour)`: the shadow under a float, one layer per number, each reaching that many pixels past it. A see-through colour darkens where layers overlap. `nil` for none |
-| `:pad-dim` | the colour laid over everything beneath a [pad](contexts.md#hiding-and-showing-tiers) while it is shown; transparent for none |
+| `:pad-dim` | the colour laid over everything beneath a [pad](contexts.md#hiding-and-showing-tiers) on its display while it is shown; transparent for none |
 | `:strip-centre` | when a [scrolling strip](layout.md#scrolling-strips) centres the focused column: `:never` (the default), `:always`, or `:on-overflow`, only when that column and the one the focus came from don't fit together. A strip's own `:centre` wins |
 | `:strip-centre-fitting` | `t` centres a strip that fits on the screen; `nil` (the default) shows it from its left edge. A strip's own `:centre-fitting` wins |
 | `:pinned` | a plist of changes to this style for the pinned context alone. It may hold any setting but `:pinned`, `:classified`, `:inner-gap`, `:nested-gap` and `:title-bars` |

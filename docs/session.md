@@ -27,7 +27,7 @@ Orrery has no settings for these.
   before you log in: `XKB_DEFAULT_LAYOUT=de` in `/etc/environment` on Arch, or
   `environment.sessionVariables.XKB_DEFAULT_LAYOUT = "de";` on NixOS.
 - For the resolution, scale and position of monitors, use a tool such as `wlr-randr` or
-  `kanshi`.
+  `kanshi`. [Several displays](outputs.md) says what orrery does with them.
 
 ### From a checkout
 
@@ -254,8 +254,9 @@ projects until the first load is done.
 
 orrery keeps saving the arrangement (contexts, layout trees, focus) to
 `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state`, and reads it back when it
-starts. The file holds what each monitor had, including a monitor that is
-unplugged.
+starts. The file holds what each monitor had, including one that is
+[unplugged](outputs.md#unplugging-a-display), and which of them are
+[on hold](outputs.md#holding-a-display).
 
 The restore waits for the init file to finish, and then it wins: if a saved
 state applies, it replaces whatever the init file, or an early control-socket
@@ -295,6 +296,22 @@ read as one monitor's, and the next save writes it as format 15.
 
 A bare `(orrery:start)` from a REPL, as in a nested development session,
 neither restores nor saves.
+
+### Going back to an older orrery
+
+An orrery from before format 15 starts fresh, and its next save overwrites the file, with
+no copy kept. Your windows stay open, in one context. So copy the file before you change
+to a newer orrery, and again before you go back. A copy is good only until you log out.
+
+To go back to the arrangement in a copy, have the older orrery ready to start, leave your
+windows alone for a few seconds, then put the copy back and restart in one line:
+
+```sh
+cp ~/orrery-before.state "$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state" && orrery quit
+```
+
+A change that orrery hasn't saved yet when it stops is saved over the copy. You then get the fresh
+start, and nothing worse.
 
 ## When something goes wrong
 

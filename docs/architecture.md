@@ -75,7 +75,7 @@ and nothing else changes.
 orrery tells the user something outside a reply through `report-to-user`: a line
 on stderr, and on screen a noctalia notification. When noctalia is missing, fails
 or does not answer within a second, orrery shows its own message instead: one line
-in a box near the top of the output, above all windows, for four seconds or until
+in a box near the top of the display with the keyboard, above all windows, for four seconds or until
 a newer one. With `*show-context-name*` set, the name of a context switched to is
 shown the same way, in noctalia's on-screen display and with no line on stderr,
 and so is a display that is held or let go.
@@ -103,7 +103,7 @@ window manager it's recorded and skipped instead (see
 
 ## Layout is a tree; geometry is derived
 
-A *cell* is one context on one output (ADR-005), and each cell holds a layout
+A *cell* is one context on one display (ADR-005), and each cell holds a layout
 tree (ADR-004). A container in the tree has a rule, a plist of params and
 weighted children, each a window or another container.
 
@@ -124,6 +124,28 @@ worked out when read, and never stored.
 
 The tree, its rectangles and the plan are immutable values. An edit builds a
 new tree.
+
+## Displays
+
+river's *output* is a display while it is connected. orrery's *monitor* is its own record
+of a display, and outlives the cable: what the display was called, whether it is
+[held](outputs.md#holding-a-display), and its pad. Every context, the pins and the pads too,
+has one cell for each monitor.
+
+```
+ context "web" ──┬── cell ── monitor DP-1 ── output
+                 └── cell ── monitor DP-2    (unplugged)
+```
+
+The monitors are kept in order of use. The focused one, which has the keyboard, is the first
+that is connected. Which context a monitor shows is worked out when asked: the one it holds,
+or else the context last switched to.
+
+Near the start of each manage sequence, before the mailbox runs, `settle-monitors` compares
+the monitors with the outputs. It gives each output its monitor, moves the windows of a monitor
+that lost its output to another's cells, and returns them when it has one again. Each cell
+records what it is owed and what it owes, so an
+[unplug and a return](outputs.md#unplugging-a-display) lose nothing, a restart between them included.
 
 ## Files
 
@@ -147,6 +169,8 @@ new tree.
 | `model/camera.lisp` | where a scrolling strip is seen from |
 | `model/animation.lisp` | how a strip slides: an offset that eases to 0, and when the next tick is due |
 | `model/selection.lisp` | the selection: a level above the focus, and a run of siblings |
+| `model/monitor.lisp` | which output is which monitor, which monitor is focused, and the step from one display to the next |
+| `model/displacement.lisp` | what moves to another display's cell when a display goes, and what comes back |
 | `model/direction.lisp` | directional moves through the tree |
 | `model/neighbour.lisp` | directional focus: the nearest visible window on a side |
 | `model/resize.lisp` | moving an edge, climbing to the ancestor that owns it |
@@ -174,8 +198,10 @@ new tree.
 | `wm/proxies.lisp` | making a protocol object at most once, and releasing one by its version |
 | `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*default-rule*`, `*rules*`, `*style*`, `*new-window-policy*` |
 | `wm/context.lisp` | contexts: the sequence, the overlays, and the operations on them |
+| `wm/monitor.lisp` | monitors: their order of use, which is focused, and what each shows |
+| `wm/displacement.lisp` | `settle-monitors`: applies the two model files to the cells as displays come and go |
 | `wm/embeds.lisp` | what an embed resolves to: what a cell shows, and where an item it shows is stored |
-| `wm/tiers.lisp` | what the display shows: its cells, layers and tiers, and the windows each cell owns |
+| `wm/tiers.lisp` | what each display shows: its cells, layers and tiers, and the windows each cell owns |
 | `wm/pads.lisp` | pads, showing and hiding a tier, and settling the seats after it |
 | `wm/membership.lisp` | minimising, and putting windows in contexts, taking them out and moving them |
 | `wm/workspaces.lisp` | publishes contexts to bars as workspaces |
@@ -207,6 +233,7 @@ new tree.
 | `session/saver.lisp` | the thread that writes the state file |
 | **commands** (L5) | |
 | `commands/commands.lisp` | most of the commands |
+| `commands/outputs.lisp` | the commands that name a display, `toggle-hold`, and crossing to the next display by direction |
 | `commands/tiers.lisp` | the commands that show and hide a tier, and `pin` and `unpin` |
 | `commands/minimise.lisp` | `minimise`, `minimise-tier`, `restore-last` and `detach-minimised` |
 | `commands/pads.lisp` | pad definitions and the pad commands |

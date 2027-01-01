@@ -6,6 +6,9 @@ its space. Nest containers with different rules and you get whatever layout
 you like: a master-stack whose stack is tabbed, two columns where one is an
 accordion, and so on.
 
+Each [context](contexts.md) has a tree of its own, and with [several displays](outputs.md)
+one for each display. Commands change the one on the display with the keyboard.
+
 ## The built-in rules
 
 | rule | arranges its children |
@@ -318,9 +321,9 @@ floated at.
 A dialog, a new window whose client names a parent for it, floats centred on that
 parent, and stays above it whichever has the focus. It is as large as its application
 makes it, within the screen: orrery asks for the size first, so the dialog appears a
-moment after it opens. The dialog of a window in a pad
+moment after it opens. It opens on its parent's display, and the dialog of a window in a pad
 or of a pinned window opens there too. When the parent isn't on screen, the dialog
-opens in the middle of the current context.
+opens in the middle of the current context, on the display with the keyboard.
 `orrery:*new-window-floats-p*`, a function of the new window, decides which windows
 do this. To float an app's windows as well:
 
