@@ -104,10 +104,10 @@ On the WM thread."
           return (list (monitor-connector monitor)
                        (rect-form (placement-rect placement)))))
 
-(defun places (windows)
+(defun window-places (windows)
   (in-wm (mapcar #'window-place windows)))
 
-(defun sizes-of (windows places)
+(defun placed-sizes (windows places)
   "Each of WINDOWS with the size its entry of PLACES gives it, as
 OBSERVED-SIZES-P takes them."
   (loop for window in windows
@@ -116,9 +116,9 @@ OBSERVED-SIZES-P takes them."
 
 (defun await-places (windows expected)
   "Wait until WINDOWS are placed as EXPECTED and their clients have those sizes."
-  (is-eventually (equal expected (places windows))
-                 "the windows are at ~S, not ~S" (places windows) expected)
-  (is-true (await-observed-sizes (sizes-of windows expected))
+  (is-eventually (equal expected (window-places windows))
+                 "the windows are at ~S, not ~S" (window-places windows) expected)
+  (is-true (await-observed-sizes (placed-sizes windows expected))
            "the clients never had the sizes of ~S" expected))
 
 (defun proposed-sizes (proxy)
@@ -152,9 +152,9 @@ the one it had when the request observer was installed."
           (with-request-observer (rwm:river-window-v1)
             (switch-output display "HEADLESS-2" nil)
             (is-eventually (equal '(("HEADLESS-1" (640 720)) ("HEADLESS-1" (640 720)))
-                                  (loop for (connector rect) in (places windows)
+                                  (loop for (connector rect) in (window-places windows)
                                         collect (list connector (cddr rect))))
-                           "the windows are at ~S" (places windows))
+                           "the windows are at ~S" (window-places windows))
             (is-true (await-observed-sizes
                       (list (list (window-proxy left) 640 720)
                             (list (window-proxy right) 640 720))))
@@ -227,7 +227,7 @@ the one it had when the request observer was installed."
           (with-request-observer (rwm:river-window-v1)
             (focus-display "HEADLESS-2")
             (multiple-value-bind (file other) (spawn-recording-window)
-              (is (equal "HEADLESS-2" (first (first (places (list other))))))
+              (is (equal "HEADLESS-2" (first (first (window-places (list other))))))
               (type-line display "a")
               (await-text file "a"))
             (is (equal '(:fullscreen)
