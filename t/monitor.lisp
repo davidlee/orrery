@@ -74,21 +74,21 @@ cell of its own."
 (test a-monitors-area-is-what-panels-leave-of-its-own-output
   (let* ((wm (two-monitor-wm))
          (dp-2 (monitor-on wm "DP-2")))
-    (is (equalp (rect 100 0 200 100) (monitor-area dp-2 wm)))
+    (is (equalp (rect 100 0 200 100) (monitor-area dp-2)))
     (setf (output-non-exclusive-area (monitor-output dp-2)) (rect 100 20 200 80))
-    (is (equalp (rect 100 20 200 80) (monitor-area dp-2 wm)))
+    (is (equalp (rect 100 20 200 80) (monitor-area dp-2)))
     (setf (monitor-output dp-2) nil)
-    (is (null (monitor-area dp-2 wm)) "its output is not one river has sized for another")))
+    (is (null (monitor-area dp-2)) "its output is not one river has sized for another")))
 
-(test of-the-monitors-with-no-output-the-focused-one-alone-is-drawn-on-the-first-sized-output
+(test a-monitor-that-is-not-connected-has-no-rect-and-no-area
+  ;; not the focused and only one either, though an output is sized
   (let ((wm (make-test-wm)))
-    (is (null (monitor-area (focused-monitor wm) wm)))
-    (setf (wm-outputs wm) (list (sized-output 0 0) (sized-output 100 50)))
-    (is (equalp (rect 0 0 100 50) (monitor-area (focused-monitor wm) wm)))
+    (add-bare-output wm)
+    (is (null (monitor-rect (focused-monitor wm))))
+    (is (null (monitor-area (focused-monitor wm))))
     (let ((other (add-monitor wm)))
-      (is (equalp (rect 0 0 100 50) (monitor-area (focused-monitor wm) wm))
-          "the focused one of two")
-      (is (null (monitor-area other wm)) "the other waits for an output of its own"))))
+      (is (null (monitor-rect other)))
+      (is (null (monitor-area other))))))
 
 (test what-a-monitor-shows-is-cut-to-its-output-once-another-output-is-connected
   (let* ((wm (two-monitor-wm))

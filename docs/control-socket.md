@@ -376,12 +376,12 @@ The `plan` query is provisional: the kinds, items and fields may change without
 notice. It takes an optional context designator, a context, its name, its
 1-based position, or `@id`; with none it serves the current context. A pad or
 the pinned context is refused. It serves one item per rect, by kind, in this
-order: the laid-out output's whole rect, the context's plan area, its visible
+order: the whole rect of the focused output, the context's plan area, its visible
 containers, then its visibly placed windows.
 
 | kind | `id` | rect | other keys |
 |---|---|---|---|
-| `output` | null | the laid-out output's whole rect | — |
+| `output` | null | the focused output's whole rect | — |
 | `area` | the context's id | the plan's area | — |
 | `container` | the container's id | its rect in the plan | `windows`: ids of the visible windows inside it, in plan order |
 | `window` | the window's id | its rect in the plan | `tier`: `tile` or `float` |
@@ -396,7 +396,7 @@ left out, as is a container in an inactive tab; no container's `windows` lists
 such a window. A zoomed window is served as it is drawn, so a fullscreen window
 is served at the output's whole rect and what it covers is left out. Floats are
 served whatever the floats tier shows, a floating container after the tiled
-containers. With no laid-out output there are no items. A failed plan
+containers. With no output laid out there are no items. A failed plan
 evaluation serves no items and carries its warning on the reply.
 
 Each line is `kind x y width height tier id`, with the designator last; the

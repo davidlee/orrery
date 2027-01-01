@@ -90,10 +90,10 @@ the inputs PLAN-INPUTS answers for CELL."
 (defun pointer-monitor (wm point)
   "The monitor of WM that the pointer at POINT, (x . y) or NIL, is on: the shown
 one whose output's whole rect holds POINT, else the focused one, which is also the
-answer without a point and without a sized output."
+answer without a point and without a connected monitor."
   (or (and point
            (find-if (lambda (monitor)
-                      (let ((rect (monitor-rect monitor wm)))
+                      (let ((rect (monitor-rect monitor)))
                         (and rect (rect-holds-point-p rect point))))
                     (shown-monitors wm) :from-end t))
       (focused-monitor wm)))

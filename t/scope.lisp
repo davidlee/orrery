@@ -1020,7 +1020,7 @@ a fresh plan is evaluated in, so the readers have two seats' focus and a geometr
 to read."
   (let ((wm (apply #'container-move-wm :seats (list (make-seat :one) (make-seat :two))
                    container-move-wm-keys)))
-    (push (sized-output 100 100) (wm-outputs wm))
+    (push (sized-output 100 100 :monitor (focused-monitor wm)) (wm-outputs wm))
     wm))
 
 (defun detach-oracle-wm ()
@@ -1094,7 +1094,7 @@ posts its work, and one sequence runs it."
       (register-windows wm a b c)
       (focus-in-order (second seats) (presented-cell wm) (list b a))
       (focus-in-order (second seats) (cell-of wm "web") (list c))
-      (let ((output (sized-output 100 100)))
+      (let ((output (sized-output 100 100 :monitor (focused-monitor wm))))
         (setf (output-proxy output) :output
               (wm-outputs wm) (list output)))
       wm)))

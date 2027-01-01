@@ -427,10 +427,6 @@ call-in-wm."
     (unless (or (null thread) (eq thread sb-thread:*current-thread*))
       (error "orrery: WM state read off the WM thread; use call-in-wm."))))
 
-(defun laid-out-output (wm)
-  "The output windows are laid out on: the focused monitor's (DRAWN-OUTPUT), or NIL."
-  (drawn-output (focused-monitor wm) wm))
-
 (defun output-rect (output)
   "The whole rect of OUTPUT, the area a fullscreen window covers: panels' zones
 included."
@@ -440,20 +436,21 @@ included."
 ;;; The layer-shell output: one river_layer_shell_output_v1 per output while
 ;;; the layer-shell global is bound. It reports the area panels leave free
 ;;; (REQ-019) and takes set_default, so a layer surface that names no output
-;;; shows on the laid-out one.
+;;; shows on the focused monitor's.
 
 (defun reconcile-layer-outputs (wm)
   "Give each output of WM a layer-shell output if it has none, then make the
-laid-out output's the default when it is not already, when WM has the
+focused monitor's the default when it is not already, when WM has the
 layer-shell global. Each is stored before its request is sent, so a failed
 send is not repeated."
+  (declare (notinline monitor-output))  ; monitor.lisp loads after this file
   (let ((layer-shell (wm-layer-shell wm)))
     (when layer-shell
       (dolist (output (wm-outputs wm))
         (ensure-protocol-object (output-layer-output output)
             (layer-output (make-instance 'river-layer-shell-output-v1))
           (river-layer-shell-v1-get-output layer-shell layer-output (output-proxy output))))
-      (let* ((output (laid-out-output wm))
+      (let* ((output (monitor-output (focused-monitor wm)))
              (layer-output (and output (output-layer-output output))))
         (unless (or (null layer-output)
                     (eq layer-output (wm-default-layer-output wm)))
@@ -466,6 +463,8 @@ send is not repeated."
 ;; keeps the calls below free of undefined-function warnings.
 (declaim (ftype (function (t) t) publish-state))
 (declaim (ftype (function (t) t) settle-restore))
+;; SETTLE-MONITORS is in displacement.lisp, after this file too.
+(declaim (ftype (function (t) t) settle-monitors))
 
 ;; The window claims and holds (claims.lisp) are defined after this file too.
 ;; CLIENT-MINIMISES reads PENDING-HOLD-P; ADOPT-NEW-WINDOWS calls the rest.
@@ -591,8 +590,10 @@ more (RE-REQUEST-STOP-P), then it settles who has each seat's keyboard
 (SETTLE-KEYBOARDS) and publishes the state it leaves to WM's state subscribers
 (see PUBLISH-STATE), unless a rollback failed in it (*RESTORE-FAILED*): the
 thread is ending, and nothing sees the state it left.
-Of the ordinary steps, SETTLE-RESTORE runs before the drain, so every message
-and every step after it sees the restored state. ACT-ON-PRESSES runs right
+Of the ordinary steps, SETTLE-RESTORE and then SETTLE-MONITORS run before the
+drain, so every message and every step after them sees the restored state and the
+displays matched; the restore comes first, as it makes the monitors that are
+matched to the outputs. ACT-ON-PRESSES runs right
 before ARRANGE, so a press on a bar focuses what it stands for in this
 sequence and the arrangement that follows its own. REMEMBER-FALLBACKS runs once
 closed windows and removed seats are gone and presses have acted, so each seat
@@ -620,6 +621,7 @@ REQUEST-EXIT)."
              (leave-if-requested)
              (clear-ended-drags wm)
              (settle-restore wm)
+             (settle-monitors wm)
              (post-timed-calls wm)
              (drain (wm-mailbox wm)
                     :on-stranded (lambda ()
@@ -903,8 +905,11 @@ laid out now: every window is recorded, those in a hidden context included."
 
 (defun forget-output (wm output)
   "Take OUTPUT, which river has removed, out of WM's, first recording the fullscreen river
-ended there (RECORD-LOST-FULLSCREEN, DEC-157). A monitor keeps it as its own."
+ended there (RECORD-LOST-FULLSCREEN, DEC-157), and forgetting that it was the default for
+panels. A monitor keeps it as its own."
   (record-lost-fullscreen wm output)
+  (when (eq (output-layer-output output) (wm-default-layer-output wm))
+    (setf (wm-default-layer-output wm) nil))
   (setf (wm-outputs wm) (remove output (wm-outputs wm))))
 
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
@@ -1028,7 +1033,7 @@ STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
 WINDOW-ZOOM-REQUESTED-P, the whole rect of CELL's monitor (MONITOR-RECT) and the windows
 CELL's tiers own (OWNED-WINDOWS), or NIL while that monitor has no output. A CELL above the
 one in focus on its monitor shows no zoom, which would cover that window (ABOVE-FOCUS-P)."
-  (let ((rect (monitor-rect (cell-display-monitor wm cell) wm))
+  (let ((rect (monitor-rect (cell-display-monitor wm cell)))
         (owned (unless (above-focus-p cell (primary-seat wm) wm)
                  (owned-windows wm cell))))
     (when rect
@@ -1067,6 +1072,7 @@ size, as one minimised or hidden since it arrived: river neither starts nor clos
 Every shown cell is replanned, an empty one too, so no stale plan is drawn: a cell
 whose evaluation fails, its inputs included, is reported and given the empty plan,
 and keeps its camera, the others still arranged."
+  (declare (notinline monitor-output))  ; monitor.lisp loads after this file
   (dolist (cell (shown-cells wm))
     (call-contained "arranging a cell"
                     (lambda () (replan cell (shown-plan-inputs wm cell)))
@@ -1076,7 +1082,7 @@ and keeps its camera, the others still arranged."
   ;; the target tiers: a client's size is its place at rest, never a frame's
   (dolist (tier (target-tiers wm))
     (let ((plan (tier-plan tier))
-          (output (drawn-output (tier-monitor tier) wm)))
+          (output (monitor-output (tier-monitor tier))))
       (send-operations wm (arrange-operations plan))
       (send-operations wm (zoom-operations plan #'window-informed-zoom output))
       (loop for (window) in (plan-windows plan)
@@ -1197,7 +1203,7 @@ when there is none to show."
       (destructuring-bind (text . end) message
         (alexandria:ensure-list
          (message-item text end (get-internal-real-time)
-                       (monitor-area (focused-monitor wm) wm) *style*
+                       (monitor-area (focused-monitor wm)) *style*
                        #'text-width))))))
 
 (defun tier-chrome (wm tiers window cell)
@@ -1257,7 +1263,7 @@ SHOWN-FOCUS answers."
                            (pad (shown-pad wm monitor))
                            (dim (and pad
                                      (eq that-cell (context-cell pad monitor))
-                                     (pad-dim-chrome plan (monitor-rect monitor wm)
+                                     (pad-dim-chrome plan (monitor-rect monitor)
                                                      id))))
                       (cons (append dim (first parts)) (rest parts)))))))
 

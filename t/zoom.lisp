@@ -215,17 +215,18 @@ by default WM's first."
       (destructuring-bind (a) windows
         (wm-with-output wm :out 0 0)
         (is (null (zoom-calls (arranged wm))) "no output is sized: no proxy to name")
-        (is (null (monitor-rect (focused-monitor wm) wm)) "nor a whole rect")
-        (is (null (monitor-area (focused-monitor wm) wm)) "nor a free area")
+        (is (null (monitor-rect (focused-monitor wm))) "nor a whole rect")
+        (is (null (monitor-area (focused-monitor wm))) "nor a free area")
         (let ((output (first (wm-outputs wm))))
           (setf (output-width output) 100
                 (output-height output) 50
-                (output-non-exclusive-area output) (rect 0 10 100 40)))
+                (output-non-exclusive-area output) (rect 0 10 100 40)
+                (monitor-output (focused-monitor wm)) output))
         (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm))) "the proxy")
         (is (equalp (rect 0 0 100 50)
                    (placement-rect (plan-placement (on-screen-plan wm) a)))
             "the whole rect, not the area a panel leaves")
-        (is (equalp (rect 0 10 100 40) (monitor-area (focused-monitor wm) wm))
+        (is (equalp (rect 0 10 100 40) (monitor-area (focused-monitor wm)))
             "the free area")))))
 
 ;;; Client requests (SL-013 PHASE-04). A test that involves maximise binds
@@ -481,24 +482,22 @@ requests that destroy it."
         (is (equal (told-fullscreen wm output) (window-informed-zoom a)))
         (is (equalp (rect 100 0 200 100) (rect-on wm a "DP-2")))))))
 
-;; Until PHASE-13 a running orrery has one monitor, connected by no output: it is laid
-;; out on the first output river has sized.
-
-(test a-monitor-that-is-not-connected-moves-to-the-surviving-output
+(test a-fullscreen-moves-to-the-surviving-output-with-its-window
   (with-zero-style
     (let* ((a (proxied-window :a-node))
-           (laid-out (make-instance 'rwm:river-output-v1))
-           (other (make-instance 'rwm:river-output-v1))
            (wm (contexts-wm (list a (proxied-window :b-node)))))
-      (wm-with-output (wm-with-output wm other) laid-out)
+      (set-up-monitor wm "DP-1" :area '(0 0 100 50) :monitor (focused-monitor wm))
+      (set-up-monitor wm "DP-2" :area '(100 0 100 50))
       (setf (window-fullscreen-requested-p a) t)
       (arranged wm)
       (destructuring-bind (first second) (wm-outputs wm)
         (is (equal (told-fullscreen wm first) (window-informed-zoom a)))
         (is (null (removal-sends-beyond-the-output wm first)))
         (is (eq :fullscreen-lost (window-informed-zoom a)))
+        (let ((*wm* wm))
+          (is-true (settle-monitors wm)))
         (is (equal `((:inform-not-fullscreen ,(window-proxy a))
-                     ,@(fullscreen-start a other))
+                     ,@(fullscreen-start a (output-proxy second)))
                    (zoom-calls (arranged wm))))
         (is (equal (told-fullscreen wm second) (window-informed-zoom a)))))))
 

@@ -98,7 +98,7 @@
       (is (null (plan-area (cell-plan cell)))
           "fixture: the pinned cell already has a plan in an area")
       (arranged wm)
-      (is (equalp (monitor-area (focused-monitor wm) wm) (plan-area (cell-plan cell)))
+      (is (equalp (monitor-area (focused-monitor wm)) (plan-area (cell-plan cell)))
           "arrange left the empty pinned cell without a plan in the output's area"))))
 
 (test arrange-sends-a-maximised-pinned-floats-zoom-request

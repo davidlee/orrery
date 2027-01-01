@@ -358,8 +358,8 @@ that are among the container's own ITEM-WINDOWS."
 (defquery plan (&optional (designator context nil))
   "The display plan of one context: the current context, or the one DESIGNATOR
 names (a context, its name, its 1-based position, or @id); a pad or the pinned
-context is refused. Items come in order: one output item for the laid-out
-output's whole rect; one area item for the plan's area; one item for each
+context is refused. Items come in order: one output item for the whole rect of the
+focused monitor's output; one area item for the plan's area; one item for each
 visible container entry, in plan order, with the ids of its windows the plan
 places visibly; then one item for each visibly placed window, in plan order,
 with its tier, float or tile. Rects are integers. A key that does not apply is

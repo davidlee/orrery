@@ -988,9 +988,12 @@ nothing, NODE its node: river's event handlers dispatch on the proxy's class."
   (adopted-window (make-instance 'rwm:river-window-v1) node))
 
 (defun wm-with-output (wm proxy &optional (width 100) (height 50))
-  "WM with one laid-out output at the origin, WIDTH by HEIGHT, whose proxy is
-PROXY; return WM."
-  (let ((output (sized-output width height)))
+  "WM with an output at the origin, WIDTH by HEIGHT, whose proxy is PROXY; return WM. The
+focused monitor is connected by it, unless it has an output already or this one no size."
+  (let* ((monitor (focused-monitor wm))
+         (output (sized-output width height
+                               :monitor (and (plusp width) (not (monitor-output monitor))
+                                             monitor))))
     (setf (output-proxy output) proxy)
     (push output (wm-outputs wm))
     wm))

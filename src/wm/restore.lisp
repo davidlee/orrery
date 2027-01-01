@@ -352,16 +352,18 @@ is published in the meantime (see RESTORE-UNSETTLED-P)."
 
 (defun release-restore (wm)
   "The mailbox item main posts once the init file has loaded: clear the hold,
-give *DEFAULT-RULE* to the roots made with the WM and not edited since, and
-apply the restore WM owes. Does nothing once a stop was requested. The
-items queued before it ran against the old state; those after it, and this
-sequence's later steps, see the restored one."
+give *DEFAULT-RULE* to the roots made with the WM and not edited since, apply
+the restore WM owes, and settle the displays (SETTLE-MONITORS). Does nothing
+once a stop was requested. The items queued before it ran against the old state;
+those after it, and this sequence's later steps, see the restored one, its
+displays matched."
   (unless (wm-stopping wm)
     (setf (wm-held-p wm) nil)
     ;; contained: a default that is no rule must not hold up the restore
     (call-contained "giving the first contexts the default rule"
                     (lambda () (mapc #'take-default-rule (wm-cells wm))))
-    (settle-restore wm)))
+    (settle-restore wm)
+    (settle-monitors wm)))
 
 ;;; The publish point: MANAGE's cleanup hands the state subscribers what the
 ;;; sequence left, when that differs from what they were given last. The whole
@@ -489,7 +491,7 @@ it is drawn in (MONITOR-RECT) and whether it has an output of its own."
                      ;; another cell than the keyboard (DEC-296)
                      :keyboard (eq (context-cell pad monitor)
                                    (seat-stored-cell (primary-seat wm)))))
-     :rect (monitor-rect monitor wm)
+     :rect (monitor-rect monitor)
      :connected-p (and (monitor-output monitor) t))))
 
 (defun state-snapshot (wm)

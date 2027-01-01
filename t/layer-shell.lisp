@@ -256,10 +256,10 @@ SIGNALS names failing (REQUESTS-SENT)."
   (requests-sent *layer-output-requests* (lambda () (reconcile-layer-outputs wm))
                  :signals signals))
 
-(test one-layer-output-per-output-and-the-laid-out-one-is-default
-  (let* ((unsized (proxied-output 0 0))
-         (sized (proxied-output 1000 800))
-         (wm (make-test-wm :layer-shell :layer-shell)))
+(test one-layer-output-per-output-and-the-focused-monitors-is-default
+  (let* ((wm (make-test-wm :layer-shell :layer-shell))
+         (unsized (proxied-output 0 0))
+         (sized (proxied-output 1000 800 :monitor (focused-monitor wm))))
     (setf (wm-outputs wm) (list unsized sized))
     (let ((sent (layer-outputs-sent wm)))
       (is (equal (list (list :get-layer-output :layer-shell
@@ -273,7 +273,7 @@ SIGNALS names failing (REQUESTS-SENT)."
 
 (test failed-get-layer-output-not-resent
   (let ((wm (make-test-wm :layer-shell :layer-shell)))
-    (setf (wm-outputs wm) (list (proxied-output 1000 800)))
+    (setf (wm-outputs wm) (list (proxied-output 1000 800 :monitor (focused-monitor wm))))
     (is (equal '(:get-layer-output :error)
                (kinds (layer-outputs-sent wm :signals '(:get-layer-output)))))
     (is (equal '(:set-default) (kinds (layer-outputs-sent wm))))))
@@ -283,25 +283,35 @@ SIGNALS names failing (REQUESTS-SENT)."
     (is (null (layer-outputs-sent wm)))
     (is (null (output-layer-output (first (wm-outputs wm)))))))
 
-(test default-follows-the-laid-out-output
-  (let* ((first-output (proxied-output 1000 800))
-         (second-output (proxied-output 1000 800))
-         (wm (make-test-wm :layer-shell :layer-shell)))
-    (setf (wm-outputs wm) (list first-output second-output))
-    (layer-outputs-sent wm)
-    (output-removal-sent wm first-output)
-    (is (equal (list (list :set-default (output-layer-output second-output)))
-               (layer-outputs-sent wm)))))
+(test default-follows-the-focused-monitor
+  (let* ((wm (two-monitor-wm :layer-shell :layer-shell :workspace-manager :workspace-manager))
+         (dp-1 (monitor-output (monitor-on wm "DP-1")))
+         (dp-2 (monitor-output (monitor-on wm "DP-2"))))
+    (flet ((is-default-sent (output)
+             (let ((sent (calls-named :set-default (layer-outputs-sent wm))))
+               (is (equal (and output (list (list :set-default (output-layer-output output))))
+                          sent)))))
+      (is-default-sent dp-1)
+      (use-other-display wm)
+      (is-default-sent dp-2)
+      (is-default-sent nil)
+      (is (equal (list (output-proxy dp-1) (output-proxy dp-2))
+                 (mapcar #'third (calls-named :output-add (workspaces-sent wm))))
+          "the workspace group holds both")
+      (output-removal-sent wm dp-2)
+      (is (null (orrery.wm::wm-default-layer-output wm)) "names an output that has gone")
+      (settle-displays wm)
+      (is-default-sent dp-1))))
 
 (test windows-are-laid-out-in-the-non-exclusive-area
   (let* ((wm (make-test-wm :area '(0 0 1000 800) :layer-shell :layer-shell))
          (output (first (wm-outputs wm))))
     (layer-outputs-sent wm)
-    (is (equalp (rect 0 0 1000 800) (monitor-area (focused-monitor wm) wm)) "no area sent: the whole output")
+    (is (equalp (rect 0 0 1000 800) (monitor-area (focused-monitor wm))) "no area sent: the whole output")
     (let ((*wm* wm))
       (layer-shell:river-layer-shell-output-v1-non-exclusive-area
        (output-layer-output output) 0 30 1000 770))
-    (is (equalp (rect 0 30 1000 770) (monitor-area (focused-monitor wm) wm)))))
+    (is (equalp (rect 0 30 1000 770) (monitor-area (focused-monitor wm))))))
 
 (test removed-output-destroys-its-layer-output-first
   (let* ((output (proxied-output 1000 800))

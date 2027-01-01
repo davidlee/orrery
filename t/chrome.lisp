@@ -4024,7 +4024,7 @@ does."
                  (chrome (tier-chromes-of wm))
                  (pad-cell (cell-of wm pad))
                  (index (position pad-cell tiers :key #'tier-cell :test #'eq))
-                 (output-rect (orrery.wm::output-rect (orrery.wm::laid-out-output wm))))
+                 (output-rect (monitor-rect (focused-monitor wm))))
             (is (integerp index) "fixture: no tier for the pad's cell")
             (when (integerp index)
               (let* ((pad-chrome (nth index chrome))

@@ -141,7 +141,7 @@ OTHER, named \"other\", tiles X, each with ARGUMENTS' share of the float F:
   "The tile of each float of WM's current cell, in stored order, as (x y width height)."
   (let ((cell (presented-cell wm)))
     (mapcar (lambda (entry)
-              (rect-form (floating-tile (child-box entry) (monitor-area (focused-monitor wm) wm)
+              (rect-form (floating-tile (child-box entry) (monitor-area (focused-monitor wm))
                                         (floating-style *style*))))
             (cell-floating cell))))
 

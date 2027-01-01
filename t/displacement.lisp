@@ -806,7 +806,7 @@ last display of the context \"web\", which tiles :C there, and the pad \"app\", 
     (identify wm "HDMI-1")
     (let ((monitor (monitor-on wm "HDMI-1")))
       (is (equal "a screen" (monitor-description monitor)))
-      (is (equalp (rect 300 0 640 480) (monitor-area monitor wm)))
+      (is (equalp (rect 300 0 640 480) (monitor-area monitor)))
       (is (eq monitor (first (last (wm-monitors wm))))))
     ;; on another socket it is the same display, which then has that one's name
     (unplug wm "HDMI-1")
@@ -1295,3 +1295,68 @@ on the focused display, set to MARK."
         (is-true (toggle-floating-in-cell wm (wm-seat wm) (list narrow) cell))
         (is (equal '(:b :c) (mapcar #'window-proxy (floating-windows (cell-floating cell)))))
         (settle-displays wm)))))
+
+;;; The manage sequence settles the displays (MANAGE, RELEASE-RESTORE)
+
+(defmacro with-managed-displays (&body body)
+  "Run BODY with what a manage sequence reads bound to the tests' own values: the rules,
+the zero style and an empty root keymap (STD-001)."
+  `(with-manage-rules
+     (with-zero-style
+       (with-test-root ((test-keymap))
+         ,@body))))
+
+(test nothing-is-laid-out-until-its-display-is-identified
+  (with-managed-displays
+    (let* ((a (adopted-window :a :a-node))
+           (wm (register-windows (make-test-wm :tree `(share-h () ,a)) a)))
+      (announce wm "DP-1" :rect '(0 0 800 600))
+      (let ((sent (manage-sent wm)))
+        (is (quiet-p sent) "~S" sent)
+        (is (null (sizes-told sent))))
+      (is (null (plan-windows (on-screen-plan wm))))
+      (identify-outputs wm '("DP-1"))
+      (is (equal '((:a 800 600)) (sizes-told (manage-sent wm)))))))
+
+(test each-identified-display-is-laid-out-in-what-its-panels-leave
+  (with-managed-displays
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let ((wm (register-windows (make-test-wm :tree `(share-h () ,a)) a b)))
+        (set-up-monitor wm "DP-1" :monitor (focused-monitor wm))
+        (set-up-monitor wm "DP-2")
+        (tile-last (cell-of wm (current-context wm) "DP-2") b)
+        (setf (output-non-exclusive-area (announce wm "DP-1" :rect '(0 0 800 600)))
+              (rect 0 20 800 580)
+              (output-non-exclusive-area (announce wm "DP-2" :rect '(800 0 1000 700)))
+              (rect 800 0 1000 670))
+        (identify-outputs wm '("DP-1" "DP-2"))
+        (let ((told (sizes-told (manage-sent wm))))
+          (is (alexandria:set-equal '((:a 800 580) (:b 1000 670)) told :test #'equal)
+              "told ~S" told))))))
+
+(test a-message-behind-a-displays-arrival-sees-it-matched
+  ;; (LABEL HELD-P): with a hold, the display is identified by a message, so only
+  ;; RELEASE-RESTORE can have matched it for the reader.
+  (loop for (label held-p) in '(("by the manage sequence" nil) ("by release-restore" t))
+        do (with-managed-displays
+             (let ((wm (make-test-wm :held-p held-p))
+                   (seen nil))
+               (announce wm "DP-1")
+               (flet ((identify-it () (identify-outputs wm '("DP-1")))
+                      (read-output () (setf seen (monitor-output (focused-monitor wm)))))
+                 (if held-p
+                     (manage-after-posting wm #'identify-it
+                                           (lambda () (release-restore wm))
+                                           #'read-output)
+                     (progn (identify-it)
+                            (manage-after-posting wm #'read-output))))
+               (is (eq (output-of-display wm "DP-1") seen) "~A: saw ~S" label seen)))))
+
+(test the-windows-of-a-removed-display-have-moved-before-the-mailbox-is-drained
+  (with-managed-displays
+    (multiple-value-bind (wm seat near far a b) (two-display-wm)
+      (declare (ignore seat far a))
+      (orrery.wm::forget-output wm (monitor-output (monitor-on wm "DP-2")))
+      (let ((seen nil))
+        (manage-after-posting wm (lambda () (setf seen (cell-holds-window-p near b))))
+        (is-true seen)))))

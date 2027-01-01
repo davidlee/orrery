@@ -95,17 +95,9 @@ restart, so nothing is done for want of one."
   "The context MONITOR of WM shows: the one it holds, else the shared one."
   (shown-context (monitor-held-context monitor) (shared-context wm)))
 
-(defun drawn-output (monitor &optional (wm *wm*))
-  "The output MONITOR of WM is drawn on, or NIL: its own, else, for the focused monitor of
-WM, the first output river has sized. Interim: until PHASE-13 of SL-058 no output is given
-to a monitor, and that phase removes this. Only here is a sized output looked for."
-  (or (monitor-output monitor)
-      (when (eq monitor (focused-monitor wm))
-        (find-if #'plusp (wm-outputs wm) :key #'output-width))))
-
-(defun monitor-rect (monitor &optional (wm *wm*))
-  "The whole rect of the output MONITOR of WM is drawn on (DRAWN-OUTPUT), or NIL."
-  (let ((output (drawn-output monitor wm)))
+(defun monitor-rect (monitor)
+  "The whole rect of the output of MONITOR, or NIL when it is not connected."
+  (let ((output (monitor-output monitor)))
     (when output
       (output-rect output))))
 
@@ -114,14 +106,14 @@ to a monitor, and that phase removes this. Only here is a sized output looked fo
 cut, while WM has no second output. Outputs count, not monitors: one no monitor has yet
 is on the screen too."
   (when (rest (wm-outputs wm))
-    (monitor-rect monitor wm)))
+    (monitor-rect monitor)))
 
-(defun monitor-area (monitor &optional (wm *wm*))
+(defun monitor-area (monitor)
   "The area to lay MONITOR's windows out in: its output's non-exclusive area, or the whole
 output until river sends one. NIL when it is not connected."
-  (let ((output (drawn-output monitor wm)))
+  (let ((output (monitor-output monitor)))
     (or (and output (output-non-exclusive-area output))
-        (monitor-rect monitor wm))))
+        (monitor-rect monitor))))
 
 (defun cell-display-monitor (wm cell)
   "The monitor of WM that CELL is laid out for: its own (CELL-MONITOR), or the focused one
@@ -130,4 +122,4 @@ for a cell no context of WM has."
 
 (defun cell-area (wm cell)
   "The area to lay CELL of WM out in: its monitor's (MONITOR-AREA), or NIL."
-  (monitor-area (cell-display-monitor wm cell) wm))
+  (monitor-area (cell-display-monitor wm cell)))

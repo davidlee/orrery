@@ -306,6 +306,13 @@ chooses its size."
         when (and (eql 0 width) (eql 0 height))
           collect window))
 
+(defun sizes-told (requests)
+  "(PROXY WIDTH HEIGHT) for each size REQUESTS propose, in order: not the 0 x 0 that
+leaves the choice to the client (FIRST-PROPOSALS)."
+  (loop for (window width height) in (mapcar #'rest (calls-named :propose-dimensions requests))
+        unless (and (eql 0 width) (eql 0 height))
+          collect (list window width height)))
+
 (defun manage-after-posting (wm &rest thunks)
   "Post each of THUNKS to WM's mailbox, in order, as commands from other threads
 arrive, then run one MANAGE of WM; return what MANAGE-SENT returns. The commands run in that manage's mailbox batch,

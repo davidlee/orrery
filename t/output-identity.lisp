@@ -90,12 +90,18 @@ BOUND, when given, is the variable for what the binder was called with."
              (is (null (describe-output wm wl-output "DP-1" "Dell (DP-1)"))
                  "a wl_output of no output asked for a sequence"))))
 
-(test identifying-a-second-output-does-not-change-where-windows-are-laid-out
-  "Only the first sized output is laid out, identified or not. SL-058 PHASE-13
-changes this."
+(test outputs-are-laid-out-once-identified-and-not-before
   (with-bound-output (wm output wl-output)
-    (let ((first-output (sized-output 800 600)))
-      (setf (wm-outputs wm) (list first-output output))
-      (setf (output-x output) 800)
-      (describe-output wm wl-output "DP-2" "Dell (DP-2)")
-      (is (equalp (rect 0 0 800 600) (monitor-area (focused-monitor wm) wm))))))
+    (with-manage-config
+      (with-test-root ((test-keymap))
+        (let ((first-output (sized-output 800 600)))
+          (setf (wm-outputs wm) (list first-output output)
+                (output-x output) 800)
+          (manage-sent wm)
+          (is (null (monitor-area (focused-monitor wm))))
+          (setf (output-identity first-output) (display-identity "DP-1" ""))
+          (describe-output wm wl-output "DP-2" "Dell (DP-2)")
+          (manage-sent wm)
+          (is (equalp (rect 0 0 800 600) (monitor-area (monitor-on wm "DP-1"))))
+          (is (equalp (rect 800 0 (output-width output) (output-height output))
+                      (monitor-area (monitor-on wm "DP-2")))))))))

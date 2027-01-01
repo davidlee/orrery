@@ -506,15 +506,15 @@ pad's P, then A in the base, then the pad's Q, which closes."
                        collect (list (monitor-facts-connector monitor)
                                      (getf (monitor-facts-pad monitor) :keyboard))))))))
 
-(test a-monitor-with-no-output-of-its-own-has-the-whole-rect-it-is-drawn-in
-  ;; as orrery runs until outputs are given to monitors, with a panel reserving a strip
-  (let ((wm (make-test-wm))
-        (output (sized-output 100 50)))
+(test a-connected-monitor-has-its-outputs-whole-rect-in-a-snapshot
+  ;; the strip a panel reserves included
+  (let* ((wm (make-test-wm))
+         (output (sized-output 100 50 :monitor (focused-monitor wm))))
     (setf (output-non-exclusive-area output) (rect 0 10 100 40)
           (wm-outputs wm) (list output))
     (destructuring-bind (monitor) (snapshot-monitors (state-snapshot wm))
       (is (equalp (rect 0 0 100 50) (live-monitor-rect monitor)))
-      (is (not (live-monitor-connected-p monitor))))))
+      (is (live-monitor-connected-p monitor)))))
 
 (test a-snapshot-without-a-seat-holds-the-pad-without-the-keyboard
   (multiple-value-bind (wm pad) (identified-pad-wm '("a") '("p") :seats '())
@@ -4126,6 +4126,7 @@ container of a rule that will not resolve, a float, and a float of a container."
     (multiple-value-bind (wm windows) (restored-as-saved (saved-of (restart-snapshot)))
       (let ((a (find "a" windows :key #'window-identifier :test #'equal))
             (output (give-display wm)))
+        (setf (monitor-output (focused-monitor wm)) output)
         (is (= 2 (length (wm-monitors wm))))
         (is (subsetp (fullscreen-start a (output-proxy output)) (zoom-calls (arranged wm))
                      :test #'equal)

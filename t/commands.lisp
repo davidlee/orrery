@@ -3999,7 +3999,7 @@ lines of the windows in a minimised container."
     (let* ((wm (pin-next-wm :base-focus 'a :pinned-focus nil))
            (seat (wm-seat wm))
            (run (list (window-in wm 'a) (window-in wm 'c))))
-      (setf (wm-outputs wm) (list (sized-output 100 100))
+      (setf (wm-outputs wm) (list (sized-output 100 100 :monitor (focused-monitor wm)))
             (tier-shown-p :floats wm) nil)
       (run-command-as wm seat #'start-span)
       (run-command-as wm seat #'span-forward)
