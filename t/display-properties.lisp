@@ -383,6 +383,87 @@ went gives what it has to its host."
             (setf (desk-marks desk) marks)
             (push (cons name saved) (desk-saved desk))))))))
 
+;;; The commands that name a display, and MOVE from one display to the next
+
+(defun select-at (desk window level run-p)
+  "Give the keyboard to WINDOW, which can take it, and make the selection the item LEVEL
+containers up from it, never the root of the tiles, and with RUN-P its next sibling too.
+Answers the windows so selected and the cell that stores them."
+  (let* ((wm (desk-wm desk))
+         (seat (wm-seat wm)))
+    (user-focus seat window wm)
+    (let* ((cell (nth-value 1 (keyboard-focus seat wm)))
+           (holder (holding-cell cell window wm))
+           (tree (orrery.wm::cell-holding-tree cell window wm))
+           (item (nth-modulo (remove (cell-tree holder) (lineage tree window)) level))
+           (next (and run-p (second (member item (orrery.model::sibling-items tree item))))))
+      (setf (seat-selection seat)
+            (selection-of item tree window (orrery.wm::seat-stored-history seat)
+                          (or next item)))
+      (values (append (item-windows item) (and next (item-windows next))) holder))))
+
+(defun keyboard-display (desk)
+  "The connector of the display the keyboard of DESK's WM is on."
+  (monitor-connector (focused-monitor (desk-wm desk))))
+
+(defun named-display (desk designator)
+  "The connected display of DESK that DESIGNATOR names, reckoned from the one the keyboard
+is on, or NIL. The displays stand side by side in the order of *DISPLAY-NAMES*."
+  (let* ((names (connected-names desk))
+         (row (remove-if-not (lambda (name) (member name names :test #'equal)) *display-names*))
+         (here (position (keyboard-display desk) row :test #'equal)))
+    (flet ((at (step) (and here (nth (+ here step) row))))
+      (case designator
+        (:next (and here (or (at 1) (first row))))
+        (:previous (and here (if (plusp here) (at -1) (car (last row)))))
+        (:left (and here (plusp here) (at -1)))
+        (:right (at 1))
+        ((:up :down :top :bottom) nil)
+        (t (find designator row :test #'equal))))))
+
+(defun send-by-command (desk command designator window level run-p)
+  "Call COMMAND, which sends the selection to the display DESIGNATOR names, on the
+selection SELECT-AT makes, and record where that takes it."
+  (multiple-value-bind (windows from) (select-at desk window level run-p)
+    (let* ((wm (desk-wm desk))
+           (name (named-display desk designator))
+           (pinned (pinned-context wm)))
+      (flet ((sent-p () (not (warnings-from (lambda () (funcall command designator))))))
+        (if (and name (not (equal name (keyboard-display desk))))
+            (send-recorded
+             desk windows from (if (eq (cell-context wm from) pinned)
+                                   (context-cell pinned (monitor-on wm name))
+                                   (presented-cell wm (monitor-on wm name)))
+             (lambda ()
+               (when (sent-p)
+                 (note-reached :sent-by-command))))
+            (sent-p))))))
+
+;; One move seldom reaches the edge of a display, so a step makes a few.
+(defun move-across (desk side window level run-p)
+  "Move the selection SELECT-AT makes towards SIDE, until it goes to the next display or
+four times. Only going there changes a home, and it takes the keyboard with it. Nothing
+for a selection in an embed, or with no display connected, where MOVE of a float fails
+for want of an area (a fault older than the displays)."
+  (unless (connected-names desk)
+    (return-from move-across))
+  (multiple-value-bind (windows from) (select-at desk window level run-p)
+    (let* ((wm (desk-wm desk))
+           (here (keyboard-display desk))
+           (name (named-display desk side)))
+      (labels ((gone-p () (not (equal here (keyboard-display desk))))
+               (move-there ()
+                 (loop repeat 4
+                       do (orrery.commands::move side)
+                       until (gone-p))
+                 (when (gone-p)
+                   (note-reached :moved-across))))
+        (when (eq from (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+          (if name
+              (send-recorded desk windows from (presented-cell wm (monitor-on wm name))
+                             (lambda () (move-there) (gone-p)))
+              (move-there)))))))
+
 ;;; What a step may take. Each raw integer of a step is resolved, modulo how many there are,
 ;;; among the values of its kind when the step is taken.
 
@@ -430,8 +511,15 @@ stays (a fault with one display too)."
                                                       when (cell-holds-window-p to window)
                                                         collect (list window from to))))))
         (:out-of-view (places-of (lambda (cell) (restorable-in wm cell)))) ; (WINDOW . CELL)
+        (:focusable (remove-if-not (lambda (window) (orrery.wm::focusable-cell window wm))
+                                   (wm-windows wm)))
+        (:level '(0 1 2))
+        (:run '(nil nil t))
+        (:designator (append '(:next :previous :left :right :up :down) *display-names*))
         (:zoom '(:fullscreen :maximized))
         (:side '(:left :right :top :bottom))
+        ;; the displays stand side by side, so most go where there can be one
+        (:sideways-first '(:left :right :left :right :top :bottom))
         (:context (context-sequence wm))
         (:overlay (orrery.wm::wm-overlays wm))
         (:pad (wm-pads wm))
@@ -593,6 +681,17 @@ bound to one of its STEP-CHOICES; a step one of whose kinds has none does nothin
          (send-recorded
           desk (item-windows item) from to
           (lambda () (orrery.commands::send-to-overlay (list item) from to))))))
+   (display-step :move-to-output 3 (desk (name :designator) (window :focusable)
+                                         (level :level) (run-p :run))
+     (send-by-command desk #'move-to-output name window level run-p))
+   (display-step :carry-to-output 3 (desk (name :designator) (window :focusable)
+                                          (level :level) (run-p :run))
+     (send-by-command desk #'carry-to-output name window level run-p))
+   (display-step :move-across 3 (desk (side :sideways-first) (window :focusable)
+                                      (level :level) (run-p :run))
+     (move-across desk side window level run-p))
+   (display-step :focus-output 1 (desk (name :designator))
+     (focus-output name))
    ;; Marks (*MARKING*)
    (display-step :minimise 4 (desk (place :item))
      (destructuring-bind (item . cell) place
@@ -904,7 +1003,8 @@ STEPS when given."
                 :guest-detached :guest-closed :two-homes-on-one-of-them :all-displays-gone
                 :restart-with-a-display-away :pad-summoned-while-its-display-is-away
                 :an-identity-comes-late :home-in-another-zoom :home-minimised :home-in-view
-                :home-in-a-minimised-container :returns-with-marks-of-its-own)))
+                :home-in-a-minimised-container :returns-with-marks-of-its-own
+                :sent-by-command :moved-across)))
 
 ;;; The second: displays come and go, nothing is edited, and all is as at first
 

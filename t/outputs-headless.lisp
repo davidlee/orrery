@@ -238,6 +238,26 @@ the one it had when the request observer was installed."
                                       (observed-requests))))
             (is (observed-sizes-p (list (list (window-proxy full) 1280 720))))))))))
 
+(test a-client-sent-to-the-other-display-is-told-its-size-and-typed-to-there
+  (with-two-displays (display)
+    (with-orrery (display)
+      (with-session-directory
+        (await-displays)
+        (focus-display "HEADLESS-1")
+        (destructuring-bind ((stayed-file . stayed) (sent-file . sent))
+            (spawn-recording-windows 2)
+          (in-wm (move-to-output :next))
+          (await-places (list stayed sent) *places-of-two*)
+          ;; the keyboard stayed, on the window left there
+          (type-line display "a")
+          (await-text stayed-file "a")
+          (is (equal "" (typed-text sent-file)))
+          (in-wm (focus-output :next))
+          ;; wtype's key goes where the keyboard is now
+          (type-line display "b")
+          (await-text sent-file "b")
+          (is (not (search "b" (typed-text stayed-file)))))))))
+
 ;;; A float over the edge of its display
 
 (defparameter *edge-colours*
