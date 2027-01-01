@@ -43,7 +43,8 @@ orrery focus-window @k3x9f2 @sprry58
 ```
 
 `orrery tiers` tells you which tiers of the display are shown, bottom to top:
-the current context's floating windows, the pinned windows, and the current pad.
+the current context's floating windows, the pinned windows, and the focused display's current
+pad.
 Here the pinned windows are hidden, and there is no current pad:
 
 ```
@@ -75,7 +76,8 @@ the query.
 `orrery pads` lists the pads: first each one your config defines, in the order
 defined, then each one made without a definition (by `send-to-pad`, say). Each
 has its `name`, its `id` (null until the pad is made), whether it is `defined`,
-whether it is the `shown` pad, and the ids of its `windows`. The pad commands
+whether the focused display shows it (`shown`), and the ids of its `windows`, on
+every display. The pad commands
 take the name, as in `orrery show-pad term`.
 
 ### Listing keys
@@ -189,6 +191,8 @@ both provisional, may change without notice. It also has `attributes`, an object
 of the context's attributes, each a string or an array of strings; `{}` when it
 has none. The keys are as written, not renamed. The picker line stays `name
 position id`.
+
+A context's `windows` and `embeds` join what it holds on every display, each id once.
 
 `orrery contexts` lists the sequence. Given a context, it lists that one alone,
 whichever its role: a name, a 1-based position, or `@id`. An `@id` reaches any
@@ -361,6 +365,13 @@ and `id title`.
 
 ### Tree fields
 
+`orrery tree [CONTEXT [OUTPUT]]` serves one context on one display: the current context
+and the focused display unless you name others. `OUTPUT` is what `focus-output` takes
+(`next`, `right`, a connector such as `DP-2`), reckoned from the focused display, and one
+that is not connected is `refused`. When several displays are connected, the context's
+line names the one it answers for, as `context @sprry58 · DP-2  camera 0  floats 0`,
+and an embed's line names the one it shows, as `embed "web · DP-2"`.
+
 Each item of `orrery --json tree` has `depth`, `kind`, `id`, `text`, and these
 provisional fields, which may change without notice:
 
@@ -389,13 +400,15 @@ only under the first, and an embed inside an embed not at all.
 The `plan` query is provisional: the kinds, items and fields may change without
 notice. It takes an optional context designator, a context, its name, its
 1-based position, or `@id`; with none it serves the current context. A pad or
-the pinned context is refused. It serves one item per rect, by kind, in this
-order: the whole rect of the focused output, the context's plan area, its visible
+the pinned context is refused. After the context it takes an optional output, as
+`tree` does; with none it serves the focused display, and a preview of a whole
+context asks once for each. It serves one item per rect, by kind, in this
+order: the whole rect of that output, the context's plan area, its visible
 containers, then its visibly placed windows.
 
 | kind | `id` | rect | other keys |
 |---|---|---|---|
-| `output` | null | the focused output's whole rect | — |
+| `output` | null | the output's whole rect | — |
 | `area` | the context's id | the plan's area | — |
 | `container` | the container's id | its rect in the plan | `windows`: ids of the visible windows inside it, in plan order |
 | `window` | the window's id | its rect in the plan | `tier`: `tile` or `float` |

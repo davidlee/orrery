@@ -123,7 +123,7 @@
                (:module "commands"
                 :components ((:file "outputs")
                              (:file "commands" :depends-on ("outputs"))
-                             (:file "queries")
+                             (:file "queries" :depends-on ("commands"))
                              (:file "tiers" :depends-on ("commands"))
                              (:file "minimise" :depends-on ("commands"))
                              (:file "pads" :depends-on ("commands" "tiers"))

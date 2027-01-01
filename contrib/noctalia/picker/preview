@@ -12,8 +12,11 @@
 # capture resized into its rect from the plan (`orrery --json plan @CONTEXT`
 # and `orrery --json windows`, joined by window id), over the wallpaper where
 # the box is on the output (noctalia's, filling the output; plain dark without
-# one). `PREVIEW_PLAN` and `PREVIEW_WINDOWS` stand in for the two replies when
-# trying it with fake sources.
+# one). A context's areas are those of every display (`orrery --json outputs`,
+# then the plan for each), placed as they lie in river's coordinates, dark
+# between; a container's rect is on the focused one. `PREVIEW_PLAN`,
+# `PREVIEW_WINDOWS` and `PREVIEW_OUTPUTS` stand in for the replies when trying it
+# with fake sources: `$PREVIEW_PLAN.OUTPUT`, where there is one, is OUTPUT's plan.
 #
 # OUT's extension names its format. Exits 1 with nothing to show, 2 on usage.
 set -euo pipefail
@@ -30,19 +33,32 @@ require_tools() {
 }
 
 # The replies a box reads, or the files that stand in for them.
-plan_reply() { # CONTEXT
-  if [[ -n ${PREVIEW_PLAN:-} ]]; then cat "$PREVIEW_PLAN"; else orrery --json plan "@$1"; fi
+plan_reply() { # CONTEXT [OUTPUT]
+  if [[ -n ${PREVIEW_PLAN:-} ]]; then
+    local file=$PREVIEW_PLAN
+    [[ -n ${2:-} && -r $file.$2 ]] && file+=.$2
+    cat "$file"
+  else
+    orrery --json plan "@$1" ${2:+"$2"}
+  fi
+}
+# The displays' connectors; none when the plan is faked and PREVIEW_OUTPUTS is not.
+output_names() {
+  if [[ -n ${PREVIEW_OUTPUTS:-} ]]; then cat "$PREVIEW_OUTPUTS"
+  elif [[ -z ${PREVIEW_PLAN:-} ]]; then orrery --json outputs
+  fi | jq -r '.[].name'
 }
 windows_reply() {
   if [[ -n ${PREVIEW_WINDOWS:-} ]]; then cat "$PREVIEW_WINDOWS"; else orrery --json windows; fi
 }
 
-# The rows of a box: a header with the output's size and the box's rect on it,
-# then each drawable window's identifier, client size and rect in the box. A
-# window `windows` does not serve, or serves without an identifier, is skipped.
-# Nothing when the plan has no such box.
-box_rows() { # CONTEXT CONTAINER (empty for the area)
-  { plan_reply "$1"; windows_reply; } | jq -rs --arg container "$2" '
+# The rows of a box on one display: a header with the output's size, the box's
+# place on it, its size and its place in river's coordinates, then each drawable
+# window's identifier, client size and rect in those coordinates. A window
+# `windows` does not serve, or serves without an identifier, is skipped. Nothing
+# when the plan has no such box.
+box_rows() { # CONTEXT CONTAINER (empty for the area) [OUTPUT]
+  { plan_reply "$1" "${3:-}"; windows_reply; } | jq -rs --arg container "$2" '
     .[0] as $plan
     | (.[1] | INDEX(.id)) as $served
     | ($plan | map(select(.kind == "window"))) as $placed
@@ -51,21 +67,22 @@ box_rows() { # CONTEXT CONTAINER (empty for the area)
                           else .kind == "container" and .id == $container end))
        | first) as $box
     | select($out != null and $box != null)
-    | ([$out.width, $out.height, $box.x - $out.x, $box.y - $out.y, $box.width, $box.height] | @tsv),
+    | ([$out.width, $out.height, $box.x - $out.x, $box.y - $out.y, $box.width, $box.height,
+        $box.x, $box.y] | @tsv),
       ((if $container == "" then $placed
         else [$box.windows[] as $id | $placed[] | select(.id == $id)] end)[]
        | . as $win
        | $served[$win.id]
        | select(. != null and .identifier != null)
-       | [.identifier, .width, .height, $win.x - $box.x, $win.y - $box.y, $win.width, $win.height]
+       | [.identifier, .width, .height, $win.x, $win.y, $win.width, $win.height]
        | @tsv)'
 }
 
 # Prints, one to a line, the magick arguments of a canvas the box's size: the
 # part of the wallpaper behind it when the wallpaper fills an OW x OH output.
-background() { # OW OH BX BY BW BH
+background() { # OW OH BX BY BW BH [OUTPUT]
   local wallpaper
-  wallpaper=$(noctalia msg wallpaper-get 2>/dev/null) || true
+  wallpaper=$(noctalia msg wallpaper-get ${7:+"$7"} 2>/dev/null) || true
   if [[ -r $wallpaper ]]; then
     printf '%s\n' "(" "$wallpaper" -resize "${1}x${2}^" -gravity center -extent "${1}x${2}" +gravity \
       -crop "${5}x${6}+${3}+${4}" +repage ")"
@@ -75,15 +92,40 @@ background() { # OW OH BX BY BW BH
 }
 
 box() { # CONTEXT CONTAINER OUT
-  local out=$3 rows lines canvas=() parts=() layers=() n=0
-  local ow oh bx by bw bh identifier cw ch x y w h line
-  rows=$(box_rows "$1" "$2")
-  [[ -n $rows ]] || return 1
+  local out=$3 rows lines names=() heads=() windows=() canvas=() part=() parts=() layers=() n=0
+  local left top right bottom ow oh cx cy bw bh bx by name head identifier cw ch x y w h line
+  [[ -n $2 ]] || mapfile -t names < <(output_names)
+  for name in "${names[@]:-}"; do
+    rows=$(box_rows "$1" "$2" "$name")
+    [[ -n $rows ]] || continue
+    mapfile -t lines <<<"$rows"
+    heads+=("${lines[0]}"$'\t'"$name")
+    windows+=("${lines[@]:1}")
+  done
+  ((${#heads[@]})) || return 1
+
+  # the canvas holds every box
+  IFS=$'\t' read -r _ _ _ _ bw bh left top _ <<<"${heads[0]}"
+  right=$((left + bw)) bottom=$((top + bh))
+  for head in "${heads[@]}"; do
+    IFS=$'\t' read -r _ _ _ _ bw bh bx by _ <<<"$head"
+    left=$((bx < left ? bx : left)) top=$((by < top ? by : top))
+    right=$((bx + bw > right ? bx + bw : right)) bottom=$((by + bh > bottom ? by + bh : bottom))
+  done
+  if ((${#heads[@]} == 1)); then
+    IFS=$'\t' read -r ow oh cx cy bw bh _ <<<"${heads[0]}"
+    mapfile -t canvas < <(background "$ow" "$oh" "$cx" "$cy" "$bw" "$bh")
+  else
+    canvas=(-size "$((right - left))x$((bottom - top))" xc:'#111111')
+    for head in "${heads[@]}"; do
+      IFS=$'\t' read -r ow oh cx cy bw bh bx by name <<<"$head"
+      mapfile -t part < <(background "$ow" "$oh" "$cx" "$cy" "$bw" "$bh" "$name")
+      canvas+=("(" "${part[@]}" ")" -geometry "+$((bx - left))+$((by - top))" -composite)
+    done
+  fi
+
   trap 'rm -f -- "${parts[@]}"' RETURN
-  mapfile -t lines <<<"$rows"
-  IFS=$'\t' read -r ow oh bx by bw bh <<<"${lines[0]}"
-  mapfile -t canvas < <(background "$ow" "$oh" "$bx" "$by" "$bw" "$bh")
-  for line in "${lines[@]:1}"; do
+  for line in "${windows[@]}"; do
     IFS=$'\t' read -r identifier cw ch _ <<<"$line"
     n=$((n + 1))
     parts+=("$out.$n.ppm")
@@ -91,10 +133,10 @@ box() { # CONTEXT CONTAINER OUT
   done
   wait || true # a window that fails to capture is left out
   n=0
-  for line in "${lines[@]:1}"; do
+  for line in "${windows[@]}"; do
     IFS=$'\t' read -r _ _ _ x y w h <<<"$line"
     n=$((n + 1))
-    [[ -s $out.$n.ppm ]] && layers+=("(" "$out.$n.ppm" -resize "${w}x${h}!" ")" -geometry "$(printf "%+d%+d" "$x" "$y")" -composite)
+    [[ -s $out.$n.ppm ]] && layers+=("(" "$out.$n.ppm" -resize "${w}x${h}!" ")" -geometry "$(printf "%+d%+d" "$((x - left))" "$((y - top))")" -composite)
   done
   magick "${canvas[@]}" "${layers[@]}" "$out"
 }

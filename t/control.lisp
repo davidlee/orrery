@@ -2307,6 +2307,190 @@ unnamed context."
         (check (presented-cell wm) '() current-expected)
         (check (cell-of wm other) (list "other") other-expected)))))
 
+;;; Tree and plan of a chosen display, and what the queries say of two (SL-058)
+
+(defun embedding-display-wm ()
+  "A string-id WM on one display, whose current context tiles a, focused and a third
+wide, b at weight 2, an embed of \"web\" and one of an unnamed context, and whose pad
+floats p."
+  (destructuring-bind (a b p u w) (mapcar #'identified-window '("a" "b" "p" "u" "w"))
+    (let* ((wm (make-pad-wm :minter (string-minter) :pads (floats-in-box p) :pinned '()
+                            :tree `(share-h nil (,a 1 1/3) (,b 2)) :focus (list b a)
+                            :outputs '(("DP-1" (0 0 100 100)))
+                            :contexts (list (list :name "web" :tree `(share-h nil ,w)
+                                                  :focus (list w))
+                                            (list :tree `(share-h nil ,u) :focus (list u))))))
+      (tile-last (presented-cell wm)
+                 (embed-of wm "web")
+                 (embed-of wm (third (context-sequence wm))))
+      wm)))
+
+(test one-display-tree-and-plan-answer-as-before
+  (with-zero-style
+    (let* ((wm (embedding-display-wm))
+           (home-tree '("context @id3  camera 0  floats 0"
+                        "share-h"
+                        "  *NIL  NIL  @a  width 0.33"
+                        "   NIL  NIL  @b  ×2"
+                        "  embed \"web\"  @id9"
+                        "     NIL  NIL  @w"
+                        "  embed \"\"  @id13"
+                        "     NIL  NIL  @u")))
+      (flet ((lines (query &rest arguments)
+               (served-items wm query :arguments arguments :lines-p t)))
+        (is (equal home-tree (lines "tree")))
+        (is (equal '("context @id9  camera 0  floats 0" "share-h" "   NIL  NIL  @w")
+                   (lines "tree" "web")))
+        (is (equal '("context @id13  camera 0  floats 0" "share-h" "   NIL  NIL  @u")
+                   (lines "tree" (third (context-sequence wm)))))
+        (is (equal '("context @id16  camera 0  floats 1" "master-stack")
+                   (lines "tree" (find-context wm "pad"))))
+        (is (equal (list (tab-joined "output" "0" "0" "100" "100" "" "@")
+                         (tab-joined "area" "0" "0" "100" "100" "" "@id3")
+                         (tab-joined "container" "0" "0" "100" "100" "" "@id1")
+                         (tab-joined "container" "60" "0" "20" "100" "" "@id8")
+                         (tab-joined "container" "80" "0" "20" "100" "" "@id12")
+                         (tab-joined "window" "0" "0" "20" "100" "tile" "@a")
+                         (tab-joined "window" "20" "0" "40" "100" "tile" "@b")
+                         (tab-joined "window" "60" "0" "20" "100" "tile" "@w")
+                         (tab-joined "window" "80" "0" "20" "100" "tile" "@u"))
+                   (lines "plan")))
+        (is (equal "{\"ok\":[{\"depth\":0,\"kind\":\"context\",\"id\":\"id3\",\"text\":\"context @id3  camera 0  floats 0\",\"name\":null,\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":null,\"width\":null,\"focused\":false,\"minimised\":false},{\"depth\":0,\"kind\":\"container\",\"id\":\"id1\",\"text\":\"share-h\",\"name\":null,\"rule\":\"share-h\",\"params\":null,\"app_id\":null,\"title\":null,\"weight\":null,\"width\":null,\"focused\":false,\"minimised\":false},{\"depth\":1,\"kind\":\"window\",\"id\":\"a\",\"text\":\"  *NIL  NIL  @a  width 0.33\",\"name\":null,\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":1.0,\"width\":0.3333333333333333,\"focused\":true,\"minimised\":false},{\"depth\":1,\"kind\":\"window\",\"id\":\"b\",\"text\":\"   NIL  NIL  @b  ×2\",\"name\":null,\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":2.0,\"width\":null,\"focused\":false,\"minimised\":false},{\"depth\":1,\"kind\":\"embed\",\"id\":\"id9\",\"text\":\"  embed \\\"web\\\"  @id9\",\"name\":\"web\",\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":1.0,\"width\":null,\"focused\":false,\"minimised\":false},{\"depth\":2,\"kind\":\"window\",\"id\":\"w\",\"text\":\"     NIL  NIL  @w\",\"name\":null,\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":1.0,\"width\":null,\"focused\":false,\"minimised\":false},{\"depth\":1,\"kind\":\"embed\",\"id\":\"id13\",\"text\":\"  embed \\\"\\\"  @id13\",\"name\":null,\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":1.0,\"width\":null,\"focused\":false,\"minimised\":false},{\"depth\":2,\"kind\":\"window\",\"id\":\"u\",\"text\":\"     NIL  NIL  @u\",\"name\":null,\"rule\":null,\"params\":null,\"app_id\":null,\"title\":null,\"weight\":1.0,\"width\":null,\"focused\":false,\"minimised\":false}]}"
+                   (served-text wm "tree")))
+        (is (equal "{\"ok\":[{\"kind\":\"output\",\"id\":null,\"x\":0,\"y\":0,\"width\":100,\"height\":100,\"tier\":null,\"windows\":[]},{\"kind\":\"area\",\"id\":\"id3\",\"x\":0,\"y\":0,\"width\":100,\"height\":100,\"tier\":null,\"windows\":[]},{\"kind\":\"container\",\"id\":\"id1\",\"x\":0,\"y\":0,\"width\":100,\"height\":100,\"tier\":null,\"windows\":[\"a\",\"b\",\"w\",\"u\"]},{\"kind\":\"container\",\"id\":\"id8\",\"x\":60,\"y\":0,\"width\":20,\"height\":100,\"tier\":null,\"windows\":[\"w\"]},{\"kind\":\"container\",\"id\":\"id12\",\"x\":80,\"y\":0,\"width\":20,\"height\":100,\"tier\":null,\"windows\":[\"u\"]},{\"kind\":\"window\",\"id\":\"a\",\"x\":0,\"y\":0,\"width\":20,\"height\":100,\"tier\":\"tile\",\"windows\":[]},{\"kind\":\"window\",\"id\":\"b\",\"x\":20,\"y\":0,\"width\":40,\"height\":100,\"tier\":\"tile\",\"windows\":[]},{\"kind\":\"window\",\"id\":\"w\",\"x\":60,\"y\":0,\"width\":20,\"height\":100,\"tier\":\"tile\",\"windows\":[]},{\"kind\":\"window\",\"id\":\"u\",\"x\":80,\"y\":0,\"width\":20,\"height\":100,\"tier\":\"tile\",\"windows\":[]}]}"
+                   (served-text wm "plan")))
+        ;; with no display connected the tree is the same, and there is no plan
+        (setf (monitor-output (focused-monitor wm)) nil)
+        (is (equal home-tree (lines "tree")))
+        (is (equal '() (lines "plan")))))))
+
+(defun current-designator (wm)
+  "The current context of WM as a client of the socket names it."
+  (format nil "@~A" (context-id (current-context wm))))
+
+(defun tree-texts (reply)
+  "The text of each item of REPLY, a decoded reply of the tree query."
+  (mapcar (lambda (item) (item-field item "text")) (reply-items reply)))
+
+(defun plan-rects (reply)
+  "(kind id x y width height) of each item of REPLY, a decoded reply of the plan query,
+the containers left out."
+  (loop for item in (reply-items reply)
+        for form = (plan-item-form item)
+        unless (equal "container" (first form))
+          collect (subseq form 0 6)))
+
+(defun ab-display-wm ()
+  "A TWO-MONITOR-WM whose current context tiles the window a, focused, on DP-1 and the
+window b on DP-2."
+  (destructuring-bind (a b) (mapcar #'identified-window '("a" "b"))
+    (let ((wm (register-windows (two-monitor-wm :tree `(share-h nil ,a) :focus (list a)) a b)))
+      (tile-last (cell-of wm (current-context wm) "DP-2") b)
+      wm)))
+
+(test tree-answers-for-the-display-it-is-given
+  (with-zero-style
+    (let* ((wm (ab-display-wm))
+           (id (context-id (current-context wm))))
+      (labels ((texts (&rest arguments)
+                 (tree-texts (apply #'wire-reply wm "tree" (current-designator wm) arguments)))
+               (head (connector)
+                 (format nil "context @~A · ~A  camera 0  floats 0" id connector))
+               (near () (list (head "DP-1") "share-h" "  *NIL  NIL  @a"))
+               (far () (list (head "DP-2") "master-stack" "   NIL  NIL  @b")))
+        ;; the window in the keyboard's focus is marked
+        (is (equal (near) (texts)))
+        (is (equal (far) (texts "DP-2")))
+        (is (equal (far) (texts "right")))
+        (use-other-display wm)
+        (is (equal (head "DP-2") (first (texts))) "the focused display by default")
+        (is (equal (head "DP-1") (first (texts "next")))
+            "reckoned from the focused display")))))
+
+(test plan-answers-for-the-display-it-is-given
+  (with-zero-style
+    (let* ((wm (ab-display-wm))
+           (id (context-id (current-context wm))))
+      (flet ((rects (&rest arguments)
+               (plan-rects (apply #'wire-reply wm "plan" (current-designator wm) arguments)))
+             (on (window x width)
+               (list (list "output" nil x 0 width 100)
+                     (list "area" id x 0 width 100)
+                     (list "window" window x 0 width 100))))
+        (is (equal (on "a" 0 100) (rects)))
+        (is (equal (on "b" 100 200) (rects "DP-2")))
+        (is (equal (on "b" 100 200) (rects "next")))))))
+
+(test tree-and-plan-refuse-a-display-that-is-not-there
+  (with-zero-style
+    (let ((wm (two-display-wm)))
+      (flet ((is-refused (query connector)
+               (let ((reply (wire-reply wm query (current-designator wm) connector)))
+                 (is (equal '() (reply-items reply)))
+                 (is (equal "refused" (gethash "err" reply)))
+                 (is (equal (format nil "orrery: there is no output ~A; nothing changed."
+                                    connector)
+                            (gethash "message" reply))))))
+        (is-refused "tree" "DP-9")
+        (is-refused "plan" "DP-9")
+        (setf (monitor-output (monitor-on wm "DP-2")) nil)
+        (is-refused "tree" "DP-2")
+        (is-refused "plan" "DP-2")))))
+
+(test tree-names-an-embed-by-its-title
+  (with-zero-style
+    (destructuring-bind (u w) (adopted-windows :u :w)
+      (let* ((wm (register-windows
+                  (two-monitor-wm :contexts (list '(:name "web")
+                                                  (list :tree `(share-h nil ,u))))
+                  u w))
+             (unnamed (third (context-sequence wm))))
+        (tile-last (cell-of wm "web" "DP-2") w)
+        (tile-last (presented-cell wm)
+                   (embed-of wm "web" "DP-2") (embed-of wm unnamed "DP-1"))
+        (flet ((embeds ()
+                 (loop for item in (served-items wm "tree")
+                       when (equal "embed" (item-field item "kind"))
+                         collect (list (item-field item "text") (item-field item "name"))))
+               (line (caption context)
+                 (format nil "  embed ~S  @~A" caption (context-id context))))
+          (is (equal (list (list (line "web · DP-2" (find-context wm "web")) "web")
+                           (list (line " · DP-1" unnamed) 'null))
+                     (embeds)))
+          (setf (monitor-output (monitor-on wm "DP-2")) nil)
+          (is (equal (list (list (line "web" (find-context wm "web")) "web")
+                           (list (line "" unnamed) 'null))
+                     (embeds))))))))
+
+(test contexts-join-the-windows-and-embeds-of-every-display
+  (destructuring-bind (w) (adopted-windows :w)
+    (multiple-value-bind (wm seat near far a b)
+        (two-display-wm :contexts '((:name "web") (:name "mail")))
+      (declare (ignore seat))
+      (register-windows wm w)
+      (tile-last (cell-of wm "web" "DP-2") w)
+      (tile-last near (embed-of wm "web" "DP-1"))
+      (tile-last far (embed-of wm "web" "DP-2") (embed-of wm "mail" "DP-2"))
+      (let ((item (first (served-items wm "contexts"))))
+        (is (equal (list (window-id a) (window-id b))
+                   (array-list (item-field item "windows"))))
+        (is (equal (list (context-id (find-context wm "web"))
+                         (context-id (find-context wm "mail")))
+                   (array-list (item-field item "embeds"))))))))
+
+(test pads-and-tiers-answer-for-the-focused-display
+  (let ((wm (make-pad-wm :outputs *two-outputs*)))
+    (show-on wm (find-context wm "pad") "DP-2")
+    (flet ((shown ()
+             (list (item-field (first (served-items wm "pads")) "shown")
+                   (item-field (find "pad" (served-items wm "tiers")
+                                     :key (lambda (item) (item-field item "tier"))
+                                     :test #'equal)
+                               "shown"))))
+      (is (equal '(nil nil) (shown)) "the pad is on the other display")
+      (use-other-display wm)
+      (is (equal '(t t) (shown))))))
+
 ;;; The launcher's stale socket (SL-049 PHASE-04)
 
 (test only-a-refused-own-socket-is-stale

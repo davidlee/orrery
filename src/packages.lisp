@@ -469,6 +469,7 @@ mailbox and gate locks."))
    #:settle-monitors
    #:would-show-p #:landing-monitor #:landing-cell #:cell-with-window
    #:focused-monitor #:monitor-rects #:monitor-context #:monitor-area #:monitor-rect #:cut-rect
+   #:several-connected-p #:embed-caption
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-pad-name #:ensure-pad #:summon-pad #:bring-pad #:pad-monitor
    #:pad-shown-p #:shown-pad

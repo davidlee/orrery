@@ -36,18 +36,22 @@ one."
   (shown-embeds (cell-tree cell) (cell-windows cell)
                 (lambda (embed) (embed-target wm cell embed))))
 
+(defun embed-caption (wm context-id monitor-id)
+  "What WM calls an embed of the cell of the context CONTEXT-ID for the monitor
+MONITOR-ID: the context's name, with the connector of the monitor whose cell it shows
+\(STANDING-MONITOR) when several are connected."
+  (let ((home (context-by-id wm context-id))
+        (monitor (monitor-by-id wm monitor-id)))
+    (format nil "~@[~A~]~@[ · ~A~]"
+            (and home (context-name home))
+            (and monitor
+                 (several-connected-p wm)
+                 (monitor-connector (standing-monitor monitor))))))
+
 (defun item-caption (wm item)
-  "What WM calls ITEM on a bar: a window's label, or for an embed the name of its home,
-with the connector of the monitor whose cell it shows (STANDING-MONITOR) when more than one
-output is connected."
+  "What WM calls ITEM on a bar: a window's label, or for an embed its EMBED-CAPTION."
   (if (embedded-p item)
-      (let ((home (context-by-id wm (embedded-context-id item)))
-            (monitor (monitor-by-id wm (embedded-monitor-id item))))
-        (format nil "~@[~A~]~@[ · ~A~]"
-                (and home (context-name home))
-                (and monitor
-                     (rest (remove-if-not #'monitor-output (wm-monitors wm)))
-                     (monitor-connector (standing-monitor monitor)))))
+      (embed-caption wm (embedded-context-id item) (embedded-monitor-id item))
       (window-label item)))
 
 (defun composed-tree (wm cell forest-of)

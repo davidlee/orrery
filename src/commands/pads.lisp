@@ -250,8 +250,8 @@ made."
 (defquery pads ()
   "Every pad: each one defined (DEFINE-PAD), in the order defined, then each one
 made without a definition. Its name, its id (null until it is made), whether it
-has a definition, whether it is the shown pad, and the ids of the windows in its
-cell."
+has a definition, whether the focused display shows it, and the ids of the windows
+in its cells."
   (:fields (name :string) (id :id) (defined :boolean) (shown :boolean)
            (windows :ids))
   (:line name defined shown id)

@@ -267,6 +267,13 @@ whether it is minimised. A nil WEIGHT, the root's, gives \"\"."
           (and width (tree-size-text width))
           minimised))
 
+(defun queried-monitor (output)
+  "The monitor TREE and PLAN answer for: the one OUTPUT, an output designator, names,
+reckoned from the focused one, else the focused one. NIL after a refusal."
+  (if output
+      (designated-monitor output (focused-monitor))
+      (focused-monitor)))
+
 (defun tree-items (item depth child shown)
   "The TREE query's items for ITEM at DEPTH: ITEM's, then its children's, depth
 first. CHILD is ITEM's child record in its parent, nil for the root. SHOWN is
@@ -295,12 +302,12 @@ that, whose children are its own."
         ((embed-p item)
          (let* ((id (embed-context-id item))
                 (home (context-by-id *wm* id))
-                (name (and home (context-name home)))
                 (root (cdr (assoc item shown :test #'eq))))
            (cons (entry "embed" id
                         (tree-line depth "embed ~:[of no context~;~:*~s~]  @~a~a"
-                                   (and home (or name "")) id (marks-text))
-                        :name name)
+                                   (and home (embed-caption *wm* id (embed-monitor-id item)))
+                                   id (marks-text))
+                        :name (and home (context-name home)))
                  (and root (items-in root)))))
         (t
          (let ((app-id (window-app-id item))
@@ -311,15 +318,19 @@ that, whose children are its own."
                                    focused app-id title (window-id item) (marks-text))
                         :app-id app-id :title title :focused focused))))))))
 
-(defquery tree (&optional (designator context nil))
-  "The tree of one context: the current context, or the one DESIGNATOR names (a
-context, its name, its 1-based position, or @id), with the camera's x and the
-number of its floating windows. One item a line: the context's own first, then
+(defquery tree (&optional (designator context nil) (output output nil))
+  "The tree of one context on one display: the current context, or the one DESIGNATOR
+names (a context, its name, its 1-based position, or @id), on the focused display, or
+on the one OUTPUT names (an output designator, as `focus-output` takes it, reckoned
+from the focused display), which is refused when it is not connected. The context's
+line has its id, the display's connector when several are connected, the camera's x
+and the number of its floating windows there. One item a line: the context's own first, then
 each container, window and embed of its tree, depth first, indented two spaces a
 level, ids as `@id`. An embed's id is that of the context it shows, its home, and
 below it come the items it shows, one level deeper: a window this context also
 holds is listed only as its own, one that two embeds show only under the first,
-and an embed inside an embed not at all. A line ends with the item's weight when
+and an embed inside an embed not at all. An embed's line names its context, and when
+several displays are connected the display whose cell it shows. A line ends with the item's weight when
 that is not 1, as `×2`, then its width when it has one of its own, as
 `width 0.33`: both to two decimal places; then `minimised` when the item itself is. The tree's root has
 none of these. Each item also serves the structured fields name (a context's, or
@@ -332,15 +343,17 @@ not apply, and minimised is the item's own state."
            (minimised :boolean))
   (:line text)
   (with-contexts ((context (or designator (current-context))))
-    (let ((cell (context-cell context (focused-monitor))))
-      (list* (list :depth 0 :kind "context" :id (context-id context)
-                   :text (format nil "context @~a  camera ~a  floats ~a"
-                                 (context-id context)
-                                 (camera-x (cell-camera cell))
-                                 (length (cell-floating cell)))
-                   :name (context-name context) :rule nil :params nil :app-id nil
-                   :title nil :weight nil :width nil :focused nil :minimised nil)
-             (tree-items (cell-tree cell) 0 nil (cell-shown-embeds *wm* cell))))))
+    (when-let ((monitor (queried-monitor output)))
+      (let ((cell (context-cell context monitor)))
+        (list* (list :depth 0 :kind "context" :id (context-id context)
+                     :text (format nil "context @~a~@[ · ~a~]  camera ~a  floats ~a"
+                                   (context-id context)
+                                   (and (several-connected-p *wm*) (monitor-connector monitor))
+                                   (camera-x (cell-camera cell))
+                                   (length (cell-floating cell)))
+                     :name (context-name context) :rule nil :params nil :app-id nil
+                     :title nil :weight nil :width nil :focused nil :minimised nil)
+               (tree-items (cell-tree cell) 0 nil (cell-shown-embeds *wm* cell)))))))
 
 ;;; The plan (DEC-365): one context's display plan, the geometry a preview
 ;;; draws. Rects are rounded to integers, as the plan rounds a tile.
@@ -373,41 +386,42 @@ that are among the container's own ITEM-WINDOWS."
              (if (eq (plan-layer plan window) :floating) "float" "tile")
              '()))
 
-(defquery plan (&optional (designator context nil))
-  "The display plan of one context: the current context, or the one DESIGNATOR
-names (a context, its name, its 1-based position, or @id); a pad or the pinned
-context is refused. Items come in order: one output item for the whole rect of the
-focused monitor's output; one area item for the plan's area; one item for each
+(defquery plan (&optional (designator context nil) (output output nil))
+  "The display plan of one context on one display: the current context, or the one
+DESIGNATOR names (a context, its name, its 1-based position, or @id), on the focused
+display, or on the one OUTPUT names, as `tree` takes it; a pad or the pinned context
+is refused. Items come in order: one output item for the whole rect of that
+display's output; one area item for the plan's area; one item for each
 visible container entry, in plan order, with the ids of its windows the plan
 places visibly; then one item for each visibly placed window, in plan order,
 with its tier, float or tile. Rects are integers. A key that does not apply is
 null (tier) or empty (windows). An inactive tab's windows and container, and
 minimised windows, are left out, as are the windows a zoomed window covers; a
 fullscreen window is served as it is drawn. Floats are served whatever the
-floats tier shows. With no output for the focused monitor, or on a failed evaluation, there
+floats tier shows. With no output for the monitor, or on a failed evaluation, there
 are no items. One line an item: kind, x, y, width, height, tier, and the
 designator last; the output's line ends in a bare @."
   (:fields (kind :string) (id :id) (x :integer) (y :integer)
            (width :integer) (height :integer) (tier :string) (windows :ids))
   (:line kind x y width height tier id)
   (with-sequence-contexts ((context (or designator (current-context))))
-    (let ((output-rect (monitor-rect (focused-monitor))))
-      (when output-rect
-        (let* ((cell (context-cell context (focused-monitor)))
-               (plan (display-plan *wm* cell))
-               (area (plan-area plan)))
-          (when area
-            (let* ((placed (remove-if-not #'placement-visible-p (plan-windows plan)
-                                          :key #'cdr))
-                   (visible-windows (mapcar #'car placed)))
-              (append
-               (list (plan-item "output" nil output-rect nil '())
-                     (plan-item "area" (context-id context) area nil '()))
-               (loop for entry in (plan-containers plan)
-                     when (container-entry-visible-p entry)
-                       collect (plan-container-item entry visible-windows))
-               (loop for (window . placement) in placed
-                     collect (plan-window-item plan window placement))))))))))
+    (when-let* ((monitor (queried-monitor output))
+                (output-rect (monitor-rect monitor)))
+      (let* ((cell (context-cell context monitor))
+             (plan (display-plan *wm* cell))
+             (area (plan-area plan)))
+        (when area
+          (let* ((placed (remove-if-not #'placement-visible-p (plan-windows plan)
+                                        :key #'cdr))
+                 (visible-windows (mapcar #'car placed)))
+            (append
+             (list (plan-item "output" nil output-rect nil '())
+                   (plan-item "area" (context-id context) area nil '()))
+             (loop for entry in (plan-containers plan)
+                   when (container-entry-visible-p entry)
+                     collect (plan-container-item entry visible-windows))
+             (loop for (window . placement) in placed
+                   collect (plan-window-item plan window placement)))))))))
 
 ;;; The skipped-errors query (IMP-179): the errors the session debugger hook
 ;;; skipped, for a check that a session ran clean, such as promotion's.

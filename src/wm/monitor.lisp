@@ -57,6 +57,11 @@ one that stands for its host."
         (standing-monitor host)
         monitor)))
 
+(defun several-connected-p (wm)
+  "True when more than one display of WM is connected: a display is then named where a
+context or an embed is."
+  (and (rest (remove-if-not #'monitor-output (wm-monitors wm))) t))
+
 ;;; The order of use
 
 (defun use-monitor (wm monitor)
