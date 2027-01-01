@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2d126-d70a-7eb3-a086-59d51fce019a"
+recorded_at = "2027-01-01T12:08:33.290964052Z"
+kind = "friction"
+summary = "scripts/check-config passes a config whose command cannot work"
+detail = "A wrong argument count gives a STYLE-WARNING at load; check-config says loads and runs clean and exits 0. Seen in SL-058 PHASE-17."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
