@@ -510,7 +510,7 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "outputs, and tree and plan with and without an output; what the other queries join; the first line of tree with one and two outputs.", test_file = "t/control.lisp", keywords = [":outputs", "outputs", "description"], waived = false },
   { id = "VT-2", expects = "events between two snapshots, one row for each row of the wire table, and the two that must give none.", test_file = "t/events.lisp", keywords = ["outputs", "layout_changed", "window_changed", "context_switched"], waived = false },
-  { id = "VT-3", expects = "the feed on the wire from a real session with two outputs.", test_file = "t/control-headless.lisp", keywords = [":outputs", "outputs"], waived = false },
+  { id = "VT-3", expects = "the feed on the wire from a real session with two outputs.", test_file = "t/control-headless.lisp", keywords = ["with-two-displays", "outputs"], waived = false },
   { id = "VA-1", expects = "The picker's Luau tests pass and its preview is run once against a two-output session; result in notes.md." },
   { id = "VT-4", expects = "the message names the held context when the focus goes there; a bar's request with every output held is refused with the switch's message.", test_file = "t/workspaces.lisp", keywords = ["All outputs held"], waived = false },
   { id = "VA-2", expects = "The gate and integration results, with their commands, are in notes.md, with anything the phase learned that a later one needs." },

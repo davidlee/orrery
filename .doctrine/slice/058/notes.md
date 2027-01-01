@@ -765,6 +765,7 @@ Of the tests, some were green at once (what the other queries join, the bar's re
 - PHASE-16, accepted (sub-orchestrator): *marks that change with no event.* A window in two displays' cells of one context, fullscreen or minimised in one of them, leaves that cell (the display unplugged, or `detach-minimised`): the context's id goes from its list and nothing says so. EX-5 and an existing test want marks compared only where both snapshots hold the window. docs/control-socket.md says so now.
   Alternative, tried by the reader: a `window_changed` when the lists differ and no other event names the window.
 - PHASE-16, left: river gives a connected display a new description. The monitor keeps the old one, since `match-outputs` reads it only for an output that no monitor has. Neither river nor wlroots' backends change a description while the display is connected.
+- PHASE-16, changed: VT-3's keyword `:outputs` became `with-two-displays`, by which a river test has two outputs.
 
 ## A further review pass: none proposed before planning, 2026-12-31
 
