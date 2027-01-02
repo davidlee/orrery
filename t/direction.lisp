@@ -2251,6 +2251,17 @@ A, the display with NEAR."
                                    (keyboard-place-on wm))
                             "~A with ~A used last" command used))))))
 
+(test focus-crosses-to-the-display-level-with-the-window
+  ;; the other display is the one used last
+  (with-manage-config
+    (loop for (from used expected) in '((a ("C" z) (:y "B")) (b ("B" y) (:z "C")))
+          do (let ((wm (tiled-displays-wm used '("A" (0 0 400 600) (share-v () a b))
+                                          '("B" (400 0 400 300) (share-h () y))
+                                          '("C" (400 300 400 300) (share-h () z)))))
+               (focus-names wm "A" (list from))
+               (run-command wm #'focus :right)
+               (is (equal expected (keyboard-place-on wm)))))))
+
 ;;; move
 
 (test move-crosses-at-the-end-of-the-root-into-the-first-or-last-place
@@ -2366,6 +2377,24 @@ its literal."
                  (is (equal near (tiles-on wm "A")))
                  (is (equal far (tiles-on wm "B")))
                  (is (equal run (selected-forms wm))))))))
+
+(test move-crosses-to-the-display-level-with-all-that-is-moved
+  ;; down from a strip: elsewhere a tile is as long as the edge before it crosses. The
+  ;; other display is the one used last, and B alone is level with the left one.
+  (with-manage-config
+    (loop for (from more used expected) in '((b 0 ("R" z) "L") (c 0 ("L" y) "R")
+                                             (b 2 ("L" y) "R"))
+          do (let ((wm (tiled-displays-wm used '("A" (0 0 400 300) (run-h (:width 1/4) a b c d))
+                                          '("L" (0 300 200 300) (share-h () y))
+                                          '("R" (200 300 200 300) (share-h () z)))))
+               (focus-names wm "A" (list from))
+               (when (plusp more)
+                 (run-command wm #'start-span)
+                 (loop repeat more do (run-command wm #'span-forward)))
+               (is (= (1+ more) (length (selected-forms wm))) "fixture")
+               (run-command wm #'move :bottom)
+               (is (equal expected (second (keyboard-place-on wm)))
+                   "~S and ~S more" from more)))))
 
 (test move-into-a-display-that-holds-the-window-leaves-it-where-it-is-there
   (with-manage-config

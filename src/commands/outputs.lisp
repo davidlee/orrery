@@ -13,12 +13,12 @@
 switch or step previews; without a seat the focused one."
   (cell-monitor *wm* (focused-cell)))
 
-(defun monitor-beside (side &optional (from (keyboard-monitor)))
-  "The connected monitor next to FROM on SIDE (MONITOR-TOWARDS), or NIL, as when FROM is
-not connected."
+(defun monitor-beside (side &key (from (keyboard-monitor)) window)
+  "The connected monitor next to FROM on SIDE, from where WINDOW, a rect or NIL, lies
+there (MONITOR-TOWARDS), or NIL, as when FROM is not connected."
   (let ((monitors (monitor-rects *wm*)))
     (and (assoc from monitors)
-         (monitor-towards monitors from side))))
+         (monitor-towards monitors from side window))))
 
 (defun designated-monitor (designator &optional (from (keyboard-monitor)))
   "The connected monitor that DESIGNATOR, an output designator, names, reckoned from
@@ -29,9 +29,9 @@ connector. NIL after a refusal, as with nothing connected."
     (or (case designator
           ((:next :previous)
            (neighbour (monitors-by-position monitors) from designator :wrap t))
-          ((:left :right) (monitor-beside designator from))
-          (:up (monitor-beside :top from))
-          (:down (monitor-beside :bottom from))
+          ((:left :right) (monitor-beside designator :from from))
+          (:up (monitor-beside :top :from from))
+          (:down (monitor-beside :bottom :from from))
           (t (find designator (mapcar #'car monitors)
                    :key #'monitor-connector :test #'equal)))
         (refuse "orrery: there is no output ~A; nothing changed."
@@ -105,32 +105,37 @@ show; the keyboard goes to the window used last there, or stays in a pin or a sh
 ;;; From one display to the next by direction: what FOCUS and MOVE do at the edge of a
 ;;; display (commands.lisp).
 
+(defun rect-in-cell (cell windows)
+  "Where a step from WINDOWS of CELL starts in its fresh plan (STEP-ORIGIN), or NIL."
+  (step-origin (fresh-plan *wm* cell) windows))
+
 (defun focus-across (seat side window cell)
   "Give SEAT the keyboard on the display next to its own on SIDE, if there is one, from
-WINDOW in CELL, or from an empty display when CELL is NIL: on the window in sight there
-nearest the edge it came over and level with WINDOW (CROSSING), or with none in sight on
-what FOCUS-MONITOR finds."
-  (when-let ((monitor (monitor-beside side)))
-    (let ((stop (multiple-value-bind (origin stops)
-                    (crossing side
-                              (monitor-rect (keyboard-monitor))
-                              (and cell
-                                   (step-origin (fresh-plan *wm* cell) (list window)))
-                              (monitor-rect monitor)
-                              (windows-in-sight *wm* monitor))
-                  (step-towards stops origin side nil))))
-      (if stop
-          (take-focus seat (focus-stop-window stop) *wm* monitor)
-          (focus-monitor seat monitor *wm*)))))
+WINDOW in CELL (MONITOR-BESIDE), or from an empty display when CELL is NIL: on the window
+in sight there nearest the edge it came over and level with WINDOW (CROSSING), or with
+none in sight on what FOCUS-MONITOR finds."
+  (let ((rect (and cell (rect-in-cell cell (list window)))))
+    (when-let ((monitor (monitor-beside side :window rect)))
+      (let ((stop (multiple-value-bind (origin stops)
+                      (crossing side
+                                (monitor-rect (keyboard-monitor))
+                                rect
+                                (monitor-rect monitor)
+                                (windows-in-sight *wm* monitor))
+                    (step-towards stops origin side nil))))
+        (if stop
+            (take-focus seat (focus-stop-window stop) *wm* monitor)
+            (focus-monitor seat monitor *wm*))))))
 
 (defun carry-across (side)
-  "Carry the selection to the display next to its own on SIDE: into the root of the cell
-presented there, first when it comes from the left or from above, else last. True when it
-went. Only what the focused cell itself tiles goes: not a float or what is in one, an
-embed, or the root."
+  "Carry the selection to the display next to its own on SIDE, from where the whole of it
+lies (MONITOR-BESIDE): into the root of the cell presented there, first when it comes from
+the left or from above, else last. True when it went. Only what the focused cell itself
+tiles goes: not a float or what is in one, an embed, or the root."
   (let ((cell (focused-cell)))
-    (when-let ((monitor (monitor-beside side))
-               (items (and (cell-tile-p cell (focused-window)) (movable-run))))
+    (when-let* ((items (and (cell-tile-p cell (focused-window)) (movable-run)))
+                (monitor (monitor-beside
+                          side :window (rect-in-cell cell (items-windows items)))))
       (carry-items items (presented-cell *wm* monitor)
                    (if (member side '(:right :bottom)) :first :last))
       t)))

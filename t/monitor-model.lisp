@@ -122,6 +122,44 @@ and the matches in connector order.")
           do (is (eq expected (monitor-towards monitors from side))
                  "~S of ~S in ~S" side from monitors))))
 
+(test monitor-towards-answers-the-one-opposite-the-middle-of-the-window
+  ;; :a has :b above :c at its right, and :c is wider
+  (let ((monitors (list (cons :a (rect 0 0 1000 1200))
+                        (cons :b (rect 1000 0 1000 600))
+                        (cons :c (rect 1000 600 2000 600))))
+        (gap (list (cons :a (rect 0 0 1000 1200))
+                   (cons :b (rect 1000 0 1000 400))
+                   (cons :c (rect 1000 1000 1000 200)))))
+    (loop for (monitors side window expected)
+          in (list (list monitors :right (rect 0 0 1000 300) :b)
+                   (list monitors :right (rect 0 900 1000 300) :c)
+                   ;; level with both, and mostly with the one whose middle is farther
+                   (list monitors :right (rect 0 500 1000 700) :c)
+                   (list monitors :right (rect 0 100 1000 700) :b)
+                   ;; a column of a strip, past the next display
+                   (list monitors :right (rect 2500 900 1000 300) :c)
+                   ;; only its part within the display counts
+                   (list monitors :right (rect 0 500 1000 5000) :c)
+                   ;; no window, or none of it within: the middle of the edge
+                   (list gap :right nil :b)
+                   (list gap :right (rect 0 1300 1000 100) :b)
+                   ;; opposite neither: the nearest
+                   (list gap :right (rect 0 500 1000 100) :b)
+                   (list gap :right (rect 0 800 1000 100) :c))
+          do (is (eq expected (monitor-towards monitors :a side window))
+                 "~S of ~S in ~S" side window monitors))
+    ;; on the seam of two alike, the first given
+    (let ((b (cons :b (rect 1000 0 1000 600))) (c (cons :c (rect 1000 600 1000 600))))
+      (loop for (first second) in (list (list b c) (list c b))
+            do (is (eq (car first)
+                       (monitor-towards (list (first monitors) first second)
+                                        :a :right (rect 0 0 1000 1200))))))
+    ;; the same down and up, where the extent is the width
+    (let ((below (list (cons :a (rect 0 0 1200 800))
+                       (cons :b (rect 0 800 600 800)) (cons :c (rect 600 800 600 800)))))
+      (is (eq :b (monitor-towards below :a :bottom (rect 0 0 400 800))))
+      (is (eq :c (monitor-towards below :a :bottom (rect 800 0 400 800)))))))
+
 (defun crossed (side from window onto items)
   "The window a step towards SIDE lands on, as CROSSING and STEP-TOWARDS choose it
 from the rects FROM, of the output left, WINDOW, and ONTO, of the next one, whose

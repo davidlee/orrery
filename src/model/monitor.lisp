@@ -91,28 +91,11 @@ to bottom: the order next and previous go round."
            (stable-sort list #'< :key (lambda (entry) (funcall coordinate (cdr entry))))))
     (mapcar #'car (sorted (sorted (copy-list monitors) #'rect-y) #'rect-x))))
 
-(defun monitor-towards (monitors monitor side)
-  "The monitor next to MONITOR towards SIDE, or NIL. MONITORS is a list of
-\(monitor . rect), MONITOR among them. Only one wholly past MONITOR's edge lies on that
-side: one above it is not to its right because its middle is. Of two equally near, the
-first of MONITORS: the one used last, when they come in order of use."
-  (let* ((from (cdr (assoc monitor monitors)))
-         (stop (step-towards (loop for (each . rect) in monitors
-                                   when (strict-p rect from side)
-                                     collect (focus-stop each nil rect))
-                             from side nil)))
-    (and stop (focus-stop-subject stop))))
-
-(defun crossing (side from window onto items)
-  "How a step towards SIDE goes from one display to the next, as (values origin
-stops), both for STEP-TOWARDS with no style. FROM and ONTO are the rects of the
-output left and the one reached, WINDOW the focused window's rect, or NIL, and
-ITEMS the (window . rect) of the windows ONTO shows.
-
-ORIGIN is the edge of FROM on SIDE, with no depth: as long as WINDOW's extent
-along it within FROM, or the whole edge without WINDOW or with none of it there.
-WINDOW's own rect would not do, since a column of a strip can lie beyond the next
-display. STOPS are ITEMS cut to ONTO, less those wholly outside."
+(defun edge-crossed (side from window)
+  "The edge of FROM, the rect of an output, that a step towards SIDE goes over, as a
+rect with no depth: as long as the extent of WINDOW, a rect or NIL, along it within
+FROM, or the whole edge without WINDOW or with none of it there. WINDOW's own rect
+would not do, since a column of a strip can lie beyond the next display."
   (let* ((across (across-side side))
          (along (if (eq across :bottom) :vertical :horizontal))
          (depth (if (eq along :vertical) :horizontal :vertical))
@@ -122,9 +105,31 @@ display. STOPS are ITEMS cut to ONTO, less those wholly outside."
                                           (- (side-span window across) (side-span from across))
                                           (rect-extent window along))))
                    from)))
-    (values (rect-slice part depth
-                        (if (member side '(:right :bottom)) (rect-extent part depth) 0)
-                        0)
-            (loop for (window . rect) in items
-                  for shown = (rect-intersection rect onto)
-                  when shown collect (focus-stop window window shown)))))
+    (rect-slice part depth
+                (if (member side '(:right :bottom)) (rect-extent part depth) 0)
+                0)))
+
+(defun monitor-towards (monitors monitor side &optional window)
+  "The monitor next to MONITOR towards SIDE, or NIL: the one opposite the middle of the
+EDGE-CROSSED by WINDOW, the rect of what goes, or NIL, else the nearest to it. The middle,
+because a window level with two belongs with the one most of it is level with. MONITORS is
+a list of \(monitor . rect), MONITOR among them. Only one wholly past MONITOR's edge lies
+on that side: one above it is not to its right because its middle is. Of two equally near,
+the first of MONITORS: the one used last, when they come in order of use."
+  (let* ((from (cdr (assoc monitor monitors)))
+         (stop (step-towards (loop for (each . rect) in monitors
+                                   when (strict-p rect from side)
+                                     collect (focus-stop each nil rect))
+                             (rect-middle (edge-crossed side from window)) side nil)))
+    (and stop (focus-stop-subject stop))))
+
+(defun crossing (side from window onto items)
+  "How a step towards SIDE goes from one display to the next, as (values origin
+stops), both for STEP-TOWARDS with no style. FROM and ONTO are the rects of the
+output left and the one reached, WINDOW the focused window's rect, or NIL, and
+ITEMS the (window . rect) of the windows ONTO shows. ORIGIN is the EDGE-CROSSED; STOPS
+are ITEMS cut to ONTO, less those wholly outside."
+  (values (edge-crossed side from window)
+          (loop for (window . rect) in items
+                for shown = (rect-intersection rect onto)
+                when shown collect (focus-stop window window shown))))

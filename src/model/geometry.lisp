@@ -54,6 +54,12 @@ no rounding."
         (max 0 (- (rect-width rect) left right))
         (max 0 (- (rect-height rect) top bottom))))
 
+(defun rect-middle (rect)
+  "The point in the middle of RECT, as a rect of no size. Exact: no rounding."
+  (rect (+ (rect-x rect) (/ (rect-width rect) 2))
+        (+ (rect-y rect) (/ (rect-height rect) 2))
+        0 0))
+
 (defun rect-extent (rect axis)
   "The length of RECT along AXIS: its width for :horizontal, its height for
 :vertical."
