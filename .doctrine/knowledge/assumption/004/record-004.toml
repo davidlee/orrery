@@ -5,9 +5,9 @@ id = 4
 slug = "sl-020-scrolling-assumes-a-single-output-nothing-lies-past-the-laid-out-outputs-edges"
 title = "SL-020 scrolling assumes a single output: nothing lies past the laid-out output's edges"
 record_kind = "assumption"
-status = "held"
+status = "invalidated"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
@@ -17,8 +17,8 @@ basis = "operator-judgement"
 validation_plan = "Holds while the user runs one display (user, 2026-12-08: 'when i get another display I'll worry about it'). A second output invalidates it; IMP-102 carries the follow-up."
 validated_by    = ""
 validated_on    = ""
-invalidated_by  = ""
-invalidated_on  = ""
+invalidated_by = "SL-058"
+invalidated_on = "2027-01-02"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []

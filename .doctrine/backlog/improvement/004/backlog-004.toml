@@ -5,10 +5,10 @@ id = 4
 slug = "multiple-outputs"
 title = "Multiple outputs"
 kind = "improvement"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-03"
-updated = "2026-12-31"
+updated = "2027-01-02"
 tags = ["area:outputs", "next", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

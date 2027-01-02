@@ -1,0 +1,19 @@
+[[entry]]
+slice = "SL-058"
+requirement = "REQ-008"
+contributing_change = "SL-058"
+mode = "VA"
+status = "verified"
+git_anchor = "0b66f30c1322cc7caa99cecca6ba1a90575a274c"
+attested_date = "2027-01-02"
+touched_paths = ["t/outputs.lisp", "t/tree.lisp", "src/wm/monitor.lisp"]
+
+[[entry]]
+slice = "SL-058"
+requirement = "REQ-018"
+contributing_change = "SL-058"
+mode = "VA"
+status = "verified"
+git_anchor = "0b66f30c1322cc7caa99cecca6ba1a90575a274c"
+attested_date = "2027-01-02"
+touched_paths = ["t/displacement.lisp", "src/wm/displacement.lisp", "src/model/displacement.lisp"]

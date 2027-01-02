@@ -5,7 +5,7 @@ id = 93
 slug = "a-context-holds-one-cell-until-imp-004-defines-the-output-key-the-focused-output-is-remembered-per"
 title = "A context holds one cell until IMP-004 defines the output key; the focused output is remembered per context"
 record_kind = "decision"
-status = "accepted"
+status = "superseded"
 created = "2026-12-05"
 updated = "2027-01-02"
 tags = []
@@ -26,7 +26,7 @@ notes       = []
 
 [relationships]                 # verb-written edges (set by doctrine supersede)
 supersedes    = []   # record ids this one replaces (set by doctrine supersede)
-superseded_by = []   # set on superseded predecessor (verb-written)
+superseded_by = ["DEC-525"]   # set on superseded predecessor (verb-written)
 
 [[relation]]
 label = "shapes"

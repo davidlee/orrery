@@ -32,9 +32,8 @@ fresh-as-of: 2027-01-02 · audited and repaired (RV-329), status reconcile, at 2
 ### Open
 - CHR-063: the trial on two real displays, deferred by the user
 - the promotion of the audit's repairs: the deployed build, 8907e169, lacks them. The config's one change is made
-- RV-329 F-22: whether to waive seven keyword rows of `verify-vt`
 - RV-329 F-3: a blank layout that was host gets the default rule. The audit's choice; the user was told and has not ruled
-- for reconcile: evidence-reconcile.md. ASM-004 ends; IMP-102 and IMP-004 are ready to resolve; REQ-008 and REQ-018 to change status
+- reconciled 2027-01-02: REV-074 done, and RV-329's Reconciliation Outcome says what was written. Next: `/close`
 
 ## Implementation run
 

@@ -115,3 +115,38 @@ SPEC-006, SPEC-009, SPEC-010. From this audit:
   not show it until that one is focused (F-6).
 - The others of the list: DEC-093 superseded; ASM-004 ended; IMP-102 and IMP-004 resolved.
 - CHR-063 stays open. New, older than the slice or not its fault: ISS-102, ISS-103, ISS-104, CHR-065.
+
+## Reconciliation Outcome
+
+Every item of the brief is resolved, 2027-01-02. The user approved the design edits, REV-074, the two statuses, the
+record changes and the waiver together (reply "y").
+
+### Direct edits applied
+
+- design.md: the rows of the list's parts 2 and 3 (F-1, F-2, F-3, F-12, F-17, F-18, F-19), a sentence each for F-4, F-5
+  and F-7, and the Code impact table. They were committed before the user saw them, and approved with the rest.
+- Eleven selectors added (F-20). `slice conformance 58` then listed none undelivered, and as undeclared only IMP-277's files,
+  the notes and the plan.
+- The locked design run was not touched, and `design adopt` was not run.
+
+### REVs completed
+
+- REV-074 (`reconcile-sl-058`): done. ADR-003 to 005, PRD-001, PRD-002, SPEC-001 to 006, 009 and 010, REQ-006, 014, 017,
+  018, 039, 048 to 055 and 074 (F-1, F-3 to F-5, F-7, F-12, F-18, and the list's parts 1 and 4). REQ-008 and REQ-018 are
+  active, with coverage recorded as an agent's attestation. SPEC-003 has a new chapter, Monitors.
+
+### Decisions, and other records
+
+- 34 decisions and CPT-001 have a dated amendment; REV-074's narrative lists them (F-6, F-18, and the list). DEC-525
+  supersedes DEC-093.
+- ASM-004 is invalidated. IMP-004 and IMP-102 are resolved. RFC-003 § 2.8 says that it is answered, and the memory on clip
+  boxes no longer calls IMP-102 open.
+
+### Waived and left open
+
+- F-22: the seven keyword rows of `slice verify-vt 58` are waived by the user, by their flags in plan.toml. The criteria
+  are as written. PHASE-12/EX-12 is superseded by F-13, as the brief says.
+- F-3: what a blank layout that was host does with its rule is the audit's choice. The user was told again with this
+  approval and has not ruled on it. SPEC-003 lists it as a limit.
+- CHR-063, CHR-065, IMP-276, IMP-277 and ISS-102 to ISS-104 stay open.
+- No code changed, so no suite was run.
