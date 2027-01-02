@@ -5,10 +5,10 @@ id = 31
 slug = "a-check-that-no-test-helper-name-is-defined-twice-across-t"
 title = "A check that no test helper name is defined twice across t/"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-09"
-updated = "2026-12-21"
+updated = "2027-01-02"
 tags = ["area:testing", "next", "quick", "scope:infra"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

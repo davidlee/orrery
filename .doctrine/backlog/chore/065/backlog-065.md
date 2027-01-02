@@ -28,7 +28,7 @@ Three names are defined twice, and the later definition wins: `focused-after` (`
 
 No test's behaviour changes. The number of checks must stay the same. Gate, then `just perturb` without a core limit (ISS-094).
 
-## Done (2027-01-02), not landed
+## Done (2027-01-02)
 
 - The shared helpers are in `t/fixtures/`, with new files `trees`, `commands`, `floats`, `embeds` and `capabilities` (`lacking`).
   Five that need a launched or live session are in `t/headless.lisp`, which STD-003 counts as support for integration files.
@@ -43,4 +43,5 @@ No test's behaviour changes. The number of checks must stay the same. Gate, then
 Open: on two cores the integration suite fails more often than on the parent commit, in the two tests of ISS-094 (and once in
 `a-refused-bind-is-never-ready`). Runs with a failure: 8 of 8 against 1 of 8; with a full garbage collection before the suite, 4 of
 5 against 2 of 5. Alone, the two pass 12 of 12 on both trees. Test order, run time and image size are the same. The cause of
-the difference is not known. Not yet run without a core limit, nor `just perturb`.
+the difference is not known. Without a core limit `just integration`
+passed 3 of 3 (21 s each) and the full `just perturb` passed, so it was landed; ISS-094 holds the race.
