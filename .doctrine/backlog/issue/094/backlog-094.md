@@ -23,3 +23,33 @@ assert is not guaranteed (inference from `main` in `src/session/main.lisp`).
 Since CHR-065 landed (`18ff5861`) nearly every two-core integration run fails in one of the two, and one failed in
 `a-refused-bind-is-never-ready` (a type error, NIL for a string; cause not looked into). Full-speed runs pass: 3 of 3, and a whole
 `just perturb`. Why CHR-065 made it more frequent is not known; its notes hold what was ruled out.
+
+## Causes (2027-01-02)
+
+Two separate faults, both in the tests.
+
+1. **The order.** Proved: with river's answer to the WM thread's first sync delayed by 1 s (a temporary edit of `run`), both startup
+   tests fail every time and `a-refused-bind-is-never-ready` passes. If the init file stops orrery first, "managing" is never
+   printed: `ready-p` is false for a WM that is stopping. "startup-complete" can also come before "managing".
+2. **The type error.** `wait-for-pid-and-display` (`t/headless.lisp`) can read the marker file after the init file has created it
+   and before it has written it. `uiop:split-string` answers NIL for an empty string, and `parse-integer` of NIL is that error
+   (the call was reproduced; that it was the cause in that run is inference). Every test that uses `with-fixture-session` is exposed.
+
+Nothing needs the order. DEC-432 says what "managing" means, not that it comes before the init file. The supervisor notes the two
+lines separately, and a stop from the init file is a failure with or without "managing", because "startup-complete" is missing. River's
+init script only restarts noctalia at the line; an orrery that stopped first needs no noctalia, and the next one prints its own.
+
+## Sketch (proposed 2027-01-02)
+
+1. `startup-is-complete-once-the-init-file-has-returned`: check only that "init file: done" comes before "startup-complete".
+2. `a-stop-from-the-init-file-leaves-startup-incomplete`: drop the check for "managing". The marker shows that the init file ran.
+   `a-refused-bind-is-never-ready` still checks, by waiting, that a session prints "managing".
+3. `wait-for-pid-and-display`: an empty marker file counts as not yet written. A unit test first, which fails with the type error.
+4. SPEC-011 § What counts as a failure says that the init file "runs after the managing line". Correct it: the init file has no
+   deadline because the WM thread prints the line without waiting for it.
+
+`main` is unchanged. The alternative is that `main` waits for "managing" before it loads the init file. That wait must also end when
+river refuses the bind, when there is no layer shell and when the WM thread ends: more mechanism, for an order nothing relies on.
+
+Left out: `scripts/check-config` reports the init file's warnings from the "managing" line on, so it can miss one printed earlier.
+It is a separate small issue, to be filed.
