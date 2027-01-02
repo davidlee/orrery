@@ -5,10 +5,10 @@ id = 277
 slug = "focus-by-direction-goes-to-the-display-beside-the-window-when-displays-are-stacked"
 title = "focus by direction goes to the display beside the window when displays are stacked"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2027-01-01"
-updated = "2027-01-01"
+updated = "2027-01-02"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

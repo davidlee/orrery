@@ -333,7 +333,13 @@ a whole embed crosses. `reach`, `join`, `split` and `group` stay within their
 cell, and `focus-other-layer` and `toggle-pinned-focus` within their output.
 
 `monitor-towards` answers the next output: of those wholly past the edge on that
-side, the nearest by `step-towards`, and of two equally near, the one used last.
+side, the one opposite the middle of what goes, else the nearest to that point
+(`step-towards`), and of two equally near, the one used last. What goes is the
+focused window, or for a move the whole selection; only its part within the
+output counts. With no window, and for `focus-output`, `move-to-output` and
+`carry-to-output`, which name an output by its place beside another, the point is
+the middle of the whole edge. A tile that moves sideways out of a stack is first
+made as long as the edge, so its place in the stack does not choose the output.
 
 ## Membership
 
@@ -1152,8 +1158,7 @@ listed with their subject.
     second instance.
   - A move by direction out of the stack of a `master-stack` cannot go down, and
     one that wraps the root needs a second press to cross. `carry-to-output`
-    does it in one. With outputs stacked beside a taller one, a direction does
-    not always lead to the one level with the window (IMP-277).
+    does it in one.
   - A float sent to a held output whose context hides its floats is not
     revealed.
 
