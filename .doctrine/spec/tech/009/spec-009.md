@@ -10,7 +10,7 @@ as two plugins for **noctalia**, the desktop shell its default keymap is written
 - **the picker**, `orrery/picker`: a keyboard panel that lists things and runs a
   command on the one chosen;
 - **key help**, `orrery/keys`: panels that show the keys of the current mode, or
-  of the root keymap.
+  of the root keymap, and a bar widget for the focused layout and passthrough.
 
 They live in `contrib/noctalia` and are written in Luau. They run in noctalia's
 process, not in the WM (SPEC-001), and reach orrery only from outside:
@@ -24,8 +24,9 @@ process, not in the WM (SPEC-001), and reach orrery only from outside:
  │ queries and commands  │ ◀───── orrery ──── │   preview     captures (shell) │
  │                       │         CLI        ├────────────────────────────────┤
  │ queries (binds)       │ ◀───── orrery ──── │ orrery/keys                    │
- │ keymap event          │ ──▶ follow ──────▶ │   follow.luau service          │
- └───────────────────────┘  (socat stream)    │   mode.luau, root.luau panels  │
+ │ keymap and focused_   │ ──▶ follow ──────▶ │   follow.luau service          │
+ │ container events      │  (socat stream)    │   mode.luau, root.luau panels  │
+ └───────────────────────┘                    │   bar.luau    bar widget       │
                                               └────────────────────────────────┘
 ```
 
@@ -266,12 +267,14 @@ and an image over text; Ctrl+T prefers the text (QUE-017).
 
 ## Key help
 
-`follow` subscribes to orrery's `keymap` event and prints each event as a line. It
+`follow` subscribes to orrery's `keymap` and `focused_container` events and prints each
+as a line. It
 connects again when orrery restarts, with a `stopping` event in between, so help
 never outlives the orrery it describes. After noctalia exits it ends at its
 next write: the next event, or within seconds when no orrery is up.
 
-For each event, `lib/help.luau` decides what should be up:
+For each event that tells of the keymap, `lib/help.luau` decides what should be up. A
+`focused_container` event does not, so it leaves open help alone (`tellsOf`):
 
 | Event | Panel | Binds shown |
 |---|---|---|
@@ -287,8 +290,16 @@ For each event, `lib/help.luau` decides what should be up:
 - **Two names are fixed in the plugin**: `*root-keymap*` and `root-keys-mode`.
   Renaming either in orrery breaks key help with no error.
 
-**The passthrough badge** (IMP-186) is the plugin's bar widget, up while passthrough is on
-and hidden otherwise. The service shares one boolean with it over `noctalia.state`: the
+**The bar widget** shows the focused layout's icon (IDE-026), or in its place, while
+passthrough is on, a badge (IMP-186). It is hidden when there is neither. Its id,
+`passthrough`, is older than the icon and stays, because users' bar settings name it.
+
+**The layout icon** is that of the `focused_container` event's rule, which the service
+shares over `noctalia.state`. The files in `keys/icons` are made from orrery's
+`*layout-icons*` by `just layout-icons`, and a unit test fails while they differ. noctalia
+colours them (`colorize`, plugin API 62). A rule with no file shows none.
+
+**The passthrough badge.** The service shares one boolean with the widget: the
 event's `passthrough`, which orrery works out from the keymap's options, so a user's own
 passthrough keymap counts. Neither `quiet_modes`, the focus nor the panels bear on it, and
 `stopping` hides it.
@@ -298,7 +309,7 @@ passthrough keymap counts. Neither `quiet_modes`, the focus nor the panels bear 
 | Used by | Queries and events | Commands |
 |---|---|---|
 | picker | `windows`, `contexts`, `pads`, `tree`; `plan` and `windows` in `preview` | those in § Kinds, and `rename-context` |
-| key help | the `keymap` query and event | none |
+| key help | the `keymap` query; the `keymap` and `focused_container` events | none |
 
 All go through the `orrery` on noctalia's PATH, except `follow`, which opens the
 socket itself and finds it as the CLI does. The fields are provisional (REQ-046):
@@ -317,7 +328,7 @@ session's own.
 |---|---|
 | Requests, rows, ranking, views, tree, destinations | `picker/test/` |
 | Every transition, ticket and late reply of the rows kind | `picker/test/flow_test.luau`, `pages_test.luau` |
-| Key labels, families, columns, which help is up, when the badge is | `keys/test/` |
+| Key labels, families, columns, which help is up, when the badge is, which layout is shown | `keys/test/` |
 | What `open-picker` sends | `t/projects.lisp`, `t/file-actions.lisp`, `t/projects-headless.lisp` |
 | Callback budget; drawing, keys, previews, the live flow | by hand, in a private headless session |
 

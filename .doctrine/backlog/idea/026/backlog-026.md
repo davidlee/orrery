@@ -74,6 +74,36 @@ container that holds the focused window. Read in the code, not built:
   this one is "orrery key help", which the user could not find. Proposed: "orrery keys and
   layout", with an `icon`. Not yet confirmed by the user.
 
+## Built (2027-01-02)
+
+The user agreed the sketch, the name "orrery keys and layout", and noctalia 5.8.0 as the
+plugin's minimum (plugin API 62, for `colorize`) the same day.
+
+- **orrery:** the `focused_container` event and snapshot field, `{"container":{"id","rule"}}`.
+  `state-focused-container` in `src/wm/restore.lisp` works it out.
+- **`lineage` no longer recurses.** The snapshot must not (the deep-tree test caught it), so
+  the walk is an explicit list, as `tree-leaves` has it.
+- **Icons:** `contrib/noctalia/keys/icons`, written by `just layout-icons` from
+  `*layout-icons*`; a unit test fails while they differ. They are always the built-in set.
+- **Plugin:** `follow.luau` shares the rule, and `bar.luau` (was `passthrough.luau`) draws
+  the icon, or the badge in passthrough. The ids are unchanged. An event that does not tell
+  of the keymap leaves open help alone (`tellsOf`).
+- **No fallback for an older orrery.** It refuses the subscription, so key help, icon and
+  badge are down from when noctalia loads the new plugin until orrery restarts. `follow`
+  tries again every 2 s.
+
+Evidence:
+
+- Unit tests: tiled, nested, lone float, floating container, pin, pad, embed, no focus.
+- Seen in a sandboxed headless session with noctalia 5.8.0: the icon follows a rule change,
+  the badge replaces it, a lone float hides it, open help survives a rule change, and it is
+  gone when orrery stops. It shows on a side bar too.
+- Not seen: the user's own bar.
+
+To go live: promote, restart orrery, then `noctalia msg config-reload`.
+
+The rest of this idea (context, zoom marks, a click that runs a command) is not built.
+
 ## Related
 
 - IMP-008 — the state-change feed (soft prerequisite).
