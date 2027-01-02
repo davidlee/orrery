@@ -287,6 +287,12 @@ For each event, `lib/help.luau` decides what should be up:
 - **Two names are fixed in the plugin**: `*root-keymap*` and `root-keys-mode`.
   Renaming either in orrery breaks key help with no error.
 
+**The passthrough badge** (IMP-186) is the plugin's bar widget, up while passthrough is on
+and hidden otherwise. The service shares one boolean with it over `noctalia.state`: the
+event's `passthrough`, which orrery works out from the keymap's options, so a user's own
+passthrough keymap counts. Neither `quiet_modes`, the focus nor the panels bear on it, and
+`stopping` hides it.
+
 ## Contract with orrery
 
 | Used by | Queries and events | Commands |
@@ -311,7 +317,7 @@ session's own.
 |---|---|
 | Requests, rows, ranking, views, tree, destinations | `picker/test/` |
 | Every transition, ticket and late reply of the rows kind | `picker/test/flow_test.luau`, `pages_test.luau` |
-| Key labels, families, columns, which help is up | `keys/test/` |
+| Key labels, families, columns, which help is up, when the badge is | `keys/test/` |
 | What `open-picker` sends | `t/projects.lisp`, `t/file-actions.lisp`, `t/projects-headless.lisp` |
 | Callback budget; drawing, keys, previews, the live flow | by hand, in a private headless session |
 

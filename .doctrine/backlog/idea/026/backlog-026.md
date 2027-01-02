@@ -45,6 +45,29 @@ session shell, so this stays a plugin in the shell, not a built-in bar.
 - Interaction: click to run a command (IMP-019's argument-carrying bindings are
   open, so the plugin likely needs a named command, not a binding).
 
+## Layout icon: the shape discussed (2027-01-02)
+
+From IMP-186's sketch and an informal review of it. The user wants the icon orrery draws
+in its own bars (`*layout-icons*`, `src/model/icon.lisp`) for the layout rule of the
+container that holds the focused window. Read in the code, not built:
+
+- **A new event, `focused_container`**, with a snapshot field: `{"container":{"id","rule"}}`,
+  null without a focused window or for a float in no container. Not a field on `focus`: a
+  rule can change while the focus stays, and `focus` carries `since` and `lasted` for how
+  long the keyboard stayed. It is the seat's own focus, so a launcher or the lock leaves it.
+- **Where the rule comes from:** the second of `lineage` in `cell-holding-tree` of the cell
+  `keyboard-focus` gives. That should be right in embeds and floating containers too.
+  `bar-icon` is the same answer from a plan.
+- **Not the `tree` query:** it costs a process per change, and lists no rule above a window
+  directly under an embed.
+- **Traps in the keys plugin:** `Help.wanted` answers nil for an event with no keymap, so a
+  container event would close an open help panel: dispatch by event first. An orrery that
+  does not know the event refuses the whole subscription, key help and badge included,
+  until it is restarted.
+- **Drawing:** image files made from `*layout-icons*`, even-odd per shape. noctalia reads
+  SVG; `ui.image`'s `colorize` may need a later plugin API than the plugin's 57. A rule
+  with no icon shows none.
+
 ## Related
 
 - IMP-008 — the state-change feed (soft prerequisite).

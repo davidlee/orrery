@@ -67,7 +67,26 @@ noctalia's `hide_delay_ms` says, 1.4 s by default.
 A noctalia notification, with an `:urgent` report for Do Not Disturb, was landed first
 the same day. The user had meant the OSD, so both were taken out.
 
-Left: the permanent bar badge.
+Left then: the permanent bar badge, which is the next section.
+
+### 2027-01-02: the badge
+
+Sketch agreed after an informal review by another agent. It narrows § Want: the badge shows
+passthrough alone, and other modes get none, as their help panel names them. The layout
+icon that came up on the way is IDE-026's.
+
+- **orrery:** the `keymap` event and the snapshot's `keymap` have `passthrough`, a boolean
+  from `keymap-passthrough-p`. The OSD's report reads the same fact.
+- **Plugin:** `follow.luau` shares it over `noctalia.state`, and the widget
+  `orrery/keys:passthrough` shows it, whatever has the focus and whatever `quiet_modes` says.
+
+Seen in a sandboxed headless session with noctalia 5.8.0: the badge is up on an empty
+workspace, after noctalia restarts during passthrough, and for a keymap of the user's own;
+it shows its glyph alone on a side bar; it is gone at root, in resize-mode and when orrery
+stops. Not seen: the user's own bar.
+
+To go live: promote, `noctalia msg config-reload` (ISS-066), restart orrery, and add the
+widget to a bar section.
 
 ## Want
 
