@@ -57,18 +57,19 @@ Super+Escape and the Super+Shift+Escape binds) was removed the same day.
 
 ### 2027-01-02: orrery says it, not the plugin
 
-At the user's request the notice goes through orrery's own way of telling the user
-(`report-to-user`: a noctalia notification, or orrery's own message when noctalia does
-not show it). `passthrough-subscriber` in `src/session/reports.lisp` reports each
-passthrough keymap that comes up, a user's own included, with the keys that leave it.
-The plugin's notice, and its need for `notify-send` and `busctl`, are gone.
+At the user's request the notice goes through orrery's own way of telling the user,
+as the name of a context switched to does: noctalia's OSD, or orrery's own message when
+noctalia does not show it. `passthrough-subscriber` in `src/session/reports.lisp` shows
+each passthrough keymap that comes up, a user's own included. The plugin's notice, and
+its need for `notify-send` and `busctl`, are gone.
 
-This replaces point 2 of the sketch and the first finding. What is given up: the
-notice is of normal urgency, stays its full time when passthrough ends sooner, and is
-not repeated when noctalia restarts during passthrough. What is gained: it needs
-neither the plugin nor noctalia, and stderr has a line. In noctalia's Do
-Not Disturb orrery shows its own message instead: the report is `:urgent`, so
-`noctalia msg notification-dnd-status` is asked first (agreed the same day).
+This replaces point 2 of the sketch and both findings: Do Not Disturb does not hide the
+OSD. The OSD's card fits about 20 characters, so it says "passthrough" alone; the line on
+stderr and orrery's own message name the keys that leave it. It stays as long as
+noctalia's `hide_delay_ms` says, 1.4 s by default.
+
+A noctalia notification, with an `:urgent` report for Do Not Disturb, was landed first
+the same day. The user had meant the OSD, so both were taken out.
 
 Left: the permanent bar badge.
 
