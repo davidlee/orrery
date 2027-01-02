@@ -13,12 +13,27 @@
   "How many seconds noctalia has to show a notification before orrery shows the
 message itself. Read at each report.")
 
-(defun show-to-user (wm message &rest arguments)
+(defparameter *unless-in-dnd*
+  "[ \"$(\"$0\" msg notification-dnd-status)\" != on ] && exec \"$0\" \"$@\""
+  "A shell line that runs noctalia, its path $0, with the arguments after, and fails
+in noctalia's Do Not Disturb, which hides a notification and answers that it is shown.")
+
+(defun launch-noctalia (wm arguments urgent)
+  "Run noctalia's client with ARGUMENTS, or, when URGENT, *UNLESS-IN-DND*: its process,
+or NIL as LAUNCH-FOUND says."
+  (flet ((launch (&rest command)
+           (apply #'launch-found wm "no notification was sent" command)))
+    (if urgent
+        (alexandria:when-let ((noctalia (program-on-path "noctalia")))
+          (apply #'launch "sh" "-c" *unless-in-dnd* noctalia "msg" arguments))
+        (apply #'launch "noctalia" "msg" arguments))))
+
+(defun show-to-user (wm message arguments &key urgent)
   "Show MESSAGE, one line, on WM's screen: by noctalia, whose client is run with
-ARGUMENTS, or by SHOW-MESSAGE when noctalia is missing, fails or does not answer
-within *NOTIFICATION-WAIT* seconds. Waits for nothing. From any thread."
-  (let ((noctalia (apply #'launch-found wm "no notification was sent"
-                         "noctalia" "msg" arguments))
+ARGUMENTS, or by SHOW-MESSAGE when noctalia is missing, fails, does not answer within
+*NOTIFICATION-WAIT* seconds or, for what is URGENT, is in Do Not Disturb. Waits for
+nothing. From any thread."
+  (let ((noctalia (launch-noctalia wm arguments urgent))
         (show (lambda () (show-message wm message))))
     ;; noctalia exits 1 when no shell of its is running, and is killed when its
     ;; time is up, so that MESSAGE is not shown twice
@@ -28,14 +43,16 @@ within *NOTIFICATION-WAIT* seconds. Waits for nothing. From any thread."
       (when noctalia (uiop:terminate-process noctalia :urgent t))
       (post-if-failed wm nil show))))
 
-(defun report-to-user (message &key (popup t) (wm *wm*))
+(defun report-to-user (message &key (popup t) urgent (wm *wm*))
   "Say MESSAGE, one line, on stderr and, with POPUP and a WM, on screen, in a
-notification (SHOW-TO-USER). Waits for nothing, and signals nothing. An immediate
+notification (SHOW-TO-USER). URGENT is for what the user must see even in Do Not
+Disturb. Waits for nothing, and signals nothing. An immediate
 effect (ADR-006): a unit that fails after this does not take it back. From any
 thread."
   (say-guarded "~A" message)
   (when (and popup wm)
-    (show-to-user wm message "notification-show" "orrery" message))
+    (show-to-user wm message (list "notification-show" "orrery" message)
+                  :urgent urgent))
   nil)
 
 ;;; The name of the context switched to
@@ -53,7 +70,7 @@ whatever route it came about. In noctalia's OSD each message replaces the last."
     (when *show-context-name*
       (let ((message (context-change-message old new)))
         (when message
-          (show-to-user wm message "osd-show" "stack-2" message))))))
+          (show-to-user wm message (list "osd-show" "stack-2" message)))))))
 
 ;;; Passthrough: with no binding firing, orrery looks dead
 
@@ -75,4 +92,4 @@ comes up, by whatever route."
                  ;; the variable can hold anything by now
                  (keymap-target-p name)
                  (keymap-passthrough-p (symbol-value name)))
-        (report-to-user (passthrough-message (symbol-value name)) :wm wm)))))
+        (report-to-user (passthrough-message (symbol-value name)) :urgent t :wm wm)))))

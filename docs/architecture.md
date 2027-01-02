@@ -76,13 +76,14 @@ orrery tells the user something outside a reply through `report-to-user`: a line
 on stderr, and on screen a noctalia notification. When noctalia is missing, fails
 or does not answer within a second, orrery shows its own message instead: one line
 in a box near the top of the display with the keyboard, above all windows, for four seconds or until
-a newer one. With `*show-context-name*` set, the name of a context switched to is
+a newer one. An urgent report, such as that passthrough has started, is shown that way
+in noctalia's Do Not Disturb too. With `*show-context-name*` set, the name of a context switched to is
 shown the same way, in noctalia's on-screen display and with no line on stderr,
 and so is a display that is held or let go.
 
 ```
  report-to-user ──► noctalia ──ok──► its notification
-                       │ missing, failed, silent
+                       │ missing, failed, silent, or urgent in Do Not Disturb
                        └──► post to WM thread ──► show-message ──► chrome item
                                                    (wake-at its end)
 ```

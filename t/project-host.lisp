@@ -433,11 +433,15 @@ function that answers what they have said."
   "The arguments noctalia is run with to show MESSAGE."
   (list "msg" "notification-show" "orrery" message))
 
+(defun notifications-sent ()
+  "The arguments of each noctalia run that was to show a notification, in order."
+  (remove "notification-show" (recorded-noctalia-calls *project-site*)
+          :key #'second :test-not #'equal))
+
 (defun is-notified (&rest messages)
   "Check that noctalia has been run to show MESSAGES, and no more, in order."
-  (is-eventually (<= (length messages)
-                     (length (recorded-noctalia-calls *project-site*))))
-  (is (equal (mapcar #'notified messages) (recorded-noctalia-calls *project-site*))))
+  (is-eventually (<= (length messages) (length (notifications-sent))))
+  (is (equal (mapcar #'notified messages) (notifications-sent))))
 
 (test an-ended-load-is-said-and-notified
   (call-with-diagnostics
@@ -595,6 +599,51 @@ has answered or been given up on."
             (is (subsetp (live-children) before)
                 "a noctalia given up on can still show the message")
             (is (search "orrery: silent" (funcall said))))))))))
+
+(defun write-noctalia-in-dnd (state)
+  "Make the site's noctalia one that answers STATE when asked for its Do Not Disturb,
+and that keeps the message of a notification in the site's file sent."
+  (write-script (site-path "bin/noctalia")
+                (format nil "case \"$2\" in
+notification-dnd-status) echo ~A ;;
+notification-show) echo \"$4\" >>'~A' ;;
+esac" state (uiop:native-namestring (site-path "sent")))))
+
+(test what-is-urgent-orrery-shows-when-noctalia-would-hide-it
+  (flet ((sent ()
+           (when (probe-file (site-path "sent"))
+             (uiop:read-file-lines (site-path "sent"))))
+         (report (message &rest options)
+           (call-in-wm (lambda () (apply #'report-to-user message options)))
+           (await-notifications)))
+    (call-with-diagnostics
+     (lambda (said)
+       (declare (ignore said))
+       (with-loading-wm ()
+         (call-with-messages-recorded
+          (lambda (shown)
+            (write-noctalia-in-dnd "on")
+            (report "urgent" :urgent t)
+            (is (equal '("urgent") (funcall shown)))
+            (is (null (sent)) "noctalia was sent it as well")
+            (report "routine")
+            (is (null (funcall shown)) "a routine report broke Do Not Disturb")
+            (is (equal '("routine") (sent)))
+            (write-noctalia-in-dnd "off")
+            (report "urgent" :urgent t)
+            (is (null (funcall shown)) "noctalia showed it, and so did orrery")
+            (is (equal '("routine" "urgent") (sent))))))))))
+
+(test passthrough-is-reported-also-in-do-not-disturb
+  (call-with-passthrough-reported
+   (lambda (said)
+     (declare (ignore said))
+     (call-with-messages-recorded
+      (lambda (shown)
+        (write-noctalia-in-dnd "on")
+        (enter-and-await '*test-passthrough*)
+        (is (equal '("passthrough: every key goes to the window; Super+F9 leaves")
+                   (funcall shown))))))))
 
 (defun call-with-context-names-shown (function &optional (wm (make-test-wm
                                                               :contexts '((:name "other")))))
