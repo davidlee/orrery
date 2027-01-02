@@ -4,16 +4,11 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-## Where it stands (2026-12-23)
+## Where it stands (2027-01-02)
 
-From the scope:v1 status sweep: read-only pi workers checked the item
-against slices, commits and code. [read] marks a claim seen in the code;
-[inferred] marks one deduced.
-
-- **Landed:** IMP-194 done: `keymap` event and snapshot `keymap` fact (name/exit/cancel/doc), `keymap-events` (src/model/events.lisp:349), `state-keymap` (src/wm/restore.lisp:409) [read]; key-help panel shipped (contrib/noctalia/keys; IDE-029 promoted) [read]. No bar widget/badge: IDE-026 open; no active-keymap query, only static binds query (src/commands/queries.lisp:100) [read].
-- **Left:** Build the noctalia bar widget/badge showing non-root keymaps, passthrough unmistakable.
-- **Out of date in the text below:** "no query" still true, but the push now exists (IMP-194); IDE-029's enter/leave hook is that event.
-
+- **Done:** passthrough is harder to enter (Super+Shift+Escape) and says when it starts
+  and ends, in noctalia's OSD. Promoted 2027-01-02; the session log has both lines.
+- **Left:** the permanent bar badge. See Want and Mechanism. No sketch is agreed yet.
 
 ## Problem
 
@@ -80,19 +75,41 @@ The bar shows the seat's active keymap whenever it is not `*root-keymap*`, with
 passthrough made unmistakable (e.g. a coloured "PASSTHROUGH" badge). Other modes
 (resize, split, selection, switcher) can show their name more quietly.
 
-## Mechanism (to settle)
+## Mechanism
 
-- orrery side: expose the seat's keymap. There is no control-socket query for
-  it today (`orrery commands` lists none); a `mode`/`keymap` query, or a field
-  on an existing one, is the least. A push on entering and leaving a keymap is
-  better, and is IMP-008's state-change feed.
-- noctalia side: a bar widget in the plugin IDE-026 proposes. IDE-029's
-  enter/leave hook for modal key help is the same hook; build it once.
+orrery's side is done: IMP-194's `keymap` event, and the same facts in the snapshot a
+subscriber gets first (`docs/control-socket.md`, "The events"). The rest is in the
+noctalia plugin `contrib/noctalia/keys`, found by reading, not tried:
+
+- Its service `follow.luau` already reads that event, and hears `stopping` when orrery
+  goes. A second subscription is not needed: the service can publish the keymap with
+  `noctalia.state.set`, and a bar widget follow it with `noctalia.state.watch`.
+- A widget is a `[[widget]]` entry in `plugin.toml` with a script that calls
+  `barWidget.setText`, `setGlyph`, `setColor` (a colour role), `setTooltip` and
+  `setVisible`. `noctalia/satan/inbox.luau` in the user's `~/dev/satan` is a small
+  example that hides itself.
+- What the widget shows for a keymap fact is a pure function: `lib/help.luau`, tested by
+  `just luau-test`.
+- noctalia reloads `.luau` files but not a changed `plugin.toml`, so a new widget needs
+  `noctalia msg config-reload` after the promotion (ISS-066).
+- The user must add the widget to a bar section in noctalia's settings once.
+
+To settle with the user:
+
+- Which modes show. `*switcher-keymap*` and `*reach-keymap*` last as long as a held key,
+  so a badge would flicker; the plugin's `quiet_modes` names them, and passthrough too,
+  which the badge must show.
+- How passthrough looks beside the others (text, colour role, glyph), and which bar
+  section the badge sits in.
+- Whether passthrough is known by its name or by its shape (sticky, no cancel keys, eats
+  nothing), as orrery's OSD does through `keymap-passthrough-p`. The event has `exit` and
+  `cancel` but not whether keys are eaten.
 
 ## Related
 
 - RSK-005: a seat stuck in a key-eating mode. Passthrough is not key-eating,
   but the failure looks the same to the user.
 - IDE-029: key help panel for a modal keymap (same enter/leave hook).
-- IDE-026: noctalia plugin for orrery state (where the widget lives).
-- IMP-008: state-change feed (push instead of polling).
+- IDE-026: noctalia plugin for orrery state; its text predates the event stream and
+  takes noctalia for QML.
+- IMP-194: the `keymap` event.
