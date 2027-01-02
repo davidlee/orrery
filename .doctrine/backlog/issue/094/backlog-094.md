@@ -53,3 +53,19 @@ river refuses the bind, when there is no layer shell and when the WM thread ends
 
 Left out: `scripts/check-config` reports the init file's warnings from the "managing" line on, so it can miss one printed earlier.
 It is a separate small issue, to be filed.
+
+## Done (2027-01-02, sketch agreed by the user)
+
+- The four changes of the sketch. The decision about a report's text is now a pure function, `reported-pid-and-display`
+  (`t/fixtures/processes.lisp`). Its unit test failed first with the suite's own type error.
+- With river's answer delayed as above, the three tests pass. With "startup-complete" written before the init file (a seeded fault),
+  both startup tests fail, as they should.
+- One more of the same kind, found by the repeated runs (1 of 8 failed): `fixture-project-directory-resolution-fallbacks`. The
+  `project-attributes` fixture wrote its marker first and defined its commands after, so a slow session was asked for a query it did not
+  have yet. The marker is now its last form. With a 2 s sleep before the definitions, two tests failed before the move and none after.
+- The gate and `just isolation` are green. Integration on two cores: 10 of 10 runs pass. `just perturb` was not run: no rule,
+  parameter or test of one changed.
+- ISS-106 holds the `check-config` gap.
+
+To force these races without load: delay `request-ready` in `run`, or sleep in the fixture's init file. Run a single test from a
+workspace with `CL_SOURCE_REGISTRY` set to that workspace, as the justfile does; the inherited one names the main checkout.

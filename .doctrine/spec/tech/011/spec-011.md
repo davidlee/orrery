@@ -71,8 +71,9 @@ stderr. SPEC-001 § Startup and shutdown says when orrery prints them and exits 
 | any other end | counts a failure |
 | not ready within 30 s | stops orrery, which counts as a failure |
 
-The time the init file takes has no deadline: it runs after the managing line. An init file
-that stops orrery each time is caught, because `startup-complete` never comes.
+The time the init file takes has no deadline: the managing line does not wait for it. The two
+run at once, so the init file can finish, or stop orrery, before that line. An init file that
+stops orrery each time is caught, because `startup-complete` never comes.
 
 The next start follows 1 s after a first failure and 5 s after a second. The session ends at
 the third failure within 30 s, or the third start in a row that was never ready, whatever
