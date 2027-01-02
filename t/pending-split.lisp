@@ -44,11 +44,6 @@ current cell places it, once arranged."
       (rect-form (placement-rect (plan-placement (on-screen-plan wm) window)))
     (list (list :right (- (+ x w) width) y width h))))
 
-(defun focused-after (wm command)
-  "WM's focused window, once COMMAND has run."
-  (run-command wm command)
-  (primary-focus wm))
-
 ;;; The strip
 
 (test a-split-draws-one-strip-inside-that-side-of-the-focused-window

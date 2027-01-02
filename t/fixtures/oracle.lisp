@@ -8,10 +8,6 @@
 
 ;;; The readers
 
-(defun rect-form (rect)
-  "RECT as a list (X Y WIDTH HEIGHT), which EQUAL compares."
-  (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
-
 (defun cell-readings (wm cell)
   "What CELL answers to the readers that depend on its writes: the tree it stores
 and the windows it floats, the hint its next insertion would use, and the box a

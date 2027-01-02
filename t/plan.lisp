@@ -617,7 +617,7 @@ bar frames it, else its placement."
                    (evaluate-ruled-by circular
                                       (lambda (children rect)
                                         (declare (ignore children))
-                                        (circular-list-of (placement rect))))))
+                                        (alexandria:circular-list (placement rect))))))
               (sb-ext:timeout () :hung))))
       (is-true (typep outcome 'invalid-placements)
                "expected invalid-placements, got ~S" outcome)

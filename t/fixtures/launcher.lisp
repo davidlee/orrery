@@ -99,3 +99,23 @@ theme (STD-001) and no launcher's saved variables."
           (*cursor-theme* nil))
      (setf (wm-thread ,wm) sb-thread:*current-thread*)
      (call-with-no-saved-variables (lambda () ,@body))))
+
+(defun spawned-argv (&rest token)
+  "The argv SPAWN launches \"cmd\" with on a spawnable WM, with TOKEN, when
+given, in XDG_ACTIVATION_TOKEN."
+  (append '("env" "WAYLAND_DISPLAY=wayland-9")
+          (mapcar (lambda (token) (format nil "XDG_ACTIVATION_TOKEN=~A" token)) token)
+          (list (program-on-path "sh") "-c" "cmd")))
+
+(defun sent-token (requests)
+  "The token REQUESTS registered with river."
+  (third (first (calls-named :add-token requests))))
+
+(defun raise-or-run-spawns (wm app-id &rest more)
+  "The command lines RAISE-OR-RUN of APP-ID on WM spawned, with SPAWN stubbed; MORE
+are its arguments after the command."
+  (let ((spawned '()))
+    (call-with-definitions
+     (list (cons 'spawn (lambda (command) (push command spawned))))
+     (lambda () (apply #'run-command wm #'raise-or-run app-id "start-it" more)))
+    spawned))

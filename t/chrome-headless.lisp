@@ -707,20 +707,6 @@ monitor."
         (named-keys (set-difference expected live :test #'equal) leaves)
         (named-keys (set-difference live expected :test #'equal) leaves))))
 
-(defparameter *spawn-rule* 'share-h
-  "The default rule the chrome sessions supply while they spawn: the four windows
-arrive in one share-h container, so each is tiled and reports its size before the
-test installs the tree it means to read. Supplied, not read: the shipped default
-is config (STD-001).")
-
-(defmacro with-spawn-rule (&body body)
-  "Run BODY with *DEFAULT-RULE* supplied by *SPAWN-RULE* for the window spawn:
-every chrome test that spawns without installing a tree first takes its spawn
-shape from here, not from the shipped default (STD-001)."
-  `(with-saved-values (orrery.wm:*default-rule*)
-     (setf orrery.wm:*default-rule* *spawn-rule*)
-     ,@body))
-
 (defun call-with-chrome-session (function)
   "Call FUNCTION with LEAVES, the alist naming the windows a to d, in a fresh
 session under the test's style and *SPAWN-RULE*, with the observers installed
@@ -1237,11 +1223,6 @@ a container, or nil."
                when (and item (find subject (chrome-item-press-regions item)
                                     :key #'press-region-subject))
                  return chrome)))
-
-(defun settled-bar-of (subject)
-  "The placed bar of the settled plan whose bar's subject is SUBJECT, or nil."
-  (in-wm (find subject (placed-bars (current-plan))
-               :key (lambda (placed) (bar-subject (placed-bar-bar placed))))))
 
 (defun item-box (item)
   "The (x y width height) box ITEM places, its origin and size."

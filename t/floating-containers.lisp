@@ -6,19 +6,6 @@
 
 (def-suite* floating-containers :in :unit)
 
-(defun float-tree-wm (form focus &key (tiles '(share-h () x y)) (others '()))
-  "A WM of 800 by 600 whose cell tiles TILES and floats, in *FLOAT-BOX*, the container of
-the literal FORM and then OTHERS, items; the primary seat focuses FOCUS, windows, the
-most recent last."
-  (wm-with-output (make-test-wm :tree tiles :focus focus
-                                :floating (apply #'floats-in-box
-                                                 (list form) (mapcar #'list others)))
-                  :out 800 600))
-
-(defun floats-form (wm)
-  "The literal for the floating list of WM's current cell."
-  (floating-form (presented-cell wm)))
-
 (defun floating-container-wm (names focus)
   "An 800 by 600 WM whose cell tiles X and floats a SHARE-H container of NAMES,
 windows, with FOCUS focused; returns (values WM BY-NAME TILES), BY-NAME as
@@ -31,10 +18,6 @@ WINDOWS-BY-NAME gives for X and NAMES."
          (tiles (cell-tree (presented-cell wm))))
     (apply #'register-windows wm (mapcar #'cdr by-name))
     (values wm by-name tiles)))
-
-(defun first-float (wm)
-  "The item of the first float of WM's current cell."
-  (child-item (first (cell-floating (presented-cell wm)))))
 
 (defun first-float-box (wm)
   "The box of the first float of WM's current cell, as (x y width height)."
@@ -674,16 +657,6 @@ first."
 
 ;;; Where a new window goes (RFC-003, R2)
 
-(defun adopted-into (wm &key (policy :after-focused) minimised-p)
-  "WM after it adopts a new window n under POLICY, one whose client asked to be minimised
-when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
-  (let ((new (identified-window 'n :adopted-p nil)))
-    (setf (orrery.wm::window-minimize-requested-p new) minimised-p
-          (context-new-window-policy (current-context wm)) policy)
-    (register-windows wm new)
-    (adopt-windows wm)
-    (subst 'n new (list (cell-form wm) (floats-form wm)))))
-
 (test a-new-window-enters-the-float-that-holds-the-focus-by-the-policy
   (loop for (policy expected) in '((:after-focused (share-h () a (share-v () b n c)))
                                    (:first-in-focused (share-h () a (share-v () n b c)))
@@ -716,13 +689,6 @@ when MINIMISED-P, as (TREE-FORM FLOATS-FORM), n in them by its name."
     (is (eq 'k (keyboard-focus (wm-seat wm) wm)) "fixture: the pin has the keyboard")
     (is (equal '((share-h () x y) ((p) (n))) (adopted-into wm)))
     (is (equal '(k) (cell-windows pins)))))
-
-(defun pasted-from (wm &rest windows)
-  "WM after it pastes WINDOWS, identified ones, which no context holds."
-  (apply #'register-windows wm windows)
-  (setf (wm-copied-windows wm) windows)
-  (run-command wm #'paste-windows)
-  wm)
 
 (test windows-pasted-from-a-floating-container-or-a-split-float-join-it
   (let ((n (identified-window 'n))
@@ -900,21 +866,6 @@ FLOATS, items, and has the keyboard on FOCUS; returns (values WM CONTEXT)."
 ;;; A whole float moves to another context (SL-045). Windows, seats and places are
 ;;; SEATED-WM's; the first seat commands, and a second is watched.
 
-(defun moving-wm (float &rest seated-wm-options)
-  "A SEATED-WM of SEATED-WM-OPTIONS whose base floats FLOAT alone, in *TRAVEL-BOX*. By
-default the base tiles x, \"there\" tiles y, and two seats remember nothing (:HISTORIES)."
-  (let* ((histories (getf seated-wm-options :histories '(() ())))
-         (wm (apply #'seated-wm histories :floats (list float)
-                    (append (alexandria:remove-from-plist seated-wm-options :histories)
-                            '(:tree (share-h () :x) :there (share-h () :y)))))
-         (window (first (item-windows (first-float wm)))))
-    (setf (floating-box (presented-cell wm) window) (apply #'rect *travel-box*))
-    wm))
-
-(defun place-context (wm place)
-  "The context of WM whose cell is PLACE's (PLACE-CELL)."
-  (cell-context wm (place-cell wm place)))
-
 (defun move-whole (wm from to &optional (item (child-item (first (cell-floating
                                                                    (place-cell wm from))))))
   "Move ITEM, by default the first float of FROM, from the place FROM to the place TO, for
@@ -927,28 +878,9 @@ WM's first seat."
   (move-window-to-cell wm (wm-seat wm) (called wm name)
                           (cell-of wm (place-context wm to)) (cell-of wm (place-context wm from))))
 
-(defun context-floats (wm context)
-  "The floating literal of CONTEXT's cell, windows by name."
-  (named-by-proxy (wm-windows wm) (floating-form (cell-of wm context))))
-
-(defun floated-in (wm place)
-  "The floating literal of WM's PLACE, windows by name."
-  (context-floats wm (place-context wm place)))
-
 (defun last-float (wm place)
   "The item of the last float WM's PLACE stores."
   (child-item (first (last (cell-floating (place-cell wm place))))))
-
-(defun stored-state (wm)
-  "All that a move, or the settling of a pad operation, may write in WM: what each cell
-stores, and each seat's history, pointer and switch. Compare with EQUAL."
-  (list (mapcar (lambda (context)
-                  (let ((cell (cell-of wm context)))
-                    (list (cell-tree cell) (cell-floating cell))))
-                (all-contexts wm))
-        (mapcar (lambda (seat)
-                  (list (seat-stored-history seat) (seat-stored-cell seat) (seat-switch seat)))
-                (wm-seats wm))))
 
 (test a-group-moves-whole-with-its-rule-weights-marks-and-box
   ;; The pins and the pad draw no tiles: the group floats there all the same.
@@ -1251,20 +1183,6 @@ stores, and each seat's history, pointer and switch. Compare with EQUAL."
 ;;; The commands that move a selection to another context, given a floating container
 ;;; (SL-045). The first seat, whose keyboard is on a, commands.
 
-(defun select-group (wm how)
-  "Select the whole of the float that holds the keyboard: as its container (:CONTAINER),
-or as the run (:RUN) of all its children, of which the keyboard has the first of two."
-  (ecase how
-    (:container (select-up wm 1))
-    (:run (run-command (started wm) #'span-forward))))
-
-(defun group-command-wm (&rest moving-wm-options)
-  "A MOVING-WM of MOVING-WM-OPTIONS whose base floats (share-h () (:a 2) :b), the
-keyboard of its one seat on a, by default."
-  (apply #'moving-wm (getf moving-wm-options :float '(share-h () (:a 2) :b))
-         (append (alexandria:remove-from-plist moving-wm-options :float)
-                 '(:histories (((:base :x :b :a)))))))
-
 (test a-floating-container-moves-to-another-context-whole
   ;; To "there", and from there back home by the commands that go to the previous context.
   (loop with group = '((share-h () (:a 2) :b))
@@ -1320,14 +1238,6 @@ keyboard of its one seat on a, by default."
     (is-false (pad-shown-p wm))))
 
 ;;; Part of a floating container
-
-(defun select-part (wm how)
-  "SELECT-GROUP the windows a and b as HOW, which must not be the whole float."
-  (select-group wm how)
-  (is (equal '(:a :b) (mapcar #'window-proxy
-                              (run-command wm #'orrery.commands::selected-run-windows)))
-      "fixture: a and b are not selected")
-  (is (not (eq (first-float wm) (selected-container wm))) "fixture: the whole is selected"))
 
 (test part-of-a-float-does-not-change-context-and-makes-none
   ;; "there" holds a, so that b alone would have to arrive.

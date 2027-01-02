@@ -466,13 +466,6 @@ lists."
     (:remove (set-difference windows (second edit)))
     (t windows)))
 
-(defun literal-windows (form)
-  "The windows of the container literal FORM, in order, by a walk of the data:
-independent of the tree structs and of tree-windows."
-  (loop for child-form in (cddr form)
-        for item = (if (weighted-form-p child-form) (first child-form) child-form)
-        append (if (consp item) (literal-windows item) (list item))))
-
 (defun leaf-ids (container)
   "The windows of CONTAINER by a recursive walk of its children."
   (loop for child in (container-children container)
@@ -707,13 +700,6 @@ holding the first window of HISTORY found inside it, else the first child."
                   (find-if (lambda (child) (holds-p child window)) children))
                 history)
           (first children)))))
-
-(defun tree-containers (tree)
-  "TREE and every container below it, depth first."
-  (cons tree (mapcan (lambda (child)
-                       (let ((item (child-item child)))
-                         (and (container-p item) (tree-containers item))))
-                     (container-children tree))))
 
 (test active-child-agrees-with-reference
   (with-fixed-random-state
@@ -2359,13 +2345,9 @@ edit sequences; then check that the sequences held some steps."
            ,@body))
        (is (plusp ,total) "no generated sequence took a step"))))
 
-(defun tree-ids (tree)
-  "The ids of the containers of TREE, depth first, by a walk of the tree."
-  (mapcar #'container-id (tree-containers tree)))
-
 (defun containers-without-id (tree)
   "How many containers of TREE have no id, by a walk of the tree."
-  (count nil (tree-ids tree)))
+  (count nil (tree-container-ids tree)))
 
 (defun step-edit (step)
   "The edit of STEP, or nil for no step: a failure message's argument."
@@ -2375,7 +2357,7 @@ edit sequences; then check that the sequences held some steps."
   (with-fixed-random-state
     (for-all-id-sequences (steps)
       (let ((step (find-if (lambda (step)
-                             (let ((ids (tree-ids (id-step-after step))))
+                             (let ((ids (tree-container-ids (id-step-after step))))
                                (/= (length ids)
                                    (length (remove-duplicates ids :test #'equal)))))
                            steps)))
@@ -2441,11 +2423,11 @@ from the tree."
 tree. Second value: how many ids left the tree."
   (let ((gone '()))
     (dolist (step steps)
-      (let* ((now (tree-ids (id-step-after step)))
+      (let* ((now (tree-container-ids (id-step-after step)))
              (revived (find-if (lambda (id) (member id gone :test #'equal)) now)))
         (when revived
           (return-from revived-id (values revived (length gone))))
-        (setf gone (union gone (set-difference (tree-ids (id-step-before step)) now
+        (setf gone (union gone (set-difference (tree-container-ids (id-step-before step)) now
                                                :test #'equal)
                           :test #'equal))))
     (values nil (length gone))))
@@ -2797,8 +2779,8 @@ took has left the tree."
   "The ids NEW-TREE holds that TREE did not, when *CHECK-NO-TOKEN*: a token an
 edit let into the cell's tree (EX-7)."
   (when *check-no-token*
-    (let ((before (tree-ids tree)))
-      (loop for id in (tree-ids new-tree)
+    (let ((before (tree-container-ids tree)))
+      (loop for id in (tree-container-ids new-tree)
             unless (or (null id) (member id before :test #'equal))
               collect (list :token id)))))
 
@@ -3029,13 +3011,6 @@ order, and those it reported closed, most recent first."
 that naming a window the WM no longer has is exercised too."
   (append (world-live world)
           (subseq (world-closed world) 0 (min 2 (length (world-closed world))))))
-
-(defun nth-modulo (list index)
-  "Two values: the element of LIST at INDEX modulo its length, and whether LIST
-had one."
-  (if list
-      (values (nth (mod index (length list)) list) t)
-      (values nil nil)))
 
 (defun resolve-argument (world kind raw)
   "Two values: what the raw integer RAW stands for in WORLD now, by KIND, and

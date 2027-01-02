@@ -20,12 +20,6 @@
                                   (container-id (container-entry-container entry)))
                                 (plan-containers plan))))))
 
-(defun strips-of (plan &key focused reports)
-  "The ring strips of PLAN with FOCUSED focused, each window of REPORTS
-\((window width height) ...) having taken that size."
-  (chrome-of-kind :ring (desired-chrome plan (apply #'reported-sizes plan reports)
-                                        #'title-of focused nil)))
-
 (defun strip-picture (plan window edge &key focused)
   "The picture of the ring strip of WINDOW at EDGE in PLAN."
   (chrome-item-picture
@@ -343,19 +337,6 @@ transparent unfocused."
 ;;; Colours, focused / unfocused: ring 1 #xa1a1a1ff / #x111111ff, ring 2
 ;;; #xa2a2a2ff / #x222222ff. Tabs, (fill text): focused (#xfa0000ff #xfb0000ff),
 ;;; active (#x00a000ff #x00b000ff), inactive (#x0000a0ff #x0000b0ff).
-
-(defun title-of (window)
-  "The label of WINDOW: \"title of \" and its name."
-  (format nil "title of ~(~A~)" window))
-
-(defun bars-of (plan &key focused (label-of #'title-of) cell)
-  "The tab bars of PLAN with FOCUSED focused, drawn from CELL."
-  (chrome-of-kind :bar (desired-chrome plan (reported-sizes plan) label-of
-                                       focused nil :cell cell)))
-
-(defun bar-keys (plan)
-  "The chrome keys of the tab bars of PLAN, in plan order."
-  (mapcar #'chrome-item-key (bars-of plan)))
 
 (defun container-ids (plan)
   "The id of the container of each container entry of PLAN, in plan order."
@@ -732,20 +713,6 @@ in COLUMN."
         "the flat style draws no ring strips")))
 
 ;;; The bars a placement requests (SL-024): titles and folded strips
-
-(defun request-plan (form-of-rule request &key containers history
-                                            (layout #'share-v)
-                                            (area *wide-area*)
-                                            (style (barred-style)))
-  "The plan of the tree FORM-OF-RULE builds around the rule symbol REQUESTED,
-a rule laying its children out by LAYOUT and giving each leaf child a bar
-request from (FUNCALL REQUEST), and each container child one too when
-CONTAINERS."
-  (with-rules ((requested))
-    (with-rule-functions ((requested (requesting-bars
-                                      layout request :containers containers)))
-      (evaluated-plan (funcall form-of-rule requested)
-                      :area area :history history :style style))))
 
 (test a-title-on-a-leaf-is-a-bar-inside-its-bounds-and-above-the-clip
   ;; the whole 1000 x 600 tile, a title 10 high: the bar reserves the top 10
@@ -2412,11 +2379,6 @@ press in PRESS-REGIONS."
 ;;; 600: gap 10, rings 1 and 2 (T = 3), bars 20 high. Chrome is computed by
 ;;; DESIRED-CHROME from real plans; the assertions name operation and key only.
 
-(defun chrome-of (plan &key focused (label-of #'title-of) reports)
-  "The desired chrome of PLAN with FOCUSED focused, each window of REPORTS
-\((window width height) ...) having taken that size."
-  (desired-chrome plan (apply #'reported-sizes plan reports) label-of focused nil))
-
 (defun strip-keys (window &optional (kind :draw))
   "The four (KIND key) pairs for the ring strips of WINDOW, in strip order."
   (loop for edge in '(:top :bottom :left :right)
@@ -2851,13 +2813,6 @@ selected, with MARKS (a's) given to a; of the shown plan when SHOWN-P."
     (desired-chrome plan (reported-sizes plan) #'title-of 'a
                     (list (the-container plan)))))
 
-(defun ring-edges-of (window items)
-  "The edges of the ring strips of WINDOW among ITEMS."
-  (loop for item in (chrome-of-kind :ring items)
-        for key = (chrome-item-key item)
-        when (eq window (chrome-key-window key))
-          collect (third key)))
-
 (test a-tiled-window-has-bar-outline-and-rings
   ;; the baseline the zoom tests below take chrome away from
   (let ((items (zoom-chrome '(:fullscreen :on))))
@@ -3132,8 +3087,6 @@ selection outline, the drop outlines.")
 (defparameter *seam-outer-focused* #xff1111ff)
 (defparameter *seam-inner-unfocused* #x00ff00ff)
 (defparameter *seam-outer-unfocused* #x002200ff)
-(defparameter *seam-border* #xa89984ff)
-
 (defun seam-style (&rest keys)
   "BARRED-STYLE with the frame above, unreserved as the shipped style's rings
 are, its 1px bar border in *SEAM-BORDER*, and KEYS."
@@ -3353,21 +3306,7 @@ pixel then its two outer pixels, and the same outside its right edge."
 ;;; overlap by the border and so share one line: a bar's colour wins it, then the
 ;;; focused window's. The outer border lies just outside the box.
 
-(defparameter *inner-focused* #xff0000ff)
-(defparameter *inner-unfocused* #x00ff00ff)
 (defparameter *outer-unfocused* #x0000ffff)
-
-(defun bordered-style (&rest keys)
-  "BARRED-STYLE with a bar border and an inner border, no gap and no rings, and
-KEYS."
-  (apply #'barred-style
-         (append keys
-                 (list :inner-gap 0 :rings '() :bar-border *seam-border*
-                       :inner-border (inner-border 1)))))
-
-(defun inner-border (width)
-  "An inner border WIDTH wide, in the colours above."
-  (list :width width :focused *inner-focused* :unfocused *inner-unfocused*))
 
 (defun bordered-plan (form style)
   "FORM in an area whose tiles fill 1000x600 under STYLE, beside the border its

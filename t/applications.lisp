@@ -52,7 +52,7 @@ and THUNK launches by it."
   (flet ((files () (orrery.commands::launch-file-manager "/"))
          (terminal () (orrery.commands::open-terminal)))
     (append
-     (loop for value in (list 5 nil '("fm" . "x") (circular "fm") 'orrery-no-such-function
+     (loop for value in (list 5 nil '("fm" . "x") (alexandria:circular-list "fm") 'orrery-no-such-function
                               (constantly "fm x") (constantly 5) (constantly nil))
            collect (list "*file-manager*" 'orrery.commands::*file-manager* value #'files))
      (loop for value in (list "foot" (terminal-giving "foot x") (terminal-giving nil)

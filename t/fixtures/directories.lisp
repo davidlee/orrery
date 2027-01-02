@@ -1,4 +1,4 @@
-;;;; Temporary directories unique across processes, and log files.
+;;;; Temporary directories unique across processes, log files, and links.
 
 (in-package #:orrery/tests)
 
@@ -69,3 +69,12 @@ FUNCTION returns; keep it on any other exit, as evidence of what went wrong."
 (defmacro with-log-file ((log-file) &body body)
   "Run BODY with LOG-FILE bound as CALL-WITH-LOG-FILE gives it."
   `(call-with-log-file (lambda (,log-file) ,@body)))
+
+(defun link-to (target name)
+  "Make the symbolic link NAME, a pathname, point at TARGET. A link that does
+already is left alone: a running session may be reading through it."
+  (let ((target (unslashed target))
+        (name (uiop:native-namestring (ensure-directories-exist name))))
+    (unless (equal target (ignore-errors (sb-posix:readlink name)))
+      (ignore-errors (sb-posix:unlink name))
+      (sb-posix:symlink target name))))

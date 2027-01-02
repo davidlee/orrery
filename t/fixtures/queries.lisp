@@ -182,3 +182,7 @@ same window names."
                                   collect (list :name (getf context :name)
                                                 :tree (sublis windows
                                                               (getf context :tree)))))))
+
+(defun object-alist (object)
+  "OBJECT, a decoded JSON object, as an alist sorted by name."
+  (sort (alexandria:hash-table-alist object) #'string< :key #'car))

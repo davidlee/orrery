@@ -513,22 +513,10 @@ registered with river."
                            :area area)))
     (apply #'register-windows wm (mapcar #'cdr by-name))))
 
-(defun closes-asked (wm)
-  "The proxy of each window one CLOSE-WINDOW of WM asks river to close, in order."
-  (loop for call in (requests-sent (list (cons :close 'rwm:river-window-v1-close))
-                                   (lambda () (run-command wm #'close-window)))
-        when (eq :close (first call))
-          collect (first (rest call))))
-
 (defun run-proxies (wm &optional (seat (wm-seat wm)))
   "The proxy of each window SEAT's run covers in WM's current cell, in order."
   (mapcar #'window-proxy
           (call-with-selection #'selected-windows seat (presented-cell wm))))
-
-(defun floating-proxies (wm)
-  "The proxy of each window WM's current cell floats, in stored order."
-  (mapcar (lambda (entry) (window-proxy (car entry)))
-          (floating-form (presented-cell wm))))
 
 (test close-window-closes-each-window-of-a-run
   (let ((wm (window-wm '(share-h () (a 1) (b 2) (c 3) (d 4)) '(a b c d) '(b))))
@@ -610,7 +598,7 @@ registered with river."
     (is (equal '(a b) (wm-run wm)))
     (let* ((tree (cell-tree (presented-cell wm)))
            (kept (child-item (first (container-children tree))))
-           (ids (tree-ids tree)))
+           (ids (tree-container-ids tree)))
       (is (eq 'share-h (container-rule kept)) "fixture: the run's container")
       (is (integerp (container-id kept)) "the WM's minter gave the id")
       (is (= 1 (count (container-id kept) ids :test #'equal))

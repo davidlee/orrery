@@ -247,10 +247,6 @@ follows BEFORE, the plan its camera starts from; the origin camera for nil."
   (placements-of 'accordion children :active active :rect place
                                      :params (accordion-params (barred-style))))
 
-(defun fold-params (&key (duration 100) (easing :linear))
-  "An accordion's params: a fold of DURATION and EASING."
-  (list :duration duration :easing easing))
-
 (defun folded (from to &optional (instant 0) (params (fold-params)))
   "FOLD-AFTER's values when the open child moves from FROM to TO at INSTANT, both
 indexes, the accordion drawn at rest before."

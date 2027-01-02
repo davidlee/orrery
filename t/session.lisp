@@ -66,11 +66,6 @@
       (is (eq 'foo (lookup map "Super+b")) "the key not listed was removed")
       (is (null (lookup map "Super+c"))))))
 
-(defun defkeymap-form (name &rest bindings)
-  "A (defkeymap NAME . BINDINGS) form, for EVAL at run time. NAME may be a
-symbol or a (SYMBOL . OPTIONS) list."
-  `(defkeymap ,name ,@bindings))
-
 (test defkeymap-resets-on-reevaluation
   (let* ((name (make-symbol "TEST-DEFKEYMAP"))
          (form (defkeymap-form name '("Super+a" foo) '("Super+b" bar))))
@@ -471,23 +466,12 @@ wl_registry.bind, at VERSION, and answers the proxy it bound."
 
 ;;; SL-052 PHASE-07: SPAWN with a keyword claims the window it starts.
 
-(defun spawned-argv (&rest token)
-  "The argv SPAWN launches \"cmd\" with on a spawnable WM, with TOKEN, when
-given, in XDG_ACTIVATION_TOKEN."
-  (append '("env" "WAYLAND_DISPLAY=wayland-9")
-          (mapcar (lambda (token) (format nil "XDG_ACTIVATION_TOKEN=~A" token)) token)
-          (list (program-on-path "sh") "-c" "cmd")))
-
 (defun claims (wm)
   (orrery.wm::wm-window-claims wm))
 
 (defun only-claim (wm)
   (is (= 1 (length (claims wm))) "~D claims" (length (claims wm)))
   (first (claims wm)))
-
-(defun sent-token (requests)
-  "The token REQUESTS registered with river."
-  (third (first (calls-named :add-token requests))))
 
 (test spawn-with-no-keyword-launches-as-before-and-claims-nothing
   (with-spawning-wm (wm)
@@ -506,10 +490,6 @@ given, in XDG_ACTIVATION_TOKEN."
         (is (= 1 (length (launched-argvs requests))) "~S sent ~S" keywords requests)
         (is (= 1 (length (claims wm))) "~S claimed ~S" keywords (claims wm))))))
 
-(defun circular (&rest elements)
-  "ELEMENTS as a circular list."
-  (setf (cdr (last elements)) elements))
-
 (defun bad-spawns ()
   "Rows (FRAGMENT COMMAND KEYWORDS): what SPAWN refuses, and the input its
 error names."
@@ -522,7 +502,7 @@ error names."
     ("app-id" "cmd" (:app-id 5))
     ("app-id" "cmd" (:app-id ("foot" 5)))
     ("app-id" "cmd" (:app-id ("foot" . "kitty")))
-    ("app-id" "cmd" (:app-id ,(circular "foot")))
+    ("app-id" "cmd" (:app-id ,(alexandria:circular-list "foot")))
     ("lifetime" "cmd" (:lifetime 0))
     ("lifetime" "cmd" (:lifetime -1))
     ("lifetime" "cmd" (:lifetime "10"))

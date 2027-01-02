@@ -322,3 +322,18 @@ the file trees it."
           "~A: its box" description)
       (is (null (set-exclusive-or (list a b f) (held-windows wm mail)))
           "~A: the embed does not show its home" description))))
+
+(defun saved-embed-state (&key (home '("cxh" "home")) (windows '("a" "x" "y"))
+                               (embedded "cxh") (marks '(:minimised :on)) focus)
+  "A saved state of the context cxa, which tiles a beside an embed of EMBEDDED at weight 2
+with MARKS, and of HOME, (id name), which tiles x and y; with WINDOWS and FOCUS, as
+SAVED-STATE-NAMED takes them."
+  (destructuring-bind (id name) home
+    (saved-state-named
+     (list (context-literal :id "cxa" :ordinal 1
+                            :tree (container-literal
+                                   "ka2" (list "a" (list (list :embed embedded) :weight 2
+                                                         :marks marks))))
+           (context-literal :id id :ordinal 2 :name name
+                            :tree (container-literal "kb2" '("x" "y"))))
+     windows :focus focus)))

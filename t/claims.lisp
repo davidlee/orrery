@@ -331,9 +331,6 @@ return the window. CALLBACK is the claim's."
 ;;; Held windows: waiting through adoption, and release. The wait is bound by
 ;;; each test (STD-001) and times are stated (STD-004).
 
-(defun minimised-in-p (wm context window)
-  (and (member window (cell-suppressed-windows (cell-of wm context))) t))
-
 (test a-window-no-claim-accepts-waits-as-a-hidden-unfocused-orphan
   (with-held-window (wm window now requests) ()
     (is-true (waiting-p wm window) "the window does not wait")

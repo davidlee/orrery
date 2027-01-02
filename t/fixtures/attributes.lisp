@@ -122,3 +122,7 @@ both (see WITH-SAVED-VALUES)."
 (defun surrogate-string ()
   "A fresh one-character string holding a surrogate code point."
   (string (code-char #xD800)))
+
+(defparameter *context-attributes*
+  '(("role" . "work") ("tags" "x" "y"))
+  "A context attribute record with a string and a list value.")

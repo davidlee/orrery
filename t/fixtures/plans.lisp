@@ -80,11 +80,6 @@ with CLASSIFICATIONS; INPUTS, keywords of MAKE-PLAN-INPUTS, come first."
   "The shown plan of CLASSIFIED-INPUTS of ARGUMENTS."
   (shown-plan (apply #'classified-inputs arguments)))
 
-(defun item-at (tree &rest path)
-  "The item of TREE reached by the child indices of PATH."
-  (reduce (lambda (item index) (child-item (nth index (container-children item))))
-          path :initial-value tree))
-
 (defun records (&rest specs)
   "Classifications from SPECS, (WINDOW (NAME VALUE) ...) each."
   (loop for (window . pairs) in specs
@@ -417,11 +412,6 @@ and a bare c. No weight of the pair is 1. PARAMS are the root's, a :width of 1/3
 when none are given."
   `(run-h ,(or params '(:width 1/3))
           (a 3 ,@(and a (list a))) (b 2 ,@(and b (list b))) c))
-
-(defun circular-list-of (item)
-  "A list that holds ITEM for ever."
-  (let ((list (list item)))
-    (setf (cdr list) list)))
 
 (defun strip-plan (&optional (form *strip*) history (style (strip-style)))
   "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."

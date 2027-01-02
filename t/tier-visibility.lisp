@@ -1036,49 +1036,7 @@ it, or with SAME-SEAT-P the previewing one."
                "~S, ~S: keyboard" tree before)))
 
 ;;; Sending a selection into the pins, and unpin of a group (SL-045 PHASE-04). Windows are
-;;; SEATED-WM's. The helpers of t/floating-containers.lisp serve the floating containers.
-
-(defun hiding-pins (wm)
-  "WM, whose pins are hidden."
-  (setf (tier-shown-p :pinned wm) nil)
-  wm)
-
-(defun pin-wm (tree &rest seated-wm-options)
-  "A SEATED-WM of SEATED-WM-OPTIONS tiling TREE, whose pins are hidden. The keyboard of its
-one seat is on a, unless the :HISTORY option, a history of that seat, says otherwise."
-  (hiding-pins (apply #'seated-wm (list (getf seated-wm-options :history '((:base :a))))
-                      :tree tree
-                      (alexandria:remove-from-plist seated-wm-options :history))))
-
-(defun without-area (wm)
-  "WM, whose one output has no area, so that no box can be made."
-  (setf (wm-outputs wm) (list (sized-output 0 0))
-        (monitor-output (focused-monitor wm)) nil)
-  wm)
-
-(defun selected-names (wm)
-  "The names of the windows WM's first seat has selected."
-  (mapcar #'window-proxy (run-command wm #'orrery.commands::selected-run-windows)))
-
-(defun select-tiles (wm how)
-  "Select, with the keyboard on the first of the tiles, the container above it
-\(:CONTAINER), or a run of HOW tiles."
-  (if (eq how :container)
-      (select-up wm 1)
-      (dotimes (step (1- how) wm)
-        (run-command (if (zerop step) (started wm) wm) #'span-forward))))
-
-(defun is-refused-whole (wm message thunk label)
-  "Check that THUNK, which acts on WM, answers NIL and says MESSAGE alone, and changes no cell,
-history, seat, selection or hidden tier."
-  (flet ((state ()
-           (list (stored-state wm) (context-state wm) (seat-selection (wm-seat wm))
-                 (tier-shown-p :pinned wm) (tier-shown-p :floats wm))))
-    (let ((before (state)))
-      (multiple-value-bind (warnings answer) (warnings-from thunk)
-        (is (equal (list message) warnings) "~A: said ~S" label warnings)
-        (is (null answer) "~A: answered ~S" label answer))
-      (is-true (equal before (state)) "~A: changed something" label))))
+;;; SEATED-WM's. The floating containers are fixtures/floats.lisp's.
 
 (defun pinned-answer (wm)
   "The warnings and the answer of PIN on WM."
@@ -1176,13 +1134,6 @@ history, seat, selection or hidden tier."
         (is (null answer)))
       (is-true (equal before (list (stored-state wm) (context-state wm)))))
     (is-false (tier-shown-p :pinned wm))))
-
-(defun window-refusal (wm name which)
-  "The text of the refusal that names the window NAME of WM: WHICH :SEND or :FLOAT."
-  (format nil (ecase which
-                (:send "orrery: window ~A cannot be sent now; nothing moved.")
-                (:float "orrery: window ~A could not be floated; nothing moved."))
-          (window-id (called wm name))))
 
 (test pin-refuses-a-selection-whole
   (flet ((refused (label wm message &optional (thunk (lambda () (run-command wm #'pin))))

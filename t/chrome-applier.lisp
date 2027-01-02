@@ -1349,10 +1349,6 @@ SIGNALS as REQUESTS-SENT takes them."
 ;;; floats are raised after the bars, least recently focused first, so a float
 ;;; stays above the tiles. The tests read the :place-top requests, as nodes.
 
-(defun placed-on-top (requests)
-  "The node of each :place-top of REQUESTS, in order."
-  (mapcar #'second (calls-named :place-top requests)))
-
 (defun window-nodes-on-top (wm)
   "The nodes RENDER places on top in WM after replanning its cell, in order, for
 a WM whose chrome is none. Run under a style of the test's own."

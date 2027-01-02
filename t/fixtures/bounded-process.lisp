@@ -1,6 +1,6 @@
 ;;;; A program run in an environment the test states, under a wall-clock bound:
 ;;;; a wrong program fails the test instead of hanging the suite (SL-011
-;;;; PHASE-07).
+;;;; PHASE-07). And bin/orrery run so.
 
 (in-package #:orrery/tests)
 
@@ -41,3 +41,26 @@ output, standard error, and the seconds it took."
                        (uiop:read-file-string (file "err"))
                        elapsed))))
       (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore))))
+
+(defun client-program ()
+  "The path of bin/orrery."
+  (uiop:native-namestring (asdf:system-relative-pathname "orrery" "bin/orrery")))
+
+(defparameter *client-actor-variables*
+  '("ORRERY_ACTOR" "CLAUDECODE" "PI_CODING_AGENT" "CODEX_VERSION")
+  "The variables the client reads to say who is asking.")
+
+(defun run-client (arguments &key socket (timeout "5") xdg-runtime-dir wayland-display
+                               who input (bound 20))
+  "RUN-BOUNDED's values for bin/orrery on ARGUMENTS. SOCKET, TIMEOUT,
+XDG-RUNTIME-DIR and WAYLAND-DISPLAY give four of the variables the client reads,
+and WHO, an alist, those of *CLIENT-ACTOR-VARIABLES*; a NIL or absent one is
+unset, so a suite an agent runs is not taken for an agent's."
+  (run-bounded (client-program) arguments
+               :input input :bound bound
+               :environment `(("ORRERY_SOCKET" . ,socket)
+                              ("ORRERY_TIMEOUT" . ,timeout)
+                              ("XDG_RUNTIME_DIR" . ,xdg-runtime-dir)
+                              ("WAYLAND_DISPLAY" . ,wayland-display)
+                              ,@(loop for name in *client-actor-variables*
+                                      collect (cons name (cdr (assoc name who :test #'equal)))))))

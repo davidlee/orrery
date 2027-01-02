@@ -113,27 +113,6 @@ keywords and the literals of their trees."
 
 ;;; A host and its home
 
-(defun place-embed (wm context)
-  "Put an embed of CONTEXT last in the root of the current cell of WM; return it."
-  (let ((leaf (embed-of wm context)))
-    (tile-last (presented-cell wm) leaf)
-    leaf))
-
-(defun host-wm (&key (tree '(share-h () a b)) (home '(tabbed () x y)) (focus '(b a))
-                     home-focus contexts)
-  "A WM of 800 by 600 whose current context tiles TREE and an embed of the context
-\"home\", which tiles HOME. FOCUS and HOME-FOCUS are the focus orders of the two."
-  (let ((wm (wm-with-output
-             (make-test-wm :tree tree :focus focus
-                           :contexts (cons (list :tree home :name "home" :focus home-focus)
-                                           contexts))
-             :out 800 600)))
-    (place-embed wm (find-context wm "home"))
-    wm))
-
-(defun home-cell (wm &optional (name "home"))
-  (cell-of wm name))
-
 (defun shown-plan-windows (wm)
   "The windows WM's current cell would show now, visible or not, in plan order."
   (mapcar #'car (plan-windows (fresh-plan wm))))
@@ -230,11 +209,6 @@ keywords and the literals of their trees."
     (is (not (context-blank-p (current-context wm))))))
 
 ;;; The focus, across the edge and inside
-
-(defun focused-after (wm command &rest arguments)
-  "The window WM's seat has in focus after COMMAND, called with ARGUMENTS."
-  (apply #'run-command wm command arguments)
-  (keyboard-focus (wm-seat wm) wm))
 
 (test the-focus-crosses-the-edge-of-an-embed-by-direction
   (let ((wm (host-wm :home '(share-v () x y) :focus '(a b))))
@@ -346,23 +320,6 @@ keywords and the literals of their trees."
       (is (eq home (cell-tree (home-cell wm)))))))
 
 ;;; The pointer
-
-(defun drawn-host-wm (&key (tree '(share-h () a b)) (home '(tabbed () x y)) (focus '(b a))
-                           second)
-  "A HOST-WM of adopted windows named in TREE and HOME, its plan stored and drawn when
-run under WITH-DRAG-SESSION. With SECOND, a further embed, last, shows a context of that
-name, which tiles SECOND."
-  (let* ((windows (windows-by-name 'a 'b 'x 'y 'z))
-         (wm (host-wm :tree (sublis windows tree) :home (sublis windows home)
-                      :focus (sublis windows focus)
-                      :contexts (and second
-                                     `((:tree ,(sublis windows second) :name "second"))))))
-    (apply #'register-windows wm (mapcar #'cdr windows))
-    (when second (place-embed wm (find-context wm "second")))
-    (let ((*wm* wm))
-      (manage-sent wm)
-      (rendered wm))
-    wm))
 
 (test a-press-on-a-tab-of-an-embed-focuses-its-window
   (with-titled-drag-session
@@ -785,13 +742,6 @@ embedded root, recomposed whenever the host is."
       (is (equal '(y) (floating-proxies wm)))
       (is (equal '(tabbed () x y) (home-form wm)))
       (is (equal '(y) (keyboards wm))))))
-
-(defun embed-in-run (wm)
-  "WM, a HOST-WM with the focus on the tile before its embed, with a run of the two
-selected."
-  (run-command wm #'start-span)
-  (run-command wm #'span-forward)
-  wm)
 
 (test no-embed-floats
   "Neither selected whole nor in a container or a run: a float shows no embed."
@@ -1473,21 +1423,6 @@ HOME, is copied: by default its root, and so the context."
         (is (equalp #() (embeds-of home)) "none is an empty array, not null")))))
 
 ;;; Lasting (SL-043 step 4): a restart, and the end of a home
-
-(defun saved-embed-state (&key (home '("cxh" "home")) (windows '("a" "x" "y"))
-                               (embedded "cxh") (marks '(:minimised :on)) focus)
-  "A saved state of the context cxa, which tiles a beside an embed of EMBEDDED at weight 2
-with MARKS, and of HOME, (id name), which tiles x and y; with WINDOWS and FOCUS, as
-SAVED-STATE-NAMED takes them."
-  (destructuring-bind (id name) home
-    (saved-state-named
-     (list (context-literal :id "cxa" :ordinal 1
-                            :tree (container-literal
-                                   "ka2" (list "a" (list (list :embed embedded) :weight 2
-                                                         :marks marks))))
-           (context-literal :id id :ordinal 2 :name name
-                            :tree (container-literal "kb2" '("x" "y"))))
-     windows :focus focus)))
 
 (test an-embed-is-restored-with-its-place-in-the-host
   (let* ((wm (restored-wm (saved-embed-state) '("a" "x" "y")))

@@ -320,5 +320,5 @@ the empty overlay beside it, focus b, and the history: all as values."
           "fixture: the run stayed together under the left rule")
       (is (applies-p kept new 'a history))
       (is (every (lambda (id) (typep id '(or null integer)))
-                 (tree-ids new))
+                 (tree-container-ids new))
           "no gather token reached the tree"))))

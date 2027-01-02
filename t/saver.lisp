@@ -13,10 +13,6 @@
   "The path of NAME in the directory of the file at PATH."
   (concatenate 'string (directory-namestring path) name))
 
-(defun link-to (target name)
-  "Make a symbolic link NAME that points at TARGET."
-  (sb-posix:symlink target name))
-
 (defun change-time-stamp (path)
   "The change time of the file PATH leads to, as coreutils' stat prints it to
 the nanosecond: \"SECONDS.NNNNNNNNN\". A reading independent of the statx

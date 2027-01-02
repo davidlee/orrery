@@ -1272,7 +1272,7 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
 
 (test a-wrap-applies-to-a-container-item-as-to-a-window
   (let* ((tree (tree-of '(share-h () a (share-v () b c) d)))
-         (moved (tree-move tree (nth-item tree 1) :bottom)))
+         (moved (tree-move tree (item-at tree 1) :bottom)))
     (is-tree '(share-v () (share-h () a d) (share-v () b c)) moved)))
 
 (test a-wrapped-item-has-weight-1-whatever-its-weight-was
@@ -1280,7 +1280,7 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
         (container-tree (tree-of '(share-h () ((share-v () a b) 3) c))))
     (is-tree '(share-v () a b) (tree-move window-tree 'a :top))
     (is-tree '(share-v () (share-v () a b) c)
-             (tree-move container-tree (nth-item container-tree 0) :top))))
+             (tree-move container-tree (item-at container-tree 0) :top))))
 
 (test moving-the-wrapped-item-back-is-an-ordinary-move
   (is (equal '((share-v () b a) (share-v () a b))

@@ -21,11 +21,6 @@ each on its own river.")
   (format nil "~(~A~): ~,1F s~@[, ~{~:[within~;over~] its ~A s budget~}~]"
           suite seconds (and budget (list (> seconds budget) budget))))
 
-(defun lacking (capability)
-  "Skip the running test for want of CAPABILITY, which the report names. The only
-way to skip."
-  (skip "~A" capability))
-
 (defun suite-tests (suite)
   "Every test below SUITE, a FiveAM suite's name, as (PARENT . TEST), PARENT being
 the suite that holds it."

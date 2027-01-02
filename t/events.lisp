@@ -1540,10 +1540,6 @@ QUERY-WINDOWS, the windows query's."
 
 ;;; Context attributes in the events
 
-(defparameter *context-attributes*
-  '(("role" . "work") ("tags" "x" "y"))
-  "A context attribute record with a string and a list value.")
-
 (defun context-references (event)
   "Every context plist EVENT holds: its context fact, or a snapshot's contexts,
 current and focus contexts."

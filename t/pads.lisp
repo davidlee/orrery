@@ -2390,10 +2390,8 @@ ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
         (is (equal overlays (wm-overlays wm))
             "a refused send changed the overlays")))))
 
-;;; Sending a selection to a pad, and carrying it there (SL-045 PHASE-05). The helpers of
-;;; t/tier-visibility.lisp and t/floating-containers.lisp, which load later, serve here: a
-;;; function is read when a test runs, a parameter when its body is compiled, so the tables
-;;; (*TILED-SELECTIONS*, *FLOAT-PARTS*) must come from a file that loads first.
+;;; Sending a selection to a pad, and carrying it there (SL-045 PHASE-05). The floats
+;;; are fixtures/floats.lisp's, the selections fixtures/selections.lisp's.
 
 (defun hiding-pad (wm)
   "WM, whose pad \"pad\" is hidden."

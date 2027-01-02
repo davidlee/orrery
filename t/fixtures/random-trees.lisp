@@ -1,4 +1,5 @@
-;;;; Random trees as data, from one seed: what the property tests draw from.
+;;;; Random trees as data, from one seed, and the choice an index makes from a list: what
+;;;; the property tests draw from.
 
 (in-package #:orrery/tests)
 
@@ -94,3 +95,10 @@ without it every container has at least one."
 signalled inside the mailbox (a containment point reports it)."
   (find-if (lambda (request) (member (first request) '(:error :contained)))
            requests))
+
+(defun nth-modulo (list index)
+  "Two values: the element of LIST at INDEX modulo its length, and whether LIST
+had one."
+  (if list
+      (values (nth (mod index (length list)) list) t)
+      (values nil nil)))

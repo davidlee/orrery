@@ -68,6 +68,11 @@ lint:
     find contrib -name '*.luau' -exec luau-compile --null {} + >/dev/null
     {{sbcl}} --load scripts/lint.lisp
 
+# Report each helper a test file takes from another test file, and each name two
+# of them define (STD-003). Outside the gate: it compiles every test file again.
+isolation:
+    {{sbcl}} --load scripts/isolation.lisp
+
 # The noctalia plugins' pure Luau modules, tested by the luau CLI.
 luau-test:
     luau contrib/noctalia/*/test/*_test.luau

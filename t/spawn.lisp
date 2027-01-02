@@ -42,7 +42,7 @@ folder/, a directory; locked/, one that cannot be entered; and a[b]*c/."
 launch site ROOT, and what its error says."
   (let ((nul (string (code-char 0))))
     (append
-     (loop for command in (list '() (vector) '("cmd" . "x") (circular "cmd")
+     (loop for command in (list '() (vector) '("cmd" . "x") (alexandria:circular-list "cmd")
                                 '("cmd" 5) (list "cmd" nul) (list nul)
                                 (list (uiop:strcat "plain" nul)))
            collect (list '("command must be" "strings without NUL.") command nil))

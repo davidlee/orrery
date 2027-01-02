@@ -690,13 +690,6 @@ ARGUMENTS, to WM through its handler, with *WM* bound as on the WM thread."
   "SEND-RIVER-EVENT for the river_window_v1 of WINDOW."
   (apply #'send-river-event wm event (window-proxy window) arguments))
 
-(defun tree-children (tree)
-  "Every child of TREE, depth first, containers' children after their own."
-  (mapcan (lambda (child)
-            (cons child (when (container-p (child-item child))
-                          (tree-children (child-item child)))))
-          (container-children tree)))
-
 (defun window-marks (tree window)
   "The marks of WINDOW's child in TREE."
   (child-marks (find window (tree-children tree) :key #'child-item)))
@@ -914,6 +907,18 @@ bound to WM as on the WM thread."
   "A seat whose focus history is HISTORY, most recent first, in *BARE-CELL*."
   (focus-in-order (make-seat proxy) *bare-cell* (reverse history)))
 
+(defun seat-in-mode (keymap-symbol &key history (known 0) (modifiers 0) (watched 0) switch)
+  "A live seat whose mode is KEYMAP-SYMBOL, set directly to arrange a starting
+state, with focus HISTORY (most recent first) and the given modifier state and
+pending SWITCH."
+  (let ((seat (apply #'make-focused-seat :seat-proxy history)))
+    (setf (seat-keymap seat) keymap-symbol
+          (seat-known seat) known
+          (seat-modifiers seat) modifiers
+          (seat-watched seat) watched
+          (seat-gesture seat) switch)
+    seat))
+
 (defun run-command-as (wm seat command &rest arguments)
   "Like RUN-COMMAND, with *SEAT* bound to SEAT, as during that seat's key
 press."
@@ -1054,13 +1059,6 @@ destination."
   "MOVE-ITEMS-TO-CELL of ITEMS in WM: by default for the commanding SEAT,
 the primary seat, from the current context to the destination."
   (move-items-to-cell wm seat items (cell-of wm destination) (cell-of wm source)))
-
-(defun tree-container-ids (tree)
-  "The id of TREE's root and of every container below it."
-  (cons (container-id tree)
-        (loop for child in (tree-children tree)
-              when (container-p (child-item child))
-                collect (container-id (child-item child)))))
 
 (defun stale-history-entries (wm)
   "The history entries of WM's seats that name a window their cell does not
@@ -1320,25 +1318,39 @@ since a proxy here is often a name."
   (run-command-as wm seat #'start-span)
   wm)
 
-;;; What the sends and moves of a floating container share (SL-045), read by tests that
-;;; load before t/floating-containers.lisp, where their helpers are.
+;;; Places, pins and switches read back
 
-(defparameter *travel-box* '(1/10 1/5 3/10 2/5)
-  "The box of the float that moves: no other float's, and no default.")
+(defun without-area (wm)
+  "WM, whose one output has no area, so that no box can be made."
+  (setf (wm-outputs wm) (list (sized-output 0 0))
+        (monitor-output (focused-monitor wm)) nil)
+  wm)
 
-(defparameter *float-parts*
-  '(((share-h () :a :b :c) :run ((:c)))
-    ((share-h () (share-v () :a :b) :c) :container ((:c)))
-    ((share-h () (share-v () :a :b) :c) :run ((:c)))
-    ((tabbed () (tabbed () :a :b)) :container ()))
-  "Each a float, how SELECT-GROUP selects of it a and b, which are only part of it, and
-what is left of it without them.")
+(defun place-context (wm place)
+  "The context of WM whose cell is PLACE's (PLACE-CELL)."
+  (cell-context wm (place-cell wm place)))
 
-(defparameter *tiled-selections*
-  '(("a run" (share-h () :a :b :c :x) 2 (:a :b) (share-h () :a :b) (share-h () :c :x))
-    ("a container" (share-h () (share-v () :a :b) :c :x) :container (:a :b)
-     (share-v () :a :b) (share-h () :c :x))
-    ("a run of all the root's children" (share-h () :a :b :c) 3 (:a :b :c)
-     (share-h () :a :b :c) (share-h ())))
-  "Each (LABEL TREE HOW SELECTED FLOAT LEFT): tiles; how SELECT-TILES selects some of them
-from a; the names it selects; the float they make; the tiles left.")
+(defun place-history (seat wm place)
+  "The names of SEAT's focus history in WM's PLACE, most recent first."
+  (mapcar #'window-proxy (seat-focus-history seat (place-cell wm place) wm)))
+
+(defun hiding-pins (wm)
+  "WM, whose pins are hidden."
+  (setf (tier-shown-p :pinned wm) nil)
+  wm)
+
+(defun pin-wm (tree &rest seated-wm-options)
+  "A SEATED-WM of SEATED-WM-OPTIONS tiling TREE, whose pins are hidden. The keyboard of its
+one seat is on a, unless the :HISTORY option, a history of that seat, says otherwise."
+  (hiding-pins (apply #'seated-wm (list (getf seated-wm-options :history '((:base :a))))
+                      :tree tree
+                      (alexandria:remove-from-plist seated-wm-options :history))))
+
+(defun candidate-window (seat)
+  "The window SEAT's pending switch would focus, or NIL: the pending switch's
+candidate, an occurrence, read as its window."
+  (let ((switch (seat-switch seat)))
+    (and switch (occurrence-window (switch-candidate switch)))))
+
+(defun minimised-in-p (wm context window)
+  (and (member window (cell-suppressed-windows (cell-of wm context))) t))

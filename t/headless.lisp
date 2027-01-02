@@ -176,15 +176,6 @@ WITH-ORRERY runs to keep recording windows' files across a restart."
   "What the launched sessions have run noctalia with (RECORDED-NOCTALIA-CALLS)."
   (recorded-noctalia-calls *session-directory*))
 
-(defun link-to (target name)
-  "Make the symbolic link NAME, a pathname, point at TARGET. A link that does
-already is left alone: a running session may be reading through it."
-  (let ((target (unslashed target))
-        (name (uiop:native-namestring (ensure-directories-exist name))))
-    (unless (equal target (ignore-errors (sb-posix:readlink name)))
-      (ignore-errors (sb-posix:unlink name))
-      (sb-posix:symlink target name))))
-
 (defun session-environment (config-home)
   "Make the places of a launched session that runs the fixture
 t/fixtures/config-homes/CONFIG-HOME, and answer the shell assignments that give
@@ -314,6 +305,19 @@ test's directories can be deleted after that."
   (uiop:terminate-process river)
   (uiop:wait-process river)
   (wait-for (lambda () (not (path-identity socket)))))
+
+(defun process-alive-p (pid)
+  "True while process PID exists and is not a zombie."
+  (let ((text (ignore-errors
+                (uiop:read-file-string (format nil "/proc/~D/stat" pid)))))
+    (and text (stat-text-alive-p text))))
+
+(defun quit-and-await-release (socket pid)
+  "Send the ordinary quit command over SOCKET, then wait for the process PID to
+be gone and the socket file with it; true when both are."
+  (ignore-errors (socket-exchange socket (request-line "quit")))
+  (and (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
+       (wait-for (lambda () (not (path-identity socket))) :timeout 20)))
 
 (defun call-with-session (function &key (style (make-style)))
   "Call FUNCTION with the display name of a fresh headless river that orrery
@@ -1512,3 +1516,24 @@ has the focus. Return ((file . window) ...), oldest first."
 (defun await-marks (count)
   "Wait until the other recording commands have noted COUNT times."
   (wait-for (lambda () (= count (length (marks))))))
+
+;;; The chrome of a live WM, and the rule its windows arrive under.
+
+(defparameter *spawn-rule* 'share-h
+  "The default rule the chrome sessions supply while they spawn: the four windows
+arrive in one share-h container, so each is tiled and reports its size before the
+test installs the tree it means to read. Supplied, not read: the shipped default
+is config (STD-001).")
+
+(defmacro with-spawn-rule (&body body)
+  "Run BODY with *DEFAULT-RULE* supplied by *SPAWN-RULE* for the window spawn:
+every chrome test that spawns without installing a tree first takes its spawn
+shape from here, not from the shipped default (STD-001)."
+  `(with-saved-values (orrery.wm:*default-rule*)
+     (setf orrery.wm:*default-rule* *spawn-rule*)
+     ,@body))
+
+(defun settled-bar-of (subject)
+  "The placed bar of the settled plan whose bar's subject is SUBJECT, or nil."
+  (in-wm (find subject (placed-bars (current-plan))
+               :key (lambda (placed) (bar-subject (placed-bar-bar placed))))))

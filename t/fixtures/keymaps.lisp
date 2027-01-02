@@ -87,3 +87,8 @@ thread sees them, and restored after (WITH-SAVED-VALUES)."
   `(unwind-protect
         (progn (setf (entered-keymap ,command) ,keymap-symbol) ,@body)
      (setf (entered-keymap ,command) nil)))
+
+(defun defkeymap-form (name &rest bindings)
+  "A (defkeymap NAME . BINDINGS) form, for EVAL at run time. NAME may be a
+symbol or a (SYMBOL . OPTIONS) list."
+  `(defkeymap ,name ,@bindings))

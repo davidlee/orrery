@@ -19,18 +19,6 @@ has an id (STAMPED), as a cell's tree has. W's lineage is
                    `(,outer () x (,middle () (,inner () w y) z)))))
        ,@body)))
 
-(defun selection-at (window levels tree history &optional (extent 0))
-  "A selection of WINDOW, LEVELS above it, its run EXTENT siblings from its
-anchor, made in TREE under HISTORY."
-  (let* ((item (nth levels (lineage tree window)))
-         (items (orrery.model::sibling-items tree item))
-         (from (position item items :test #'eq))
-         (end (if from (nth (+ from extent) items) item)))
-    (assert item () "~S is not ~D levels deep in the tree" window levels)
-    (assert (and end (or from (zerop extent))) ()
-            "~S at level ~D has no sibling ~D along" window levels extent)
-    (selection-of item tree window history end)))
-
 (defun marked (container)
   "CONTAINER with its rule's params (:marker t): the edit that shows what it
 reached."
@@ -739,7 +727,7 @@ outlines; nil for a step that outlines nothing."
   "Check that the container at PATH in the stamped tree of FORM stays outlined,
 by id, across moves towards SIDES, each of which changes the tree."
   (let* ((tree (stamped form))
-         (item (apply #'nested-item tree path))
+         (item (apply #'item-at tree path))
          (id (container-id item))
          (history (mru-raise nil window))
          (steps (selections-through-edits tree item window history
@@ -813,7 +801,7 @@ by id, across moves towards SIDES, each of which changes the tree."
 (test sibling-step-gives-a-container-sibling-and-its-recent-window-under-windows
   (with-siblings (tree)
     (let ((history (mru-raise nil 'a))
-          (inner (nested-item tree 1)))
+          (inner (item-at tree 1)))
       (dolist (windows '((c b a) (b c a)))
         (multiple-value-bind (sibling window)
             (sibling-step nil tree 'a history windows :next)
@@ -824,16 +812,16 @@ by id, across moves towards SIDES, each of which changes the tree."
   (with-rules ((outer) (left) (right))
     (let* ((tree (tree-of `(,outer () (,left () a b) (,right () c d))))
            (history (mru-raise nil 'a))
-           (selection (selection-of (nested-item tree 0) tree 'a history)))
+           (selection (selection-of (item-at tree 0) tree 'a history)))
       (multiple-value-bind (sibling window)
           (sibling-step selection tree 'a history '(d c a) :next)
-        (is (eq (nested-item tree 1) sibling))
+        (is (eq (item-at tree 1) sibling))
         (is (eq 'd window))))))
 
 (test sibling-step-steps-from-a-selected-container-only-under-its-stored-history
   (with-siblings (tree)
     (let* ((history (mru-raise nil 'b))
-           (selection (selection-of (nested-item tree 1) tree 'b history))
+           (selection (selection-of (item-at tree 1) tree 'b history))
            ;; a list that is not HISTORY, with the same contents
            (windows (copy-list history)))
       ;; from inner, :next is d
@@ -864,7 +852,7 @@ by id, across moves towards SIDES, each of which changes the tree."
   (with-rules ((outer) (inner))
     (let* ((tree (tree-of `(,outer () (,inner () a))))
            (history (mru-raise nil 'a))
-           (selection (selection-of (nested-item tree 0) tree 'a history)))
+           (selection (selection-of (item-at tree 0) tree 'a history)))
       ;; a is alone in inner, and inner alone in outer
       (is (null (sibling-step nil tree 'a history '(a) :next)))
       (is (null (sibling-step selection tree 'a history '(a) :previous))))))
@@ -889,25 +877,25 @@ EXPECTED, a container of TREE, under a history of WINDOW."
 (test arrived-selection-stands-for-a-container-placed-in-the-root
   (let ((tree (tree-insert (tree-of '(share-h () a b))
                            (tree-of '(overlay () x y)) :last)))
-    (is-arrived-selection-outlining (nested-item tree 2) '(x y) tree 'x)))
+    (is-arrived-selection-outlining (item-at tree 2) '(x y) tree 'x)))
 
 (test arrived-selection-stands-for-a-container-placed-after-an-anchor-in-a-nested-one
   (let ((tree (tree-insert (tree-of '(share-h () a (share-v () b c) d))
                            (tree-of '(overlay () x y)) '(:after b))))
     (is-tree '(share-h () a (share-v () b (overlay () x y) c) d) tree)
-    (is-arrived-selection-outlining (nested-item tree 1 1) '(x y) tree 'y)))
+    (is-arrived-selection-outlining (item-at tree 1 1) '(x y) tree 'y)))
 
 (test arrived-selection-stands-for-the-arrived-container-not-the-group-it-is-in
   (let ((tree (tree-insert (tree-of '(share-h () a (overlay () b c)))
                            (tree-of '(share-v () x y)) '(:beside b :right))))
     (is-tree '(share-h () a (overlay () (share-h () b (share-v () x y)) c)) tree)
-    (is-arrived-selection-outlining (nested-item tree 1 0 1) '(x y) tree 'x)))
+    (is-arrived-selection-outlining (item-at tree 1 0 1) '(x y) tree 'x)))
 
 (test arrived-selection-stands-for-the-container-that-is-the-roots-only-child
   (let ((tree (tree-insert (tree-of '(share-h ())) (tree-of '(overlay () x y))
                            :last)))
     (is-tree '(share-h () (overlay () x y)) tree)
-    (is-arrived-selection-outlining (nested-item tree 0) '(x y) tree 'y)))
+    (is-arrived-selection-outlining (item-at tree 0) '(x y) tree 'y)))
 
 (test arrived-selection-is-nil-when-the-windows-arrived-as-one-window
   (let ((tree (tree-insert (tree-of '(share-h () a b)) (tree-of '(share-v () x))
@@ -978,22 +966,6 @@ EXPECTED, a container of TREE, under a history of WINDOW."
 ;;; Acting on the run (IMP-141): an item command acts on the whole selection,
 ;;; its run, as one item. *ROW* (t/named-trees.lisp) holds four children so that a
 ;;; run can sit in the middle of it, and their weights differ so a spread shows.
-
-(defun row-history (window)
-  "A stored history holding WINDOW, most recent first."
-  (mru-raise nil window))
-
-(defmacro with-run (((tree history selection) form anchor end &key stamped)
-                    &body body)
-  "Bind TREE to the tree of FORM (STAMPED, with STAMPED), HISTORY to a stored
-history holding ANCHOR, and SELECTION to the run from ANCHOR to END, siblings
-in TREE, focused at ANCHOR."
-  (let ((window (gensym "ANCHOR")))
-    `(let* ((,window ,anchor)
-            (,tree (,(if stamped 'stamped 'tree-of) ,form))
-            (,history (row-history ,window))
-            (,selection (selection-of ,window ,tree ,window ,history ,end)))
-       ,@body)))
 
 (test a-run-swapped-takes-both-its-items-and-keeps-the-run
   (with-run ((tree history selection) *row* 'b 'c)

@@ -1203,13 +1203,6 @@ found by where the hint sits, or NIL."
 ;;; covers the middle of the cell, its tile (250 150 500 300), so *GRAB-POINT* and
 ;;; the divider between a and b are inside it.
 
-(defparameter *left-of-the-float* '(100 . 300)
-  "A point in a's tile that the float f of *MIDDLE-FLOAT* does not cover.")
-
-(defparameter *right-of-the-float* '(720 . 300)
-  "A point in the right third of the float f of *MIDDLE-FLOAT*: a grab here takes
-its right side.")
-
 (defun start-drag-sent (wm seat kind)
   "The requests one MANAGE of WM sends when SEAT's press of *GRAB-BUTTON* starts
 a drag of KIND, :resize or :move, by START-DRAG itself."
@@ -1276,14 +1269,6 @@ a drag of KIND, :resize or :move, by START-DRAG itself."
 
 (defparameter *on-the-floats-title* '(400 . 140)
   "A point in the title of *MIDDLE-FLOAT* in GRAB-READY-WM.")
-
-(defmacro with-titled-drag-session (&body body)
-  "WITH-DRAG-SESSION, every window titled, and presses on bars timed for a
-double-click interval of 220 ms."
-  `(with-drag-session
-     (let ((*style* (test-style :title-bars t :bar-height 20))
-           (*double-click-interval* 220))
-       ,@body)))
 
 (test a-press-on-a-floats-title-focuses-the-float-and-moves-it
   (with-titled-drag-session

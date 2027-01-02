@@ -1,4 +1,4 @@
-;;;; Chrome items shared by the tests that read desired chrome: what a key of a
+;;;; Chrome items shared by the tests that read desired chrome: a plan's, what a key of a
 ;;;; kind names, the colours its picture holds, and the strips a window draws; and
 ;;;; watching a running WM draw orrery's message.
 
@@ -107,3 +107,33 @@ when it was gone. Nothing is asked of the WM for any of it."
                             (sb-thread:signal-semaphore gone)))))))
      (lambda ()
        (funcall function shown gone (lambda () (values message gone-at)))))))
+
+(defun title-of (window)
+  "The label of WINDOW: \"title of \" and its name."
+  (format nil "title of ~(~A~)" window))
+
+(defun chrome-of (plan &key focused (label-of #'title-of) reports)
+  "The desired chrome of PLAN with FOCUSED focused, each window of REPORTS
+\((window width height) ...) having taken that size."
+  (desired-chrome plan (apply #'reported-sizes plan reports) label-of focused nil))
+
+(defun strips-of (plan &key focused reports)
+  "The ring strips of PLAN with FOCUSED focused, each window of REPORTS
+\((window width height) ...) having taken that size."
+  (chrome-of-kind :ring (chrome-of plan :focused focused :reports reports)))
+
+(defun ring-edges-of (window items)
+  "The edges of the ring strips of WINDOW among ITEMS."
+  (loop for item in (chrome-of-kind :ring items)
+        for key = (chrome-item-key item)
+        when (eq window (chrome-key-window key))
+          collect (third key)))
+
+(defun bars-of (plan &key focused (label-of #'title-of) cell)
+  "The tab bars of PLAN with FOCUSED focused, drawn from CELL."
+  (chrome-of-kind :bar (desired-chrome plan (reported-sizes plan) label-of
+                                       focused nil :cell cell)))
+
+(defun bar-keys (plan)
+  "The chrome keys of the tab bars of PLAN, in plan order."
+  (mapcar #'chrome-item-key (bars-of plan)))

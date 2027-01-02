@@ -402,3 +402,7 @@ finds it."
                          (orrery.wm::adopt-new-windows wm :now now)
                          (orrery.wm::adopt-new-windows wm)))
                    :signals signals)))
+
+(defun placed-on-top (requests)
+  "The node of each :place-top of REQUESTS, in order."
+  (mapcar #'second (calls-named :place-top requests)))

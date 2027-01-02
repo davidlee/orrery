@@ -8,29 +8,6 @@
 ;;; Fixture: a hand-built WM (MAKE-TEST-WM) whose cell holds a tree literal.
 ;;; Windows are symbols, so any request a test provokes by mistake signals.
 
-(defparameter *plan-area* '(0 0 800 600)
-  "The area (x y width height) of the output a command that reads the plan
-needs.")
-
-(defun command-wm (form focus &key area)
-  "A WM whose cell holds the tree FORM. FOCUS is a window the one seat has in
-focus, a list of them in focus order with the most recent last, NIL for a seat
-with no focus, or :NO-SEAT for a WM without seats. AREA, when given, is the (x
-y width height) of an output river has sized."
-  (if (eq focus :no-seat)
-      (make-test-wm :tree form :seats '() :area area)
-      (make-test-wm :tree form
-                    :focus (if (listp focus) focus (list focus))
-                    :area area)))
-
-(defun focus-seats-in-cell (wm)
-  "Move each seat's focus history of WM from *BARE-CELL*, where
-MAKE-FOCUSED-SEAT built it, into WM's own cell; return WM."
-  (dolist (seat (wm-seats wm))
-    (focus-in-order seat (presented-cell wm)
-                    (reverse (seat-focus-history seat *bare-cell*))))
-  wm)
-
 (defun tree-after (form focus command &key area)
   "Run COMMAND, a function of no arguments, on a WM built by COMMAND-WM from
 FORM, FOCUS and AREA. Return the cell's tree afterwards, and the tree before."
@@ -115,10 +92,6 @@ changes nothing may still rebuild the tree."
              (form-after '(master-stack () a b c) 'a #'promote))))
 
 ;;; cycle-rule, set-rule
-
-(defparameter *cycle-rules* '(master-stack share-h share-v overlay tabbed)
-  "The rule order the cycle-rule and cycle-root-rule tests bind to *RULES*: a
-test that cycles a rule supplies the order it steps through.")
 
 (test cycle-rule-steps-through-the-rules-and-wraps
   (let ((*rules* *cycle-rules*))
@@ -444,7 +417,7 @@ EXPECTED and STATUS, or TREE itself for an EXPECTED of :same."
 
 (defparameter *malformed-presets*
   (list (list "a symbol" 'presets) (list "a number" 1/4)
-        (list "dotted" '(1/4 . 1/2)) (list "circular" (circular-list-of 1/4))
+        (list "dotted" '(1/4 . 1/2)) (list "circular" (alexandria:circular-list 1/4))
         (list "a zero" '(1/4 1/2 0)) (list "a negative" '(1/4 1/2 -1/3))
         (list "a float" '(1/4 1/2 0.75)) (list "a nil" '(1/4 1/2 nil))
         (list "a vector" (vector 1/4 1/2)) (list "above 2" '(1/4 1/2 21/10))
@@ -1090,12 +1063,6 @@ the share-v one.")
   "Two columns: a selection on a at level 2 is the root, one on b's column is
 not.")
 
-(defun history-wm (form &rest history)
-  "A WM whose cell holds FORM and whose one seat has focus HISTORY, most recent
-first."
-  (focus-seats-in-cell
-   (make-test-wm :tree form :seats (list (apply #'make-focused-seat :seat-proxy history)))))
-
 (defun form-after-cycles (wm cycles &optional seat)
   "The literal for WM's tree after cycle-rule ran CYCLES times as SEAT."
   (dotimes (i cycles (cell-form wm))
@@ -1337,11 +1304,6 @@ the two seats."
 ;;; on the outlined container when one is outlined, else on the focused window,
 ;;; and keep the selection on it; shaping acts on the selection's container.
 
-(defun outlined-wm (form focus levels)
-  "A WM holding FORM whose one seat has FOCUS in focus and has selected the
-container LEVELS above it."
-  (select-up (history-wm form focus) levels))
-
 (defun outline-id (wm)
   "The id of the container WM's seat has outlined in the stored tree, or nil."
   (let ((container (selected-container wm)))
@@ -1483,9 +1445,6 @@ level 1 from b.")
 ;;; from the selected item to its next or previous sibling, wrapping, focus a
 ;;; window in it and select it (DEC-162, DEC-165). Each test names the command
 ;;; it presses; none binds a key.
-
-(defparameter *sibling-form* '(share-h () a (share-v () b c) d)
-  "A root of three children: the window a, the container T [b c], the window d.")
 
 (defun sibling-steps (wm command count)
   "Run COMMAND on WM COUNT times: after each press, the focus consed with the
@@ -5428,10 +5387,6 @@ DESIGNATOR with PATCH: what it returned and the text of each refusal it warned."
       (is (and text (search "call-in-wm" text)) "~S" text))))
 
 ;;; Classifications in the queries (SL-056)
-
-(defun object-alist (object)
-  "OBJECT, a decoded JSON object, as an alist sorted by name."
-  (sort (alexandria:hash-table-alist object) #'string< :key #'car))
 
 (defun classification-maps (item)
   "The classifications and sources of ITEM, a decoded window item, as alists."

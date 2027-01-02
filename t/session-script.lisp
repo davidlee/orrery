@@ -31,12 +31,6 @@
                       did not survive a stack overflow")))
           (end-launched-session river socket))))))
 
-(defun process-alive-p (pid)
-  "True while process PID exists and is not a zombie."
-  (let ((text (ignore-errors
-                (uiop:read-file-string (format nil "/proc/~D/stat" pid)))))
-    (and text (stat-text-alive-p text))))
-
 (test (session-script-exits-when-river-dies :suite :external)
   ;; Found when a nested river crashed: dispatch failed outside any event,
   ;; and orrery waited for good in the debugger slynk had made global.
@@ -304,13 +298,6 @@ events; that event, or NIL."
         when (and (equal "context_changed" (event-name event))
                   (equal id (fact event "context" "id")))
           return event))
-
-(defun quit-and-await-release (socket pid)
-  "Send the ordinary quit command over SOCKET, then wait for the process PID to
-be gone and the socket file with it; true when both are."
-  (ignore-errors (socket-exchange socket (request-line "quit")))
-  (and (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
-       (wait-for (lambda () (not (path-identity socket))) :timeout 20)))
 
 (test (project-association-survives-a-fresh-orrery-process :suite :external)
   "VT-2 of PHASE-04 (SL-048): a project association made by one orrery process

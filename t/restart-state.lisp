@@ -2042,9 +2042,6 @@ back as data, as the codec reads it, not scanned for its print."
 
 ;;; Context attributes (SL-048)
 
-(defparameter *context-attributes* '(("role" . "notes") ("tags" "x" "y"))
-  "An extension record: one string and one list value.")
-
 (defun body-from-text (text)
   "The body form TEXT, a restart-state file, holds, read as the decoder reads it."
   (with-standard-io-syntax

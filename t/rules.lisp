@@ -246,19 +246,6 @@ from 0 to 1, each spanning RECT across AXIS."
                     (:vertical
                      (list x (+ y (* from height)) width (* (- to from) height)))))))
 
-(defun placements-of (rule child-forms &key params (rect *tile*) (active 0))
-  "The placements that RULE gives the children written as CHILD-FORMS
-\(tree-literal child forms). ACTIVE indexes the active child. master-stack is
-given *MASTER-PARAMS* under PARAMS."
-  (let ((children (container-children (tree-of (list* 'host nil child-forms)))))
-    (funcall rule children
-             (if (eq rule 'master-stack) (append params *master-params*) params)
-             rect (nth active children))))
-
-(defun rule-placements (&rest arguments)
-  "The PLACEMENTS-OF ARGUMENTS as data."
-  (mapcar #'placement-form (apply #'placements-of arguments)))
-
 (defun move-edge-form (form window edge delta)
   "The literal of the tree FORM after moving WINDOW's EDGE by DELTA, under
 WITH-MASTER-LEFT."
@@ -343,12 +330,6 @@ under WITH-MASTER-LEFT."
              (rule-placements 'master-stack '((m 7) a (b 3))))))
 
 ;;; master-stack: the columns. See design § The column model.
-
-(defun root-placements (form &key (rect *tile*))
-  "The placements, as data, that the rule of the container literal FORM gives
-its own children in RECT, under its own params."
-  (destructuring-bind (rule params &rest child-forms) form
-    (rule-placements rule child-forms :params params :rect rect)))
 
 (test the-columns-fixture-shows-the-columns-it-is-given
   (with-master-left

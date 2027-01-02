@@ -445,3 +445,18 @@ NIL; a drag it started is finished, so that the next press is free."
     (prog1 (and (drag-p (seat-drag seat)) (seat-drag seat))
       (manage-after-posting wm (lambda () (drag-finish seat)))
       (manage-sent wm))))
+
+(defparameter *left-of-the-float* '(100 . 300)
+  "A point in a's tile that the float f of *MIDDLE-FLOAT* does not cover.")
+
+(defparameter *right-of-the-float* '(720 . 300)
+  "A point in the right third of the float f of *MIDDLE-FLOAT*: a grab here takes
+its right side.")
+
+(defmacro with-titled-drag-session (&body body)
+  "WITH-DRAG-SESSION, every window titled, and presses on bars timed for a
+double-click interval of 220 ms."
+  `(with-drag-session
+     (let ((*style* (test-style :title-bars t :bar-height 20))
+           (*double-click-interval* 220))
+       ,@body)))

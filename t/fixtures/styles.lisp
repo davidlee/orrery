@@ -139,3 +139,21 @@ entry of these tests gives."
 (defun embed-frame (width)
   "An :embed-border WIDTH wide, in the colours above."
   (list :width width :focused *embed-focused* :unfocused *embed-unfocused*))
+
+(defparameter *inner-focused* #xff0000ff)
+
+(defparameter *inner-unfocused* #x00ff00ff)
+
+(defparameter *seam-border* #xa89984ff)
+
+(defun inner-border (width)
+  "An inner border WIDTH wide, in the colours above."
+  (list :width width :focused *inner-focused* :unfocused *inner-unfocused*))
+
+(defun bordered-style (&rest keys)
+  "BARRED-STYLE with a bar border and an inner border, no gap and no rings, and
+KEYS."
+  (apply #'barred-style
+         (append keys
+                 (list :inner-gap 0 :rings '() :bar-border *seam-border*
+                       :inner-border (inner-border 1)))))

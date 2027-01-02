@@ -1,4 +1,4 @@
-;;;; Rule traits read across the whole test suite.
+;;;; Rule traits read across the whole test suite, and what a rule gives its children.
 
 (in-package #:orrery/tests)
 
@@ -139,3 +139,44 @@ with CONTAINERS, each container child carries one too."
     (values (rect (rect-x rect) (rect-y rect) (rect-width rect) height)
             (rect (rect-x rect) (+ (rect-y rect) height) (rect-width rect)
                   (- (rect-height rect) height)))))
+
+(defun fold-params (&key (duration 100) (easing :linear))
+  "An accordion's params: a fold of DURATION and EASING."
+  (list :duration duration :easing easing))
+
+(defun placements-of (rule child-forms &key params (rect *tile*) (active 0))
+  "The placements that RULE gives the children written as CHILD-FORMS
+\(tree-literal child forms). ACTIVE indexes the active child. master-stack is
+given *MASTER-PARAMS* under PARAMS."
+  (let ((children (container-children (tree-of (list* 'host nil child-forms)))))
+    (funcall rule children
+             (if (eq rule 'master-stack) (append params *master-params*) params)
+             rect (nth active children))))
+
+(defun rule-placements (&rest arguments)
+  "The PLACEMENTS-OF ARGUMENTS as data."
+  (mapcar #'placement-form (apply #'placements-of arguments)))
+
+(defun root-placements (form &key (rect *tile*))
+  "The placements, as data, that the rule of the container literal FORM gives
+its own children in RECT, under its own params."
+  (destructuring-bind (rule params &rest child-forms) form
+    (rule-placements rule child-forms :params params :rect rect)))
+
+(defparameter *cycle-rules* '(master-stack share-h share-v overlay tabbed)
+  "The rule order the cycle-rule and cycle-root-rule tests bind to *RULES*: a
+test that cycles a rule supplies the order it steps through.")
+
+(defun request-plan (form-of-rule request &key containers history
+                                            (layout #'share-v)
+                                            (area *wide-area*)
+                                            (style (barred-style)))
+  "The plan of the tree FORM-OF-RULE builds around the rule symbol REQUESTED,
+a rule laying its children out by LAYOUT and giving each leaf child a bar
+request from (FUNCALL REQUEST), and each container child one too when
+CONTAINERS."
+  (with-rules ((requested))
+    (with-rule-functions ((requested (requesting-bars
+                                      layout request :containers containers)))
+      (evaluated-plan (funcall form-of-rule requested)
+                      :area area :history history :style style))))

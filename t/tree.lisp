@@ -237,15 +237,9 @@
 
 ;;; targets (DEC-020): :root, a window in the tree, an absent window, nil
 
-(defun nested-item (container &rest indexes)
-  "The item reached from CONTAINER by taking the INDEXES-th child at each step."
-  (let ((item container))
-    (dolist (index indexes item)
-      (setf item (child-item (nth index (container-children item)))))))
-
 (test tree-container-of-resolves-a-target
   (let* ((tree (named-tree :column-in-row))
-         (column (nested-item tree 1)))
+         (column (item-at tree 1)))
     (is (eq tree (tree-container-of tree :root)))
     (is (eq tree (tree-container-of tree 'a)))
     (is (eq column (tree-container-of tree 'b)))
@@ -314,10 +308,10 @@
 
 (test lineage-of-a-nested-window-runs-innermost-first
   (let* ((tree (named-tree :column-in-row))
-         (column (nested-item tree 1))
+         (column (item-at tree 1))
          (deep (named-tree :three-deep)))
     (is (equal (list 'c column tree) (lineage tree 'c)))
-    (is (equal (list 'd (nested-item deep 1 1) (nested-item deep 1) deep)
+    (is (equal (list 'd (item-at deep 1 1) (item-at deep 1) deep)
                (lineage deep 'd)))))
 
 (test lineage-of-an-absent-window-or-of-root-is-nil
@@ -327,7 +321,7 @@
 
 (test any-tail-of-a-lineage-starts-at-a-container-and-ends-at-the-root
   (let* ((tree (named-tree :column-in-row))
-         (column (nested-item tree 1))
+         (column (item-at tree 1))
          (tail (rest (lineage tree 'c))))
     (is (equal (list column tree) tail))
     (is (equal tail (lineage tree column)))))
@@ -340,7 +334,7 @@
 
 (test replant-from-a-tail-replaces-a-container-and-keeps-its-weight
   (let* ((tree (named-tree :column-in-row))
-         (column (nested-item tree 1))
+         (column (item-at tree 1))
          (new (container 'overlay :children (container-children column))))
     (is-tree '(share-h () a ((overlay () (b 2) c) 3) d)
              (replant (rest (lineage tree 'c)) new))))
@@ -352,7 +346,7 @@
     (dolist (index '(0 1))
       (is (eq (nth index (container-children tree))
               (nth index (container-children result)))))
-    (is (not (eq (nested-item tree 2) (nested-item result 2))))))
+    (is (not (eq (item-at tree 2) (item-at result 2))))))
 
 (test replant-with-the-item-it-replaces-returns-the-input
   (let ((tree (named-tree :column-in-row)))
@@ -428,7 +422,7 @@
   (let ((result (tree-insert (named-tree :column-in-row) 'x '(:before c))))
     (is-tree '(share-h () a ((share-v () (b 2) x c) 3) d) result)
     (is (eql 1 (child-weight (second (container-children
-                                      (nested-item result 1))))))))
+                                      (item-at result 1))))))))
 
 (test tree-insert-before-or-after-an-absent-window-goes-last-with-weight-one
   (dolist (position '((:before absent) (:after absent)))
@@ -460,10 +454,6 @@
   "The literal for the tree FORM reads as after TREE-SWAP-ITEMS of A and B."
   (tree-form (tree-swap-items (tree-of form) a b)))
 
-(defun nth-item (container index)
-  "The item of CONTAINER's INDEXth child."
-  (child-item (nth index (container-children container))))
-
 (test tree-swap-items-across-containers-keeps-each-places-weight
   (is (equal '(share-h () (c 2) (share-v () b a))
              (swapped-form '(share-h () (a 2) (share-v () b c)) 'a 'c))))
@@ -484,19 +474,19 @@
   ;; design: only the containers on the two lineages are rebuilt
   (let* ((tree (tree-of '(share-h () (a 2) ((share-v () b c) 3)
                                    (share-v () d e))))
-         (sibling (nested-item tree 2))
+         (sibling (item-at tree 2))
          (result (tree-swap-items tree 'b 'c)))
     (is-tree '(share-h () (a 2) ((share-v () c b) 3) (share-v () d e)) result)
     (is (not (eq tree result)) "the root was not rebuilt")
-    (is (eq sibling (nested-item result 2))
+    (is (eq sibling (item-at result 2))
         "a container off both lineages was rebuilt")))
 
 (test tree-swap-items-swaps-a-container-like-a-window
   (let ((tree (tree-of '(share-h () (a 2) ((share-v () b c) 3) (overlay () d e)))))
     (is-tree '(share-h () (a 2) ((overlay () d e) 3) (share-v () b c))
-             (tree-swap-items tree (nth-item tree 1) (nth-item tree 2)))
+             (tree-swap-items tree (item-at tree 1) (item-at tree 2)))
     (is-tree '(share-h () ((share-v () b c) 2) (a 3) (overlay () d e))
-             (tree-swap-items tree 'a (nth-item tree 1)))))
+             (tree-swap-items tree 'a (item-at tree 1)))))
 
 (test an-exchange-leaves-each-place-its-width
   (let* ((tree (marked-tree '(outer () (a 2 1/5) (b 3 1/3) (c 4 1/4))))
@@ -535,12 +525,12 @@
   (let ((tree (tree-of '(share-h () (a 2) (share-v () b c)))))
     (is (eq tree (tree-swap-items tree tree 'a)))
     (is (eq tree (tree-swap-items tree 'a tree)))
-    (is (eq tree (tree-swap-items tree tree (nth-item tree 1))))))
+    (is (eq tree (tree-swap-items tree tree (item-at tree 1))))))
 
 (test tree-swap-items-of-an-item-with-its-own-ancestor-gives-the-same-tree
   (let* ((tree (tree-of '(share-h () a (share-v () b (overlay () c d)))))
-         (column (nth-item tree 1))
-         (inner (nth-item column 1)))
+         (column (item-at tree 1))
+         (inner (item-at column 1)))
     (is (eq tree (tree-swap-items tree column 'c)) "a container and its grandchild")
     (is (eq tree (tree-swap-items tree 'c column)) "the grandchild first")
     (is (eq tree (tree-swap-items tree column 'b)) "a container and its child")
@@ -946,7 +936,7 @@
 
 (test swap-and-to-end-move-a-container-among-its-siblings-whole
   (let* ((tree (tree-of '(outer () a ((inner () (b 2) c) 3) d)))
-         (inner (nested-item tree 1)))
+         (inner (item-at tree 1)))
     (is-tree '(outer () a d ((inner () (b 2) c) 3)) (tree-swap tree inner :next))
     (is-tree '(outer () ((inner () (b 2) c) 3) a d) (tree-swap tree inner :previous))
     (is-tree '(outer () ((inner () (b 2) c) 3) a d) (tree-to-end tree inner :first))
@@ -963,7 +953,7 @@
 
 (test tree-sibling-wraps-both-ways
   (let* ((tree (tree-of '(outer () a (inner () b c) d)))
-         (inner (nested-item tree 1)))
+         (inner (item-at tree 1)))
     (is (eq inner (tree-sibling tree 'a :next)))
     (is (eq 'd (tree-sibling tree inner :next)))
     (is (eq 'a (tree-sibling tree 'd :next)))
@@ -1286,7 +1276,7 @@
                              'x '(:beside target :bottom))))
     (is-tree '(share-h () a ((share-v () target x) 3)) result)
     (is (equal '(1 1) (mapcar #'child-weight
-                              (container-children (nested-item result 1)))))))
+                              (container-children (item-at result 1)))))))
 
 (test tree-insert-beside-a-target-in-a-nested-container
   (let ((tree (tree-of '(share-h () a (share-v () b c) d))))
@@ -1329,14 +1319,14 @@
   (let* ((tree (tree-of '(share-h () (left () p q) a (right () r s))))
          (result (tree-insert tree 'x '(:beside a :bottom))))
     (is-tree '(share-h () (left () p q) (share-v () a x) (right () r s)) result)
-    (is (eq (nested-item tree 0) (nested-item result 0)))
-    (is (eq (nested-item tree 2) (nested-item result 2)))))
+    (is (eq (item-at tree 0) (item-at result 0)))
+    (is (eq (item-at tree 2) (item-at result 2)))))
 
 (test a-split-columns-group-takes-its-width
   (with-column-rule ('share-v)
     (let* ((strip '(run-h () (a 1 1/5) (b 2 2/3) (c 1 1/4)))
            (split (tree-insert (tree-of strip) 'x '(:beside b :bottom)))
-           (group (nested-item split 1)))
+           (group (item-at split 1)))
       (is-tree '(run-h () (a 1 1/5) ((share-v () (b 1 2/3) x) 2 2/3) (c 1 1/4)) split)
       (is-tree strip (tree-remove-windows split '(x)))
       ;; the group's own width, set or cleared in between, is the column's after
@@ -1592,7 +1582,7 @@ result literal, or :UNCHANGED for the very tree it was given."
   (let* ((tree (tree-of '(outer () a b (left () p q))))
          (result (tree-group tree 'a '(a b) 'share-v)))
     (is-tree '(outer () ((share-v () a b) 2) (left () p q)) result)
-    (is (eq (nested-item tree 2) (nested-item result 1)))))
+    (is (eq (item-at tree 2) (item-at result 1)))))
 
 ;;; tree-rename and tree-group's group (design § Naming the fresh container):
 ;;; the function that makes a container names it
@@ -2224,14 +2214,6 @@ share-v, which is transparent).")
                (not (container-p (child-item child)))))
          (tree-children tree)))
 
-(defun is-marks (expected actual)
-  "Check that ACTUAL is a valid marks plist giving each key the mark EXPECTED
-does, whatever the key order."
-  (is (marks-p actual) "~S is not marks" actual)
-  (dolist (key '(:fullscreen :maximized :minimised))
-    (is (eq (getf expected key) (getf actual key))
-        "~S: expected ~S, got ~S" key expected actual)))
-
 ;;; the marks type
 
 (test marks-p-accepts-a-plist-of-distinct-zooms-with-zoom-marks
@@ -2522,7 +2504,7 @@ marks the toggle sets; the other dimension keeps its mark.")
      ,(lambda (tree) (tree-swap-items tree 'a 'c)))
     ("swap items: a container with a sibling"
      (share-h () a (share-v () b c) d)
-     ,(lambda (tree) (tree-swap-items tree 'a (nth-item tree 1))))
+     ,(lambda (tree) (tree-swap-items tree 'a (item-at tree 1))))
     ("promote"
      (share-h () a b c)
      ,(lambda (tree) (tree-to-end tree 'c :first)))
@@ -2645,7 +2627,7 @@ weight equals a width.")
      ,*widths-form*
      ,(lambda (tree)
         (orrery.model::tree-update-child
-         tree (nested-item tree 2)
+         tree (item-at tree 2)
          (lambda (old)
            (reitem old (container 'overlay
                                   :children (list (child 'x) (child 'y)))))))
@@ -2678,7 +2660,7 @@ weight equals a width.")
       (e 1 1/6)))
     ("weight: tree-unwrap-spread scales weights only"
      ,*widths-form*
-     ,(lambda (tree) (tree-unwrap-spread tree (nested-item tree 2)))
+     ,(lambda (tree) (tree-unwrap-spread tree (item-at tree 2)))
      (share-h () (a 2 1/5) (b 3 1/3) (c 10/3 1/4) (d 2/3 1/2) (e 1 1/6)))
     ("rule: the strip root's rule set away from run-h"
      ,*strip-widths-form*
@@ -2760,7 +2742,7 @@ weight equals a width.")
       (e 1 1/6)))
     ("exchange: a window and a container"
      ,*widths-form*
-     ,(lambda (tree) (tree-swap-items tree 'a (nested-item tree 2)))
+     ,(lambda (tree) (tree-swap-items tree 'a (item-at tree 2)))
      (share-h () ((share-v () (c 5 1/4) (d 1 1/2)) 2 1/5) (b 3 1/3) (a 4 2/3)
       (e 1 1/6)))
     ("exchange: place A with no width, place B with one"
@@ -2838,7 +2820,7 @@ weight equals a width.")
      (share-h () (a 2 1/5) (b 3 1/3) (c 4 1/4) p q))
     ("unwrap: the children keep their widths, the container's goes"
      ,*widths-form*
-     ,(lambda (tree) (tree-unwrap tree (nested-item tree 2)))
+     ,(lambda (tree) (tree-unwrap tree (item-at tree 2)))
      (share-h () (a 2 1/5) (b 3 1/3) (c 5 1/4) (d 1 1/2) (e 1 1/6))))
   "Each tree edit that meets a width: (NAME FORM EDIT EXPECTED), EDIT a function
 of the tree of FORM, EXPECTED the literal of what it gives, worked out from the
@@ -3263,7 +3245,7 @@ EXPECTED EXPECTED-MARKS-OF-B). The child keeps the column's weight 3 and width
     ("swap items: containers"
      (share-h () (:minimised (share-v () a b)) (overlay () c d))
      ,(lambda (tree)
-        (tree-swap-items tree (nested-item tree 0) (nested-item tree 1)))
+        (tree-swap-items tree (item-at tree 0) (item-at tree 1)))
      (share-h () (overlay () c d) (:minimised (share-v () a b)))))
   "Each move or swap: (NAME FORM EDIT EXPECTED), the minimised mark travelling
 with the window or container.")
@@ -3311,7 +3293,7 @@ with the window or container.")
 (test setting-a-mark-leaves-a-one-child-container-alone
   (let* ((form '(share-h () x (share-v () a) (share-v () b)))
          (tree (tree-of form))
-         (elsewhere (nth-item tree 2)))
+         (elsewhere (item-at tree 2)))
     (dolist (case '((:minimised
                      (share-h () x (share-v () (:minimised a)) (share-v () b)))
                     (:fullscreen
@@ -3320,10 +3302,10 @@ with the window or container.")
         (let ((marked (tree-set-marks
                        tree 'a (lambda (marks) (with-mark marks key :on)))))
           (is-tree expected marked)
-          (is (eq elsewhere (nth-item marked 2))
+          (is (eq elsewhere (item-at marked 2))
               "~S rebuilt the subtree off the path" key)
           (is-marks (list key :on) (window-marks marked 'a)))))
-    (let ((container (nth-item tree 1)))
+    (let ((container (item-at tree 1)))
       (is-tree '(share-h () x (:minimised (share-v () a)) (share-v () b))
                (tree-set-marks tree container (constantly '(:minimised :on)))))
     (is (eq tree (tree-set-marks tree 'a #'identity)))

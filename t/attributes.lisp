@@ -95,12 +95,6 @@
 ;;; The checked merge: a native patch and a supplied record, validated and
 ;;; copied (SL-048 § Record grammar, preview and mutation)
 
-(defun circular-list (&rest items)
-  "A fresh circular list of ITEMS."
-  (let ((list (copy-list items)))
-    (setf (cdr (last list)) list)
-    list))
-
 (defun problem-p (record patch)
   "True when merging PATCH into RECORD is refused with a string problem and no
 merged record, without signalling."
@@ -118,9 +112,9 @@ merged record, without signalling."
     (is (null problem)))
   (dolist (bad (list "text" 5 :key '(1 . 2)
                      (list* (cons "a" "1") "tail")
-                     (circular-list (cons "a" "1"))
+                     (alexandria:circular-list (cons "a" "1"))
                      (list "a")
-                     (list (cons "k" (circular-list "x")))
+                     (list (cons "k" (alexandria:circular-list "x")))
                      (list (cons "k" (list* "a" "b")))
                      (list (cons "" "1"))
                      (list (cons (make-string 65 :initial-element #\k) "1"))
@@ -147,7 +141,7 @@ merged record, without signalling."
                             (list (cons "bad key" "1"))
                             (list (cons "a" ""))
                             (list* (cons "a" "1") "tail")
-                            (circular-list (cons "a" "1"))))
+                            (alexandria:circular-list (cons "a" "1"))))
     (is (problem-p bad-record '(("b" . "2"))) "accepted record ~S" bad-record)))
 
 (test checked-merge-rejects-non-scalar-strings

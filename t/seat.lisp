@@ -119,13 +119,6 @@
 ;;; Tree-order focus: FOCUS-NEXT and FOCUS-PREVIOUS walk TREE-WINDOWS of the
 ;;; current cell's tree, wrapping, whatever the focus history says.
 
-(defun focus-after (command form &rest focused)
-  "The focus of a seat after COMMAND runs on a WM whose cell holds the tree
-FORM, once the seat has focused each of FOCUSED in order."
-  (let ((wm (make-test-wm :tree form :focus focused)))
-    (run-command wm command)
-    (primary-focus wm)))
-
 (test focus-next-and-previous-follow-tree-order-not-history
   ;; history reads (c a), then (a c): the MRU window is never the tree neighbour
   (is (eq 'b (focus-after #'focus-next '(share-h () a b c d) 'c 'a)))
@@ -410,24 +403,6 @@ first seat holds, as river does, and run what the handlers posted."
 ;;; no shipped keymap; its root is a test keymap let-bound to *ROOT-KEYMAP*. The
 ;;; mode targets are *TEST-KEYMAP* and *TEST-SUBMAP* (one-shot), *TEST-STICKY-KEYMAP*
 ;;; and *TEST-RELEASE-KEYMAP* (on release of Super), let-bound when they need keys.
-
-(defun seat-in-mode (keymap-symbol &key history (known 0) (modifiers 0) (watched 0) switch)
-  "A live seat whose mode is KEYMAP-SYMBOL, set directly to arrange a starting
-state, with focus HISTORY (most recent first) and the given modifier state and
-pending SWITCH."
-  (let ((seat (apply #'make-focused-seat :seat-proxy history)))
-    (setf (seat-keymap seat) keymap-symbol
-          (seat-known seat) known
-          (seat-modifiers seat) modifiers
-          (seat-watched seat) watched
-          (seat-gesture seat) switch)
-    seat))
-
-(defun candidate-window (seat)
-  "The window SEAT's pending switch would focus, or NIL: the pending switch's
-candidate, an occurrence, read as its window."
-  (let ((switch (seat-switch seat)))
-    (and switch (occurrence-window (switch-candidate switch)))))
 
 (defun hold-key (seat key-string proxy)
   "Make SEAT's binding table hold PROXY for KEY-STRING; return SEAT."
@@ -2734,10 +2709,6 @@ a mode with a pending switch over that history: it previews b, and that is sent.
 
 ;;; Suppressed windows (SL-036 PHASE-07): minimised, or under a minimised
 ;;; container. Each row has two seats, whose histories differ.
-
-(defun place-history (seat wm place)
-  "The names of SEAT's focus history in WM's PLACE, most recent first."
-  (mapcar #'window-proxy (seat-focus-history seat (place-cell wm place) wm)))
 
 (test a-suppressed-window-is-out-of-the-focus-history-until-it-is-restored
   (let* ((wm (seated-wm '(((:base :a :b :c)) ((:base :c :a :b)))
