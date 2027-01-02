@@ -271,6 +271,7 @@ caller-owned memory, shared memory, and statx."))
    #:keymap-triggers #:unnamed-wheels #:target-kind #:keymap-target-p
    #:target-call #:accepts-argument-count-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p #:keymap-through-p
+   #:keymap-passthrough-p
    #:parse-exit-rule #:injected-cancel-keys #:keymap-with-cancel-keys
    #:keymap-with-fallthrough
    #:keymap-fact
@@ -681,7 +682,7 @@ mailbox and gate locks."))
    #:request-project-load #:project-status
    ;; what the user is told
    #:report-to-user #:*notification-wait*
-   #:*show-context-name* #:context-name-subscriber
+   #:*show-context-name* #:context-name-subscriber #:passthrough-subscriber
    ;; locking the session
    #:request-lock #:*lock-wait*
    #:make-project-host

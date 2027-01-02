@@ -664,6 +664,56 @@ one whose contexts are a blank one, current, and one called other."
         (switch-and-await "other")
         (is (equal '("other") (funcall shown))))))))
 
+(defvar *test-passthrough*
+  (keymap-bind (keymap-bind (empty-keymap :exit :sticky :cancel-p nil :eats-p nil)
+                            (parse-key "Super+F9") 'leave-keymap)
+               (parse-key "Super+F8") 'other)
+  "A passthrough keymap that one of its two keys leaves.")
+
+(defun call-with-passthrough-reported (function)
+  "Call FUNCTION, with a function that answers what was said on stderr, where a
+passthrough keymap that comes up is reported, in a running WM."
+  (call-with-diagnostics
+   (lambda (said)
+     (with-loading-wm ()
+       ;; the stubbed river makes no binding objects, so a change of keys destroys none
+       (call-with-definitions
+        `((orrery.wm::destroy-binding-object . ,(constantly nil)))
+        (lambda ()
+          (call-in-wm (lambda ()
+                        (add-state-subscriber *wm* (passthrough-subscriber *wm*))))
+          (call-in-wm (constantly nil)) ; the first state is published
+          (funcall function said)))))))
+
+(defun enter-and-await (keymap)
+  "CALL-AND-AWAIT-SHOWN the entering of KEYMAP, a symbol."
+  (call-and-await-shown (lambda () (enter-keymap keymap))))
+
+(test passthrough-is-reported-with-the-key-that-leaves-it
+  (with-saved-values (*test-passthrough*)
+    (call-with-passthrough-reported
+     (lambda (said)
+       (let* ((message "passthrough: every key goes to the window")
+              (with-key (uiop:strcat message "; Super+F9 leaves")))
+         (enter-and-await '*test-sticky-keymap*)
+         (is-notified)
+         (enter-and-await '*test-passthrough*)
+         (call-and-await-shown #'leave-keymap)
+         (is-notified with-key)
+         (is (search with-key (funcall said)))
+         (setf *test-passthrough* (keymap-unbind *test-passthrough* (parse-key "Super+F9")))
+         (enter-and-await '*test-passthrough*)
+         (is-notified with-key message))))))
+
+(defvar *test-no-longer-a-keymap* :neither "What held a keymap when its mode was entered.")
+
+(test a-mode-whose-variable-holds-no-keymap-any-more-is-not-reported
+  (let ((root (event-snapshot)))
+    (finishes (funcall (passthrough-subscriber nil)
+                       root
+                       (snapshot-with root :keymap
+                                      (keymap-fact '*test-no-longer-a-keymap*))))))
+
 (test a-report-with-nowhere-to-show-it-is-said-on-stderr
   "Without a WM, with one that has stopped, and with one that river has just left."
   (with-project-site

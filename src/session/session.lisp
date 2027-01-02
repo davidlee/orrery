@@ -226,8 +226,8 @@ down. Errors in event handlers are skipped when *SKIP-WM-ERRORS*."
 
 ;; START-WAKE-SERVICE is defined in wake-service.lisp, after this file.
 (declaim (ftype (function (t) t) start-wake-service))
-;; CONTEXT-NAME-SUBSCRIBER in reports.lisp, likewise.
-(declaim (ftype (function (t) t) context-name-subscriber))
+;; These in reports.lisp, likewise.
+(declaim (ftype (function (t) t) context-name-subscriber passthrough-subscriber))
 
 (defun make-wm-thread (wm)
   "Start the WM thread of WM."
@@ -262,6 +262,7 @@ before the error goes on, and START can be called again."
           ;; global, not bound: every thread of the session reports through it
           (sb-ext:symbol-global-value '*report-contained*) #'session-report)
     (add-state-subscriber wm (context-name-subscriber wm))
+    (add-state-subscriber wm (passthrough-subscriber wm))
     (start-wake-service wm)
     ;; On an error alone, not on any unwind: an interrupt can leave MAKE-WM-THREAD
     ;; with the thread running, and then the connection is the thread's to release.

@@ -351,10 +351,8 @@ side or a number share a row, such as `Super+1–9`. A key with no heading is un
 Both panels read the live keymaps, so they show your own binds. They need no
 binding and take no keyboard focus.
 
-Passthrough opens no panel. A critical notification says that it's on and which
-key leaves it, for five seconds, or until you leave if that is sooner.
-Do Not Disturb hides it like any other, unless a noctalia notification filter
-that matches `orrery` sets `bypass_dnd = true`.
+Passthrough opens no panel. orrery itself says that it's on and which key leaves it:
+see [modes](../../docs/keys.md#modes).
 
 One setting, `quiet_modes`, lists the modes that show no panel, by name. By
 default those are the switcher, reach and passthrough. Setting it replaces the list:
@@ -377,10 +375,6 @@ orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
   Without them the
   preview pane shows no image and the picker still works.
 - **socat**: the key help only. The packages bring it. Without it no panel opens.
-- **`notify-send` (libnotify) and `busctl` (systemd)**, on noctalia's PATH: the
-  key help's passthrough notice only. The packages do not carry them.
-  Without `notify-send` there is no notice; without `busctl` it always stays its
-  five seconds.
 - **fd (or fdfind), jq, mktemp**: `orrery-project-files`, which lists a project's files,
   unless it comes from a Nix package, which carries its own. See
   [what each part needs](../../docs/projects.md#what-each-part-needs).

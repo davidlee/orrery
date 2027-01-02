@@ -134,9 +134,12 @@ window that had the focus before. It drops it even when there is nowhere to move
 | Shift+Escape | passthrough: every key reaches the window | Super+Shift+Escape |
 | Shift+slash | root-keys-mode: shows every key bound at root, with noctalia's [key help](../contrib/noctalia/README.md#key-help) | any key, which does nothing else |
 
-With that plugin, a mode shows its own keys while it's up, and passthrough shows a
-[notice](../contrib/noctalia/README.md#key-help) for five seconds. Without it,
+With that plugin, a mode shows its own keys while it's up. Without it,
 `orrery keymap` and `orrery keymap resize-mode` [list the same](control-socket.md#listing-keys).
+
+When passthrough starts, a message says so and names the key that leaves it: a noctalia
+notification or, when noctalia doesn't answer, [orrery's own](architecture.md). Do Not
+Disturb hides noctalia's.
 
 Space, Escape and Ctrl+g leave any mode but passthrough (selection-mode's Escape and
 Ctrl+g also shrink the run). In a mode entered by holding Super, such as the window

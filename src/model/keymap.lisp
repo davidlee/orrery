@@ -168,6 +168,14 @@ as in PARSE-KEY. Anything else signals INVALID-EXIT-RULE."
                                       (refuse))))))
           (t (refuse)))))
 
+(defun keymap-passthrough-p (keymap)
+  "Whether KEYMAP, as a mode, leaves the keyboard to the window: it is sticky, and
+neither cancel keys nor the keymap below nor eating takes a key it does not bind."
+  (and (eq :sticky (keymap-exit keymap))
+       (not (or (keymap-cancel-p keymap)
+                (keymap-eats-p keymap)
+                (keymap-through-p keymap)))))
+
 (defun injected-cancel-keys (keymap cancel-keys)
   "The keys that leave KEYMAP, as a mode, beside its own binds: each of CANCEL-KEYS,
 a key or a button, with the keymap's held modifiers ORed in, because river matches

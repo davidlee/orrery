@@ -54,3 +54,25 @@ whatever route it came about. In noctalia's OSD each message replaces the last."
       (let ((message (context-change-message old new)))
         (when message
           (show-to-user wm message "osd-show" "stack-2" message))))))
+
+;;; Passthrough: with no binding firing, orrery looks dead
+
+(defun passthrough-message (keymap)
+  "What the user is told when KEYMAP, a passthrough keymap, comes up: which of its keys
+leave it, if any."
+  (format nil "passthrough: every key goes to the window~@[; ~{~A~^ or ~} leaves~]"
+          (loop for key in (keymap-keys keymap)
+                when (eq 'leave-keymap (keymap-lookup keymap key))
+                  collect (key-string key))))
+
+(defun passthrough-subscriber (wm)
+  "A state subscriber of WM that reports to the user each time a passthrough keymap
+comes up, by whatever route."
+  (lambda (old new)
+    (let ((name (getf (snapshot-keymap new) :name)))
+      (when (and old
+                 (not (eq name (getf (snapshot-keymap old) :name)))
+                 ;; the variable can hold anything by now
+                 (keymap-target-p name)
+                 (keymap-passthrough-p (symbol-value name)))
+        (report-to-user (passthrough-message (symbol-value name)) :wm wm)))))

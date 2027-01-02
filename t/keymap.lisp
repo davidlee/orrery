@@ -235,6 +235,18 @@ TARGET). EXIT is an exit-rule designator."
     (is (eq 'own (lookup out "Super+F12"))
         "mode's own Super+F12 binding overwritten: ~S" (lookup out "Super+F12"))))
 
+(test a-passthrough-keymap-is-sticky-with-no-cancel-keys-and-takes-no-other-key
+  (flet ((passthrough-p (&rest options)
+           (and (keymap-passthrough-p
+                 (apply #'option-keymap
+                        (append options '(:exit :sticky :cancel-p nil :eats-p nil))))
+                t)))
+    (is (passthrough-p))
+    (is (not (passthrough-p :exit :one-shot)) "the next key leaves it")
+    (is (not (passthrough-p :cancel-p t)) "cancel keys leave it")
+    (is (not (passthrough-p :eats-p t)) "no key reaches the window")
+    (is (not (passthrough-p :through-p t)) "the root keys still work")))
+
 (test cancel-p-nil-returns-keymap
   (let ((km (option-keymap :cancel-p nil :bindings '(("Left" own)))))
     (is (eq km (keymap-with-cancel-keys km (test-cancel-keys) 'leave))
