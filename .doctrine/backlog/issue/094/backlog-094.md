@@ -15,3 +15,7 @@ Seen again on 2027-01-02, in a `just perturb` held to two cores (`nice -n 19 tas
 the init file can finish before the manager's first line. Under the same perturbations and no core limit, each passed 3 of 3.
 `switch-timing-is-under-the-bound` also failed under that limit (p95 76 ms; 12 to 13 ms without it), so perturb needs more than
 two cores.
+
+2027-01-02, CHR-065: on the parent commit too, a two-core integration run fails in one of these two tests now and then (3 of 13
+runs); `main` loads the init file without waiting for the "managing" line, which the WM thread writes, so the order both tests
+assert is not guaranteed (inference from `main` in `src/session/main.lisp`).
