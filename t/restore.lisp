@@ -1232,7 +1232,7 @@ those two sequences the focus requests are none when the row says
 (test a-mode-is-published-when-it-is-entered-and-left
   (with-saved-wm (wm a b calls)
     (let ((*cancel-keys* (test-cancel-keys))
-          (root (list :name '*root-keymap* :exit nil :cancel '()
+          (root (list :name '*root-keymap* :exit nil :cancel '() :passthrough nil
                       :doc (documentation '*root-keymap* 'variable))))
       (manage-recorded wm)
       (is (equal root (published-keymap calls))
@@ -1240,7 +1240,7 @@ those two sequences the focus requests are none when the row says
       (enter-mode (wm-seat wm) '*test-release-keymap*)
       (manage-recorded wm)
       (is (equal (list :name '*test-release-keymap* :exit :release
-                       :cancel '("Super+F12" "Super+Ctrl+F12")
+                       :cancel '("Super+F12" "Super+Ctrl+F12") :passthrough nil
                        :doc (documentation '*test-release-keymap* 'variable))
                  (published-keymap calls))
           "in the mode the keymap is ~S" (published-keymap calls))
@@ -1253,7 +1253,8 @@ those two sequences the focus requests are none when the row says
 (test a-keymap-without-a-seat-has-no-name
   (with-saved-wm (wm a b calls :seats '())
     (manage-recorded wm)
-    (is (equal '(:name nil :exit nil :cancel nil :doc nil) (published-keymap calls))
+    (is (equal '(:name nil :exit nil :cancel nil :passthrough nil :doc nil)
+               (published-keymap calls))
         "the keymap is ~S" (published-keymap calls))))
 
 (test the-keyboard-is-the-primary-seats

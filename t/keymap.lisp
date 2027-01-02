@@ -247,6 +247,13 @@ TARGET). EXIT is an exit-rule designator."
     (is (not (passthrough-p :eats-p t)) "no key reaches the window")
     (is (not (passthrough-p :through-p t)) "the root keys still work")))
 
+(test a-keymap-fact-says-whether-the-mode-is-passthrough
+  (flet ((passthrough (&optional mode)
+           (getf (keymap-fact 'some-keymap :mode mode) :passthrough :missing)))
+    (is (eq t (passthrough (option-keymap :exit :sticky :cancel-p nil :eats-p nil))))
+    (is (null (passthrough (option-keymap :exit :sticky))) "another mode")
+    (is (null (passthrough)) "at root")))
+
 (test cancel-p-nil-returns-keymap
   (let ((km (option-keymap :cancel-p nil :bindings '(("Left" own)))))
     (is (eq km (keymap-with-cancel-keys km (test-cancel-keys) 'leave))

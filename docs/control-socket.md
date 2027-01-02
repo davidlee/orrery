@@ -530,7 +530,7 @@ is one JSON object. The snapshot is broken up here to fit the page:
  "windows":[{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}}],
  "current":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
  "current_since":"2026-12-17T16:12:03.118+11:00",
- "keymap":{"name":"*root-keymap*","exit":null,"cancel":[],"doc":"The keymap a seat uses at root (DEC-005). defkeymap fills it."},
+ "keymap":{"name":"*root-keymap*","exit":null,"cancel":[],"passthrough":false,"doc":"The keymap a seat uses at root (DEC-005). defkeymap fills it."},
  "focus":{"window":{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}},
           "context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
           "layer":false,"locked":false,"since":"2026-12-17T16:28:41.250+11:00"}}
@@ -612,7 +612,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 | `context_switched` | another context becomes current | `context`, `since`, `lasted` |
 | `tier_changed` | the current context's floats, the pinned windows or the pad are shown or hidden, as the `tiers` query reports them | `tier`: `floats`, `pinned` or `pad`; `shown` |
 | `idle` | there has been no input for a while, or it comes back | `idle`, `since`, `lasted`; see [Idle](#idle) |
-| `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `doc` |
+| `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `passthrough`, `doc` |
 | `focus` | the keyboard goes to another window, or `context`, `layer` or `locked` changes | `window`, `context`, `layer`, `locked`, `since`, `lasted` |
 | `stopping` | orrery, or its control socket, stops | none |
 
@@ -650,7 +650,7 @@ In the snapshot:
 | `outputs` | every connected display, as the `outputs` query serves them |
 | `current` | the current context |
 | `current_since` | since when it has been current, in the form of `ts`; see [How long](#how-long) |
-| `keymap` | an object with the four fields of a `keymap` event |
+| `keymap` | an object with the five fields of a `keymap` event |
 | `focus` | an object with the fields of a `focus` event, less `lasted` |
 | `tiers` | each tier with whether it is shown, as the `tiers` query serves them |
 | `idle` | an object with `idle` and `since`, as in an `idle` event; null when the compositor does not say. See [Idle](#idle) |
@@ -691,6 +691,7 @@ In **`keymap`**, which describes the keymap your keys go to:
 | `name` | the keymap's name, as [the `keymap` query](#listing-keys) takes it: `*root-keymap*` outside any mode; null if river has announced no seat yet |
 | `exit` | how the mode ends: `one-shot`, after one key; `sticky`, only when it is left; `release`, when the keys held for it are let go; null for the root keymap |
 | `cancel` | the keys that leave the mode, beside those it binds itself; an empty array if there are none, as for the root keymap |
+| `passthrough` | true in a passthrough mode, in which every key it doesn't bind goes to the window; false in any other, and for the root keymap |
 | `doc` | the keymap's documentation; null if it has none |
 
 In **`focus`**:

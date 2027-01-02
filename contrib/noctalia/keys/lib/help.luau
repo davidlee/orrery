@@ -1,5 +1,5 @@
--- Leaf module: pure functions, loads nothing. What help an event of orrery's stream
--- calls for, and showing one thing at a time.
+-- Leaf module: pure functions, loads nothing. What an event of orrery's stream calls
+-- for, help or the passthrough badge, and showing one thing at a time.
 local M = {}
 
 local ROOT = "*root-keymap*"
@@ -25,6 +25,13 @@ function M.wanted(event, quiet)
     return { panel = "root", query = ROOT, keymap = keymap }
   end
   return { panel = "mode", query = name, keymap = keymap }
+end
+
+-- Whether EVENT, decoded, says that passthrough is on: that every key goes to the
+-- window. False when it describes no keymap, as when orrery stops.
+function M.passthrough(event)
+  local keymap = keymapOf(event)
+  return keymap ~= nil and keymap.passthrough == true
 end
 
 -- A function that takes a value and has PERFORM, called with the value and a

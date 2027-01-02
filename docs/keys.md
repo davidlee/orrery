@@ -140,6 +140,8 @@ With that plugin, a mode shows its own keys while it's up. Without it,
 When passthrough starts or ends, noctalia's on-screen display says so, in Do Not Disturb
 too. When noctalia doesn't answer, [orrery's own
 message](architecture.md#one-thread-owns-the-state) does, and names the key that leaves it.
+The plugin also has a [badge](../contrib/noctalia/README.md#the-passthrough-badge) for
+noctalia's bar, there for as long as passthrough is on.
 
 Space, Escape and Ctrl+g leave any mode but passthrough (selection-mode's Escape and
 Ctrl+g also shrink the run). In a mode entered by holding Super, such as the window

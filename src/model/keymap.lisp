@@ -208,12 +208,14 @@ appended after its own. KEYMAP itself when its THROUGH-P is false."
 
 (defun keymap-fact (name &key mode cancel-keys documentation)
   "The keymap fact for the keymap variable NAME, NIL without a seat: (:name NAME
-:exit EXIT-or-NIL :cancel STRINGS :doc DOCUMENTATION). MODE is the keymap when it is
-up as a mode, and NIL at root, where a keymap's mode options mean nothing: EXIT and
-the cancel keys, those of CANCEL-KEYS injected in MODE, come from it."
+:exit EXIT-or-NIL :cancel STRINGS :passthrough BOOLEAN :doc DOCUMENTATION). MODE is
+the keymap when it is up as a mode, and NIL at root, where a keymap's mode options mean
+nothing: EXIT, the cancel keys, those of CANCEL-KEYS injected in MODE, and whether it is
+passthrough (KEYMAP-PASSTHROUGH-P) come from it."
   (list :name name
         :exit (and mode (keymap-exit mode))
         :cancel (and mode (mapcar #'key-string (injected-cancel-keys mode cancel-keys)))
+        :passthrough (and mode (keymap-passthrough-p mode))
         :doc documentation))
 
 (defun keymap-target-p (target)

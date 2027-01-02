@@ -5,7 +5,7 @@ Two plugins, each enabled on its own:
 - `picker` (id `orrery/picker`): keyboard pickers for windows, contexts and the
   tree.
 - `keys` (id `orrery/keys`): [key help](#key-help), the keys of the mode you're
-  in, or of the root keymap.
+  in, or of the root keymap, and a [badge](#the-passthrough-badge) for the bar.
 
 ## The picker
 
@@ -352,7 +352,7 @@ Both panels read the live keymaps, so they show your own binds. They need no
 binding and take no keyboard focus.
 
 Passthrough opens no panel. orrery itself says that it's on and which key leaves it:
-see [modes](../../docs/keys.md#modes).
+see [modes](../../docs/keys.md#modes). The badge below stays up while it's on.
 
 One setting, `quiet_modes`, lists the modes that show no panel, by name. By
 default those are the switcher, reach and passthrough. Setting it replaces the list:
@@ -366,6 +366,17 @@ The `follow` script listens to orrery's
 [`keymap` event](../../docs/control-socket.md#the-events), and connects again when
 orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
 `WAYLAND_DISPLAY`.
+
+### The passthrough badge
+
+In passthrough every key goes to the window, so orrery looks dead to anyone who turned it
+on by accident. The bar widget `orrery/keys:passthrough` is a badge in the theme's error
+colour while it's on, and hidden otherwise. Add it to a section of the bar in noctalia's
+settings. It shows for any passthrough keymap, one of your own included: a sticky one
+with `:cancel nil` and `:eat nil`, and without `:through t`.
+
+After an upgrade that brings the badge, run `noctalia msg config-reload` and restart
+orrery.
 
 ## Dependencies
 

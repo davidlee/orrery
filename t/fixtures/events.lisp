@@ -455,11 +455,16 @@ context or pad."
      (list "keymap: another mode"
            (snapshot-with base :keymap (keymap-literal :name 'other-mode))
            (list :keymap :name 'other-mode :exit :sticky :cancel '("F12")
-                         :doc "A test mode."))
+                         :passthrough nil :doc "A test mode."))
+     (list "keymap: passthrough"
+           (snapshot-with base :keymap (keymap-literal :cancel '() :passthrough t))
+           (list :keymap :name 'test-mode :exit :sticky :cancel '()
+                         :passthrough t :doc "A test mode."))
      (list "keymap: root"
            (snapshot-with base :keymap (keymap-literal :name '*root-keymap* :exit nil
                                                        :cancel '() :doc nil))
-           (list :keymap :name '*root-keymap* :exit nil :cancel '() :doc nil))
+           (list :keymap :name '*root-keymap* :exit nil :cancel '()
+                         :passthrough nil :doc nil))
      (list "focus: window"
            (snapshot-with base :keyboard (keyboard-literal :window 'b))
            (list :focus

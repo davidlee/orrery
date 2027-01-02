@@ -62,7 +62,8 @@ ctxa, with no layer surface and unlocked."
 (defun keymap-literal (&rest overrides)
   "A keymap fact as a snapshot holds it: by default a sticky mode with one cancel
 key."
-  (literal-with '(:name test-mode :exit :sticky :cancel ("F12") :doc "A test mode.")
+  (literal-with '(:name test-mode :exit :sticky :cancel ("F12") :passthrough nil
+                  :doc "A test mode.")
                 overrides))
 
 (defun run-literal (&rest overrides)
@@ -982,6 +983,8 @@ not keep, changed one at a time."
            (snapshot-with base :keymap (keymap-literal :name 'other-mode)))
      (list "keymap cancel keys"
            (snapshot-with base :keymap (keymap-literal :cancel '("F12" "F11"))))
+     (list "keymap passthrough"
+           (snapshot-with base :keymap (keymap-literal :passthrough t)))
      (list "no keymap" (snapshot-with base :keymap nil))
      (list "run started"
            (snapshot-with base :run (run-literal :started 1796629000001)))

@@ -67,10 +67,9 @@ leave it, if any."
 
 (defun snapshot-passthrough (snapshot)
   "The passthrough keymap that is up in SNAPSHOT, or NIL."
-  (let ((name (getf (snapshot-keymap snapshot) :name)))
+  (destructuring-bind (&key name passthrough &allow-other-keys) (snapshot-keymap snapshot)
     ;; the variable can hold anything by now
-    (when (and (keymap-target-p name)
-               (keymap-passthrough-p (symbol-value name)))
+    (when (and passthrough (keymap-target-p name))
       (symbol-value name))))
 
 (defun passthrough-subscriber (wm)

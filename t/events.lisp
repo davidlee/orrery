@@ -1057,12 +1057,21 @@ default the one WINDOW-SAID gives."
                               (field-json "name" "\"other-mode\"")
                               (field-json "exit" "\"sticky\"")
                               (field-json "cancel" "[\"F12\"]")
+                              (field-json "passthrough" "false")
+                              (field-json "doc" "\"A test mode.\"")))
+            (cons "keymap: passthrough"
+                  (event-json "keymap"
+                              (field-json "name" "\"test-mode\"")
+                              (field-json "exit" "\"sticky\"")
+                              (field-json "cancel" "[]")
+                              (field-json "passthrough" "true")
                               (field-json "doc" "\"A test mode.\"")))
             (cons "keymap: root"
                   (event-json "keymap"
                               (field-json "name" "\"*root-keymap*\"")
                               (field-json "exit" "null")
                               (field-json "cancel" "[]")
+                              (field-json "passthrough" "false")
                               (field-json "doc" "null")))
             (cons "focus: window"
                   (event-json "focus"
@@ -1181,6 +1190,7 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "name" "\"test-mode\"")
                          (field-json "exit" "\"sticky\"")
                          (field-json "cancel" "[\"F12\"]")
+                         (field-json "passthrough" "false")
                          (field-json "doc" "\"A test mode.\"")))
             (field-json "focus"
                         (json-object-of

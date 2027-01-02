@@ -1,4 +1,5 @@
--- Follows the keymap orrery's keys go to, and shows its help: the mode panel for a
+-- Follows the keymap orrery's keys go to, tells the badge (passthrough.luau) whether it
+-- is passthrough, and shows its help: the mode panel for a
 -- mode, the root panel for root-keys-mode, and none at root or in a quiet mode.
 -- The panels are messaged one at a time, so a quick change of mode cannot
 -- leave the wrong one up.
@@ -77,6 +78,7 @@ local function onLine(line)
     noctalia.log("orrery/keys: " .. tostring(event.err) .. ": " .. tostring(event.message))
   end
   lastError = event.err or lastError
+  noctalia.state.set("passthrough", Help.passthrough(event))
   want(Help.wanted(event, noctalia.getConfig("quiet_modes") or {}))
 end
 

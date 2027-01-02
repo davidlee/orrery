@@ -6,7 +6,7 @@ name        = "orrery key help"
 version     = "0.1.0"
 plugin_api  = 57
 author      = "orrery"
-description = "The keys of orrery's modes, and of its root keymap."
+description = "The keys of orrery's modes, and of its root keymap, and a badge for passthrough."
 
 [[setting]]
 key             = "quiet_modes"
@@ -15,10 +15,15 @@ label_key       = "settings.quiet_modes.label"
 description_key = "settings.quiet_modes.description"
 default         = ["*passthrough-keymap*", "*reach-keymap*", "*switcher-keymap*"]
 
-# Follows orrery's keymap event, and opens and closes the panels.
+# Follows orrery's keymap event, opens and closes the panels, and tells the badge.
 [[service]]
 id    = "follow"
 entry = "follow.luau"
+
+# A badge in the bar while passthrough is on, hidden otherwise.
+[[widget]]
+id    = "passthrough"
+entry = "passthrough.luau"
 
 # Neither panel takes the keyboard, so orrery keeps handling the keys.
 

@@ -31,6 +31,20 @@ check.test("root-a-quiet-mode-and-no-keymap-call-for-no-help", function()
   check.eq(help.wanted({event = "stopping"}, quiet), nil, "orrery stops")
 end)
 
+check.test("passthrough-is-what-the-keymap-says-whatever-its-name", function()
+  local keymap = {name = "my-passthrough", passthrough = true}
+  check.eq(help.passthrough({event = "keymap", name = keymap.name, passthrough = true}), true, "an event")
+  check.eq(help.passthrough({event = "snapshot", keymap = keymap}), true, "already on at a connection")
+end)
+
+check.test("passthrough-is-off-in-another-keymap-and-when-orrery-stops", function()
+  check.eq(help.passthrough({event = "keymap", name = "resize-mode", passthrough = false}), false, "a mode")
+  check.eq(help.passthrough(keymapEvent("resize-mode")), false, "an orrery that does not say")
+  check.eq(help.passthrough({event = "snapshot"}), false, "a snapshot with no keymap")
+  check.eq(help.passthrough({event = "stopping"}), false, "orrery stops")
+  check.eq(help.passthrough({err = "not-running"}), false, "an error")
+end)
+
 -- LATEST over a perform that ends only when told to: the function to call with a
 -- value, the values performed so far, and the function that ends the last one.
 local function held()
