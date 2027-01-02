@@ -1,9 +1,9 @@
 id = 58
 slug = "multiple-outputs"
 title = "Multiple outputs: a layout for each output, and windows and focus that cross them"
-status = "reconcile"
+status = "done"
 created = "2026-12-31"
-updated = "2027-01-01"
+updated = "2027-01-02"
 tags = []
 
 [relationships]

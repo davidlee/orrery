@@ -9,7 +9,7 @@ different mandates and files, and has said which models to use.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2027-01-02 · audited and repaired (RV-329), status reconcile, at 2b6e3a08; next is `/reconcile`, from its Reconciliation Brief
+fresh-as-of: 2027-01-02 · closed: audited (RV-329), reconciled (REV-074), gate green at 1457d384
 
 ### Produced
 - DEC-517 to DEC-532 (DEC-526, DEC-527, DEC-532 amended); plan.toml, plan.md, commitment-ledger.toml; design.md, locked
@@ -31,9 +31,9 @@ fresh-as-of: 2027-01-02 · audited and repaired (RV-329), status reconcile, at 2
 
 ### Open
 - CHR-063: the trial on two real displays, deferred by the user
-- the promotion of the audit's repairs: the deployed build, 8907e169, lacks them. The config's one change is made
+- the audit's repairs are promoted (the stable checkout is at c25991f4). Not checked: that the running session was restarted since
 - RV-329 F-3: a blank layout that was host gets the default rule. The audit's choice; the user was told and has not ruled
-- reconciled 2027-01-02: REV-074 done, and RV-329's Reconciliation Outcome says what was written. Next: `/close`
+- reconciled 2027-01-02: REV-074 done, and RV-329's Reconciliation Outcome says what was written
 
 ## Implementation run
 
