@@ -67,6 +67,12 @@ container that holds the focused window. Read in the code, not built:
 - **Drawing:** image files made from `*layout-icons*`, even-odd per shape. noctalia reads
   SVG; `ui.image`'s `colorize` may need a later plugin API than the plugin's 57. A rule
   with no icon shows none.
+- **Where it shows:** the widget IMP-186 added, `orrery/keys:passthrough`, which the user has
+  in their bar. The icon is there normally and the badge replaces it in passthrough; with no
+  container to name it is hidden. Keep the widget's id, so that bar settings go on working.
+- **The plugin's name:** noctalia lists a plugin's only bar widget under the plugin's name, so
+  this one is "orrery key help", which the user could not find. Proposed: "orrery keys and
+  layout", with an `icon`. Not yet confirmed by the user.
 
 ## Related
 
