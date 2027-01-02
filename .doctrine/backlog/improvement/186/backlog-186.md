@@ -66,8 +66,9 @@ The plugin's notice, and its need for `notify-send` and `busctl`, are gone.
 This replaces point 2 of the sketch and the first finding. What is given up: the
 notice is of normal urgency, stays its full time when passthrough ends sooner, and is
 not repeated when noctalia restarts during passthrough. What is gained: it needs
-neither the plugin nor noctalia, and stderr has a line. Do Not Disturb still hides
-it, and orrery cannot tell: noctalia answers that it was shown.
+neither the plugin nor noctalia, and stderr has a line. In noctalia's Do
+Not Disturb orrery shows its own message instead: the report is `:urgent`, so
+`noctalia msg notification-dnd-status` is asked first (agreed the same day).
 
 Left: the permanent bar badge.
 
