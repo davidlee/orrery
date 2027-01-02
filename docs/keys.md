@@ -137,9 +137,9 @@ window that had the focus before. It drops it even when there is nowhere to move
 With that plugin, a mode shows its own keys while it's up. Without it,
 `orrery keymap` and `orrery keymap resize-mode` [list the same](control-socket.md#listing-keys).
 
-When passthrough starts, noctalia's on-screen display says so, in Do Not Disturb too.
-When noctalia doesn't answer, [orrery's own message](architecture.md#one-thread-owns-the-state)
-does, and names the key that leaves it.
+When passthrough starts or ends, noctalia's on-screen display says so, in Do Not Disturb
+too. When noctalia doesn't answer, [orrery's own
+message](architecture.md#one-thread-owns-the-state) does, and names the key that leaves it.
 
 Space, Escape and Ctrl+g leave any mode but passthrough (selection-mode's Escape and
 Ctrl+g also shrink the run). In a mode entered by holding Super, such as the window

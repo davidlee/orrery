@@ -60,23 +60,30 @@ whatever route it came about. In noctalia's OSD each message replaces the last."
 (defun passthrough-message (keymap)
   "What the user is told when KEYMAP, a passthrough keymap, comes up: which of its keys
 leave it, if any."
-  (format nil "passthrough: every key goes to the window~@[; ~{~A~^ or ~} leaves~]"
+  (format nil "passthrough on: every key goes to the window~@[; ~{~A~^ or ~} leaves~]"
           (loop for key in (keymap-keys keymap)
                 when (eq 'leave-keymap (keymap-lookup keymap key))
                   collect (key-string key))))
 
+(defun snapshot-passthrough (snapshot)
+  "The passthrough keymap that is up in SNAPSHOT, or NIL."
+  (let ((name (getf (snapshot-keymap snapshot) :name)))
+    ;; the variable can hold anything by now
+    (when (and (keymap-target-p name)
+               (keymap-passthrough-p (symbol-value name)))
+      (symbol-value name))))
+
 (defun passthrough-subscriber (wm)
-  "A state subscriber of WM that says on stderr and shows, each time a passthrough keymap
-comes up, by whatever route, that it has. noctalia's OSD, which Do Not Disturb does not
-hide, has room for one word; what leaves the keymap is in the line and in orrery's own
-message."
-  (lambda (old new)
-    (let ((name (getf (snapshot-keymap new) :name)))
-      (when (and old
-                 (not (eq name (getf (snapshot-keymap old) :name)))
-                 ;; the variable can hold anything by now
-                 (keymap-target-p name)
-                 (keymap-passthrough-p (symbol-value name)))
-        (let ((message (passthrough-message (symbol-value name))))
-          (say-guarded "~A" message)
-          (show-to-user wm message "osd-show" "keyboard" "passthrough"))))))
+  "A state subscriber of WM that says on stderr and shows each time a passthrough keymap
+comes up or ends, by whatever route. noctalia's OSD, which Do Not Disturb does not hide,
+has room for two words; what leaves the keymap is in the line and in orrery's own message."
+  (flet ((tell (message shown)
+           (say-guarded "~A" message)
+           (show-to-user wm message "osd-show" "keyboard" shown)))
+    (lambda (old new)
+      (when (and old (not (eq (getf (snapshot-keymap old) :name)
+                              (getf (snapshot-keymap new) :name))))
+        (let ((keymap (snapshot-passthrough new)))
+          (cond (keymap (tell (passthrough-message keymap) "passthrough on"))
+                ((snapshot-passthrough old)
+                 (tell "passthrough off" "passthrough off"))))))))

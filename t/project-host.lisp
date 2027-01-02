@@ -696,10 +696,16 @@ passthrough keymap that comes up is reported, in a running WM."
      (is (null (context-messages-shown)) "another mode was shown")
      (enter-and-await '*test-passthrough*)
      (call-and-await-shown #'leave-keymap)
-     (is (equal '(("msg" "osd-show" "keyboard" "passthrough"))
+     (is (equal '(("msg" "osd-show" "keyboard" "passthrough on")
+                  ("msg" "osd-show" "keyboard" "passthrough off"))
                 (recorded-noctalia-calls *project-site*)))
-     (is (search "passthrough: every key goes to the window; Super+F9 leaves"
-                 (funcall said))))))
+     (let ((said (funcall said)))
+       (is (search "passthrough on: every key goes to the window; Super+F9 leaves" said))
+       (is (search "orrery: passthrough off" said)))
+     (enter-and-await '*test-passthrough*)
+     (enter-and-await '*test-sticky-keymap*)
+     (is (equal "passthrough off" (first (last (context-messages-shown))))
+         "another mode ended it, unsaid"))))
 
 (test passthrough-that-noctalia-cannot-show-orrery-shows-with-what-leaves-it
   (with-saved-values (*test-passthrough*)
@@ -710,13 +716,14 @@ passthrough keymap that comes up is reported, in a running WM."
         (lambda (shown)
           (write-script (site-path "bin/noctalia") "exit 1")
           (enter-and-await '*test-passthrough*)
-          (is (equal '("passthrough: every key goes to the window; Super+F9 leaves")
+          (is (equal '("passthrough on: every key goes to the window; Super+F9 leaves")
                      (funcall shown)))
           (call-and-await-shown #'leave-keymap)
+          (is (equal '("passthrough off") (funcall shown)))
           (setf *test-passthrough* (keymap-unbind *test-passthrough*
                                                   (parse-key "Super+F9")))
           (enter-and-await '*test-passthrough*)
-          (is (equal '("passthrough: every key goes to the window")
+          (is (equal '("passthrough on: every key goes to the window")
                      (funcall shown))
               "no key leaves it")))))))
 
@@ -727,7 +734,11 @@ passthrough keymap that comes up is reported, in a running WM."
     (finishes (funcall (passthrough-subscriber nil)
                        root
                        (snapshot-with root :keymap
-                                      (keymap-fact '*test-no-longer-a-keymap*))))))
+                                      (keymap-fact '*test-no-longer-a-keymap*))))
+    (finishes (funcall (passthrough-subscriber nil)
+                       (snapshot-with root :keymap
+                                      (keymap-fact '*test-no-longer-a-keymap*))
+                       root))))
 
 (test a-report-with-nowhere-to-show-it-is-said-on-stderr
   "Without a WM, with one that has stopped, and with one that river has just left."
