@@ -64,7 +64,8 @@ each passthrough keymap that comes up, a user's own included. The plugin's notic
 its need for `notify-send` and `busctl`, are gone.
 
 This replaces point 2 of the sketch and both findings: Do Not Disturb does not hide the
-OSD. The OSD's card fits about 20 characters, so it says "passthrough" alone; the line on
+OSD. The OSD's card fits about 20 characters, so it says "passthrough on" alone, and
+"passthrough off" when it ends, whether at root or for another mode; the line on
 stderr and orrery's own message name the keys that leave it. It stays as long as
 noctalia's `hide_delay_ms` says, 1.4 s by default.
 
