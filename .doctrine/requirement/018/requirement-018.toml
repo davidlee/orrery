@@ -14,6 +14,6 @@ kind = "functional"
 description = "Each output is laid out independently; outputs can be added and removed while running without losing windows."
 tags = []
 acceptance_criteria = [
-  "Removing an output moves its windows to remaining outputs in the same context.",
-  "Adding an output gives it an (initially empty) window list in each context.",
+  "Removing an output moves its windows to one connected output, the one used last, in the same context, and they return with it. With no output left nothing moves. No window is lost.",
+  "Adding an output gives it an (initially empty) window list in each context, unless orrery remembers it or it takes over the layout used last, none being connected.",
 ]

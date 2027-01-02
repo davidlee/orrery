@@ -12,7 +12,7 @@ parent = "SPEC-001"
 descends_from = "PRD-001"
 tags = ["restart", "persistence", "saver", "restore"]
 responsibilities = [
-  "Define what the restart state holds and what it leaves out: contexts, cells, window facts and the primary seat's focus history.",
+  "Define what the restart state holds and what it leaves out: monitors, contexts, cells, window facts and the primary seat's focus history.",
   "Encode and decode the restart-state file: a versioned header, plain data only, read with a restricted reader inside size and depth bounds.",
   "Validate a decoded file: refuse a malformed file whole; partition the saved contexts by role, and repair what is sound but cannot be honoured as written.",
   "Resolve the store (path and river session identity), read the file at start, and turn each bad case into a reported fresh start; mark a damaged file to be set aside as .bad.",

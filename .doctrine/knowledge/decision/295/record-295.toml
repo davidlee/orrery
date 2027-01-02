@@ -7,7 +7,7 @@ title = "Restore writes the saved pad slot and flag directly, not through the pa
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -58,8 +58,8 @@ coordinates with orrery's own wake service and not with callers
   a unit it joins that unit. Code that
   needs a manage sequence must already be in one on this path.
 
-Some facade readers, including `wm-windows` and `wm-area`, have no thread
-guard. Use them through `call-in-wm`. The mailbox and gate coordinate
+Some facade readers, including `wm-windows`, have no thread guard. Use them
+through `call-in-wm`. The mailbox and gate coordinate
 ordinary handoffs. Startup, shutdown and synchronous replies also involve
 shared lifecycle or per-call state. See [Concerns](#concerns) for the scope
 of the ownership rule.
@@ -72,7 +72,12 @@ stop path.
 
 0. Settle the restore (`settle-restore`): when the WM holds a saved state,
    the hold is released and no stop was requested, build it and install it
-   (SPEC-004 § The restore).
+   (SPEC-004 § The restore). Then settle the displays (`settle-monitors`; SPEC-003
+   § Displays come and go), so that every command sees them as they are: match new
+   outputs to monitors, take windows back, move the windows of those that went,
+   and put the keyboard on the focused output. `release-restore` does it too. It
+   is one unit: a failure is rolled back and tried once more, in one further
+   sequence.
 1. Drain the mailbox. REPL changes and key-bound commands can affect
    later steps in this sequence.
 2. Reap closed windows, then adopt new ones, unless the WM is held for a
@@ -84,7 +89,8 @@ stop path.
    window claim accepts in the claim's context: as a float when the claim has a
    box, and otherwise as any new window is. A window that a claim may still take
    by token waits, hidden and in no context (SPEC-003 § Window claims). Insert
-   the other new windows into the current context's tree and give each the
+   the other new windows into the current context's cell on the focused output
+   (SPEC-003 § Where a window lands) and give each the
    primary seat's focus as it arrives. Mark each new window tiled and ask it to omit client decorations.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
    seats. Dependent binding objects are released before their seat proxy.
@@ -124,8 +130,10 @@ schedules a manage sequence after the press (DEC-009). REPL callers can use
 
 ### The cell and its plans
 
-Each context has one cell (one output until IMP-004; DEC-093), and
-`presented-cell` reads the current context's. A cell holds the layout tree, the stored plan, the
+Each context has one cell for each monitor, always (ADR-005, DEC-524).
+`presented-cell` answers the one a monitor shows, by default the focused
+monitor's, which is the current context's. A cell holds the layout tree, the
+stored plan, the
 insertion hint for the next new window and its minter. `edit-tree` is the
 single path for replacing the tree. `make-cell` and `edit-tree`, the only
 writers of the tree, stamp ids on containers that lack one (SPEC-002).
@@ -134,16 +142,21 @@ writers of the tree, stamp ids on containers that lack one (SPEC-002).
 clears it when removing closed windows.
 
 Both the stored plan and a command's fresh plan use `plan-inputs`. It
-supplies the first sized output's area, the primary seat's effective focus
+supplies the area of the cell's own output, the primary seat's effective focus
 history and the style of the cell's context (SPEC-003 § Contexts). A command evaluates a fresh plan on demand
 to see earlier edits in the same mailbox batch. That evaluation leaves the
-stored plan and river untouched (DEC-032). ADR-005 defines the future
-one-cell-per-context-and-output model (IMP-003, IMP-004).
+stored plan and river untouched (DEC-032).
+
+River announces an output before it says which display it is. Until `wl_output`
+has sent its name and description, and the output has a size, it is not laid out.
+A window whose output may be that one is told no size.
 
 ### Shown cells and tiers
 
-More than one cell can be on display: the current context's, the pinned
-context's and the shown pad's. Each shown cell is replanned every pass, an
+Each connected output shows a stack of cells: that of the context it shows, the
+pinned context's and its shown pad's. The stacks are joined with the output used
+last on top, which decides who owns a window that two of them hold (DEC-522). Each
+shown cell is replanned every pass, an
 empty one too. The display is a list of **tiers**, bottom to top, and the
 topmost tier that holds a window owns it. Composition, chrome, the raise
 order and hit-testing walk the tiers. SPEC-003 states the stack, tiers,
@@ -162,7 +175,7 @@ them. A strip is drawn at rest when:
 
 - the last render did not draw it as a strip, or a tile in it is zoomed
   (DEC-340);
-- a tier shows a fullscreen window;
+- a tier of the same output shows a fullscreen window;
 - a tile drag has run since the last render (DEC-339);
 - the wakes are closed, so nothing is left to finish a slide.
 
@@ -189,6 +202,13 @@ the stored plan, folded and shifted as the motions stand (SPEC-003 § Tiers). It
 top: show and position a visible window, or hide it. Then it hides every live
 window no tier's plan places. It uses each window's last reported size to align
 it relative to its planned rect.
+
+**The cut** (DEC-527). While river has a second output, each window and its shadow
+are cut at the edge of their output by river (`set_clip_box`), and other chrome by
+orrery (SPEC-010 § Cut at the output's edge). A window wholly outside is hidden.
+The plan does not change, so focus still reaches such a window. With one output
+nothing is cut and nothing about it is sent. This needs `river_window_manager_v1`
+version 3.
 
 Next it destroys chrome surfaces unmapped in the preceding render,
 reconciles live chrome with the plan and applies the stacking order. An
@@ -235,8 +255,12 @@ missing, fails or does not answer within 1 s, it is orrery's own message (SPEC-0
 after it does not take it back (ADR-006).
 
 **The context's name.** With `*show-context-name*` set (it is `nil` by default), each
-switch of the current context shows the context's name, or its position when it has none:
-in noctalia's on-screen display, or as orrery's own message under the same conditions as
+change of the current context shows the context's name, or its position when it
+has none. So does a focus that goes to an output held on another context. When a
+hold begins or ends, by a key or by a jump, the message is "NAME held" or "NAME
+released". It is shown
+in noctalia's on-screen display, or as orrery's own message under the same
+conditions as
 a report. `start` adds the state subscriber that does it (`context-name-subscriber`), so
 every route to a context is covered, and a first state or an undone command shows nothing.
 
@@ -506,21 +530,29 @@ events: no eval, and no text run as code or passed to a shell.
   function ran on the WM thread and did not refuse; it does not acknowledge
   what river does later.
 - **Queries.** `tiers` (`tier`, `shown`), an item for each of `floats`,
-  `pinned` and `pad`, bottom to top (SPEC-003 § Hidden tiers), whose line is
+  `pinned` and `pad` of the focused output, bottom to top (SPEC-003 § Hidden
+  tiers), whose line is
   those two fields and carries no `@id`,
   `contexts` (`id`, `position`, `recency`, `name`, `current`, `windows`,
   `embeds`, `attributes`;
-  `recency` is the 1-based rank by use, 1 for the current context, never-visited
+  `windows` and `embeds` join all the context's cells; `recency` is the 1-based
+  rank by use, 1 for the current context and, on a held output, 2 for the shared
+  one, never-visited
   contexts after the visited ones in the order they were made, DEC-373), which
   takes an optional context designator: without one it lists the sequence in
   order; with one it gives the one context it names, of any role (a pinned
   context or a pad by `@id`, a pad also by its name), whose `position` and
   `recency` are null and `current` false for an overlay; a designator naming no
   context is refused (DEC-416). The line stays `name position id`,
-  `windows` and `orphans` (`id`, `app_id`, `title`, `identifier`, the
+  `outputs`, an item for each connected output by position, left to right and then
+  top to bottom (`name`, its connector, `description`, `x`, `y`, `width`,
+  `height`, `context`, the id of the one it shows, `held`, `focused`, `pad`, the
+  id of the one it shows, or null), `windows` and `orphans` (`id`, `app_id`,
+  `title`, `identifier`, the
   foreign-toplevel identifier, `pid`, the process id of the window's client,
   null when river gave none, `width` and `height`, the size the client last
-  reported, 0 until it reports one, `focused`, `contexts`, `minimised`,
+  reported, 0 until it reports one, `focused`, `output`, the connector of the
+  output that shows it, or null, `contexts`, `minimised`,
   `attributes`, `classifications`, an object of classifier name to value, and
   `classification_sources`, of classifier name to source, each `{}` when there
   are none). The two maps are those of the last manage sequence that classified
@@ -536,7 +568,9 @@ events: no eval, and no text run as code or passed to a shell.
   `summary`, its first line), `tree` (`depth`, `kind` — `context`,
   `container` or `window` — `id`, the id the item stands for, and `text`, its
   own line, indentation included:
-  `context` takes an optional designator and lists the context's own line,
+  `context` takes an optional designator, and after it an output, the focused one
+  by default, and lists the context's own line, which names the output when
+  several are connected, as an embed's does,
   then an item a line of its tree, depth first, two spaces a level, ids as
   `@id` — the form a designator takes, so a printed id can be typed back —
   the focused window marked `*`, every item whose weight is not 1 marked
@@ -550,15 +584,17 @@ events: no eval, and no text run as code or passed to a shell.
   `title` (a window's), `weight` (null for the root and the context line),
   `width` (its own width, else null), `focused` and `minimised` (the item's own
   state, not an ancestor's), so no client parses the line (DEC-369).
-  `plan` takes an optional designator of a context of the sequence (a pad or
-  the pinned context is refused) and serves its display plan, the plan
+  `plan` takes an optional designator of a context of the sequence (a pad or the
+  pinned context is refused), and after it an output, the focused one by default,
+  a name that is not connected being refused, and serves the display plan of that
+  one cell, the plan
   `arrange` would show now, zoom included (`display-plan`, DEC-365): an
-  `output` item (the laid-out output's rect, no id), an `area` item, each
+  `output` item (that output's rect, no id), an `area` item, each
   visible container with the ids of its visible windows, and each visible
   window with its `tier`, `tile` or `float`, in plan order; fields `kind`,
   `id`, `x`, `y`, `width`, `height`, `tier`, `windows`; line `kind x y width
-  height tier id`. It serves nothing without a laid-out output, or with a
-  warning when evaluation fails. Floats are served whatever the floats tier
+  height tier id`. It serves nothing when no output is connected, or, with a
+  warning, when evaluation fails. Floats are served whatever the floats tier
   shows.
   `classifiers` (`name`, `summary`, `doc`, `enabled`, `failure`, the report of
   what disabled it, else null, `worst_ms`, its longest pass, and `overruns`, its
@@ -625,7 +661,13 @@ events: no eval, and no text run as code or passed to a shell.
   `width` and `height` included; the size is the one at the last event, since
   a resize alone sends no event, and neither does a change of pid.
   `window_changed` reports a window whose app id, attributes, classifications or
-  classification sources differ. An event's context carries `id`, `name`, `position`,
+  classification sources differ, that went from one output to another (not one
+  that only comes into sight or goes out of it), or that lost a mark it had only
+  in the layout of an output that was unplugged. `outputs` is the whole list of
+  the query again, whenever any of it differs, right after `context_opened`;
+  `snapshot` has it too. `layout_changed`, `window_minimised`, `window_restored`
+  and `window_zoomed` name their `output` and are sent for each cell. An event's
+  context carries `id`, `name`, `position`,
   `role` and `attributes`. `context_changed` reports a context present in both
   snapshots whose attributes differ; it follows `context_renamed` and precedes
   `contexts_reordered`. A context that opens or closes gets only
@@ -672,11 +714,18 @@ events: no eval, and no text run as code or passed to a shell.
 | Size proposals at clients and recovery when the harness chooses `skip-event` | `t/arrangement.lisp` |
 | Stop from an eating mode, including injected failures in cancellation and reconciliation | `t/modes-headless.lisp` |
 | Chrome request order, cleanup and faults against a real headless river | `t/chrome-headless.lisp` |
+| Identifying outputs, the area and plan of each, the `outputs` query | `t/output-identity.lisp`, `t/monitor.lisp`, `t/monitor-model.lisp`, `t/outputs.lisp` |
+| Displays that come and go: the worked cases, and random sessions | `t/displacement-model.lisp`, `t/displacement.lisp`, `t/display-properties.lisp` |
+| Two outputs against a real headless river: unplugging, a restart, the cut | `t/outputs-headless.lisp` |
 | Package and source dependencies, and the facade | `t/layers.lisp`, `just lint` |
 
 The headless tests use one seat. Running with the debugger disabled and the
 50 ms p95 target for key-bound focus and context switching (PRD-001 REQ-023)
 still need evidence.
+
+**Known limits.** Two holds that change in one sequence give one message. Popups
+are not cut at an output's edge. A shadow that would reach in from a window wholly
+outside is not drawn. No real cable, dock or sleep has been tried (CHR-063).
 
 ## Decisions
 

@@ -5,7 +5,9 @@
 The **restart state** is the part of the WM's state that survives an orrery
 restart while river keeps running: the contexts, each cell's tree and
 floating list, the facts orrery keeps per window, the primary seat's focus
-history, and the current pad. orrery saves it to a file as it changes and
+history, and for each monitor (orrery's lasting record of a display) what it
+showed: a context it was held on and its pad. orrery saves it to a file as it
+changes and
 reads it back when it starts again. This spec states what is saved, the file and its
 codec, how a file is checked and repaired, how a restore is applied, and how
 the state is saved without delaying window management.
@@ -49,43 +51,52 @@ Per context: its id, role, ordinal, name, new-window policy, whether it has
 been visited, whether its floats are shown (SPEC-003 § Hidden tiers), its own
 style changes (SPEC-003 § Contexts), its extension attributes (SPEC-003
 § The sequence; SPEC-001 § Attribute writes), and
-its place in the most-recently-used order. The first
-sequence context is the current one. Per cell: the tree (each container's
+its place in the most-recently-used order, and the monitor it was last used on.
+The first sequence context is the shared one, which every output shows unless it
+is held. Each context has one cell for each monitor. Per cell: the tree (each
+container's
 id, rule and params; each child's weight, marks and width; each leaf's window) and
 the floating list (each entry's weight, marks, box and item: a window, or a
-floating container saved as a tree is). Per window: river's
+floating container saved as a tree is), the guests (what it holds that is owed to
+another monitor) and the displacement (the tree and floats it had when its output
+went; SPEC-003 § Displays come and go). Per window: river's
 identifier (`river_window_v1.identifier`, protocol v4), orrery's id, the
 box it remembers from its last float, the size its client last reported (river does
 not repeat it for a window that is not shown), the attributes, and the client's two zoom requests,
 fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
-focus history, as `(context id . window)` pairs, which also carries each
+focus history, as entries of a context, a monitor and a window, which also carries
+each
 container's active child and the float stacking (DEC-195). A window in no
 cell keeps its id and facts, unless it waits for a window claim (SPEC-003 §
 Window claims): the file leaves that one out (`saved-windows`), and after a
-restart it is adopted as a new window. For the display: which pad is current,
-whether it is shown, and whether the primary seat's keyboard was in it
-(DEC-290).
+restart it is adopted as a new window. Per monitor, in order of use: its
+description and connector, the context it is held on, its host, and its pad:
+which, whether it is shown, and whether the primary seat's keyboard was in it
+(DEC-290, DEC-530).
 
-Not saved: anything derived (plans, geometry, chrome, classifications), anything river sends
-again (title, app id), anything the init file rebuilds (keymaps,
+Not saved: anything derived (plans, geometry, chrome, classifications), anything
+river sends again (title, app id, a monitor's rect and whether it is connected),
+anything the init file rebuilds (keymaps,
 the global style, rules, defaults), and transient state (modes, selection, drags, the
 insertion hint, the last focus and zoom sent to river). The camera is not
 saved (DEC-220). Nor is a second seat's history, the minter's issued set,
-the pad's summoner, a window claim, or the waits and activations that go with
+a pad's summoner, a window claim, or the waits and activations that go with
 claims. Every list is bounded by live state,
 so the file does not grow with the session's age.
 
 Two values carry this state. `snapshot` holds live objects: the contexts,
-each with its tree and floating list by reference, window facts keyed by
+each with its cells' trees and floating lists by reference, the monitors, window
+facts keyed by
 window, and focus by window. It also holds what only the event stream reads
 and no file has: each window's title and app id (SL-042), its
 classifications and their sources (SPEC-005 § Classifiers), the
 windows that wait for a claim, each marked so,
-who has the keyboard, which keymap the primary seat is in (a restart starts at
+who has the keyboard, each monitor's rect and connection, which keymap the primary
+seat is in (a restart starts at
 root), when orrery started, loaded its init file and whether it restored
 (DEC-297), and the token of its river session (IMP-257; see § Reading at start). `saved-state` is what a file decodes to:
-windows named by identifier. The current pad has the same form in both as in
-the file. Both are immutable.
+windows named by identifier. A monitor's pad has the same form in both as in the
+file. Both are immutable.
 
 ## The file
 
@@ -93,20 +104,26 @@ Two forms, each on its own line (the body is wrapped here), under
 `$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 14 :session (DEVICE INODE CTIME-S CTIME-NS))
-(:contexts (CONTEXT ...) :windows (WINDOW ...)
- :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
+(:orrery-restart-state :format 15 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:monitors (MONITOR ...) :contexts (CONTEXT ...) :windows (WINDOW ...)
+ :focus ((CONTEXT-ID MONITOR-ID IDENTIFIER) ...))
 
+MONITOR   (:id :description :connector :held :host :pad)     used last first
+          :held is a context's id or nil, :host a monitor's id or nil, :pad a PAD
 PAD       (:id CONTEXT-ID :shown BOOLEAN :keyboard BOOLEAN) | nil
-CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :style :attributes :tree :floating)
+CONTEXT   (:id :role :ordinal :name :policy :visited :floats-shown :style :attributes
+           :last-monitor :cells (CELL ...))
           :style is a plist of :inner-gap, :nested-gap, :title-bars, any left out
           :attributes is an attribute record, NIL when empty, always written
+CELL      (:monitor MONITOR-ID :tree TREE :floating FLOATING :guests (GUEST ...) :displaced DISPLACED)
+GUEST     (ITEM MONITOR-ID ...)    a window or an embed, and the monitors it is owed to
+DISPLACED (:tree TREE :floating FLOATING) | nil
 WINDOW    (:identifier :id :box :size :attributes :fullscreen-requested :maximize-requested)
           :size is (WIDTH HEIGHT), integers, 0 until the client reports one, always written
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
 PARAMS    (RULE-KEY (KEY VALUE ...) ...)  VALUE: plain data | (:rule PACKAGE-NAME . SYMBOL-NAME)
 CHILD     (WEIGHT MARKS WIDTH ITEM)      WIDTH: ratio | integer | nil
-ITEM      identifier | :gone | (:embed CONTEXT-ID) | tree
+ITEM      identifier | :gone | (:embed CONTEXT-ID MONITOR-ID) | tree
 floating  ((WEIGHT MARKS BOX ITEM) ...)   ITEM: identifier | tree, never :gone
           box: (X Y WIDTH HEIGHT); a window's may be nil
 ```
@@ -134,18 +151,23 @@ container as in a tree, and a plain floating or focus entry whose window has no
 facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 14. Every change to a saved shape
-bumps it (DEC-194). Files of formats 8 to 13 are read as they are
-(`restart-format-readable-p`): a body of format 13 is one of format 14 whose
+**Format.** `+restart-state-format+` is 15. Every change to a saved shape
+bumps it (DEC-194). Files of formats 8 to 14 are read too
+(`restart-format-readable-p`). `upgraded-body`, a pure function, first checks the
+keys it rewrites by the old rules, then gives the body the shape of format 15: one
+monitor, of id `"m"` and with no identity, which the first output to be identified
+takes; one cell in each context, from its tree and floating list; and the pad and
+the focus entries on that monitor, which is also every context's last one. Within
+the old formats: a body of format 13 is one of format 14 whose
 windows leave out `:size`, a body of format 12 is one of format 13 whose
 contexts leave out `:attributes`, a body of format 11 is one of format 12 with no
 saved rule in its params, a body of format 10 is one of format 11 with no embed,
 a body of format 9 is one of format 10 whose
 contexts leave out `:style`, and a body of format 8 is one of format 9 that
 floats no container (DEC-353). A file of any other format is reported, with both
-numbers, and orrery starts fresh. No migration exists. If a change is ever
-worth carrying across, it is written as a pure function from format N to
-N+1. History: 1 at SL-017; 2 when params became one entry per rule and
+numbers, and orrery starts fresh. An orrery from before format 15 does so with a
+file of this one, and overwrites it. History: 1 at SL-017; 2 when params became
+one entry per rule and
 `:first-in-focused` joined the policies (REV-024, DEC-206); 3 when a context
 gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290); 5 when
 every tree child gained its width (DEC-306); 6 when a context gained
@@ -153,12 +175,15 @@ every tree child gained its width (DEC-306); 6 when a context gained
 minimised (SL-036, DEC-325); 8 when a floating entry gained its box (IMP-094); 9 when a floating entry could
 hold a container (SL-038, DEC-353); 10 when a context gained `:style` (IMP-192);
 11 when a tree could hold an embed (SL-043); 12 when a param could hold a saved rule (SL-046, DEC-410); 13 when a context
-gained `:attributes` (SL-048, DEC-418); 14 when a window gained `:size` (ISS-057).
+gained `:attributes` (SL-048, DEC-418); 14 when a window gained `:size` (ISS-057);
+15 when the body gained `:monitors` and lost `:pad`, and a context got a cell for
+each monitor (SL-058, DEC-530).
 A width above 2 is valid, since
 only its display is capped (SPEC-002). A floating entry has no width. A
 saved context may leave out three fields: its role, read as `:sequence`, its
 style, read as no changes, and its attributes, read as none, in any readable
-format. A window may leave out its size, read as none reported. A present
+format. An embed may leave out its monitor, read as the one of id `"m"`. A window
+may leave out its size, read as none reported. A present
 attribute record is validated, then stored sorted by key, so a restored
 record equals its first snapshot.
 
@@ -189,7 +214,7 @@ block the start.
 | No file | fresh start, reported | no |
 | Not a regular file, or over the size bound | fresh start, reported | yes |
 | Header unreadable or malformed | fresh start, reported | yes |
-| A format other than 8 to 13 | fresh start, reported with both numbers; body not read | no |
+| A format other than 8 to 15 | fresh start, reported with both numbers; body not read | no |
 | Another river session | fresh start, reported; body not read | no |
 | Body unreadable or malformed | fresh start, reported | yes |
 | Any other fault while reading | fresh start, reported with the condition's type | yes |
@@ -221,12 +246,17 @@ are not noted.
 Malformed: a key missing, unknown or repeated; a value outside its type
 (box, rule, params, weight, marks, width, policy, role, ordinal); a tree deeper
 than the bound; an id that is not a minted id, or one used twice anywhere
-in the file (contexts, containers and windows share one id space); a
-window identifier twice in the windows or twice in one context; a tree or
+in the file (monitors, contexts, containers and windows share one id space; the
+containers of all the displacements have one table of their own, where a live
+container's id may recur); no monitor; hosts that go round, or that name no
+monitor of the file; a context whose cells are not exactly one for each monitor; a
+window or an embed in the live cell of a monitor that has a host; a window
+identifier twice in the windows or twice in one cell, or in two cells of the pins
+or of one pad; a tree or
 floating leaf with no window facts; a float with no box; a floating entry that
 holds nothing; no context; two
-sequence contexts with one ordinal; two contexts with one name; a `:pad` that
-is neither `nil` nor exactly a minted id and two booleans (DEC-291); a
+sequence contexts with one ordinal; two contexts with one name; a monitor's `:pad`
+that is neither `nil` nor exactly a minted id and two booleans (DEC-291); a
 `:floats-shown` that is not a boolean, or is false for a `:pad` context, whose
 flag is always true (SPEC-003); a `:style` that is not a plist of valid values
 for its three keys; an `:attributes` outside the attribute grammar or bounds
@@ -256,12 +286,16 @@ Repaired:
 - **Trees.** A tree is normalised only when something was dropped or a rule
   fell back, so an intact tree comes back exactly as saved, container ids
   included.
-- **Focus.** The decoder checks only the focus list's shape. An entry that
-  names a context not built, a window not matched or a window its cell no
+- **Focus.** The decoder checks only the focus list's shape. An entry that names a
+  context or a monitor not built, a window not matched or a window its cell no
   longer holds is dropped at build.
-- **The current pad.** `restored-pad` keeps the saved value when its id names
-  a context restored as a pad. Any other id (unknown, a sequence context, the
-  pin, a demoted pad) gives no current pad, hidden (DEC-291).
+- **Each monitor's pad.** `restored-pad` keeps the saved value when its id names a
+  context restored as a pad. Any other id (unknown, a sequence context, the pin, a
+  demoted pad) gives the monitor no pad, hidden (DEC-291).
+- **Other references.** A hold, a context's last monitor or an embed that names
+  what was not built is dropped by the restore, and a guest's debt to a monitor
+  that is not there goes when the displays settle. None gives a note. Orrery
+  writes no such file.
 
 ## The restore
 
@@ -288,8 +322,9 @@ as it was.
 **Build, then install.** The build makes values and touches nothing but the
 minter, so a failure leaves the WM as `start` made it (DEC-199). It indexes
 the WM's new, unclosed windows by identifier, matches the saved windows,
-partitions the contexts, builds each context's cell from its saved tree and
-floating list, and maps the focus. A floating container that lost windows over
+builds the monitors, partitions the contexts, builds each context's cells from
+their saved trees and floating lists, and maps the focus. A floating container
+that lost windows over
 the restart is settled as any edit of the list settles it: one window left is a
 plain float in the box (RFC-003 R7). The install then writes, outside any
 handler:
@@ -297,13 +332,14 @@ handler:
 1. each matched window's saved id (`restore-window-id`, the one writer
    besides minting), box, attributes and zoom requests, and its size unless
    river has reported one: river reports none for a window that is not shown;
-2. `wm-contexts` and `wm-overlays`, replacing what `start` made; the pad
-   slot and flag as saved, or no pad, hidden (DEC-295); the summoner cleared;
-   every window claim, wait and recorded activation dropped;
+2. `wm-monitors`, `wm-contexts` and `wm-overlays`, replacing what `start` made;
+   each monitor's pad slot and flag as saved, or no pad, hidden (DEC-295), and its
+   summoner cleared; every window claim, wait and recorded activation dropped;
 3. the primary seat's stored history; every live seat's sent focus set
    to `:restored`, which no window equals, so the next focus step states
-   focus to river. When the keyboard was in the shown pad, and a window that
-   pad owns came back with a saved focus entry, the keyboard starts there, on
+   focus to river. When the keyboard was in the focused monitor's shown pad, and a
+   window that pad owns came back with a saved focus entry, the keyboard starts
+   there, on
    the most recent such window (DEC-296). Otherwise it starts in the current
    context's cell, on its most recent saved entry, even when it was on the pin
    (DEC-261). Only the seat's pointer is written, so the saved history keeps
@@ -311,6 +347,10 @@ handler:
 4. matched windows lose their new mark and are greeted, never placed;
 5. the quiet-adoption flag, so the windows that opened while no orrery ran
    are placed by policy without taking the restored focus.
+
+**Then the displays are settled** (`settle-monitors`; SPEC-003 § Displays come and
+go). No built monitor has an output yet, so every output is matched. That covers
+an output that came or went while no orrery ran, without a case of its own.
 
 Step 2 writes SPEC-003's state directly, past `add-overlay` and the pad
 primitives (§ Concerns).
@@ -332,17 +372,19 @@ writes each leaf as `:gone`.
 **The snapshot.** `state-snapshot` builds one in a single pass, with no
 recursion over data, because it runs in `manage`'s cleanup. It holds one
 entry per context, the sequence then the overlays (an overlay's ordinal
-reads 0). Each entry holds the cell's tree and floating list by reference.
+reads 0). Each entry holds each of its cells' tree and floating list by reference.
 Window facts are copied for every unclosed window with an identifier,
 except a still-new window no cell holds, so the saver reads no window slot.
-The primary seat's history is mapped from cells to context ids, and an
+The primary seat's history is mapped from cells to context and monitor ids, and an
 entry whose cell belongs to no context is dropped. Whether the keyboard is in
 the pad is read from the seat's pointer (`seat-stored-cell`), because after a
 close the newest history entry can be in another cell. Two comparisons exist.
 `same-saved-state-p` compares what a file holds, so it passes over a window that
-waits for a claim: trees, floating lists and windows by `eq`, context and window
-facts by value, the focus list entry by entry (context id by value, window by
-`eq`), and the pad by value. `snapshot-equal` is that, every window's facts, the
+waits for a claim: trees, floating lists, guests, displacements and windows by
+`eq`, monitor, context and window facts by value, and the focus list entry by
+entry (ids by value, window by `eq`). A monitor's rect and connection are not
+compared, so a display that moves is published and not saved. `snapshot-equal` is
+that, every window's facts, the
 waiting ones' included, and the facts only the stream reads. It decides whether
 to publish: a publish with nothing changed hands nothing on (DEC-196).
 Nothing is published while the restore is unsettled
@@ -419,7 +461,8 @@ tests use a private runtime directory (ISS-022).
   partition), DEC-290 and DEC-291 (format 4, the pad), DEC-306 (format 5, the
   width of a tree child), DEC-317 (format 6, the flag of a context's floats),
   DEC-325 (format 7, the minimised mark), DEC-180's note (format 8, a float's box),
-  DEC-353 (format 9, a floating container), DEC-410 (format 12, a saved rule), DEC-418 (format 13, context attributes),
+  DEC-353 (format 9, a floating container), DEC-410 (format 12, a saved rule),
+  DEC-418 (format 13, context attributes), DEC-530 (format 15, the monitors),
   DEC-085 and DEC-090
   (ids in the file).
 - Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285,
@@ -431,7 +474,7 @@ tests use a private runtime directory (ISS-022).
 
 - **Restore writes SPEC-003's state directly.** The install sets
   `wm-contexts` and `wm-overlays` without `add-overlay`, writes the pad
-  slot, flag and summoner without the departure rules, and drops every
+  slots, flags and summoners without the departure rules, and drops every
   claim (`src/wm/restore.lisp`, `install-restore`). Each of those slots is
   single-writer in SPEC-003 with the restore as its one exception. The
   install is sound because it runs before any window is adopted or
@@ -459,12 +502,12 @@ tests use a private runtime directory (ISS-022).
 - **Across river sessions (IDE-014).** A new river session starts fresh by
   design: the session identity refuses the file. Keeping contexts and
   their order across sessions, with windows rejoining by rule, is post-v1.
-- **Several outputs (IMP-004).** The file holds one cell per context.
-  ADR-005's cell per context and output will change the shape.
 - **Second seats (IMP-075).** Only the primary seat's history is saved.
 - **River refusing a quick restart (RSK-013).** An orrery started right
   after a killed one can be refused by river and exit.
-- **Known limits.** A zoom request made between announcement and restore
+- **Known limits.** A restart drops from a displacement the windows that closed
+  and the embeds whose context went. A zoom request made between announcement and
+  restore
   is overwritten by the saved one. A control command run while held is
   acknowledged, then replaced by the restore. An init file that never
   returns never releases the hold. An id of a window closed before the

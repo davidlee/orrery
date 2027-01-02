@@ -7,7 +7,7 @@ title = "Preview geometry comes from a plan query of one context, not from previ
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-18"
-updated = "2026-12-18"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

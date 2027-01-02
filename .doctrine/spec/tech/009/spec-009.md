@@ -252,8 +252,9 @@ first, its close closes the new panel (DEC-440). Accepted.
 ### Previews
 
 A preview follows the selection once it has rested for 0.12 s. A built-in kind
-previews a window, or a box composed from the plan (a context's area or a
-container). A rows request names a command that is given the row's id and answers with
+previews a window, or a box composed from the plan (a container, or a context's areas
+on every output, placed as the outputs lie and each cut at its edge). A rows request
+names a command that is given the row's id and answers with
 a capture, an image, text, or several of them (DEC-473). A capture wins over an image
 and an image over text; Ctrl+T prefers the text (QUE-017).
 

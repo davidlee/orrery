@@ -10,3 +10,9 @@ Note 2026-12-14 (ASM-006 evidence): the default match predicate treats a null ap
 
 
 Amended 2026-12-25 (SL-052 reconcile, RV-301 F-2; DEC-451, DEC-453, DEC-458): matching may follow adoption. A claim may carry an activation token; a new window that no predicate accepts then waits, hidden and in no context, and the claim takes it if it sends the token before a deadline. The box is optional: a match floats only with one, and is otherwise placed normally in the claim's context. A claim may carry attributes, written before placement. It settles when its window is placed, not when its new mark clears. A pad's claim has a box and no token, so pads behave as before.
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+The claim enters the pad's cell on the claim's monitor. Its key is the pad when the pad travels, else the pad
+and the monitor (DEC-526).

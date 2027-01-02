@@ -11,10 +11,10 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "Windows are grouped into named contexts. The user can switch to a context by position or name (a new name starts one), switch back to the previous, rename, and close contexts. Exactly one context is current; it spans all outputs."
+description = "Windows are grouped into named contexts. The user can switch to a context by position or name (a new name starts one), switch back to the previous, rename, and close contexts. Exactly one context is current. A context spans all outputs, and every output that is not held shows the same one."
 tags = []
 acceptance_criteria = [
-  "Switching to a new name starts a context and shows only its windows on every output.",
+  "Switching to a new name starts a context and shows only its windows on every output that is not held.",
   "Switch-to-previous returns to the context current before the last switch, if it still exists and was visited.",
   "Renaming changes the name used for switching; windows are unaffected.",
   "Closing a context never closes a client window (see invariants).",

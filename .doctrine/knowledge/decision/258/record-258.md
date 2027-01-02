@@ -7,3 +7,8 @@ The same split answers the user's forward-looking wish — an overlay that rende
 This is what `DEC-252` already implied: each context's role is a file fact, so the runtime needs no boolean. `WM-CONTEXTS` keeps meaning the sequence; `ALL-CONTEXTS` becomes the two lists; the membership readers take it.
 
 The one invariant this buys is "at most one `:pinned`", and it is enforced in exactly two places: `pin` and restore.
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+Each monitor has its own slot, which says which pad that output shows (DEC-526).

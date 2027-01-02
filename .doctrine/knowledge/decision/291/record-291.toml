@@ -7,7 +7,7 @@ title = "A malformed :pad refuses the file; a :pad id naming no restored pad rep
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

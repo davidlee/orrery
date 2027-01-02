@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A context (the host) can hold an embed: one tile that shows the tiled windows of another context (the home). The windows stay members of the home alone. What is done to them through the embed is done in the home, and shows wherever the home is embedded (DEC-481 to DEC-484)."
+description = "A context (the host) can hold an embed: one tile that shows the tiled windows of one cell of another context (the home). The windows stay members of the home alone. What is done to them through the embed is done in the home, and shows wherever the home is embedded (DEC-481 to DEC-484, DEC-519)."
 tags = []
 acceptance_criteria = [
   "A window opened or closed in the home comes and goes in every host.",

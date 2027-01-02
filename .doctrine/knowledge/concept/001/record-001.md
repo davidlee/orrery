@@ -20,3 +20,11 @@ output returns.
 
 A plan is scoped to a cell, so there is no global rect-per-window index
 (ADR-005, Negative).
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+Several outputs are laid out now. "Output" above means the display as orrery remembers it, a *monitor*, connected or
+not, and each context has one cell for each. When an output goes away, its tiles enter the same context's cell on the
+connected output used last, as one container, or whole where that cell has no tiles. They go back to their places when it
+returns, but for those the user has sent elsewhere (ADR-005; DEC-518, DEC-531).

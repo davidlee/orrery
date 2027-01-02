@@ -12,12 +12,14 @@ parent = "SPEC-001"
 descends_from = "PRD-001"
 tags = ["contexts", "display", "tiers", "pads", "focus"]
 responsibilities = [
-  "Hold the contexts: the sequence, the pinned context and pads, each a context with one cell; keep the sequence rules after every context write.",
-  "Derive membership from cells: attach, detach and move windows and containers between contexts, and answer orphans.",
-  "State the display: the shown cells, their tiers bottom to top, and which tier owns a window.",
+  "Hold the contexts: the sequence, the pinned context and pads, each a context with one cell for each monitor; keep the sequence rules after every context write.",
+  "Remember every display as a monitor: say which output each is, which is focused and what each shows; hold one on a context.",
+  "Settle the displays as they come and go: move the windows of one that went to another, and back when it returns.",
+  "Derive membership from cells: attach, detach and move windows and containers between contexts and outputs, and answer orphans.",
+  "State the display: each output's shown cells, their tiers bottom to top, and which tier owns a window.",
   "Resolve which cell a command or a seat's keyboard acts in, and apply the focus rules that depend on what is drawn: active cell, departures and summon.",
   "Show and hide each tier above the tiles: the flag a context holds for its floats, the primitives and commands over the three tier names, and pin and unpin.",
-  "Provide pads: named overlay contexts, the pad slot and flag, their primitives, define-pad and the four pad commands.",
+  "Provide pads: named overlay contexts, each monitor's pad slot and flag, their primitives, define-pad and the four pad commands.",
   "Admit a new window by a one-shot window claim at adoption.",
   "Publish the context sequence to bars as workspaces.",
 ]
@@ -80,4 +82,29 @@ module = "orrery.commands"
 [[source]]
 language = "lisp"
 identifier = "src/commands/tiers.lisp"
+module = "orrery.commands"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/monitor.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/displacement.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/monitor.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/displacement.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/commands/outputs.lisp"
 module = "orrery.commands"

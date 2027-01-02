@@ -275,12 +275,14 @@ are SPEC-003's.
 
 The writers are few:
 
-- `(setf seat-focus)` raises an occurrence and records its cell as the
-  active one.
+- `(setf seat-focus)` raises an occurrence and records its cell as the active one.
+  For the primary seat it also makes that cell's monitor the focused one
+  (`use-monitor`; SPEC-003 § Monitors). A switch of context does that too, without
+  a focus.
 - `remember-window` adds an occurrence at the back and leaves the focus
   alone. `remember-fallbacks` uses it in every manage sequence, before
   `arrange`: a live seat with no keyboard focus remembers the window that the
-  presented cell shows (DEC-472; SPEC-003 § Focus across tiers).
+  presented cell of its own output shows (DEC-472; SPEC-003 § Focus across tiers).
 - `forget-occurrences` drops occurrences from every seat, and from pending
   switches. A pending step needs no drop: it derives its candidate on every
   read (§ Reach). The seat then falls back to what it remembers next.
@@ -289,7 +291,8 @@ The writers are few:
   raised. `replace-stored-history` installs a
   restored history.
 - `(setf seat-stored-cell)` moves the keyboard to a cell and leaves the
-  history as it is. Only a restore uses it (DEC-296).
+  history as it is. A restore uses it (DEC-296), and so does the focusing of an
+  empty output. Settling the displays uses it without writing the order of use.
 
 The seat's selection is an opaque slot here. A selection applies only while
 its window, its tree and the stored history are the same objects it was made
@@ -371,7 +374,9 @@ Super.
 
 - **Preview.** The candidate's window is resolved to the cell that shows it
   at every read, and raised over the live stored history. Focus, the layout
-  and the focus ring all follow it, and nothing is written. A minimised
+  and the focus ring all follow it, and nothing is written. The candidates are on
+  all outputs; a preview on another does not make that one the focused output
+  until the commit. A minimised
   candidate is shown restored: the plan is evaluated from a forest with its
   marks cleared (`unsuppressing`, DEC-357). Minimising the candidate
   mid-switch keeps it a candidate (DEC-363). The snapshot
@@ -480,9 +485,10 @@ the first column's left edge starts a drag that moves nothing.
   (`press-site`). `drag-start-site` looks through the tiers
   from the top down. It reads their frame plans, so a press during a slide hits
   the tile drawn under the pointer, and it passes over a closed window to the
-  open one beneath (DEC-332). It finds nothing when the display is not as the last
-  render drew it, when a plan it looks through is stale, when a shown cell
-  has a fullscreen window, or when an open window zooms the cell it hits. A drag acts
+  open one beneath (DEC-332). It finds nothing when the output under the pointer
+  is not as the last render drew it, when a plan it looks through is stale, when a
+  cell that output shows has a fullscreen window, or when an open window zooms the
+  cell it hits. A drag acts
   only on what the user can see (DEC-128, DEC-133).
 - A tile's strip is at rest. A press on a tile of a sliding strip focuses the
   tile and starts no drag. A float's drag starts and runs while the strip beneath
@@ -530,7 +536,9 @@ so does showing a higher tier that holds the window (DEC-321). Beyond that:
   from the grab's plan.
 
 **Ending.** `op_release` ends a drag. A placing carry first applies its stored
-proposal, if the display is as last drawn, the cell's plan is current, the carry is
+proposal, if the output is as last drawn, the pointer is still on the drag's
+output (a drop onto another is refused, IMP-276), the cell's plan is current, the
+carry is
 still live and no window the proposal depends on has closed. Motion, or a change of Shift or Alt, in
 the release's own sequence does not change the drop. A live float takes the final motion
 (DEC-387). `settle-drags` runs right after `arrange` and ends any drag whose premise
@@ -558,6 +566,9 @@ left behind, so `press-chrome` checks it first. The press does nothing unless:
 - the region's cell is shown and still draws the region's window;
 - the window is still the region's subject or inside it, the subject is still in the
   cell, and no container around the subject is minimised.
+
+A press that counts first focuses the output of the bar's cell, when that is not
+the focused one.
 
 | On | Click | Double-click | Drag |
 |---|---|---|---|

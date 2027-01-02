@@ -100,7 +100,7 @@ They follow that design and are reconciled when SL-005 closes.
 | child | One membership in a container: an item and its weight. |
 | item | What a child holds: a container, a window or an embed. Only in this sense when it is used without a qualifier (compare *chrome item*). |
 | leaf | A child whose item is a window or an embed. |
-| embed | A leaf that names another context and shows that context's tiles in its place, as one tile (DEC-481). |
+| embed | A leaf that names another context and a monitor, so one cell, and shows that cell's tiles in its place, as one tile (DEC-481, DEC-519). |
 | shown tree | A cell's layout tree with each embed replaced by what it shows. It is what the evaluator lays out. It is derived, never stored. |
 | sibling | Another child of the same container. |
 | weight | A positive rational on a child. Its meaning is relative to its siblings, and the container's rule gives it. |
@@ -134,15 +134,22 @@ They follow that design and are reconciled when SL-005 closes.
 
 | term | meaning |
 |---|---|
-| output | A display that river announces. |
-| context | A named task grouping of windows. It spans all outputs. |
-| current context | The one context of the sequence whose cells are shown. A pinned context's cells are shown above it, but it is never current (DEC-265). |
+| output | A display as river presents it now. It goes when river removes it. |
+| monitor | orrery's lasting record of a display, connected to an output or not. None is forgotten (DEC-524). Texts for the user say *display* or *output* for both. |
+| context | A named task grouping of windows. It spans all outputs, with one cell for each monitor. |
+| shared context | The first context of the sequence: the one every output shows, unless it is held (DEC-525). |
+| held, following | Of an output: *held*, it keeps the context it was held on while the others switch; *following*, it shows the shared context (DEC-517, DEC-525). Not the *held window* of a slide. |
+| current context | The context of the sequence that the focused output shows: the shared one, or the one that output is held on. Exactly one context is current. A pinned context's cells are shown above it, but it is never current (DEC-265). |
+| used last | Of monitors: first in the WM's one order of use. A focus on a monitor and a switch of context write it; an unplugging does not. |
+| focused monitor, focused output | The connected monitor used last. New windows open there, and commands act there. |
 | current seat | The seat a command acts for: the seat whose binding fired, otherwise the primary seat (DEC-008). |
-| cell | One context on one output (ADR-005). It holds one layout tree, the floating windows, view state and the latest plan. |
+| cell | One context on one monitor, connected or not (ADR-005). It holds one layout tree, the floating windows, view state and the latest plan. |
 | membership | A window's place in one cell. A window can be in many cells, at most once in each. |
-| host, home | Of an embed: the context whose tree holds it, and the context it shows. The windows are members of the home alone (DEC-482). |
-| pinned context | A context stored outside the sequence whose floats are drawn above the current context's, in every context (DEC-252). A window in it is **pinned**. |
-| tier | A cell and one of its plan layers, tiled or floating (DEC-270). The display is the tiers, bottom to top: the current context's tiles, its floats, then the pinned context's floats, then the shown pad's floats. Not the source *layer* (QUE-015). |
+| host, home | Of an embed: the cell whose tree holds it, and the cell it shows. The windows are members of the home alone (DEC-482). *Host* has a second sense, of a monitor: the connected one that has the windows of another that is unplugged. |
+| pinned context | A context stored outside the sequence whose floats are drawn above the current context's, in every context (DEC-252), on the output where the window was pinned (DEC-521). A window in it is **pinned**. |
+| displacement | The record an emptied cell keeps of its tree and floats when its monitor is unplugged, until they return (DEC-518). It is no membership. |
+| guest | A window or an embed in a host's cell that is owed to another monitor, and goes back to it on its return (DEC-531). |
+| tier | A cell and one of its plan layers, tiled or floating (DEC-270). Each connected output has a stack of tiers, bottom to top: the tiles of the context it shows, its floats, then the pinned context's floats, then the shown pad's floats. Not the source *layer* (QUE-015). |
 | active cell | The shown cell a seat's keyboard is in: where its focus and selection are (DEC-270). |
 
 **Seats and focus**

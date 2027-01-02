@@ -49,18 +49,21 @@ child     = (item, weight, marks, width)
 item      = window | container | embed
 ```
 
-**Embeds.** An embed is a leaf that holds a context's id and nothing else (DEC-481).
+**Embeds.** An embed is a leaf that holds the ids of a context and of a monitor,
+and nothing else (DEC-481, DEC-519).
 It has a weight, marks and a width, as any child has. It is no window:
 `tree-windows` and `item-windows` pass over it, and `tree-embeds` finds it. The
 evaluator never meets one. `shown-tree` first answers the tree to lay out, in which
-the tree of the named context, the embed's *home*, stands in the embed's place:
+the tree of that context's cell on that monitor, the embed's *home*, stands in the
+embed's place:
 
 - without the windows the host holds itself, tiled or floating (DEC-482);
 - without any embed of its own, so no cycle can arise;
 - under `run-rule`'s answer when its root's rule is root-only, so a strip is laid out
   as a share.
 
-That container is an `embedded`, which keeps the context's id for chrome. It stays
+That container is an `embedded`, which keeps the context's id and the monitor's
+for chrome. It stays
 when one window is left in it, since it marks the embed's place. An embed with nothing
 to show is left out. A window that two embeds would show is the first's, in tree
 order (DEC-487). A tree without embeds is its own shown tree (`eq`). SPEC-003 § Embeds says what
@@ -423,7 +426,9 @@ place next to the subtree the window came from. Entering or climbing inserts
 with weight 1. With neither a step nor a climb, a move or a join wraps the root: a new root
 of the side's rule holds the old root and the item, both at weight 1. It does so
 unless the side runs along the root rule's axis, the rule is root-only
-(`run-h`), or no other window remains; then the tree is returned unchanged. A
+(`run-h`), or no other window remains; then the tree is returned unchanged, and
+the command may take the item to the next output (SPEC-003 § Going to the next
+output). A
 rule with no axis (`master-stack`, `tabbed`, `overlay`) wraps on every side, and
 a transparent one left with one window collapses (DEC-175 as revised, IMP-120).
 
@@ -469,7 +474,8 @@ its reserved bands. "Boxes, borders and gaps" below says how items share and
 divide their boxes.
 
 The effective style offers `:title-bars`, off by default, for tiles and floats.
-An embed has a title whatever `:title-bars` says, with the name of its home, unless a
+An embed has a title whatever `:title-bars` says, with the name of its home, and
+the connector after it (`X · DP-3`) when several outputs are connected, unless a
 tab or a strip of the host names it already (DEC-485).
 A tile's title is cut from its tile. A float's is added above its box, so it moves
 and resizes no float, and it can lie off the screen.

@@ -34,3 +34,8 @@ Note 2026-12-07 (SL-010 reconcile, RV-046 F-3; user reply "agreed"): the seat's 
 
 
 Amended 2026-12-24 (SL-054 reconcile, RV-306 F-8; user agreed; DEC-472): a seat that remembers no open window in the current context takes the window that context shows, recorded last in its history. It has no focus only when the context shows no open window.
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+Which output is focused follows from the primary seat's focus (DEC-525).

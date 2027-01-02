@@ -7,7 +7,7 @@ title = "An overlay's kind is a role on the context; which pad is shown is displ
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

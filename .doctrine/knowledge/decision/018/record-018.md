@@ -40,3 +40,8 @@ nearest centre still decides within the chosen set.
 This replaces the user's ruling of 2026-12-11, that the plain nearest centre was intended
 until it was felt in use. The grid prototype (IMP-256) showed it: from a wide cell in the
 last row, left went to the row above instead of to the cell next to it.
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+What happens past the output's edge is DEC-520's.

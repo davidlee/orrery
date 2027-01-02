@@ -15,13 +15,13 @@ description = "The user can move focus between windows, move a window within and
 tags = []
 acceptance_criteria = [
   "Focus moves to the next/previous window.",
-  "Directional focus (left, right, up, down) considers other visible windows whose centres lie farther in the requested direction, in any layout. If any candidate's near edge is at or beyond the focused window's far edge in that direction, use only those candidates; and if any of these overlaps the focused window's extent across that direction, use only those. Focus the candidate with the nearest centre. If there is no candidate, keep focus where it is.",
+  "Directional focus (left, right, up, down) considers other visible windows whose centres lie farther in the requested direction, in any layout. If any candidate's near edge is at or beyond the focused window's far edge in that direction, use only those candidates; and if any of these overlaps the focused window's extent across that direction, use only those. Focus the candidate with the nearest centre. If there is no candidate, focus goes to the next output on that side; with no output there, keep focus where it is.",
   "A window moves by direction one step within its container where the container's rule has a place on that side, past whatever is next to it, a window or a whole container; otherwise it climbs to the nearest ancestor with a place beside it. A rule with neither an axis nor a direction handler orders by next/previous.",
   "A window joins by direction what is next to it in its container: it enters an open container, and stacks with a window. It passes a minimised item, an embed, and a window in a container that shows one child at a time. With nothing next to it, a join does what a move does.",
   "A window can be swapped with its neighbour or promoted to master.",
   "Close asks the client to close; the client may decline.",
   "With a container outlined, move, join, swap, promote and demote act on that container, and the outline stays on it.",
-  "A move or a join with no place in any container puts the item beside the whole arrangement on that side, when another window remains outside it. It leaves the tree unchanged when none remains, when the side runs along the axis of the root's rule, and when that rule is allowed only at the root (a scrolling strip).",
+  "A move or a join with no place in any container puts the item beside the whole arrangement on that side, when another window remains outside it. It leaves the tree unchanged when none remains, when the side runs along the axis of the root's rule, and when that rule is allowed only at the root (a scrolling strip). In those cases a move takes a tiled item to the next output on that side, when there is one; a join does not. A float never crosses by direction.",
   "A swap at the end of a container moves the item to the other end.",
   "Demote moves an item to last place; the last item exchanges with the one before it.",
   "Focus steps to the next or previous sibling of the selected item, wrapping, and selects that sibling.",

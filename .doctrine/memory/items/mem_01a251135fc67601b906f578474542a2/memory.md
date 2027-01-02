@@ -15,7 +15,7 @@ Consequences worth remembering:
 - Because the box is anchored to the window, masking a window against some other rect means sending `(rect − window origin)` each frame.
 - The content clip trims input as well as paint: a press on a clipped-away pixel does not reach the window (QUE-011, answered by eye on 2026-12-09 with the accordion prototype: presses in the seams between folded strips and columns hit nothing). Likely mechanism, unchecked in source: `wlr_scene_subsurface_tree_set_clip` crops each surface buffer node, so the scene hit test sees the cropped node.
 
-Because the box is window-local, it also expresses "clip this window to its cell (or the on-strip rect)" — the honest fix for off-strip bleed (IMP-102) and the on-screen/clipped classification in IMP-052. See IMP-103.
+Because the box is window-local, it also expresses "clip this window to its cell (or the on-strip rect)" — the fix for off-strip bleed onto a second output, built by SL-058 (DEC-527, `cut-rect`; IMP-102), and for the on-screen/clipped classification in IMP-052. See IMP-103.
 
 
 **A window clip also trims the window's decoration surfaces** — river hands

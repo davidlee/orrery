@@ -7,7 +7,7 @@ title = "Cell: one context on one output"
 record_kind = "concept"
 status = "active"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # currently empty; seeded for scaffold-order invariant

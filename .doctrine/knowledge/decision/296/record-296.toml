@@ -7,7 +7,7 @@ title = "After a restart the primary seat's keyboard returns to the shown pad wh
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

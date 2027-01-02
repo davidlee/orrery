@@ -9,3 +9,8 @@ Amended 2026-12-15 (user: "yes" to A1). First recorded as: the keyboard follows 
 
 
 Clarified 2026-12-15 (RV-173 F-5): only the pointer is written. The outcome the user chose is unchanged; the saved history order survives, as REQ-054 requires.
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+The pad meant is the one of the focused monitor (DEC-530).

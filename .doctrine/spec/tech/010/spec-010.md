@@ -72,6 +72,7 @@ A **chrome item** is one surface's worth of chrome as an immutable value (DEC-04
 | orientation | `:horizontal`, or `:vertical` for a bar that stands |
 | picture | its drawing steps |
 | press regions | the parts that take a press; none for most chrome |
+| shown | the part to draw, or nil for the whole (§ Cut at the output's edge) |
 
 **An item is complete.** Any live surface could be made to match any item by moving and
 redrawing it. So a key decides only how much work a change costs, never whether the
@@ -91,22 +92,25 @@ global style.
 | Key kind | What it draws | Named by |
 |---|---|---|
 | `:ring` | a strip on one edge of an item: its inner border, outer border and rings | window, edge |
-| `:frame` | the outer border round a bar that titles a container | bar, edge |
-| `:container` | a nested container's line, or an embed's frame | container id, edge |
+| `:frame` | the outer border round a bar that titles a container | bar, its monitor with it, edge |
+| `:container` | a nested container's line, or an embed's frame | container id, monitor, edge |
 | `:shadow` | one strip of one layer of a window's shadow | window, layer, edge |
-| `:bar` | a shared tab bar | container id (DEC-088) |
-| `:bar` | a title or a folded strip | window, or container id (DEC-232) |
-| `:pad-dim` | the wash under a shown pad's windows | one for the display |
+| `:bar` | a shared tab bar | container id (DEC-088), monitor |
+| `:bar` | a title or a folded strip | window, or container id (DEC-232) and monitor |
+| `:pad-dim` | the wash under a shown pad's windows | monitor: one for each output that shows a pad |
 | `:selection` | a strip of the outline round a selected item | index, edge |
 | `:split` | the strip that marks a pending split | edge |
 | `:drop` | a strip of a drag's outline: the item carried, or where it would land | role, edge |
-| `:message` | orrery's own message | one for the display |
+| `:message` | orrery's own message | one for all outputs, as the selection, split and drop outlines are |
 
 - **Keys are read through `chrome-key-kind` and `chrome-key-window`.** Their shape is
   the model's own.
 - **A title keeps its key when it folds**, so the surface survives. It never shares
   a key with a tab bar, since a container can have both.
-- **A container's key is its id**, so a tree must be stamped with ids before it is
+- **A container's key is its id and its monitor's**, since a context and an embed of it
+  can be in view on two outputs, each drawing the container for the windows it owns. An
+  output that owns none of them, another having them, does not draw it. So a tree must
+  be stamped with ids before it is
   drawn. `bar-key` refuses a container without one.
 - **A frame is four strips.** The top and bottom ones own the corners. One hollow surface
   would need a buffer the size of what it surrounds.
@@ -127,6 +131,21 @@ stacking alone.
 A window shown fullscreen has no strips and no bar. No shadow is cast by a tier's tiles
 while one of them is zoomed, nor by its floats while anything in the tier is.
 
+### Cut at the output's edge
+
+While river has a second output, what lies past an output's edge is cut there, so that
+it does not show on the next one (DEC-527). `cut-rect` decides whether: river's outputs
+count, identified or not. With one output nothing is cut.
+
+- `cut-chrome`, a pure function, leaves out an item wholly outside, and gives one across
+  the edge a `shown` box, the part of it to draw, in its own coordinates.
+- The buffer, its place and its input region are of that part. The picture is made for
+  the whole, so a tab's label is laid out for the whole tab. An item is drawn again when
+  `shown` changes.
+- Shadows are passed over: river cuts them with their window (SPEC-001 § Render
+  sequence).
+- Orrery's own message is not cut.
+
 ### Orrery's own message
 
 One line of text that orrery shows itself, for what nothing else can say: a report when
@@ -135,7 +154,7 @@ that (SPEC-001 § What the user is told, and the lock), and what became of a loc
 `show-message` sets it, in place of any before it, for `*message-seconds*`.
 
 - **It is no tier's chrome.** `message-item` derives it from the text, the clock and the
-  area windows are laid out in, not from a plan. It takes no press.
+  area of the focused output, not from a plan. It takes no press.
 - **It lies** centred, a font size below the top of the area, and as wide as its text. A
   text too long for the area is clipped.
 - **It ends by a wake** (SPEC-001 § The wake service). Where no wake service runs, it goes
@@ -178,7 +197,8 @@ container's rule. The bar's outline is drawn last. A bar followed by another on 
 seam leaves that line to it.
 
 The label is the caption window's title with `+N` for the other windows inside
-(`item-label`), or an embed's home name. It follows the style's `:title-badge`. IMP-118
+(`item-label`), or an embed's home name, with the connector when several outputs are
+connected. It follows the style's `:title-badge`. IMP-118
 adds a count of the hidden ones, a state mark and buttons.
 
 **Drawn icons.** An icon is `(:grid n shape…)`, with shapes `:rect`, `:frame` and
@@ -293,7 +313,7 @@ still holds before acting (§ Presses on bars there). IMP-118's buttons would ad
 | yes | no | destroy |
 | no | yes | create |
 | yes | another origin only | move |
-| yes | another size, orientation, picture or press region | draw, which also moves |
+| yes | another size, orientation, picture, press region or `shown` box | draw, which also moves |
 | yes | the same | none |
 
 They run in that order. **A changed press region is a draw even when the picture is the
@@ -321,7 +341,7 @@ river keeps it there.
 Rings are screen surfaces and not decorations, because a decoration can lie neither above
 a neighbour's bar nor round a folded strip, whose window is hidden (DEC-242).
 
-A tier above a fullscreen window draws no chrome (`drawn-tiers`).
+A tier above a fullscreen window of the same output draws no chrome (`drawn-tiers`).
 
 ## Surfaces and buffers
 
@@ -348,7 +368,8 @@ refused before anything is allocated.
 - When a window closes, its ring and shadow strips are destroyed at once: river has
   already taken it off the screen.
 
-**The dim** is the exception (DEC-288). It covers the output with one colour, which at 4K
+**The dim** is the exception (DEC-288). It covers its own output with one colour, which
+at 4K
 would be a 32 MiB buffer. It takes a single-pixel buffer stretched by a viewport, in
 premultiplied colour (`premultiplied-rgba`). Without both protocols it falls back to
 `wl_shm`. The path is chosen by the dim's key, which is safe because its picture is
@@ -396,7 +417,7 @@ versions would break them more often than orrery would.
 - Items, keys and the reconcile: DEC-041, DEC-042, DEC-043, DEC-050, DEC-088, DEC-232.
 - Drawing and failure: DEC-044, DEC-045, DEC-051, DEC-448.
 - Rings, bars and outlines: DEC-037, DEC-077, DEC-224, DEC-233, DEC-242, DEC-249, DEC-485.
-- Tiers and the dim: DEC-260, DEC-288.
+- Tiers, the dim and the cut: DEC-260, DEC-288, DEC-527.
 - Orrery's own message: DEC-514.
 - The style: DEC-293, DEC-346, DEC-492, DEC-498.
 - Presses: DEC-234, DEC-376, DEC-433.

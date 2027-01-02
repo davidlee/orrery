@@ -7,7 +7,7 @@ title = "The shown pad is saved as one required body key :pad, nil or (:id ID :s
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-15"
-updated = "2026-12-15"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

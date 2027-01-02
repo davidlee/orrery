@@ -90,7 +90,7 @@ The curated list, by group, as `src/packages.lisp` has it.
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*default-rule*` `*new-window-policy*` `*double-click-interval*` `*linger-margin*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` `tree-clear-param` |
-| WM state, read-only | `wm-windows` `wm-area` `window-width` `window-height` `window-app-id` `window-title` |
+| WM state, read-only | `wm-windows` `window-width` `window-height` `window-app-id` `window-title` |
 | Contexts, pads, claims | `current-context` `find-context` `context-new-window-policy` `pinned-context` `ensure-pad` `summon-pad` `pad-shown-p` `shown-pad` `tier-shown-p` `reveal-float` `add-window-claim` `window-claim-pending-p` `remove-window-claim` `*activation-wait*` `trailing-context` `sequence-context-p` |
 | Classifiers | `defclassifier` `*classifier-budget*` |
 | Attributes | `checked-merge-attributes` (pure preview of a merge, never signals) `windows-with-attribute` `window-attribute`; from the commands layer `set-context-attributes`, `context-attributes` and `contexts` |
@@ -98,9 +98,12 @@ The curated list, by group, as `src/packages.lisp` has it.
 The commands layer's exports join the facade whole. Beside its commands they
 include the defining forms and defaults `define-pad`, `pad-definition`,
 `define-shell-commands`, `*pads*`, `*default-pad-box*`, `*entry-policy*`,
-`*resize-step*`, `*column-width-presets*`, `*switcher-keymap*`,
+`*jump-behind-hold*`, `*resize-step*`, `*column-width-presets*`,
+`*switcher-keymap*`,
 `*passthrough-keymap*` and the mode
-keymaps, the context readers `context-attributes` and `contexts`, and the functions `move`, `join`, `set-rule`, `group-span`, `apply-rule`, `set-style`, `pin-window`,
+keymaps, the context readers `context-attributes` and `contexts`, the query
+function `outputs`, and the functions `move`, `join`, `set-rule`, `group-span`,
+`apply-rule`, `set-style`, `pin-window`,
 `transfer-window` and `toggle-selection-floating`. For projects and
 applications they include the roles `*file-manager*`, `*editor*` and `*terminal*`,
 the terminal adapters `foot-terminal`, `ghostty-terminal` and `kitty-terminal`,
@@ -251,17 +254,19 @@ value. DEC-282 is the pad case: setters and `pad-shown-p`, with
 `toggle-show-pad` as exported sugar. The tiers are a second case:
 `tier-shown-p` and its setter, with `toggle-show-tier` as sugar (SPEC-003
 § Hidden tiers). `toggle-floating`,
-`toggle-floating-in-context`, `toggle-maximized` and `cycle-rule` are
+`toggle-floating-in-cell`, `toggle-maximized` and `cycle-rule` are
 primitives today; each is a candidate for demotion, case by case (IMP-129 for
 the overlay commands, IMP-130 for the rest). A primitive that reports what it
-did returns an outcome, as `move-window-to-context` does (`:moved`, `:detached`,
+did returns an outcome, as `move-window-to-cell` does (`:moved`, `:detached`,
 `:unchanged`, nil on refusal; DEC-269); whether that becomes the general
 shape is IMP-130's. Intended (IMP-104): a REPL listing of
 the table with origin and mark, beside the socket's `commands` query.
 
-Three commands minimise and restore, with default root keys (SL-036, IMP-191): `minimise` marks what the selection covers, `restore-last` opens the most
-recently used suppressed window of the current context, the shown pins and the shown pad (IMP-200), and `detach-minimised`
-takes every suppressed window of the current context out of it. There is no
+Three commands minimise and restore, with default root keys (SL-036, IMP-191):
+`minimise` marks what the selection covers, `restore-last` opens the most recently
+used suppressed window of the current context, the shown pins and the shown pad,
+on the focused output (IMP-200), and `detach-minimised` takes every suppressed
+window of the focused output's cell of the current context out of it. There is no
 toggle, because a minimised window never has the focus.
 
 ### Keymaps
@@ -346,7 +351,8 @@ them past it today:
 | Rule params, the column rule included | `rule-defaults` | `(setf rule-default)`, `(setf rule-defaults)`; per container, `tree-set-param` |
 | Policies | `*new-window-policy*`, `*entry-policy*`, `*new-window-floats-p*` | `setf`; for the first, per context, `context-new-window-policy` |
 | Commands | the command table | `defcommand` with the same name |
-| Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
+| Pads | `*pads*`, `*default-pad-box*` | `define-pad`, with `:travels`, true by default (SPEC-003 § Pads); `setf` |
+| A jump to a window behind a hold | `*jump-behind-hold*`: `:release` (the default), `:bring` or `:refuse` | `setf` |
 | Application roles | `*file-manager*`, `*editor*`, `*terminal*` | `setf` |
 | File picker | `*project-file-source*`, `*file-actions*` | `setf` |
 | Project files | `*project-registry-file*`, `*project-json-export-file*`, `*project-toml-export-file*` | `setf`, from the next load; NIL writes no export |
@@ -394,10 +400,13 @@ User documentation: `docs/session.md` (the init file), `docs/layout.md`
 - **Reaches are invisible today.** The user's config files are
   `(in-package #:orrery)`, so a reach past the facade needs no `::` and cannot
   be seen. The `pin` and `unpin` it had were such reaches: they called
-  `move-window-to-context`, `toggle-floating-in-context` and `current-seat`, which no
-  facade name covers. SL-035 moved both commands into `src` (IMP-155). CHR-030
+  `move-window-to-context`, `toggle-floating-in-context` (as they were then named)
+  and `current-seat`, which no facade name covers. SL-035 moved both commands into
+  `src` (IMP-155). CHR-030
   moves config into its own package and makes each reach that is left
   visible; IMP-129 is where the known ones are pushed down.
+- **The facade has no name for a monitor.** `context-cell` needs one, so a config
+  that calls it reaches inside (`focused-monitor`).
 - **No REPL listing of commands.** The command table is listed only through
   the socket's `commands` query. A user at the REPL has to call the socket's
   handler or read the table.

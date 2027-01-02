@@ -18,3 +18,8 @@ SL-036 moved the format from 6 to 7, because an older orrery refuses a marks lis
 ## Amended 2026-12-28 (SL-039 reconcile, RV-316 F-8; user reply "yes")
 
 The default rule a container falls back to is `*default-rule*`, not the first of `*rules*`. Below a root, floats included, a root-only default gives way to the share along its axis. The note names the rule taken (DEC-507).
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+One is written: `upgraded-body` gives a body of formats 8 to 14 the shape of format 15 (DEC-530).

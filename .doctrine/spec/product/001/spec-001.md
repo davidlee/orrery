@@ -178,9 +178,10 @@ Their order and grouping are kept, so changing back restores the previous
 arrangement.
 
 **Context switch.** The user switches by name, or back to the previous
-context. Every output shows that context's windows in its remembered
-arrangement; other windows are hidden. Windows attached to several contexts
-appear in each.
+context. Every output that is not held shows that context's windows in its
+remembered arrangement; other windows are hidden. A held output is passed by.
+With every output held, the switch is refused. Windows attached to several
+contexts appear in each.
 
 **Attach / detach.** Attaching pulls a window from another context into the
 current one and focuses it; it stays in its original context. Detaching
@@ -192,19 +193,20 @@ were only in it become orphans: hidden, still running, and brought back by
 `attach-orphans`. orrery logs how many it orphaned (DEC-098).
 
 **Scratchpad toggle.** If the named scratchpad is shown, it hides; if hidden,
-its windows show over the current context, in place of any other shown
-scratchpad; if it has no window, its command is spawned and the window is
-shown when it appears.
+its windows show on the focused output over its context, in place of any other
+scratchpad shown there; if it has no window, its command is spawned and the
+window is shown when it appears.
 
 **Pointer.** A click focuses the window under the pointer. Super plus
-right-drag moves the grabbed window's nearest edges, and the layout follows the
-pointer live. Super plus left-drag moves the grabbed window to where it is dropped
-(REQ-069); holding Alt at the drop swaps instead, and a marker shows the outcome
-before the drop. Each pointer action has a key: grow and shrink keys resize,
-`swap-last` swaps the focused window with the previous one, step moves and the
-insertion hint place a window, and grouping makes a tab. orrery sets the cursor theme for itself and the
-programs it starts. No drag starts while a zoom is shown. A press on a tile whose
-strip is sliding focuses the tile and starts no drag.
+right-drag moves the grabbed window's nearest edges, and the layout follows
+the pointer live. Super plus left-drag moves the grabbed window to where it is
+dropped (REQ-069); holding Alt at the drop swaps instead, and a marker shows
+the outcome before the drop. Each pointer action has a key: grow and shrink
+keys resize, `swap-last` swaps the focused window with the previous one, step
+moves and the insertion hint place a window, and grouping makes a tab. orrery
+sets the cursor theme for itself and the programs it starts. No drag starts on
+an output that shows a zoom. A press on a tile whose strip is sliding focuses
+the tile and starts no drag.
 
 **Floating and pointer.** Toggling float lifts a window above the tiled
 layer at its last floating geometry. Modifier plus drag moves it; modifier
@@ -213,9 +215,14 @@ plus secondary drag resizes it.
 **Fullscreen.** A client's request, or the user, makes a window fill its
 output; exiting restores the previous placement.
 
-**Outputs.** A new output gets an empty window list in each context. A
-removed output's windows move to remaining outputs in the same context,
-keeping their grouping.
+**Outputs.** A new output gets an empty window list in each context. Two kinds
+do not: an output orrery remembers gets its windows back, and one it has not
+met that comes when none is connected takes over the layout used last. A
+removed output's windows move to one remaining output, the one used last, in
+the same context, keeping their grouping, and go back when the output returns.
+With none left nothing moves. The user can *hold* an output on a context,
+which it then keeps while the others switch. Focus and windows go to another
+output by command or by direction.
 
 **Live edit.** From an attached REPL, the user redefines a layout, a binding
 or a command; the next arrangement or key press uses the new definition. A
@@ -265,10 +272,12 @@ waited for.
 
 ## 8. Open Questions
 
-- **OQ-1: Tags or multi-context views later?** Contexts show one at a time.
-  Is there a need to view several contexts together (tag-style unions), or
-  does attaching cover it? Decide after daily use; affects whether contexts
-  need a "peek" or a full tag model.
+- **OQ-1: Tags or multi-context views later?** Contexts show one at a time. Is
+  there a need to view several contexts together (tag-style unions), or does
+  attaching cover it? Decide after daily use; affects whether contexts need a
+  "peek" or a full tag model. Still open 2027-01-02 (SL-058): a held output
+  shows a second context beside the current one, one on each output. Views
+  that join contexts are not built.
 - **OQ-2: Closing a context with windows only in it.** Answered (DEC-098):
   they become orphans, hidden and brought back by `attach-orphans`. Was: move
   them to the previous context, to an "unsorted" context, or refuse to close?
@@ -281,12 +290,13 @@ waited for.
   identify a window.
 - **OQ-4: Scratchpad scope.** Is a scratchpad global (one window across
   contexts) or per context? umbriel's are global; affects the scratchpad
-  requirement's acceptance.
-  **Resolved 2026-12-15 (SL-030; DEC-279, DEC-282), REV-036:** global. A
-  scratchpad (a *pad* in the code) is a named context outside the sequence
-  and may hold several windows. One slot shows at most one pad, over whichever
-  context is current; showing another pad replaces it. Per-context pads were
-  not built. More than one output: IMP-004.
+  requirement's acceptance. **Resolved 2026-12-15 (SL-030; DEC-279, DEC-282),
+  REV-036:** global. A scratchpad (a *pad* in the code) is a named context
+  outside the sequence and may hold several windows. Each output has one slot
+  and shows at most one pad, over whichever context it shows; showing another
+  pad there replaces it. An application's pad comes to the output that summons
+  it, and a pad with no definition has separate contents on each (DEC-526;
+  SL-058, REV-074). Per-context pads were not built.
 - **OQ-5: Grid with more than four windows.** Extra windows overflow how:
   a fifth row, a stack, or hidden behind a reachable indicator?
   **Resolved 2026-12-29 (user; IMP-256), REV-070:** none of these. The grid
@@ -315,5 +325,6 @@ waited for.
   context; so does a global scratchpad (OQ-4). One mechanism or two?
   **Resolved 2026-12-11 (user, DEC-252; delivered by SL-029):** one. A pinned
   window is a window of the pinned context, a context stored outside the
-  sequence and drawn above the current one. A scratchpad is the same kind of
-  context (DEC-252; delivered by SL-030). OQ-4 is resolved.
+  sequence and drawn above the current one. It shows in every context on the
+  output where it was pinned (DEC-521; REV-074). A scratchpad is the same kind
+  of context (DEC-252; delivered by SL-030). OQ-4 is resolved.

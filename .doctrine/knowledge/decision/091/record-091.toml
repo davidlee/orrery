@@ -7,7 +7,7 @@ title = "A context is an L2 struct that owns its cells; the WM holds one MRU lis
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

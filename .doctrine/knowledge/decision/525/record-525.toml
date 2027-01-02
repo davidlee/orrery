@@ -7,7 +7,7 @@ title = "The current context is what the focused output shows; outputs that foll
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-31"
-updated = "2026-12-31"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

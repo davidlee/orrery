@@ -3,3 +3,9 @@
 <!-- Knowledge record body — context, detail, links. The structured, queried
      fields live in the sister `record-NNN.toml`; this prose is free-form and is
      never structurally parsed (the storage rule). -->
+
+
+## Amended 2027-01-02 (SL-058 reconcile, REV-074)
+
+A fullscreen now records the output the window was told of, so a window that changes output while fullscreen
+is told again.

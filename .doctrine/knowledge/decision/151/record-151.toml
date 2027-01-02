@@ -7,7 +7,7 @@ title = "A window is informed of one mode at a time; a transition leaves the old
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

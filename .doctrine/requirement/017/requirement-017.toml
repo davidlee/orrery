@@ -11,10 +11,10 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A named scratchpad toggles its windows over the current context: shown if hidden, hidden if shown, and its command spawned if it has no window."
+description = "A named scratchpad toggles its windows on the focused output, over the context it shows: shown if hidden, hidden if shown, and its command spawned if it has no window."
 tags = []
 acceptance_criteria = [
   "Toggling a scratchpad that has no window spawns its command and shows the window when it appears.",
   "Toggling again hides its windows without closing them.",
-  "The scratchpad's windows are shown in whichever context is current.",
+  "The scratchpad's windows are shown on the output it was summoned to, whichever context that output shows.",
 ]

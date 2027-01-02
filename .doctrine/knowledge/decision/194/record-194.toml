@@ -7,7 +7,7 @@ title = "The restart state is a versioned s-expression file, encoded and decoded
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-07"
-updated = "2026-12-28"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

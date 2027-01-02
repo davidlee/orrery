@@ -7,7 +7,7 @@ title = "A pad has a cell on each output, and an application's pad travels to th
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-31"
-updated = "2026-12-31"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

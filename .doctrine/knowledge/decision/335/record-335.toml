@@ -7,7 +7,7 @@ title = "Detach all minimised removes every suppressed occurrence in the current
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-16"
-updated = "2026-12-16"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

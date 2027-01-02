@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "move-to-context returns :unchanged when source and destination are one context, :detached when the destination already held the window, :moved otherwise, and NIL only for a refusal. No move, of a window or of items, leaves a moved window in no context at any intermediate state (DEC-255, DEC-269, DEC-216)."
+description = "move-to-context returns :unchanged when source and destination are one cell, :detached when the destination already held the window, :moved otherwise, and NIL only for a refusal. No move, of a window or of items, leaves a moved window in no context at any intermediate state (DEC-255, DEC-269, DEC-216)."
 tags = []
 acceptance_criteria = [
   "Each of the four outcomes is returned in its case, :unchanged before any other check; every non-refusal outcome is true.",

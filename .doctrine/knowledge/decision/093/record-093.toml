@@ -7,7 +7,7 @@ title = "A context holds one cell until IMP-004 defines the output key; the focu
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2027-01-02"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
