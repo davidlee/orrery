@@ -9,3 +9,9 @@ changed in that phase.
 
 The session exits 0, but its log lacks "orrery: managing". Inference from the test's order of events: the init file's
 stop can come before the manager's first line. STD-004 asks a test to wait for an event.
+
+Seen again on 2027-01-02, in a `just perturb` held to two cores (`nice -n 19 taskset -c 0,1`). In the same run
+`startup-is-complete-once-the-init-file-has-returned` failed too, with "init file: done" logged just before "orrery: managing":
+the init file can finish before the manager's first line. Under the same perturbations and no core limit, each passed 3 of 3.
+`switch-timing-is-under-the-bound` also failed under that limit (p95 76 ms; 12 to 13 ms without it), so perturb needs more than
+two cores.
