@@ -8,3 +8,15 @@ run: the WM drops the pad too once the output is identified, so the check is too
 Then exempt the case in `text-restarted` (`t/fixtures/displays.lisp`).
 
 Script: `.doctrine/state/slice/058/audit/R2/one2.lisp`, seed 11036, in the workspace `sl-058` (gitignored).
+
+## Resolution (2027-01-02)
+
+The check was too strict; the WM is right. Run on 743184dd with seed 11036 and 20 steps (12 do not reach it): from the failing
+state, the WM takes the keyboard out of the pad when the last output is identified, with no restart. A restart does it sooner,
+and both end the same.
+
+`text-restarted` now leaves out the primary seat's cell when it is not on the focused monitor (`seat-cell-unfocused-p`), the
+condition on which `settle-primary-seat` gives it up. Once every display is identified, `settled-fault` still reports that state.
+Test: `the-keyboard-leaves-a-pad-for-a-returning-display-once-every-display-is-identified`.
+
+A neighbouring state is a fault of the WM, and is still reported: ISS-105.

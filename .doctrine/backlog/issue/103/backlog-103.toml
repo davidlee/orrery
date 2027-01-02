@@ -5,10 +5,10 @@ id = 103
 slug = "a-second-restart-can-forget-that-the-keyboard-was-in-a-pad"
 title = "The display property test can rarely fail on a restart made while a display is not identified"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2027-01-01"
-updated = "2027-01-01"
+updated = "2027-01-02"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
