@@ -490,6 +490,14 @@ makes the container holding WINDOW the folded one."
 (test there-is-no-partner-in-a-folded-container-holding-the-selection
   (is (null (partner-form '(accordion () x (share-v () b c)) 'b t '(c)))))
 
+(test a-container-holding-the-selected-embed-is-no-partner
+  (let ((embed (embed "web" "DP-1")))
+    (flet ((partner (rule folded)
+             (partner-form `(share-h () a (,rule () (share-h () b ,embed) c)) 'b folded
+                           (list embed))))
+      (is (eq 'b (partner 'tabbed nil)))
+      (is (null (partner 'share-v t))))))
+
 (test a-floating-partner-is-the-window-and-no-neighbour-is-none
   (is (eq 'f (partner-form '(share-h () a b) 'f nil '(a))))
   (is (null (partner-form '(share-h () a b) nil nil '(a)))))

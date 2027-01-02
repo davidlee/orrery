@@ -590,6 +590,21 @@ embedded root, recomposed whenever the host is."
     (is (equal '(share-h () a (share-v () b c :embed)) (host-form wm)))
     (is (eq home (cell-tree (home-cell wm))))))
 
+(test a-whole-embed-groups-with-a-window-beside-it-in-one-tab
+  "ISS-102: the tab group holds the embed too, so it is no partner, as for a window."
+  (let* ((wm (host-wm :tree '(share-h () a (tabbed () b c)) :focus '(a x)))
+         (host (presented-cell wm))
+         (embed (first (tree-embeds (cell-tree host)))))
+    (edit-tree host (lambda (tree)
+                      (tree-insert (tree-remove-windows tree (list embed)) embed '(:beside b :right))))
+    (is (equal '(share-h () a (tabbed () (share-h () b :embed) c)) (host-form wm))
+        "fixture: the embed shares a tab with b")
+    (whole-embed-selected wm)
+    (run-command wm #'group-left)
+    (is (equal '(share-h () a (tabbed () (share-h () b :embed) c)) (host-form wm)))
+    (run-command wm #'group :left 'share-v)
+    (is (equal '(share-h () a (tabbed () (share-v () b :embed) c)) (host-form wm)))))
+
 (test a-whole-embed-joins-its-neighbour
   (let* ((wm (whole-embed-selected
               (host-wm :tree '(share-h () a b) :focus '(a y))))

@@ -993,12 +993,14 @@ without a neighbour, or when it is a folded container that holds the
 selection."
   (let* ((cell (focused-cell))
          (windows (selected-run-windows))
-         ;; a whole embed groups with the cell's own tiles
-         (inside (unless (selected-embed) (first windows)))
+         ;; a whole embed groups with the cell's own tiles, as a leaf of their tree
+         (embed (selected-embed))
+         (inside (unless embed (first windows)))
          (tree (cell-holding-tree cell inside)))
     (multiple-value-bind (window folded)
         (neighbour-on side cell windows (append windows (fellow-windows cell inside)))
-      (let ((partner (group-partner tree window folded windows)))
+      (let ((partner (group-partner tree window folded
+                                    (if embed (list embed) windows))))
         (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
            (lambda (tree item)

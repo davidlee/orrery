@@ -185,14 +185,14 @@ a side along its bar's axis, the stops of that strip are chosen from first
                                origin side style))
             (step-towards candidates origin side style))))))
 
-(defun group-partner (tree window folded windows)
-  "The item WINDOW, the neighbour of WINDOWS found through FOLDED, if any
+(defun group-partner (tree window folded leaves)
+  "The item WINDOW, the neighbour of LEAVES found through FOLDED, if any
 \(PLAN-NEIGHBOUR), stands for when they group with it in TREE: the outermost
-container that holds it, holds none of WINDOWS and is FOLDED or shows one child
+container that holds it, holds none of LEAVES and is FOLDED or shows one child
 at a time (the stacked-p trait), else WINDOW. Nil without WINDOW, and when FOLDED
-holds any of WINDOWS."
+holds any of LEAVES, the windows or the embed of TREE that are grouped."
   (flet ((apart-p (container)
-           (null (intersection (tree-windows container) windows))))
+           (null (intersection (tree-leaves container) leaves))))
     (unless (and folded (not (apart-p folded)))
       (or (find-if (lambda (item)
                      (and (container-p item)
