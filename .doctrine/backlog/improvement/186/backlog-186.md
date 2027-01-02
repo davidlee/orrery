@@ -88,6 +88,9 @@ stops. Not seen: the user's own bar.
 To go live: promote, `noctalia msg config-reload` (ISS-066), restart orrery, and add the
 widget to a bar section.
 
+Promoted the same day. The user added the widget to their bar and saw it while passthrough
+was on.
+
 ## Want
 
 The bar shows the seat's active keymap whenever it is not `*root-keymap*`, with
