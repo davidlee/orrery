@@ -1455,20 +1455,25 @@ context tiles a, which the seat never used, on the first. Nothing else is in a c
       (plug again "DP-1")
       (is (eq (window-identified again "p") (keyboard-focus (wm-seat again) again))))))
 
+(defun keyboard-in-a-pad-wm ()
+  "A WM whose display used last, DP-2, has nothing on it and is away, so that the keyboard is
+in the pad on DP-1, on the window \"p\"."
+  (let* ((mint (alphabet-minter))
+         (p (snapshot-window mint "p"))
+         (wm (register-windows (two-monitor-wm :minter mint) p))
+         (pad (ensure-pad "app" wm))
+         (cell (cell-of wm pad "DP-1")))
+    (add-floats cell (floats-in-box p))
+    (show-on wm pad "DP-1")
+    (focus-in-order (wm-seat wm) cell (list p) wm)
+    (use-monitor wm (monitor-on wm "DP-2"))
+    (settle-displays wm)
+    (unplug wm "DP-2")
+    wm))
+
 (test the-keyboard-goes-back-to-a-returning-display-also-after-a-restart-in-a-pad
-  ;; DP-2, used last, has nothing on it: while it is away the keyboard is in the pad on DP-1
   (dolist (restarted-p '(nil t))
-    (let* ((mint (alphabet-minter))
-           (p (snapshot-window mint "p"))
-           (wm (register-windows (two-monitor-wm :minter mint) p))
-           (pad (ensure-pad "app" wm))
-           (cell (cell-of wm pad "DP-1")))
-      (add-floats cell (floats-in-box p))
-      (show-on wm pad "DP-1")
-      (focus-in-order (wm-seat wm) cell (list p) wm)
-      (use-monitor wm (monitor-on wm "DP-2"))
-      (settle-displays wm)
-      (unplug wm "DP-2")
+    (let ((wm (keyboard-in-a-pad-wm)))
       (when restarted-p
         (setf wm (restored-as-saved (saved-of (state-snapshot wm))))
         (plug wm "DP-1"))
@@ -1478,6 +1483,15 @@ context tiles a, which the seat never used, on the first. Nothing else is in a c
           "restarted ~A: the order of use was written" restarted-p)
       (plug wm "DP-2")
       (is (equal '(nil "DP-2") (keyboard-place-on wm)) "restarted ~A" restarted-p))))
+
+(test the-keyboard-leaves-a-pad-for-a-returning-display-once-every-display-is-identified
+  ;; a restart before that does it at once, which settling must not call a fault (ISS-103)
+  (let ((wm (keyboard-in-a-pad-wm)))
+    (announce wm "DP-3")
+    (plug wm "DP-2")
+    (is (eq (window-identified wm "p") (keyboard-focus (wm-seat wm) wm)))
+    (identify wm "DP-3")
+    (is (equal '(nil "DP-2") (keyboard-place-on wm)))))
 
 (test nothing-is-laid-out-until-its-display-is-identified
   (with-managed-displays

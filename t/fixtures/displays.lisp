@@ -341,26 +341,37 @@ holds nor shows, where the context has an embed."
                for home = (orrery.wm::embed-home wm cell embed)
                never (and home (member window (tree-windows (cell-tree home))))))))
 
+(defun seat-cell-unfocused-p (wm)
+  "True when WM's primary seat last took the focus in a cell that is not on the focused
+monitor, as it may until it is known which display each output is (SETTLE-PRIMARY-SEAT)."
+  (let* ((seat (first (wm-seats wm)))
+         (cell (and seat (seat-stored-cell seat))))
+    (and cell (not (eq (orrery.wm::cell-monitor wm cell) (focused-monitor wm))))))
+
 (defun text-restarted (wm)
-  "The restart file WM's state makes, without the two things a restart leaves out of it: see
-DISPLACEMENT-RESTARTED, and STALE-OCCURRENCE-P for the primary seat's history."
+  "The restart file WM's state makes, without the three things a restart leaves out of it: see
+DISPLACEMENT-RESTARTED; STALE-OCCURRENCE-P, for the primary seat's history; and
+SEAT-CELL-UNFOCUSED-P, for its cell, which WM gives up too once each display is identified."
   (let* ((seat (first (wm-seats wm)))
          (history (and seat (seat-stored-history seat)))
+         (cell (and seat (seat-stored-cell seat)))
          (displaced (loop for cell in (wm-cells wm)
                           for displacement = (cell-displacement cell)
                           when displacement collect (cons cell displacement))))
-    (flet ((write-state (history record-of)
+    (flet ((write-state (history cell record-of)
              (when seat
-               (setf (orrery.wm::seat-%focus-history seat) history))
+               (setf (orrery.wm::seat-%focus-history seat) history
+                     (seat-stored-cell seat nil) cell))
              (loop for (cell . record) in displaced
                    do (setf (cell-displacement cell) (funcall record-of record)))))
       (unwind-protect
            (progn
              (write-state (remove-if (lambda (occurrence) (stale-occurrence-p wm occurrence))
                                      history)
+                          (if (seat-cell-unfocused-p wm) nil cell)
                           (lambda (record) (displacement-restarted wm record)))
              (saved-text wm))
-        (write-state history #'identity)))))
+        (write-state history cell #'identity)))))
 
 (defun saved-fault (wm)
   "What is wrong with the restart file WM's state makes, a string, or NIL: it is refused, or a
@@ -408,7 +419,6 @@ SETTLED-P, or NIL. HELD are the leaves its cells held before. *WM* is WM."
   (let* ((cells (wm-cells wm))
          (monitors (wm-monitors wm))
          (connected (remove-if-not #'monitor-output monitors))
-         (stored (seat-stored-cell (first (wm-seats wm))))
          (lost (set-difference held (held-leaves-of wm) :test #'same-leaf-p)))
     (flet ((each-has-a-cell-p (context)
              (let ((its-own (mapcar #'car (orrery.wm::context-cells context))))
@@ -443,8 +453,7 @@ SETTLED-P, or NIL. HELD are the leaves its cells held before. *WM* is WM."
             ((some #'recorded-unhosted-p monitors) "a monitor without a host has a displacement")
             ((some #'owes-without-record-p (all-contexts wm))
              "a guest is owed to a monitor without a displacement")
-            ((and stored connected (not (awaited-p))
-                  (not (eq (orrery.wm::cell-monitor wm stored) (focused-monitor wm))))
+            ((and connected (not (awaited-p)) (seat-cell-unfocused-p wm))
              "the primary seat's cell is not on the focused monitor")
             ((let ((before (orrery.wm::wm-image wm)))
                (settle-monitors wm)
