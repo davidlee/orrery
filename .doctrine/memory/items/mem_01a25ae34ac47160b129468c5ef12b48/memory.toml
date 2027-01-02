@@ -6,7 +6,7 @@ status = "active"
 title = "A test helper defined in two suite files shadows silently until `just perturb`"
 summary = "Every t/*.lisp file lives in one package (orrery/tests); a defun repeated across suite files silently wins by load order, `just test` cannot see it, and `just perturb` (which loads both systems in one child) fails with an arity error far from the cause."
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2027-01-02"
 
 [scope]
 paths = ["t/", "scripts/perturb-defaults.lisp"]

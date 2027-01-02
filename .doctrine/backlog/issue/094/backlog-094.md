@@ -19,3 +19,7 @@ two cores.
 2027-01-02, CHR-065: on the parent commit too, a two-core integration run fails in one of these two tests now and then (3 of 13
 runs); `main` loads the init file without waiting for the "managing" line, which the WM thread writes, so the order both tests
 assert is not guaranteed (inference from `main` in `src/session/main.lisp`).
+
+Since CHR-065 landed (`18ff5861`) nearly every two-core integration run fails in one of the two, and one failed in
+`a-refused-bind-is-never-ready` (a type error, NIL for a string; cause not looked into). Full-speed runs pass: 3 of 3, and a whole
+`just perturb`. Why CHR-065 made it more frequent is not known; its notes hold what was ruled out.

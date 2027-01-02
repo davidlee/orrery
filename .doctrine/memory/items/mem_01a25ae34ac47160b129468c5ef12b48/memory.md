@@ -24,3 +24,5 @@ Rules:
 - Read the failure as "which definition won", not "which default leaked": an
   arity error is the fingerprint, since a leaked default changes values, not
   arglists.
+
+Since CHR-065 `just isolation` (scripts/isolation.lisp, about 12 s, not in the gate) does that sweep: it reports each name defined twice, and each helper a test file takes from another (STD-003). Run it after adding or moving a helper. It compares names per kind, so a suite may share a function's name, and it does not see a class named only as a quoted symbol.
