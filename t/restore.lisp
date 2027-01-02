@@ -1257,6 +1257,41 @@ those two sequences the focus requests are none when the row says
                (published-keymap calls))
         "the keymap is ~S" (published-keymap calls))))
 
+(test the-focused-container-is-the-innermost-around-the-keyboards-window
+  (flet ((rule (place name)
+           (getf (orrery.wm::state-focused-container
+                  (seated-wm `(((,place ,@name)))
+                             :tree '(share-h () :a (share-v () :b :c))
+                             :floats '(:f (tabbed () :g :h))
+                             :pins '(:p (grid () :q :r))
+                             :pads '(:s (overlay () :t :u))))
+                 :rule)))
+    (loop for (place name rule) in '((:base (:a) share-h) (:base (:b) share-v)
+                                     (:base (:f) nil) (:base (:g) tabbed)
+                                     (:pins (:p) nil) (:pins (:q) grid)
+                                     (:pad (:s) nil) (:pad (:t) overlay)
+                                     (:base () nil))
+          do (is (eq rule (rule place name))
+                 "~S of ~S: expected ~S, got ~S" name place rule (rule place name)))))
+
+(test an-embedded-windows-focused-container-is-its-homes
+  (multiple-value-bind (wm host embeds windows) (three-display-embed-wm "DP-1")
+    (declare (ignore embeds))
+    (focus-in-order (wm-seat wm) host (list (first windows)) wm)
+    (is (equal (container-id (cell-tree (cell-of wm "web" "DP-1")))
+               (getf (orrery.wm::state-focused-container wm) :id)))))
+
+(test the-focused-container-is-published
+  (with-saved-wm (wm a b calls)
+    (manage-recorded wm)
+    (is (equal (list :id (container-id (cell-tree (presented-cell wm))) :rule 'share-h)
+               (snapshot-focused-container (last-published calls))))))
+
+(test without-a-seat-no-container-is-focused
+  (with-saved-wm (wm a b calls :seats '())
+    (manage-recorded wm)
+    (is (null (snapshot-focused-container (last-published calls))))))
+
 (test the-keyboard-is-the-primary-seats
   ;; the first seat's focus is B and the second's is A, with a layer surface
   (let ((first-seat (make-seat :first))

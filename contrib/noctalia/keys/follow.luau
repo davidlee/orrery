@@ -1,6 +1,7 @@
--- Follows the keymap orrery's keys go to, tells the badge (passthrough.luau) whether it
--- is passthrough, and shows its help: the mode panel for a
--- mode, the root panel for root-keys-mode, and none at root or in a quiet mode.
+-- Follows the keymap orrery's keys go to and the container that holds the focus. Tells the
+-- bar widget (bar.luau) whether the keymap is passthrough, and the container's layout.
+-- Shows the keymap's help: the mode panel for a mode, the root panel for root-keys-mode,
+-- and none at root or in a quiet mode.
 -- The panels are messaged one at a time, so a quick change of mode cannot
 -- leave the wrong one up.
 
@@ -78,8 +79,13 @@ local function onLine(line)
     noctalia.log("orrery/keys: " .. tostring(event.err) .. ": " .. tostring(event.message))
   end
   lastError = event.err or lastError
-  noctalia.state.set("passthrough", Help.passthrough(event))
-  want(Help.wanted(event, noctalia.getConfig("quiet_modes") or {}))
+  if Help.tellsOf(event, "focused_container") then
+    noctalia.state.set("layout", Help.layout(event))
+  end
+  if Help.tellsOf(event, "keymap") then
+    noctalia.state.set("passthrough", Help.passthrough(event))
+    want(Help.wanted(event, noctalia.getConfig("quiet_modes") or {}))
+  end
 end
 
 function onExit()

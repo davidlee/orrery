@@ -1,9 +1,18 @@
 -- Leaf module: pure functions, loads nothing. What an event of orrery's stream calls
--- for, help or the passthrough badge, and showing one thing at a time.
+-- for, help, the passthrough badge or a layout icon, and showing one thing at a time.
 local M = {}
 
 local ROOT = "*root-keymap*"
 local ROOT_HELP_MODE = "root-keys-mode"
+
+-- The events that tell of one thing each. Any other, a snapshot, stopping or an error,
+-- tells of them all.
+local SUBJECTS = { keymap = true, focused_container = true }
+
+-- Whether EVENT, decoded, tells of SUBJECT, a name of SUBJECTS, if only that there is none.
+function M.tellsOf(event, subject)
+  return event.event == subject or not SUBJECTS[event.event or ""]
+end
 
 -- The keymap EVENT, decoded, describes, and its name. Nil when it describes none.
 local function keymapOf(event)
@@ -32,6 +41,13 @@ end
 function M.passthrough(event)
   local keymap = keymapOf(event)
   return keymap ~= nil and keymap.passthrough == true
+end
+
+-- The name of the layout rule of the container that holds the focus, as EVENT, decoded,
+-- says. Nil when there is no such container, as when orrery stops.
+function M.layout(event)
+  local fact = event.event == "snapshot" and event.focused_container or event
+  return type(fact.container) == "table" and fact.container.rule or nil
 end
 
 -- A function that takes a value and has PERFORM, called with the value and a

@@ -58,6 +58,16 @@ pixel, so edges along the axes are sharp."
                 collect (list :shape (mapcar #'scaled (shape-rings shape))
                               colour)))))))
 
+(defun icon-svg (icon)
+  "ICON as the text of an SVG file, white on nothing, with a path for each shape: for a
+program that draws it itself and gives it a colour, as noctalia does."
+  (destructuring-bind (grid &rest shapes) (rest icon)
+    (format nil "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ~D ~:*~D\" ~
+                 shape-rendering=\"crispEdges\">~%~
+                 ~{<path fill=\"#fff\" fill-rule=\"evenodd\" d=\"~{M~{~A ~A~^L~}Z~}\"/>~%~}~
+                 </svg>~%"
+            grid (mapcar #'shape-rings shapes))))
+
 (defparameter *layout-icons*
   '(share-h (:grid 16 (:frame 1 2 6 12 1) (:frame 9 2 6 12 1))
     share-v (:grid 16 (:frame 2 1 12 6 1) (:frame 2 9 12 6 1))

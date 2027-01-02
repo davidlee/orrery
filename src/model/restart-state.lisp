@@ -128,8 +128,9 @@ first; WINDOWS, ((window . live-window-facts) ...) keyed by EQ;
 FOCUS, ((context-id monitor-id window) ...) most recent first; MONITORS, live-monitors
 used last first;
 KEYBOARD, NIL or the primary seat's keyboard plist (:window WINDOW-or-NIL
-:context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); KEYMAP, NIL or the primary
-seat's active keymap (see KEYMAP-FACT); IDLENESS, NIL when unknown or whether the
+:context ID-or-NIL :layer BOOLEAN :locked BOOLEAN); FOCUSED-CONTAINER, NIL or the
+container that directly holds that seat's focus (see CONTAINER-FACT); KEYMAP, NIL or the
+primary seat's active keymap (see KEYMAP-FACT); IDLENESS, NIL when unknown or whether the
 primary seat has had no input for a while (:idle BOOLEAN :since TIME); RUN, NIL or
 \(:started TIME :restored BOOLEAN :river-session STRING-or-NIL :config-loaded TIME-or-NIL);
 and LINGERS, NIL or (:focus LINGER :context LINGER), since when the keyboard and
@@ -141,6 +142,7 @@ the last two and SNAPSHOT-EQUAL compares neither."
   (focus nil :read-only t)
   (monitors nil :read-only t)
   (keyboard nil :read-only t)
+  (focused-container nil :read-only t)
   (keymap nil :read-only t)
   (idleness nil :read-only t)
   (run nil :read-only t)
@@ -152,6 +154,7 @@ the last two and SNAPSHOT-EQUAL compares neither."
                                  (focus (snapshot-focus snapshot))
                                  (monitors (snapshot-monitors snapshot))
                                  (keyboard (snapshot-keyboard snapshot))
+                                 (focused-container (snapshot-focused-container snapshot))
                                  (keymap (snapshot-keymap snapshot))
                                  (idleness (snapshot-idleness snapshot))
                                  (run (snapshot-run snapshot))
@@ -159,7 +162,8 @@ the last two and SNAPSHOT-EQUAL compares neither."
                                  (actor (snapshot-actor snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
   (make-snapshot :contexts contexts :windows windows :focus focus
-                 :monitors monitors :keyboard keyboard :keymap keymap :idleness idleness :run run
+                 :monitors monitors :keyboard keyboard :focused-container focused-container
+                 :keymap keymap :idleness idleness :run run
                  :lingers lingers
                  :actor actor))
 
@@ -1593,8 +1597,8 @@ classifications and their sources, and the output that shows it."
 (defun snapshot-equal (left right)
   "True when snapshots LEFT and RIGHT are the same saved state and hold the
 same windows, held ones included, in the same order with the same facts, saved
-and live, the same monitors' rects and connections, and the same keyboard, keymap,
-idleness and run, plists compared with EQUAL.
+and live, the same monitors' rects and connections, and the same keyboard, focused
+container, keymap, idleness and run, plists compared with EQUAL.
 Strings compare case-sensitively."
   (and (same-saved-state-p left right)
        (pairwise-equal-p #'monitor-live-equal-p
@@ -1602,6 +1606,7 @@ Strings compare case-sensitively."
        (pairwise-equal-p #'window-entry-live-equal-p
                         (snapshot-windows left) (snapshot-windows right))
        (equal (snapshot-keyboard left) (snapshot-keyboard right))
+       (equal (snapshot-focused-container left) (snapshot-focused-container right))
        (equal (snapshot-keymap left) (snapshot-keymap right))
        (equal (snapshot-idleness left) (snapshot-idleness right))
        (equal (snapshot-run left) (snapshot-run right))))

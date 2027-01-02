@@ -5,7 +5,8 @@ Two plugins, each enabled on its own:
 - `picker` (id `orrery/picker`): keyboard pickers for windows, contexts and the
   tree.
 - `keys` (id `orrery/keys`): [key help](#key-help), the keys of the mode you're
-  in, or of the root keymap, and a [badge](#the-passthrough-badge) for the bar.
+  in, or of the root keymap, and a [bar widget](#the-bar-widget): the focused layout's
+  icon, or a badge in passthrough.
 
 ## The picker
 
@@ -363,29 +364,42 @@ quiet_modes = ["*switcher-keymap*", "*reach-keymap*", "*passthrough-keymap*", "s
 ```
 
 The `follow` script listens to orrery's
-[`keymap` event](../../docs/control-socket.md#the-events), and connects again when
-orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
+[`keymap` and `focused_container` events](../../docs/control-socket.md#the-events), and
+connects again when orrery restarts. It finds the socket as the CLI does, from `ORRERY_SOCKET` or
 `WAYLAND_DISPLAY`.
 
-### The passthrough badge
+### The bar widget
 
-In passthrough every key goes to the window, so orrery looks dead to anyone who turned it
-on by accident. The bar widget `orrery/keys:passthrough` is a badge in the theme's error
-colour while it's on, and hidden otherwise. Add it to a section of the bar in noctalia's
-settings. It shows for any passthrough keymap, one of your own included: a sticky one
-with `:cancel nil` and `:eat nil`, and without `:through t`.
+The bar widget `orrery/keys:passthrough` shows the layout of the container that holds the
+focused window, as the icon orrery can draw in
+[its own bars](../../docs/configuration.md) (`orrery:*layout-icons*`), in the bar's text
+colour. Its tooltip names the layout. Add the widget, "orrery keys and layout", to a
+section of the bar in noctalia's settings.
 
-After an upgrade that brings the badge, run `noctalia msg config-reload` and restart
-orrery.
+- In a context [embedded](../../docs/contexts.md) in another, it is the layout of the
+  embedded one.
+- It is hidden when no window has the focus, for a floating window in no container, and for
+  a layout rule of your own, which has no icon.
+- The icons are orrery's built-in ones, whatever your style's `:layout-icons` says.
+
+<a id="the-passthrough-badge"></a>In passthrough every key goes to the window, so orrery
+looks dead to anyone who turned it on by accident. While it's on, a badge in the theme's
+error colour takes the icon's place. It shows for any passthrough keymap, one of your own
+included: a sticky one with `:cancel nil` and `:eat nil`, and without `:through t`.
+
+After an upgrade that changes the plugin, run `noctalia msg config-reload` and restart
+orrery. Until orrery restarts, an older one may not know the events the new plugin asks
+for. Then there is no key help, icon or badge.
 
 ## Dependencies
 
-- **noctalia v5.7.0 or later** (plugin API 57): both plugins. The picker was
-  tested with v5.7.0, the key help with v5.8.0.
+- **noctalia**: v5.7.0 or later (plugin API 57) for the picker, and v5.8.0 or later (plugin
+  API 62) for `keys`.
 - **grim, ImageMagick (`magick`), jq**: the preview only. The Nix packages carry them.
   Without them the
   preview pane shows no image and the picker still works.
-- **socat**: the key help only. The packages bring it. Without it no panel opens.
+- **socat**: `keys` only. The packages bring it. Without it no panel opens, and the bar
+  widget stays hidden.
 - **fd (or fdfind), jq, mktemp**: `orrery-project-files`, which lists a project's files,
   unless it comes from a Nix package, which carries its own. See
   [what each part needs](../../docs/projects.md#what-each-part-needs).
@@ -396,7 +410,7 @@ orrery.
 ## What they read
 
 The picker reads orrery's `windows`, `contexts`, `pads`, `tree` and `plan` queries, and the
-key help its `keymap` query and event (see
+`keys` its `keymap` query and its `keymap` and `focused_container` events (see
 [docs/control-socket.md](../../docs/control-socket.md)). Their fields are
 provisional (REQ-046) and may change with orrery, so update the plugins
 with orrery.

@@ -72,6 +72,11 @@ lint:
 luau-test:
     luau contrib/noctalia/*/test/*_test.luau
 
+# Write the layout icons the noctalia keys plugin shows, after a change to
+# *layout-icons*. A unit test fails while they differ.
+layout-icons:
+    {{sbcl}} --eval '(asdf:load-system "orrery")' --load scripts/write-layout-icons.lisp
+
 # The pinned XML in protocols/ is the development shell's, byte for byte
 # (SL-057); every file that differs or is missing is named.
 protocol-drift:

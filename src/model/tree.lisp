@@ -256,13 +256,18 @@ not windows, but the type does not exclude them."
 TREE). Nil when WINDOW is not in TREE, and for :root. Any tail is the lineage
 of the container it starts with. Each window must occur once in TREE
 \(REQ-025 criterion 4); with duplicates the first depth-first match wins.
-WINDOW, any item, must be an object of TREE."
-  (labels ((walk (item path)
-             (cond ((eq item window) (cons item path))
-                   ((container-p item)
-                    (some (lambda (child) (walk (child-item child) (cons item path)))
-                          (container-children item))))))
-    (walk tree nil)))
+WINDOW, any item, must be an object of TREE. Nothing here recurses, as in
+TREE-LEAVES: what is still to visit is an explicit list of lineages."
+  (loop with pending = (list (list tree))
+        for path = (pop pending)
+        for item = (first path)
+        while path
+        when (eq item window)
+          return path
+        when (container-p item)
+          do (setf pending (nconc (loop for child in (container-children item)
+                                        collect (cons (child-item child) path))
+                                  pending))))
 
 (defun inside-p (item container)
   "True when ITEM, a window or a container, lies inside CONTAINER at any

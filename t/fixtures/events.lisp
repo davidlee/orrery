@@ -29,6 +29,7 @@ on which A is said to be, a mode and a run."
    :focus '((0 . d) (0 . f))
    :monitors (list (list :description "Near" :connector "DP-1" :pad (pad-literal)))
    :keyboard (keyboard-literal)
+   :focused-container (focused-container-literal)
    :keymap (keymap-literal)
    :run (run-literal)))
 
@@ -465,6 +466,12 @@ context or pad."
                                                        :cancel '() :doc nil))
            (list :keymap :name '*root-keymap* :exit nil :cancel '()
                          :passthrough nil :doc nil))
+     (list "focused-container: another rule"
+           (snapshot-with base :focused-container (focused-container-literal :rule 'share-v))
+           (list :focused-container :container (focused-container-literal :rule 'share-v)))
+     (list "focused-container: none"
+           (snapshot-with base :focused-container nil)
+           (list :focused-container :container nil))
      (list "focus: window"
            (snapshot-with base :keyboard (keyboard-literal :window 'b))
            (list :focus

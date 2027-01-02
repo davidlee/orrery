@@ -36,6 +36,26 @@
   (is (= 2 (length (icon-steps '(:grid 2 (:rect 0 0 2 2) (:rect 0 0 1 1))
                                '(0 0 8 8) 1)))))
 
+(test an-icon-as-svg-has-a-path-for-each-shape
+  ;; on its grid, each filled even-odd on its own, as ICON-STEPS draws them
+  (is (string= (format nil "~{~A~%~}"
+                       '("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" shape-rendering=\"crispEdges\">"
+                         "<path fill=\"#fff\" fill-rule=\"evenodd\" d=\"M0 0L4 0L4 4L0 4ZM1 1L3 1L3 3L1 3Z\"/>"
+                         "<path fill=\"#fff\" fill-rule=\"evenodd\" d=\"M0 0L4 0L2 4Z\"/>"
+                         "</svg>"))
+               (icon-svg '(:grid 4 (:frame 0 0 4 4 1) (:polygon 0 0 4 0 2 4))))))
+
+(test the-noctalia-plugins-icon-files-are-the-built-in-layout-icons
+  ;; `just layout-icons` writes them
+  (let ((files (uiop:directory-files
+                (asdf:system-relative-pathname "orrery" "contrib/noctalia/keys/icons/"))))
+    (is (equal (sort (loop for (rule icon) on *layout-icons* by #'cddr
+                           collect (cons (string-downcase rule) (icon-svg icon)))
+                     #'string< :key #'car)
+               (sort (loop for file in files
+                           collect (cons (pathname-name file) (uiop:read-file-string file)))
+                     #'string< :key #'car)))))
+
 (test the-built-in-layout-icons-are-a-setting
   (is (equal *layout-icons*
              (style-layout-icons (make-style :layout-icons *layout-icons*)))))

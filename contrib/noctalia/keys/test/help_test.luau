@@ -45,6 +45,33 @@ check.test("passthrough-is-off-in-another-keymap-and-when-orrery-stops", functio
   check.eq(help.passthrough({err = "not-running"}), false, "an error")
 end)
 
+check.test("the-layout-is-the-rule-of-the-focused-container", function()
+  local fact = {container = {id = "r5t8w2z", rule = "share-h"}}
+  check.eq(help.layout({event = "focused_container", container = fact.container}), "share-h", "an event")
+  check.eq(help.layout({event = "snapshot", focused_container = fact}), "share-h", "at a connection")
+end)
+
+check.test("there-is-no-layout-without-a-container-and-when-orrery-stops", function()
+  check.eq(help.layout({event = "focused_container"}), nil, "no container")
+  check.eq(help.layout({event = "snapshot", focused_container = {}}), nil, "none at a connection")
+  check.eq(help.layout({event = "snapshot"}), nil, "an orrery that does not say")
+  check.eq(help.layout({event = "stopping"}), nil, "orrery stops")
+  check.eq(help.layout({err = "not-running"}), nil, "an error")
+end)
+
+check.test("an-event-of-one-thing-says-nothing-of-the-other", function()
+  check.eq(help.tellsOf(keymapEvent("resize-mode"), "keymap"), true)
+  check.eq(help.tellsOf(keymapEvent("resize-mode"), "focused_container"), false)
+  check.eq(help.tellsOf({event = "focused_container"}, "keymap"), false, "or open help would close")
+end)
+
+check.test("a-snapshot-a-stop-and-an-error-tell-of-everything", function()
+  for _, event in {{event = "snapshot"}, {event = "stopping"}, {err = "not-running"}} do
+    check.eq(help.tellsOf(event, "keymap"), true)
+    check.eq(help.tellsOf(event, "focused_container"), true)
+  end
+end)
+
 -- LATEST over a perform that ends only when told to: the function to call with a
 -- value, the values performed so far, and the function that ends the last one.
 local function held()

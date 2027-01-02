@@ -531,6 +531,7 @@ is one JSON object. The snapshot is broken up here to fit the page:
  "current":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
  "current_since":"2026-12-17T16:12:03.118+11:00",
  "keymap":{"name":"*root-keymap*","exit":null,"cancel":[],"passthrough":false,"doc":"The keymap a seat uses at root (DEC-005). defkeymap fills it."},
+ "focused_container":{"container":{"id":"wrd7ck3","rule":"master-stack"}},
  "focus":{"window":{"id":"zeq54ms","app_id":"foot","title":"~","contexts":["sprry58"],"minimised":[],"attributes":{}},
           "context":{"id":"sprry58","name":"web","position":1,"role":"sequence","attributes":{}},
           "layer":false,"locked":false,"since":"2026-12-17T16:28:41.250+11:00"}}
@@ -591,7 +592,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 
 | event | sent when | fields |
 |---|---|---|
-| `snapshot` | you subscribe | `started`, `restored`, `river_session`, `config_loaded`, `contexts`, `windows`, `outputs`, `current`, `current_since`, `keymap`, `focus`, `tiers`, `idle` |
+| `snapshot` | you subscribe | `started`, `restored`, `river_session`, `config_loaded`, `contexts`, `windows`, `outputs`, `current`, `current_since`, `keymap`, `focused_container`, `focus`, `tiers`, `idle` |
 | `config_loaded` | the init file has loaded again, completely | `config_loaded` |
 | `context_opened` | a context appears | `context` |
 | `context_closed` | a context goes | `context` |
@@ -613,6 +614,7 @@ Every line also has `actor`: who made the change, or null on `snapshot` and
 | `tier_changed` | the current context's floats, the pinned windows or the pad are shown or hidden, as the `tiers` query reports them | `tier`: `floats`, `pinned` or `pad`; `shown` |
 | `idle` | there has been no input for a while, or it comes back | `idle`, `since`, `lasted`; see [Idle](#idle) |
 | `keymap` | a mode is entered or left, or any of these fields changes | `name`, `exit`, `cancel`, `passthrough`, `doc` |
+| `focused_container` | the focus goes to a window in another container, or that container's rule changes | `container` |
 | `focus` | the keyboard goes to another window, or `context`, `layer` or `locked` changes | `window`, `context`, `layer`, `locked`, `since`, `lasted` |
 | `stopping` | orrery, or its control socket, stops | none |
 
@@ -651,6 +653,7 @@ In the snapshot:
 | `current` | the current context |
 | `current_since` | since when it has been current, in the form of `ts`; see [How long](#how-long) |
 | `keymap` | an object with the five fields of a `keymap` event |
+| `focused_container` | an object with the field of a `focused_container` event |
 | `focus` | an object with the fields of a `focus` event, less `lasted` |
 | `tiers` | each tier with whether it is shown, as the `tiers` query serves them |
 | `idle` | an object with `idle` and `since`, as in an `idle` event; null when the compositor does not say. See [Idle](#idle) |
@@ -681,7 +684,7 @@ A **window**:
 | `attributes` | an object with the window's attributes, each a string or an array of strings |
 | `classifications`, `classification_sources` | as in the [window fields](#window-fields) |
 
-A **container**, in `layout_changed`, has its `id` and its `rule`, the name of its
+A **container**, in `layout_changed` and `focused_container`, has its `id` and its `rule`, the name of its
 layout rule, such as `tabbed`.
 
 In **`keymap`**, which describes the keymap your keys go to:
@@ -693,6 +696,11 @@ In **`keymap`**, which describes the keymap your keys go to:
 | `cancel` | the keys that leave the mode, beside those it binds itself; an empty array if there are none, as for the root keymap |
 | `passthrough` | true in a passthrough mode, in which every key it doesn't bind goes to the window; false in any other, and for the root keymap |
 | `doc` | the keymap's documentation; null if it has none |
+
+In **`focused_container`**, `container` is the one that directly holds the window orrery has in
+focus: for a window of an embedded context, the one it has there. It is null without a
+window in focus, or for a float in no container. Unlike the `window` of `focus`, it stays as it
+is while a launcher or the lock has the keyboard.
 
 In **`focus`**:
 
@@ -779,7 +787,7 @@ The events of one change come in this order: `config_loaded`, `context_opened`,
 `outputs`, `window_opened`, `context_renamed`, `context_changed`, `contexts_reordered`,
 `window_title`, `window_changed`, `window_attached`, `window_detached`, `window_minimised`,
 `window_restored`, `window_zoomed`, `layout_changed`, `window_closed`, `context_closed`,
-`context_switched`, `tier_changed`, `idle`, `keymap`, `focus`. So whatever `focus` names has been described by the
+`context_switched`, `tier_changed`, `idle`, `keymap`, `focused_container`, `focus`. So whatever `focus` names has been described by the
 time it arrives.
 
 orrery keeps one blank context at the end of the sequence. Using it opens the next

@@ -64,7 +64,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-embed-border
    #:style-nested-gap #:style-strip-centre #:style-strip-centre-fitting
    #:style-title-badge #:style-layout-icons #:style-icon-size #:style-pinned #:style-classified #:pinned-style
-   #:icon-p #:icon-steps #:*layout-icons*
+   #:icon-p #:icon-steps #:icon-svg #:*layout-icons*
    #:gaps-shown-p #:+context-style-keys+ #:toggled-gaps #:toggled-title-bars
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
@@ -361,7 +361,8 @@ caller-owned memory, shared memory, and statx."))
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-monitors
-   #:snapshot-keyboard #:snapshot-keymap #:snapshot-run #:snapshot-lingers #:snapshot-idleness
+   #:snapshot-keyboard #:snapshot-focused-container #:snapshot-keymap
+   #:snapshot-run #:snapshot-lingers #:snapshot-idleness
    #:snapshot-actor
    #:snapshot-with #:keyboard-fact
    #:live-context #:make-live-context #:live-context-p
@@ -402,7 +403,7 @@ caller-owned memory, shared memory, and statx."))
    #:*event-table* #:change-events #:outputs-fact #:event-line #:time-text #:+unix-epoch+
    #:next-linger #:linger-lasted #:stamp-lingers #:change-actor
    #:context-label #:context-change-message
-   #:unknown-event #:wanted-event-p)
+   #:container-fact #:unknown-event #:wanted-event-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 

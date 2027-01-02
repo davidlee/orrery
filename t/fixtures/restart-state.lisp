@@ -66,6 +66,10 @@ key."
                   :doc "A test mode.")
                 overrides))
 
+(defun focused-container-literal (&rest overrides)
+  "A focused container as a snapshot holds it: by default a SHARE-H."
+  (literal-with '(:id "r5t8w2z" :rule share-h) overrides))
+
 (defun run-literal (&rest overrides)
   "A run fact as a snapshot holds it: by default started at an instant in
 milliseconds since the Unix epoch, restored, on an unknown river session, with a
@@ -393,7 +397,8 @@ valid minted id, which c1 would not be. :floats-shown-p defaults to T."
                     (or cells (list (list :tree tree :floating floating)))))))
 
 (defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad
-                      (monitors (list (list :pad pad))) keyboard keymap run)
+                      (monitors (list (list :pad pad))) keyboard focused-container
+                      keymap run)
   "A snapshot from literals; windows are symbols.
 CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF), each
 role :SEQUENCE unless it says otherwise; the default is one empty context. Containers are stamped with an ALPHABET-MINTER
@@ -407,8 +412,8 @@ FOCUS: (context-index . window), most recent first, the index 0-based, for the f
 monitor, or (context-index window monitor-id).
 PAD: the current pad as a file holds it (PAD-LITERAL), or NIL, of the one monitor.
 MONITORS: monitor literals (MONITOR-OF), used last first, in place of the one monitor.
-KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
-(KEYBOARD-LITERAL, KEYMAP-LITERAL, RUN-LITERAL), or NIL."
+KEYBOARD, FOCUSED-CONTAINER, KEYMAP and RUN: the snapshot's plists of those names
+(KEYBOARD-LITERAL, FOCUSED-CONTAINER-LITERAL, KEYMAP-LITERAL, RUN-LITERAL), or NIL."
   (let* ((mint (alphabet-minter))
          (live (loop for literal in contexts
                      for ordinal from 1
@@ -437,7 +442,8 @@ KEYBOARD, KEYMAP and RUN: the snapshot's keyboard, keymap and run plists
                               (alexandria:ensure-list rest)
                             (list (live-context-id (nth index live)) monitor window)))
      :monitors (mapcar #'monitor-of monitors)
-     :keyboard keyboard :keymap keymap :run run)))
+     :keyboard keyboard :focused-container focused-container
+     :keymap keymap :run run)))
 
 ;;; Round trips
 
@@ -811,6 +817,7 @@ keyboard."
                                      (and context (copy-seq context)))
                           :layer (getf keyboard :layer)
                           :locked (getf keyboard :locked))))
+   :focused-container (copy-tree (snapshot-focused-container snapshot))
    :keymap (copy-tree (snapshot-keymap snapshot))
    :run (copy-list (snapshot-run snapshot))))
 
@@ -818,7 +825,7 @@ keyboard."
 
 (defun comparison-snapshot ()
   "A snapshot with two sequence contexts, a pad context and current pad, a
-floating window, attributes, a keyboard, a keymap and a run: every part
+floating window, attributes, a keyboard, a focused container, a keymap and a run: every part
 SNAPSHOT-EQUAL and SAME-SAVED-STATE-P compare has something to compare. The first context is
 unfocused, so changing or dropping it alters one fact; the second hides its
 floats."
@@ -831,6 +838,7 @@ floats."
    :focus '((1 . a) (1 . b))
    :pad (pad-literal)
    :keyboard (keyboard-literal :context "ctxb")
+   :focused-container (focused-container-literal)
    :keymap (keymap-literal)
    :run (run-literal)))
 
@@ -979,6 +987,11 @@ not keep, changed one at a time."
            (snapshot-with base :keyboard
                                (keyboard-literal :context "ctxb" :locked t)))
      (list "no keyboard" (snapshot-with base :keyboard nil))
+     (list "focused container id"
+           (snapshot-with base :focused-container (focused-container-literal :id "b2c4d6f")))
+     (list "focused container rule"
+           (snapshot-with base :focused-container (focused-container-literal :rule 'share-v)))
+     (list "no focused container" (snapshot-with base :focused-container nil))
      (list "keymap name"
            (snapshot-with base :keymap (keymap-literal :name 'other-mode)))
      (list "keymap cancel keys"

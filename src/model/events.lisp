@@ -24,7 +24,8 @@
                            (:focused :boolean) (:pad :id)))
          (keymap '((:name :symbol) (:exit :symbol) (:cancel :strings)
                    (:passthrough :boolean) (:doc :string)))
-         (container '((:id :id) (:rule :symbol)))
+         (container '(:item (:id :id) (:rule :symbol)))
+         (focused-container `((:container ,container)))
          (focus `((:window ,window)
                   (:context ,context)
                   (:layer :boolean)
@@ -42,6 +43,7 @@
        (:current ,context)
        (:current-since :time)
        (:keymap (:item ,@keymap))
+       (:focused-container (:item ,@focused-container))
        (:focus (:item ,@focus))
        (:tiers (:items (:tier :symbol) (:shown :boolean)))
        (:idle (:item ,@idle)))
@@ -63,11 +65,12 @@
       (:window-zoomed (:window ,window) (:context ,context) (:output :string)
                       (:zoom :symbol))
       (:layout-changed (:context ,context) (:output :string)
-                       (:containers (:items ,@container)))
+                       (:containers (:items ,@(rest container))))
       (:context-switched (:context ,context) (:since :time) (:lasted :integer))
       (:tier-changed (:tier :symbol) (:shown :boolean))
       (:idle ,@idle (:lasted :integer))
       (:keymap ,@keymap)
+      (:focused-container ,@focused-container)
       (:focus ,@focus (:lasted :integer))
       (:stopping)))
   "The event vocabulary: each row is an event name and its fields, each a field
@@ -335,6 +338,7 @@ items, or NIL, the layer and locked flags, and since when."
           :current (context-fact snapshot current)
           :current-since (getf (snapshot-linger snapshot :context) :since)
           :keymap (snapshot-keymap snapshot)
+          :focused-container (list :container (snapshot-focused-container snapshot))
           :focus (focus-fact snapshot)
           :tiers (tiers-fact snapshot)
           :idle (snapshot-idleness snapshot))))
@@ -562,6 +566,10 @@ A window that arrives zoomed, or leaves where it was zoomed, has none."
                                      :output (cell-output new cell)
                                      :zoom zoom))))
 
+(defun container-fact (container)
+  "The container item of CONTAINER: (:id ID :rule RULE)."
+  (list :id (container-id container) :rule (container-rule container)))
+
 (defun layout-changed-events (old new)
   "The layout_changed events, one for each of CELLS-WITH-TWINS whose tree has changed
 containers. A cell OLD lacks has them all, when its tree holds windows."
@@ -575,8 +583,7 @@ containers. A cell OLD lacks has them all, when its tree holds windows."
                         :context (context-fact new context)
                         :output (cell-output new cell)
                         :containers (loop for container in changed
-                                          collect (list :id (container-id container)
-                                                        :rule (container-rule container))))))
+                                          collect (container-fact container)))))
 
 (defun context-switched-events (old new)
   "The context_switched event when the current context differs."
@@ -650,6 +657,12 @@ OLD's lasted, in milliseconds, or NIL when it was unknown."
   (unless (equal (snapshot-keymap old) (snapshot-keymap new))
     (list (cons :keymap (snapshot-keymap new)))))
 
+(defun focused-container-events (old new)
+  "The focused_container event when the focused containers of OLD and NEW differ: another
+container, or another rule in the same one."
+  (unless (equal (snapshot-focused-container old) (snapshot-focused-container new))
+    (list (list :focused-container :container (snapshot-focused-container new)))))
+
 (defun focus-events (old new)
   "The focus event when the keyboards of OLD and NEW differ."
   (unless (equal (snapshot-keyboard old) (snapshot-keyboard new))
@@ -689,6 +702,7 @@ name and a plist of facts; with NIL OLD, one snapshot event."
          (tier-changed-events old new)
          (idle-events old new)
          (keymap-events old new)
+         (focused-container-events old new)
          (focus-events old new)))))
 
 ;;; The wire

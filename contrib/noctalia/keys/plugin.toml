@@ -1,12 +1,13 @@
-# orrery's key help, shipped in contrib/noctalia. Added to noctalia as a path
+# orrery's key help and layout icon, shipped in contrib/noctalia. Added to noctalia as a path
 # source pointing at the contrib/noctalia directory:
 #   noctalia msg plugins source add orrery path <checkout>/contrib/noctalia
 id          = "orrery/keys"
-name        = "orrery key help"
+name        = "orrery keys and layout"
+icon        = "keyboard"
 version     = "0.1.0"
-plugin_api  = 57
+plugin_api  = 62
 author      = "orrery"
-description = "The keys of orrery's modes, and of its root keymap, and a badge for passthrough."
+description = "The keys of orrery's modes and of its root keymap, and a bar widget: the focused layout's icon, or a badge in passthrough."
 
 [[setting]]
 key             = "quiet_modes"
@@ -15,15 +16,16 @@ label_key       = "settings.quiet_modes.label"
 description_key = "settings.quiet_modes.description"
 default         = ["*passthrough-keymap*", "*reach-keymap*", "*switcher-keymap*"]
 
-# Follows orrery's keymap event, opens and closes the panels, and tells the badge.
+# Follows orrery's events, opens and closes the panels, and tells the bar widget.
 [[service]]
 id    = "follow"
 entry = "follow.luau"
 
-# A badge in the bar while passthrough is on, hidden otherwise.
+# The focused container's layout icon, or a badge while passthrough is on. Its id is older
+# than the icon, and stays: the user's bar settings name it.
 [[widget]]
 id    = "passthrough"
-entry = "passthrough.luau"
+entry = "bar.luau"
 
 # Neither panel takes the keyboard, so orrery keeps handling the keys.
 

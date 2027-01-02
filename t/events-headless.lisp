@@ -19,7 +19,8 @@ titles for windows, (name position) for contexts, rules for containers."
                                               (fact event "context" "position"))))
             (when (has "containers")
               (list (map 'list (lambda (container) (fact container "rule"))
-                         (fact event "containers")))))))
+                         (fact event "containers"))))
+            (when (has "container") (list (fact event "container" "rule"))))))
 
 (defun current-contexts (events)
   "The current context, a decoded CONTEXT object with its name of the time, after
@@ -140,6 +141,7 @@ lines alone."
                    '("context_opened" (nil 2))
                    '("window_opened" "red")
                    '("layout_changed" (nil 1) ("share-h"))
+                   '("focused_container" "share-h")
                    '("focus" "red" (nil 1)))
               (play "name alpha" (lambda () (command "rename-context" "alpha"))
                    '("context_renamed" ("alpha" 1)))
@@ -148,10 +150,12 @@ lines alone."
                    '("outputs")
                    '("context_renamed" ("beta" 2))
                    '("context_switched" ("beta" 2))
+                   '("focused_container" nil)
                    '("focus" nil ("beta" 2)))
               (play "open blue" (lambda () (open-window "blue"))
                    '("window_opened" "blue")
                    '("layout_changed" ("beta" 2) ("share-h"))
+                   '("focused_container" "share-h")
                    '("focus" "blue" ("beta" 2)))
               (play "open green" (lambda () (open-window "green"))
                    '("window_opened" "green")
@@ -161,9 +165,11 @@ lines alone."
                    (lambda () (command "focus-window" (window-designator events "blue")))
                    '("focus" "blue" ("beta" 2)))
               (play "change the layout" (lambda () (command "cycle-root-rule"))
-                   '("layout_changed" ("beta" 2) ("share-v")))
+                   '("layout_changed" ("beta" 2) ("share-v"))
+                   '("focused_container" "share-v"))
               (play "make a strip" (lambda () (command "cycle-root-rule"))
-                   '("layout_changed" ("beta" 2) ("run-h")))
+                   '("layout_changed" ("beta" 2) ("run-h"))
+                   '("focused_container" "run-h"))
               ;; only a column's width changes
               (play "widen a column" (lambda () (command "grow-right"))
                    '("layout_changed" ("beta" 2) ("run-h")))
@@ -175,6 +181,7 @@ lines alone."
               (play "leave beta" (lambda () (command "switch-context" "alpha"))
                    '("outputs")
                    '("context_switched" ("alpha" 2))
+                   '("focused_container" "share-h")
                    '("focus" "red" ("alpha" 2)))
               ;; The blank context at the end is taken into use, so one more opens.
               (play "carry red on" (lambda () (command "carry-to-next-context"))
@@ -185,6 +192,7 @@ lines alone."
                    '("layout_changed" ("alpha" 2) ("share-h"))
                    '("layout_changed" (nil 3) ("share-h"))
                    '("context_switched" (nil 3))
+                   '("focused_container" "share-h")
                    '("focus" "red" (nil 3)))
               ;; It is left blank, so it closes.
               (play "carry red back" (lambda () (command "carry-to-previous-context"))
@@ -194,10 +202,12 @@ lines alone."
                    '("layout_changed" ("alpha" 2) ("share-h"))
                    '("context_closed" (nil 3))
                    '("context_switched" ("alpha" 2))
+                   '("focused_container" "share-h")
                    '("focus" "red" ("alpha" 2)))
               (play "close red" (lambda () (command "close-window"))
                    '("layout_changed" ("alpha" 2) ("share-h"))
                    '("window_closed" "red")
+                   '("focused_container" nil)
                    '("focus" nil ("alpha" 2)))
               (play "close beta" (lambda () (command "close-context" "beta"))
                    '("window_detached" "blue" ("beta" 1))
@@ -211,7 +221,7 @@ lines alone."
               ;; Counted by hand from the script. The blank context is the one
               ;; RED was carried to.
               (let ((totals (context-totals events)))
-                (is (equal '(("alpha" 25) ("beta" 14) (nil 7))
+                (is (equal '(("alpha" 29) ("beta" 18) (nil 8))
                            (mapcar (lambda (total) (subseq total 0 2)) totals)))
                 ;; BETA is visited once: its time is bounded by the test's clock.
                 (is (<= (- (started "leave beta") (ended "enter beta"))

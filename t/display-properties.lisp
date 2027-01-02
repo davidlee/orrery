@@ -1085,8 +1085,8 @@ as a rule the one the next step starts from."
 
 (defun client-of (event)
   "The client that has only read EVENT, a snapshot event."
-  (destructuring-bind (name &key contexts windows outputs current current-since keymap focus
-                              tiers idle config-loaded &allow-other-keys)
+  (destructuring-bind (name &key contexts windows outputs current current-since keymap
+                              focused-container focus tiers idle config-loaded &allow-other-keys)
       event
     (assert (eq :snapshot name))
     (let ((client (make-client)))
@@ -1097,7 +1097,8 @@ as a rule the one the next step starts from."
                                           collect (getf context :id))
             (client-facts client)
             (list :outputs outputs :current (getf current :id) :current-since current-since
-                  :keymap keymap :focus (focus-kept focus)
+                  :keymap keymap :focused-container focused-container
+                  :focus (focus-kept focus)
                   :tiers (loop for tier in tiers
                                collect (cons (getf tier :tier) (getf tier :shown)))
                   :idle (list (getf idle :idle) (getf idle :since))
@@ -1154,7 +1155,7 @@ contexts a window is attached to, which only window_attached and window_detached
          (setf (rest (assoc (getf facts :tier) (getf (client-facts client) :tiers)))
                (getf facts :shown)))
         (:idle (fact :idle (list (getf facts :idle) (getf facts :since))))
-        (:keymap (fact :keymap facts))
+        ((:keymap :focused-container) (fact name facts))
         (:focus (fact :focus (focus-kept facts)))
         (:config-loaded (fact :config-loaded (getf facts :config-loaded)))))))
 

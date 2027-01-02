@@ -175,7 +175,7 @@ shell, and **we strongly recommend it**. Without it you have no
 - picker for windows, contexts and commands, or help for the keys;
 - working volume, brightness or media keys.
 
-1. Install noctalia 5.7.0 or later. Arch has it: `pacman -S noctalia`.
+1. Install noctalia 5.8.0 or later. Arch has it: `pacman -S noctalia`.
 2. Copy the example `ready` as above, and press Super+Ctrl+Shift+F12. The bar appears.
 3. [Add orrery's plugins](contrib/noctalia/README.md#install-from-a-package) for the pickers
    and the key help. Super+Shift+slash then shows every key.

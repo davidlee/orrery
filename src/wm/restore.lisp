@@ -459,6 +459,15 @@ current one if it does, or NIL."
             (setf (getf fact :context) (and context (context-id context)))))
         fact))))
 
+(defun state-focused-container (wm)
+  "The CONTAINER-FACT of the container that directly holds the focus of WM's primary seat,
+in the tree where it is stored: an embed's window has its home's. NIL without a focus, and
+for a float in no container. BAR-ICON reads the same container from a plan."
+  (multiple-value-bind (focus cell) (keyboard-focus (primary-seat wm) wm)
+    (let ((container (and focus
+                          (second (lineage (cell-holding-tree cell focus wm) focus)))))
+      (and container (container-fact container)))))
+
 (defun state-keymap (wm)
   "The keymap WM's primary seat is in, as KEYMAP-FACT gives it."
   (let* ((seat (primary-seat wm))
@@ -510,7 +519,7 @@ each window river has identified and not closed, with its title, app id and
 whether it is pending a hold, a window still marked new being listed only when a
 cell holds it; the primary seat's stored history, each occurrence's cell
 replaced by its context's and its monitor's ids; the keyboard fact of the primary seat
-among those windows, its keymap fact and its idleness; and the run fact.
+among those windows, its focused container, its keymap fact and its idleness; and the run fact.
 It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
   (let ((windows (state-windows wm)))
@@ -545,6 +554,7 @@ publish point)."
                                   (occurrence-window occurrence)))
      :monitors (mapcar (lambda (monitor) (state-monitor wm monitor)) (wm-monitors wm))
      :keyboard (state-keyboard wm windows)
+     :focused-container (state-focused-container wm)
      :keymap (state-keymap wm)
      :idleness (let ((seat (primary-seat wm))) (and seat (seat-idleness seat)))
      :run (state-run wm))))

@@ -70,6 +70,7 @@ display shows something else."
                  :current (context-said "ctxa")
                  :current-since nil
                  :keymap (keymap-literal)
+                 :focused-container (list :container (focused-container-literal))
                  :focus (list :window (window-said 'a)
                               :context (context-said "ctxa")
                               :layer nil :locked nil :since nil)
@@ -838,6 +839,11 @@ default the one WINDOW-SAID gives."
    (format nil "{\"name\":~A,\"description\":~A,\"x\":~D,\"y\":~D,\"width\":~D,\"height\":~D,\"context\":~A,\"held\":~A,\"focused\":true,\"pad\":~A}"
            name description x y width height context held pad)))
 
+(defun container-json (id rule)
+  "The JSON text of a container with ID and RULE, strings."
+  (json-object-of (field-json "id" (format nil "~S" id))
+                  (field-json "rule" (format nil "~S" rule))))
+
 (defun tiers-json (floats pinned pad)
   "The JSON text of the tiers field, each tier shown when its argument is true."
   (json-array-of
@@ -1030,7 +1036,7 @@ default the one WINDOW-SAID gives."
                               (field-json "context" ctxb-json)
                               (field-json "output" "\"DP-1\"")
                               (field-json "containers"
-                                          "[{\"id\":\"225\",\"rule\":\"share-h\"}]")))
+                                          (json-array-of (container-json "225" "share-h")))))
             (cons "context-switched"
                   (event-json "context_switched" (field-json "context" ctxb-json)
                               (field-json "since" "null")
@@ -1073,6 +1079,12 @@ default the one WINDOW-SAID gives."
                               (field-json "cancel" "[]")
                               (field-json "passthrough" "false")
                               (field-json "doc" "null")))
+            (cons "focused-container: another rule"
+                  (event-json "focused_container"
+                              (field-json "container"
+                                          (container-json "r5t8w2z" "share-v"))))
+            (cons "focused-container: none"
+                  (event-json "focused_container" (field-json "container" "null")))
             (cons "focus: window"
                   (event-json "focus"
                               (field-json "window"
@@ -1192,6 +1204,9 @@ a window with no title or app id; a snapshot of nothing is exact too."
                          (field-json "cancel" "[\"F12\"]")
                          (field-json "passthrough" "false")
                          (field-json "doc" "\"A test mode.\"")))
+            (field-json "focused_container"
+                        (json-object-of
+                         (field-json "container" (container-json "r5t8w2z" "share-h"))))
             (field-json "focus"
                         (json-object-of
                          (field-json "window" a-json)
@@ -1222,6 +1237,8 @@ a window with no title or app id; a snapshot of nothing is exact too."
             (field-json "current" "null")
             (field-json "current_since" "null")
             (field-json "keymap" "null")
+            (field-json "focused_container"
+                        (json-object-of (field-json "container" "null")))
             (field-json "focus"
                         (json-object-of
                          (field-json "window" "null")
@@ -1471,6 +1488,8 @@ QUERY-WINDOWS, the windows query's."
             (field-json "current" "null")
             (field-json "current_since" "null")
             (field-json "keymap" "null")
+            (field-json "focused_container"
+                        (json-object-of (field-json "container" "null")))
             (field-json "focus"
                         (json-object-of
                          (field-json "window" "null")
@@ -1492,7 +1511,7 @@ QUERY-WINDOWS, the windows query's."
                  "window_changed" "window_attached" "window_detached"
                  "window_minimised" "window_restored" "window_zoomed"
                  "layout_changed" "context_switched" "tier_changed" "idle" "keymap"
-                 "focus"
+                 "focused_container" "focus"
                  "stopping")))
     (is (= (length *event-table*) (length names)))
     (is (null (unknown-event nil)))
@@ -2322,7 +2341,8 @@ one it holds, else the shared one."
                  "~A: the event is not what the query serves" what))))))
 
 (test a-window-sent-to-another-display-in-its-context-is-changed-and-no-more
-  "It stays attached; each of the two cells says its layout changed."
+  "It stays attached; each of the two cells says its layout changed, and the container
+that holds the focus is the other display's."
   (with-manage-config
     (multiple-value-bind (wm seat near far a) (two-display-wm)
       (declare (ignore far))
@@ -2330,7 +2350,7 @@ one it holds, else the shared one."
       (focus-in-order seat near (list a) wm)
       (let ((events (first (published-events
                             wm (lambda () (run-command wm #'move-to-output "DP-2"))))))
-        (is (equal '(:window-changed :layout-changed :layout-changed)
+        (is (equal '(:window-changed :layout-changed :layout-changed :focused-container)
                    (remove :focus (mapcar #'first events))))
         (is (equal "DP-2" (getf (event-fact (first events) :window) :output)))
         (is (equal '("DP-1" "DP-2")
