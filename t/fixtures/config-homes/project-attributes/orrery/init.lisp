@@ -2,16 +2,14 @@
 ;;;; the session's own orrery, in CL-USER, while it is running. It is an
 ;;;; integration example of a project-aware config built on the facade alone:
 ;;;; a project is the string value of the context attribute "project", a key
-;;;; only this file interprets. Writes to the file $ORRERY_TEST_MARKER orrery's
-;;;; process id, a newline, and the display name river gave its init command.
+;;;; only this file interprets. Last, once its commands are defined, it writes to
+;;;; the file $ORRERY_TEST_MARKER orrery's process id, a newline, and the display
+;;;; name river gave its init command.
 ;;;;
 ;;;; The registry (project id -> root directory) and the declarations (context
 ;;;; name -> project id) are this file's own data; no user config is read.
 ;;;; Declarations are never applied at load or at restore: PROJECT-SETUP is
 ;;;; run on demand.
-
-(with-open-file (stream (uiop:getenv "ORRERY_TEST_MARKER") :direction :output)
-  (format stream "~D~%~A" (sb-unix:unix-getpid) (uiop:getenv "WAYLAND_DISPLAY")))
 
 (defparameter *project-registry*
   (let ((here (uiop:pathname-directory-pathname *load-truename*)))
@@ -97,3 +95,6 @@ unknown id, a value that is not a string and a root that does not exist."
     (list (list :project (and (stringp value) value)
                 :directory directory
                 :fallback (null directory)))))
+
+(with-open-file (stream (uiop:getenv "ORRERY_TEST_MARKER") :direction :output)
+  (format stream "~D~%~A" (sb-unix:unix-getpid) (uiop:getenv "WAYLAND_DISPLAY")))

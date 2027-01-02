@@ -49,6 +49,17 @@ parent field, and nothing after it, when PARENT is NIL."
   (is-false (stat-text-alive-p "42 (sh R"))
   (is-false (stat-text-alive-p "42 (sh)")))
 
+;;; A session's own report
+
+(test a-report-names-a-pid-and-a-display
+  (is (equal '(42 "wayland-1")
+             (reported-pid-and-display (format nil "42~%wayland-1")))))
+
+(test a-report-not-yet-written-whole-names-nothing
+  "The init file creates its report before it writes it, so a reader can find it empty."
+  (dolist (text (list nil "" "42" (format nil "42~%") (format nil "~%wayland-1")))
+    (is (null (reported-pid-and-display text)) "report ~S" text)))
+
 ;;; Descent
 
 (test a-process-descends-from-itself

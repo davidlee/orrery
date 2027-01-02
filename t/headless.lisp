@@ -345,13 +345,7 @@ both in one lambda list.)"
 (defun wait-for-pid-and-display (marker)
   "The orrery pid and river display name the init file of records-pid wrote to
 MARKER, as (pid display); NIL until both are there."
-  (wait-for (lambda ()
-              (when (probe-file marker)
-                (let* ((lines (uiop:split-string (uiop:read-file-string marker)
-                                                 :separator '(#\Newline)))
-                       (pid (parse-integer (first lines) :junk-allowed t)))
-                  (and pid (second lines) (plusp (length (second lines)))
-                       (list pid (second lines))))))
+  (wait-for (lambda () (reported-pid-and-display (file-text marker)))
             :timeout 180))
 
 (defun call-with-fixture-session (config-home function &key (prepare (constantly nil)))

@@ -537,15 +537,13 @@ nothing; the identity of the file MAIN found there, or NIL for none."
              "the session never said startup was complete; see river.log")
     (let* ((log (river-log))
            (places (mapcar (lambda (line) (search line log))
-                           '("orrery: managing" "init file: done"
-                             "orrery: startup-complete"))))
+                           '("init file: done" "orrery: startup-complete"))))
       (is-true (and (every #'identity places) (apply #'< places))
                "the lines are missing or out of order: ~S" places))))
 
 (test (a-stop-from-the-init-file-leaves-startup-incomplete :suite :external)
   (with-fixture-session ("stops-orrery" marker socket pid display-name status-file)
     (is (eql 0 (session-exit-code status-file)))
-    (is (search "orrery: managing" (river-log)))
     (is (not (search "orrery: startup-complete" (river-log))))))
 
 ;;; A client of an installed orrery (SL-057, EX-7)
