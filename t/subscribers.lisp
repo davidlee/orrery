@@ -530,6 +530,7 @@ has ended. Before a first publish stopping is the only line."
 be made again, and the second ends what the first left."
   (with-saved-wm (wm a b calls)
     (with-running-wm (wm)
+      (publish-first-state)
       (with-control-socket (server)
         (with-event-stream (stream server)
           (is-true (await-subscribers server 1))
@@ -857,6 +858,7 @@ reports nothing, and no subscriber is left on the list."
            ;; FUNCTION answers the stop's outcome and the names of the lines.
            (with-saved-wm (wm a b calls)
              (with-running-wm (wm)
+               (publish-first-state)
                (with-control-socket (server :write-deadline 20 :join-floor join-floor)
                  (multiple-value-bind (outcome names) (funcall function server a)
                    (is (equal '(t "") outcome) "~A: the stop answered ~S" edge outcome)

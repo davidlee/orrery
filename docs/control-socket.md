@@ -575,7 +575,8 @@ connection closes. The errors are those in the table above, and these:
 | `not-running` | no WM is running, or orrery is stopping |
 
 If orrery stops while it is dealing with the request, the connection can also
-close without a line.
+close without a line. If it stops before there is any state to send, the only line
+is `stopping`.
 
 ### The events
 

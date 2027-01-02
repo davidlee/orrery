@@ -201,6 +201,12 @@ not happen in time."
   "What QUEUE holds, oldest first, left in place."
   (reverse (orrery.model::change-queue-changes queue)))
 
+(defun publish-first-state ()
+  "Have the running WM publish a state, so that a subscriber added from here on has its
+snapshot at once: the call that adds it runs in a later sequence, and this one's ends
+with the publish. A stop that came before any publish would give it stopping alone."
+  (call-in-wm (constantly nil)))
+
 (defun change-title (window title)
   "Give WINDOW of the running WM the title TITLE, and return once every state
 subscriber has been given the change: the second call runs in a later sequence, and
