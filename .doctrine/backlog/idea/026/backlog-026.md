@@ -98,11 +98,12 @@ Evidence:
 - Seen in a sandboxed headless session with noctalia 5.8.0: the icon follows a rule change,
   the badge replaces it, a lone float hides it, open help survives a rule change, and it is
   gone when orrery stops. It shows on a side bar too.
-- Not seen: the user's own bar.
 
-To go live: promote, restart orrery, then `noctalia msg config-reload`.
+Promoted the same day, and orrery restarted: the running one sends the event. The user
+confirmed it ("looks good").
 
-The rest of this idea (context, zoom marks, a click that runs a command) is not built.
+Not built, and in no open item: the rest of this idea (context, zoom marks, a click that
+runs a command).
 
 ## Related
 
