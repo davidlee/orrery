@@ -74,11 +74,8 @@ classDiagram
 2. Every context, the pins and the pads included, has exactly one cell for each monitor. Adding a
    monitor adds a cell to every context; adding a context makes one for every monitor. So
    `(context-cell context monitor)` always answers a cell, and no caller handles its absence.
-3. A monitor that is not connected and not held, whose cells hold no leaf (no window and no embed) and have no
-   displacement (below), is forgotten with those cells, unless an embed shows a cell of it, a pad's claim
-   waits for a window there (section 6), or it is another monitor's host. Displays met once do not pile up.
-   The monitor used last (below) is never forgotten, so one always remains, and an empty display that had the focus
-   has it again on return.
+3. No monitor is forgotten. So a display that returns has its own layout back, in whatever order displays go and
+   come, and an empty display that had the focus has it again on return.
 4. A held context is one of the sequence. Removing it releases the hold.
 5. A blank context is kept while it is the shared context, a monitor holds it, or it is last in the
    sequence. Today only the current one and the last are kept. That is not enough: while the user is
@@ -138,12 +135,13 @@ to it:
 
 1. the monitor it comes from;
 2. the context's `last-monitor`;
-3. the connected monitor used last.
+3. the monitor used last.
 
-When none qualifies, it is the monitor the window comes from. A window sent from a held display to
-another context so lands where a switch will show it, and does not wait unseen behind the hold.
+When none qualifies, it is the monitor the window comes from. A window sent from a held display to another context
+so lands where a switch will show it, and does not wait unseen behind the hold.
 
-`move-to-context`, `carry-to-context`, new windows and window claims all ask this one function.
+`move-to-context`, `carry-to-context`, new windows and window claims all ask this one function. A dialog opens on
+its parent's display instead.
 
 <!-- doctrine:section sec-3-come-and-go -->
 ## Displays come and go
@@ -172,7 +170,8 @@ sequenceDiagram
 The session already gives the WM a function that binds a `wl_seat` by its global name
 (`wm-seat-binder`). It becomes one binder that takes the class too, and serves both.
 
-An output is **connected**, for the rest of this document, when it has an identity and a size.
+An output is **connected**, for the rest of this document, when it has an identity and a size. Until then a window
+whose display may be that output is told no size at all.
 
 ### Matching
 
@@ -184,7 +183,10 @@ order in which they are given does not matter:
 1. description and connector are both the same;
 2. the description is the same: the monitor takes the new connector. Of several, the one used last;
 3. a monitor with no identity yet takes the first output left;
-4. any output left becomes a new monitor, with empty cells.
+4. any output left is a display orrery has not met. While another display is connected it becomes a new monitor,
+   with empty cells. With none connected it takes over the monitor used last: its layout, pads, hold and keyboard.
+   That monitor's old display then has no layout to return to. The output waits for this while another is not
+   identified, since that one may be the monitor's own.
 
 The description is compared without the connector that ends it. An output with no description is
 matched by its connector alone (DEC-524).
@@ -202,15 +204,17 @@ and does not ask which event came:
 
 1. Match the newly identified outputs to monitors.
 2. Each monitor that has just gained its output **takes back** its windows, and has a host no more.
-3. If any monitor is connected, and no announced output still waits for its identity, each one that is
-   neither connected nor has a **host** is given one, the connected monitor used last, and is
-   **displaced**: the leaves in its cells move to the host.
+3. If any monitor is connected, and no announced output still waits for its identity, each one that is neither
+   connected nor has a **host** is given one, the connected monitor used last, and is **displaced**: the leaves in
+   its cells move to the host. An output that has no size yet is waited for too.
 4. Drop each guest entry (below) of a leaf that its cell no longer holds, and each that names no monitor but the
    cell's own. Then drop each displacement that no guest of its context needs: none is owed to its monitor, or to
-   one that is hosted through it. Then forget the monitors that rule 3 of the model allows.
-5. With the same wait as step 3, the primary seat gives up its cell when that is not on the focused
-   monitor. Its keyboard then goes to the base of the focused monitor, as when a pad closes (section 5).
-   Any other seat gives up its cell when the cell's monitor is not connected and another is.
+   one that is hosted through it.
+5. With the same wait as step 3, the primary seat gives up its cell when that is not on the focused monitor. Its
+   keyboard then goes to the base of the focused monitor, as when a pad closes (section 5). When a display came or
+   went, and the base there shows no window for the keyboard, it takes a pin or the shown pad in sight there, the
+   one the seat used last. The order of use is not written. Any other seat gives up its cell when the cell's monitor
+   is not connected and another is.
 
 Step 3 waits for identities because of a restart. River announces both displays, and one can be
 identified before the other. Without the wait, the windows of the second would move to the first and back,
@@ -225,29 +229,37 @@ window is in, or the focused one.
 
 When one display returns and others do not, steps 2 and 3 give it its own windows and then theirs.
 
+The step is one unit (ADR-006). When it fails, everything is put back, but that no monitor keeps an output river
+has removed, and it is tried once more, in one further manage sequence.
+
 ### Displacing a cell
 
 A *leaf* is a window or an embed (a tile that shows another context's cell). Both are displaced and
 return by the same rules. A cell with only an embed in it is displaced too.
 
-For each context, the tiles of the cell enter the host's cell as one container, the **group**, last
-in its root, so their arrangement is kept inside it. Its rule is what `run-rule` answers for the root, as
-for any tiles grouped below one: a strip can only be a root, so its columns become a row of shares. The
-strip itself stays in the displaced tree and comes back with it. Floats are appended with their boxes, which
-are fractions of the area and so need no conversion. Every container that moves gets a new id: the old
-one stays in the displaced tree, and both can be live after a return. The seats' focus history follows.
+For each context, the tiles of the cell enter the host's cell. Where the host's cell has no tiles, it takes the root
+that enters whole, with its rule and params, and keeps its own id: a strip stays a strip. Where it has tiles, those
+that enter come as one container, the **group**, last in its root, so their arrangement is kept inside it. Its rule
+is what `run-rule` answers for the root, as for any tiles grouped below one: a strip can only be a root, so its
+columns become a row of shares. The strip itself stays in the displaced tree and comes back with it. Floats are
+appended with their boxes, which are fractions of the area and so need no conversion. Every container that moves
+gets a new id: the old one stays in the displaced tree, and both can be live after a return. The seats' focus
+history follows.
 
-The keyboard goes to the focused monitor's own context, by step 5 above: to the window
-the seat used last in the cell shown there, else the one its layout shows. That is the window that had it
-when the focused monitor shows the cell the window went to. When it shows another, because either display
-was held, or when the window was in a pad or was a pin, the keyboard goes to another window. It never
-stays on one that is out of sight.
+A host's cell that is left with no guest and no tiles is as a new one: its root has `*default-rule*` and no params,
+whatever rule it had before.
+
+The keyboard goes to the focused monitor's own context, by step 5 above: to the window the seat used last in the
+cell shown there, else the one its layout shows. That is the window that had it when the focused monitor shows the
+cell the window went to. When it shows another, because either display was held, or when the window was in a pad or
+was a pin, the keyboard goes to another window. It never stays on one that is out of sight. Where that context shows
+no window, a pin or shown pad in sight gets it (step 5).
 
 An unplug does not write the order of `wm-monitors`. A display that returns before the user has focused
 anything elsewhere is the focused one again.
 
-`settle-monitors` runs inside `with-departures`, so a pending switch that previews a window on a display
-that goes is ended, as when a pad is hidden.
+When a display came or went, `settle-monitors` runs inside `with-departures`, so a pending switch that previews a
+window on a display that goes is ended, as when a pad is hidden.
 
 Two things are recorded:
 
@@ -266,11 +278,15 @@ host is owed to is added. So one rule covers a second unplug, and the group is a
 
 ### Taking windows back
 
-When a monitor returns, it takes from the cell where its windows were each guest that is owed to it, or to a
-monitor that now stands on it (`standing-monitor`, section 6). These are the ones it had when it went.
+When a monitor returns, it takes from the cell where its windows were each guest that is owed to it, or to a monitor
+whose windows went there through it. These are the ones it had when it went. Which those are follows `host` alone,
+whichever displays are connected, and the host is cleared only when the windows are back: by `standing-monitor`
+(section 6), two displays that return together would lose windows from sight.
 
-- The saved tree and floats go back into its cell, less the leaves that do not return. The tree functions
-  already close the gap a missing leaf leaves.
+- The saved tree and floats go back into its cell, less the leaves that do not return. The tree functions already
+  close the gap a missing leaf leaves. That gives a window its place. One that leaves the host keeps the marks it
+  has there (minimised, fullscreen, maximised), since those are the newer. One that also stays in the host is two
+  occurrences, and the one that returns has its saved marks.
 - What was owed to those monitors moves with the leaf. If anything is left, the leaf stays in the host too, else it
   leaves it.
 
@@ -278,6 +294,9 @@ So a leaf goes home when it is still in the host's cell, wherever in that layout
 floating (DEC-531). It stays where it is when the user has sent it to another display or context, or detached it:
 step 4 has then dropped its entry. An embed the user removed does not come back. A window the user has added
 to the group stays, and has no entry.
+
+A window the user places by hand in the host's layout still belongs to its own display (DEC-531). So it goes to the
+end of that layout again each time the display is unplugged, until a command sends it to a display or a context.
 
 With displays A, B and C, and in one context a window `w` on A, `s` on both A and B, and `t` on both A and C.
 B has no `t`. Each cell of the table says what a display holds and what it is owed to:
@@ -335,7 +354,7 @@ groups by it:
 | `pointer-tiers` | every tier | the tiers of the monitor whose output holds the pointer |
 | `drag-start-guards-p` | no shown cell is fullscreen | none is on the pointer's monitor |
 | `next-tier-window` | goes round every tier | round those of the window's monitor |
-| `display-as-rendered-p` | the layers are those last drawn | those of the pointer's monitor are, each with the same windows |
+| `display-as-rendered-p` | the layers are those last drawn | those of the pointer's monitor are, each with the same open windows |
 
 Which windows a tier owns is always worked out over the stacks of all monitors, and the grouping is done
 after. Grouped first, a stack would claim windows that another display shows.
@@ -368,9 +387,9 @@ whose monitor changes while fullscreen is so told again.
 
 What a monitor shows is cut at its output's edge (DEC-527). Whether to cut is decided in one function:
 
-`(cut-rect monitor)` answers the output's rect, or nil when no other output is connected. With nil
-nothing is cut, and one display draws and sends exactly what it does today. IMP-276 (floats that hang
-over the edge) changes this function.
+`(cut-rect monitor)` answers the output's rect, or nil when river has no other output. River's outputs count,
+identified or not. With nil nothing is cut, and one display draws and sends exactly what it does today. IMP-276
+(floats that hang over the edge) changes this function.
 
 With a cut rect, three things are cut, each by what can cut it:
 
@@ -411,27 +430,29 @@ A window is drawn once, so the keys of its rings, shadow and title still name on
 is not of one window, and could now be asked for twice:
 
 - the pad dim, since two monitors can each show a pad;
-- a container's bar, border and frame, when one monitor shows a context and another shows an embed
-  of it. Each can draw the container, for the windows it owns.
+- a container's bar, border and frame, when one monitor shows a context and another shows an embed of it. Each can
+  draw the container, for the windows it owns. One that owns none of them, as another display has them all, does not
+  draw it.
 
 These keys gain the monitor's id. The selection outline, a pending split, the drop outlines and the
 message follow the keyboard, or the one drag, and stay one for all displays.
 
 ### Orrery's message and panels
 
-The message is drawn over the area of the focused monitor. `reconcile-layer-outputs` makes the
-focused monitor's output river's default for panels and launchers that name none (DEC-531). It
-already sends that request only on a change.
+The message is drawn over the area of the focused monitor, and is not cut. `reconcile-layer-outputs` makes the
+focused monitor's output river's default for panels and launchers that name none (DEC-531). It already sends that
+request only on a change.
 
 <!-- doctrine:section sec-5-focus-and-moves -->
 ## Focus and moves across monitors
 
 ### The focused monitor
 
-The focused monitor is the one used last. One rule ties it to the keyboard: *the cell a seat last took
-the focus in, when it has one, is a cell of the focused monitor*. This is for the primary seat. Today
-three functions store a seat's cell: `(setf seat-focus)`, `commit-pending` and `(setf
-seat-stored-cell)`. They do it through one, which calls `use-monitor`, and nothing else writes the order.
+The focused monitor is the one used last. One rule ties it to the keyboard: *the cell a seat last took the focus in,
+when it has one, is a cell of the focused monitor*. This is for the primary seat. Today three functions store a
+seat's cell: `(setf seat-focus)`, `commit-pending` and `(setf seat-stored-cell)`. They do it through one, which
+calls `use-monitor`. A switch of context (`enter-context`) and the close of one (`remove-context`) call it
+themselves. Nothing else writes the order.
 
 The seat's cell is cleared when it can no longer have the focus, as when the last window of a pad closes.
 Clearing it leaves the order alone, so the focused monitor still says which display the keyboard is on.
@@ -474,13 +495,13 @@ A caller that has a window to focus names that window's monitor, and step 3 take
 `carry-to-context` and a jump focus the display their window is on, wherever the context was last used.
 
 Otherwise step 3 gives ADR-005's "returning to a task returns to the right screen", and moves the keyboard off a
-held display (DEC-517). When the focused monitor follows and the keyboard is on a pin there, it stays
-on the pin, as today.
+held display (DEC-517). With the keyboard in a pinned window or a pad, on a display that is not on hold, it stays
+there. A switch that changes display gives the keyboard to the context's own window, not to a pin there.
 
 Asking for a context that is already shared, from a held monitor, does step 3 alone.
 
-`toggle-hold` sets the focused monitor's held context to the one it shows, or clears it. Cleared, it
-shows the shared context at once.
+`toggle-hold` sets the focused monitor's held context to the one it shows, or clears it. Cleared, it shows the
+shared context at once. With the message of section 7 turned on, it says "NAME held" or "NAME released".
 
 ### Reaching a window that is not shown
 
@@ -498,10 +519,10 @@ flowchart TD
   o -->|:refuse| n[message: NAME is held on CONTEXT]
 ```
 
-`window-place` today answers a context, which no longer names one place. It answers a cell. Among a
-context's cells that hold the window it prefers one whose monitor is not held elsewhere, so a hold is
-released only when nothing else will do. With `:bring` and every monitor held, there is no landing
-monitor that would show the context, and the jump is refused as a switch is.
+`window-place` today answers a context, which no longer names one place. It answers a cell. Among a context's cells
+that hold the window it prefers one whose monitor is not held elsewhere, so a hold is released only when nothing
+else will do. With `:bring`, the jump is refused, as a switch is, only when no connected display shows the context
+or would after a switch. When one is held on that context, the window goes there and nothing switches (DEC-532).
 
 ### Moves name cells
 
@@ -515,19 +536,32 @@ One set of functions then serves every move:
 | command | destination cell |
 |---|---|
 | `move-to-context`, `carry-to-context` | the context's, on its landing monitor |
+| `move-to-context`, `move-window`, naming a pad that travels | the pad's, where the pad is (`pad-monitor`, section 6) |
 | `move-to-output`, `carry-to-output` | the presented cell of that monitor, held or not |
 | a move by direction off the edge | the same |
 
-A window leaves the cell it was sent from and no other. `detach-window` is about the context, so it
-removes the window from all of the context's cells. A pin sent to another output becomes a pin there:
-its destination is the pinned context's cell on that monitor.
+A window leaves the cell it was sent from and no other. A paste adds one, so a pasted window can be in both
+displays' cells of a context. `detach-window` is about the context, so it removes the window from all of the
+context's cells. `detach-minimised` takes out only what is minimised in the focused display's cell of the current
+context; a window shown there through an embed leaves the embed's home. `restore-last` too acts on the focused
+display only. A pin sent to another output becomes a pin there: its destination is the pinned context's cell on that
+monitor.
 
-`carry-to-context` is refused before anything moves when the switch it needs would be.
+A window in two contexts can come to be on two displays. Sent to another display in one of them, it stays on the
+first in the other. Carried to that other context from there, it is in that context's layout on both displays.
+
+`toggle-floating` is allowed for a window that is also in a pad or a pin on another display, and refused when it is
+in one on the same display.
+
+`carry-to-context` is refused before anything moves when the switch it needs would be. A carry to a cell already on
+display needs no switch, and works with every display held. Carrying to a pad by its context name is refused, as
+attaching a tile to one is.
 
 ### Direction
 
-`monitor-towards` answers the connected monitor next to one on a given side. It gives the rects of the
-outputs to `step-towards`, which already chooses between windows.
+`monitor-towards` answers the connected monitor next to one on a given side. It gives the rects of the outputs to
+`step-towards`, which already chooses between windows. Only a display wholly past the edge on that side counts, and
+of two equally near, the one used last.
 
 **Focus.** `focus` looks in the focused cell first, as today. Only when nothing lies on that side, or
 the monitor has no window, does it cross. A strip's columns that are off screen are reached before the
@@ -541,17 +575,18 @@ pure function:
   depth. It is as long as the focused window's extent along that edge, within the output, or as the whole
   edge when there is no window or none of it is within. The window's own rect will not do, since a column
   of a strip can lie beyond the next display.
-- **where it can land**: the windows the next monitor shows, each cut to its output's rect, less those
-  wholly outside.
+- **where it can land**: the windows the next monitor shows, each cut to its output's rect, less those wholly
+  outside and those a fullscreen or maximised window covers.
 
 With nowhere to land, it focuses the monitor (`monitor-focus`).
 
-**Move.** `travel` answers a *stop* when an item has no place to go on that side: at the end of a root that
-runs that way, for the only window, and in a strip, whose root cannot be wrapped. Today the stop is silent, or
-a refusal in a strip. Now, if a monitor lies on that side, the selection goes there: into the root of its
-presented cell, first when it came from the left or above, last otherwise. The keyboard follows. With no
-monitor there the stop is what it was. The stop at the edge of an embed is not one of these: it takes the
-selection out of the embed, as today.
+**Move.** `travel` answers a *stop* when an item has no place to go on that side: at the end of a root that runs
+that way, for the only window, and in a strip, whose root cannot be wrapped. Today the stop is silent, or a refusal
+in a strip. Now, if a monitor lies on that side, the selection goes there: into the root of its presented cell,
+first when it came from the left or above, last otherwise. The keyboard follows. Only what the focused cell itself
+tiles crosses so: not a window inside a floating container, nor a whole embed. With no monitor there the stop is
+what it was. The stop at the edge of an embed is not one of these: it takes the selection out of the embed, as
+today.
 
 So a move first does everything it does today within the layout, wrapping the root included, and
 crosses only at the point where today it would do nothing. A float moved by direction shifts its box
@@ -561,11 +596,11 @@ and does not cross; `carry-to-output` sends it.
 
 ### Commands
 
-`focus-output`, `move-to-output` and `carry-to-output` take an *output designator*: `next`,
-`previous`, a side, or a connector name (DEC-529). `next` and `previous` go round the connected
-monitors by position, left to right and then top to bottom. A new parameter type resolves all of
-these, so the control socket takes them as the keys do. A designator that names no connected output is
-refused with a message; with one display, `next` does nothing.
+`focus-output`, `move-to-output` and `carry-to-output` take an *output designator*: `next`, `previous`, a side, or a
+connector name (DEC-529). `next` and `previous` go round the connected monitors by position, left to right and then
+top to bottom. A new parameter type resolves all of these, so the control socket takes them as the keys do. A
+designator that names no connected output is refused with a message; with one display, `next` does nothing. Nor does
+any designator that names the display the keyboard is on. The sides are `left`, `right`, `up` and `down`.
 
 <!-- doctrine:section sec-6-pins-pads-embeds -->
 ## Pins, pads and embeds
@@ -596,16 +631,16 @@ Each monitor has its own `current-pad`, `pad-shown-p` and `pad-summoner`. `shown
 `toggle-show-pad` and the pad half of `tier-shown-p` act where the user is, and two displays can each
 show a pad, or the same one.
 
-A pad's definition gains `travels`, true unless `define-pad` says otherwise. A pad with no definition
-does not travel (DEC-526). `summon-pad` takes `:travel`, which the commands fill from the definition,
-so the window manager's own code still knows nothing of definitions (DEC-279).
+A pad's definition gains `travels`, true unless `define-pad` says otherwise. A pad with no definition does not
+travel (DEC-526). `summon-pad` takes an argument that says whether it does, which the commands fill from the
+definition, so the window manager's own code still knows nothing of definitions (DEC-279).
 
 | | a pad that travels | one that does not |
 |---|---|---|
 | for | one application's window | whatever is sent to it, on each display |
 | summoned here | its windows come here from every other monitor | shows this monitor's cell |
 | `send-to-pad` puts a window | where the pad is (`pad-monitor`) | in the focused monitor's cell |
-| a jump to a window in it | summons it here | summons it on that window's monitor |
+| a jump to a window in it | focuses it where it is when in sight, else summons it here | summons it on that window's monitor |
 
 **Travelling** is one step at the start of a summon, `(bring-pad pad monitor)`:
 
@@ -618,6 +653,9 @@ so the window manager's own code still knows nothing of definitions (DEC-279).
 
 A toggle asks only whether the focused monitor shows the pad. When another display shows it, the
 toggle brings it here, and a second one hides it.
+
+`show-tier` of the pad tier, and its toggle, bring a pad that travels too. `raise-or-run` told to show pads hides
+the pad the keyboard is in only when the window it raises is on that pad's own display.
 
 **Where a pad is.** `(pad-monitor pad)` answers the first of these: the focused monitor, if it shows
 the pad; the connected one used last that shows it; the one used last whose cell of it has a window;
@@ -647,11 +685,9 @@ Both are fixed when the embed is made (DEC-519). `embed-home` is the one functio
 a cell. Everything else about embeds, such as which tree an edit changes and where a new window goes
 when the focus is in one, already asks it, and does not change.
 
-`embed-context` gains an optional output designator. Left out, the embed shows the monitor where that context
-was last used, its `last-monitor`, or the focused one when that is not connected. `paste-embed` embeds the
-cell whose root was copied, so `copied-context-id` gains a monitor id as well. When that monitor has been
-forgotten since, the paste chooses as `embed-context` does without an output. The cell was empty, or the
-monitor would have been kept.
+`embed-context` gains an optional output designator. Left out, the embed shows the monitor where that context was
+last used, its `last-monitor`, or the focused one when that is not connected. `paste-embed` embeds the cell whose
+root was copied, so `copied-context-id` gains a monitor id as well.
 
 `attach-embed` refuses, as today, a context in itself, on whichever monitor. It refuses "already shown
 here" when an embed in the same cell has the same home. So one context can embed two cells of another.
@@ -682,6 +718,9 @@ flowchart LR
 is connected or has no host, else its host's standing monitor. The embed is not rewritten. When the
 display returns, its home is the old cell again, with the windows that went back.
 
+A window opened through the embed meanwhile belongs to the host's cell, like any other opened there. So it leaves
+the embed when the display returns.
+
 - **Why the whole cell.** An embed shows a cell, and edits made through it change that cell's tree. An
   embed of the group would be one of a container, which is not built (IMP-241), and would go empty
   when the user moves the last window out of the group.
@@ -692,8 +731,7 @@ display returns, its home is the old cell again, with the windows that went back
 - **The same leaf.** Two embeds are the same for section 3 when their two ids are the same, whatever
   they show at that moment.
 
-An embed is dropped when its context goes, as today. Its monitor cannot go first, by rule 3 of the
-model.
+An embed is dropped when its context goes, as today. Its monitor cannot go: none is forgotten.
 
 The title is the context's name, with the connector of the standing monitor when more than one output is
 connected: `X · DP-3`. So it names the display whose cell is on view. `item-caption` alone decides it.
@@ -724,18 +762,18 @@ The others change where they assumed one cell for each context:
 
 | query | change |
 |---|---|
-| `tree`, `plan` | take an output designator after the context, by default the focused monitor (DEC-529), and answer for that one cell |
+| `tree`, `plan` | take an output designator after the context, by default the focused monitor (DEC-529), and answer for that one cell. `next` and the sides are reckoned from the focused one too |
 | `contexts`, `pads` | `windows` and `embeds` join all the context's cells, each id once. A pad's `shown` is about the focused monitor |
-| `windows`, `orphans` | gain `output`, null for an orphan: the connector of the monitor whose stack shows the window, else null |
+| `windows`, `orphans` | gain `output`, null for an orphan: the connector of the monitor whose stack shows the window, else null. With nothing connected it stays the last display's |
 | `tiers` | is about the focused monitor |
 
 In a window item, `contexts`, `minimised`, `fullscreen` and `maximised` list a context when any of its
 cells answers yes.
 
-`tree` names an embed by its title (`item-caption`), so with several displays its line reads
-`embed "X · DP-3"`. The first line of `tree` names the output in that case too. `plan` takes the output's
-rect from the monitor asked about, and has no items for one that is not connected. Its rects are
-river's coordinates, as now. A preview of a whole context asks once for each output.
+`tree` names an embed by its title (`item-caption`), so with several displays its line reads `embed "X · DP-3"`. The
+first line of `tree` names the output in that case too. `plan` takes the output's rect from the monitor asked about,
+and has no items for one that is not connected. Its rects are river's coordinates, as now. A preview of a whole
+context asks once for each output, and shows the displays as they lie.
 
 ### The bar
 
@@ -769,26 +807,28 @@ On the wire:
 | a window item | gains `output` |
 | `layout_changed` | gains `output`, the connector. It is sent for each cell that changed |
 | `window_minimised`, `window_restored`, `window_zoomed` | gain `output` too, and are sent for each cell where the mark changed |
-| `window_changed` | is also sent when a window goes from one display to another |
+| `window_changed` | is also sent when a window goes from one display to another, and when it loses a mark that it had only in the layout of a display that is unplugged |
 | `context_switched` | is sent when the current context differs, also because the focus went to a display held on another one |
 | `tier_changed` | is about the focused monitor, so it can follow a change of focus, as it can follow a switch today |
 
-`outputs` comes before `context_switched`, so a client knows the display by then.
+`outputs` comes right after `context_opened`, so no event names a display or a context the client has not heard of.
 
 One event with the whole list, not one for each kind of change, is what `keymap` does too. The list is
 short, and a client that draws it needs all of it.
 
-Marks belong to a cell. A window can be fullscreen in a context on one display and maximised in the same
-context on another, and one value for the context could not say both. So marks are compared cell by cell,
-between cells that hold the window in both snapshots, and the order of the monitors plays no part.
+Marks belong to a cell. A window can be fullscreen in a context on one display and maximised in the same context on
+another, and one value for the context could not say both. So marks are compared cell by cell, between cells that
+hold the window in both snapshots, and the order of the monitors plays no part. A mark that goes with the cell of an
+unplugged display gives no mark event. The one `window_changed` for it carries the whole window.
 
 Membership belongs to the context. A window sent to another display within its context stays attached, so
 it gives no `window_attached` or `window_detached`. It gives a `window_changed`, tiled or floating, since
 its `output` differs. That event is sent only when both outputs are displays: a window that comes into
 sight or goes out of it, as many do at each switch of context, gives none, as today.
 
-Orrery's own message with the name of a context, shown when the current one changes, reads the same
-comparison. So it also names the context of a held display when the focus goes there.
+Orrery's own message with the name of a context, shown when the current one changes, reads the same comparison. So
+it also names the context of a held display when the focus goes there. It says too when a hold begins or ends, by a
+key or by a jump: "NAME held", "NAME released".
 
 <!-- doctrine:section sec-8-restart -->
 ## Restart
@@ -847,28 +887,29 @@ costs only itself.
   a leaf in a live cell of a monitor that has a host (section 3), since its return would overwrite it;
   a window held twice in one cell, or in two cells of the pins or of one pad (section 6). A window can be
   in several cells of a sequence context.
-- **Dropped**: a held context, last monitor, shown pad, embed, focus entry or what a guest is owed to, whose
-  context or monitor is not in the file. `last-monitor` can do this in a sound file, when its monitor was
-  forgotten.
+- **Dropped**: a held context, last monitor, shown pad, embed, focus entry or what a guest is owed to, whose context
+  or monitor is not in the file. Only a file of an older build, or one edited by hand, can name a monitor it lacks.
+  This is not done by the decoder but where each reference is used: the restore drops what names nothing it built,
+  and a guest goes when the displays settle. Only a pad leaves a note.
 
 So a restore makes every cell the model needs from one the file has, and fills in none.
 
 A window or a container can be both in a displacement and in a live cell, as `w1` and `"cc"` are above. A
-displacement is a record, not a membership (section 3). So it has a table of ids of its own, and the
-rules on a window held twice do not count it with the live cells. The minter is given its ids with all the
-others, and those of the monitors.
+displacement is a record, not a membership (section 3). So all the displacements of a file share a table of ids of
+their own, and the rules on a window held twice do not count it with the live cells. The minter is given its ids
+with all the others, and those of the monitors.
 
 ### Reading formats 8 to 14
 
-The header's format decides, and `decode-restart-state` is now given it. A body of format 8 to 14 goes
-through `upgraded-body`, a pure function that answers the new shape or a problem. It first checks what it is
-about to rewrite, by the old rules: the keys of the body and of each context, and that each focus entry is a
-pair. So a key that is missing or given twice still refuses the file, and is not lost in the rewriting.
-Then it makes one monitor with no description and no connector, one cell in each context, from its tree and
-floating list, and moves the pad and the focus entries onto that monitor. The first display to be identified
-takes it (section 2, rule 1). Everything it carries over unread, such as a tree, is checked after, with the
-new shape. So the other checks and the restore know one shape only. A body of format 15 must have
-`:monitors`, and no old key.
+The header's format decides, and `decode-restart-state` is now given it. A body of format 8 to 14 goes through
+`upgraded-body`, a pure function that answers the new shape or a problem. It first checks what it is about to
+rewrite, by the old rules: the keys of the body and of each context, and that each focus entry is a pair. So a key
+that is missing or given twice still refuses the file, and is not lost in the rewriting. Then it makes one monitor
+with no description and no connector, one cell in each context, from its tree and floating list, and moves the pad
+and the focus entries onto that monitor, which is also every context's last monitor. The first display to be
+identified takes it (section 2, rule 1). Everything it carries over unread, such as a tree, is checked after, with
+the new shape. So the other checks and the restore know one shape only. A body of format 15 must have `:monitors`,
+and no old key.
 
 That monitor needs an id that is not in the file. It gets a constant of one letter, `"m"`. Orrery has only
 ever written ids of seven. The reader accepts a shorter one, so a file made by hand could hold `"m"`, and
@@ -908,7 +949,8 @@ No case of a display that came or went meanwhile needs code of its own:
 | nothing changed | each monitor's output is there | matches them; nothing moves |
 | a display was unplugged | a monitor with no output and no host | displaces its windows |
 | an unplugged one came back | a monitor with a host, which gains an output | takes its windows back |
-| a new display was plugged in | an output that matches none | makes a monitor with empty cells |
+| a new display was plugged in, beside another | an output that matches none | makes a monitor with empty cells |
+| a new one took the place of the only one | the same, with no display connected | gives it the monitor used last |
 | all are off | no output | nothing, until one comes |
 
 The camera is not saved (DEC-220). Each cell's starts at the origin and follows the window used last there,
@@ -958,7 +1000,8 @@ The worked table of section 3, with displays A, B and C, is a test as it stands:
 an assertion. Beside it, one test for each of these:
 
 - a window the user sent away or detached stays; one moved within the host's layout, floated or tiled goes home;
-- a strip's columns are a row of shares while away, and the strip is back after;
+- a strip's columns are a row of shares while away where the host has tiles, and a strip where it has none, and the
+  strip is back after;
 - with every display gone nothing moves, and a new window opens on the one that went last and outlives the
   return of the others, in any order;
 - a restart with A and B announced and only A identified: nothing moves, and no window of B is told a size,
@@ -973,8 +1016,7 @@ an assertion. Beside it, one test for each of these:
 - a window sent to a cell where it is a guest already leaves the cell it was sent from, and still goes home;
 - an embed of A follows it to B and to C, an edit through it changes the cell on view, and it shows A again;
 - a window in one context on both A and B is on both again after A returns, with a restart between; when the user
-  removed it on B meanwhile, on neither, though C still has it;
-- a display met once is forgotten when its windows have been closed and another display has been focused.
+  removed it on B meanwhile, on neither, though C still has it.
 
 One test carries a whole file of format 14 through the header, the conversion and the restore, then a display
 that is identified late, a save and a second read. The file has a tile, a float, an embed and a shown pad with the
@@ -1005,8 +1047,9 @@ After each step, once no output waits for its identity:
 
 The runs start with windows that have two and three homes in a context, as in the table of section 3.
 
-A second one uses only unplugging, plugging and restoring, in any order, and ends with all displays connected:
-the trees, floats, holds and pads are those it began with. No guest is left.
+A second one uses only unplugging, plugging and restoring, in any order, and ends with all displays connected: the
+trees, floats, holds and pads are those it began with. A root's rule and params are compared only where its cell has
+tiles, since a host left blank has the default rule (section 3). No guest is left.
 
 ### Each rule in its place
 
@@ -1026,8 +1069,7 @@ In a new file, `t/outputs-headless.lisp`, each on two headless outputs:
 
 | test | what only river shows |
 |---|---|
-| two displays are laid out from the start | both identities arrive, and a client on each is given its size |
-| one goes off and comes back | the order of river's events; clients are told their new sizes, then the first ones again |
+| one goes off and comes back | both displays are laid out from the start; the order of river's events; clients are told their new sizes, then the first ones again |
 | both go off and come back | a manage sequence with no output, and no window lost |
 | a restart with both connected, of different sizes | both identities arrive after a restart, and each client keeps its size |
 | a window hangs over the edge | river cuts content and shadow, and the ring is cut to match, in a capture |
@@ -1039,8 +1081,9 @@ which joins `tools` too.
 
 ### What tests cannot show
 
-How two real displays behave with their own cables, sleep and docks. The user tries that on the built session
-before the slice closes: unplug and replug, sleep and wake, a restart with one unplugged, and a day's use.
+How two real displays behave with their own cables, sleep and docks. The user tries that on the built session:
+unplug and replug, sleep and wake, a restart with one unplugged, and a day's use. The user deferred it until after
+the slice, and CHR-063 holds it.
 
 <!-- doctrine:section sec-10-code-impact -->
 ## Code impact
@@ -1072,14 +1115,16 @@ before the slice closes: unplug and replug, sleep and wake, a restart with one u
 | `src/wm/chrome.lisp`, `src/wm/paint.lisp`, `src/model/chrome.lisp` | `cut-chrome`, `shown`, the keys that name a monitor; painting part of an item |
 | `src/wm/restore.lisp`, `src/model/restart-state.lisp`, `src/session/restart-state.lisp` | section 8 |
 | `src/model/tree.lisp` | an embed's monitor |
-| `src/model/direction.lisp` | the stop that `travel` answers at the edge |
+| `src/model/{neighbour,lists,geometry,plan}.lisp` | what the above need of them: a step that starts on one display, more than one blank context kept, the part two rects share, a fullscreen's output |
+| `src/session/reports.lisp`, `src/session/saver.lisp` | the message of a hold; what differs without a save |
+| `justfile` | `just nested 2` has two displays |
 | `src/model/events.lisp`, `src/model/control.lisp` | the feed of section 7; the new parameter type |
-| `src/commands/{commands,queries,tiers,pads,minimise,projects,file-actions}.lisp` | each caller of `context-cell` and of the moves says which cell; `show-cell` and `*jump-behind-hold*`; the queries of section 7; `travels` in `define-pad` |
+| `src/commands/{commands,queries,tiers,pads,minimise,projects}.lisp` | each caller of `context-cell` and of the moves says which cell; `show-cell` and `*jump-behind-hold*`; the queries of section 7; `travels` in `define-pad` |
 | `src/commands/keymaps.lisp` | the keys of the new commands, which the user chooses |
 | `src/packages.lisp`, `orrery.asd` | exports and the new files |
 | `scripts/perturb-defaults.lisp`, `flake.nix`, `t/**` | section 9 |
 | `contrib/noctalia/picker/**` | a preview of a context asks for `plan` once for each output |
-| `docs/{contexts,control-socket,session,architecture,configuration}.md` | what they say of one display, one cell, the queries, the feed and the format |
+| `docs/{contexts,control-socket,session,architecture,configuration,keys,layout,pointer}.md`, `README.md` | what they say of one display, one cell, the queries, the feed and the format |
 
 `reconcile-workspaces` and `src/wm/workspaces.lisp` do not change.
 

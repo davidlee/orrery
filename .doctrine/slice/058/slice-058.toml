@@ -230,6 +230,61 @@ intent = "design-target"
 selector = "src/wm/paint.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "docs/keys.md"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "docs/layout.md"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "docs/pointer.md"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "justfile"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "src/model/geometry.lisp"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "src/model/lists.lisp"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "src/session/reports.lisp"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
+[[selector]]
+selector = "src/session/saver.lisp"
+intent = "design-target"
+note = "Found at the audit, RV-329 F-20"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-004"
